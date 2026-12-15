@@ -148,6 +148,88 @@ final class ShellIntegrationLiveHarness: XCTestCase {
                       "[zsh] the integration added its own mark: \(rightPromptMarks)")
     }
 
+    /// A theme hook added after the integration rebuilds PS1 in every precmd,
+    /// which would drop the prompt marks if it ran after ours. The integration
+    /// moves its hook to the end, so from the next prompt on, the theme's
+    /// prompt is marked.
+    func testZsh_hookAddedLater_promptIsStillMarked() throws {
+        let output = try runZsh(beforeSourcing: [],
+                                steps: [.command("theme() { PS1='themed%# ' }\n"),
+                                        .command("precmd_functions+=(theme)\n"),
+                                        .command("true\n")])
+        XCTAssertNotNil(output.range(of: "\u{1B}\\]133;A;aid=[^\u{07}]*\u{07}themed%",
+                                     options: .regularExpression),
+                        "[zsh] the theme's prompt was never marked; captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// A hook added while a prompt is showing (a plugin loaded after the first
+    /// prompt, say) is moved ahead of the integration's before the next
+    /// prompt, so the prompt after the next command is already marked.
+    func testZsh_hookAddedWhilePromptShows_nextPromptIsMarked() throws {
+        let output = try runZsh(beforeSourcing: [],
+                                steps: [.command("theme() { PS1='themed%# ' }\n"),
+                                        .command("TRAPALRM() { precmd_functions+=(theme); print -n ADDED_\"\"HOOK; TMOUT=0 }\n"),
+                                        .command("TMOUT=1\n"),
+                                        .waitFor("ADDED_HOOK"),
+                                        .command("true\n")])
+        // The sentinel is typed at the prompt drawn after `true`.
+        XCTAssertNotNil(output.range(of: "\u{1B}\\]133;A;aid=[^\u{07}]*\u{07}themed%[^\n]*DONE_",
+                                     options: .regularExpression),
+                        "[zsh] the prompt after the command was not marked; captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// Widgets like fzf's Alt-C run every precmd hook and then redraw the
+    /// prompt. With a theme that rebuilds PS1 in precmd, the redrawn prompt
+    /// must still be marked.
+    func testZsh_widgetRerunsPrecmdHooks_redrawnPromptIsMarked() throws {
+        let output = try runZsh(beforeSourcing: ["theme() { PS1=\"themed$RANDOM%# \" }",
+                                                 "precmd_functions+=(theme)",
+                                                 "redraw() { local f; for f in $precmd_functions; do $f; done; print -n RE\"\"DRAWN; zle reset-prompt }",
+                                                 "zle -N redraw",
+                                                 "bindkey '^G' redraw"],
+                                steps: [.keys("\u{07}")])
+        // The sentinel is typed at the redrawn prompt, the last one drawn
+        // before it. A redraw starts with a carriage return, not a newline.
+        guard let redrawn = output.range(of: "REDRAWN"),
+              let sentinel = output.range(of: "DONE_", range: redrawn.upperBound..<output.endIndex),
+              let prompt = output.range(of: "themed", options: .backwards, range: redrawn.upperBound..<sentinel.lowerBound) else {
+            XCTFail("[zsh] the widget didn't redraw the prompt; captured:\n" + Data(output.utf8).escapedForLog)
+            return
+        }
+        XCTAssertNotNil(output[..<prompt.lowerBound].range(of: "\u{1B}\\]133;A;aid=[^\u{07}]*\u{07}$",
+                                                           options: .regularExpression),
+                        "[zsh] the redrawn prompt was not marked; captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// What a precmd hook added after the integration prints belongs to the
+    /// next prompt, not to the previous command's output, so it comes after D.
+    func testZsh_outputOfHookAddedLater_followsCommandEnd() throws {
+        let output = try runZsh(beforeSourcing: [],
+                                steps: [.command("hookout() { print HOOK_\"\"OUT }\n"),
+                                        .command("precmd_functions+=(hookout)\n"),
+                                        .command("true\n"),
+                                        .command("echo CMD_\"\"OUT\n")])
+        guard let commandOutput = output.range(of: "\u{07}CMD_OUT\r\n", options: .backwards),
+              let end = output.range(of: "\u{1B}]133;D", range: commandOutput.upperBound..<output.endIndex),
+              let hookOutput = output.range(of: "HOOK_OUT", range: commandOutput.upperBound..<output.endIndex) else {
+            XCTFail("[zsh] missing command output, D, or hook output; captured:\n" + Data(output.utf8).escapedForLog)
+            return
+        }
+        XCTAssertLessThan(end.lowerBound, hookOutput.lowerBound,
+                          "[zsh] the hook's output came before the command's D")
+    }
+
+    /// A hook the user removed is not put back.
+    func testZsh_removedDecorationHook_staysRemoved() throws {
+        let output = try runZsh(beforeSourcing: [],
+                                steps: [.command("precmd_functions=(${precmd_functions:#iterm2_precmd_decorate_prompt})\n"),
+                                        .command("other() { : }\n"),
+                                        .command("precmd_functions+=(other)\n"),
+                                        .command("true\n"),
+                                        .keys(Self.printValues("${precmd_functions[(Ie)iterm2_precmd_decorate_prompt]}"))])
+        XCTAssertEqual(Self.printedValues(in: output), "0")
+    }
+
     /// fish never marks its right prompt itself, so the integration wraps
     /// fish_right_prompt's output in OSC 133;P;k=r … B and iTerm2 keeps it out
     /// of the recorded command.

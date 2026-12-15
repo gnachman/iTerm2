@@ -172,6 +172,9 @@ Improvements:
   bash that comes with macOS, as they do in other
   macOS terminals. Keys you have already bound
   are left alone.
+- In zsh, Shell Integration keeps marking your
+  prompts when a theme or plugin loaded after it
+  rebuilds the prompt each time it is shown.
 
 Bug Fixes:
 - it2 session set-var --peer-name reported

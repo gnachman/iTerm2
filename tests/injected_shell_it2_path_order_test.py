@@ -234,7 +234,7 @@ class ZshTests(unittest.TestCase, PathOrderAssertions):
             "",
         ]))
         self.assertEqual(results.get("RESULT_PATH", "").split(":")[0], fx.it2_bin, out)
-        self.assertEqual(results.get("RESULT_HOOKS", "").split(), ["iterm2_precmd", "qa_hook"], out)
+        self.assertEqual(results.get("RESULT_HOOKS", "").split(), ["iterm2_precmd", "qa_hook", "iterm2_precmd_decorate_prompt"], out)
 
 
 @unittest.skipIf(FISH is None, "fish is not installed")

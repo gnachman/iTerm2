@@ -154,8 +154,8 @@ if [[ -o interactive ]]; then
     #      * PS1 is set to ITERM2_PRECMD_PS1
     #      * ITERM2_SHOULD_DECORATE_PROMPT is set to 1
     #    * The command executes (possibly reading or modifying PS1)
-    #    * iterm2_precmd is invoked
-    #      * ITERM2_PRECMD_PS1 is set to PS1 (as modified by command execution)
+    #    * iterm2_precmd is invoked, then the other precmd hooks, then iterm2_precmd_decorate_prompt
+    #      * ITERM2_PRECMD_PS1 is set to PS1 (as modified by command execution and the hooks)
     #      * PS1 gets our escape sequences added to it
     #    * zsh displays your prompt
     #    * You start entering a command
@@ -163,7 +163,7 @@ if [[ -o interactive ]]; then
     # 2) You press ^C while entering a command at the prompt.
     #    The following steps happen:
     #    * (iterm2_preexec is NOT invoked)
-    #    * iterm2_precmd is invoked
+    #    * iterm2_precmd and iterm2_precmd_decorate_prompt are invoked
     #      * iterm2_before_cmd_executes is called since we detected that iterm2_preexec was not run
     #      * (ITERM2_PRECMD_PS1 and PS1 are not messed with, since PS1 already has our escape
     #        sequences and ITERM2_PRECMD_PS1 already has PS1's original value)
@@ -172,7 +172,7 @@ if [[ -o interactive ]]; then
     #
     # 3) A new shell is born.
     #    * PS1 has some initial value, either zsh's default or a value set before this script is sourced.
-    #    * iterm2_precmd is invoked
+    #    * iterm2_precmd and iterm2_precmd_decorate_prompt are invoked
     #      * ITERM2_SHOULD_DECORATE_PROMPT is initialized to 1
     #      * ITERM2_PRECMD_PS1 is set to the initial value of PS1
     #      * PS1 gets our escape sequences added to it
@@ -268,6 +268,8 @@ if [[ -o interactive ]]; then
       return 0
     }
 
+    # Report the end of the previous command. This runs where the script was sourced among the
+    # precmd hooks, so what later hooks print belongs to the prompt, not to that command's output.
     iterm2_precmd() {
       local STATUS="$?"
       if [[ -z "${ITERM2_CHECKED_IT2SSH_ALIAS-}" ]]; then
@@ -277,6 +279,22 @@ if [[ -o interactive ]]; then
       if [ -z "${ITERM2_SHOULD_DECORATE_PROMPT-}" ]; then
         # You pressed ^C while entering a command (iterm2_preexec did not run)
         iterm2_before_cmd_executes
+      fi
+
+      iterm2_after_cmd_executes "$STATUS"
+
+      # Roll the per-command aid AFTER D for the previous command has fired
+      # and BEFORE the new prompt is decorated: iterm2_decorate_prompt writes
+      # the current aid into PS1 when it adds the A mark.
+      ITERM2_AID_COUNTER=$((ITERM2_AID_COUNTER + 1))
+      ITERM2_CURRENT_AID="${ITERM2_AID_SALT}-${ITERM2_AID_COUNTER}"
+    }
+
+    # Add the marks to the prompt. This is kept the last precmd hook (see
+    # iterm2_keep_decorate_prompt_last), so the prompt it marks is the one other hooks built.
+    iterm2_precmd_decorate_prompt() {
+      if [ -z "${ITERM2_SHOULD_DECORATE_PROMPT-}" ]; then
+        # You pressed ^C while entering a command (iterm2_preexec did not run)
         if [ "$PS1" != "${ITERM2_DECORATED_PS1-}" ]; then
           # PS1 changed, perhaps in another precmd. See issue 9938.
           ITERM2_SHOULD_DECORATE_PROMPT="1"
@@ -287,22 +305,32 @@ if [[ -o interactive ]]; then
         fi
       fi
 
-      iterm2_after_cmd_executes "$STATUS"
-
-      # Roll the per-command aid AFTER D for the previous command has fired
-      # and BEFORE the new prompt is decorated. PS1's iterm2_prompt_mark
-      # gets evaluated each time the prompt is drawn (it's inside %{ %}),
-      # so the next A read will pick up the new value.
-      ITERM2_AID_COUNTER=$((ITERM2_AID_COUNTER + 1))
-      ITERM2_CURRENT_AID="${ITERM2_AID_SALT}-${ITERM2_AID_COUNTER}"
-
       if [ -n "$ITERM2_SHOULD_DECORATE_PROMPT" ]; then
         iterm2_decorate_prompt
+      fi
+      iterm2_keep_decorate_prompt_last
+    }
+
+    # A precmd hook added after this script was sourced (a theme that rebuilds PS1 at every
+    # prompt, or a plugin loaded after the first prompt) would run after
+    # iterm2_precmd_decorate_prompt and replace the marked prompt with one that has no marks, so
+    # move that hook to the end. zsh runs the hooks from a copy of precmd_functions, so a change
+    # takes effect at the next prompt; iterm2_preexec calls this too, to catch hooks added while a
+    # prompt was showing. A hook the user removed stays removed. powerlevel10k is left alone: it
+    # keeps its own hook last, depends on that, and marks the prompt for iTerm2 itself.
+    iterm2_keep_decorate_prompt_last() {
+      emulate -L zsh
+      local hook=iterm2_precmd_decorate_prompt
+      if (( ${precmd_functions[(Ie)$hook]} )) &&
+         [[ "${precmd_functions[-1]}" != $hook ]] &&
+         ! (( ${precmd_functions[(Ie)_p9k_precmd]} )); then
+        precmd_functions=("${(@)precmd_functions:#$hook}" $hook)
       fi
     }
 
     # This is not run if you press ^C while entering a command.
     iterm2_preexec() {
+      iterm2_keep_decorate_prompt_last
       # Set the prompts back to their raw values prior to executing the command.
       PS1="$ITERM2_PRECMD_PS1"
       PS2="$ITERM2_PRECMD_PS2"
@@ -387,13 +415,13 @@ if [[ -o interactive ]]; then
     unfunction iterm2_bind_word_movement
 
     [[ -z ${precmd_functions-} ]] && precmd_functions=()
-    precmd_functions=($precmd_functions iterm2_precmd)
+    precmd_functions=($precmd_functions iterm2_precmd iterm2_precmd_decorate_prompt)
 
     [[ -z ${preexec_functions-} ]] && preexec_functions=()
     preexec_functions=($preexec_functions iterm2_preexec)
 
     iterm2_print_state_data
-    printf "\033]1337;ShellIntegrationVersion=24;shell=zsh\007"
+    printf "\033]1337;ShellIntegrationVersion=25;shell=zsh\007"
   fi
 fi
 

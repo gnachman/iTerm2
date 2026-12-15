@@ -5,5 +5,5 @@ latestVersionByShell = @{
     @"nu": @2,
     @"tcsh": @13,
     @"xonsh": @6,
-    @"zsh": @24,
+    @"zsh": @25,
 };
