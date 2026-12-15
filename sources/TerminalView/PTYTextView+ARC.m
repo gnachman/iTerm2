@@ -2557,8 +2557,11 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
         helper.isFrontTextView = YES;
     }
 
-    [helper configureForOffscreenRenderingWithFrame:NSMakeRect(0, 0, imageWidth, imageHeight)
-                                        visibleRect:contentRect];
+    // Count only terminal rows. Including the top margin starts the visible range
+    // one row too early and drops the last row from the preview.
+    const NSRect lineRect = NSInsetRect(contentRect, 0, vmargin);
+    [helper configureForOffscreenRenderingWithFrame:NSMakeRect(0, 0, imageWidth, lineRect.size.height)
+                                        visibleRect:lineRect];
 
     [helper drawTextViewContentInRect:contentRect
                              rectsPtr:&contentRect
