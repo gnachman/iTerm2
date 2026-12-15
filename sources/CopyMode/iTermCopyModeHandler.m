@@ -9,7 +9,6 @@
 
 #import "NSEvent+iTerm.h"
 #import "NSFileManager+iTerm.h"
-#import "iTermCopyModeState.h"
 #import "iTermNSKeyBindingEmulator.h"
 #import "iTermNotificationController.h"
 #import "iTermPreferences.h"
