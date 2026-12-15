@@ -14183,6 +14183,13 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     [self mitigateTouchBarStupidityForEvent:event];
 
     if (event.charactersIgnoringModifiers.length == 0) {
+        // A dead key types no character, but it can still be bound to an
+        // action (e.g., Cmd-` on a French layout). Nothing would be sent to
+        // the shell either way, so honor the binding and then bail.
+        if (event.type == NSEventTypeKeyDown) {
+            DLog(@"Char-less keyDown; checking for a key binding action");
+            [self maybeHandleKeyBindingActionForKeyEvent:event];
+        }
         return;
     }
     if (event.type == NSEventTypeKeyDown) {
