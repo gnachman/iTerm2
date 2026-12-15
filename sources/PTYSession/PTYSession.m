@@ -29187,6 +29187,9 @@ static NSString *IT2AuthorizationAnnouncementIdentifier(NSString *guid) {
 }
 
 - (void)postProgramStatusNotificationWithDescription:(NSString *)description {
+    if ([self notificationsSuppressed]) {
+        return;
+    }
     [[iTermNotificationController sharedInstance]
         notify:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.SessionNameNotificationTitle", nil, [NSBundle mainBundle], @"Session \u201c%@\u201d", @"Notification title naming a session; placeholder is the session name"), [[self name] removingHTMLFromTabTitleIfNeeded]]
         withDescription:description
@@ -29255,6 +29258,9 @@ static NSString *IT2AuthorizationAnnouncementIdentifier(NSString *guid) {
         return;
     }
     if (![[iTermStatusPrioritySettings shared] shouldNotifyFor:newStatusText]) {
+        return;
+    }
+    if ([self notificationsSuppressed]) {
         return;
     }
     [[iTermNotificationController sharedInstance]
