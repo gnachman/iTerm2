@@ -10,7 +10,7 @@
 #import "DebugLogging.h"
 #import "FileTransferManager.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermActionsMenuController.h"
+#import "iTermActionsModel.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermBackgroundCommandRunner.h"
 #import "iTermCommandRunner.h"
