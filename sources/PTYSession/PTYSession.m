@@ -116,7 +116,6 @@
 #import "iTermHotKeyController.h"
 #import "iTermInitialDirectory.h"
 #import "iTermIntervalTreeObserver.h"
-#import "iTermKeyLabels.h"
 #import "iTermKeyMappings.h"
 #import "iTermKeystroke.h"
 #import "iTermLoggingHelper.h"
