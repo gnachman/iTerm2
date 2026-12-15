@@ -2753,8 +2753,6 @@
 		A67F57B11B012BD100B4F135 /* NSWorkspace+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = A67F57AE1B012BD100B4F135 /* NSWorkspace+iTerm.h */; };
 		A67F57B71B01A01800B4F135 /* iTermImageInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = A67F57B51B01A01800B4F135 /* iTermImageInfo.h */; };
 		A67F57B81B01A01800B4F135 /* iTermImageInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = A67F57B51B01A01800B4F135 /* iTermImageInfo.h */; };
-		A67F57BE1B01A08800B4F135 /* iTermAnimatedImageInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = A67F57BC1B01A08800B4F135 /* iTermAnimatedImageInfo.h */; };
-		A67F57BF1B01A08800B4F135 /* iTermAnimatedImageInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = A67F57BC1B01A08800B4F135 /* iTermAnimatedImageInfo.h */; };
 		A67F57CB1B0930CA00B4F135 /* iTermFileDescriptorClient.h in Headers */ = {isa = PBXBuildFile; fileRef = A67F57C51B0930CA00B4F135 /* iTermFileDescriptorClient.h */; };
 		A67F57CC1B0930CA00B4F135 /* iTermFileDescriptorClient.h in Headers */ = {isa = PBXBuildFile; fileRef = A67F57C51B0930CA00B4F135 /* iTermFileDescriptorClient.h */; };
 		A67F57D01B0930CA00B4F135 /* iTermFileDescriptorServer.h in Headers */ = {isa = PBXBuildFile; fileRef = A67F57C71B0930CA00B4F135 /* iTermFileDescriptorServer.h */; };
@@ -4102,7 +4100,7 @@
 		A6E39FAB2CD18B6B00035787 /* BidiDisplayInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6E39FAA2CD18B6300035787 /* BidiDisplayInfo.swift */; };
 		A6E5110D24C1729E00D6552D /* iTermAttributedStringProxy.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E5110B24C1729E00D6552D /* iTermAttributedStringProxy.h */; };
 		A6E5110E24C1729E00D6552D /* iTermAttributedStringProxy.m in Sources */ = {isa = PBXBuildFile; fileRef = A6E5110C24C1729E00D6552D /* iTermAttributedStringProxy.m */; };
-		A6E5110F24C576B300D6552D /* iTermAnimatedImageInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = A67F57BD1B01A08800B4F135 /* iTermAnimatedImageInfo.m */; };
+		DF79AB632AB5E2AFB11C2AE1 /* iTermAnimatedImageInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = E441B2D8788DDDDAC8697050 /* iTermAnimatedImageInfo.swift */; };
 		A6E525DD1A9C5730007B898E /* VT100StateMachine.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E525DA1A9C5730007B898E /* VT100StateMachine.h */; };
 		A6E525DE1A9C5730007B898E /* VT100StateMachine.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E525DA1A9C5730007B898E /* VT100StateMachine.h */; };
 		A6E525DF1A9C5730007B898E /* VT100StateTransition.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E525DB1A9C5730007B898E /* VT100StateTransition.h */; };
@@ -7530,8 +7528,7 @@
 		A67F57AF1B012BD100B4F135 /* NSWorkspace+iTerm.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "NSWorkspace+iTerm.m"; sourceTree = "<group>"; };
 		A67F57B51B01A01800B4F135 /* iTermImageInfo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermImageInfo.h; sourceTree = "<group>"; };
 		A67F57B61B01A01800B4F135 /* iTermImageInfo.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermImageInfo.m; sourceTree = "<group>"; };
-		A67F57BC1B01A08800B4F135 /* iTermAnimatedImageInfo.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermAnimatedImageInfo.h; sourceTree = "<group>"; };
-		A67F57BD1B01A08800B4F135 /* iTermAnimatedImageInfo.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermAnimatedImageInfo.m; sourceTree = "<group>"; };
+		E441B2D8788DDDDAC8697050 /* iTermAnimatedImageInfo.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = iTermAnimatedImageInfo.swift; sourceTree = "<group>"; };
 		A67F57C41B0930CA00B4F135 /* iTermFileDescriptorServer.c */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.c; path = iTermFileDescriptorServer.c; sourceTree = "<group>"; tabWidth = 4; };
 		A67F57C51B0930CA00B4F135 /* iTermFileDescriptorClient.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermFileDescriptorClient.h; sourceTree = "<group>"; };
 		A67F57C61B0930CA00B4F135 /* iTermFileDescriptorClient.c */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.c; path = iTermFileDescriptorClient.c; sourceTree = "<group>"; tabWidth = 4; };
@@ -14864,8 +14861,7 @@
 			isa = PBXGroup;
 			children = (
 				A678C506279A3DE200C59927 /* ImageRegistry.swift */,
-				A67F57BC1B01A08800B4F135 /* iTermAnimatedImageInfo.h */,
-				A67F57BD1B01A08800B4F135 /* iTermAnimatedImageInfo.m */,
+				E441B2D8788DDDDAC8697050 /* iTermAnimatedImageInfo.swift */,
 				A6755F411D728FFA00F3726C /* iTermImage.h */,
 				A6755F421D728FFA00F3726C /* iTermImage.m */,
 				A60D211025991A59004AC979 /* iTermImage+Private.h */,
@@ -15985,7 +15981,6 @@
 				1D6ED91C19AEA20D005A7799 /* VT100Output.h in Headers */,
 				1D6ED91D19AEA20D005A7799 /* ContextMenuActionPrefsController.h in Headers */,
 				A67F57D11B0930CA00B4F135 /* iTermFileDescriptorServer.h in Headers */,
-				A67F57BF1B01A08800B4F135 /* iTermAnimatedImageInfo.h in Headers */,
 				1D6ED91F19AEA20D005A7799 /* LineBlock.h in Headers */,
 				1D8BBA5B1B30E9AF0005A852 /* iTermTipCardActionButton.h in Headers */,
 				1D6ED92019AEA20D005A7799 /* TmuxGateway.h in Headers */,
@@ -16229,7 +16224,6 @@
 				A6E713BF18FCF036008D94DD /* ProfilesColorsPreferencesViewController.h in Headers */,
 				A6DF401C1897607E00F05947 /* NSTextField+iTerm.h in Headers */,
 				A6A13AB618C33FC500B241ED /* VT100Parser.h in Headers */,
-				A67F57BE1B01A08800B4F135 /* iTermAnimatedImageInfo.h in Headers */,
 				1DAED99212EDF923005E49ED /* iTermSearchField.h in Headers */,
 				1D85D1ED1306687700A3E998 /* RegexKitLite.h in Headers */,
 				1D237D28131D8741004DD60C /* FindView.h in Headers */,
@@ -19550,7 +19544,7 @@
 				A6E2A6162B86D6F700EC6070 /* SlownessDetector.swift in Sources */,
 				53AFFC8E1DD2A04100E6CEC6 /* iTermLSOF.m in Sources */,
 				A6BA7D25247637B700407C4D /* VT100InlineImageHelper.m in Sources */,
-				A6E5110F24C576B300D6552D /* iTermAnimatedImageInfo.m in Sources */,
+				DF79AB632AB5E2AFB11C2AE1 /* iTermAnimatedImageInfo.swift in Sources */,
 				A68227412805E5C8005DF0B4 /* LineBufferSorting.mm in Sources */,
 				A6AF79CA2E06593C008D77BA /* BrowserBookmarkTags.swift in Sources */,
 				A6BEE48026E8187C009C0C2C /* iTermOpenQuicklyWindowController.m in Sources */,
