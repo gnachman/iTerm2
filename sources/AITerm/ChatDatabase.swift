@@ -695,7 +695,9 @@ extension ChatDatabase {
                     ChatListModel.postSessionLinkChange(chatID: temp.id)
                     try? ChatBroker.instance?.publishNotice(
                         chatID: temp.id,
-                        notice: "This chat is no longer linked to a \(wasTerminal ? "terminal" : "web browser") session.")
+                        notice: wasTerminal
+                            ? String(localized: "ChatViewController.UnlinkedTerminalNotice", defaultValue: "This chat is no longer linked to a terminal session.", comment: "Notice shown when a chat is unlinked from a terminal session")
+                            : String(localized: "ChatViewController.UnlinkedBrowserNotice", defaultValue: "This chat is no longer linked to a web browser session.", comment: "Notice shown when a chat is unlinked from a browser session"))
                 } catch {
                     DLog("\(error)")
                 }

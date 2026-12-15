@@ -20,6 +20,7 @@
 @class iTermBoxedBackgroundColorRun;
 @class iTermButtonPillInfo;
 @class iTermColorMap;
+@class iTermColumnGeometry;
 @class iTermExternalAttribute;
 @class iTermExternalAttributeIndex;
 @class iTermFontTable;
@@ -147,13 +148,17 @@ CGFloat iTermLeftmostStringPosition(const CGFloat *positions, NSRange range);
 // Combines adjacent background runs whose text can be drawn together when the
 // text color does not depend on the background color. Runs that differ in
 // `selected` or `isMatch` are normally kept apart because those change the
-// text color. On a bidi line (`bidi` YES) they are combined too, because
-// shaping each part separately breaks an Arabic word's joining at a selection
-// edge; the caller must then decide selection and match colors per cell. The
-// combined run is marked selected (or a match) only if all its parts are.
-// Runs beneath faint text are never combined.
+// text color. On a bidi or complex-script line (`shapeAcrossHighlightEdges`
+// YES) they are combined too, because shaping each part separately breaks an
+// Arabic word's joining or a Devanagari conjunct at a selection edge; the
+// caller must then decide selection and match colors per cell. The combined
+// run is marked selected (or a match) only if all its parts are. Runs beneath
+// faint text are combined only if `shapeAcrossFaintEdges` is YES, for the same
+// reason on the same lines: faint text is blended with its background, so the
+// caller must then find each faint cell's background per cell.
 NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocessedForeground(NSArray<iTermBoxedBackgroundColorRun *> *runs,
-                                                                                            BOOL bidi);
+                                                                                            BOOL shapeAcrossHighlightEdges,
+                                                                                            BOOL shapeAcrossFaintEdges);
 NSColor *iTermTextDrawingHelperTextColorForMatch(NSColor *bgColor);
 
 extern const CGFloat iTermOffscreenCommandLineVerticalPadding;
@@ -552,6 +557,24 @@ placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScre
 + (NSImage *)newImageWithMarkOfColor:(NSColor *)color
                            pixelSize:(CGSize)size
                               folded:(BOOL)folded;
+
+// Where each column of a line is drawn, as of the last time this was configured, for converting
+// between columns and positions in the view. Nil when every column is one cell wide, which is
+// always the case unless complex-script words are laid out at their natural width. `line` is a
+// data source line number, counting scrollback, and `width` the data source's width now. When it
+// isn't the width this was configured with, the row hasn't been drawn at that width (and is a
+// different length), so this gives nil. `numberOfLines` is the data source's number of lines now.
+// A line at or past it gives nil, unless marked text was drawn on it.
+- (iTermColumnGeometry *)naturalWidthGeometryForLineNumber:(int)line
+                                                     width:(int)width
+                                             numberOfLines:(int)numberOfLines;
+
+// Like -naturalWidthGeometryForLineNumber:width:numberOfLines:, but for the data source's own line,
+// as an offscreen render such as a screenshot draws it: without the sticky command line or marked
+// text in place of it.
+- (iTermColumnGeometry *)naturalWidthGeometryForDataSourceLineNumber:(int)line
+                                                               width:(int)width
+                                                       numberOfLines:(int)numberOfLines;
 
 // Updates self.blinkingFound.
 - (void)drawTextViewContentInRect:(NSRect)rect

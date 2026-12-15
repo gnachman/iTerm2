@@ -133,7 +133,8 @@ float FractionOfPixelThatIntersectsUnderlineForStyle(int underlineStyle,  // iTe
         // to the non-metal code path so this isn't a glaring difference.
         underlineOffset = max(0.0, underlineOffset - underlineThickness);
     } else if (underlineStyle == iTermMetalGlyphAttributesUnderlineCurly) {
-        underlineOffset = max(0.0, underlineOffset - underlineThickness / 2.0);
+        // Without Retina, half the thickness is half a pixel, so round to keep the lines crisp.
+        underlineOffset = max(0.0, round(underlineOffset - underlineThickness / 2.0));
     }
 
     float weight = FractionOfPixelThatIntersectsUnderline(clipSpacePosition,

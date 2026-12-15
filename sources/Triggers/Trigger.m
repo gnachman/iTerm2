@@ -7,6 +7,7 @@
 
 #import "Trigger.h"
 #import "DebugLogging.h"
+#import "iTermExpressionParser.h"
 #import "iTermSwiftyString.h"
 #import "iTermVariableScope.h"
 #import "iTermWarning.h"
@@ -458,7 +459,12 @@ NSString * const kTriggerVariableValueRegexKey = @"variableValueRegex";
             }];
         }];
     }
-    
+
+    if (useInterpolation) {
+        // As in an interpolated string with expressions, the marker that disables function calls is
+        // not part of the value.
+        p = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:p];
+    }
     const NSUInteger count = stringArray.count;
     for (int i = 0; i < 9; i++) {
         NSString *rep = @"";

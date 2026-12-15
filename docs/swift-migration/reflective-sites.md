@@ -1394,7 +1394,7 @@ Sites that are not database rows: they pass a computed selector to an app helper
 
 - `sources/Notifications/iTermNotificationCenter.m:52` in `+[iTermBaseNotification subscribe:selector:]`: `it_performNonObjectReturningSelector:withObject: [selector]`
 
-  **CLOSED.** Callers pass `@selector`: iTermActionsMenuController.m in -[iTermActionsMenuController awakeFromNib] `actionsDidChange:`, iTermSnippetsMenuController.m in -[iTermSnippetsMenuController awakeFromNib] `snippetsDidChange:`, PTYTab.m in -[PTYTab commonInit] `preferenceDidChange:`. No Swift callers.
+  **CLOSED.** Callers pass `@selector`: iTermSnippetsMenuController.m in -[iTermSnippetsMenuController awakeFromNib] `snippetsDidChange:`, PTYTab.m in -[PTYTab commonInit] `preferenceDidChange:`. Swift caller: iTermActionsMenuController.swift in `awakeFromNib()` passes `#selector(actionsDidChange(_:))`, a method declared `@objc(actionsDidChange:)`.
 
   Names: `actionsDidChange:`, `snippetsDidChange:`, `preferenceDidChange:`.
 

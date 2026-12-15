@@ -60,6 +60,8 @@ COPIED = (
     "suite_guard.py",
     "deadline_run.py",
     "test_load_profile.py",
+    "build_queue.py",
+    "build_queue_take.sh",
 )
 
 INTEGER_GROUP = "signed-integer-overflow,implicit-conversion,float-cast-overflow,integer-divide-by-zero,shift,bounds"
@@ -73,7 +75,8 @@ args = sys.argv[1:]
 with open(os.environ["FAKE_RECORD"], "a") as f:
     f.write(json.dumps({"args": args,
                         "ubsan": os.environ.get("TEST_RUNNER_UBSAN_OPTIONS", ""),
-                        "held": os.environ.get("SWIFT_MIGRATION_SUITE_LOCK_HELD", "")}) + "\n")
+                        "held": os.environ.get("SWIFT_MIGRATION_SUITE_LOCK_HELD", ""),
+                        "queue": os.environ.get("SWIFT_MIGRATION_BUILD_QUEUE_HELD", "")}) + "\n")
 symroot = [a.split("=", 1)[1] for a in args if a.startswith("SYMROOT=")][0]
 macos = os.path.join(symroot, "Development", "iTerm2.app", "Contents", "MacOS")
 os.makedirs(macos, exist_ok=True)
@@ -196,6 +199,11 @@ class ScriptTestCase(unittest.TestCase):
         self.lock = os.path.join(self.tmp, "locks", "whole-suite.lock")
         env["SWIFT_MIGRATION_SUITE_LOCK"] = self.lock
         env.pop("SWIFT_MIGRATION_SUITE_LOCK_HELD", None)
+        # The build queue's lock, also in the temporary directory, never a
+        # real checkout's.
+        self.queue_lock = os.path.join(self.tmp, "lanes", "build-queue.lock")
+        env["SWIFT_MIGRATION_BUILD_QUEUE_LOCK"] = self.queue_lock
+        env.pop("SWIFT_MIGRATION_BUILD_QUEUE_HELD", None)
         return env
 
     @staticmethod
@@ -763,6 +771,16 @@ class StallAndLockTests(ScriptTestCase):
         self.assertEqual(status, 0, out)
         (bundle,) = SuiteOptionTests.follows({"args": calls[-1]["args"]}, "-resultBundlePath")
         self.assertEqual(bundle, os.path.join(self.run_dir(), "results", "test.xcresult"))
+
+    def test_the_script_holds_the_build_queue(self):
+        # sanitizer_tests.sh puts itself through build_queue.py, so its
+        # builds and test runs hold the checkout's queue however it was
+        # started (orchestration.md section 3).
+        status, out, calls = self.run_script("integer", "ModernTests/ProbeTests")
+        self.assertEqual(status, 0, out)
+        self.assertTrue(calls)
+        for call in calls:
+            self.assertTrue(call["queue"].endswith(":" + self.queue_lock), call)
 
     def test_tests_over_the_allowance_are_counted_apart(self):
         env = self.script_env()

@@ -13,17 +13,14 @@ import Foundation
 // available width among them in proportion to their spring constants.
 @objc(iTermStatusBarTightlyPackedLayoutAlgorithm)
 class iTermStatusBarTightlyPackedLayoutAlgorithm: iTermStatusBarBaseLayoutAlgorithm {
-    // The base class declares and implements this method (returning 0) only
-    // in its .m file, so Swift cannot see it, and this method replaces it by
-    // selector without `override`. Each view grows by its share of
-    // availableWidth, rounded down, but not past its maximum width. If that
-    // would take it past its preferred width (plus the icon width when it has
-    // an icon), the overage rounded down to whole points is taken back, so a
-    // view can end up less than a point past it. Returns the total growth.
-    @objc(totalGrowthAfterUpdatingDesiredWidthsForAvailableWidth:sumOfSpringConstants:views:)
-    func totalGrowthAfterUpdatingDesiredWidths(forAvailableWidth availableWidth: CGFloat,
-                                               sumOfSpringConstants: Double,
-                                               views: [iTermStatusBarContainerView]) -> Double {
+    // Each view grows by its share of availableWidth, rounded down, but not
+    // past its maximum width. If that would take it past its preferred width
+    // (plus the icon width when it has an icon), the overage rounded down to
+    // whole points is taken back, so a view can end up less than a point past
+    // it. Returns the total growth.
+    override func totalGrowthAfterUpdatingDesiredWidths(forAvailableWidth availableWidth: CGFloat,
+                                                        sumOfSpringConstants: Double,
+                                                        views: [iTermStatusBarContainerView]) -> Double {
         var growth = 0.0
         for view in views {
             let component = view.component

@@ -34,7 +34,7 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 - (nullable NSString *)stringValue {
-    return @"Click here to configure status bar";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarPlaceholder.ClickToConfigure", nil, [NSBundle mainBundle], @"Click here to configure status bar", @"Text shown in a status bar that has no components. Clicking it opens settings.");
 }
 
 - (nullable NSString *)stringValueForCurrentWidth {

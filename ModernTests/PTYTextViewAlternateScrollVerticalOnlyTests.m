@@ -126,9 +126,11 @@ static struct objc_method_description VerticalOnlyFindMethod(Protocol *proto, SE
     id<PTYMouseHandlerDelegate> mouseDelegate = (id<PTYMouseHandlerDelegate>)_textView;
     XCTAssertTrue([_textView conformsToProtocol:@protocol(PTYMouseHandlerDelegate)]);
     *verticalOnly = initial;
-    // The text view does not use the handler argument to answer.
-    PTYMouseHandler *none = nil;
-    return [mouseDelegate mouseHandlerAlternateScrollModeIsEnabled:none verticalOnly:verticalOnly];
+    // The text view's own mouse handler is the one that asks in the app. The
+    // handler is private to the text view, so it is read by key.
+    PTYMouseHandler *handler = [_textView valueForKey:@"mouseHandler"];
+    XCTAssertNotNil(handler);
+    return [mouseDelegate mouseHandlerAlternateScrollModeIsEnabled:handler verticalOnly:verticalOnly];
 }
 
 // With the advanced setting on, the profile's restriction still holds, so a

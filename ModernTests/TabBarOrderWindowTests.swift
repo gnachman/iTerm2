@@ -222,6 +222,9 @@ final class TabBarOrderWindowTests: XCTestCase {
 
     // Nothing moves under the pointer; changes wait for it to leave.
     func testNothingMovesUnderThePointer() throws {
+        let saved = TabBarOrderController.selectionHoldDuration
+        TabBarOrderController.selectionHoldDuration = 3600
+        defer { TabBarOrderController.selectionHoldDuration = saved }
         let tabs = try makeTabs(4)
         try pick(.status)
         let bar = try tabBar
@@ -239,6 +242,9 @@ final class TabBarOrderWindowTests: XCTestCase {
 
         bar.pointerIsHoldingTabsForTesting = NSNumber(value: false)
         bar.delegate?.tabViewPointerDidReleaseTabBar?(fixture.terminal.tabView())
+        XCTAssertEqual(try shown(tabs), ["[No Status]", "0", "1", "2", "3"],
+                       "the selections still hold it")
+        try orderController.releaseSelectionHold()
         XCTAssertEqual(try shown(tabs), ["[Waiting]", "2", "[No Status]", "0", "1", "3"])
     }
 
@@ -899,5 +905,524 @@ final class TabBarOrderWindowTests: XCTestCase {
         // Below 2 in the bar, past 1, which moved too, is 0. Window order
         // would have picked 3.
         XCTAssertTrue(fixture.terminal.currentTab() === tabs[0])
+    }
+}
+
+// MARK: - Sorting
+
+extension TabBarOrderWindowTests {
+    private var sortMenu: NSMenu {
+        get throws {
+            return try XCTUnwrap(fixture.terminal.tabBarSearchController?.sortMenu)
+        }
+    }
+
+    private func sortButton() throws -> NSButton {
+        return try XCTUnwrap(fixture.terminal.tabBarSearchController?.sortButton)
+    }
+
+    private func pickSort(_ sort: TabBarSortMode) throws {
+        let menu = try sortMenu
+        let index = menu.indexOfItem(withTag: sort.rawValue)
+        XCTAssertNotEqual(index, -1)
+        menu.performActionForItem(at: index)
+    }
+
+    private func checkedSort() throws -> Int? {
+        return try sortMenu.items.first { $0.state == .on }?.tag
+    }
+
+    // The tabs the bar shows, without headings.
+    private func shownTabs(_ tabs: [PTYTab]) throws -> [String] {
+        return try shown(tabs).filter { !$0.hasPrefix("[") }
+    }
+
+    private func retitle(_ tabs: [PTYTab], _ titles: [String]) {
+        for (tab, title) in zip(tabs, titles) {
+            tab.titleOverride = title
+        }
+        waitUntil("titles shown") {
+            zip(tabs, titles).allSatisfy { $0.tabViewItem?.label.hasPrefix($1) == true }
+        }
+    }
+
+    // Grouped by kind: none, by name, by time, by attention.
+    func testTheSortMenuListsEverySortByKindAndStartsManual() throws {
+        let menu = try sortMenu
+        let layout = menu.items.map { $0.isSeparatorItem ? "-" : "\($0.tag)" }
+        let sorts: [TabBarSortMode] = [.manual, .name, .recentlyUsed, .lastOutput, .created, .unread]
+        let expected = sorts.map { "\($0.rawValue)" }
+        XCTAssertEqual(layout, [expected[0], "-", expected[1], "-", expected[2], expected[3], expected[4],
+                                "-", expected[5]])
+        XCTAssertEqual(try checkedSort(), TabBarSortMode.manual.rawValue)
+        XCTAssertGreaterThanOrEqual(try sortButton().frame.minX, try orderButton().frame.maxX, "after the group button")
+    }
+
+    // The buttons' tooltips say what each menu is for.
+    func testTheMenusHaveNoHeadings() throws {
+        XCTAssertTrue(try orderMenu.items.allSatisfy { $0.action != nil })
+        XCTAssertTrue(try sortMenu.items.allSatisfy { $0.action != nil || $0.isSeparatorItem })
+    }
+
+    func testNoGroupingIsCalledNone() throws {
+        let item = try XCTUnwrap(try orderMenu.item(withTag: TabBarOrderMode.manual.rawValue))
+        XCTAssertEqual(item.title, "None")
+    }
+
+    func testTheSortButtonWorksInEveryGrouping() throws {
+        _ = try makeTabs(2)
+        XCTAssertTrue(try sortButton().isEnabled)
+        try pick(.status)
+        XCTAssertTrue(try sortButton().isEnabled)
+    }
+
+    // With no grouping the bar shows the window's tab groups. The sort works
+    // within each group and among the ungrouped tabs around them, and the
+    // groups keep their places.
+    func testWithNoGroupingTheSortKeepsTheWindowsGroups() throws {
+        let tabs = try makeTabs(4)
+        retitle(tabs, ["d", "c", "b", "a"])
+        for tab in tabs[1...2] {
+            tab.tabGroupID = "G"
+        }
+        fixture.terminal.updateTabColors()
+        try pickSort(.name)
+        let shown = try shown(tabs)
+        XCTAssertEqual(shown.filter { $0.hasPrefix("[") }.count, 1, "the group chip: \(shown)")
+        XCTAssertEqual(shown.filter { !$0.hasPrefix("[") }, ["0", "2", "1", "3"], "sorted within the group")
+        XCTAssertEqual(try windowOrder(tabs), [0, 1, 2, 3])
+    }
+
+    func testWithNoGroupingAndASortGroupsStillCollapse() throws {
+        let tabs = try makeTabs(3)
+        retitle(tabs, ["c", "b", "a"])
+        for tab in tabs[1...] {
+            tab.tabGroupID = "G"
+        }
+        fixture.terminal.updateTabColors()
+        fixture.terminal.tabView().selectTabViewItem(tabs[0].tabViewItem)
+        try pickSort(.name)
+        let collapse = NSSelectorFromString("collapseTabGroup:animated:")
+        typealias Collapse = @convention(c) (AnyObject, Selector, NSString, Bool) -> Void
+        unsafeBitCast(fixture.terminal.method(for: collapse), to: Collapse.self)(fixture.terminal, collapse, "G", false)
+        XCTAssertTrue(tabs[1].tabGroupCollapsed)
+        XCTAssertEqual(try shownTabs(tabs), ["0"], "the group's tabs are hidden")
+    }
+
+    // Groups are shown, so pinning a group's tab visibly pins the group.
+    func testWithNoGroupingAndASortPinningWorks() throws {
+        let tabs = try makeTabs(3)
+        try pickSort(.name)
+        fixture.terminal.tabView().selectTabViewItem(tabs[2].tabViewItem)
+        fixture.terminal.togglePinTab(nil)
+        XCTAssertTrue(tabs[2].isPinned)
+    }
+
+    // The bar's order isn't the window's, so a drop position would mean
+    // nothing.
+    func testWithNoGroupingAndASortTabsCantBeDragged() throws {
+        let tabs = try makeTabs(2)
+        let bar = try tabBar
+        let delegate = try XCTUnwrap(bar.delegate)
+        try pickSort(.name)
+        XCTAssertEqual(delegate.tabView?(fixture.terminal.tabView(), shouldDrag: tabs[0].tabViewItem, fromTabBar: bar), false)
+    }
+
+    // Next Tab Group steps over a whole group, in the order the bar shows.
+    func testWithNoGroupingAndASortNextTabGroupGoesInTheOrderTheBarShows() throws {
+        let tabs = try makeTabs(4)
+        retitle(tabs, ["b", "a", "z", "y"])
+        for tab in tabs[2...] {
+            tab.tabGroupID = "G"
+        }
+        fixture.terminal.updateTabColors()
+        try pickSort(.name)
+        XCTAssertEqual(try shownTabs(tabs), ["1", "0", "3", "2"])
+        fixture.terminal.tabView().selectTabViewItem(tabs[1].tabViewItem)
+        let next = NSSelectorFromString("nextTabGroup:")
+        fixture.terminal.perform(next, with: nil)
+        XCTAssertTrue(fixture.terminal.currentTab() === tabs[0], "an ungrouped tab steps like Next Tab")
+        fixture.terminal.perform(next, with: nil)
+        XCTAssertTrue(fixture.terminal.currentTab() === tabs[3], "the group's first tab as shown")
+        fixture.terminal.perform(next, with: nil)
+        XCTAssertTrue(fixture.terminal.currentTab() === tabs[1], "over the group, wrapping around")
+    }
+
+    // As without a sort, Next Tab goes into a collapsed group and opens it.
+    func testWithNoGroupingAndASortNextTabEntersACollapsedGroup() throws {
+        let tabs = try makeTabs(4)
+        retitle(tabs, ["a", "c", "b", "d"])
+        fixture.terminal.tabView().selectTabViewItem(tabs[0].tabViewItem)
+        for tab in tabs[1...2] {
+            tab.tabGroupID = "G"
+            tab.tabGroupCollapsed = true
+        }
+        fixture.terminal.updateTabColors()
+        try pickSort(.name)
+        XCTAssertEqual(try shownTabs(tabs), ["0", "3"], "precondition: G is collapsed")
+        fixture.terminal.nextTab(nil)
+        XCTAssertTrue(fixture.terminal.currentTab() === tabs[2], "the group's first tab as shown")
+        XCTAssertFalse(tabs[2].tabGroupCollapsed, "and the group opens")
+    }
+
+    private var orderController: TabBarOrderController {
+        get throws {
+            let selector = NSSelectorFromString("tabBarOrderController")
+            return try XCTUnwrap(fixture.terminal.perform(selector)?.takeUnretainedValue() as? TabBarOrderController)
+        }
+    }
+
+    // Selecting a tab makes it the most recently used, which would move it to
+    // the top while the user steps through tabs, so Next Tab would go back
+    // and forth between two. The bar keeps its order until selections stop.
+    func testSteppingThroughARecentlyUsedBarKeepsItsOrderUntilSelectionsStop() throws {
+        let saved = TabBarOrderController.selectionHoldDuration
+        TabBarOrderController.selectionHoldDuration = 3600
+        defer { TabBarOrderController.selectionHoldDuration = saved }
+        let tabs = try makeTabs(4)
+        for (tab, ordinal) in zip(tabs, [40, 30, 20, 10]) {
+            tab.activeSession.lastActivityOrdinal = ordinal
+        }
+        fixture.terminal.tabView().selectTabViewItem(tabs[0].tabViewItem)
+        try pickSort(.recentlyUsed)
+        XCTAssertEqual(try shownTabs(tabs), ["0", "1", "2", "3"])
+        fixture.terminal.nextTab(nil)
+        XCTAssertTrue(fixture.terminal.currentTab() === tabs[1])
+        // As selecting it does.
+        tabs[1].activeSession.lastActivityOrdinal = 1_000_000
+        fixture.terminal.updateTabColors()
+        XCTAssertEqual(try shownTabs(tabs), ["0", "1", "2", "3"], "held while stepping")
+        fixture.terminal.nextTab(nil)
+        XCTAssertTrue(fixture.terminal.currentTab() === tabs[2], "on to the next tab shown")
+        try orderController.releaseSelectionHold()
+        // Selecting also stamps tabs as used, at a time and with values the
+        // test doesn't control, so compare with what they hold by then.
+        waitUntil("re-sorted once selections stop") {
+            let byRecency = tabs.indices.sorted {
+                tabs[$0].activeSession.lastActivityOrdinal > tabs[$1].activeSession.lastActivityOrdinal
+            }
+            return (try? self.shownTabs(tabs)) == byRecency.map(String.init)
+        }
+        XCTAssertNotEqual(try shownTabs(tabs).first, "0", "a tab selected since is first")
+    }
+
+    // Most inputs change without telling anyone and the bar shows them when
+    // a poll notices. Until then Next Tab goes by what the bar shows, not by
+    // the order tabs would sort in now.
+    func testNextTabGoesByTheOrderShownBeforeAPollNoticesAChange() throws {
+        let tabs = try makeTabs(3)
+        setDirectory("/tmp/one", on: tabs[0])
+        setDirectory("/tmp/two", on: tabs[1])
+        setDirectory("/tmp/one", on: tabs[2])
+        try pick(.workingDirectory)
+        fixture.terminal.tabView().selectTabViewItem(tabs[0].tabViewItem)
+        try orderController.releaseSelectionHold()
+        XCTAssertEqual(try shownTabs(tabs), ["0", "2", "1"])
+        setDirectory("/tmp/two", on: tabs[2])
+        XCTAssertEqual(try shownTabs(tabs), ["0", "2", "1"], "precondition: no poll has noticed yet")
+        fixture.terminal.nextTab(nil)
+        XCTAssertTrue(fixture.terminal.currentTab() === tabs[2], "the tab shown after it")
+    }
+
+    func testWithNoGroupingNextTabGoesInTheOrderTheBarShows() throws {
+        let tabs = try makeTabs(3)
+        retitle(tabs, ["c", "b", "a"])
+        try pickSort(.name)
+        fixture.terminal.tabView().selectTabViewItem(tabs[2].tabViewItem)
+        fixture.terminal.nextTab(nil)
+        XCTAssertTrue(fixture.terminal.currentTab() === tabs[1])
+    }
+
+    func testSortingByNameReordersTheBarButNotTheWindow() throws {
+        let tabs = try makeTabs(4)
+        retitle(tabs, ["d", "b", "c", "a"])
+        try pick(.status)
+        try pickSort(.name)
+        XCTAssertEqual(try shownTabs(tabs), ["3", "1", "2", "0"])
+        XCTAssertEqual(try windowOrder(tabs), [0, 1, 2, 3])
+        XCTAssertEqual(try drawnTopToBottom(tabs), ["3", "1", "2", "0"], "drawn in that order too")
+    }
+
+    func testPickingTheSortAgainReversesItAndTheMenuShowsWhichWay() throws {
+        let tabs = try makeTabs(3)
+        retitle(tabs, ["b", "a", "c"])
+        try pick(.status)
+        try pickSort(.name)
+        let item = try XCTUnwrap(try sortMenu.item(withTag: TabBarSortMode.name.rawValue))
+        let down = item.image
+        XCTAssertNotNil(down)
+        try pickSort(.name)
+        XCTAssertEqual(try shownTabs(tabs), ["2", "0", "1"])
+        XCTAssertEqual(try checkedSort(), TabBarSortMode.name.rawValue, "still Name")
+        XCTAssertNotNil(item.image)
+        XCTAssertFalse(item.image === down, "the arrow turns over")
+        try pickSort(.name)
+        XCTAssertEqual(try shownTabs(tabs), ["1", "0", "2"], "and back")
+    }
+
+    func testPickingAnotherSortStartsInItsUsualDirection() throws {
+        let tabs = try makeTabs(3)
+        retitle(tabs, ["b", "a", "c"])
+        try pick(.status)
+        try pickSort(.name)
+        try pickSort(.name)
+        try pickSort(.created)
+        XCTAssertEqual(try shownTabs(tabs), ["0", "1", "2"], "oldest first")
+    }
+
+    func testTheSortButtonIsTintedWhileSorting() throws {
+        _ = try makeTabs(2)
+        try pick(.status)
+        XCTAssertEqual(try sortButton().contentTintColor, .secondaryLabelColor)
+        try pickSort(.name)
+        XCTAssertEqual(try sortButton().contentTintColor, .controlAccentColor)
+        try pickSort(.manual)
+        XCTAssertEqual(try sortButton().contentTintColor, .secondaryLabelColor)
+    }
+
+    func testCreationTimeSortsByWhenTabsWereMade() throws {
+        let tabs = try makeTabs(3)
+        retitle(tabs, ["c", "a", "b"])
+        try pick(.status)
+        try pickSort(.created)
+        XCTAssertEqual(try shownTabs(tabs), ["0", "1", "2"])
+        try pickSort(.created)
+        XCTAssertEqual(try shownTabs(tabs), ["2", "1", "0"], "newest first when reversed")
+    }
+
+    func testRecentlyUsedPutsTheLastUsedTabFirst() throws {
+        let tabs = try makeTabs(3)
+        tabs[0].activeSession.lastActivityOrdinal = 5
+        tabs[1].activeSession.lastActivityOrdinal = 9
+        tabs[2].activeSession.lastActivityOrdinal = 1
+        try pick(.status)
+        try pickSort(.recentlyUsed)
+        XCTAssertEqual(try shownTabs(tabs), ["1", "0", "2"])
+    }
+
+    // Each grouping hands its tabs to the sort.
+    func testTheSortAppliesInEveryGrouping() throws {
+        let tabs = try makeTabs(4)
+        retitle(tabs, ["d", "b", "c", "a"])
+        for mode: TabBarOrderMode in [.manual, .status, .workingDirectory] {
+            try pick(mode)
+            try pickSort(.name)
+            let shown = try shown(tabs)
+            // Every tab is in one section here, so the whole list is sorted.
+            XCTAssertEqual(shown.filter { !$0.hasPrefix("[") }, ["3", "1", "2", "0"], "grouping \(mode.rawValue): \(shown)")
+            try pickSort(.manual)
+        }
+    }
+
+    func testRenamingATabResortsTheBar() throws {
+        let tabs = try makeTabs(3)
+        try pick(.status)
+        try pickSort(.name)
+        XCTAssertEqual(try shownTabs(tabs), ["0", "1", "2"])
+        tabs[0].titleOverride = "z"
+        waitUntil("resorted after a rename") {
+            (try? self.shownTabs(tabs)) == ["1", "2", "0"]
+        }
+    }
+
+    func testANewTabLandsInItsSortedPlace() throws {
+        let tabs = try makeTabs(3)
+        retitle(tabs, ["b", "d", "f"])
+        try pick(.status)
+        try pickSort(.name)
+        _ = fixture.addTab()
+        let all = try XCTUnwrap(fixture.terminal.tabs())
+        let added = try XCTUnwrap(all.last)
+        added.titleOverride = "c"
+        waitUntil("the new tab is sorted in") {
+            (try? self.shownTabs(all)) == ["0", "3", "1", "2"]
+        }
+    }
+
+    func testClosingATabWhileSortedKeepsTheRestSorted() throws {
+        let tabs = try makeTabs(4)
+        retitle(tabs, ["d", "b", "c", "a"])
+        try pick(.status)
+        try pickSort(.name)
+        fixture.terminal.close(tabs[1])
+        let left = try XCTUnwrap(fixture.terminal.tabs())
+        XCTAssertEqual(left.count, 3)
+        waitUntil("still sorted") {
+            (try? self.shownTabs(left)) == ["2", "1", "0"]
+        }
+    }
+
+    // MARK: Saving the sort
+
+    func testTheSortIsSavedWithTheWindow() throws {
+        try pick(.workingDirectory)
+        try pickSort(.name)
+        try pickSort(.name)
+        let arrangement = try XCTUnwrap(fixture.terminal.arrangementExcludingTmuxTabs(false, includingContents: false))
+        XCTAssertEqual(arrangement["Tab Bar Order"] as? Int, TabBarOrderMode.workingDirectory.rawValue)
+        XCTAssertEqual(arrangement["Tab Bar Sort"] as? Int, TabBarSortMode.name.rawValue)
+        XCTAssertEqual(arrangement["Tab Bar Sort Reversed"] as? Bool, true)
+
+        try pick(.manual)
+        try pickSort(.manual)
+        let restore = NSSelectorFromString("restoreTabBarOrderFromArrangement:")
+        fixture.terminal.perform(restore, with: arrangement)
+        XCTAssertEqual(try checkedOrder(), TabBarOrderMode.workingDirectory.rawValue)
+        XCTAssertEqual(try checkedSort(), TabBarSortMode.name.rawValue)
+        XCTAssertEqual(fixture.terminal.tabBarSearchController?.reversed, true)
+    }
+
+    func testEveryGroupingAndSortRoundTrips() throws {
+        let restore = NSSelectorFromString("restoreTabBarOrderFromArrangement:")
+        for mode: TabBarOrderMode in [.manual, .status, .workingDirectory] {
+            for sort: TabBarSortMode in [.name, .created, .lastOutput, .recentlyUsed, .unread] {
+                for reversed in [false, true] {
+                    try pick(mode)
+                    try pickSort(.manual)
+                    try pickSort(sort)
+                    if reversed {
+                        try pickSort(sort)
+                    }
+                    let arrangement = try XCTUnwrap(fixture.terminal.arrangementExcludingTmuxTabs(false, includingContents: false))
+                    try pick(.manual)
+                    try pickSort(.manual)
+                    fixture.terminal.perform(restore, with: arrangement)
+                    let label = "\(mode.rawValue)/\(sort.rawValue)/\(reversed)"
+                    XCTAssertEqual(try checkedOrder(), mode.rawValue, label)
+                    XCTAssertEqual(try checkedSort(), sort.rawValue, label)
+                    XCTAssertEqual(fixture.terminal.tabBarSearchController?.reversed, reversed, label)
+                }
+            }
+        }
+    }
+
+    func testAnArrangementFromBeforeSortingRestoresManualSort() throws {
+        let restore = NSSelectorFromString("restoreTabBarOrderFromArrangement:")
+        fixture.terminal.perform(restore, with: ["Tab Bar Order": TabBarOrderMode.status.rawValue] as NSDictionary)
+        XCTAssertEqual(try checkedOrder(), TabBarOrderMode.status.rawValue)
+        XCTAssertEqual(try checkedSort(), TabBarSortMode.manual.rawValue)
+    }
+
+    func testUnknownSavedValuesAreIgnored() throws {
+        try pick(.status)
+        try pickSort(.name)
+        let restore = NSSelectorFromString("restoreTabBarOrderFromArrangement:")
+        fixture.terminal.perform(restore, with: ["Tab Bar Order": 99, "Tab Bar Sort": -1,
+                                                 "Tab Bar Sort Reversed": "yes"] as NSDictionary)
+        XCTAssertEqual(try checkedOrder(), TabBarOrderMode.status.rawValue)
+        XCTAssertEqual(try checkedSort(), TabBarSortMode.name.rawValue)
+    }
+
+    // 6 was Scrollback Size, which was removed before it shipped. A window
+    // saved with it comes back unsorted.
+    func testTheRemovedScrollbackSortRestoresAsManual() throws {
+        let restore = NSSelectorFromString("restoreTabBarOrderFromArrangement:")
+        fixture.terminal.perform(restore, with: ["Tab Bar Sort": 6] as NSDictionary)
+        XCTAssertEqual(try checkedSort(), TabBarSortMode.manual.rawValue)
+    }
+
+    // When the sort gives every tab its own place, Move Tab can't move one,
+    // so its menu items are off rather than doing nothing.
+    // Whether the window enables the menu item with this action.
+    private func validate(_ action: String) -> Bool {
+        typealias Validate = @convention(c) (AnyObject, Selector, NSMenuItem) -> Bool
+        let item = NSMenuItem(title: "", action: NSSelectorFromString(action), keyEquivalent: "")
+        let selector = NSSelectorFromString("validateMenuItem:")
+        return unsafeBitCast(fixture.terminal.method(for: selector), to: Validate.self)(fixture.terminal, selector, item)
+    }
+
+    func testMoveTabIsOffWhenTheSortLeavesNoRoom() throws {
+        let tabs = try makeTabs(3)
+        retitle(tabs, ["c", "a", "b"])
+        fixture.terminal.tabView().selectTabViewItem(tabs[0].tabViewItem)
+        XCTAssertTrue(validate("moveTabLeft:"), "precondition")
+        try pick(.status)
+        XCTAssertTrue(validate("moveTabRight:"), "unsorted, tabs with the same status trade places")
+        try pickSort(.name)
+        XCTAssertFalse(validate("moveTabLeft:"))
+        XCTAssertFalse(validate("moveTabRight:"))
+        retitle(tabs, ["a", "a", "b"])
+        // Nothing says when a title changes. Show it now, as a poll would.
+        fixture.terminal.updateTabColors()
+        XCTAssertTrue(validate("moveTabRight:"), "tabs with the same name trade places")
+    }
+
+    // Move Tab ends a search that hides the current tab, then moves it, so
+    // the menu item is on when the move could happen once the search ends.
+    func testMoveTabIsOnWhenASearchHidesTheCurrentTabOfASortedBar() throws {
+        let tabs = try makeTabs(3)
+        retitle(tabs, ["a", "a", "b"])
+        fixture.terminal.tabView().selectTabViewItem(tabs[0].tabViewItem)
+        try pick(.status)
+        try pickSort(.name)
+        let field = try searchField()
+        field.stringValue = "b"
+        field.sendAction(field.action, to: field.target)
+        XCTAssertEqual(try shownTabs(tabs), ["2"], "precondition: the current tab is hidden")
+        XCTAssertTrue(validate("moveTabRight:"))
+    }
+}
+
+// MARK: - Creation time across restoration
+
+extension TabBarOrderWindowTests {
+    private func restore(_ arrangement: [AnyHashable: Any]) throws -> PTYTab {
+        let restored = try XCTUnwrap(PTYTab(arrangement: arrangement,
+                                            named: nil,
+                                            inTerminal: fixture.terminal,
+                                            hasFlexibleView: false,
+                                            viewMap: nil,
+                                            sessionMap: nil,
+                                            tmuxController: nil,
+                                            partialAttachments: nil,
+                                            reservedTabGUIDs: Set(),
+                                            options: nil))
+        fixture.terminal.insert(restored, at: Int32(fixture.terminal.numberOfTabs()))
+        return restored
+    }
+
+    // Restoring a window (which saves contents) keeps when each session was
+    // first created, so Creation Time sorts as before the restart.
+    func testARestoredSessionKeepsItsOriginalCreationTime() throws {
+        let tab = try XCTUnwrap(try makeTabs(1).first)
+        let session = try XCTUnwrap(tab.sessions()?.first)
+        let original = try XCTUnwrap(session.originalCreationDate)
+        let arrangement = try XCTUnwrap(tab.arrangement(withContents: true))
+        let later = Date().addingTimeInterval(0.01)
+        waitUntil("time passes") { Date() > later }
+
+        let restored = try XCTUnwrap(try restore(arrangement).sessions()?.first)
+        XCTAssertFalse(restored === session, "precondition: a new session")
+        XCTAssertEqual(try XCTUnwrap(restored.originalCreationDate).timeIntervalSinceReferenceDate,
+                       original.timeIntervalSinceReferenceDate, accuracy: 0.001)
+    }
+
+    // A duplicate is a new tab, so it counts from when it was made.
+    func testADuplicatedTabCountsFromItsDuplication() throws {
+        let tab = try XCTUnwrap(try makeTabs(1).first)
+        let original = try XCTUnwrap(tab.sessions()?.first?.originalCreationDate)
+        let arrangement = try XCTUnwrap(tab.arrangementForDuplication())
+        let later = Date().addingTimeInterval(0.01)
+        waitUntil("time passes") { Date() > later }
+
+        let duplicate = try XCTUnwrap(try restore(arrangement).sessions()?.first)
+        XCTAssertGreaterThan(try XCTUnwrap(duplicate.originalCreationDate), original)
+    }
+
+    // Sorting by Creation Time goes by the original times after a restore.
+    func testCreationTimeSortSurvivesARestore() throws {
+        let tabs = try makeTabs(2)
+        let arrangements = try tabs.map { try XCTUnwrap($0.arrangement(withContents: true)) }
+        let later = Date().addingTimeInterval(0.01)
+        waitUntil("time passes") { Date() > later }
+        // Restore the newer tab first, so restore order and creation order differ.
+        let restored = [try restore(arrangements[1]), try restore(arrangements[0])]
+        for tab in tabs {
+            fixture.terminal.close(tab)
+        }
+        retitle(restored, ["newer", "older"])
+        try pick(.status)
+        try pickSort(.created)
+        XCTAssertEqual(try shownTabs(restored).filter { !$0.hasPrefix("[") }, ["1", "0"])
     }
 }

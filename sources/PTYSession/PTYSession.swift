@@ -117,6 +117,10 @@ class PTYSessionSwiftState: NSObject {
     /// The filter a tmux pane's session showed when a workgroup peer switch parked its pane. See
     /// -[PTYTab buryTmuxSessionShownByStandIn:].
     var tmuxFilterToRestore: String?
+    /// A reveal that should not put tmuxFilterToRestore back is being started.
+    var revealingWithoutTmuxFilter = false
+    /// What to do with tmuxFilterToRestore when the pane returns to a tab.
+    var tmuxFilterDisposition = TmuxFilterDisposition.restore
 
     // A remote review peer's input files are being written; a second Start (auto-request calls it
     // directly) must not launch twice.
@@ -195,6 +199,7 @@ class PTYSessionSwiftState: NSObject {
     // contributes to the right-extra width budget when this is true and
     // inlineChatID is non-nil.
     var inlineChatVisibilityFlag = true
+    var inlineChatWasSuppressed = false
 }
 
 // MARK: - AI Chat
@@ -1931,7 +1936,23 @@ extension PTYSession: AutomaticProfileSwitchingSessionDelegate {
 
 // MARK: - Session Note
 
-extension PTYSession {
+extension PTYSession: SessionNoteModelOwner {
+    func sessionNoteModelTextDidChange(_ model: SessionNoteModel) {
+        guard model === sessionNoteModel else { return }
+        updateSessionNoteVariable()
+    }
+
+    /// Keeps the `note` variable in step with the model's text. Nil when there is no model or the
+    /// note is empty, so expressions can tell “no note” apart from a note.
+    @objc func updateSessionNoteVariable() {
+        let text = sessionNoteModel?.text ?? ""
+        let value: String? = text.isEmpty ? nil : text
+        if variablesScope.note != value {
+            DLog("Set note variable to \(value?.count ?? -1) chars")
+            variablesScope.note = value
+        }
+    }
+
     @objc(hydrateSessionNoteFromArrangement:)
     func hydrateSessionNote(fromArrangement arrangement: NSDictionary) {
         sessionNoteModel = SessionNoteModel.fromArrangement(arrangement)
@@ -3113,8 +3134,25 @@ extension PTYSession {
         get { swiftState.inlineChatVisibilityFlag }
         set {
             swiftState.inlineChatVisibilityFlag = newValue
+            swiftState.inlineChatWasSuppressed = false
             inlineChatDidChange()
         }
+    }
+
+    // Whether the inline chat panel is actually shown. While AI is disallowed no
+    // chat is shown, but inlineChatVisible keeps its value so the panel comes
+    // back if AI is allowed again. iTermRightGutterController observes advanced
+    // settings, so changing the setting takes effect immediately.
+    @objc var inlineChatEffectivelyVisible: Bool {
+        return inlineChatID != nil && inlineChatVisible && iTermAdvancedSettingsModel.generativeAIAllowed()
+    }
+
+    // Set when the panel was left out because AI is disallowed. If it later
+    // appears it's because the setting changed, not because the user asked for
+    // the chat, so it shouldn't take keyboard focus.
+    var inlineChatWasSuppressed: Bool {
+        get { swiftState.inlineChatWasSuppressed }
+        set { swiftState.inlineChatWasSuppressed = newValue }
     }
 
     @objc func inlineChatDidChange() {

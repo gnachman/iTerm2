@@ -212,6 +212,8 @@ class ChatViewController: NSViewController {
     // load(chatID:) early-returns without a window, so attach() stashes the
     // ID here and the root view's viewDidMoveToWindow handler retries.
     var pendingPanelChatID: String?
+    // Whether loading pendingPanelChatID moves keyboard focus to the chat.
+    var pendingPanelChatTakesFocus = true
 
     // Set non-nil only in panel mode; supplies the ChatViewControllerDelegate
     // implementation tailored for inline hosting (e.g., delete chat clears
@@ -951,7 +953,7 @@ extension ChatViewController {
         }
     }
 
-    func load(chatID: String?) {
+    func load(chatID: String?, takeFocus: Bool = true) {
         if streaming {
             stopStreaming()
         }
@@ -1122,7 +1124,9 @@ extension ChatViewController {
             model.lastStreamingState = .stoppedAutomatically
         }
         scrollToBottom(animated: false)
-        inputView.makeTextViewFirstResponder()
+        if takeFocus {
+            inputView.makeTextViewFirstResponder()
+        }
     }
 
     // Pre-fill the input controls to send a message resembling
@@ -3739,7 +3743,7 @@ extension ChatViewController {
         }
         if let chatID = pendingPanelChatID {
             pendingPanelChatID = nil
-            load(chatID: chatID)
+            load(chatID: chatID, takeFocus: pendingPanelChatTakesFocus)
             // load(chatID:) ran reloadData while the gutter controller had
             // not yet set the panel's frame (its positionPanels runs right
             // after attach, and no layout pass has happened yet), so every
@@ -3775,7 +3779,7 @@ extension ChatViewController: iTermRightGutterPanel {
 
     var visible: Bool {
         guard let session = currentInlinePanelSession else { return false }
-        return session.inlineChatID != nil && session.inlineChatVisible
+        return session.inlineChatEffectivelyVisible
     }
 
     func attach(to session: PTYSession) {
@@ -3786,6 +3790,8 @@ extension ChatViewController: iTermRightGutterPanel {
         delegate = coordinator
         if let chatID = session.inlineChatID {
             pendingPanelChatID = chatID
+            pendingPanelChatTakesFocus = !session.inlineChatWasSuppressed
+            session.inlineChatWasSuppressed = false
             // If we've already been hosted in a window (the controller sets
             // panelDelegate before adding the view, but a re-attach can
             // happen later), try loading immediately.
@@ -3814,6 +3820,7 @@ extension ChatViewController: iTermRightGutterPanel {
         // A half-typed @-mention would otherwise leave its session buttons up
         // with no way back to this chat.
         inputView.endMentionComposition()
+        inputView.cancelAttachmentPanel()
         brokerSubscription?.unsubscribe()
         brokerSubscription = nil
         chatID = nil
@@ -4072,8 +4079,14 @@ class iTermInlineChatGutterPanelRegistration: NSObject {
                 MainActor.assumeIsolated {
                     guard let session,
                           let id = session.inlineChatID,
-                          session.inlineChatVisible,
-                          let listModel = ChatListModel.instance,
+                          session.inlineChatVisible else {
+                        return 0
+                    }
+                    guard session.inlineChatEffectivelyVisible else {
+                        session.inlineChatWasSuppressed = true
+                        return 0
+                    }
+                    guard let listModel = ChatListModel.instance,
                           ChatClient.instance != nil else {
                         return 0
                     }

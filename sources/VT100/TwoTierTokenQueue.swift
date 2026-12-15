@@ -95,6 +95,14 @@ class TwoTierTokenQueue {
         }
     }
 
+    // Counts of what is queued in each tier, for diagnosing a stalled session. Holds no terminal
+    // contents, so it is safe for RLog.
+    var countsDescription: String {
+        return queues.enumerated().map { i, queue in
+            "tier\(i)=\(queue.count) arrays/\(queue.totalNumberRemaining) tokens"
+        }.joined(separator: " ")
+    }
+
     // Used to hold on to unused arrays so they can be cleaned up in another queue to reduce latency.
     private var garbage: [TokenArray] = []
 
@@ -283,6 +291,12 @@ fileprivate class Queue: CustomDebugStringConvertible {
     var isEmpty: Bool {
         mutex.sync {
             return arrays.isEmpty
+        }
+    }
+
+    var count: Int {
+        mutex.sync {
+            return arrays.count
         }
     }
 

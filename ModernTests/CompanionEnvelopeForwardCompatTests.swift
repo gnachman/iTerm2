@@ -301,6 +301,10 @@ final class CompanionEnvelopeForwardCompatTests: XCTestCase {
                                   state: CompanionBrowserNavigationState(url: "u", title: "t", canGoBack: true,
                                                                          canGoForward: false, isLoading: false)),
         .launchPromptChanged(streamID: 1, prompt: nil),
+        .streamRowLayouts(streamID: 1,
+                          update: CompanionRowLayoutUpdate(firstAbsLine: 10, lineCount: 2, reset: false,
+                                                           rows: [CompanionRowLayout(absLine: 11, edges: [0, 0.5, 2])],
+                                                           cleared: [12])),
     ]
 
     /// The .syncSince representative is built by DECODING rather than a literal, so
@@ -351,6 +355,7 @@ final class CompanionEnvelopeForwardCompatTests: XCTestCase {
         case .browserEditingChanged: return "browserEditingChanged"
         case .browserNavigationChanged: return "browserNavigationChanged"
         case .launchPromptChanged: return "launchPromptChanged"
+        case .streamRowLayouts: return "streamRowLayouts"
         }
     }
 

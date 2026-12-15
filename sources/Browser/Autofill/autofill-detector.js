@@ -21,7 +21,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.tabIndex = -1;
-        btn.setAttribute('aria-label', `Autofill ${fieldType}`);
+        btn.setAttribute('aria-label', {{AUTOFILL_TOOLTIP}});
         btn.setAttribute('data-iterm-autofill', 'true');
         
         Object.assign(btn.style, {
@@ -76,7 +76,7 @@
         };
         
         btn.textContent = icons[fieldType] || '📝';
-        btn.title = `Autofill ${fieldType.replace(/([A-Z])/g, ' $1').toLowerCase()}`;
+        btn.title = {{AUTOFILL_TOOLTIP}};
         
         // Handle click
         btn.addEventListener('click', e => {

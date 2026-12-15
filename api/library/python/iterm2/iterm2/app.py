@@ -287,7 +287,7 @@ class App(Session.Delegate, Tab.Delegate, _tmux.Delegate, Window.Delegate):
         """Finds a session exactly matching the passed-in id.
 
         Note: the behavior of this method changed in version 2.3. Earlier
-        versions never returned buried sesions.
+        versions never returned buried sessions.
 
         :param session_id: The session ID to search for.
         :param include_buried: OK to return buried sessions?

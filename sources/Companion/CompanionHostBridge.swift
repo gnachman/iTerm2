@@ -1278,12 +1278,20 @@ final class CompanionHostBridge {
         // callbacks fire on a VideoToolbox thread, and yielding to the stream is
         // thread-safe whereas touching the main-actor bridge would not be.
         let outboxRef = outbox
+        // The phone's revision is fixed for the connection, and the streamer's callbacks run off
+        // the main thread, so read it now.
+        let phoneTakesRowLayouts = CompanionPushRegistry.peerRevision >= CompanionProtocolVersion.rowLayoutRevision
         // A browser session's terminal view is hidden and empty; stream its web
         // view instead.
         let isBrowser = session.isBrowserSession()
-        let source: CompanionLiveFrameSource = isBrowser
-            ? CompanionBrowserFrameSource(session: session)
-            : CompanionTerminalFrameSource(session: session)
+        let source: CompanionLiveFrameSource
+        if isBrowser {
+            source = CompanionBrowserFrameSource(session: session)
+        } else {
+            let terminalSource = CompanionTerminalFrameSource(session: session)
+            terminalSource.computesRowLayouts = phoneTakesRowLayouts
+            source = terminalSource
+        }
         let streamer = CompanionSessionStreamer(
             streamID: streamID,
             source: source,
@@ -1302,6 +1310,14 @@ final class CompanionHostBridge {
                                  payload: .streamExtent(streamID: streamID, firstAbsLine: firstAbsLine, totalLines: totalLines)),
                     key: "streamExtent.\(streamID)")
             },
+            // An older phone would ignore row layouts, so it gets none: they are not computed,
+            // sent or charged to its budget.
+            onRowLayouts: phoneTakesRowLayouts ? { update in
+                // On the encoder's thread, so read only what was captured here.
+                outboxRef.enqueueControl(
+                    HostEnvelope(requestID: nil,
+                                 payload: .streamRowLayouts(streamID: streamID, update: update)))
+            } : nil,
             onDataLimitReached: { [weak self] in
                 // Called on the main thread from the streamer's tick.
                 self?.endStream(streamID, reason: .dataLimitReached)
@@ -1938,7 +1954,9 @@ final class CompanionHostBridge {
             let name = session?.name ?? guid
             try ChatClient.instance?.publishNotice(
                 chatID: chatID,
-                notice: "This chat has been linked to \(terminal ? "terminal" : "browser") session “\(name)”.")
+                notice: terminal
+                    ? String(localized: "CompanionHostBridge.LinkedTerminalNotice", defaultValue: "This chat has been linked to terminal session “\(name)”.", comment: "Notice shown in an AI chat; %@ is the session’s name")
+                    : String(localized: "CompanionHostBridge.LinkedBrowserNotice", defaultValue: "This chat has been linked to browser session “\(name)”.", comment: "Notice shown in an AI chat; %@ is the session’s name"))
             RLog("Companion bridge: linked \(terminal ? "terminal" : "browser") session \(guid) to chat \(chatID)")
         } catch {
             RLog("Companion bridge: linkSession failed: \(error)")
@@ -2023,7 +2041,9 @@ final class CompanionHostBridge {
             guard let guid,
                   let session = iTermController.sharedInstance().anySession(forReference: guid) else {
                 try? client.publishNotice(chatID: chatID,
-                                          notice: "This chat is not linked to any \(browser ? "web browser" : "terminal") session.")
+                                          notice: browser
+                                              ? String(localized: "CompanionHostBridge.NotLinkedBrowserNotice", defaultValue: "This chat is not linked to any web browser session.", comment: "Notice shown in an AI chat")
+                                              : String(localized: "CompanionHostBridge.NotLinkedTerminalNotice", defaultValue: "This chat is not linked to any terminal session.", comment: "Notice shown in an AI chat"))
                 declineRemoteCommand(chatID: chatID,
                                      requestUUID: messageUniqueID,
                                      message: message,
@@ -2212,12 +2232,31 @@ final class CompanionHostBridge {
             return
         }
         let pngData = image.dataForFile(of: .png)
-        RLog("Companion historyTile OK covered=[\(covered.absLine),+\(covered.count)) overflow=\(overflow) total=\(total) bytes=\(pngData.count)")
+        // Read while the data source is attached, as for the render.
+        let rowLayouts = Self.historyTileRowLayouts(peerRevision: CompanionPushRegistry.peerRevision) {
+            CompanionTerminalFrameSource.rowLayouts(textview: textview,
+                                                    firstLine: relativeFirst,
+                                                    count: covered.count,
+                                                    overflow: overflow)
+        }
+        RLog("Companion historyTile OK covered=[\(covered.absLine),+\(covered.count)) overflow=\(overflow) total=\(total) bytes=\(pngData.count) rowLayouts=\(rowLayouts.map { String($0.count) } ?? "n/a")")
         send(.historyTile(CompanionHistoryTile(streamID: streamID, generationId: generationId,
                                                firstAbsLine: covered.absLine, lineCount: covered.count,
                                                windowFirstAbsLine: overflow, windowLineCount: total,
-                                               pngData: pngData)),
+                                               pngData: pngData,
+                                               rowLayouts: rowLayouts)),
              requestID: requestID)
+    }
+
+    /// The row layouts to attach to a history tile for a phone at `peerRevision`: those from
+    /// `compute`, or nil for a phone that would ignore them, so they are neither worked out nor
+    /// sent. Nil rather than empty, since empty says no line has a layout.
+    nonisolated static func historyTileRowLayouts(peerRevision: Int,
+                                                  compute: () -> [CompanionRowLayout]) -> [CompanionRowLayout]? {
+        guard peerRevision >= CompanionProtocolVersion.rowLayoutRevision else {
+            return nil
+        }
+        return compute()
     }
 
     private func handleFetchWorkgroupInfo(workgroupID: String, requestID: UInt64?) {

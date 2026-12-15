@@ -1,0 +1,18 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton edit:",
+      "NSButton export:",
+      "NSButton export: #2",
+      "NSButton remove:",
+      "NSButton remove: #2",
+      "NSButton “Edit” edit:"
+    ],
+    "tabs" : {
+      "tabView 1" : [
+        "Actions",
+        "Snippets"
+      ]
+    }
+  }
+}

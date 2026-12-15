@@ -7,6 +7,7 @@
 
 #import "iTermLaunchExperienceController.h"
 
+#import "NSApplication+iTerm.h"
 #import "NSArray+iTerm.h"
 #import "NSStringITerm.h"
 #import "PFMoveApplication.h"
@@ -34,12 +35,15 @@ typedef NS_ENUM(NSUInteger, iTermLaunchExperienceChoice) {
     iTermLaunchExperienceChoiceNone,
     iTermLaunchExperienceChoiceDefaultPasteBehaviorChangeWarning,
     iTermLaunchExperienceChoiceWhatsNew,
+    iTermLaunchExperienceChoiceRichTabsIntro,
     iTermLaunchExperienceChoiceTipOfTheDay,
 };
 
 @implementation iTermLaunchExperienceController {
     iTermOnboardingWindowController *_whatsNewInThisVersion;
     iTermLaunchExperienceChoice _choice;
+    BOOL _startupActivitiesPerformed;
+    BOOL _sessionsRestored;
 }
 
 + (instancetype)sharedInstance {
@@ -61,6 +65,10 @@ typedef NS_ENUM(NSUInteger, iTermLaunchExperienceChoice) {
 
 + (void)performStartupActivities {
     [[self sharedInstance] performStartupActivities];
+}
+
++ (void)sessionsDidFinishRestoring {
+    [[self sharedInstance] sessionsDidFinishRestoring];
 }
 
 + (void)forceShowWhatsNew {
@@ -110,6 +118,7 @@ typedef NS_ENUM(NSUInteger, iTermLaunchExperienceChoice) {
     if (self) {
         if ([iTermOnboardingWindowController previousLaunchVersionImpliesShouldBeShown]) {
             [iTermOnboardingWindowController suppressFutureShowings];
+            // The rich tabs window waits for the next launch.
             _choice = iTermLaunchExperienceChoiceWhatsNew;
             return self;
         }
@@ -117,6 +126,10 @@ typedef NS_ENUM(NSUInteger, iTermLaunchExperienceChoice) {
         if (runCount == 2 && ![iTermSoftwareUpdater shared].automaticallyChecksForUpdates) {
             // Sparkle will do its thing this launch.
             _choice = iTermLaunchExperienceChoiceNone;
+        } else if (![NSApp isRunningUnitTests] &&
+                   ![iTermLaunchExperienceController willWarnAboutChangeToDefaultPasteBehavior] &&
+                   [iTermRichTabsIntroWindowController shouldPresentAtLaunch]) {
+            _choice = iTermLaunchExperienceChoiceRichTabsIntro;
         } else if ([iTermLaunchExperienceController quelled]) {
             // Do nothing, we're quelled.
             _choice = iTermLaunchExperienceChoiceNone;
@@ -148,6 +161,13 @@ typedef NS_ENUM(NSUInteger, iTermLaunchExperienceChoice) {
             // This is the steady-state.
             [[iTermTipController sharedInstance] startWithPermissionPromptAllowed:NO notBefore:[NSDate date]];
             return;
+        case iTermLaunchExperienceChoiceRichTabsIntro:
+            [self.class quellAnnoyancesForDays:1];
+            [[iTermTipController sharedInstance] startWithPermissionPromptAllowed:NO
+                                                                        notBefore:[NSDate dateWithTimeIntervalSinceNow:24 * 60 * 60]];
+            _startupActivitiesPerformed = YES;
+            [self showRichTabsIntroIfReady];
+            return;
         case iTermLaunchExperienceChoiceWhatsNew:
         case iTermLaunchExperienceChoiceDefaultPasteBehaviorChangeWarning:
             // If permission was already granted then allow a tip after 24 hours.
@@ -155,6 +175,24 @@ typedef NS_ENUM(NSUInteger, iTermLaunchExperienceChoice) {
                                                                         notBefore:[NSDate dateWithTimeIntervalSinceNow:24 * 60 * 60]];
             return;
     }
+}
+
+- (void)sessionsDidFinishRestoring {
+    _sessionsRestored = YES;
+    [self showRichTabsIntroIfReady];
+}
+
+// Wait for both the initial window and restored windows, which would otherwise open on top of it.
+- (void)showRichTabsIntroIfReady {
+    DLog(@"choice=%@ startupActivitiesPerformed=%@ sessionsRestored=%@",
+         @(_choice), @(_startupActivitiesPerformed), @(_sessionsRestored));
+    if (_choice != iTermLaunchExperienceChoiceRichTabsIntro ||
+        !_startupActivitiesPerformed ||
+        !_sessionsRestored) {
+        return;
+    }
+    _choice = iTermLaunchExperienceChoiceNone;
+    [iTermRichTabsIntroWindowController presentAtLaunch];
 }
 
 - (void)applicationWillFinishLaunching {
@@ -174,6 +212,8 @@ typedef NS_ENUM(NSUInteger, iTermLaunchExperienceChoice) {
 
         case iTermLaunchExperienceChoiceTipOfTheDay:
         case iTermLaunchExperienceChoiceNone:
+        case iTermLaunchExperienceChoiceRichTabsIntro:
+            // showRichTabsIntroIfReady shows the rich tabs window later.
             return;
 
         case iTermLaunchExperienceChoiceWhatsNew:

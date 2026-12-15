@@ -7,10 +7,27 @@
 
 import Foundation
 
+// How canonicalization treats the size of the frame it is given.
+@objc(iTermFrameCanonicalizerSizing)
+enum FrameCanonicalizerSizing: Int {
+    // Size the window from its profile: percentages, or rows and columns.
+    case reset
+    // Keep the given size and only re-anchor the window. Live resize relies on this to keep the
+    // size the user dragged to, from which it derives a new percentage.
+    case preserve
+    // Keep the size fitted to the window's tabs, except that an edge-attached window's dimensions
+    // given as a percentage of the screen take that size. Before January 2026 the edge the window
+    // spans worked this way and the other dimension was always cells. Otherwise a refit that
+    // changes the cell size, such as a font size change, leaves a 100% wide window narrower than
+    // the screen (issue 13253's regression).
+    case fitContent
+}
+
 @MainActor
 @objc(iTermFrameCanonicalizer)
 class FrameCanonicalizer: NSObject {
-    private let preserveSize: Bool
+    private let sizing: FrameCanonicalizerSizing
+    private var preserveSize: Bool { sizing != .reset }
     private let windowType: iTermWindowType
     private let screenVisibleFrame: NSRect
     private let screenVisibleFrameIgnoringHiddenDock: NSRect
@@ -22,8 +39,8 @@ class FrameCanonicalizer: NSObject {
     private let screen: NSScreen?
     private let window: NSWindow?
 
-    @objc(initPreservingSize:windowType:screenVisibleFrame:screenVisibleFrameIgnoringHiddenDock:initialFrame:cellSize:percentage:decorationSize:windowSizeHelper:screen:window:)
-    init(preserveSize: Bool,
+    @objc(initWithSizing:windowType:screenVisibleFrame:screenVisibleFrameIgnoringHiddenDock:initialFrame:cellSize:percentage:decorationSize:windowSizeHelper:screen:window:)
+    init(sizing: FrameCanonicalizerSizing,
          windowType: iTermWindowType,
          screenVisibleFrame: NSRect,
          screenVisibleFrameIgnoringHiddenDock: NSRect,
@@ -34,7 +51,7 @@ class FrameCanonicalizer: NSObject {
          windowSizeHelper: TerminalWindowSizeHelper,
          screen: NSScreen?,
          window: NSWindow?) {
-        self.preserveSize = preserveSize
+        self.sizing = sizing
         self.windowType = windowType
         self.screenVisibleFrame = screenVisibleFrame
         self.screenVisibleFrameIgnoringHiddenDock = screenVisibleFrameIgnoringHiddenDock
@@ -47,6 +64,54 @@ class FrameCanonicalizer: NSObject {
         self.window = window
 
         super.init()
+    }
+
+    // Whether canonicalized() fits windows of this type to the screen. Must agree with the
+    // canonicalizedNoOp() case below.
+    nonisolated static func fitsToScreen(_ windowType: iTermWindowType) -> Bool {
+        switch windowType {
+        case .WINDOW_TYPE_NORMAL, .WINDOW_TYPE_NO_TITLE_BAR, .WINDOW_TYPE_COMPACT,
+                .WINDOW_TYPE_LION_FULL_SCREEN, .WINDOW_TYPE_ACCESSORY:
+            return false
+        case .WINDOW_TYPE_TRADITIONAL_FULL_SCREEN, .WINDOW_TYPE_CENTERED,
+                .WINDOW_TYPE_COMPACT_CENTERED, .WINDOW_TYPE_CENTERED_NO_TITLE_BAR,
+                .WINDOW_TYPE_TOP_PERCENTAGE, .WINDOW_TYPE_TOP_CELLS,
+                .WINDOW_TYPE_BOTTOM_PERCENTAGE, .WINDOW_TYPE_BOTTOM_CELLS,
+                .WINDOW_TYPE_LEFT_PERCENTAGE, .WINDOW_TYPE_LEFT_CELLS,
+                .WINDOW_TYPE_RIGHT_PERCENTAGE, .WINDOW_TYPE_RIGHT_CELLS,
+                .WINDOW_TYPE_MAXIMIZED, .WINDOW_TYPE_COMPACT_MAXIMIZED:
+            return true
+        @unknown default:
+            it_fatalError()
+        }
+    }
+
+    // Whether canonicalization sizes the window's width (or, if vertical, its height) as a
+    // percentage of the screen, so that fitting the window to its tabs keeps that size.
+    @objc(sizesFromPercentage:percentage:vertical:)
+    nonisolated static func sizesFromPercentage(_ windowType: iTermWindowType,
+                                                percentage: iTermPercentage,
+                                                vertical: Bool) -> Bool {
+        switch windowType {
+        case .WINDOW_TYPE_TOP_PERCENTAGE, .WINDOW_TYPE_BOTTOM_PERCENTAGE,
+                .WINDOW_TYPE_LEFT_PERCENTAGE, .WINDOW_TYPE_RIGHT_PERCENTAGE:
+            return (vertical ? percentage.height : percentage.width) >= 0
+        default:
+            return false
+        }
+    }
+
+    // windowWillResize:toSize: snaps the window's size to the cell grid, and AppKit calls it for
+    // programmatic frame changes as well as drags. A dimension given as a percentage of the screen
+    // must keep the size canonicalization gave it, or snapping leaves a Right of Screen window
+    // short of the screen's edge. A drag still snaps: when it ends, the percentage is recomputed
+    // from the snapped size.
+    @objc(exemptsFromSnapping:percentage:liveResize:vertical:)
+    nonisolated static func exemptsFromSnapping(_ windowType: iTermWindowType,
+                                                percentage: iTermPercentage,
+                                                liveResize: Bool,
+                                                vertical: Bool) -> Bool {
+        return !liveResize && sizesFromPercentage(windowType, percentage: percentage, vertical: vertical)
     }
 
     @objc
@@ -103,6 +168,14 @@ class FrameCanonicalizer: NSObject {
                       height: percentage.height < 0 ? cellBasedSize.height : percentHeight)
     }
 
+    // A dimension given as a percentage of the screen takes that size; one given in cells keeps the
+    // size fitted to the tabs.
+    private func sizeFittedToContentApplyingPercentages(_ fittedSize: NSSize) -> NSSize {
+        let percentageSize = percentageBasedSize
+        return NSSize(width: percentage.width < 0 ? fittedSize.width : percentageSize.width,
+                      height: percentage.height < 0 ? fittedSize.height : percentageSize.height)
+    }
+
     private func horizontallyCenteredXOrigin(forWidth width: CGFloat) -> CGFloat {
         return screenVisibleFrameIgnoringHiddenDock.origin.x + (screenVisibleFrameIgnoringHiddenDock.size.width - width) / 2
     }
@@ -144,6 +217,8 @@ class FrameCanonicalizer: NSObject {
                 frame.size.height = percentageBasedSize.height
             }
             frame.size.width = percentageBasedSize.width
+        } else if sizing == .fitContent {
+            frame.size = sizeFittedToContentApplyingPercentages(frame.size)
         }
         frame.origin.x = horizontallyCenteredXOrigin(forWidth: frame.width)
         frame.origin.y = topAlignedYOrigin(forHeight: frame.height)
@@ -176,6 +251,8 @@ class FrameCanonicalizer: NSObject {
                 frame.size.height = percentageBasedSize.height
             }
             frame.size.width = percentageBasedSize.width
+        } else if sizing == .fitContent {
+            frame.size = sizeFittedToContentApplyingPercentages(frame.size)
         }
         frame.origin.x = horizontallyCenteredXOrigin(forWidth: frame.width)
         frame.origin.y = screenVisibleFrameIgnoringHiddenDock.origin.y
@@ -214,6 +291,8 @@ class FrameCanonicalizer: NSObject {
                 frame.size.width = percentageBasedSize.width
             }
             frame.size.height = percentageBasedSize.height
+        } else if sizing == .fitContent {
+            frame.size = sizeFittedToContentApplyingPercentages(frame.size)
         }
         frame.origin.y = verticallyCenteredYOrigin(forHeight: frame.height)
         frame.origin.x = screenVisibleFrameIgnoringHiddenDock.origin.x
@@ -246,6 +325,8 @@ class FrameCanonicalizer: NSObject {
                 frame.size.width = percentageBasedSize.width
             }
             frame.size.height = percentageBasedSize.height
+        } else if sizing == .fitContent {
+            frame.size = sizeFittedToContentApplyingPercentages(frame.size)
         }
         frame.origin.y = verticallyCenteredYOrigin(forHeight: frame.height)
         frame.origin.x = screenVisibleFrameIgnoringHiddenDock.maxX - frame.width

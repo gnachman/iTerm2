@@ -146,7 +146,7 @@ final class iTermWorkgroupInstance: NSObject {
     // Human-readable workgroup name for user-facing messages, with the
     // same empty-name fallback the Workgroups menu uses.
     @objc var workgroupDisplayName: String {
-        return workgroup.name.isEmpty ? "Untitled" : workgroup.name
+        return workgroup.name.isEmpty ? String(localized: "Workgroup.Untitled", defaultValue: "Untitled", comment: "Shown in place of the name of a workgroup that has no name") : workgroup.name
     }
 
     // Every live session teardown would terminate: the main session,
@@ -696,8 +696,8 @@ final class iTermWorkgroupInstance: NSObject {
         guard session.delegate?.realParentWindow() is PseudoTerminal else { return }
         var values: [AnyHashable: Any] = [:]
         if let profile = session.profile {
-            if let currentName = profile[KEY_NAME] {
-                values[KEY_NAME] = currentName
+            for (key, value) in SubstitutedProfileName.nameValues(in: profile) {
+                values[key] = value
             }
             if let currentComponents = profile[KEY_TITLE_COMPONENTS] {
                 values[KEY_TITLE_COMPONENTS] = currentComponents
@@ -898,8 +898,9 @@ final class iTermWorkgroupInstance: NSObject {
         // in (visible when that tab is already frontmost); it deliberately does
         // NOT order the window front, activate the app, or change the selected
         // tab, so the auto-request doesn't yank the user's window/tab focus away
-        // from whatever they're doing.
-        session.revealAsPeerWithoutActivatingWindow()
+        // from whatever they're doing. For the same reason it doesn't switch
+        // while a filter, Instant Replay, or a screenshot is showing.
+        session.revealAsPeerAutomatically()
         return true
     }
 

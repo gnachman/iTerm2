@@ -44,6 +44,12 @@ iTermURLActionHelperDelegate>
 - (VT100GridCoord)coordForPoint:(NSPoint)locationInTextView
        allowRightMarginOverflow:(BOOL)allowRightMarginOverflow;
 
+// Like coordForPoint:allowRightMarginOverflow:, but a point in the right `fraction` of a column's
+// width gives the next column. Pass 0 for the column under the point.
+- (VT100GridCoord)coordForPoint:(NSPoint)locationInTextView
+       allowRightMarginOverflow:(BOOL)allowRightMarginOverflow
+           nextNeighborFraction:(CGFloat)fraction;
+
 - (NSPoint)pointForCoord:(VT100GridCoord)coord;
 
 - (VT100GridCoord)coordForPointInWindow:(NSPoint)point;
@@ -187,7 +193,8 @@ typedef NS_ENUM(NSUInteger, iTermContentNavigationAction) {
 #pragma mark - Marks
 
 - (VT100GridCoordRange)coordRangeForMark:(id<VT100ScreenMarkReading>)mark;
-- (BOOL)revealAnnotationsAt:(VT100GridCoord)coord toggle:(BOOL)toggle;
+// `visualCoord` is the cell clicked, as the mouse sees it.
+- (BOOL)revealAnnotationsAt:(VT100GridCoord)visualCoord toggle:(BOOL)toggle;
 - (void)hideAllAnnotations;
 
 #pragma mark - Selection Replacement

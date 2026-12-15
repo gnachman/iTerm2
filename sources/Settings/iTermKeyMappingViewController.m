@@ -70,6 +70,7 @@ static NSString *const INTERCHANGE_TOUCH_BAR_ITEMS = @"Touch Bar Items";
     self.hapticFeedbackForEscEnabled = [iTermPreferences boolForKey:kPreferenceKeyEnableHapticFeedbackForEsc];
     self.soundForEscEnabled = [iTermPreferences boolForKey:kPreferenceKeyEnableSoundForEsc];
     self.visualIndicatorForEscEnabled = [iTermPreferences boolForKey:kPreferenceKeyVisualIndicatorForEsc];
+    [self updateRemoveButton];
 }
 
 - (void)setHapticFeedbackForEscEnabled:(BOOL)hapticFeedbackForEscEnabled {
@@ -104,10 +105,12 @@ static NSString *const INTERCHANGE_TOUCH_BAR_ITEMS = @"Touch Bar Items";
 
 - (void)keyBindingsChanged {
     [_tableView reloadData];
+    [self updateRemoveButton];
 }
 
 - (void)leaderDidChange:(NSNotification *)notification {
     [_tableView reloadData];
+    [self updateRemoveButton];
 }
 
 - (void)setPlaceholderView:(NSView *)placeholderView {
@@ -163,6 +166,7 @@ static NSString *const INTERCHANGE_TOUCH_BAR_ITEMS = @"Touch Bar Items";
 
 - (void)reloadData {
     [_tableView reloadData];
+    [self updateRemoveButton];
 }
 
 #pragma mark - NSTableViewDataSource
@@ -260,6 +264,9 @@ static NSString *const INTERCHANGE_TOUCH_BAR_ITEMS = @"Touch Bar Items";
 
 - (void)presentEditActionSheet:(iTermEditKeyActionWindowController *)editActionWindowController {
     _rowIndex = _tableView.selectedRow;
+    if ([_delegate respondsToSelector:@selector(keyMappingWillBeginEditing:)]) {
+        [_delegate keyMappingWillBeginEditing:self];
+    }
     [self.view.window beginSheet:editActionWindowController.window completionHandler:^(NSModalResponse returnCode) {
         [self editActionWindowCompletionHandler:editActionWindowController];
     }];
@@ -277,16 +284,24 @@ static NSString *const INTERCHANGE_TOUCH_BAR_ITEMS = @"Touch Bar Items";
                                                       applyMode:editActionWindowController.applyMode]
                    isAddition:editActionWindowController.isNewMapping];
     }
+    if ([_delegate respondsToSelector:@selector(keyMappingDidEndEditing:)]) {
+        [_delegate keyMappingDidEndEditing:self];
+    }
     [editActionWindowController close];
     [_tableView reloadData];
+    [self updateRemoveButton];
     [editActionWindowController.window close];
 }
 
 #pragma mark - NSTableViewDelegate
 
 - (void)tableViewSelectionDidChange:(NSNotification *)aNotification {
-    const NSUInteger numberSelected = _tableView.selectedRowIndexes.count;
-    _removeMappingButton.enabled = (numberSelected > 0);
+    [self updateRemoveButton];
+}
+
+// Removing needs a selection. Also after reloading, which may drop the selection without saying.
+- (void)updateRemoveButton {
+    _removeMappingButton.enabled = (_tableView.selectedRowIndexes.count > 0);
 }
 
 #pragma mark - Actions
@@ -409,6 +424,7 @@ static NSString *const INTERCHANGE_TOUCH_BAR_ITEMS = @"Touch Bar Items";
 - (IBAction)loadPresets:(id)sender {
     [_delegate keyMapping:self loadPresetsNamed:[[sender selectedItem] title]];
     [_tableView reloadData];
+    [self updateRemoveButton];
 }
 
 - (IBAction)hapticFeedbackToggled:(id)sender {

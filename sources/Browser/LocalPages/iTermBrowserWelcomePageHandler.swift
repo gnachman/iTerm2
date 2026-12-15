@@ -34,12 +34,10 @@ class iTermBrowserWelcomePageHandler: NSObject, iTermBrowserPageHandler {
     func generateWelcomeHTML() -> String {
         let script = iTermBrowserTemplateLoader.loadTemplate(named: "welcome-page",
                                                              type: "js",
-                                                             substitutions: ["SECRET": secret])
+                                                             substitutions: iTermBrowserPageStrings.welcomeScript.merging(["SECRET": secret]) { $1 })
         return iTermBrowserTemplateLoader.loadTemplate(named: "welcome-page",
                                                        type: "html",
-                                                       substitutions: [
-                                                           "WELCOME_SCRIPT": script
-                                                       ])
+                                                       substitutions: iTermBrowserPageStrings.welcome.merging(["WELCOME_SCRIPT": script]) { $1 })
     }
     
     func start(urlSchemeTask: WKURLSchemeTask, url: URL) {
@@ -143,7 +141,7 @@ class iTermBrowserWelcomePageHandler: NSObject, iTermBrowserPageHandler {
                 "url": site.url,
                 "title": site.title ?? site.hostname,
                 "hostname": site.hostname.removing(prefix: "."),
-                "visitCount": site.visitCount
+                "visitsText": iTermBrowserPageStrings.visitCount(site.visitCount)
             ]
         }
         

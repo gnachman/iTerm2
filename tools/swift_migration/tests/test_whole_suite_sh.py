@@ -30,6 +30,7 @@ import suite_guard  # noqa: E402
 STUB = '''#!/bin/sh
 printf '%s\\n' "$@" > "$STUB_DIR/args"
 printf '%s' "${SWIFT_MIGRATION_SUITE_LOCK_HELD:-}" > "$STUB_DIR/held"
+printf '%s' "${SWIFT_MIGRATION_BUILD_QUEUE_HELD:-}" > "$STUB_DIR/queue"
 pwd > "$STUB_DIR/pwd"
 ps -o command= -p $PPID > "$STUB_DIR/parent"
 if [ -n "${STUB_STALL:-}" ]; then
@@ -56,8 +57,11 @@ class WholeSuiteTests(unittest.TestCase):
         self.lock = os.path.join(self.tmp, 'locks', 'whole-suite.lock')
         self.env = dict(os.environ)
         self.env.pop(suite_guard.HELD_ENV, None)
+        self.env.pop('SWIFT_MIGRATION_BUILD_QUEUE_HELD', None)
+        self.queue_lock = os.path.join(self.tmp, 'lanes', 'build-queue.lock')
         self.env.update({'RUN_TESTS_EXPECT': self.stub, 'STUB_DIR': self.tmp,
-                         'SWIFT_MIGRATION_SUITE_LOCK': self.lock})
+                         'SWIFT_MIGRATION_SUITE_LOCK': self.lock,
+                         'SWIFT_MIGRATION_BUILD_QUEUE_LOCK': self.queue_lock})
 
     def stop(self, p):
         """Ends a whole_suite.sh started in the background: SIGTERM, which
@@ -99,6 +103,21 @@ class WholeSuiteTests(unittest.TestCase):
         self.assertEqual(subprocess.run([sys.executable, '-B', os.path.join(TOOLS, 'suite_guard.py'), 'status'],
                                         env=self.env, stdout=subprocess.DEVNULL).returncode, 0)
 
+    def test_the_run_holds_the_build_queue(self):
+        # whole_suite.sh puts itself through build_queue.py, so the gate's
+        # whole suite holds the checkout's queue however it was started.
+        status, out = self.run_script()
+        self.assertEqual(status, 0, out)
+        self.assertTrue(self.read('queue').endswith(':' + self.queue_lock), out)
+
+    def test_no_build_queue_runs_outside_the_queue(self):
+        # The session's starting baseline runs beside the authors' queued
+        # builds (orchestration.md section 1, step 4).
+        status, out = self.run_script('--no-build-queue')
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.read('queue'), '')
+        self.assertEqual(self.read('args'), '-parallel\n')
+
     def test_serial_runs_the_bare_target(self):
         status, out = self.run_script('--serial')
         self.assertEqual(status, 0, out)
@@ -128,6 +147,19 @@ class WholeSuiteTests(unittest.TestCase):
         self.assertIn('takes no test names', out)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, 'args')))
 
+    def test_a_wrong_argument_fails_without_waiting_for_the_queue(self):
+        # Another run holds the build queue; a wrong argument must not wait
+        # for it (a wait would last until the test's timeout).
+        import fcntl
+        os.makedirs(os.path.dirname(self.queue_lock), exist_ok=True)
+        fd = os.open(self.queue_lock, os.O_RDWR | os.O_CREAT, 0o600)
+        self.addCleanup(os.close, fd)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        status, out = self.run_script('--serial', 'ModernTests/FooTests')
+        self.assertEqual(status, 2, out)
+        self.assertIn('takes no test names', out)
+        self.assertNotIn('waiting for the build queue', out)
+
     def test_no_wait_fails_naming_the_holder(self):
         lock = suite_guard.SuiteLock(self.lock)
         self.assertTrue(lock.acquire('a sanitized suite elsewhere', ['xcodebuild'], wait=False))
@@ -140,6 +172,9 @@ class WholeSuiteTests(unittest.TestCase):
     def test_two_runs_serialize(self):
         e = dict(self.env)
         e['STUB_HOLD'] = '1'
+        # Each run has its own build queue, as two checkouts do, so that
+        # they meet at the machine-wide whole-suite lock.
+        e['SWIFT_MIGRATION_BUILD_QUEUE_LOCK'] = os.path.join(self.tmp, 'first-lanes', 'build-queue.lock')
         first = subprocess.Popen(['bash', SCRIPT], env=e, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         self.addCleanup(self.stop, first)
         end = time.monotonic() + 60

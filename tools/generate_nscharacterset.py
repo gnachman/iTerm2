@@ -13,6 +13,8 @@ Data sources:
 - idn-chars.txt: IDN characters for URL detection
 - HangulSyllableType.txt: Conjoining jamo (L/V/T) that must not start their own cell
 - GraphemeBreakProperty.txt: Regional indicators, which must not start their own cell
+- Scripts.txt, IndicSyllabicCategory.txt, DerivedJoiningType.txt: Scripts whose shaping
+  joins letters in different cells, which the GPU renderer must shape
 
 Usage:
     python3 tools/generate_nscharacterset.py
@@ -30,18 +32,28 @@ import urllib.request
 import ssl
 from pathlib import Path
 
-# URLs for Unicode data files
-UNICODE_DATA_URL = "https://unicode.org/Public/UCD/latest/ucd/UnicodeData.txt"
-DERIVED_CORE_PROPS_URL = "https://unicode.org/Public/UCD/latest/ucd/DerivedCoreProperties.txt"
-EMOJI_DATA_URL = "https://unicode.org/Public/UCD/latest/ucd/emoji/emoji-data.txt"
-EMOJI_SEQUENCES_URL = "https://unicode.org/Public/emoji/latest/emoji-sequences.txt"
-IDN_CHARS_URL = "https://unicode.org/reports/tr36/idn-chars.txt"
-HANGUL_SYLLABLE_TYPE_URL = "https://unicode.org/Public/UCD/latest/ucd/HangulSyllableType.txt"
-BIDI_MIRRORING_URL = "https://unicode.org/Public/UCD/latest/ucd/BidiMirroring.txt"
-GRAPHEME_BREAK_PROPERTY_URL = "https://unicode.org/Public/UCD/latest/ucd/auxiliary/GraphemeBreakProperty.txt"
+# The Unicode version the generated files are built from. It is pinned so that regenerating
+# to change one table doesn't also move every other table to whatever Unicode version is newest.
+# Moving to a new version is its own change: update this and regenerate.
+UNICODE_VERSION = "17.0.0"
 
-# Cache directory for downloaded files
-CACHE_DIR = Path(__file__).parent / ".unicode_cache"
+# URLs for Unicode data files
+UCD_URL = f"https://unicode.org/Public/{UNICODE_VERSION}/ucd"
+UNICODE_DATA_URL = f"{UCD_URL}/UnicodeData.txt"
+DERIVED_CORE_PROPS_URL = f"{UCD_URL}/DerivedCoreProperties.txt"
+EMOJI_DATA_URL = f"{UCD_URL}/emoji/emoji-data.txt"
+EMOJI_SEQUENCES_URL = f"https://unicode.org/Public/{UNICODE_VERSION}/emoji/emoji-sequences.txt"
+IDN_CHARS_URL = "https://unicode.org/reports/tr36/idn-chars.txt"
+HANGUL_SYLLABLE_TYPE_URL = f"{UCD_URL}/HangulSyllableType.txt"
+BIDI_MIRRORING_URL = f"{UCD_URL}/BidiMirroring.txt"
+GRAPHEME_BREAK_PROPERTY_URL = f"{UCD_URL}/auxiliary/GraphemeBreakProperty.txt"
+SCRIPTS_URL = f"{UCD_URL}/Scripts.txt"
+INDIC_SYLLABIC_CATEGORY_URL = f"{UCD_URL}/IndicSyllabicCategory.txt"
+DERIVED_JOINING_TYPE_URL = f"{UCD_URL}/extracted/DerivedJoiningType.txt"
+
+# Cache directory for downloaded files, one per Unicode version so a version change can't
+# silently reuse files downloaded for another.
+CACHE_DIR = Path(__file__).parent / ".unicode_cache" / UNICODE_VERSION
 
 
 def fetch_url(url: str) -> str:
@@ -76,7 +88,7 @@ def fetch_url(url: str) -> str:
 
 def get_cached_or_fetch(url: str, filename: str) -> str:
     """Get file from cache or fetch from URL."""
-    CACHE_DIR.mkdir(exist_ok=True)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_path = CACHE_DIR / filename
 
     if cache_path.exists():
@@ -220,6 +232,65 @@ def parse_derived_props(content: str, prop_name: str) -> set[int]:
         end = start if end_s is None else int(end_s, 16)
         result.update(range(start, end + 1))
     return result
+
+
+def parse_property_values(content: str) -> dict[int, str]:
+    """Parse a UCD file of `code point or range ; value` lines into {code point: value}."""
+    prop_re = re.compile(r"^\s*([0-9A-Fa-f]{4,6})(?:\.\.([0-9A-Fa-f]{4,6}))?\s*;\s*(\S+)")
+    result = {}
+    for line in content.splitlines():
+        m = prop_re.match(line)
+        if not m:
+            continue
+        start_s, end_s, value = m.groups()
+        start = int(start_s, 16)
+        end = start if end_s is None else int(end_s, 16)
+        for code in range(start, end + 1):
+            result[code] = value
+    return result
+
+
+def cross_cell_shaping_codes(unicode_data: dict,
+                             scripts_content: str,
+                             indic_syllabic_category_content: str,
+                             joining_type_content: str) -> list[int]:
+    """
+    Code points of the scripts whose shaping joins letters in different cells.
+
+    A terminal gives each letter its own cell. The GPU renderer draws most text one cell at a
+    time, which is enough when a cluster is one letter plus marks: a nonspacing mark shares its
+    letter's cell, and a spacing mark, which gets a cell of its own, is drawn together with the
+    letter in the cell before it. It isn't enough when shaping joins separate letters, so the
+    renderer shapes those scripts' text with Core Text instead. A script joins letters if
+    - it has a character that forms conjuncts or stacks from separate letters
+      (Indic_Syllabic_Category Virama or Invisible_Stacker, like Devanagari's virama or Khmer's
+      coeng; a Pure_Killer only silences one letter), or
+    - its letters join cursively (Joining_Type Dual_Joining, like Mongolian).
+    Right-to-left scripts are left out: the renderer already shapes their text as part of its
+    bidi support. A script is right-to-left if most of its letters with a strong direction have
+    bidi class R or AL. Common and Inherited aren't scripts of their own and are left out.
+    """
+    script_of = parse_property_values(scripts_content)
+    indic_syllabic_category = parse_property_values(indic_syllabic_category_content)
+    joining_type = parse_property_values(joining_type_content)
+
+    codes_by_script = {}
+    for code, script in script_of.items():
+        codes_by_script.setdefault(script, []).append(code)
+
+    def is_rtl(script):
+        directions = [unicode_data[code]['bidi'] for code in codes_by_script[script]
+                      if code in unicode_data and unicode_data[code]['bidi'] in ("L", "R", "AL")]
+        return sum(d in ("R", "AL") for d in directions) * 2 > len(directions)
+
+    joining_scripts = (
+        {script_of[code] for code, category in indic_syllabic_category.items()
+         if category in ("Virama", "Invisible_Stacker") and code in script_of}
+        | {script_of[code] for code, value in joining_type.items()
+           if value == "D" and code in script_of}
+    ) - {"Common", "Inherited"}
+    chosen = {script for script in joining_scripts if not is_rtl(script)}
+    return sorted(code for script in chosen for code in codes_by_script[script])
 
 
 def parse_emoji_data(content: str, prop_name: str) -> set[int]:
@@ -390,6 +461,9 @@ def main():
     hangul_syllable_type_content = get_cached_or_fetch(HANGUL_SYLLABLE_TYPE_URL, "HangulSyllableType.txt")
     bidi_mirroring_content = get_cached_or_fetch(BIDI_MIRRORING_URL, "BidiMirroring.txt")
     grapheme_break_content = get_cached_or_fetch(GRAPHEME_BREAK_PROPERTY_URL, "GraphemeBreakProperty.txt")
+    scripts_content = get_cached_or_fetch(SCRIPTS_URL, "Scripts.txt")
+    indic_syllabic_category_content = get_cached_or_fetch(INDIC_SYLLABIC_CATEGORY_URL, "IndicSyllabicCategory.txt")
+    joining_type_content = get_cached_or_fetch(DERIVED_JOINING_TYPE_URL, "DerivedJoiningType.txt")
 
     print("Parsing Unicode data...")
     unicode_data = parse_unicode_data(unicode_data_content)
@@ -491,12 +565,20 @@ def main():
         - regional_indicators
     )
 
+    cross_cell_codes = cross_cell_shaping_codes(unicode_data,
+                                                scripts_content,
+                                                indic_syllabic_category_content,
+                                                joining_type_content)
+    if not cross_cell_codes:
+        sys.exit("No scripts need cross-cell shaping; the Unicode data files changed format?")
+
     # Split into BMP and supplementary for each set
     ignorable_bmp, ignorable_supp = split_bmp_supp(ignorable_codes)
     scm_bmp, scm_supp = split_bmp_supp(spacing_combining_codes)
     vs16_bmp, vs16_supp = split_bmp_supp(emoji_vs16_codes)
     rtl_bmp, rtl_supp = split_bmp_supp(rtl_codes)
     own_cell_bmp, own_cell_supp = split_bmp_supp(own_cell_codes)
+    cross_cell_bmp, cross_cell_supp = split_bmp_supp(cross_cell_codes)
 
     bidi_mirroring_pairs = parse_bidi_mirroring(bidi_mirroring_content)
 
@@ -518,6 +600,10 @@ def main():
         "{{CODE_POINTS_WITH_OWN_CELL_BMP_INIT}}": "\n".join(format_c_bmp_init(own_cell_bmp, "sCodePointsWithOwnCellBMP")),
         "{{BIDI_MIRRORING_PAIRS}}": "\n".join(format_bidi_mirroring_pairs(bidi_mirroring_pairs)),
         "{{BIDI_MIRRORING_PAIR_COUNT}}": str(len(bidi_mirroring_pairs)),
+        "{{CROSS_CELL_SHAPING_SUPP_RANGES}}": "\n".join(format_c_supp_ranges(cross_cell_supp)),
+        "{{CROSS_CELL_SHAPING_BMP_INIT}}": "\n".join(format_c_bmp_init(cross_cell_bmp, "sCrossCellShapingBMP")),
+        "{{MIN_CROSS_CELL_SHAPING_CODE_POINT}}": hex(cross_cell_codes[0]),
+        "{{UNICODE_VERSION}}": UNICODE_VERSION,
     }
 
     c_output = c_template

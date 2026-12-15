@@ -1675,6 +1675,9 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
             if (linesDroppedOut) {
                 *linesDroppedOut = linesDroppedForBrevity;
             }
+            // Positions are saved relative to the first saved line, as the interval tree's are.
+            [mutableState encodeKittyGraphicsWithEncoder:encoder
+                                              lineOffset:linesDroppedForBrevity + _state.cumulativeScrollbackOverflow];
         } else {
             long long intervalOffset = 0;
             const int linesDroppedForBrevity = [self numberOfLinesDroppedWhenEncodingLegacyFormatWithEncoder:encoder
@@ -2065,6 +2068,10 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
 
 - (void)threadedNotifyWhenTokenCapacityAvailableOnQueue:(dispatch_queue_t)queue block:(void (^)(void))block {
     [_mutableState.tokenExecutor notifyWhenTokenCapacityAvailableOnQueue:queue block:block];
+}
+
+- (void)threadedLogTokenStallAfter:(NSTimeInterval)seconds {
+    [_mutableState.tokenExecutor logStallAfter:seconds];
 }
 
 - (long long)lastPromptLine {

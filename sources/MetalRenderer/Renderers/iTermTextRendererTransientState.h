@@ -51,6 +51,7 @@ normalBackgroundColors:(const vector_float4 *)backgroundColors;
 // Compute underline/strikethrough spans from the attributes array and append to the given data objects.
 // inverseLUT maps visual column -> logical index (from BidiDisplayInfoObjc.inverseLUT).
 // Used to determine ASCII vs non-ASCII per column for descriptor color selection.
+// columnEdges gives where the row's columns are drawn, so a span follows its text.
 - (void)computeUnderlineSpansFromAttributes:(const iTermMetalGlyphAttributes *)attributes
                                       count:(int)count
                                         row:(int)row
@@ -60,6 +61,7 @@ normalBackgroundColors:(const vector_float4 *)backgroundColors;
                                  inverseLUT:(const int * _Nullable)inverseLUT
                              inverseLUTLen:(int)inverseLUTLen
                               lineAttribute:(iTermLineAttribute)lineAttribute
+                                columnEdges:(iTermColumnEdges)columnEdges
                              underlineSpans:(NSMutableData *)underlineSpans
                          strikethroughSpans:(NSMutableData *)strikethroughSpans;
 
@@ -70,6 +72,7 @@ normalBackgroundColors:(const vector_float4 *)backgroundColors;
                      row:(int)row
   backgroundColorRLEData:(iTermData *)backgroundColorData  // array of iTermMetalBackgroundColorRLE background colors.
        markedRangeOnLine:(NSRange)markedRangeOnLine
+             columnEdges:(iTermColumnEdges)columnEdges
                  context:(iTermMetalBufferPoolContext *)context
                 creation:(NSDictionary<NSNumber *, iTermCharacterBitmap *> *(NS_NOESCAPE ^)(int x, BOOL *emoji))creation;
 - (void)willDraw;

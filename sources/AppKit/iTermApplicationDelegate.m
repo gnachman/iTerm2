@@ -25,6 +25,7 @@
  **  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+#import "iTermExpressionParser.h"
 #import "iTermApplicationDelegate.h"
 
 #import "AppearancePreferencesViewController.h"
@@ -67,7 +68,6 @@
 #import "iTermAboutWindowController.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermAppHotKeyProvider.h"
 #import "iTermBuiltInFunctions.h"
 #import "iTermBuriedSessions.h"
 #import "iTermColorPresets.h"
@@ -75,7 +75,6 @@
 #import "iTermDependencyEditorWindowController.h"
 #import "iTermDisclosableView.h"
 #import "iTermFileDescriptorSocketPath.h"
-#import "iTermFontPanel.h"
 #import "iTermFullScreenWindowManager.h"
 #import "iTermGlobalScopeController.h"
 #import "iTermGlobalSearchWindowController.h"
@@ -116,7 +115,6 @@
 #import "iTermScriptsMenuController.h"
 #import "iTermSecureKeyboardEntryController.h"
 #import "SFSymbolEnum/SFSymbolEnum.h"
-#import "iTermServiceProvider.h"
 #import "iTermSessionFactory.h"
 #import "iTermSessionLauncher.h"
 #import "iTermSubpixelModelBuilder.h"
@@ -592,6 +590,8 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
     } else if (menuItem.action == @selector(arrangeSplitPanesEvenly:)) {
         PTYTab *tab = [[[iTermController sharedInstance] currentTerminal] currentTab];
         return (tab.tiledSessions.count > 0 && !tab.isMaximized);
+    } else if (menuItem.action == @selector(cascadeWindows:)) {
+        return [[iTermController sharedInstance] canCascadeWindows];
     } else if (menuItem.action == @selector(makeScreenshot:)) {
         PTYTab *tab = [[[iTermController sharedInstance] currentTerminal] currentTab];
         return tab != nil;
@@ -846,7 +846,7 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
     if ([filename hasSuffix:@".itermcolors"]) {
         RLog(@"Importing color presets from %@", RLogRedact(filename, @"[path]"));
         if ([iTermColorPresets importColorPresetFromFile:filename]) {
-            [iTermWarning showWarningWithTitle:NSLocalizedStringWithDefaultValue(@"ColorPreset.ImportedMessage", nil, [NSBundle mainBundle], @"The color scheme was imported and added to presets. You can find it under Settings > Profiles > Colors > Load Presets….", @"Message telling the user where to find the imported color scheme")
+            [iTermWarning showWarningWithTitle:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ColorPreset.ImportedMessageIn", nil, [NSBundle mainBundle], @"The color scheme was imported and added to presets. You can find it in “%@”.", @"Message telling the user where to find the imported color scheme. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceColorPresets]]
                                        actions:@[ iTermLocalizedOK() ]
                                      accessory:nil
                                     identifier:nil
@@ -887,7 +887,8 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
         NSMutableDictionary *bookmark = [[[controller defaultBookmark] mutableCopy] autorelease];
 
         if (isDir) {
-            bookmark[KEY_WORKING_DIRECTORY] = filename;
+            // This setting is an interpolated string but the path should be taken literally.
+            bookmark[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:filename];
             bookmark[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryCustomValue;
         } else {
             // escape filename
@@ -1565,8 +1566,9 @@ void TurnOnDebugLoggingAutomatically(void) {
 
     DLog(@"Add observers");
     [iTermLoggingHelper observeNotificationsWithHandler:^(NSString * _Nonnull guid) {
-        [[PreferencePanel sharedInstance] openToProfileWithGuid:guid
-                                                            key:KEY_AUTOLOG];
+        [iTermSettingsRouter revealSettingWithKey:KEY_AUTOLOG
+                                inProfileWithGuid:guid
+                                          makeKey:NO];
     }];
 
     if ([iTermPreferences boolForKey:kPreferenceKeyOpenArrangementAtStartup] ||
@@ -1721,6 +1723,7 @@ void TurnOnDebugLoggingAutomatically(void) {
     // Give the Companion Device Settings menu item its glyph and hide it when
     // the feature is disabled; keep it in sync if the setting changes.
     [self updateCompanionMenuItem];
+    [[iTermAIMenuItemVisibilityController shared] start];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(updateCompanionMenuItem)
                                                  name:iTermAdvancedSettingsDidChange
@@ -2166,6 +2169,7 @@ static iTermKeyEventReplayer *gReplayer;
     [iTermSpacesRestorationNotice windowsDidFinishRestoring:[self restorableStateWindows]];
     [iTermChatTimerLaunch sessionsDidFinishRestoring];
     [[iTermAgentConversationResumeOffers shared] sessionsDidFinishRestoring];
+    [iTermLaunchExperienceController sessionsDidFinishRestoring];
 }
 
 - (void)dynamicToolsDidChange:(NSNotification *)notification {
@@ -2288,7 +2292,7 @@ static iTermKeyEventReplayer *gReplayer;
 
 - (void)disableCommandSelection {
     [iTermPreferences setBool:NO forKey:kPreferenceKeyClickToSelectCommand];
-    [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyClickToSelectCommand];
+    [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyClickToSelectCommand];
 }
 
 - (void)revealChatForSessionFromURL:(NSURL *)url {
@@ -3327,13 +3331,11 @@ static iTermKeyEventReplayer *gReplayer;
 }
 
 - (IBAction)showPrefWindow:(id)sender {
-    [[PreferencePanel sharedInstance] run];
-    [[[PreferencePanel sharedInstance] window] makeKeyAndOrderFront:self];
+    [iTermSettingsRouter showSettings];
 }
 
 - (IBAction)showAndOrderFrontRegardlessPrefWindow:(id)sender {
-    [self showPrefWindow:sender];
-    [[[PreferencePanel sharedInstance] window] orderFrontRegardless];
+    [iTermSettingsRouter showSettingsInFrontOfOtherApps];
 }
 
 - (IBAction)showBookmarkWindow:(id)sender {

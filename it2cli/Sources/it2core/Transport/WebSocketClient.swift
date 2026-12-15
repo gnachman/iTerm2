@@ -3,7 +3,7 @@ import Foundation
 /// Minimal WebSocket client over a raw socket connection.
 /// Implements just enough of RFC 6455 for binary message exchange with iTerm2.
 class WebSocketClient {
-    /// iTerm2 refused a handshake made with `quietIfRefused`.
+    /// iTerm2 refused a handshake made with `quietIfRefused` or `throwIfRefused`.
     struct Refused: Error {}
 
     private let socket: SocketConnection
@@ -17,9 +17,11 @@ class WebSocketClient {
     /// - Parameter quietIfRefused: for an attempt that may well be refused, as one without a cookie
     ///   is unless iTerm2 trusts the program that ran this process. Asks iTerm2 not to log the
     ///   refusal, and makes a 401 throw Refused.
+    /// - Parameter throwIfRefused: makes a 401 throw Refused, without asking iTerm2 to stay quiet,
+    ///   for a caller that has something else to try when its credentials are refused.
     /// - Parameter refusalExplanation: what to say instead of the usual message if iTerm2 refuses.
     func handshake(cookie: String?, key: String?, quietIfRefused: Bool = false,
-                   refusalExplanation: String? = nil) throws {
+                   throwIfRefused: Bool = false, refusalExplanation: String? = nil) throws {
         let secKey = generateSecWebSocketKey()
 
         var headers = [
@@ -59,7 +61,7 @@ class WebSocketClient {
 
         guard responseStr.contains("101") else {
             if responseStr.contains("401") {
-                if quietIfRefused {
+                if quietIfRefused || throwIfRefused {
                     throw Refused()
                 }
                 if let refusalExplanation {

@@ -53,6 +53,16 @@ BOOL iTermStringContainsSpacingCombiningMark(CFStringRef s);
 // This is the union of Grapheme_Base - Default_Ignorable, spacing combining marks, and modifier letters.
 BOOL iTermIsCodePointWithOwnCell(uint32_t cp);
 
+// Check if a code point belongs to a script whose shaping joins letters in different cells:
+// conjuncts and stacks formed through a virama or stacker (Devanagari, Khmer, Myanmar, ...) or
+// left-to-right cursive joining (Mongolian, Phags-pa). Drawing such text one cell at a time
+// can't form those joins. Right-to-left scripts are excluded because they are shaped as part of
+// bidi support. Derived from the Unicode data by tools/generate_nscharacterset.py.
+BOOL iTermCodePointNeedsCrossCellShaping(uint32_t cp);
+
+// No code point below this needs cross-cell shaping.
+extern const uint32_t iTermMinimumCrossCellShapingCodePoint;
+
 // Find the first code point with its own cell in a UTF-16 buffer.
 // When aggressive is YES, checks against the full codePointsWithOwnCell set
 // (Grapheme_Base - Default_Ignorable + spacing combining marks + modifier letters),

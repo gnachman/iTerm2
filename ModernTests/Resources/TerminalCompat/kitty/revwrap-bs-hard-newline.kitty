@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/revwrap-bs-hard-newline.case. Do not edit by hand.
+# case-sha256: 8d48ec29fffb1a60d867ada07787e2fe160d5fec8c8c851ee648fa943e0d40aa
+# With autowrap and reverse wraparound (DECSET 7 and 45), NEL from row 1, then BS, then a probe.
+size 20x6
+|abc                X|
+|                    |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 1 col 21

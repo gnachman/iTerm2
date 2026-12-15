@@ -27,35 +27,35 @@ enum CompanionPluginInstallerError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .appSupportUnavailable:
-            return "Could not find iTerm2’s Application Support directory."
+            return String(localized: "PluginInstaller.NoAppSupport", defaultValue: "Could not find iTerm2’s Application Support directory.", comment: "Error shown when installing a plugin fails")
         case .downloadFailed(let reason):
-            return "Download failed: \(reason)"
+            return String(localized: "PluginInstaller.DownloadFailed", defaultValue: "Download failed: \(reason)", comment: "Error shown when installing a plugin fails; %@ is the reason")
         case .badResponse(let code):
-            return "Download failed with HTTP status \(code)."
+            return String(localized: "PluginInstaller.BadStatus", defaultValue: "Download failed with HTTP status \(code).", comment: "Error shown when installing a plugin fails; the placeholder is an HTTP status code")
         case .unzipFailed(let reason):
-            return "Could not unpack the downloaded plugin: \(reason)"
+            return String(localized: "PluginInstaller.UnzipFailed", defaultValue: "Could not unpack the downloaded plugin: \(reason)", comment: "Error shown when installing a plugin fails; %@ is the reason")
         case .bundleNotFound:
-            return "The downloaded archive did not contain a plugin."
-        case .verificationFailed(let name):
-            return "The \(name) did not load after installation."
+            return String(localized: "PluginInstaller.NoPlugin", defaultValue: "The downloaded archive did not contain a plugin.", comment: "Error shown when installing a plugin fails")
+        case .verificationFailed(let message):
+            return message
         }
     }
 }
 
 enum CompanionPluginInstaller {
     private struct Spec {
-        let name: String
+        let verificationFailedMessage: String
         let zipURL: URL
         let bundleID: String
     }
 
     private static let aiSpec = Spec(
-        name: "AI plugin",
+        verificationFailedMessage: String(localized: "PluginInstaller.AIPluginDidNotLoad", defaultValue: "The AI plugin did not load after installation.", comment: "Error shown when installing a plugin fails"),
         zipURL: URL(string: "https://iterm2.com/downloads/ai-plugin/iTermAI-1.1.zip")!,
         bundleID: "com.googlecode.iterm2.iTermAI")
 
     private static let companionSpec = Spec(
-        name: "companion plugin",
+        verificationFailedMessage: String(localized: "PluginInstaller.CompanionPluginDidNotLoad", defaultValue: "The companion plugin did not load after installation.", comment: "Error shown when installing a plugin fails"),
         zipURL: URL(string: "https://iterm2.com/downloads/companion-plugin/iTermCompanion-1.0.zip")!,
         bundleID: "com.googlecode.iterm2.iTermCompanion")
 
@@ -66,7 +66,7 @@ enum CompanionPluginInstaller {
         let ok = await waitForSuccess(reload: { Plugin.reload() },
                                       check: { Plugin.instance().isSuccess })
         if !ok {
-            throw CompanionPluginInstallerError.verificationFailed(aiSpec.name)
+            throw CompanionPluginInstallerError.verificationFailed(aiSpec.verificationFailedMessage)
         }
     }
 
@@ -76,12 +76,12 @@ enum CompanionPluginInstaller {
         let ok = await waitForSuccess(reload: { CompanionPlugin.reload() },
                                       check: { CompanionPlugin.instance().isSuccess })
         if !ok {
-            throw CompanionPluginInstallerError.verificationFailed(companionSpec.name)
+            throw CompanionPluginInstallerError.verificationFailed(companionSpec.verificationFailedMessage)
         }
     }
 
     private static func downloadUnzipRegister(_ spec: Spec) async throws {
-        RLog("Companion installer: downloading \(spec.name) from \(redacted: spec.zipURL, or: "[url]")")
+        RLog("Companion installer: downloading \(spec.bundleID) from \(redacted: spec.zipURL, or: "[url]")")
         let tempZip: URL
         let response: URLResponse
         do {
@@ -101,7 +101,7 @@ enum CompanionPluginInstaller {
         // Move the download out of its auto-purged temporary slot, unpack it into
         // a scratch directory, then locate the .app inside.
         guard let workPath = fm.it_temporaryDirectory() else {
-            throw CompanionPluginInstallerError.unzipFailed("no temporary directory")
+            throw CompanionPluginInstallerError.unzipFailed(String(localized: "NonTextPaste.CouldNotCreateTempDir", defaultValue: "Could not create temporary directory.", comment: "Error when a temporary directory cannot be created"))
         }
         let workDir = URL(fileURLWithPath: workPath)
         let zipDest = workDir.appendingPathComponent("plugin.zip")
@@ -143,7 +143,7 @@ enum CompanionPluginInstaller {
         // resolves it. This is what lets the unchanged detection code in the
         // plugin clients find a bundle that lives in Application Support.
         let status = LSRegisterURL(dest as CFURL, true)
-        RLog("Companion installer: installed \(spec.name) at \(redacted: dest.path, or: "[path]"); LSRegisterURL status \(status)")
+        RLog("Companion installer: installed \(spec.bundleID) at \(redacted: dest.path, or: "[path]"); LSRegisterURL status \(status)")
     }
 
     private static func unzip(_ zip: URL, to destination: URL) async throws {

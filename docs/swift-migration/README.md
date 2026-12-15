@@ -40,7 +40,7 @@ file it appears in.
 | [workflow.md](workflow.md) | How work runs unattended: the author and reviewer loop, parking, the owner queue, the nightly schedule and usage budget, and the morning review | Before orchestrating anything; before acting as an author or a reviewer |
 | [orchestration.md](orchestration.md) | The orchestrator's runbook: what to do from a cold start with no memory, how to choose work, how to brief the author and the reviewer, how to commit and stop, and the Phase 0 checklist | The orchestrator, at the start of every session |
 | [lifecycle.md](lifecycle.md) | The eight steps of the full path, the dossier and its length, runtime verification, crash reports, porting a large file a few methods at a time, the trivial and light paths, and the closing checks run once per session | Before any unit. The orchestrator knows it thoroughly |
-| [translation-rules.md](translation-rules.md) | How each Objective-C construct is written in Swift: integers, nil, things that trap, Foundation types, control flow, the shape of a stage-one class, unsafe pointers | Every `port` commit and every review of one |
+| [translation-rules.md](translation-rules.md) | How each Objective-C construct is written in Swift: integers, nil, things that trap, Foundation types, control flow, the shape of a stage-one class, unsafe pointers, and safe Swift in place of C arrays and the C library | Every `port` commit and every review of one |
 | [assertions.md](assertions.md) | Which assertion to use, what to assert, what not to | Every `port` commit |
 | [nullability.md](nullability.md) | How header annotations are made and proven, and other claims a header makes to Swift | An `annotate` commit, or a port that touches unannotated API |
 | [arc.md](arc.md) | Moving a file from manual reference counting to ARC | An `arc` commit |
@@ -129,7 +129,9 @@ Intermediate measures, also from the inventory script and never stored:
 - A search for `SWIFT-MIGRATION-SHIM` returns nothing ([objc-state.md §1](objc-state.md)).
 - A search for `ivar_` accessors returns nothing ([objc-state.md §2](objc-state.md)).
 - Every remaining `SWIFT-MIGRATION-UNSAFE(hot)` marker names the measurement
-  that justifies it ([translation-rules.md §8](translation-rules.md)).
+  that justifies it, and every remaining `SWIFT-MIGRATION-UNSAFE(system)`
+  marker names the system or C API that forces it
+  ([translation-rules.md §8](translation-rules.md)).
 - No file is compiled without ARC.
 - `claims.md` and `units/` are empty, and `bugs/` and `bugs.md` hold only
   entries the owner has chosen to leave.
@@ -161,9 +163,10 @@ the dated record with reasons; this section states the rules that follow.
 - Bugs found while building tools or porting are recorded and not fixed in
   the work that found them, unless one blocks a port (changed 2026-11-21):
   a bug in the app in its own file in `bugs/`, anything else in `bugs.md`
-  (section 7). The bugs in `bugs/` are then fixed one at a time by the
-  procedure in section 5: by the scheduled night session before any unit,
-  and by day when the owner says so (the owner, 2026-11-27).
+  (section 7). The bugs in `bugs/` are then fixed by the procedure in
+  section 5, several at once when their fixes will not touch the same
+  code: by the scheduled night session before any unit, and by day when
+  the owner says so (the owner, 2026-11-27 and 2026-12-13).
 - Large files are ported a few methods at a time, not in one commit
   ([lifecycle.md §2](lifecycle.md)).
 - Hot paths are left until last. They need individual attention and must not
@@ -180,19 +183,24 @@ the dated record with reasons; this section states the rules that follow.
 
 - An out-of-bounds array access is a bug that at least sometimes crashes in
   Objective-C. It may crash in Swift too. Do not add code to tolerate it.
-- In release builds ported arithmetic and conversions do what the C they
-  replace does in practice: add, subtract, multiply and negate wrap,
-  narrowing keeps the low bits, a left shift drops the bits shifted out and
-  masks its count as the hardware does. A float converted to an integer is
+- Where a port uses an arithmetic helper or a conversion helper, in
+  release builds it does what the C it replaces does in practice: add,
+  subtract, multiply and negate wrap, narrowing keeps the low bits, a left
+  shift drops the bits shifted out and masks its count as the hardware
+  does. A float converted to an integer is
   the exception, because C has no fixed result for it: it clamps to the
   type's range and NaN gives 0. In Development, beta and nightly builds
   and in tests each such event is a beta assertion, so that it is found
   ([translation-rules.md §1](translation-rules.md); changed 2026-11-20,
   replacing the rule that overflow clamps in release).
-- The helper calls that do this are scaffolding. Each is replaced with
+- Helper calls are written only where overflow is plausible, above all on
+  values from outside the program; everywhere else the plain operator is
+  written, and always in tests
+  ([translation-rules.md §1](translation-rules.md); the owner,
+  2026-12-09). The helper calls are scaffolding. Each is replaced with
   ordinary Swift in stage two, and the inventory counts the calls that
-  remain. Code whose C relies on wrapping (a hash, a checksum, bit packing)
-  uses Swift's wrapping operators instead, with a comment.
+  remain. Code whose C relies on wrapping (a hash, a checksum, bit
+  packing) uses Swift's wrapping operators instead, with a comment.
 - Messaging nil and getting zero is very often the intended behavior
   (`int count = [myArray count];`). Port it as such and do not assert on it. Assert
   on real assumptions: a value in a range, an object belonging to a
@@ -202,15 +210,32 @@ the dated record with reasons; this section states the rules that follow.
   builds ([assertions.md](assertions.md)).
 - A nil lock passed to `@synchronized` locks nothing. Every port asserts that
   it is not happening ([concurrency.md §2](concurrency.md)).
-- Unsafe pointers are used sparingly, for two reasons only: a measured
-  performance need in a hot path, or a temporary need that is removed later
-  ([translation-rules.md §8](translation-rules.md)).
+- Unsafe pointers are used sparingly, for three reasons only: a measured
+  performance need in a hot path, a temporary need at an unported
+  Objective-C boundary that is removed later, or a system or C API with no
+  Swift equivalent ([translation-rules.md §8](translation-rules.md)).
+- A pointer or a C array is accepted only where something forces it: an
+  unported Objective-C interface (a shim marker), a system or C API with
+  no Swift equivalent, or the app's own C that a decision keeps in C
+  (`SWIFT-MIGRATION-UNSAFE(system)`; the owner, 2026-12-12), or a
+  measured
+  hot path under the
+  bullet above (`SWIFT-MIGRATION-UNSAFE(hot)`, which this rule does not
+  change). At a boundary it is converted once to a Swift value, and
+  neither stored nor returned unless an unported Objective-C caller
+  requires it. The C library's string, memory and number-parsing
+  functions are not used where Swift can do the job, outside a measured
+  hot path. Each marker's reason names what forces it
+  ([translation-rules.md §9](translation-rules.md); the owner,
+  2026-12-11).
 - Callers hidden from the compiler are hunted down explicitly: selector
   strings (including ones assembled from pieces), `NSStringFromSelector`, the
   Objective-C runtime API, macros, and xib files ([hidden-callers.md](hidden-callers.md)).
 - Where tests cannot reach the changed code, runtime behavior is verified by
   the lightest check that does: a temporary change to the app, or hands-on QA
-  on a test VM for the most complex cases ([lifecycle.md §1](lifecycle.md)).
+  on VM2 when the orchestrator has a genuine concern that the tests do not
+  cover what the user would see ([lifecycle.md §1](lifecycle.md); the owner,
+  2026-12-10).
 
 **Warnings and builds**
 
@@ -219,9 +244,9 @@ the dated record with reasons; this section states the rules that follow.
 - A `switch` over an enum in Objective-C has no `default:`. Every case is
   listed so that the compiler warns when a value is added. `-Wswitch-default`
   is not used.
-- The app is built for Intel as well as Apple silicon once per session,
-  among the closing checks ([lifecycle.md §5](lifecycle.md); changed
-  2026-11-24 from the close of each unit).
+- The app is built for Intel as well as Apple silicon once over each
+  session's commits, among the closing checks ([lifecycle.md §5](lifecycle.md);
+  changed 2026-11-24 from the close of each unit).
 - Release builds keep Swift's safety checks ([performance.md §1](performance.md)).
 
 **Size**
@@ -311,8 +336,11 @@ file moves in one commit. A large file moves a few methods at a time, with the
 class living partly in each language until the last piece goes ([lifecycle.md §2](lifecycle.md)).
 
 **Every commit builds, passes its unit's tests (and the whole suite
-where gate step 3 says), and can be reverted alone. A unit is done only
-when a session's closing checks have passed over it
+where gate step 3 says), and can be reverted alone; a commit landed from
+a batch was gated as part of its batch's final tree, not alone
+([orchestration.md §3](orchestration.md), “Gating reviewed units in
+batches”). A unit is done only
+when the closing checks have passed over it, as their ledger shows
 ([lifecycle.md §5](lifecycle.md)); until then it is landed, closing checks
 pending.**
 
@@ -321,11 +349,12 @@ pending.**
 Every migration commit is exactly one of these kinds, except the session's
 document commit below. The commit message ends with a trailer naming the
 unit and the kind, for example `Swift-Port: iTermFooController kind=port`.
+A commit that ports more than one unit has one trailer line for each.
 
 | Kind | What it may change | Behavior change allowed |
 |---|---|---|
 | `tool` | Scripts, lints, test infrastructure | None in the app |
-| `dossier` | A unit's files under `units/`: added when the dossier is written, deleted when the unit closes. Later changes to it ride in the unit's other commits | None |
+| `dossier` | A unit's files under `units/`: added when the dossier is written, deleted when the unit closes (in the unit's last commit when there is one to carry it, such as the port). Later changes to it ride in the unit's other commits | None |
 | `test` | Adds characterization tests against existing code | None |
 | `annotate` | Nullability and other header claims, plus the Swift call sites the compiler then flags | None intended; see [nullability.md](nullability.md) |
 | `arc` | Moves one file from manual reference counting to ARC | None intended; see [arc.md](arc.md) |
@@ -337,7 +366,10 @@ unit and the kind, for example `Swift-Port: iTermFooController kind=port`.
 | `fix` | Fixes one bug from `bugs/`, test first (below, “Fixing a bug in the app”) | Yes, the fix |
 | `improve` | Stage two change to already-ported Swift | Only as stated in the message |
 
-The gate runs on every commit:
+The gate runs on every commit, alone, or once over a batch of reviewed
+units that were waiting together, whose commits then land one after
+another (the owner, 2026-12-11; [orchestration.md §3](orchestration.md),
+“Gating reviewed units in batches”):
 
 1. `tools/build.sh` succeeds with no new warning, and none from a file the
    commit touches. Warnings are errors.
@@ -353,15 +385,31 @@ The gate runs on every commit:
    trivial path (the owner, 2026-11-24: “Bring it back for light and
    full”). Whole suites serialize through the lock, so each such commit
    waits its turn.
-4. For `annotate`, `arc` and `port` commits on the light and full paths,
-   the targeted tests also pass under the nullability and integer sanitizers ([phase0.md §4](phase0.md)).
+4. No sanitizer runs per commit, not even over the unit's targeted
+   tests: the nullability and integer verdicts come once, from the
+   closing checks' combined run over all the session's units, and a
+   unit's tests are run in that mode only to attribute a report that run
+   found outside the baseline ([lifecycle.md §5](lifecycle.md); the
+   owner, 2026-12-10, decisions.md). The one exception is a test a fix
+   or improve commit adds whose fault only a sanitizer can detect: the
+   orchestrator runs that test alone, once, in the one sanitizer mode
+   that detects its fault, to see it fail with the fix undone and pass
+   with it, as its failing evidence, never a suite (below, “Fixing a bug
+   in the app”, Steps 1 and 3; decisions.md, 2026-12-13). The gate's
+   build, targeted tests and
+   whole suite each run in the build queue, as authors' builds do
+   ([orchestration.md §3](orchestration.md), "Heavy jobs and the
+   machine").
 5. A commit that adds or changes a dossier passes
    `tools/swift_migration/dossier_cap.py` ([lifecycle.md §4](lifecycle.md)).
 6. New files are `git add`ed; renames use `git mv`. A port's project-file
    change is made with `tools/swift_migration/pbxproj_swap.py`
    ([lifecycle.md §3](lifecycle.md)), never `tools/add_file_to_xcodeproj.rb`.
 
-No unit runs a sanitizer suite, the `x86_64` build or the lints. They,
+No unit runs a sanitizer (a suite or its own tests; step 4 gives the one
+exception, for a test a fix or improve commit adds), the `x86_64` build
+or the lints, and authors run only a plain build and the unit's plain
+tests ([orchestration.md §4](orchestration.md)). They,
 with the plain whole suite once more over everything, are the closing
 checks, run once at the end of each session over everything that landed
 ([lifecycle.md §5](lifecycle.md)), and nothing is pushed before they pass
@@ -376,7 +424,12 @@ hazards differ between the Intel and Apple silicon slices
 Intel-only error through. Rosetta is not available on the build machine,
 so nothing runs for `x86_64`: build with `ARCHS=x86_64
 ONLY_ACTIVE_ARCH=NO` into a separate directory and read the ported
-classes' type encodings with `otool -ov`.
+classes' type encodings with `otool -ov`. The build starts from nothing
+each time (its products and intermediates in a directory removed first),
+because `xcodebuild` prints a warning only for a file it compiles. The
+encodings are read for a person: `closing_checks.py` keeps the `otool -ov`
+blocks of the classes the port commits it covered name in its result
+file, and nothing compares them automatically.
 
 **Where commits go.**
 
@@ -410,16 +463,31 @@ nontrivial findings, go to step 1”; and “Normally bug fixing should be
 part of the nightly job. Do bugs first, then ports.” Around his five
 steps, the migration's existing rules add only this:
 
-- **Order.** The files of `bugs/` in file-name order, which is by
-  severity number and then name, one bug at a time. The scheduled night
-  session fixes the bugs in `bugs/` first, in that order, and ports units
+- **Order and parallel fixes.** Bugs are chosen from the files of
+  `bugs/` in file-name order, which is by severity number and then name,
+  and fixed in parallel (the owner, 2026-12-13: “You should definitely
+  fix bugs in parallel. Try to pick bugs that will not touch the same
+  code.”): as many authors at once as units may have (the
+  orchestrator's reading: at night up to six, by day one), each in its
+  own lane, on bugs whose fixes will not touch the same code. A bug
+  whose fix would touch code that a fix in flight touches waits until
+  that fix lands, and the next bug in order is taken meanwhile. Fixes
+  that share only `docs/notes-3.7.txt` may be authored in parallel but
+  are collected one after another, because `lane_clone.py collect
+  --to-index` refuses a fix whose change to that file conflicts with
+  another staged fix's. Each fix is still its own commit with its own
+  review and gate, and reviewed fixes
+  waiting together are gated as one batch, as units are
+  ([orchestration.md §3](orchestration.md), “Gating reviewed units in
+  batches”). The scheduled night
+  session fixes the bugs in `bugs/` first and ports units
   only after them, unless `bugs/` is empty or every remaining bug is
   waiting on the owner ([orchestration.md §2](orchestration.md)). By day
   a session does what the owner asks and fixes bugs when he says so (the
   owner, 2026-11-27, asked whether the order applies by day: “Night
   only”). A bug whose fix would change a file under a reserved prefix
-  ([reserved.md](reserved.md), which records the one exception the owner
-  made), or that was parked
+  ([reserved.md](reserved.md); none has been reserved since 2026-12-12), or
+  that was parked
   ([workflow.md §2](workflow.md)), gets a `**Waiting on the owner:**`
   line saying why, and the next bug is taken.
 - **One commit per bug**, kind `fix`, with the trailer
@@ -432,10 +500,27 @@ steps, the migration's existing rules add only this:
   `CLAUDE.md` requires release notes after a bug fix and reading the
   guidelines first; the Companion app's notes go in
   `Companion/docs/notes.txt`.
+- **Settings.** A fix that changes what a setting does or how it is
+  edited is made in both the classic settings and the new Settings
+  window, which share little code, and its message says how each was
+  covered (the owner, 2026-12-12: “if you change behavior it must now be
+  done in both the classic settings and new settings, which share little
+  code.”; [reserved.md](reserved.md) says which code belongs to which).
 - **Steps 1 and 3.** The test is written first and seen failing, for the
   bug's own reason, against the unfixed code, then seen passing after the
-  fix, unchanged. It follows the project's rules for tests: deterministic,
-  nothing that depends on timing or on the machine. When the bug exists
+  fix, unchanged. This holds for every test the fix adds, guard tests
+  included: one the unfixed code cannot make fail is seen failing under a
+  named mutation of the code it guards, or is changed or removed (the
+  owner, 2026-12-13: “you should always have a failing test that is fixed
+  by the change.”). When only a sanitizer can detect the fault a test
+  guards (a nil crossing a nonnull parameter, a data race), the author
+  asks the orchestrator for one targeted run of that test in that
+  sanitizer mode with the fix undone and then with it, which at night
+  the orchestrator grants itself, through the build queue (the one
+  exception in step 4 of the gate above), and the test's comment says
+  that only that check detects the fault. It follows the project's
+  rules for tests: deterministic, nothing that depends on timing or on
+  the machine. When the bug exists
   only on an architecture the session cannot run (x86_64, since Rosetta
   is not available), the owner accepted, for the fn key bug on
   2026-11-27 (“Accept the compiled code”), the compiled code of the
@@ -445,8 +530,9 @@ steps, the migration's existing rules add only this:
   first.
 - **Step 4.** The reviewer is a fresh `migration-reviewer`, never the
   author, given the bug's file, the test, the diff and the logs of the
-  failing and then passing runs. It checks that the test fails for the
-  right reason, that the fix is correct and complete for every input the
+  failing and then passing runs. It checks that every test the fix adds
+  was seen failing for its own reason (a test that was not is a blocking
+  finding), that the fix is correct and complete for every input the
   bug's file describes and for neighbours of the same shape in the same
   function, and that nothing else changed. A neighbour counts only if a
   user could plausibly reach it with the advanced settings at their
@@ -457,8 +543,8 @@ steps, the migration's existing rules add only this:
   The round cap and parking of [workflow.md §2](workflow.md) apply.
 - **The gate** is the one every commit that changes app code has (above):
   the build with no new warning, the bug's tests, and the plain whole
-  suite. The sanitizer suites and the Intel build stay with the session's
-  closing checks.
+  suite. The sanitizer suites and the Intel build stay with the closing
+  checks.
 - **A fix that changes behavior someone may rely on** (a default, an
   escape sequence's documented behavior, a saved format) is put to the
   owner first through [owner-queue.md](owner-queue.md) and not landed on
@@ -541,9 +627,11 @@ No agent remembers what another did. The repository is the memory.
   any that have arrived to ports as described in
   [lifecycle.md §1](lifecycle.md), step 7.
 - Check beta assertion failures from those builds the same way.
-- The closing checks, at the end of every session ([lifecycle.md §5](lifecycle.md)),
+- The closing checks, run by `closing_checks.py` after every night
+  session and when a day session asks for them ([lifecycle.md §5](lifecycle.md)),
   which include the full suite under the thread sanitizer
-  ([concurrency.md §10](concurrency.md)).
+  ([concurrency.md §10](concurrency.md)); their results are kept in the
+  ledger, `closing_ledger.py`, outside every checkout.
 
 **Stored in `docs/swift-migration/`, because it cannot be derived:**
 
@@ -577,7 +665,8 @@ No agent remembers what another did. The repository is the memory.
 - `reflective-sites.md`: the registry from [hidden-callers.md §2](hidden-callers.md).
 - `units/<name>.md`: the dossier for a unit in progress (none on the
   trivial path). Its changes ride
-  in the unit's commits; the closing commit deletes it. The history keeps it. On the light path
+  in the unit's commits; the unit's last commit deletes it, or a closing
+  commit when no other commit is left to carry the deletion. The history keeps it. On the light path
   the dossier is written for the reviewer and never committed: the unit's
   one commit leaves it out.
 
@@ -618,6 +707,26 @@ always up to date.” The rule:
   arrow key offer turns on the arrow keys setting, so a bug behind that
   setting counts. A port still carries such code over faithfully; only
   the hunt for its bugs is skipped.
+- **What the retrospective log may hold.** `RLog` writes to an always-on
+  log that users send to the developer, so private text in it is a bug.
+  Private: file contents, commands, URLs, credentials, terminal text,
+  hosts, profile names and dictionaries and other text the user typed
+  (decisions.md, 2026-12-05, 2026-12-09 and 2026-12-13). Not private:
+  file and folder paths, the
+  user's own user name and trigger regular expressions (the owner,
+  2026-12-09); an error's full text, even when it names a file or URL
+  (the owner, 2026-12-05: “Keep full error text”); the descriptions of
+  the objects listed in decisions.md on 2026-12-05; workgroup and role
+  names. Beyond those lists,
+  privacy is judged by what the logged text is, not by where the code
+  lives: a setting's value is not private merely because it is a
+  setting, while a setting that holds a command or other user text is
+  (the owner, 2026-12-13: “Not all settings are confidential. Use
+  judgment when it comes to deciding what can be logged.”). A call site
+  that the source scan in `ModernTests/RetrospectiveLogPrivacyTests.swift`
+  flags but that logs text judged not private carries a
+  `// Not private:` comment just above it giving the reason, and the
+  scan skips it.
 - **The file.** Named `<severity>-<short-kebab-description>.md`, the
   severity being `1-crash`, `2-wrong-behavior` or `3-latent`, so that the
   folder sorts by severity; the names are the index, and the folder has no
@@ -642,8 +751,10 @@ always up to date.” The rule:
   session's document commit, as soon as a fix is seen upstream; a
   `bugs.md` entry that pointed to it then says, in one line, that the bug
   was fixed.
-- **Kept current.** At the session's closing checks
-  ([lifecycle.md §5](lifecycle.md)) the orchestrator takes every file in
+- **Kept current.** At the session's end, before its report, since this
+  depends on the source and not on the closing checks' verdicts (which
+  arrive after a night session; [lifecycle.md §5](lifecycle.md)), the
+  orchestrator takes every file in
   `bugs/` whose named source file changed since the file's “Checked
   against the tree” date (`git log --since=<date> -- <source file>`),
   reads the code again, and updates the file (its location, its
@@ -657,9 +768,25 @@ steps and hands each subagent the same documents. It is tracked:
 
 **What needs the owner.** The orchestrator does not need permission to move
 to the next unit or class, or to work on the giant classes. The owner looks
-at: any change to the rules in these files, anything involving a hot path,
+at: any change to the rules in these files, anything in a hot path that
+`hot-paths.md` defers,
 the end of Phase 0, the move from one tier to the next, and the few other
 items listed in [workflow.md §3](workflow.md). The owner also helps with
 units that are parked after too many review rounds. All of these go through
 [owner-queue.md](owner-queue.md). The orchestrator parks and continues; it
 never blocks on the owner.
+
+**Rules are read for their purpose.** The owner, 2026-12-12: “Read the
+rules with common sense and wisdom not as a textual literalist.” Every
+rule in these files is read for its evident purpose and its stated
+reason, not word by word. Where a literal reading defeats the rule's
+purpose or leads somewhere no one intended (a rule about framework
+ancestors read as forbidding every deletion, because every class
+descends from `NSObject`), the orchestrator takes the sensible reading,
+acts on it and records it in `decisions.md`; it does not park a unit or
+queue a question over it. A reviewer does not block on a literal reading
+that the rule's reason does not support, and an author who meets one
+says which reading it took in its hand-back. A question still goes to
+the owner when the sensible reading is genuinely uncertain, or when its
+consequence would be hard to undo (a default, a saved format, behavior
+that users may rely on).

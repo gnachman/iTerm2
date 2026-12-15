@@ -1,0 +1,1679 @@
+{
+  "settings" : [
+    {
+      "isProfile" : false,
+      "key" : "AI Safety Check",
+      "path" : "General > AI > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AI Timeout",
+      "path" : "General > AI > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AICompletion",
+      "path" : "General > AI > Features"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AIModelUpdatesEnabled",
+      "path" : "General > AI > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AIPermissionActInWebBrowser",
+      "path" : "General > AI > Features"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AIPermissionCheckTerminalState",
+      "path" : "General > AI > Features"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AIPermissionRunCommands",
+      "path" : "General > AI > Features"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AIPermissionTypeForYou",
+      "path" : "General > AI > Features"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AIPermissionViewHistory",
+      "path" : "General > AI > Features"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AIPermissionViewManpages",
+      "path" : "General > AI > Features"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AIPermissionWriteToClipboard",
+      "path" : "General > AI > Features"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AIPermissionWriteToFilesystem",
+      "path" : "General > AI > Features"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AIZeroDataRetention",
+      "path" : "General > AI > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "API Authentication Method",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AddNewTabAtEndOfTabs",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AdjustWindowForFontSizeChange",
+      "path" : "General > Window"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AllowClipboardAccess",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AllowSymbolicHotKeys",
+      "path" : "Keys > System"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AlwaysOpenWindowAtStartup",
+      "path" : "General > Startup"
+    },
+    {
+      "isProfile" : false,
+      "key" : "AutoHideTmuxClientSession",
+      "path" : "General > tmux"
+    },
+    {
+      "isProfile" : false,
+      "key" : "Bidi",
+      "path" : "General > Experimental"
+    },
+    {
+      "isProfile" : false,
+      "key" : "CheckTestRelease",
+      "path" : "General > Software Update"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ClickToSelectCommand",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "CommandSelection",
+      "path" : "Pointer > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "CopyLastNewline",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "CopySelection",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "CustomScriptsFolder",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
+      "key" : "DimBackgroundWindows",
+      "path" : "Appearance > Dimming"
+    },
+    {
+      "isProfile" : false,
+      "key" : "DimInactiveSplitPanes",
+      "path" : "Appearance > Dimming"
+    },
+    {
+      "isProfile" : false,
+      "key" : "DimOnlyText",
+      "path" : "Appearance > Dimming"
+    },
+    {
+      "isProfile" : false,
+      "key" : "DisableFullscreenTransparency",
+      "path" : "Appearance > Windows"
+    },
+    {
+      "isProfile" : false,
+      "key" : "DoubleClickPerformsSmartSelection",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "Enable AI",
+      "path" : "General > AI > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "EnableAPIServer",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
+      "key" : "EnableDivisionView",
+      "path" : "Appearance > Windows"
+    },
+    {
+      "isProfile" : false,
+      "key" : "EnableProxyIcon",
+      "path" : "Appearance > Windows"
+    },
+    {
+      "isProfile" : false,
+      "key" : "EnableRendezvous",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
+      "key" : "EnterCopyModeAutomatically",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "FFM Including Subviews",
+      "path" : "Pointer > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "FlashTabBarInFullscreen",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "FocusFollowsMouse",
+      "path" : "Pointer > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "FocusOnRightOrMiddleClick",
+      "path" : "Pointer > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ForceKeyboard",
+      "path" : "Keys > System"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ForceKeyboardOncePerSession",
+      "path" : "Keys > System"
+    },
+    {
+      "isProfile" : false,
+      "key" : "FunctionKey",
+      "path" : "Keys > Remap Modifiers"
+    },
+    {
+      "isProfile" : false,
+      "key" : "HTMLTabTitles",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "HideActivityIndicator",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "HideFromDockAndAppSwitcher",
+      "path" : "Appearance > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "HideMenuBarInFullscreen",
+      "path" : "Appearance > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "HideScrollbar",
+      "path" : "Appearance > Windows"
+    },
+    {
+      "isProfile" : false,
+      "key" : "HideTab",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "HideTabNumber",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "Hotkey",
+      "path" : "Keys > Hotkey"
+    },
+    {
+      "isProfile" : false,
+      "key" : "IRMemory",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
+      "key" : "KeyboardLocale",
+      "path" : "Keys > System"
+    },
+    {
+      "isProfile" : false,
+      "key" : "LanguageAgnosticKeyBindings",
+      "path" : "Keys > Key Bindings"
+    },
+    {
+      "isProfile" : false,
+      "key" : "LeftCommand",
+      "path" : "Keys > Remap Modifiers"
+    },
+    {
+      "isProfile" : false,
+      "key" : "LeftControl",
+      "path" : "Keys > Remap Modifiers"
+    },
+    {
+      "isProfile" : false,
+      "key" : "LeftOption",
+      "path" : "Keys > Remap Modifiers"
+    },
+    {
+      "isProfile" : false,
+      "key" : "LoadPrefsFromCustomFolder",
+      "path" : "General > Settings"
+    },
+    {
+      "isProfile" : false,
+      "key" : "MaxVertically",
+      "path" : "General > Window"
+    },
+    {
+      "isProfile" : false,
+      "key" : "MaximumConcurrentTokenExecutions",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
+      "key" : "MaximumConcurrentTokenExecutionsAutomatic",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
+      "key" : "MenuBarItemString",
+      "path" : "Appearance > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "NSMenuEnableActionImages",
+      "path" : "Appearance > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "NeverBlockSystemShutdown",
+      "path" : "General > Closing"
+    },
+    {
+      "isProfile" : false,
+      "key" : "NoSyncNeverRemindPrefsChangesLostForFile_selection",
+      "path" : "General > Settings"
+    },
+    {
+      "isProfile" : false,
+      "key" : "NoUserDefaultAIPromptPlaceholder",
+      "path" : "General > AI > Prompts"
+    },
+    {
+      "isProfile" : false,
+      "key" : "NotifyOnlyForCriticalShellIntegrationUpdates",
+      "path" : "General > Software Update"
+    },
+    {
+      "isProfile" : false,
+      "key" : "OnlyWhenMoreTabs",
+      "path" : "General > Closing"
+    },
+    {
+      "isProfile" : false,
+      "key" : "OpenArrangementAtStartup",
+      "path" : "General > Startup"
+    },
+    {
+      "isProfile" : false,
+      "key" : "OpenBookmark",
+      "path" : "General > Startup"
+    },
+    {
+      "isProfile" : false,
+      "key" : "OptionClickMovesCursor",
+      "path" : "Pointer > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "PassOnControlClick",
+      "path" : "Pointer > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "PerPaneBackgroundImage",
+      "path" : "Appearance > Panes"
+    },
+    {
+      "isProfile" : false,
+      "key" : "PhonyAllowSendingClipboardContents",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "PhonyOpenTmuxWindowsAsTabsInAttachingWindow",
+      "path" : "General > tmux"
+    },
+    {
+      "isProfile" : false,
+      "key" : "PhonyOpenUnrecognizedTmuxWindowsIn",
+      "path" : "General > tmux"
+    },
+    {
+      "isProfile" : false,
+      "key" : "PrefsCustomFolder",
+      "path" : "General > Settings"
+    },
+    {
+      "isProfile" : false,
+      "key" : "PreserveWindowSizeToKeepOnScreenWhenTabBarVisibilityChanges",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "PreserveWindowSizeWhenTabBarVisibilityChanges",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "PromptOnQuit",
+      "path" : "General > Closing"
+    },
+    {
+      "isProfile" : false,
+      "key" : "PromptOnQuitEvenIfThereAreNoWindows",
+      "path" : "General > Closing"
+    },
+    {
+      "isProfile" : false,
+      "key" : "QuickLookHoverMode",
+      "path" : "Pointer > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "QuitWhenAllWindowsClosed",
+      "path" : "General > Closing"
+    },
+    {
+      "isProfile" : false,
+      "key" : "RemapModifiersGlobally",
+      "path" : "Keys > Remap Modifiers"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ReportHorizontalScrollEvents",
+      "path" : "Pointer > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ReportRightClick",
+      "path" : "Pointer > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "RestoreWindowsToSameSpaces",
+      "path" : "General > Startup"
+    },
+    {
+      "isProfile" : false,
+      "key" : "RightCommand",
+      "path" : "Keys > Remap Modifiers"
+    },
+    {
+      "isProfile" : false,
+      "key" : "RightControl",
+      "path" : "Keys > Remap Modifiers"
+    },
+    {
+      "isProfile" : false,
+      "key" : "RightOption",
+      "path" : "Keys > Remap Modifiers"
+    },
+    {
+      "isProfile" : false,
+      "key" : "SUEnableAutomaticChecks",
+      "path" : "General > Software Update"
+    },
+    {
+      "isProfile" : false,
+      "key" : "SavePasteHistory",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ScrollableSideTabBar",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "SeparateStatusBarsPerPane",
+      "path" : "Appearance > Panes"
+    },
+    {
+      "isProfile" : false,
+      "key" : "SeparateWindowTitlePerTab",
+      "path" : "General > Window"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ShowFullScreenTabBar",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ShowMenuBarItem",
+      "path" : "Appearance > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ShowNewOutputIndicator",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ShowPaneTitles",
+      "path" : "Appearance > Panes"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ShowPaneTitlesEvenIfOnlyOnePane",
+      "path" : "Appearance > Panes"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ShowTabSwitcherWhenCyclingTabs",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "SplitPaneDimmingAmount",
+      "path" : "Appearance > Dimming"
+    },
+    {
+      "isProfile" : false,
+      "key" : "SshIntegrationForURLs",
+      "path" : "General > Experimental"
+    },
+    {
+      "isProfile" : false,
+      "key" : "StatusBarPosition",
+      "path" : "Appearance > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "StretchTabsToFillBar",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "SwitchPaneModifier",
+      "path" : "Keys > Navigation Shortcuts"
+    },
+    {
+      "isProfile" : false,
+      "key" : "SwitchTabModifier",
+      "path" : "Keys > Navigation Shortcuts"
+    },
+    {
+      "isProfile" : false,
+      "key" : "SwitchWindowModifier",
+      "path" : "Keys > Navigation Shortcuts"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TabStyleWithAutomaticOption",
+      "path" : "Appearance > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TabViewType",
+      "path" : "Appearance > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TabsHaveCloseButton",
+      "path" : "Appearance > Tabs"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TerminalMargin",
+      "path" : "Appearance > Panes"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TerminalMargin",
+      "path" : "Appearance > Panes"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TerminalVMargin",
+      "path" : "Appearance > Panes"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TerminalVMargin",
+      "path" : "Appearance > Panes"
+    },
+    {
+      "isProfile" : false,
+      "key" : "ThreeFingerEmulates",
+      "path" : "Pointer > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TmuxPauseModeAgeLimit",
+      "path" : "General > tmux"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TmuxSyncClipboard",
+      "path" : "General > tmux"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TmuxUnpauseAutomatically",
+      "path" : "General > tmux"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TmuxUsesDedicatedProfile",
+      "path" : "General > tmux"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TmuxWarnBeforePausing",
+      "path" : "General > tmux"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TripleClickSelectsFullWrappedLines",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "UIElementRequiresHotkeys",
+      "path" : "Appearance > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "UseBorder",
+      "path" : "Appearance > Windows"
+    },
+    {
+      "isProfile" : false,
+      "key" : "UseCustomScriptsFolder",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
+      "key" : "UseLionStyleFullscreen",
+      "path" : "General > Window"
+    },
+    {
+      "isProfile" : false,
+      "key" : "UseMetal",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
+      "key" : "UseTmuxStatusBar",
+      "path" : "General > tmux"
+    },
+    {
+      "isProfile" : false,
+      "key" : "UseVirtualKeyCodesForDetectingDigits",
+      "path" : "Keys > Navigation Shortcuts"
+    },
+    {
+      "isProfile" : false,
+      "key" : "WindowNumber",
+      "path" : "Appearance > Windows"
+    },
+    {
+      "isProfile" : false,
+      "key" : "WindowPlacement",
+      "path" : "General > Window"
+    },
+    {
+      "isProfile" : false,
+      "key" : "WordCharacters",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "WordSelectionMode",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "WordSelectionRegexPattern",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "WrapDroppedFilenamesInQuotesWhenPasting",
+      "path" : "General > Selection"
+    },
+    {
+      "isProfile" : false,
+      "key" : "metalMaximizeThroughput",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : true,
+      "key" : "ASCII Anti Aliased",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "ASCII Ligatures",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Active Pane Border Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Allow Alternate Mouse Scroll",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Allow Change Cursor Blink",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Allow Paste Bracketing",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Allow Title Reporting",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Allow Title Setting",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Allow modifyOtherKeys",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ambiguous Double Width",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Animate Movement Only in Interactive Apps",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Animate Movement",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 0 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 1 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 10 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 11 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 12 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 13 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 14 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 15 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 2 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 3 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 4 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 5 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 6 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 7 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 8 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Ansi 9 Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Answerback String",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Application Keypad Allowed",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Archive Directory",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Archive On Closure",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Automatically Enable Alternate Mouse Scroll",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Automatically Log",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "BM Growl",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Background Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Background Image Folder Interval",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Background Image Folder Location",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Background Image Location",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Background Image Mode",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Background Image Source Mode",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Badge Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Badge Text",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Bell Sound",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Blend",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Blink Allowed",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Blinking Cursor",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Blur Radius",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Blur",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Bold Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Brighten Bold Text",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Browser Zoom",
+      "path" : "Profiles > Web"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Buffer Input by Default",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Character Encoding",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Close Sessions On End",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Columns",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Command",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Cursor Boost",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Cursor Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Cursor Guide Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Cursor Hidden When Unfocused",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Cursor Shadow",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Cursor Smooth Blink",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Cursor Smooth Slide",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Cursor Text Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Cursor Type",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Custom Command",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Custom Directory",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Custom Tab Title",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Custom Window Title",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Default Pane Locked",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Dev Null Mode",
+      "path" : "Profiles > Web"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Disable Printing",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Disable Smcup Rmcup",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Disable Window Resizing by Unfocused Sessions",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Disable Window Resizing",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Drag to Scroll in Alternate Screen Mode Disabled",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Draw Powerline Glyphs",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Enable Progress Bars",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Enable Triggers in Interactive Apps",
+      "path" : "Profiles > Advanced"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Faint Text Alpha",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Flashing Bell",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Foreground Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Function Key",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "HDR Cursor Brightness",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "HDR Cursor",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "HDR Text Brightness",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "HDR Text",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Harmonize 256 Colors",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Has Hotkey",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Height Percentage",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Height in Points",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Hide After Opening",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Horizontal Spacing",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "IME Cursor Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Icon",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Idle Code",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Idle Period",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Initial Text",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Initial URL",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Initial Use Transparency",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Instant Replay",
+      "path" : "Profiles > Web"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Left Command Key",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Left Control Key",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Left Option Key Changeable",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Link Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Load Shell Integration Automatically",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Lock Window Size Automatically",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Log Directory",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Log Filename Format",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Match Background Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Minimum Contrast",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Mouse Reporting allow clicks and drags",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Mouse Reporting allow mouse wheel",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Mouse Reporting",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Movement Keys Scroll Outside Interactive Apps",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Name",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Non-ASCII Anti Aliased",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Non-ASCII Ligatures",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Only The Default BG Color Uses Transparency",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Open Password Manager Automatically",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Open Toolbelt",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Option Key Sends",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Place Prompt at First Column",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Plain Text Logging",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Prevent Opening in a Tab",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Prevent Sleep",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Profile Type (Phony)",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "ProfilesSessionPreferencesViewControllerPhonyShortLivedSessionsKey",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Progress Bar Color Scheme",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Progress Bar Height",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Progress Bar Height",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Prompt Before Closing 2",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Prompt Path Click Opens Navigator",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Reduce Flicker",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Restrict Alternate Mouse Scroll to Vertical",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Restrict Mouse Reporting to Alternate Screen Mode",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Right Command Key",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Right Control Key",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Right Option Key Changeable",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Right Option Key Sends",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Rows",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Run Command In Login Shell",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Screen",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Scrollback Lines",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Scrollback With Status Bar",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Scrollback in Alternate Screen",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Selected Text Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Selection Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Send Code When Idle",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Session Close Undo Timeout",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Set Local Environment Vars",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Shortcut",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Show Mark Indicators",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Show Offscreen Command line for Current Command",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Show Offscreen Command line",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Show Rich Tab Content",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Show Status Bar",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Silence Bell",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Smart Cursor Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Snippets Filter",
+      "path" : "Profiles > Advanced"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Space",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Subtitle",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Tab Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Tags",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Terminal Type",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Thin Strokes",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Timestamps Style",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Timestamps Visible",
+      "path" : "Profiles > Session"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Title Components",
+      "path" : "Profiles > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Tmux Newline",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Transparency",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Treat Option as Alt",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Underline Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Unicode Normalization",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Unicode Version",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Unlimited Scrollback",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Active Pane Border",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Bold Font",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Bright Bold",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Cursor Guide",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Custom Tab Title",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Custom Window Title",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Italic Font",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Non-ASCII Font",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Selected Text Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Separate Colors for Light and Dark Mode",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Tab Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Theme Mark Colors",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use Underline Color",
+      "path" : "Profiles > Colors"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Use libtickit protocol",
+      "path" : "Profiles > Keys > General"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Vertical Spacing",
+      "path" : "Profiles > Text"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Visual Bell",
+      "path" : "Profiles > Terminal"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Width Percentage",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Width in Points",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Window Type",
+      "path" : "Profiles > Window"
+    },
+    {
+      "isProfile" : true,
+      "key" : "Working Directory",
+      "path" : "Profiles > General"
+    }
+  ]
+}

@@ -6,16 +6,20 @@
 //  shows them, never the window's tabs, so ⌘-number and saved arrangements
 //  are unaffected.
 //
-//  - Manual: the window's order, with its tab groups.
+//  - Manual (shown as None): the window's order, with its tab groups.
 //  - Status: by status, ranked by the status priority settings, then in
 //    manual order, with a section for each status priority pattern. Snoozed
-//    tabs go in a last section.
-//  - Working Directory: a section for each directory, sorted by path, with
-//    tabs in manual order. Tabs with no directory, such
-//    as web browser tabs, go in a last section.
+//    tabs go in a last section, by status only when the sort is Manual.
+//  - Working Directory: a section for each directory, sorted by path. Tabs
+//    with no directory, such as web browser tabs, go in a last section.
 //
-//  Tab groups don't apply in the Status and Working Directory orders. Pinned
-//  tabs stay first, in manual order.
+//  Within each section, tabs are sorted (see TabBarSortMode), either way
+//  round. Ties keep manual order. The Manual order has no sections, so it
+//  sorts within each run of tabs that share a tab group, and every run keeps
+//  its place.
+//
+//  Tab groups are shown only in the Manual order. Pinned tabs stay first, in
+//  manual order.
 //
 
 import Foundation
@@ -25,6 +29,18 @@ enum TabBarOrderMode: Int {
     case manual = 0
     case status = 1
     case workingDirectory = 2
+}
+
+/// How a vertical tab bar sorts tabs within each section of an order.
+@objc(iTermTabBarSortMode)
+enum TabBarSortMode: Int {
+    case manual = 0
+    case name = 1
+    case created = 2
+    case lastOutput = 3
+    case recentlyUsed = 4
+    case unread = 5
+    // 6 was Scrollback Size, removed before it shipped. Don't reuse it.
 }
 
 /// What the order needs to know about one tab, in manual order.
@@ -40,13 +56,64 @@ final class TabBarOrderTab: NSObject {
     /// but the window keeps a group's tabs together, so a move stays among
     /// tabs in the same group.
     let group: String?
+    let title: String
+    /// When it was created, as seconds since the reference date.
+    let created: TimeInterval
+    /// When it last showed output, or was created if it hasn't, as seconds
+    /// since the reference date.
+    let lastOutput: TimeInterval
+    /// Higher for a tab used more recently; 0 if it never was.
+    let lastUsed: Int
+    /// Whether it has output, a bell, or an end of output not yet seen.
+    let unread: Bool
 
-    @objc init(pinned: Bool, statusPriority: Int, snoozed: Bool, directory: String?, group: String?) {
+    @objc init(pinned: Bool,
+               statusPriority: Int,
+               snoozed: Bool,
+               directory: String?,
+               group: String?,
+               title: String,
+               created: TimeInterval,
+               lastOutput: TimeInterval,
+               lastUsed: Int,
+               unread: Bool) {
         self.pinned = pinned
         self.statusPriority = statusPriority
         self.snoozed = snoozed
         self.directory = directory
         self.group = group
+        self.title = title
+        self.created = created
+        self.lastOutput = lastOutput
+        self.lastUsed = lastUsed
+        self.unread = unread
+    }
+
+    /// The same tab, pinned and grouped as given.
+    func with(pinned: Bool, group: String?) -> TabBarOrderTab {
+        return TabBarOrderTab(pinned: pinned,
+                              statusPriority: statusPriority,
+                              snoozed: snoozed,
+                              directory: directory,
+                              group: group,
+                              title: title,
+                              created: created,
+                              lastOutput: lastOutput,
+                              lastUsed: lastUsed,
+                              unread: unread)
+    }
+
+    /// Whether anything that places it, other than whether it's pinned and
+    /// its group, differs from `other`.
+    func placementDiffers(from other: TabBarOrderTab) -> Bool {
+        return statusPriority != other.statusPriority ||
+            snoozed != other.snoozed ||
+            directory != other.directory ||
+            title != other.title ||
+            created != other.created ||
+            lastOutput != other.lastOutput ||
+            lastUsed != other.lastUsed ||
+            unread != other.unread
     }
 }
 
@@ -103,29 +170,100 @@ final class TabBarOrder: NSObject {
         return identifier?.hasPrefix(sectionIdentifierPrefix) ?? false
     }
 
-    @objc static func apply(mode: TabBarOrderMode, tabs: [TabBarOrderTab]) -> TabBarOrderResult {
-        return apply(mode: mode, tabs: tabs, statusPatterns: StatusPrioritySettings.shared.patterns)
+    @objc static func apply(mode: TabBarOrderMode,
+                            tabs: [TabBarOrderTab],
+                            sort: TabBarSortMode = .manual,
+                            reversed: Bool = false) -> TabBarOrderResult {
+        return apply(mode: mode,
+                     tabs: tabs,
+                     sort: sort,
+                     reversed: reversed,
+                     statusPatterns: StatusPrioritySettings.shared.patterns)
     }
 
     /// `statusPatterns` are the status priority patterns, most urgent first.
-    /// They name the Status order's sections.
+    /// They name the Status order's sections. `sort` and `reversed` say how
+    /// tabs are sorted within a section.
     static func apply(mode: TabBarOrderMode,
                       tabs: [TabBarOrderTab],
+                      sort: TabBarSortMode = .manual,
+                      reversed: Bool = false,
                       statusPatterns: [String]) -> TabBarOrderResult {
         let indices = Array(tabs.indices)
         let pinned = indices.filter { tabs[$0].pinned }
         let unpinned = indices.filter { !tabs[$0].pinned }
         let pinnedKey = "pinned"
-        // Moves stay in a group, since the window keeps groups together.
-        func moveKey(_ i: Int, _ key: String) -> String {
-            return "\(tabs[i].pinned ? pinnedKey : key)\u{1}\(tabs[i].group ?? "")"
+        // For each tab, given the order shown and each tab's section (or
+        // run): equal for tabs that can trade places. Moves stay in a group,
+        // since the window keeps groups together. A sort would undo a move
+        // past a tab it tells apart, so only tabs it ties can trade places.
+        // Tied tabs are next to each other once sorted, so the sort's own
+        // comparison of neighbors finds them. Pinned tabs are never sorted,
+        // so any two of them can.
+        func moveKeys(order: [Int], key: (Int) -> String) -> [String] {
+            var tie = [Int](repeating: 0, count: tabs.count)
+            var current = 0
+            var previous: Int?
+            for i in order {
+                if let previous, compare(tabs[previous], tabs[i], sort: sort) != .orderedSame {
+                    current += 1
+                }
+                tie[i] = current
+                previous = i
+            }
+            return indices.map { i in
+                let tab = tabs[i]
+                let tieKey = tab.pinned ? "" : "\(tie[i])"
+                return "\(tab.pinned ? pinnedKey : key(i))\u{1}\(tab.group ?? "")\u{1}\(tieKey)"
+            }
+        }
+        // Ties keep manual order in either direction. Swift's sort isn't
+        // documented as stable, so compare indices too.
+        func precedes(_ lhs: Int, _ rhs: Int) -> Bool {
+            switch compare(tabs[lhs], tabs[rhs], sort: sort) {
+            case .orderedAscending:
+                return !reversed
+            case .orderedDescending:
+                return reversed
+            case .orderedSame:
+                return lhs < rhs
+            }
         }
         switch mode {
         case .manual:
-            return TabBarOrderResult(order: indices,
+            guard sort != .manual else {
+                return TabBarOrderResult(order: indices,
+                                         sectionIdentifiers: indices.map { _ in NSNull() },
+                                         sections: [],
+                                         moveKeys: moveKeys(order: indices) { _ in "unpinned" })
+            }
+            // The bar shows the window's tab groups, so sort within each run
+            // of tabs that share one. Every run keeps its place, and pinned
+            // tabs aren't sorted. A move stays in its run: in another, the
+            // sort would show it somewhere else.
+            var order = [Int]()
+            var runs = [Int](repeating: 0, count: tabs.count)
+            var start = 0
+            var run = 0
+            while start < tabs.count {
+                var end = start + 1
+                while end < tabs.count &&
+                        tabs[end].pinned == tabs[start].pinned &&
+                        tabs[end].group == tabs[start].group {
+                    end += 1
+                }
+                let members = Array(start..<end)
+                order += tabs[start].pinned ? members : members.sorted(by: precedes)
+                for i in members {
+                    runs[i] = run
+                }
+                run += 1
+                start = end
+            }
+            return TabBarOrderResult(order: order,
                                      sectionIdentifiers: indices.map { _ in NSNull() },
                                      sections: [],
-                                     moveKeys: indices.map { moveKey($0, "unpinned") })
+                                     moveKeys: moveKeys(order: order) { "run:\(runs[$0])" })
         case .status:
             // Ties keep manual order. Swift's sort isn't documented as
             // stable, so compare indices too.
@@ -134,14 +272,20 @@ final class TabBarOrder: NSObject {
                 if l.snoozed != r.snoozed {
                     return !l.snoozed
                 }
-                if l.statusPriority != r.statusPriority {
+                // Snoozed tabs share one section. They keep the order of
+                // their status only when nothing else sorts them.
+                if l.statusPriority != r.statusPriority && (!l.snoozed || sort == .manual) {
                     return l.statusPriority < r.statusPriority
                 }
-                return lhs < rhs
+                return precedes(lhs, rhs)
             }
-            let moveKeys = indices.map { i -> String in
+            let order = pinned + sorted
+            let keys = moveKeys(order: order) { i in
                 let tab = tabs[i]
-                return moveKey(i, "status:\(tab.snoozed):\(tab.statusPriority)")
+                if tab.snoozed && sort != .manual {
+                    return "status:snoozed"
+                }
+                return "status:\(tab.snoozed):\(tab.statusPriority)"
             }
             // Sorted, so each section's tabs are one run.
             var sections = [TabBarOrderSection]()
@@ -153,10 +297,10 @@ final class TabBarOrder: NSObject {
                 }
                 identifiers[i] = section.identifier
             }
-            return TabBarOrderResult(order: pinned + sorted,
+            return TabBarOrderResult(order: order,
                                      sectionIdentifiers: identifiers,
                                      sections: sections,
-                                     moveKeys: moveKeys)
+                                     moveKeys: keys)
         case .workingDirectory:
             var sectionOrder = [String]()
             var members = [String: [Int]]()
@@ -180,15 +324,45 @@ final class TabBarOrder: NSObject {
             if members[otherSectionIdentifier] != nil {
                 sectionOrder.append(otherSectionIdentifier)
             }
-            let order = pinned + sectionOrder.flatMap { members[$0] ?? [] }
-            let moveKeys = indices.map { i in
-                moveKey(i, identifiers[i] as? String ?? "")
-            }
+            let order = pinned + sectionOrder.flatMap { (members[$0] ?? []).sorted(by: precedes) }
             return TabBarOrderResult(order: order,
                                      sectionIdentifiers: identifiers,
                                      sections: sectionOrder.compactMap { sections[$0] },
-                                     moveKeys: moveKeys)
+                                     moveKeys: moveKeys(order: order) { identifiers[$0] as? String ?? "" })
         }
+    }
+
+    /// How two tabs compare under a sort, before it's reversed.
+    private static func compare(_ lhs: TabBarOrderTab,
+                                _ rhs: TabBarOrderTab,
+                                sort: TabBarSortMode) -> ComparisonResult {
+        switch sort {
+        case .manual:
+            return .orderedSame
+        case .name:
+            return lhs.title.localizedStandardCompare(rhs.title)
+        case .created:
+            return compare(lhs.created, rhs.created)
+        case .lastOutput:
+            // Most recent first.
+            return compare(rhs.lastOutput, lhs.lastOutput)
+        case .recentlyUsed:
+            // Most recent first.
+            return compare(Double(rhs.lastUsed), Double(lhs.lastUsed))
+        case .unread:
+            // Unread first.
+            return compare(rhs.unread ? 1 : 0, lhs.unread ? 1 : 0)
+        }
+    }
+
+    private static func compare(_ lhs: TimeInterval, _ rhs: TimeInterval) -> ComparisonResult {
+        if lhs < rhs {
+            return .orderedAscending
+        }
+        if lhs > rhs {
+            return .orderedDescending
+        }
+        return .orderedSame
     }
 
     private static func statusSection(for tab: TabBarOrderTab, patterns: [String]) -> TabBarOrderSection {

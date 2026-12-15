@@ -21,7 +21,7 @@ window.loadHistoryEntries = function(offset = 0, limit = 50, searchQuery = '') {
 };
 
 window.deleteHistoryEntry = function(entryId) {
-    if (confirm('Delete this history entry?')) {
+    if (confirm({{CONFIRM_DELETE}})) {
         window.webkit.messageHandlers['iterm2-about:history'].postMessage({
             action: 'deleteEntry',
             entryId: entryId
@@ -37,7 +37,7 @@ window.navigateToURL = function(url) {
 };
 
 window.clearAllHistory = function() {
-    if (confirm('This will delete all browsing history. This action cannot be undone. Continue?')) {
+    if (confirm({{CONFIRM_CLEAR}})) {
         window.webkit.messageHandlers['iterm2-about:history'].postMessage({
             action: 'clearAllHistory'
         });
@@ -75,14 +75,14 @@ window.onHistoryEntryDeleted = function(entryId) {
         }
     }
     
-    showStatus('History entry deleted', 'success');
+    showStatus({{DELETED}}, 'success');
 };
 
 window.onHistoryCleared = function() {
     clearHistoryContainer();
     currentOffset = 0;
     hasMore = true;
-    showStatus('All history cleared', 'success');
+    showStatus({{CLEARED}}, 'success');
     
     // Show empty state
     showEmptyState();
@@ -96,8 +96,7 @@ function renderHistoryEntries(entries) {
     
     entries.forEach(entry => {
         const entryDate = new Date(entry.visitDate * 1000);
-        const dateString = entryDate.toLocaleDateString();
-        const formattedDateHeader = formatDateHeader(dateString);
+        const formattedDateHeader = formatDateHeader(entryDate);
         
         // Create new date section if needed
         if (formattedDateHeader !== lastFormattedDate) {
@@ -107,7 +106,7 @@ function renderHistoryEntries(entries) {
             if (existingSection) {
                 currentDateSection = existingSection;
             } else {
-                currentDateSection = createDateSection(dateString);
+                currentDateSection = createDateSection(entryDate);
                 container.appendChild(currentDateSection);
             }
             lastFormattedDate = formattedDateHeader;
@@ -124,13 +123,13 @@ function renderHistoryEntries(entries) {
     }
 }
 
-function createDateSection(dateString) {
+function createDateSection(date) {
     const section = document.createElement('div');
     section.className = 'date-section';
     
     const header = document.createElement('h3');
     header.className = 'date-header';
-    header.textContent = formatDateHeader(dateString);
+    header.textContent = formatDateHeader(date);
     
     const entriesList = document.createElement('div');
     entriesList.className = 'entries-list';
@@ -160,7 +159,7 @@ function createHistoryEntryElement(entry, date) {
     entryDiv.setAttribute('data-entry-id', entry.id);
     
     const timeString = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const title = entry.title || 'Untitled';
+    const title = entry.title || {{UNTITLED}};
     const url = entry.url;
     
     entryDiv.innerHTML = `
@@ -169,12 +168,12 @@ function createHistoryEntryElement(entry, date) {
                 <span class="entry-time">${timeString}</span>
                 <span class="entry-title">${escapeHtml(title)}</span>
             </div>
-            <div class="entry-url" onclick="navigateToURL('${escapeHtml(url)}')" title="Click to navigate to this URL">
+            <div class="entry-url" onclick="navigateToURL('${escapeHtml(url)}')" title="${escapeHtml({{NAVIGATE_TOOLTIP}})}">
                 ${escapeHtml(url)}
             </div>
         </div>
         <div class="entry-actions">
-            <button class="delete-button" onclick="deleteHistoryEntry('${entry.id}')" title="Delete this entry">
+            <button class="delete-button" onclick="deleteHistoryEntry('${entry.id}')" title="${escapeHtml({{DELETE_TOOLTIP}})}">
                 <span class="delete-icon">×</span>
             </button>
         </div>
@@ -183,16 +182,15 @@ function createHistoryEntryElement(entry, date) {
     return entryDiv;
 }
 
-function formatDateHeader(dateString) {
-    const date = new Date(dateString);
+function formatDateHeader(date) {
     const today = new Date();
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);
     
     if (date.toDateString() === today.toDateString()) {
-        return 'Today';
+        return {{TODAY}};
     } else if (date.toDateString() === yesterday.toDateString()) {
-        return 'Yesterday';
+        return {{YESTERDAY}};
     } else {
         return date.toLocaleDateString([], { 
             weekday: 'long', 
@@ -213,8 +211,8 @@ function showEmptyState() {
     container.innerHTML = `
         <div class="empty-state">
             <div class="empty-icon">📚</div>
-            <h3>No browsing history</h3>
-            <p>Your browsing history will appear here as you visit websites.</p>
+            <h3>${escapeHtml({{EMPTY_TITLE}})}</h3>
+            <p>${escapeHtml({{EMPTY_MESSAGE}})}</p>
         </div>
     `;
 }
@@ -305,7 +303,7 @@ function loadMore() {
 // Initialize page when loaded
 window.addEventListener('load', function() {
     // Set document title explicitly for custom URL scheme
-    document.title = 'Browsing History';
+    document.title = {{TITLE}};
     // Setup search input
     const searchInput = document.getElementById('searchInput');
     if (searchInput) {

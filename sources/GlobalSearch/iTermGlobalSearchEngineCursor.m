@@ -12,7 +12,6 @@
 #import "SessionView.h"
 #import "VT100Screen.h"
 #import "VT100Screen+Search.h"
-#import "iTermGlobalSearchResult.h"
 #import "iTerm2SharedARC-Swift.h"
 
 static NSDictionary *iTermGlobalSearchSnippetMatchAttributes(void) {

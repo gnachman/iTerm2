@@ -118,4 +118,28 @@ final class iTermSetTitleTriggerTests: XCTestCase {
         XCTAssertEqual(session.scopeProvider.pendingCallbacks.count, 0)
         XCTAssertEqual(session.calls, ["variableScopeProvider"])
     }
+
+    // With interpolation on, a leading \! is a marker that disables function calls and is not part of
+    // the value, whether or not an expression follows it. Without interpolation it has no meaning.
+    func testNoFunctionCallsMarkerIsNotPartOfTitle() throws {
+        let cases: [(parameter: String, useInterpolation: Bool, title: String)] = [
+            (#"\!Build done"#, true, "Build done"),
+            (#"\!Build \(matches[0])"#, true, "Build george@mac"),
+            (#"\!Build \0"#, true, "Build george@mac"),
+            (#"\!Build done"#, false, #"\!Build done"#),
+        ]
+        for testCase in cases {
+            let trigger = try TriggerTestSupport.trigger(action: triggerName, parameter: testCase.parameter)
+            let session = TriggerTestSession()
+            _ = TriggerTestSupport.perform(trigger,
+                                           strings: ["george@mac"],
+                                           ranges: [NSRange(location: 0, length: 10)],
+                                           stringLine: iTermStringLine(string: "george@mac"),
+                                           session: session,
+                                           useInterpolation: testCase.useInterpolation)
+            session.scopeProvider.runPendingCallbacks()
+            XCTAssertEqual(session.calls, ["variableScopeProvider", "didChangeNameTo:\(testCase.title)"],
+                           testCase.parameter)
+        }
+    }
 }

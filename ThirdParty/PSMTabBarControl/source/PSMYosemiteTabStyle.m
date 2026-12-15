@@ -557,7 +557,7 @@
     PSMCachedTitleInputs *inputs = [[PSMCachedTitleInputs alloc] initWithTitle:title
                                                                truncationStyle:cell.truncationStyle
                                                                          color:[self textColorForCell:cell]
-                                                                       graphic:[(id)[[cell representedObject] identifier] psmTabGraphic]
+                                                                       graphic:[(id)[(NSTabViewItem *)[cell representedObject] identifier] psmTabGraphic]
                                                                    orientation:_orientation
                                                                       fontSize:self.fontSize
                                                                      parseHTML:parseHTML
@@ -579,7 +579,7 @@
     id<PSMPUAFontProvider> puaFontProvider = [_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionPUAFontProvider];
     NSColor *color = [self textColorForCell:cell];
     NSColor *subtitleColor = nil;
-    id tab = [[cell representedObject] identifier];
+    id tab = [(NSTabViewItem *)[cell representedObject] identifier];
     if ([tab respondsToSelector:@selector(psmTabStatusSubtitleColor)]) {
         subtitleColor = [tab psmTabStatusSubtitleColor];
     }
@@ -1014,7 +1014,7 @@ const void *PSMTabStyleDarkColorKey = "dark";
                                                reservedSpace:reservedSpace
                                                 boundingSize:NULL
                                                     truncate:NULL];
-        NSImage *icon = [(id)[[cell representedObject] identifier] icon];
+        NSImage *icon = [(id)[(NSTabViewItem *)[cell representedObject] identifier] icon];
         const CGFloat minimumLabelWidth =
         [[self.tabBar.delegate tabView:self.tabBar
                          valueOfOption:PSMTabBarControlOptionMinimumSpaceForLabel] doubleValue];
@@ -1178,7 +1178,7 @@ const void *PSMTabStyleDarkColorKey = "dark";
 }
 
 - (NSArray<PSMTabRichLine *> *)richLinesForCell:(PSMTabBarCell *)cell {
-    id tab = [(id)[cell representedObject] identifier];
+    id tab = [(NSTabViewItem *)[cell representedObject] identifier];
     if (![tab respondsToSelector:@selector(psmTabRichLines)]) {
         return nil;
     }

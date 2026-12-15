@@ -35,15 +35,18 @@ expression.
 | Integer to float | A plain initializer, which the lint allows. Note precision loss above 2^53 for `Double` and 2^24 for `Float` |
 | Float to float | A plain initializer. `Float(d)` rounds and gives infinity out of range, as C does |
 
-**Arithmetic.** Swift traps on overflow where C wrapped, so every `+`, `-`,
-`*`, negation, and shift on a fixed-width integer in ported code is a possible
-new crash, in release builds as well as development ones. The owner's rule
+**Arithmetic.** Swift traps on overflow where C wrapped, so a `+`, `-`,
+`*`, negation, or shift on a fixed-width integer in ported code is a possible
+new crash, in release builds as well as development ones, wherever its
+operands can really reach the limit. Most cannot, and those are written with
+the plain operator (the classification below; the owner, 2026-12-09). For
+the sites where overflow is plausible, the owner's rule
 (decisions.md, 2026-11-20): **in release builds the port does what the C did
 in practice, and in Development, beta and nightly builds and in tests every
 overflow, changed value, undefined shift and out-of-range float conversion is
-a beta assertion.** A port then changes nothing for release users, good or
-bad, while development builds and tests find the problems. This replaced a
-rule under which overflow clamped in release, which was itself a behavior
+a beta assertion.** At those sites a port then changes nothing for release
+users, good or bad, while development builds and tests find the problems.
+This replaced a rule under which overflow clamped in release, which was itself a behavior
 change and could turn a loop that relied on wrapping into one that never
 ends. Float-to-integer conversion is the one exception, because there what C
 does is not one fixed result: `it_floatToInteger` clamps (below). Integer
@@ -51,7 +54,8 @@ wraparound, narrowing and shifts keep the C result (decisions.md,
 2026-11-20).
 
 The helpers in `sources/Infrastructure/SwiftMigrationHelpers.swift`
-([phase0.md §7](phase0.md)) implement it. Each replaces one C expression whose
+([phase0.md §7](phase0.md)) implement it at the sites the classification
+below sends to them. Each replaces one C expression whose
 operands have type `T` and whose result is stored in a `T`:
 
 | C expression | Swift | Result, in every build | Beta assertion when |
@@ -98,9 +102,10 @@ With `BETA` it rounds and compares before converting, and reports, which
 costs about ten instructions where the C had one. A hot path is code
 [performance.md §2](performance.md) defines as one: the directories it names
 (which the inventory's `HOT_PATH_DIRS` extends with `sources/CharacterSets`
-and `sources/ScreenChar`), and any code a dossier finds running per
-character, per cell, per token or per frame, which
-[hot-paths.md](hot-paths.md) then lists. A port of such code
+and `sources/ScreenChar`), and any code [hot-paths.md](hot-paths.md)
+lists by its test, “What counts as a hot path” (per character, per cell,
+per token, or real work per visible line of a refresh; a simple per-line
+lookup or code run once per refresh is not hot by itself). A port of such code
 flags each float-to-integer conversion in the unit's dossier, and a cheaper
 and less safe form is used only with the owner's sign-off, decided when that
 code is ported. The cheaper form is `it_floatToIntegerUnchecked`, which gives
@@ -130,33 +135,71 @@ bit types only; for an 8 or 16 bit value whose count can reach 8 or 16, shift
 in `Int32` and convert with `truncatingIfNeeded:`.
 
 Signs that code relies on wrapping: unsigned arithmetic (wrapping is defined
-behavior for unsigned types in C, so assume reliance until shown otherwise),
+behavior for unsigned types in C, so assume reliance until shown otherwise,
+except an add on a 64-bit count, index, length or size, which the table
+below covers),
 hashes and checksums, random number generators, counters compared by
 difference, bit manipulation, and a mask or `%` applied right after.
 
-**Each arithmetic site is classified individually**, and the classification
-is a row in the dossier's arithmetic table that the reviewer checks.
+**Each arithmetic site is classified individually.** Write the plain
+operator unless there is a real way for the value to overflow. A helper call
+is for a site where overflow is plausible, not for one where it is merely
+not proven impossible (the owner, 2026-12-09: “There's no way it's ever
+going to overflow a 64 bit counter that is only ever incremented by 1...
+Code legibility is important, and + is more readable than it_add.”, and
+“outside data could easily be just under the max int and paranoia is
+justified there.”).
 
-| Class | When | What to write |
-|---|---|---|
-| Bounded by type | Overflow cannot happen whatever the values: for example the sum of two `Int32` values computed in `Int64` | The plain operator, with a `// bounded-by-type:` comment. The reviewer checks the reasoning |
-| Bounded by argument | The operands are limited by a fact about the program: a loop index below a count, a column below the grid width | The helper, because the argument may be wrong: a plain operator would then trap in release where C wrapped, and the helper finds it in development. Plain operators are allowed here only in hot code, with the bound asserted outside the loop, and each such site is listed in the dossier |
-| Intended wrap | The C relies on wrapping or truncating | The wrapping operator or `init(truncatingIfNeeded:)`, with the comment above |
-| Possible overflow | Anything else | The helper |
-| Widen | The value should never have been 32 bits | Stage two. In stage one pick one of the rows above and log it |
+| When | What to write |
+|---|---|
+| Test code | The plain operator, always. A trap in a test is a failed test |
+| A 64-bit `Int` or `UInt` add or subtract whose operands are counts, indexes, lengths, sizes or small constants from the program's own state: a counter stepped by 1, `count - 1` after an emptiness check, an index plus an offset inside a collection | The plain operator, with no comment |
+| A guard just above, or the types, make overflow impossible (the sum of two `Int32` values computed in `Int64`; `length - 2` after `length < 2` has returned) | The plain operator. No comment when the reason is visible within a few lines; a one-line comment saying why when it is not |
+| A value that comes from outside the program and is not range-checked first: terminal escape sequence parameters, file or network contents, tmux and API messages, pasteboard data, user-entered numbers | The helper. This is where C wrapped quietly and Swift would crash on hostile or broken input |
+| Multiplication, shifts and negation of values not known to be small; any arithmetic in 32 bits or narrower on values not known to be small | The helper |
+| Unsigned subtraction where the right side can exceed the left | An explicit check, or the helper |
+| The C relies on wrapping or truncating | The wrapping operator or `init(truncatingIfNeeded:)`, with the comment above (“Intended wraps”) |
+| The value should never have been 32 bits | Stage two. In stage one pick one of the rows above |
+
+When in doubt, ask what input or state would make the site overflow. If the
+answer is “nothing a running app could reach”, use the plain operator. A
+reviewer challenges a plain operator only by naming such an input.
+
+The dossier's arithmetic table ([lifecycle.md §1](lifecycle.md), step 2)
+lists only the sites that use a helper or a wrapping operator, each with its
+reason. The `// bounded-by-type:` and `// bounded-by-guard:` comments that
+earlier rules required are no longer needed; those already written stay, and
+the lint still accepts them. Helper calls already in ported code stay until
+stage two removes them.
+
+The lint (`swift_ast_lints.py`, integer-arithmetic;
+[phase0.md §6](phase0.md)) does not report a `+` or `+=` on a 64-bit type,
+a `-` or `-=` on a signed 64-bit type, or any arithmetic in test code (a
+file under a directory named `AILiveHarness` or ending in `Tests`, such as
+`ModernTests`). It still reports multiplication, shifts, negation, any
+arithmetic on a type narrower than 64 bits, and subtraction on an unsigned
+type, unless a `// bounded-by-type:` or `// bounded-by-guard:` comment
+covers the line. In those cases a plain operator therefore carries the
+comment, naming the type or the guard that bounds it, even where the table
+would need none (the second and third rows); a `-` on `UInt` after an
+emptiness check is one. The lint cannot tell whether a value comes from
+outside the program, so the row for outside data is the reviewer's job: a
+plain `+` on an escape sequence parameter passes the lint and must be caught
+in review.
 
 **The helper calls are scaffolding.** They make code hard to read, and they
 exist only so that a port neither traps where C wrapped nor hides an overflow.
 Every one is removed in stage two ([stage-two.md](stage-two.md)) by replacing it
 with ordinary Swift once the question at that site has been answered: a plain
-operator where overflow cannot happen, an explicit check, or a wrapping
-operator. The inventory's summary counts the calls that remain
-(`tools/swift_migration/inventory.py summary`).
+operator where overflow is not plausible (the classification above), an
+explicit check, or a wrapping operator. The inventory's summary counts the
+calls that remain (`tools/swift_migration/inventory.py summary`).
 
 Why 64-bit intermediates help: sums and differences of 32-bit values cannot
 overflow 64 bits, and the product of two cannot either. Only chains of
-products, and arithmetic on values that are already 64 bits, need the
-helpers.
+products, multiplication, shifts and negation of 64-bit values not known to
+be small, and arithmetic on values that come from outside the program, need
+the helpers.
 
 Further cases that need individual attention:
 
@@ -254,6 +297,22 @@ Switching to the Swift type is a stage-two change with its own tests.
   port: “The idiomatic port would be identifier == "en_US". Is there a good
   reason to call isEqual(to:)?” There was none).
 - **Ordering.** `compare:` and Swift `<` do not sort the same way.
+- **Categories on `NSString`.** Port one as an `@objc extension NSString`,
+  not as an extension of `String`, so that Objective-C callers keep the
+  methods and the receiver is not bridged. Inside, keep working on
+  `NSString`: do not move a method's body to `String` APIs because it reads
+  better. For every method, the author's notes and the reviewer's check say
+  what it does with UTF-16 units against grapheme clusters, with lone
+  surrogates, with precomposed against decomposed text in comparisons and
+  searches, with `NSRange` and `NSNotFound`, with the empty string, and
+  whether an argument or a result can be nil. This holds on the trivial path
+  too (the owner, 2026-12-07: “Take care with NSString categories. Swift's
+  strings are quite different from ObjC's.”). `-hasPrefix:` and
+  `-hasSuffix:` compare literally for a string made by Foundation but by
+  canonical equivalence for a native Swift string bridged to `NSString`
+  (U+2329 against U+3008), so a Swift body keeps both behaviors only by
+  calling them on the receiver as `NSString` (found by the port of
+  `NSString(CommonAdditions)`; the owner agreed on 2026-12-08).
 - **`NSURL`.** Keep `NSURL` in stage one. `URL` differs in parsing, in what it
   rejects, in bridging of file reference URLs, and in which properties are
   cached. Any switch is a stage-two change that needs tests with the URLs the
@@ -273,6 +332,17 @@ Switching to the Swift type is a stage-two change with its own tests.
 - **`copy` properties** copy on assignment. A Swift `String` or `Array`
   property has value semantics already; an `NSMutableString` passed in from
   Objective-C must still be copied.
+- **A strong array property becomes a plain Swift array** (exported to
+  Objective-C as `copy`), unless something is meant to write to the array
+  from outside: a caller that keeps the array it set, or the one it got,
+  and mutates it to change the object's state. Only then does the port
+  keep `strong`, with one `@objc` member typed `NSArray` or
+  `NSMutableArray` as the Objective-C was. The owner, 2026-12-12: “A
+  strong array (i.e., not copy) is usually a bug, unless it's meant to be
+  written to externally.” The census of callers says which. A port does
+  not add an `NSArray` member beside the Swift one to keep `strong`, and a
+  characterization test that pinned `strong` is changed to expect `copy`
+  (decisions.md, 2026-12-12).
 - **Bridging cost.** See [performance.md §1](performance.md).
 
 ## 5. Control flow and declarations
@@ -320,8 +390,13 @@ In brief:
 - Queue and thread affinity is preserved exactly. No `async`/`await`, actors,
   or new `@MainActor` in stage one.
 - A `dispatch_once` with a function-level `static` token becomes a
-  `static let`. A token stored in an ivar or a struct has no Swift
-  equivalent; see [concurrency.md §5](concurrency.md).
+  `static let`, also when its block makes the shared instance with
+  `[[self alloc] init]` or `[self new]` in a class that has no subclass,
+  where `self` can only be that class. Only a class that really has
+  subclasses keeps the receiver-dependent form of
+  [traps.md](traps.md), “A shared instance made with `[[self alloc]
+  init]`” (the owner, 2026-12-12). A token stored in an ivar or a struct
+  has no Swift equivalent; see [concurrency.md §5](concurrency.md).
 - A Swift closure captures variables, where an Objective-C block copied
   values; see [concurrency.md §6](concurrency.md).
 
@@ -361,12 +436,24 @@ In brief:
 
 Goal 1 is to reduce unsafe code. A port of C code can easily turn into
 `UnsafeMutablePointer` arithmetic, which keeps every out-of-bounds hazard of
-the C. So unsafe pointers are used sparingly, and only for one of two
-reasons:
+the C. So unsafe pointers are used sparingly, and only for one of three
+reasons (section 9 says what each allows):
 
 - **A performance need in a hot path**, shown by a measurement.
-- **A temporary need** until more of the port is done, after which the use is
-  removed.
+- **A temporary need** at the boundary of Objective-C that is not yet
+  ported, until that code is ported, after which the use is removed.
+- **A system or C API with no Swift equivalent** (`bind`, `ioctl`, a
+  struct the kernel reads or fills, the Objective-C runtime's C
+  functions, and a method of Apple's own Objective-C frameworks that takes
+  a pointer, such as `NSBitmapImageRep`'s `getPixel(_:atX:y:)` or an
+  enumeration block's `stop`), which no port will remove. The app's own C
+  that stays in C by decision counts as such an API: a function or type
+  that [performance.md §2](performance.md) names as staying in C, or
+  that the owner decided stays in C (`decisions.md`), such as the `screen_char_t` helpers in
+  `sources/ScreenChar/ScreenChar.h` (`ScreenCharSetDWC_RIGHT` takes a
+  cell by pointer). The app's C or Objective-C that nothing so names is
+  not yet ported, and a pointer it forces is a temporary need (previous
+  bullet).
 
 Each use carries a marker comment on the line above it, and the lint in
 [phase0.md §6](phase0.md) rejects any use without one:
@@ -376,10 +463,21 @@ Each use carries a marker comment on the line above it, and the lint in
 - `// SWIFT-MIGRATION-SHIM: <reason>` for a temporary need. This is the
   existing shim marker from [objc-state.md §1](objc-state.md), so these are removed along with the
   other shims and count against the file being finished.
+- `// SWIFT-MIGRATION-UNSAFE(system): <reason>` for a system or C API,
+  including the app's own C that stays in C by decision. The reason
+  names the API and why Swift has no equivalent, or, for the app's own
+  C, the function and the decision that keeps it in C. These may be
+  permanent and do not count against the file being finished, since the
+  owner's rule of 2026-12-11 accepts such a boundary (section 9), and
+  his answer of 2026-12-12 makes a pointer passed to the app's C that
+  stays permanent too (“For Q46, Treat it as permanent.”; decisions.md).
 
 Calling an existing Objective-C or C API whose imported signature takes a
 pointer, such as an out-parameter, is not a new use of unsafe code. It still
-gets a marker, so that the lint stays simple. The lint cannot detect such a
+gets a marker, so that the lint stays simple: `SWIFT-MIGRATION-SHIM` when
+the API is the app's own Objective-C or C that is not yet ported, and
+`SWIFT-MIGRATION-UNSAFE(system)` when it is a system framework, a C API,
+or the app's own C that stays in C by decision (above). The lint cannot detect such a
 call when it names no unsafe pointer API (`&x` passed to a pointer looks the
 same as `&x` passed to an `inout` parameter), so it does not enforce the
 marker there.
@@ -394,3 +492,156 @@ The pointer-returning ivar accessors in [objc-state.md §2](objc-state.md) fall 
 do `Unmanaged` conversions for C callback contexts.
 
 Swift's own safety checks stay on in release builds ([performance.md §1](performance.md)).
+
+## 9. Safe Swift, not C mirrored into Swift
+
+The owner, 2026-12-11, of a port that mirrored its C line for line: “I'd
+like to get things into safer swift constructs when possible. Sometimes
+you have a C array - that's life with a Unix system - but we want to avoid
+holding on to those or using the C standard library when possible, because
+it is so fraught with peril”. A port keeps the C's behavior, not its
+pointers.
+
+**Pointers and C arrays only where something forces them.** A pointer, or
+a C array (a `char *`, a struct field Swift imports as a tuple, a buffer a
+system call fills), is accepted in one of three cases, each with its
+marker (section 8):
+
+- an Objective-C interface that is not yet ported and passes, takes or
+  returns a pointer (a parameter, a result, a block's parameter, a
+  property): `SWIFT-MIGRATION-SHIM`;
+- a system or C API with no Swift equivalent (`bind`, `read`, `ioctl`,
+  `getsockname`, a struct the kernel reads or fills, the Objective-C
+  runtime's C functions, a method of Apple's Objective-C frameworks that
+  takes a pointer, the app's own C that stays in C by decision, as
+  section 8 says): `SWIFT-MIGRATION-UNSAFE(system)`;
+- a hot path where a measurement justifies the pointer or the C call
+  ([performance.md §2](performance.md)): `SWIFT-MIGRATION-UNSAFE(hot)`.
+  This section does not change that case; the measurement decides it.
+
+An interface the unit itself defines does not force a pointer; only a
+caller that uses the pointer does. A pointer parameter no caller uses (a
+block's `BOOL *stop` that no block sets) is left out of the Swift
+interface (decisions.md, 2026-12-14).
+
+In the first two cases the pointer or array is converted, once, at the
+boundary, to a Swift value (`[UInt8]`, `Data`, `String`, a Swift struct, a
+number), and that value is what the class keeps and works with. A pointer
+is not stored and not returned, unless an unported Objective-C caller
+requires exactly that; the storage that backs it then exists only for that
+caller ([traps.md](traps.md), “A getter that returns a pointer to a C
+struct instance variable”), and the class's own logic reads its Swift
+value, not the storage.
+
+**The C standard library is not used where Swift can do the job.** System
+calls are fine. The string, memory and number-parsing functions are not,
+outside a measured hot path; nor is a printf-style `%s` given a pointer,
+nor offset arithmetic on a raw pointer where a typed or bounded buffer
+works. Each row below states what the C does that the Swift must
+reproduce; every row was checked against the C function by a compiled
+Swift program on macOS (2026-12-11). Where a row says there is no drop-in
+equivalent, or the code's inputs reach a case the row does not cover, the
+author stops and reports (below).
+
+| C | What the C does | Swift |
+|---|---|---|
+| `strlen`, `strnlen` over a buffer of known size | Counts the bytes before the first NUL; `strnlen` stops at its bound | At the boundary, a view bounded to the bytes the boundary says are valid (`UnsafeRawBufferPointer(start:count:)`, `.prefix(n)` for the bound) and `prefix(while: { $0 != 0 }).count`; on a Swift value, `count`, or `firstIndex(of: 0) ?? count` |
+| A C string of unknown length (the result of `strerror`, `getenv`, a runtime function) | Ends at its NUL, with no stated size | `String(cString:)`, which repairs bad UTF-8 with U+FFFD, or `String(validatingUTF8:)`, which gives nil for it, as `stringWithUTF8String:` does; choose the one that matches the C, by the decoding note below |
+| `strcmp`, `strncmp`, `memcmp` | Compare bytes as unsigned values; the `str` forms stop at the first NUL, `strncmp` after `n` bytes | Equality: `==` or `elementsEqual` on the bytes, bounded first with `prefix(while: { $0 != 0 })` and `prefix(n)` where the C stopped. Order: `lexicographicallyPrecedes` on `UInt8`, which gives the C's sign |
+| `strcasecmp`, `strncasecmp` | Compare after folding A to Z to a to z, one byte at a time, in the C locale, which the app does not change; bytes above 127 are not folded | `elementsEqual(_:by:)`, or `lexicographicallyPrecedes` on the folded bytes, with a fold of only A to Z. Not `caseInsensitiveCompare` or `lowercased()`, which fold Unicode: `strcasecmp` finds “É” and “é” in UTF-8 different, `caseInsensitiveCompare` finds them equal |
+| `strchr`, `memchr` | `strchr` searches up to the first NUL and finds the NUL itself when asked for 0; `memchr` searches exactly `n` bytes | `firstIndex(of:)`, on the bytes bounded at the NUL for `strchr` (unbounded, it finds bytes past the NUL) and on the `n` bytes for `memchr`. `strchr(s, 0)` is the bounded count |
+| `strstr`, `memmem` | `strstr` searches up to the NUL and finds an empty needle at the start; Darwin's `memmem` finds no empty needle | `firstRange(of:)` on the bytes (bounded at the NUL for `strstr`). It finds no empty needle, as `memmem` does here; for `strstr`, an empty needle is position 0, written out |
+| `strcpy`, `memcpy`, `memmove`, `strdup`, `strcat` | Copy or append bytes | Assignment of a Swift value, `Array(bytes)`, `Data(bytes)`, `append(contentsOf:)`, `replaceSubrange` (which also gives `memmove`'s result for overlapping ranges) |
+| `strncpy` into a zeroed struct field of size `n` | Copies the source up to its first NUL, at most `n` bytes, and fills the rest with zeros; a source of `n` bytes or more leaves no NUL | `withUnsafeMutableBytes(of: &field) { $0.copyBytes(from: source.prefix(while: { $0 != 0 }).prefix(n)) }` under `SWIFT-MIGRATION-UNSAFE(system)` when the struct goes to a system call. A C source has no NUL before its end, but a Swift `String`'s `utf8` can, so the `prefix(while:)` is needed for the same bytes |
+| `strlcpy` into a field of size `n` | The same up to the first NUL, at most `n - 1` bytes, always ending with a NUL; returns the source's length, which C compares with `n` to detect truncation | The same with `.prefix(n - 1)` into a zeroed field; the source's `count` (up to its first NUL) replaces the return value |
+| `memset`, `bzero` to zero | Zero the bytes | A zero-initialized value: `sockaddr_un()`, `[UInt8](repeating: 0, count: n)` |
+| `snprintf`, `sprintf` | Format; `%s` copies the C string's bytes unchanged; `snprintf` keeps at most `n - 1` bytes, which can cut a UTF-8 character in two, and returns the length it would have written; with `n` of 0 it writes nothing | String interpolation gives the same text: for `%d` of an `Int32`, and for `%s` of a C string that holds UTF-8, as that string. `String(format:)` gives it only with `%@` and a Swift `String`, and with `%d` only for an `Int32` (`%d` reads 32 bits, so an `Int` above that range prints wrong; `%ld` reads an `Int`); its `%s` decodes in the default C string encoding (next row), and it must never be given a Swift `String`, which reaches it as an object pointer. Where the C truncated into a buffer of `n` bytes, keep at most the first `n - 1` bytes of the UTF-8 (`utf8.prefix(n - 1)`), cutting a character as the C did, and use `utf8.count` where the C used the return value. For `n` of 0 nothing is written and only `utf8.count` is used |
+| `%s` or `%S` in a format string, given a pointer | Decodes in the system's default C string encoding, not UTF-8 | `String(bytes:encoding: String.defaultCStringEncoding)` gave the same string as `%s` for every one-byte and sampled two-byte input on this machine, where that encoding is Mac OS Roman and decodes every byte. It follows the system's settings, so a port that changes `%s` to it names the difference it could make elsewhere; `String(decoding:as: UTF8.self)` changes the result for any byte above 127 |
+| `atoi`, `atol`, `strtol` and the other `strto` integer parsers | Skip leading white space, take a sign, read digits up to the first other character, give 0 when there are none; `strtol` also takes a base (`0x` with base 0 or 16) and clamps on overflow with `errno`, and `atoi` is undefined on overflow | No drop-in equivalent: stop and report, unless the code's inputs are shown to be plain decimal digits, optionally signed, within range, where `Int32(text)` and the like give the same value. `Int32(" 12")` and `Int32("12abc")` are nil where `atoi` gives 12 |
+| `atof`, `strtod`, `strtof` | Also read exponents, `inf`, `nan` and hexadecimal floats, and a leading prefix | No drop-in equivalent: stop and report |
+| `ptr.advanced(by: offset)` from a struct's start, then a cast | Reads a field at a byte offset | `MemoryLayout<T>.offset(of: \.field)` and a bounded buffer, or the struct's own typed field |
+
+**Behavior is still preserved exactly.** Where the safe construct would
+change behavior, the author stops and reports it instead of either keeping
+the C or changing behavior silently, and the orchestrator decides or asks
+the owner. String decoding is the usual case: `%s` and `-[NSString
+stringWithFormat:]` decode in the system's default C string encoding,
+`String(cString:)` and `String(decoding:as:)` repair bad UTF-8 with U+FFFD,
+and `stringWithUTF8String:` and `String(bytes:encoding: .utf8)` give nil for
+it. The number parsers are the other common case.
+
+**A marker names what forces it.** Every unsafe construct that remains
+keeps its marker (section 8). A `SWIFT-MIGRATION-SHIM` reason names the
+unported Objective-C member and what it passes or expects
+([objc-state.md §1](objc-state.md)); a `SWIFT-MIGRATION-UNSAFE(system)`
+reason names the system API and why Swift has no equivalent, or the
+app's own C function and the decision that keeps it in C; a
+`SWIFT-MIGRATION-UNSAFE(hot)` reason names the measurement. “The
+Objective-C did it this way”, or a restatement of what the line does, is
+not a reason; neither is a reason that names another call this section
+replaces (“strncmp takes the path by pointer”). The reviewer checks every
+marker in a port against this, and one that nothing forces is a blocking
+finding. The dossier, or on the trivial path the unit notes in the
+hand-back, lists each unsafe construct that remains with what forces it.
+
+**The lint.** `swift_lints.py` reports a call of a C library string,
+memory or number-parsing function and a `%s` or `%S` in a literal format
+string (`c-library-call`, [phase0.md §6](phase0.md)). Any of the three
+markers on the line above exempts the call; whether its reason is real is
+the reviewer's question. It reads a format literal with its interpolated
+segments and the literals joined to it with `+`. Its known gaps: a format
+held in a variable is not seen; an interpolation is read as if it were
+absent, so a conversion split by one (`"%\(w)s"`) is reported, and rarely
+a false one too (`"100%\(x)sure"`); a C function reached under another
+name is not seen; and an argument labeled `format:` that is not a printf
+format is reported anyway.
+
+**Example**, from the port of `iTermSocketUnixDomainAddress`. It kept the
+`sockaddr_un` in an immutable `NSData`, which the pointer that
+`iTermSocket`, still in Objective-C, passes to `bind()` requires. It also
+compared and printed the path through that storage:
+
+```swift
+// SWIFT-MIGRATION-SHIM: strncmp and the %s format take the path by pointer.
+private var path: UnsafePointer<CChar> {
+    // SWIFT-MIGRATION-SHIM: strncmp and the %s format take the path by pointer.
+    storage.bytes.advanced(by: Self.pathOffset).assumingMemoryBound(to: CChar.self)
+}
+
+override var description: String {
+    String(format: "%s", path)
+}
+
+override func isEqual(toSockAddr other: UnsafeMutablePointer<sockaddr>) -> Bool {
+    // (the family check)
+    // SWIFT-MIGRATION-SHIM: iTermSocketAddress, which is in Objective-C, declares the parameter as a pointer.
+    let otherPath = UnsafeRawPointer(other).advanced(by: Self.pathOffset).assumingMemoryBound(to: CChar.self)
+    return strncmp(otherPath, path, Self.pathCapacity) == 0
+}
+```
+
+The marker on `path` names no boundary: `strncmp` and `%s` are what this
+section replaces. Converted at the boundary, the class keeps the path as
+bytes, and only the `NSData` behind `sockaddr` stays:
+
+```swift
+// The path's bytes, without the NUL byte that ends them in sun_path.
+private let pathBytes: [UInt8]
+
+override func isEqual(toSockAddr other: UnsafeMutablePointer<sockaddr>) -> Bool {
+    // (the family check)
+    // SWIFT-MIGRATION-SHIM: iTermSocketAddress, which is in Objective-C, declares the parameter as a pointer.
+    let otherPath = UnsafeRawBufferPointer(start: UnsafeRawPointer(other).advanced(by: Self.pathOffset),
+                                           count: Self.pathCapacity)
+    // Nothing past the NUL byte that ends the other path is read.
+    return otherPath.prefix { $0 != 0 }.elementsEqual(pathBytes)
+}
+```
+
+`copy(with:)` then makes the copy from `pathBytes` instead of passing its
+own storage back through the pointer initializer. `description` is the
+case that stops: `String(decoding: pathBytes, as: UTF8.self)` would print a
+path that is not ASCII differently from `%s`. `String(bytes: pathBytes,
+encoding: String.defaultCStringEncoding)` matched `%s` in the check of the
+table's rows, but only on one machine's settings, so the author reports it
+and the orchestrator decides.

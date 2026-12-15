@@ -4340,7 +4340,7 @@ typedef struct {
             }
 
             if ([cell hasIcon]) {
-                [menuItem setImage:(NSImage *)[(id)[[cell representedObject] identifier] icon]];
+                [menuItem setImage:(NSImage *)[(id)[(NSTabViewItem *)[cell representedObject] identifier] icon]];
             }
 
             if ([cell count] > 0) {
@@ -5431,7 +5431,10 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     }
     NSMutableArray<PSMTabBarCell *> *result = [NSMutableArray array];
     for (PSMTabBarCell *cell in _cells) {
-        if ([items containsObject:cell.representedObject] &&
+        // A cell can be left without a tab, as while one is being removed.
+        id item = cell.representedObject;
+        if (item &&
+            [items containsObject:item] &&
             [self cellIsSelectableTab:cell] &&
             !NSIsEmptyRect(cell.frame)) {
             [result addObject:cell];
@@ -6067,7 +6070,7 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
 
 - (PSMTabBarCell *)cellWithIdentifier:(id)identifier {
     for (PSMTabBarCell *cell in _cells) {
-        if ([cell.representedObject identifier] == identifier) {
+        if ([(NSTabViewItem *)cell.representedObject identifier] == identifier) {
             return cell;
         }
     }
@@ -6080,9 +6083,15 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
 }
 
 - (void)setProgress:(PSMProgress)progress forTabWithIdentifier:(id)identifier {
+    [self setProgress:progress forTabWithIdentifier:identifier syncing:YES];
+}
+
+- (void)setProgress:(PSMProgress)progress forTabWithIdentifier:(id)identifier syncing:(BOOL)sync {
     PSMTabBarCell *cell = [self cellWithIdentifier:identifier];
     cell.progress = progress;
-    [self syncTabProgressBars];
+    if (sync) {
+        [self syncTabProgressBars];
+    }
 }
 
 - (BOOL)tabIsHiddenInBarWithIdentifier:(id)identifier {

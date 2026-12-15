@@ -497,7 +497,7 @@ private extension iTermBrowserNamedMarkManager {
             substitutions: [
                 "MARKS_JSON": jsonString,
                 "SECRET": secret
-            ])
+            ].merging(iTermBrowserPageStrings.namedMarksScript) { $1 })
 
         do {
             _ = try await webView.safelyEvaluateJavaScript(script, contentWorld: .defaultClient)

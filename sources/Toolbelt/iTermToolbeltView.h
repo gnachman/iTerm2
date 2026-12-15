@@ -14,6 +14,7 @@
 @class ToolbeltSplitView;
 
 extern NSString *const kActionsToolName;
+extern NSString *const kCodeciergeToolName;
 extern NSString *const kCapturedOutputToolName;
 extern NSString *const kCommandHistoryToolName;
 extern NSString *const kRecentDirectoriesToolName;

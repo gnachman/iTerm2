@@ -40,9 +40,19 @@ extern NSString *const kPTYSessionCapturedOutputDidChange;
 extern NSString *const PTYSessionCreatedNotification;
 extern NSString *const PTYSessionTerminatedNotification;
 extern NSString *const PTYSessionRevivedNotification;
+// Posted when a session's stableID changes, as when it's restored from an arrangement.
+extern NSString *const PTYSessionStableIDDidChangeNotification;
+// Posted when sessions may have become findable by -[iTermController anySessionWithStableID:], as when
+// a tab is added to a window, a window is registered, or a peer session is realized. The object is nil.
+// userInfo[PTYSessionsMayHaveBecomeFindableSessionsKey] is an NSArray<PTYSession *> of those sessions.
+extern NSString *const PTYSessionsMayHaveBecomeFindableNotification;
+extern NSString *const PTYSessionsMayHaveBecomeFindableSessionsKey;
 // Posted when a session's exited state changes (its process died, or Restart Session started a new one).
 extern NSString *const PTYSessionExitedDidChangeNotification;
 extern NSString *const iTermSessionWillTerminateNotification;
+// Posted on the main thread each time the server answers a restored session’s request to
+// reattach, whether or not it succeeded.
+extern NSNotificationName const iTermSessionDidReattachToServerNotification;
 // userInfo key of iTermSessionWillTerminateNotification: NSNumber BOOL, whether
 // the session was a tmux client. -terminate clears tmuxMode before posting.
 extern NSString *const iTermSessionWillTerminateWasTmuxClientKey;
@@ -718,6 +728,8 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 @property(nonatomic, readonly) BOOL isIdle;
 // When output last arrived, ignoring output caused by resizing. Seconds since the reference date.
 @property(nonatomic, readonly) NSTimeInterval lastOutputTime;
+// When the session was first created, carried across restorations.
+@property(nonatomic, readonly) NSDate *originalCreationDate;
 
 // Tries to return the current local working directory without resolving symlinks (possible if
 // shell integration is on). If that can't be done then the current local working directory with
@@ -1561,7 +1573,10 @@ webViewConfiguration:(nullable WKWebViewConfiguration *)webViewConfiguration
 - (void)invokeFunctionCall:(NSString *)invocation
                      scope:(iTermVariableScope *)scope
                     origin:(NSString *)origin;
-- (void)setParentScope:(nullable iTermVariableScope *)parentScope;
+// Makes parent's variables available as parentSession.*. Only parent's stableID is kept.
+- (void)setParentSession:(nullable PTYSession *)parent;
+// The stableID of the session this one was created from, or nil.
+@property (nonatomic, readonly, nullable) NSString *parentSessionStableID;
 - (void)setOrAppendComposerString:(nullable NSString *)string;
 
 // Posts a notification for a tab status change if the status priority

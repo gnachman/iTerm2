@@ -44,7 +44,9 @@ Options: --json; --root (the repository, default: this tool's); --db, --cdb,
 them); --registry (default docs/swift-migration/reflective-sites.md);
 --hot-paths (default docs/swift-migration/hot-paths.md); --reserved (default
 docs/swift-migration/reserved.md, where a missing file reserves nothing; a
-file named with --reserved must exist).
+file named with --reserved must exist); --project (default
+iTerm2.xcodeproj/project.pbxproj, the project file whose targets and bridging
+headers T9 reads; when it cannot be read, T9 is MANUAL).
 
 Reserved paths: a unit is not ported on any path when a file its port
 moves lies under a path prefix in the first column of reserved.md's table:
@@ -92,6 +94,8 @@ The conditions (ids in brackets):
        the class has selector references, calls by name, key-value coding,
        registry names, Interface Builder, scripting or resource text; a hit
        on a selector another class of the repository also has is MANUAL;
+       a text match in a Python file or under the tests or tools/ is not
+       evidence (is_not_app_text);
   [4a] no C++; [4b] no +load or +initialize; [4c] no -dealloc that does more
        than release; [4d] no atomic property; [4e] no associated object;
   [4f] no swizzling (method_exchangeImplementations and the like, in the
@@ -145,12 +149,46 @@ settled by reading here):
        subclass outside the unit (interop.md); nothing in the unit's files
        adopts NSCoding or defines initWithCoder:/encodeWithCoder:; no Core
        Data (a class of the unit, or a category's class, is an entity's
-       class, or the unit sends to a Core Data class).
+       class, or the unit sends to a Core Data class);
+  [T9] each implementation file is compiled in one target, and that target
+       has a Swift bridging header: the targets are those of the code
+       database's tu rows for the file and of the project file's Sources
+       phases, and the bridging header is the target's
+       SWIFT_OBJC_BRIDGING_HEADER in the project file (inventory.py reads
+       it). A file of iTerm2Shared counts as one of iTerm2SharedARC, where
+       it moves before its port (TARGET_MOVES). FAIL for a second target or
+       a target with no bridging header; MANUAL when no target is found,
+       the project file cannot be read, or a target is not in it;
+  [T10] no Objective-C file under a reserved path prefix (reserved.md)
+       reads one of the unit's headers, directly or through another
+       header, and uses something it declares: FAIL when a compiled file
+       under a prefix reads it (the code database's tu_input rows) and
+       sends to a method it declares (in any container, a category
+       declared in a class unit's header included), refers to one of the
+       unit's classes (the database, or a text search as condition 2
+       makes), expands one of its macros, or calls a C function it
+       declares (the names from Clang's AST of the implementation file,
+       unit_ast.py; the calls from function_ref, which records inline and
+       internal functions only, and otherwise a text search of the
+       reader). When the port deletes the
+       header, such a file has to gain an import of the generated Swift
+       header, and possibly more for a macro or a C function; that edit to
+       a reserved file is the surprise this condition reports. A file that
+       reads the header without using anything in it needs at most an
+       import line removed, which reserved.md allows; it passes and is
+       counted in the evidence. MANUAL when a header under a prefix uses
+       such a declaration (the database records what each compiled file
+       reads, not which header imports which), when the implementation
+       file cannot be parsed, or when a file under a prefix whose rows are
+       not current imports the header and names a class, macro or selector
+       keyword of it (text search). Protocols, typedefs, enums and extern
+       constants the header declares are not linked to their uses: the
+       database records no references to them.
 Names in the sdef, a xib, a selector string or the registry do not stop a
 trivial unit; its port carries the runtime snapshot comparison and a test
 through each such door instead.
 
-The path printed: trivial when T1 to T8 PASS; otherwise, for a class, light
+The path printed: trivial when T1 to T10 PASS; otherwise, for a class, light
 when no light condition FAILs (each MANUAL still settled by reading) and full
 when one does; for a category, full.
 
@@ -180,10 +218,108 @@ a WARN line in the text. --list leaves reserved classes out of classes
 and gives them under reserved_classes (class, file, reserved), with their
 number under reserved; its text form lists them after the table.
 
+--db-base COMMIT (with a CLASS only) qualifies the unit from a database
+that is behind HEAD, when that is safe (decisions.md, 2026-12-09). COMMIT
+is the commit the database is current with, as refresh.sh --status prints
+it. The answers are accepted only when all of these hold, and otherwise
+each failing check is printed and the exit status is 16:
+  - the stamp refresh.sh writes beside the database (refresh.stamp, beside
+    --db) records COMMIT and no uncommitted file outside docs/ and
+    .claude/ (documents edited during a refresh are recorded too, and
+    nothing the database holds comes from them), and no
+    refresh.incomplete says a later refresh started and did not succeed;
+  - --root is the top of a git checkout and COMMIT is an ancestor of HEAD;
+  - every commit after COMMIT is not a merge and changes no app source, or
+    is a port: with at least one `Swift-Port: ... kind=port` trailer and no
+    trailer of another kind. A commit changes no app source when every path
+    it changes (both paths of a rename) is under docs/ or .claude/, under a
+    test folder (ModernTests/, tests/, iTerm2XCTests/, PerformanceTests/,
+    UITests/, AILiveHarness/), a string catalog (.xcstrings), or under
+    tools/swift_migration/ but not among the files that build the database
+    (its codedb/ folder and the modules that folder imports, directly or
+    through another: entry_points.py, inventory.py,
+    ivar_ownership_check.py, reserved_paths.py and swift_interface.py),
+    whatever its kind. The app compiles nothing from those paths: the test
+    folders feed only the test targets, no code is generated from a string
+    catalog, no build phase, scheme or build setting of the app runs or
+    reads the migration's tools, and the rest of them do not change what a
+    refresh records (qualify_unit.py itself is among them: the running
+    tool is the new one whatever the database). The rest of tools/ is not
+    among them, since a build phase of the app runs a script there, nor is
+    the project file. Such a commit's files are still
+    checked like a port's below, so a test it changes that may use the
+    unit is listed to be read, and the summary names each such commit by
+    subject, since the answer rests on a database older than it;
+  - the checks below hold for the commits since COMMIT and also for the
+    uncommitted change in the working tree (tracked changes, staged or not,
+    and untracked files that are not ignored; documents left out), where
+    the orchestrator holds a collected unit through its review and gate;
+  - neither adds an Objective-C, C or C++ file outside the test folders,
+    which a port never does;
+  - no file either changed is one of the unit's files or a file one of its
+    implementation files' compiles read (the database's tu_input rows:
+    every header, through any other header);
+  - the lines of the project file that name one of the unit's files (its
+    file references and build files) are the same at COMMIT, at HEAD and in
+    the working tree;
+  - no Objective-C, C or C++ line added since COMMIT (an untracked file's
+    every line included) names a class of the unit as a whole word: the
+    database has no rows for such a line, so a subclass or category there
+    (T8) would not be seen;
+  - the unit's own implementation files are current in the database.
+When the database is accepted, the light conditions that count other
+files' uses of the unit (2, 3d, 3e, 3f and 4g) are MANUAL, never PASS,
+while a file changed since COMMIT may hold a use the database has not
+seen; such files are listed in the evidence and under db_base's unparsed:
+  - every Swift file added or changed since COMMIT. A port's own tests are
+    new Swift, and Swift can reach the unit without spelling any of its
+    names the way Objective-C does (Swift drops needless words from a
+    selector, NS_SWIFT_NAME renames, and a call through a property names
+    neither the class nor the selector), so no text search can clear one;
+  - every Objective-C, C or C++ file added or changed since COMMIT whose
+    text names one of the unit's classes, selector keywords, properties or
+    instance variables (init and dealloc left out: a send of either is
+    recorded against the unit only through a receiver typed with its class
+    name). Objective-C spells each of these where it uses them.
+Why that is enough: the database keeps the rows of every file it read,
+marked not current once the file changes or goes, so what it recorded at
+COMMIT is still there, and what a later change could add is in the files
+listed above, which a person reads. The conditions of the trivial path do
+not count other files' uses, except through these: T8's subclass check,
+which the added-line check guards (a subclass declaration names its
+superclass); T8's hot-path condition (6), whose users from per-frame code
+cannot gain a ported class, since a class used from per-frame code is a
+hot path and is not ported; and T10, about reserved files, which no port
+changes. A commit that changes no app source changes only files the app
+does not compile, and those checks are about the app's code. Any other
+fix, test or tool commit is refused because it is not bound to add
+nothing but translated code and its tests. The answer can differ from a
+fresh database's only in the safe direction: the rows of a deleted file
+still count its uses, and the Swift that replaced it may count again, so
+condition 2 can count one user twice and send a unit to the full path. The
+JSON gains db_base: base, summary, reads (the repository files the unit's
+compiles read), unparsed and problems. Only exit statuses 0, 1 and 15 are
+answers; 16 is a refusal and 2 an error (an older qualify_unit.py without
+the option exits 2). A problem that comes only from the uncommitted change
+ends with "(uncommitted)", and when every problem does, db_base's
+temporary is true and the text says so. Such a refusal is decided when
+that change is committed or put away, not before: committed, it is checked
+as a landed port, which usually refuses for the same reason, now without
+the mark; put away, the problem goes. Until then it is no reason to refresh
+the database. --db-base assumes that the only uncommitted code is collected
+units (ports); the uncommitted change is checked like a port, but nothing
+can show that it is one. Conditions 6 and T8 are MANUAL, never PASS, when a
+listed file is itself per-frame or per-token code (as condition 6 judges
+its users), so a use of the unit from there is read by hand. Files under
+tools/ are treated like test files: a new Objective-C file there is
+allowed, and none is listed to be read.
+
 Exit status: 0 when no light condition FAILs (MANUAL ones still need a
 person), 1 when any FAILs, 2 on error, 15 when the unit is reserved
-(whatever its conditions say); for a category unit 0 when it is trivial, 1
-otherwise and 15 when it is reserved. --list and --classify exit 0.
+(whatever its conditions say), 16 when --db-base refuses the database (the
+unit is not reserved); for a category unit 0 when it is trivial, 1
+otherwise, 15 when it is reserved and 16 as above. --list and --classify
+exit 0.
 """
 
 import argparse
@@ -192,6 +328,7 @@ import json
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 
 sys.dont_write_bytecode = True
@@ -217,9 +354,22 @@ TRIVIAL_CONDITIONS = collections.OrderedDict([
     ('T7', 'No +load, +initialize, associated object, swizzling or -dealloc.'),
     ('T8', 'Nothing that forces the full path: hot path (6), stored state (7, 3c, NSCoding, Core Data), an '
            'Objective-C subclass.'),
+    ('T9', 'Compiled in one target, which has a Swift bridging header (the code database and the project file).'),
+    ('T10', 'No Objective-C file under a reserved path prefix reads the unit\'s header, directly or through another '
+            'header, and uses what it declares (the code database).'),
 ])
 # The order the trivial checks run in, cheapest first; the clang run last.
-TRIVIAL_ORDER = ('T2', 'T5', 'T7', 'T3', 'T8', 'T1', 'T4', 'T6')
+TRIVIAL_ORDER = ('T2', 'T5', 'T7', 'T3', 'T8', 'T9', 'T10', 'T1', 'T4', 'T6')
+# The main Xcode project, relative to the repository root, whose targets'
+# Swift bridging headers T9 reads (codedb.project_file names the same file).
+PROJECT = os.path.join('iTerm2.xcodeproj', 'project.pbxproj')
+# A file of the target on the left is moved to the target on the right
+# before its Swift replaces it, so its Swift is compiled there. The non-ARC
+# target compiles no Swift and has no bridging header; traps.md, "A non-ARC
+# file cannot take a Swift replacement in its own target", gives the move.
+TARGET_MOVES = {'iTerm2Shared': 'iTerm2SharedARC'}
+# At most this many lines of T10's evidence name files; the rest are counted.
+T10_EVIDENCE_MAX = 10
 # Core Data classes: a send to one is stored state (T8).
 CORE_DATA_CLASSES = ('NSManagedObjectContext', 'NSEntityDescription', 'NSPersistentContainer', 'NSFetchRequest',
                      'NSPersistentStoreCoordinator', 'NSManagedObjectModel', 'NSPersistentStore')
@@ -242,8 +392,44 @@ RESERVED = reserved_paths.RESERVED
 # The exit status of a single unit under a reserved path prefix, a number no
 # other migration tool gives a meaning.
 EXIT_RESERVED = 15
+# The exit status of a single unit qualified with --db-base when the
+# database is not current enough for it: refresh the database first.
+EXIT_DB_BEHIND = 16
 # Every path a unit can be given, in the order --classify sorts and counts.
 PATHS = ('trivial', 'light', 'full', 'reserved')
+# Paths under these prefixes are documents: neither the build nor the code
+# database reads them. qualify_unit.py reads three files under docs/ (the
+# registry, hot-paths.md and reserved.md), but from the tree as it is, not
+# through the database, so a change to them never makes the database wrong.
+DOCUMENT_PREFIXES = ('docs/', '.claude/')
+# The extensions of the files the code database extracts from Objective-C, C
+# and C++ (sources and headers), where a subclass, a category or another use
+# of a class that the database has not seen could be.
+C_FAMILY_EXTENSIONS = ('.m', '.mm', '.h', '.c', '.cc', '.cpp', '.hpp')
+# The light conditions that read other files' uses of the unit from the
+# database (users, reflective sites, key-value coding, the entry-point census,
+# outside instance-variable accesses). With --db-base each is MANUAL, never
+# PASS, while a file the database has not read as it now is may hold such a
+# use.
+DB_BASE_USE_CONDITIONS = ('2', '3d', '3e', '3f', '4g')
+# Member names left out of the --db-base mention scan of Objective-C files.
+# Nearly every file sends init, and a send of it is recorded against a class
+# only when its receiver is typed with that class, which takes the class name
+# (`[[iTermFoo alloc] init]`) or a subclass declaration that names it; dealloc
+# is sent only to super. Both are found through the class names instead.
+DB_BASE_COMMON_MEMBERS = frozenset(['init', 'dealloc'])
+# The conditions about per-frame and per-token code (6, and T8, which needs 6
+# to PASS). With --db-base they are MANUAL, never PASS, when a listed file is
+# itself a hot file, since a use of the unit from there may be one the
+# database has not seen.
+DB_BASE_HOT_CONDITIONS = ('6', 'T8')
+# The end of a --db-base problem that comes only from the uncommitted change.
+UNCOMMITTED = ' (uncommitted)'
+# The words that mark a --db-base problem about a changed file the unit owns
+# or reads.
+OVERLAP_MARK = ' changed since '
+_IDENT = re.compile(r'[A-Za-z_]\w*')
+_SWIFT_PORT_TRAILER = re.compile(r'^Swift-Port:\s*(.*?)\s+kind=(\S+)\s*$')
 CONDITIONS = collections.OrderedDict([
     ('1', 'The unit\'s implementation is %d lines or fewer.' % MAX_LINES),
     ('2', 'Three or fewer files outside the unit use it (code database). The bridging header and the unit\'s own '
@@ -299,7 +485,64 @@ HOT_SENDER_PREFIXES = ('PTYTextView',)
 # Test code: a mention there is not an app caller (the census counts test
 # callers apart), so it does not make 3e or 3f MANUAL.
 TEST_LIKE_DIRS = ep.TEST_DIRS + ('AILiveHarness/',)
+# Folders whose files the app does not compile as app code, for --db-base:
+# the test folders, and the migration's own tools, whose fixtures include
+# Objective-C and Swift. A new Objective-C file there is not a sign of a
+# change other than a port, and files under tools/ are not listed to be read
+# for uses of the unit.
+DB_BASE_NOT_APP_DIRS = TEST_LIKE_DIRS + ('tools/',)
+# String catalogs. The app's targets generate no Swift symbols from them
+# (the project file does not turn STRING_CATALOG_GENERATE_SYMBOLS on, and a
+# change to it is a project file change), so a change to one changes no code
+# the database records.
+NOT_APP_SOURCE_EXTENSIONS = ('.xcstrings',)
+# The migration's own tools. No build phase, scheme or build setting of the
+# app runs or reads anything here, so a change to them changes no app build.
+MIGRATION_TOOLS = 'tools/swift_migration/'
+# The part of MIGRATION_TOOLS that decides what a database refresh records:
+# codedb/ (refresh.sh, the capture build, codedb.py and the extractors it
+# builds) and every module that a file there imports, directly or through
+# another. A change to one of these can make a fresh database differ from
+# the one built before it, so it is app source here. The tests check that
+# the imports are all listed.
+DB_BUILDER_PATHS = tuple(MIGRATION_TOOLS + x for x in (
+    'codedb/', 'entry_points.py', 'inventory.py', 'ivar_ownership_check.py', 'reserved_paths.py',
+    'swift_interface.py'))
 STALE_EVIDENCE_MAX = 10
+# Text the census's search finds in a file that is not code of the app is
+# not a caller, so it does not count toward 3f. Such a file is Python, or
+# lies under one of DB_BASE_NOT_APP_DIRS (the tests and the tools). The app
+# compiles no Python and runs none in its own process: a Python script talks
+# to the app only through the scripting API, whose requests name menu items
+# by identifier, properties and built-in functions by entries in tables of
+# their own, and never a selector, so a selector's name in Python text
+# cannot reach the method.
+#
+# Test code here is the folders TEST_LIKE_DIRS names, at the top of the
+# repository. swift_lints.py's is_test_path is wider (any directory whose
+# name ends in "Tests"). This narrower definition is the cautious one for
+# 3f: a match it does not set apart still counts, so it can only add a
+# MANUAL or a FAIL, never hide a caller.
+NOT_APP_TEXT_EXTENSIONS = ('.py',)
+NOT_APP_TEXT_REASONS = (
+    ('Python, which reaches the app only through the scripting API, and that API never resolves a selector from '
+     'a name', lambda path: path.endswith(NOT_APP_TEXT_EXTENSIONS)),
+    ('under tools/, which is not part of the app', lambda path: path.startswith('tools/')),
+    ('test code, which is not part of the app', lambda path: path.startswith(TEST_LIKE_DIRS)),
+)
+
+
+def not_app_text_reason(path):
+    """Why a text match in path is outside the app's code, or None when it is
+    not."""
+    return next((reason for reason, applies in NOT_APP_TEXT_REASONS if applies(path)), None)
+
+
+def is_not_app_text(path):
+    """Whether a text match in path is outside the app's code."""
+    return not_app_text_reason(path) is not None
+
+
 # Profile and arrangement keys. Key macros are derived from the database:
 # the string-literal macros of every header that defines at least
 # KEY_HEADER_MIN of them (today ITAddressBookMgr.h: KEY_, COLORS_,
@@ -371,7 +614,7 @@ class Facts:
     database, resources, registry), indexes of class users, implementations
     and selectors, and the files the database does not parse."""
 
-    def __init__(self, census, hot_paths_path=None, clang=None, reserved_path=None):
+    def __init__(self, census, hot_paths_path=None, clang=None, reserved_path=None, project_path=None):
         self.census = census
         self.con = census.con
         self.root = census.root
@@ -433,6 +676,42 @@ class Facts:
         self.hot_listed = self._hot_paths(hot_paths_path or os.path.join(self.root, HOT_PATHS))
         self.reserved = read_reserved(reserved_path or os.path.join(self.root, RESERVED),
                                       required=reserved_path is not None)
+        self.project_path = project_path or os.path.join(self.root, PROJECT)
+        self._project = None
+
+    def project(self):
+        """({file: set of targets that compile it}, {target: [Swift bridging
+        header]}, None) from the project file, read once; or ({}, None, the
+        reason) when it cannot be read. Paths are relative to the
+        repository; the bridging headers are each target's
+        SWIFT_OBJC_BRIDGING_HEADER in any build configuration, read by
+        inventory.py's reading of the project."""
+        if self._project is None:
+            path = self.project_path
+            shown = os.path.relpath(path, self.root)
+            # A project's file paths are relative to the directory that holds
+            # its .xcodeproj.
+            project_dir = os.path.relpath(os.path.dirname(os.path.dirname(os.path.abspath(path))), self.root)
+            project_dir = '' if project_dir == '.' else project_dir
+
+            def read_file(rel):
+                full = os.path.join(self.root, rel)
+                if not os.path.isfile(full):
+                    return None
+                with open(full, 'r', encoding='utf-8', errors='replace') as fh:
+                    return fh.read()
+            try:
+                membership, targets, _ = inventory.compute_target_membership(
+                    codedb.read_pbxproj(path), project_dir=project_dir, read_file=read_file)
+            except (OSError, codedb.CodeDBError, ValueError, KeyError, IndexError, TypeError, AttributeError) as e:
+                self._project = ({}, None, 'the project file %s cannot be read (%s)' % (shown, e))
+            else:
+                members = collections.defaultdict(set)
+                for f, entries in membership.items():
+                    members[f].update(e['target'] for e in entries)
+                bridging = dict((name, t['bridging_headers']) for name, t in targets.items())
+                self._project = (members, bridging, None)
+        return self._project
 
     # --- Indexes built once.
 
@@ -673,6 +952,52 @@ def read_reserved(path, required=False):
 
 reserved_prefix = reserved_paths.reserved_prefix
 unmatched_prefixes = reserved_paths.unmatched_prefixes
+
+
+def targets_condition(targets, bridging, project_error=None):
+    """(status, evidence) of T9 for one implementation file. targets is
+    {target: [where it was found: 'code database', 'project file']} of the
+    targets that compile the file; bridging is {target: [Swift bridging
+    header]} of the project file's targets, or None when the project file
+    could not be read (project_error says why).
+
+    A Swift replacement is compiled in every target that compiled the file.
+    In a second target it must be public for that target's generated header
+    to list it, and callers shared between the targets need a conditional
+    import of the generated header; in a target with no bridging header it
+    cannot see the project's Objective-C. Either makes the port more than a
+    trivial one. A target in TARGET_MOVES counts as the target its files
+    move to."""
+    ev = []
+    effective = collections.OrderedDict()
+    for t in sorted(targets):
+        where = ', '.join(sorted(set(targets[t])))
+        moved = TARGET_MOVES.get(t)
+        if moved:
+            ev.append('%s compiles it (%s); a file moves from %s to %s before its port (traps.md, "A non-ARC file '
+                      'cannot take a Swift replacement in its own target"), so its Swift is compiled in %s' % (
+                          t, where, t, moved, moved))
+        else:
+            ev.append('%s compiles it (%s)' % (t, where))
+        effective.setdefault(moved or t, None)
+    if not targets:
+        return 'MANUAL', ['no target compiles it, by the code database or the project file']
+    if bridging is None:
+        return 'MANUAL', ev + [project_error or 'the project file was not read']
+    fail, manual = [], []
+    if len(effective) > 1:
+        fail.append('compiled in %d targets (%s): its Swift must build in each of them' % (
+            len(effective), ', '.join(effective)))
+    for t in effective:
+        if t not in bridging:
+            manual.append('%s is not a target of the project file read, so its bridging header is not known (a '
+                          'target of another project?)' % t)
+        elif not bridging[t]:
+            fail.append('%s has no Swift bridging header, so Swift compiled there cannot see the project\'s '
+                        'Objective-C through one' % t)
+        else:
+            ev.append('%s has the Swift bridging header %s' % (t, ', '.join(bridging[t])))
+    return ('FAIL' if fail else 'MANUAL' if manual else 'PASS'), ev + fail + manual
 
 
 class Checker:
@@ -1028,9 +1353,27 @@ class Checker:
         fail, manual, ignored = [], [], []
         hit_methods = [m for m in table if any(m[k] for k in CENSUS_COLUMNS)]
         sdk = self.c.sdk_declarations(m['method'][1:] for m in hit_methods)
+        # The census counts text matches outside the test folders; those in
+        # files that are not the app's code are set apart here.
+        text_hits = self.c.resources.text_search(m['method'][1:] for m in hit_methods if m['text'])
         for m in hit_methods:
-            hits = [(k, m[k]) for k in CENSUS_COLUMNS if m[k]]
             sel = m['method'][1:]
+            counts = dict((k, m[k]) for k in CENSUS_COLUMNS)
+            outside = [h.file for h in text_hits.get(sel, ())
+                       if not h.file.startswith(ep.TEST_DIRS) and is_not_app_text(h.file)]
+            if outside:
+                counts['text'] = max(0, counts['text'] - len(outside))
+                by_reason = collections.OrderedDict((reason, []) for reason, _ in NOT_APP_TEXT_REASONS)
+                for f in sorted(set(outside)):
+                    by_reason[not_app_text_reason(f)].append(f)
+                ignored.append('not evidence: %s: text %d in files that are not the app\'s code (%s)' % (
+                    m['method'], len(outside), '; '.join(
+                        '%s: %s%s' % (reason, ', '.join(files[:5]),
+                                      ' and %d more' % (len(files) - 5) if len(files) > 5 else '')
+                        for reason, files in by_reason.items() if files)))
+            hits = [(k, counts[k]) for k in CENSUS_COLUMNS if counts[k]]
+            if not hits:
+                continue
             others = sorted(self.f.selector_classes.get(sel, set()) - {self.cls})
             text = '%s: %s' % (m['method'], ', '.join('%s %d' % kv for kv in hits))
             if any(d.container == 'NSObject' and d.kind in ('class', 'protocol')
@@ -1052,8 +1395,9 @@ class Checker:
                                                                    '(%d methods)' % len(table)],
                          'entry_points.py method_table for %s (the census\'s per-method counts: %s); a selector '
                          'shared with another class (objc_method, swift_objc_decl) makes a hit MANUAL; a hit on a '
-                         'selector the SDK\'s NSObject class or protocol declares is not evidence (sdk_method)' % (
-                             self.cls, ', '.join(CENSUS_COLUMNS)))
+                         'selector the SDK\'s NSObject class or protocol declares is not evidence (sdk_method); a '
+                         'text match in a Python file or under %s is not evidence' % (
+                             self.cls, ', '.join(CENSUS_COLUMNS), ', '.join(DB_BASE_NOT_APP_DIRS)))
 
     def check_4a(self):
         fail = ['%s is Objective-C++' % f for f in self.impl if f.endswith('.mm')]
@@ -1499,6 +1843,199 @@ class Checker:
                                extra_ev=[] if extra else ['no Objective-C subclass outside the unit; nothing in the '
                                                           'unit\'s files adopts NSCoding or uses Core Data'])
 
+    def check_T9(self):
+        members, bridging, error = self.f.project()
+        ev, statuses = [], []
+        for f in self.impl:
+            targets = collections.defaultdict(list)
+            for (t,) in self.con.execute('SELECT DISTINCT target FROM tu WHERE main_file = ? ORDER BY target', (f,)):
+                targets[t].append('code database')
+            for t in members.get(f, ()):
+                targets[t].append('project file')
+            status, lines = targets_condition(targets, bridging, error)
+            statuses.append(status)
+            ev += ['%s: %s' % (f, x) for x in lines]
+        return Condition('T9', self.db_status(worst(statuses), ev), ev,
+                         'code database: the targets of the tu rows whose main file is an implementation file of the '
+                         'unit; the project file %s: the targets whose Sources phase lists it, and each target\'s '
+                         'SWIFT_OBJC_BRIDGING_HEADER (inventory.py\'s reading of the project)' % (
+                             os.path.relpath(self.f.project_path, self.f.root)))
+
+    def header_methods(self, headers):
+        """({usr}, [selector]) of the Objective-C methods the unit's headers
+        declare, whatever their container (a category declared in a class
+        unit's header counts). The rows are found through decl_source, which
+        names the units that recorded each header's declarations, because
+        objc_method has no index on file."""
+        heads = set(headers)
+        tus = set()
+        for h in headers:
+            tus.update(tu for (tu,) in self.con.execute('SELECT DISTINCT tu FROM decl_source WHERE path = ?', (h,)))
+        usrs, sels = set(), set()
+        for part in ep.chunks(sorted(tus)):
+            for usr, sel, f in self.con.execute(
+                    'SELECT DISTINCT usr, selector, file FROM objc_method WHERE usr IS NOT NULL AND tu IN (%s)' %
+                    ','.join('?' * len(part)), part):
+                if f in heads:
+                    usrs.add(usr)
+                    sels.add(sel)
+        return usrs, sorted(sels)
+
+    def header_uses(self, headers):
+        """{file: first evidence} of the files that use a declaration of the
+        unit's headers, by the database: a send to an Objective-C method one
+        of them declares (found through the selector, since send has no
+        index on target_usr), a database reference to a class of the unit
+        (Facts.users: sends, receiver types, ivar accesses, subclasses,
+        categories), and an expansion of a macro one of them defines; and,
+        by a text search as condition 2 makes, a file that names a class of
+        the unit outside comments, strings, imports and @class lines. Swift
+        files are left out: Swift sees a ported class without a header. C
+        functions are check_T10's, since they need Clang's AST."""
+        uses = {}
+        heads = set(headers)
+
+        def add(f, what):
+            if f and not os.path.isabs(f) and f not in self.unit_set and not f.endswith('.swift'):
+                uses.setdefault(f, what)
+        usrs, sels = self.header_methods(headers)
+        for part in ep.chunks(sels):
+            for f, line, sel, usr in self.con.execute(
+                    'SELECT DISTINCT file, line, selector, target_usr FROM send WHERE selector IN (%s) ORDER BY file, '
+                    'line' % ','.join('?' * len(part)), part):
+                if usr in usrs:
+                    add(f, '%s:%d sends %s' % (f, line, sel))
+        for cls in self.unit_classes():
+            for f, what in self.f.users.get(cls, {}).items():
+                add(f, what)
+            for f, line in self.f.type_index([cls])[cls]:
+                add(f, '%s:%d names %s (text search)' % (f, line, cls))
+        for part in ep.chunks(self.header_macros(headers)):
+            for f, line, name, def_file in self.con.execute(
+                    'SELECT DISTINCT file, line, name, def_file FROM macro_expansion WHERE name IN (%s) ORDER BY file, '
+                    'line' % ','.join('?' * len(part)), part):
+                if def_file in heads:
+                    add(f, '%s:%d expands the macro %s' % (f, line, name))
+        return uses
+
+    def header_macros(self, headers):
+        """The names of the macros the unit's headers define."""
+        return sorted(set(n for (n,) in self.con.execute('SELECT DISTINCT name FROM macro_def WHERE file IN (%s)' %
+                                                         ','.join('?' * len(headers)), headers)))
+
+    def header_functions(self, headers):
+        """(names, problems): the C functions declared or defined at the top
+        level of the header beside each implementation file, from Clang's
+        AST (unit_ast.py's header_functions); problems names the files that
+        could not be parsed."""
+        names, problems = set(), []
+        for f, facts in self.asts():
+            if isinstance(facts, unit_ast.ASTError):
+                problems.append('%s: the C functions its header declares are not known: %s' % (f, facts))
+            elif os.path.splitext(f)[0] + '.h' in headers:
+                names.update(facts.get('header_functions', ()))
+        return sorted(names), problems
+
+    def check_T10(self):
+        headers = [f for f in self.unit if f.endswith('.h')]
+        prefixes = self.f.reserved
+        how = ('code database: tu_input rows (every file each compiled file reads, through any header) naming the '
+               'unit\'s headers, and the main files of those units, against the prefixes of reserved.md; the uses of '
+               'the headers\' declarations under those prefixes (sends to the methods they declare, references to the '
+               'unit\'s classes, expansions of their macros, calls of the C functions they declare (names from '
+               'Clang\'s AST, calls from function_ref or a text search of the reader); a text search for the class '
+               'names). '
+               'Protocols, typedefs, enums and extern constants the headers declare are not linked to their uses')
+        if not headers or not prefixes:
+            return Condition('T10', 'PASS', ['the unit has no header' if not headers else 'no path is reserved'], how)
+        readers = collections.defaultdict(set)  # main file under a prefix: the unit's headers it reads
+        reader_tus = collections.defaultdict(set)  # the same main file: its units
+        for h in headers:
+            for tu, main in self.con.execute('SELECT DISTINCT t.id, t.main_file FROM tu_input i JOIN tu t ON t.id = '
+                                             'i.tu WHERE i.path = ? ORDER BY t.main_file', (h,)):
+                if main not in self.unit_set and reserved_prefix([main], prefixes):
+                    readers[main].add(h)
+                    reader_tus[main].add(tu)
+        fail, manual = collections.OrderedDict(), collections.OrderedDict()
+        uses = self.header_uses(headers)
+        if readers and not any(f in readers for f in uses):
+            # A call of a C function the header declares. function_ref
+            # records calls of inline and internal functions only, per unit
+            # rather than per file, so a call made inside another of the
+            # header's own functions is not counted for the reader; a call of
+            # an extern function is found by a text search of the reader.
+            functions, problems = self.header_functions(headers)
+            for p in problems:
+                manual.setdefault(p, p)
+            names = set(functions)
+            for main in sorted(readers) if names else ():
+                tus = sorted(reader_tus[main])
+                for callee, enclosing in self.con.execute(
+                        'SELECT DISTINCT callee, enclosing_name FROM function_ref WHERE tu IN (%s) ORDER BY callee' %
+                        ','.join('?' * len(tus)), tus):
+                    if callee in names and enclosing not in names:
+                        # function_ref has no file column: the call is in the
+                        # reader or in a header the reader includes.
+                        uses.setdefault(main, '%s: its unit calls the C function %s (in %s), in the file or in a '
+                                              'header it includes' % (main, callee, enclosing))
+                        break
+                if main in uses:
+                    continue
+                text = _IMPORT_LINE.sub('', strip_comments(self.f.text(main, keep=False)))
+                for m in _IDENTIFIER.finditer(text):
+                    if m.group(0) in names:
+                        uses.setdefault(main, '%s:%d names the C function %s (text search)' % (
+                            main, text.count('\n', 0, m.start()) + 1, m.group(0)))
+                        break
+        for f in sorted(uses):
+            prefix = reserved_prefix([f], prefixes)
+            if not prefix:
+                continue
+            if f in readers:
+                # When the port deletes the header, the file has to gain an
+                # import of the generated Swift header (and possibly more for
+                # a macro or a C function) to keep what it uses: an edit to a
+                # reserved file that the unit's port would force.
+                fail[f] = '%s, under %s, reads %s and uses it: %s' % (f, prefix, ', '.join(sorted(readers[f])),
+                                                                     uses[f])
+            elif f.endswith('.h'):
+                manual[f] = ('%s, under %s, uses a declaration of the unit (%s); if it imports %s, a port that deletes '
+                             'that header has to change it; read it' % (f, prefix, uses[f], ', '.join(headers)))
+        # A file under a prefix whose rows are not current may read and use
+        # the header now. Its text is searched for an import of the header
+        # and for a name the header declares (a class of the unit, the first
+        # keyword of a selector, a macro).
+        stale = [f for f in self.f.stale_files if f not in self.unit_set and f not in fail and
+                 reserved_prefix([f], prefixes)]
+        if stale and not fail:
+            imports = re.compile(r'[/"<](?:%s)[">]' % '|'.join(re.escape(os.path.basename(h)) for h in headers))
+            tokens = set(self.unit_classes()) | set(self.header_macros(headers))
+            tokens.update(sel.split(':')[0] for sel in self.header_methods(headers)[1])
+            for f in stale:
+                raw = self.f.text(f, keep=False)
+                # The import is looked for in the import lines of the raw
+                # text, since stripping comments and strings would also blank
+                # the quoted name in #import "Foo.h".
+                if not any(imports.search(line) for line in _IMPORT_LINE.findall(raw)):
+                    continue
+                named = sorted(tokens & set(_IDENTIFIER.findall(_IMPORT_LINE.sub('', strip_comments(raw)))))
+                if named:
+                    manual.setdefault(f, '%s, under %s, imports the header and names %s (text search), and its unit '
+                                         'or module is not current' % (f, reserved_prefix([f], prefixes), named[0]))
+        found = list(fail.values()) or list(manual.values())
+        if len(found) > T10_EVIDENCE_MAX:
+            found = found[:T10_EVIDENCE_MAX] + ['and %d more' % (len(found) - T10_EVIDENCE_MAX)]
+        quiet = sorted(f for f in readers if f not in fail and f not in manual)
+        if quiet:
+            found.append('%d compiled file%s under a reserved prefix read%s %s but use%s nothing it declares that the '
+                         'database links, so a port that deletes it changes at most their import lines, as '
+                         'reserved.md allows: %s%s' % (
+                             len(quiet), '' if len(quiet) == 1 else 's', 's' if len(quiet) == 1 else '',
+                             ', '.join(headers), 's' if len(quiet) == 1 else '', ', '.join(quiet[:3]),
+                             ' and %d more' % (len(quiet) - 3) if len(quiet) > 3 else ''))
+        ev = found or ['no compiled file under a reserved prefix reads %s' % ', '.join(headers)]
+        return Condition('T10', 'FAIL' if fail else 'MANUAL' if manual else 'PASS', ev, how)
+
     def unit_classes(self):
         """The classes whose non-category @implementation is in the unit's
         files (none for a category unit): a port moves every one."""
@@ -1555,7 +2092,7 @@ def path_counts(units):
     return collections.OrderedDict((p, sum(1 for u in units if u['path'] == p)) for p in PATHS)
 
 
-def qualify(facts, cls, callers_thread=None):
+def qualify(facts, cls, callers_thread=None, db_base=None, stamp_dir=None, project=PROJECT):
     ch = Checker(facts, cls, callers_thread)
     trivial = ch.trivial()
     trivial = [trivial[tid] for tid in TRIVIAL_CONDITIONS]
@@ -1564,16 +2101,336 @@ def qualify(facts, cls, callers_thread=None):
     else:
         found = ch.run()
         conditions = [found[cid] for cid in CONDITION_IDS]
+    base = []
+    if db_base is not None:
+        reads = unit_reads(facts.con, ch.impl)
+        classes = sorted(set([ch.cls]).union(*[facts.file_classes.get(f, ()) for f in ch.impl]))
+        problems, summary, unparsed = db_base_problems(facts.root, db_base, ch.unit, reads, classes, stamp_dir,
+                                                       project=project, members=unit_members(ch))
+        # The unit's own rows go out of date when a file its compiles read
+        # changes, on disk and so also while the change is uncommitted. When
+        # the only such changes are uncommitted, so is the cause.
+        overlap = [p for p in problems if OVERLAP_MARK in p]
+        own_cause_uncommitted = bool(overlap) and all(p.endswith(UNCOMMITTED) for p in overlap)
+        problems += ['%s is not current in the database: %s%s' % (f, ', '.join(st),
+                                                                  UNCOMMITTED if own_cause_uncommitted else '')
+                     for f in ch.impl for st in [facts.unit_state.get(f, ['NOT IN THE COMPILE DATABASE'])]
+                     if any(x != codedb.CURRENT for x in st)]
+        conditions = [db_base_manual(c, unparsed) for c in conditions]
+        trivial = [db_base_manual(c, unparsed) for c in trivial]
+        base = [('db_base', collections.OrderedDict([('base', db_base), ('summary', summary),
+                                                     ('reads', reads), ('unparsed', unparsed),
+                                                     ('problems', problems),
+                                                     ('temporary', db_base_refusal_is_temporary(problems))]))]
     fails = any(c.status == 'FAIL' for c in conditions)
     path, status = path_and_status(trivial, fails, ch.category, ch.reserved)
+    if base and base[0][1]['problems'] and not ch.reserved:
+        status = EXIT_DB_BEHIND
     return collections.OrderedDict([
         ('class', cls), ('unit_files', ch.unit), ('implementation_lines', ch.impl_lines),
         ('body_lines', ch.body_lines), ('path', path), ('reserved', ch.reserved),
-    ] + list(incompleteness(facts.census).items()) + [
+    ] + list(incompleteness(facts.census).items()) + base + [
         ('conditions', condition_dicts(conditions, CONDITIONS)),
         ('trivial_conditions', condition_dicts(trivial, TRIVIAL_CONDITIONS)),
         ('exit_status', status),
     ])
+
+
+def unit_members(ch):
+    """The names through which code can use the unit without naming its
+    class: the keywords of its classes' selectors, and their properties and
+    instance variables (with and without the leading underscore), less
+    DB_BASE_COMMON_MEMBERS."""
+    names = set()
+    classes = ch.unit_classes() or [ch.cls]
+    for cls in classes:
+        methods = ch.methods() if ch.category else ch.c.class_methods(cls)
+        for _, sel in methods:
+            names.update(x for x in sel.split(':') if x)
+        for (name,) in ch.con.execute('SELECT DISTINCT name FROM objc_property WHERE class_name = ?', (cls,)):
+            names.add(name)
+        for (name,) in ch.con.execute('SELECT DISTINCT name FROM objc_ivar WHERE class_name = ?', (cls,)):
+            names.update([name, name.lstrip('_')])
+    return sorted(n for n in names if n and n not in DB_BASE_COMMON_MEMBERS)
+
+
+def _is_hot_file(path):
+    """Whether path is per-frame or per-token code, as condition 6 judges
+    its users: under inventory.HOT_PATH_DIRS or named PTYTextView*."""
+    return path.startswith(inventory.HOT_PATH_DIRS) or os.path.basename(path).startswith(HOT_SENDER_PREFIXES)
+
+
+def db_base_manual(condition, unparsed):
+    """condition, made MANUAL with the reason when it PASSes and unparsed
+    lists files the database has not read as they now are that may use the
+    unit: for DB_BASE_USE_CONDITIONS any such file, for
+    DB_BASE_HOT_CONDITIONS a hot one."""
+    if condition.status != 'PASS' or not unparsed:
+        return condition
+    if condition.id in DB_BASE_USE_CONDITIONS:
+        listed = unparsed
+    elif condition.id in DB_BASE_HOT_CONDITIONS:
+        listed = [u for u in unparsed if _is_hot_file(u.rsplit(' (', 1)[0])]
+    else:
+        listed = []
+    if not listed:
+        return condition
+    ev = list(condition.evidence) + ['files changed since the database was refreshed may use the unit, and the '
+                                     'database has not read them as they are now; read them:']
+    ev += ['  %s' % u for u in listed]
+    return condition._replace(status='MANUAL', evidence=ev)
+
+
+def unit_reads(con, impl):
+    """The repository files (relative paths) that the compiles of the
+    implementation files impl read, through any header: tu_input rows."""
+    if not impl:
+        return []
+    rows = con.execute('SELECT DISTINCT i.path FROM tu_input i JOIN tu t ON t.id = i.tu WHERE t.main_file IN (%s) '
+                       'ORDER BY i.path' % ','.join('?' * len(impl)), list(impl)).fetchall()
+    return [r[0] for r in rows if r[0] and not os.path.isabs(r[0])]
+
+
+def _git(root, *args):
+    """(exit status, standard output) of git in root. Optional locks are off,
+    so asking never takes the index lock a concurrent git command needs."""
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS='0')
+    proc = subprocess.run(['git', '-C', root] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          universal_newlines=True, env=env)
+    return proc.returncode, proc.stdout
+
+
+def _is_document(path):
+    return path.startswith(DOCUMENT_PREFIXES)
+
+
+def _is_not_app_source(path):
+    """Whether a commit may change path and still leave the database valid
+    for --db-base: a document, a file under a test folder (compiled, if at
+    all, only into the test bundles, never into the app), a string catalog
+    (no code is generated from one), or one of the migration's tools that
+    does not build the database. Anything else, the project file included,
+    is app source here."""
+    if path.startswith(MIGRATION_TOOLS) and not path.startswith(DB_BUILDER_PATHS):
+        return True
+    return _is_document(path) or path.startswith(TEST_LIKE_DIRS) or path.endswith(NOT_APP_SOURCE_EXTENSIONS)
+
+
+def _names_file(line, name):
+    """Whether a project file line names the file whose last path component
+    is name, as a whole name (QU.m is not named by MyQU.m or QU.mm)."""
+    return re.search(r'(?<![\w.+-])%s(?![\w.+-])' % re.escape(name), line) is not None
+
+
+def db_base_problems(root, base, unit_files, reads, classes, stamp_dir, project=PROJECT, members=()):
+    """([problem], summary, [unparsed]): why the database, current with the
+    commit base, cannot be trusted for the unit (no problem: it can); one line
+    saying what was checked; and the files changed since base that the
+    database has not read as they now are and that may use the unit (every
+    added or modified Swift file, and every added or modified Objective-C, C
+    or C++ file whose text names one of classes or members), each with why.
+    The checks are those of --db-base in this file's header."""
+    problems = []
+    status, top = _git(root, 'rev-parse', '--show-toplevel')
+    if status != 0 or os.path.realpath(top.strip()) != os.path.realpath(root):
+        return ['%s is not the top of a git checkout' % root], 'not checked', []
+    status, out = _git(root, 'rev-parse', '--verify', '--quiet', '%s^{commit}' % base)
+    if status != 0:
+        return ['%s does not name a commit' % base], 'not checked', []
+    base_sha = out.strip()
+    status, out = _git(root, 'rev-parse', 'HEAD')
+    head = out.strip()
+    if _git(root, 'merge-base', '--is-ancestor', base_sha, head)[0] != 0:
+        return ['%s is not an ancestor of HEAD %s' % (base, head)], 'not checked', []
+
+    # The stamp of the last successful refresh, beside the database.
+    stamp = os.path.join(stamp_dir, 'refresh.stamp')
+    try:
+        with open(stamp) as f:
+            lines = f.read().splitlines()
+    except OSError as e:
+        problems.append('cannot read %s: %s' % (stamp, e.strerror))
+        lines = None
+    if lines is not None:
+        recorded = [x[len('commit='):] for x in lines if x.startswith('commit=')]
+        if recorded != [base_sha]:
+            problems.append('%s records commit %s, not %s' % (stamp, ', '.join(recorded) or 'none', base_sha))
+        # A dirty line is "dirty=CONTENT PATH". Documents edited during the
+        # refresh (claims.md, bug files) are recorded too, but neither the
+        # build nor the database reads them, so only code counts here.
+        dirty = [x[len('dirty='):] for x in lines if x.startswith('dirty=')]
+        dirty = [x for x in dirty if not _is_document(x.split(' ', 1)[-1])]
+        if dirty:
+            problems.append('%s describes a tree with uncommitted code (%d dirty lines, first: %s)' % (
+                stamp, len(dirty), dirty[0]))
+    incomplete = os.path.join(stamp_dir, 'refresh.incomplete')
+    if os.path.exists(incomplete):
+        problems.append('%s exists: a refresh started after the stamp and did not succeed' % incomplete)
+
+    # Each commit after the base: documents only, no app source at all, or a
+    # port. With --no-renames a renamed file is listed under both its old
+    # and its new path, so both are judged.
+    _, out = _git(root, 'rev-list', '--reverse', '--parents', '%s..%s' % (base_sha, head))
+    commits = [x.split() for x in out.splitlines() if x.strip()]
+    tolerated = []
+    for c in commits:
+        sha, parents = c[0], c[1:]
+        if len(parents) != 1:
+            problems.append('commit %s is a merge' % sha[:12])
+            continue
+        _, files = _git(root, 'diff-tree', '--no-commit-id', '--name-only', '-r', '--no-renames', sha)
+        files = [f for f in files.splitlines() if f]
+        if all(_is_document(f) for f in files):
+            continue
+        _, message = _git(root, 'log', '-1', '--format=%B', sha)
+        subject = message.strip().split('\n')[0]
+        if all(_is_not_app_source(f) for f in files):
+            tolerated.append('“%s”' % subject)
+            continue
+        kinds = [m.group(2) for m in (_SWIFT_PORT_TRAILER.match(x.strip()) for x in message.splitlines()) if m]
+        if not kinds:
+            problems.append('commit %s (%s) changes code and has no Swift-Port trailer' % (sha[:12], subject))
+        elif any(k != 'port' for k in kinds):
+            problems.append('commit %s (%s) is not only a port: kind=%s' % (
+                sha[:12], subject, ', kind='.join(sorted(set(k for k in kinds if k != 'port')))))
+
+    # Two change sets are checked the same way: the commits since the base,
+    # and the uncommitted change in the working tree (tracked changes, staged
+    # or not, and untracked files that are not ignored), which is where the
+    # orchestrator holds a collected unit through its review and gate. A
+    # problem that comes only from the second ends with UNCOMMITTED: it is
+    # decided when that change is committed (then usually refused for the
+    # same reason, without the mark) or put away (then gone), and until then
+    # it is no reason to refresh the database.
+    def names(*args):
+        return set(x for x in _git(root, *args)[1].splitlines() if x and not _is_document(x))
+    committed = names('diff', '--name-only', '--no-renames', base_sha, head)
+    untracked = names('ls-files', '--others', '--exclude-standard')
+    uncommitted = names('diff', '--name-only', '--no-renames', 'HEAD') | untracked
+    added = {
+        False: names('diff', '--name-only', '--no-renames', '--diff-filter=A', base_sha, head),
+        True: names('diff', '--name-only', '--no-renames', '--diff-filter=A', 'HEAD') | untracked,
+    }
+    changed = committed | uncommitted
+
+    def mark(text, only_uncommitted):
+        return text + UNCOMMITTED if only_uncommitted else text
+
+    # A port adds Swift and deletes Objective-C; new Objective-C, C or C++
+    # outside the test folders belongs to some other kind of change.
+    for is_uncommitted in (False, True):
+        for f in sorted(added[is_uncommitted]):
+            if f.endswith(C_FAMILY_EXTENSIONS) and not f.startswith(DB_BASE_NOT_APP_DIRS):
+                problems.append(mark('%s is a new Objective-C, C or C++ file outside the test and tool folders, so '
+                                     'the change '
+                                     'adding it is not the change set of a port' % f, is_uncommitted))
+
+    # The changed files, against the unit and what it reads.
+    unit_set, read_set = set(unit_files), set(reads)
+    for f in sorted(changed & (unit_set | read_set)):
+        problems.append(mark(('%s' + OVERLAP_MARK + '%s, and it is %s') % (
+            f, base_sha[:12], 'one of the unit\'s files' if f in unit_set else 'read by the unit\'s compiles'),
+            f not in committed))
+
+    # The unit's entries in the project file.
+    if project in changed:
+        unit_names = sorted(set(os.path.basename(f) for f in unit_files))
+
+        def entries(text):
+            if text is None:
+                return None
+            return dict((n, [x.strip() for x in text.splitlines() if _names_file(x, n)]) for n in unit_names)
+
+        def at(rev):
+            status, text = _git(root, 'show', '%s:%s' % (rev, project))
+            return text if status == 0 else None
+        try:
+            with open(os.path.join(root, project), errors='replace') as fh:
+                now = fh.read()
+        except OSError:
+            now = None
+        before, after, current = entries(at(base_sha)), entries(at(head)), entries(now)
+        if before is None or after is None or current is None:
+            problems.append('%s cannot be read at %s, at HEAD and in the working tree' % (project, base_sha[:12]))
+        else:
+            for n in unit_names:
+                if before[n] != after[n]:
+                    problems.append('%s: the lines naming %s changed since %s' % (project, n, base_sha[:12]))
+                elif after[n] != current[n]:
+                    problems.append(mark('%s: the lines naming %s changed' % (project, n), True))
+
+    # Objective-C, C and C++ lines added since the base that name a class of
+    # the unit: committed ones, then uncommitted ones (an untracked file's
+    # every line is added).
+    if classes:
+        pattern = re.compile(r'\b(?:%s)\b' % '|'.join(re.escape(c) for c in classes))
+
+        def scan(lines, is_uncommitted):
+            for f, line in lines:
+                m = pattern.search(line)
+                if m:
+                    problems.append(mark('%s gained a line naming %s, which the database has not seen: %s' % (
+                        f, m.group(0), line.strip()), is_uncommitted))
+        c_committed = sorted(f for f in committed if f.endswith(C_FAMILY_EXTENSIONS))
+        scan(_added_lines(root, [base_sha, head], c_committed), False)
+        c_tracked = sorted(f for f in uncommitted - untracked if f.endswith(C_FAMILY_EXTENSIONS))
+        scan(_added_lines(root, ['HEAD'], c_tracked), True)
+        for f in sorted(x for x in untracked if x.endswith(C_FAMILY_EXTENSIONS)):
+            try:
+                with open(os.path.join(root, f), errors='replace') as fh:
+                    scan([(f, x) for x in fh.read().splitlines()], True)
+            except OSError:
+                problems.append(mark('%s cannot be read' % f, True))
+
+    # Files the database has not read as they now are. Swift is listed
+    # whenever it changed: Swift names an Objective-C method differently
+    # (needless words are dropped, NS_SWIFT_NAME renames), so a search for the
+    # unit's names cannot show that a Swift file does not use it.
+    unparsed = []
+    present = names('diff', '--name-only', '--no-renames', '--diff-filter=AM', base_sha) | untracked
+    tokens = set(classes) | set(members)
+    for f in sorted(x for x in present if not x.startswith('tools/')):
+        if f.endswith('.swift'):
+            unparsed.append('%s (Swift, added or changed)' % f)
+        elif f.endswith(C_FAMILY_EXTENSIONS) and tokens:
+            try:
+                with open(os.path.join(root, f), errors='replace') as fh:
+                    found = sorted(tokens.intersection(_IDENT.findall(fh.read())))
+            except OSError:
+                found = ['(unreadable)']
+            if found:
+                unparsed.append('%s (added or changed; names %s)' % (f, ', '.join(found[:5]) + (
+                    ' and %d more' % (len(found) - 5) if len(found) > 5 else '')))
+
+    summary = '%d commits after %s, %d files changed (%d of them uncommitted)' % (
+        len(commits), base_sha[:12], len(changed), len(uncommitted - committed))
+    if tolerated:
+        summary += '; the database is older than %d commit%s that change%s no app source: %s' % (
+            len(tolerated), '' if len(tolerated) == 1 else 's', 's' if len(tolerated) == 1 else '',
+            ', '.join(tolerated))
+    return problems, summary, unparsed
+
+
+def _added_lines(root, revs, files):
+    """[(file, text)] of the lines `git diff REVS -- FILES` adds."""
+    if not files:
+        return []
+    _, diff = _git(root, 'diff', '--no-renames', '--no-color', '--unified=0', *(list(revs) + ['--'] + list(files)))
+    out, current = [], None
+    for line in diff.splitlines():
+        if line.startswith('+++ '):
+            current = line[6:] if line.startswith('+++ b/') else None
+        elif line.startswith('+') and current:
+            out.append((current, line[1:]))
+    return out
+
+
+def db_base_refusal_is_temporary(problems):
+    """Whether every one of problems comes only from the uncommitted change.
+    Such a refusal is decided when that change is committed (it is then
+    usually refused for the same reason) or put away, and until then it is
+    no reason to refresh the database."""
+    return bool(problems) and all(p.endswith(UNCOMMITTED) for p in problems)
 
 
 def incompleteness(census):
@@ -1744,6 +2601,28 @@ def write_text(d, out):
         'unmeasured' if d['body_lines'] is None else d['body_lines']))
     for line in d['database_incomplete']:
         out.write(line + '\n')
+    base = d.get('db_base')
+    if base and base['problems'] and base.get('temporary'):
+        out.write('Database: REFUSED for now with --db-base %s (%s), only because of the uncommitted change: '
+                  'wait for it to be committed or put away, then qualify again, and if it is still refused, '
+                  'handle it as no answer; until then this is no reason to refresh the database:\n' % (
+                      base['base'], base['summary']))
+        for p in base['problems']:
+            out.write('  %s\n' % p)
+    elif base and base['problems']:
+        out.write('Database: REFUSED for this unit with --db-base %s (%s); refresh it first:\n' % (
+            base['base'], base['summary']))
+        for p in base['problems']:
+            out.write('  %s\n' % p)
+    elif base:
+        out.write('Database: current with %s, and HEAD is ahead of it only by ports, documents and commits that '
+                  'change no app source, which leave this unit\'s files, the files it reads and its project entries '
+                  'alone (%s).\n' % (base['base'],
+                                                                                              base['summary']))
+        if base['unparsed']:
+            out.write('Files changed since then may use the unit and are not in the database as they are now, so '
+                      'conditions %s are MANUAL rather than PASS: %d files (listed under those conditions).\n' % (
+                          ', '.join(DB_BASE_USE_CONDITIONS), len(base['unparsed'])))
     out.write('\nTrivial path:\n')
     write_conditions(d['trivial_conditions'], out)
     if d['conditions']:
@@ -1759,11 +2638,14 @@ def write_text(d, out):
     else:
         out.write('\nPath: %s%s.\n' % (d['path'], ' (not trivial: %s)' % ', '.join(not_trivial)
                                         if not_trivial else ''))
+    refused = ' The database was refused for this unit (see "Database" above): refresh it, then qualify again.' if (
+        d['exit_status'] == EXIT_DB_BEHIND) else ''
     if d['conditions']:
         verdict = 'FAIL: ' + ', '.join(fails) if fails else 'no condition FAILs'
-        out.write('Result: %s; MANUAL: %s. Exit %d.\n' % (verdict, ', '.join(manual) or 'none', d['exit_status']))
+        out.write('Result: %s; MANUAL: %s. Exit %d.%s\n' % (verdict, ', '.join(manual) or 'none', d['exit_status'],
+                                                           refused))
     else:
-        out.write('Exit %d.\n' % d['exit_status'])
+        out.write('Exit %d.%s\n' % (d['exit_status'], refused))
 
 
 def write_list(d, out):
@@ -1790,13 +2672,17 @@ def build_parser():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--root', default=os.path.abspath(os.path.join(HERE, '..', '..')))
     for opt in ('--db', '--cdb', '--fragments', '--extractor', '--swift-work', '--swift-reader', '--registry',
-                '--hot-paths', '--reserved'):
+                '--hot-paths', '--reserved', '--project'):
         p.add_argument(opt)
     p.add_argument('--json', action='store_true')
     p.add_argument('--clang', help='the clang for the AST checks (default: upstream clang 22, as unit_ast.py finds it)')
     p.add_argument('--list', action='store_true', help='every class under sources/ with no FAIL, by size')
     p.add_argument('--classify', action='store_true', help='the path of every unit under sources/')
     p.add_argument('--callers-thread', metavar='TEXT', help='a person\'s answer to condition 5c')
+    p.add_argument('--db-base', metavar='COMMIT', help='the commit the database is current with: qualify from a '
+                   'database behind HEAD only by ports that leave the unit alone, documents and commits that '
+                   'change no app source (tests, string catalogs, the migration\'s tools other than those that '
+                   'build the database); exit 16 otherwise')
     p.add_argument('cls', metavar='CLASS', nargs='?')
     return p
 
@@ -1807,18 +2693,26 @@ def main(argv=None, out=None):
     if int(bool(args.list)) + int(bool(args.classify)) + int(bool(args.cls)) != 1:
         print('qualify_unit: error: give a CLASS, --list or --classify', file=sys.stderr)
         return 2
+    if args.db_base is not None and not args.cls:
+        print('qualify_unit: error: --db-base is given with a CLASS only', file=sys.stderr)
+        return 2
     try:
         paths = codedb.Paths(args.root, db=args.db, cdb=args.cdb, fragments=args.fragments, extractor=args.extractor,
                              swift_reader=args.swift_reader, swift_work=args.swift_work)
         census = ep.Census(paths, registry_path=args.registry)
         try:
-            facts = Facts(census, args.hot_paths, clang=args.clang, reserved_path=args.reserved)
+            facts = Facts(census, args.hot_paths, clang=args.clang, reserved_path=args.reserved,
+                          project_path=args.project)
             if args.list:
                 d = list_classes(facts)
             elif args.classify:
                 d = classify(facts)
             else:
-                d = qualify(facts, args.cls, args.callers_thread)
+                project = PROJECT
+                if args.project:
+                    project = os.path.relpath(os.path.abspath(args.project), os.path.abspath(args.root))
+                d = qualify(facts, args.cls, args.callers_thread, db_base=args.db_base,
+                            stamp_dir=os.path.dirname(os.path.abspath(paths.db)), project=project)
         finally:
             census.close()
     except (QualifyError, ep.CensusError, codedb.CodeDBError, sqlite3.Error, OSError) as e:

@@ -11,6 +11,8 @@
 #import "DebugLogging.h"
 #import "iTermSquash.h"
 
+NSString *const iTermSwipeHandlerCancelSwipe = @"iTermSwipeHandlerCancelSwipe";
+
 static const CGFloat gSwipeFriction = 0.1;
 
 @implementation iTermSwipeState {

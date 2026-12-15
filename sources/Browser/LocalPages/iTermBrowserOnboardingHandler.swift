@@ -48,16 +48,19 @@ class iTermBrowserOnboardingHandler: NSObject, iTermBrowserPageHandler {
     func start(urlSchemeTask: WKURLSchemeTask, url: URL) {
         // Determine which template to load based on URL
         let templateName: String
+        let strings: [String: String]
         if url == Self.profileURL {
             templateName = "onboarding-profile"
+            strings = iTermBrowserPageStrings.onboardingProfile.merging(iTermBrowserPageStrings.onboardingProfileScript) { $1 }
         } else {
             templateName = "onboarding-setup"
+            strings = iTermBrowserPageStrings.onboardingSetup.merging(iTermBrowserPageStrings.onboardingSetupScript) { $1 }
         }
         
         let htmlToServe = iTermBrowserTemplateLoader.loadTemplate(
             named: templateName,
             type: "html",
-            substitutions: ["SECRET": secret]
+            substitutions: strings.merging(["SECRET": secret]) { $1 }
         )
 
         guard let data = htmlToServe.data(using: .utf8) else {

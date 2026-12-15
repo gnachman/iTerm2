@@ -162,9 +162,12 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
                           connectionKey:(id)connectionKey
                              completion:(void (^)(id, NSError *, NSSet<NSString *> *))completion {
     static dispatch_once_t onceToken;
-    static NSMutableArray<iTermParsedExpression *> *array;
+    // Keeps expressions alive until their calls finish. It compares by identity because -removeObject: on
+    // an array compared each one deeply against every outstanding expression, which made restoring many
+    // sessions at once quadratic.
+    static NSHashTable<iTermParsedExpression *> *outstandingExpressions;
     dispatch_once(&onceToken, ^{
-        array = [NSMutableArray array];
+        outstandingExpressions = [NSHashTable hashTableWithOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality];
     });
     __block BOOL complete = NO;
     __block iTermParsedExpression *expression = nil;
@@ -177,12 +180,12 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
                          completion:^(id result, NSError *error, NSSet<NSString *> *missing) {
                              completion(result, error, missing);
                              if (expression) {
-                                 [array removeObject:expression];
+                                 [outstandingExpressions removeObject:expression];
                              }
                              complete = YES;
                          }];
     if (retainSelf && !complete) {
-        [array addObject:expression];
+        [outstandingExpressions addObject:expression];
     }
     return expression;
 }
@@ -468,10 +471,12 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
           synchronous:(BOOL)synchronous
    sideEffectsAllowed:(BOOL)sideEffectsAllowed
            completion:(void (^)(id, NSError *, NSSet<NSString *> *))completion {
-    static NSMutableArray<iTermScriptFunctionCall *> *outstandingCalls;
+    // Keeps calls alive until their parameters are evaluated. It compares by identity for the same reason
+    // as the expressions in +callFunction:...retainSelf:...
+    static NSHashTable<iTermScriptFunctionCall *> *outstandingCalls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        outstandingCalls = [NSMutableArray array];
+        outstandingCalls = [NSHashTable hashTableWithOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality];
     });
     [outstandingCalls addObject:self];
 
@@ -601,7 +606,10 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
     NSMutableSet<NSString *> *missing = [NSMutableSet set];
     __block NSError *depError = nil;
     __weak __typeof(self) weakSelf = self;
-    [_argToExpression enumerateKeysAndObjectsUsingBlock:^(NSString * _Nonnull key, iTermParsedExpression *_Nonnull parsedExpression, BOOL * _Nonnull stop) {
+    // Not a block enumeration: a completion that runs later must not capture its stop pointer, which
+    // points into a stack frame that is gone by then.
+    for (NSString *key in _argToExpression) {
+        iTermParsedExpression *parsedExpression = _argToExpression[key];
         dispatch_group_enter(group);
         [self evaluateArgumentWithParsedExpression:parsedExpression
                                         invocation:invocation
@@ -619,13 +627,16 @@ void iTermFunctionCallSplitFullyQualifiedName(NSString *fqName, NSString **names
                                             }
                                             if (error) {
                                                 depError = error;
-                                                *stop = YES;
                                             } else {
                                                 parameterValues[key] = value ?: [NSNull null];
                                             }
                                             dispatch_group_leave(group);
                                         }];
-    }];
+        // Once an argument fails the rest don't matter.
+        if (depError) {
+            break;
+        }
+    }
     if (synchronous) {
         completion(parameterValues, depError, missing);
         return;

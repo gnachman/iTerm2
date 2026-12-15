@@ -8,6 +8,7 @@
 #import "iTermInitialDirectory+Tmux.h"
 
 #import "NSStringITerm.h"
+#import "iTermExpressionParser.h"
 
 @implementation iTermInitialDirectory(Tmux)
 
@@ -54,6 +55,39 @@
                                           completion:completion];
 }
 
+// An unpaired # just before an expression would join its value to make a tmux format, so pair it. This
+// does not apply to strings within an expression because the expression's whole value gets escaped.
+- (NSString *)directoryFormatByPairingHashesBeforeExpressions:(NSString *)format {
+    if (!format) {
+        return nil;
+    }
+    NSMutableString *result = [NSMutableString string];
+    __block NSUInteger end = 0;
+    __block NSString *precedingLiteral = @"";
+    [format enumerateSwiftySubstrings:^(NSUInteger index, NSString *substring, BOOL isLiteral, BOOL *stop) {
+        if (isLiteral) {
+            // A # can be encoded, as in \u0023.
+            precedingLiteral = [substring it_stringByExpandingBackslashEscapedCharacters];
+            return;
+        }
+        // The index is that of the first character after the \(.
+        const NSUInteger start = index - 2;
+        NSUInteger hashes = 0;
+        while (hashes < precedingLiteral.length &&
+               [precedingLiteral characterAtIndex:precedingLiteral.length - hashes - 1] == '#') {
+            hashes++;
+        }
+        precedingLiteral = @"";
+        [result appendString:[format substringWithRange:NSMakeRange(end, start - end)]];
+        if (hashes % 2 == 1) {
+            [result appendString:@"#"];
+        }
+        end = start;
+    }];
+    [result appendString:[format substringFromIndex:end]];
+    return result;
+}
+
 - (void)tmuxCustomDirectoryParameterRecyclingSupported:(BOOL)recyclingSupported
                                                  scope:(iTermVariableScope *)scope
                                             completion:(void (^)(NSString *))completion {
@@ -73,14 +107,28 @@
             }
     }
     // Custom
-    [self evaluateWithOldPWD:nil
-                       scope:scope
-               substitutions:nil
-                  completion:
-     ^(NSString *result) {
-         NSString *escaped = [result stringByReplacingOccurrencesOfString:@"'" withString:@"\\'"];
-         completion(escaped);
-     }];
+    //
+    // tmux expands formats in the directory. Those in the setting are there on purpose, but the
+    // value of an expression in it could come from anywhere, so it must be taken literally.
+    NSString *format = self.customDirectoryFormat;
+    NSString *(^escape)(NSString *) = ^NSString *(NSString *string) {
+        return [string stringByEscapingTmuxFormats];
+    };
+    if ([iTermExpressionParser functionCallsAreDisabledInInterpolatedString:format]) {
+        // The setting itself is not trusted.
+        [iTermInitialDirectory evaluateCustomDirectoryFormat:format
+                                                       scope:scope
+                                            escapingFunction:nil
+                                                  completion:^(NSString *result) {
+            completion(result ? escape(result) : nil);
+        }];
+        return;
+    }
+    NSString *safeFormat = [self directoryFormatByPairingHashesBeforeExpressions:format];
+    [iTermInitialDirectory evaluateCustomDirectoryFormat:safeFormat
+                                                   scope:scope
+                                        escapingFunction:escape
+                                              completion:completion];
 }
 
 - (void)tmuxCommandByAddingCustomDirectoryWithArgs:(NSArray *)defaultArgs
@@ -94,7 +142,7 @@
          NSArray *args = defaultArgs;
          NSString *customDirectory = result;
          if (customDirectory) {
-             NSString *escapedCustomDirectory= [customDirectory stringByReplacingOccurrencesOfString:@"'" withString:@"\\'"];
+             NSString *escapedCustomDirectory= [customDirectory stringByEscapingForTmuxSingleQuotes];
              NSString *customDirectoryArgument = [NSString stringWithFormat:@"-c '%@'", escapedCustomDirectory];
              args = [args arrayByAddingObject:customDirectoryArgument];
          }

@@ -98,7 +98,7 @@ static int ParseHandshakeResponse(iTermClientServerProtocolMessageParser *parser
     if (iTermClientServerProtocolParseTaggedInt(parser, &out->pid, sizeof(out->pid), iTermMultiServerTagHandshakeResponseProcessID)) {
         return iTermMultiServerProtocolErrorHandshakeResponseMissingProcessID;
     }
-    if (out->numChildren < 0 || out->numChildren > 1024) {
+    if (out->numChildren < 0 || out->numChildren > iTermMultiServerMaxChildren) {
         return iTermMultiServerProtocolErrorHandshakeResponseInvalidNumberOfChildren;
     }
     return 0;
@@ -434,7 +434,13 @@ int iTermMultiServerProtocolParseMessageFromServer(iTermClientServerProtocolMess
             if (rc) {
                 return rc;
             }
-            return iTermMultiServerProtocolGetFileDescriptor(message, &out->payload.launch.fd);
+            rc = iTermMultiServerProtocolGetFileDescriptor(message, &out->payload.launch.fd);
+            if (rc == iTermMultiServerProtocolErrorMissingFileDescriptor && out->payload.launch.status != 0) {
+                // A failed launch has no file descriptor to send.
+                out->payload.launch.fd = -1;
+                return 0;
+            }
+            return rc;
         }
         case iTermMultiServerRPCTypeReportChild: {  // Server-originated, no response.
             int rc = ParseReportChild(&parser, &out->payload.reportChild);

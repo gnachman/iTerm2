@@ -240,7 +240,7 @@
         return nil;
     }
     if ([[iTermSecureKeyboardEntryController sharedInstance] isEnabled]) {
-        return @"⚠️ Secure keyboard entry disables paste history.";
+        return NSLocalizedStringWithDefaultValue(@"PasteboardHistory.SecureInputFooter", nil, [NSBundle mainBundle], @"⚠️ Secure keyboard entry disables paste history.", @"Warning at the bottom of the paste history popup");
     }
     return nil;
 }

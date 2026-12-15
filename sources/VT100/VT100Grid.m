@@ -29,6 +29,10 @@ static NSString *const kGridScrollRegionRowsKey = @"Scroll Region Rows";
 static NSString *const kGridScrollRegionColumnsKey = @"Scroll Region Columns";
 static NSString *const kGridUseScrollRegionColumnsKey = @"Use Scroll Region Columns";
 static NSString *const kGridSizeKey = @"Size";
+static NSString *const kGridWrapPendingAtMarginKey = @"Wrap Pending At Margin";
+// The key in the encoded grid. Older versions ignore it and read the cursor alone, so a wrap
+// pending at a margin restores there as a cursor right of the margin.
+static NSString *const kGridEncodedWrapPendingAtMarginKey = @"wrapPendingAtMargin";
 
 #define MEDIAN(min_, mid_, max_) MAX(MIN(mid_, max_), min_)
 
@@ -88,6 +92,8 @@ static BOOL VT100GridAddImageCodes(const screen_char_t *line, int width, NSMutab
     NSMutableArray<VT100LineInfo *> *lineInfos_;  // Array of VT100LineInfo.
     __weak id<VT100GridDelegate> delegate_;
     VT100GridCoord cursor_;
+    // See the wrapPendingAtMargin property. Only set while cursor_.x < size_.width.
+    BOOL _wrapPendingAtMargin;
     VT100GridRange scrollRegionRows_;
     VT100GridRange scrollRegionCols_;
     BOOL useScrollRegionCols_;
@@ -212,6 +218,9 @@ static BOOL VT100GridAddImageCodes(const screen_char_t *line, int width, NSMutab
             [lineInfos_[idx.integerValue] setExternalAttributeIndex:ea];
         }];
         cursor_ = [NSDictionary castFrom:dictionary[@"cursor"]].gridCoord;
+        _wrapPendingAtMargin = ([NSNumber castFrom:dictionary[kGridEncodedWrapPendingAtMarginKey]].boolValue &&
+                                cursor_.x > 0 &&
+                                cursor_.x < size_.width);
         scrollRegionRows_ = [NSDictionary castFrom:dictionary[@"scrollRegionRows"]].gridRange;
         scrollRegionCols_ = [NSDictionary castFrom:dictionary[@"scrollRegionCols"]].gridRange;
         useScrollRegionCols_ = [NSNumber castFrom:dictionary[@"useScrollRegionCols"]].boolValue;
@@ -656,7 +665,66 @@ static inline BOOL VT100GridCharsHaveSameColors(const screen_char_t *a, const sc
     return x;
 }
 
+- (BOOL)wrapPendingAtMargin {
+    return _wrapPendingAtMargin;
+}
+
+- (BOOL)wrapPending {
+    return _wrapPendingAtMargin || cursor_.x >= size_.width;
+}
+
+- (int)pendingWrapAwareCursorX {
+    if (self.wrapPending) {
+        return MAX(0, cursor_.x - 1);
+    }
+    return cursor_.x;
+}
+
+// Clears the flag without moving the cursor. Every cursor setter calls this: a cursor placed
+// anywhere, even right of the right margin, is an ordinary position with nothing pending.
+- (void)clearWrapPendingAtMargin {
+    if (_wrapPendingAtMargin) {
+        _wrapPendingAtMargin = NO;
+        VT100GridDidChangeContent(&_contentGeneration);
+    }
+}
+
+- (void)setWrapPendingAtMargin {
+    ITAssertWithMessage(cursor_.x > 0 && cursor_.x < size_.width,
+                        @"A wrap pending at a margin needs the cursor inside the screen, not at %d of %d",
+                        cursor_.x, size_.width);
+    if (!_wrapPendingAtMargin) {
+        _wrapPendingAtMargin = YES;
+        VT100GridDidChangeContent(&_contentGeneration);
+    }
+}
+
+- (void)cancelPendingWrap {
+    if (!self.wrapPending) {
+        return;
+    }
+    DLog(@"Cancel pending wrap at x=%d", cursor_.x);
+    self.cursorX = self.pendingWrapAwareCursorX;
+}
+
+- (void)makeWrapPendingAtCursor {
+    if (self.wrapPending) {
+        return;
+    }
+    if (cursor_.x == size_.width - 1) {
+        self.cursorX = size_.width;
+        return;
+    }
+    if (useScrollRegionCols_ &&
+        cursor_.x == self.rightMargin &&
+        cursor_.x >= self.leftMargin) {
+        self.cursorX = cursor_.x + 1;
+        [self setWrapPendingAtMargin];
+    }
+}
+
 - (void)setCursorX:(int)cursorX {
+    [self clearWrapPendingAtMargin];
     int newX = [self clampedCursorX:MIN(size_.width, MAX(0, cursorX)) onLine:cursor_.y];
     if (newX != cursor_.x) {
         DLog(@"Move cursor x to %d (requested %d)", newX, cursorX);
@@ -670,6 +738,11 @@ static inline BOOL VT100GridCharsHaveSameColors(const screen_char_t *a, const sc
 }
 
 - (void)setCursorY:(int)cursorY resetDWCCount:(BOOL)resetDWCCount {
+    if (_wrapPendingAtMargin) {
+        // Moving to another row keeps the column, which is the margin's, not the one right of it.
+        cursor_.x -= 1;
+        [self clearWrapPendingAtMargin];
+    }
     int prev = cursor_.y;
     cursor_.y = MIN(size_.height - 1, MAX(0, cursorY));
     if (cursorY != prev) {
@@ -683,6 +756,7 @@ static inline BOOL VT100GridCharsHaveSameColors(const screen_char_t *a, const sc
 }
 
 - (void)setCursor:(VT100GridCoord)coord {
+    [self clearWrapPendingAtMargin];
     const int y = MIN(size_.height - 1, MAX(0, coord.y));
     int x = MIN(size_.width, MAX(0, coord.x));
     x = [self clampedCursorX:x onLine:y];
@@ -696,6 +770,7 @@ static inline BOOL VT100GridCharsHaveSameColors(const screen_char_t *a, const sc
 }
 
 - (void)setCursorWithoutInvalidatingDWCFreeLineCount:(VT100GridCoord)coord {
+    [self clearWrapPendingAtMargin];
     const int y = MIN(size_.height - 1, MAX(0, coord.y));
     const int newX = [self clampedCursorX:MIN(size_.width, MAX(0, coord.x)) onLine:y];
     if (newX != cursor_.x) {
@@ -1261,6 +1336,8 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
 }
 
 - (void)moveCursorRight:(int)n {
+    // A cursor with a wrap pending at the right margin is on the margin, not right of it.
+    [self cancelPendingWrap];
     const int step = [self currentLineIsDoubleWidth] ? 2 : 1;
     // A count beyond the width stops at the margin like the width does; clamping it keeps the
     // sum from overflowing.
@@ -1275,6 +1352,7 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
 }
 
 - (void)moveCursorUp:(int)n {
+    [self cancelPendingWrap];
     const int scrollTop = self.topMargin;
     int y = MAX(0, MIN(size_.height - 1, cursor_.y - n));
     int x = MIN(cursor_.x, size_.width - 1);
@@ -1287,6 +1365,7 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
 }
 
 - (void)moveCursorDown:(int)n {
+    [self cancelPendingWrap];
     const int scrollBottom = self.bottomMargin;
     // A count beyond the height stops at the edge like the height does; clamping it keeps the
     // sum from overflowing.
@@ -1739,7 +1818,13 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
             widthOffset = 0;
         }
 
-        if (useScrollRegionCols_ && cursor_.x <= scrollRight + 1) {
+        // A wrap pending at the right margin leaves the cursor at scrollRight + 1, which is
+        // otherwise a column outside the margins.
+        const BOOL wrapPendingAtMargin = _wrapPendingAtMargin;
+        // Where a wrap goes. A run that started outside the margins and wraps at the right edge
+        // also goes to the left margin of the next line, as in xterm.
+        const int wrapX = useScrollRegionCols_ ? scrollLeft : 0;
+        if (useScrollRegionCols_ && (cursor_.x <= scrollRight || wrapPendingAtMargin)) {
             // If the cursor is left of the right margin,
             // the text run stops (or wraps) at right margin.
             // And if a text run wraps at the right margin,
@@ -1758,9 +1843,14 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
             leftMargin = 0;
             rightMargin = size_.width;
         }
-        if (cursor_.x >= rightMargin - widthOffset) {
+        // Only a wrap from the right edge to the left edge continues the line. A wrap to a left
+        // margin skips the columns left of it, so the line ends hard.
+        const BOOL wrapContinuesLine = (leftMargin == 0 && rightMargin == size_.width && wrapX == 0 &&
+                                        !wrapPendingAtMargin);
+        // A wrap pending at a margin is still pending after the margins are turned off.
+        if (wrapPendingAtMargin || cursor_.x >= rightMargin - widthOffset) {
             if (wraparound) {
-                if (leftMargin == 0 && rightMargin == size_.width) {
+                if (wrapContinuesLine) {
                     // Set the continuation marker
                     screen_char_t* prevLine = VT100GridScreenCharsAtLine(self, cursor_.y);
                     BOOL splitDwc = (cursor_.x == size_.width - 1);
@@ -1770,7 +1860,7 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
                         ScreenCharSetDWC_SKIP(&prevLine[size_.width - 1]);
                     }
                 }
-                self.cursorX = leftMargin;
+                self.cursorX = wrapX;
                 // Advance to the next line
                 numDropped += [self moveCursorDownOneLineScrollingIntoLineBuffer:lineBuffer
                                                              unlimitedScrollback:unlimitedScrollback
@@ -1787,8 +1877,9 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
                 // rightmost position. Move the cursor to the end of the line
                 // and insert the last character there.
 
-                // Cause the loop to end after this character.
-                int newCursorX = rightMargin - 1;
+                // Cause the loop to end after this character. With a wrap pending at a margin
+                // that is no longer in use, the last column is still the margin's.
+                int newCursorX = wrapPendingAtMargin ? cursor_.x - 1 : rightMargin - 1;
 
                 idx = len - 1;
                 if (ScreenCharIsDWC_RIGHT(buffer[idx]) && idx > startIdx) {
@@ -1958,6 +2049,12 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
                               to:VT100GridCoordMake(cursor_.x + charsToInsert, lineNumber)];
         }
         self.cursorX = newx;
+        if (wraparound && newx == rightMargin && rightMargin < size_.width) {
+            // Filled the margins up to the right margin, which is left of the last column. The
+            // cursor is now right of the margin, and only this flag says that a wrap is pending
+            // rather than that the cursor is in that column.
+            [self setWrapPendingAtMargin];
+        }
         idx += charsToInsert;
 
         // Overwrote some stuff that was already on the screen leaving behind the
@@ -1985,10 +2082,12 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft {
         // the rightmost column.
         if (cursor_.x >= effective_width && ansi) {
             if (wraparound) {
-                //set the wrapping flag
-                aLine[size_.width] = defaultChar;
-                aLine[size_.width].code = ((effective_width == size_.width) ? EOL_SOFT : EOL_DWC);
-                self.cursorX = leftMargin;
+                if (wrapContinuesLine) {
+                    //set the wrapping flag
+                    aLine[size_.width] = defaultChar;
+                    aLine[size_.width].code = ((effective_width == size_.width) ? EOL_SOFT : EOL_DWC);
+                }
+                self.cursorX = wrapX;
                 numDropped += [self moveCursorDownOneLineScrollingIntoLineBuffer:lineBuffer
                                                              unlimitedScrollback:unlimitedScrollback
                                                          useScrollbackWithRegion:useScrollbackWithRegion
@@ -2166,7 +2265,9 @@ externalAttributeIndex:(iTermExternalAttributeIndex *)ea {
 
 - (void)moveContentLeft:(int)n {
     int x = 0;
-    if (self.useScrollRegionCols && self.cursorX >= self.leftMargin && self.cursorX <= self.rightMargin) {
+    // A cursor with a wrap pending at the right margin is on the margin, inside the region.
+    const int cursorX = self.pendingWrapAwareCursorX;
+    if (self.useScrollRegionCols && cursorX >= self.leftMargin && cursorX <= self.rightMargin) {
         // Cursor is within the scroll region so move the content within the scroll region.
         x = self.leftMargin;
     }
@@ -2177,7 +2278,9 @@ externalAttributeIndex:(iTermExternalAttributeIndex *)ea {
 
 - (void)moveContentRight:(int)n {
     int x = 0;
-    if (self.useScrollRegionCols && self.cursorX >= self.leftMargin && self.cursorX <= self.rightMargin) {
+    // A cursor with a wrap pending at the right margin is on the margin, inside the region.
+    const int cursorX = self.pendingWrapAwareCursorX;
+    if (self.useScrollRegionCols && cursorX >= self.leftMargin && cursorX <= self.rightMargin) {
         // Cursor is within the scroll region so move the content within the scroll region.
         x = self.leftMargin;
     }
@@ -2946,6 +3049,7 @@ externalAttributeIndex:(iTermExternalAttributeIndex *)ea {
 
 - (NSDictionary *)dictionaryValue {
     return @{ kGridCursorKey: [NSDictionary dictionaryWithGridCoord:cursor_],
+              kGridWrapPendingAtMarginKey: @(_wrapPendingAtMargin),
               kGridScrollRegionRowsKey: [NSDictionary dictionaryWithGridRange:scrollRegionRows_],
               kGridScrollRegionColumnsKey: [NSDictionary dictionaryWithGridRange:scrollRegionCols_],
               kGridUseScrollRegionColumnsKey: @(useScrollRegionCols_),
@@ -2968,6 +3072,9 @@ externalAttributeIndex:(iTermExternalAttributeIndex *)ea {
     // wide when legacy scrollbars are in use.
     if (size.width <= size_.width && size.height <= size_.height) {
         cursor_ = [dict[kGridCursorKey] gridCoord];
+        _wrapPendingAtMargin = ([dict[kGridWrapPendingAtMarginKey] boolValue] &&
+                                cursor_.x > 0 &&
+                                cursor_.x < size_.width);
         scrollRegionRows_ = [dict[kGridScrollRegionRowsKey] gridRange];
         scrollRegionCols_ = [dict[kGridScrollRegionColumnsKey] gridRange];
         useScrollRegionCols_ = [dict[kGridUseScrollRegionColumnsKey] boolValue];
@@ -3042,6 +3149,7 @@ externalAttributeIndex:(iTermExternalAttributeIndex *)ea {
         @"lines": legacyLines,  // works around a crash pre-3.5 when downgrading with saved state
         @"metadata": metadata,
         @"cursor": [NSDictionary dictionaryWithGridCoord:cursor_],
+        kGridEncodedWrapPendingAtMarginKey: @(_wrapPendingAtMargin),
         @"scrollRegionRows": [NSDictionary dictionaryWithGridRange:scrollRegionRows_],
         @"scrollRegionCols": [NSDictionary dictionaryWithGridRange:scrollRegionCols_],
         @"useScrollRegionCols": @(useScrollRegionCols_),
@@ -3461,6 +3569,7 @@ static const screen_char_t *VT100GridDefaultLine(VT100Grid *self, int width) {
                                        size_.width - scrollRegionCols_.location);
 
         cursor_.x = MIN(cursor_.x, size_.width - 1);
+        [self clearWrapPendingAtMargin];
         self.cursorY = MIN(cursor_.y, size_.height - 1);
         [self initializeBidi];
         if (withSideEffects) {
@@ -3826,6 +3935,7 @@ static void DumpBuf(screen_char_t* p, int n) {
 // the same.
 - (void)copyMiscellaneousStateTo:(VT100Grid *)theCopy {
     theCopy->cursor_ = cursor_;  // Don't use property to avoid delegate call
+    theCopy->_wrapPendingAtMargin = _wrapPendingAtMargin;
     theCopy.scrollRegionRows = scrollRegionRows_;
     theCopy.scrollRegionCols = scrollRegionCols_;
     theCopy.useScrollRegionCols = useScrollRegionCols_;

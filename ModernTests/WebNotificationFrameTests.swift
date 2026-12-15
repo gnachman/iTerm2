@@ -32,6 +32,9 @@ final class WebNotificationFrameTests: XCTestCase {
     // What reached the user notification center, in order: "show ID" for
     // each request and "remove ID" for each identifier removed.
     private var events = [String]()
+    // The type of each message from a page that reached the notification
+    // handler, in order, for the tests that record them.
+    private var messageArrivals = [String]()
 
     // The origin of the test page, which is loaded from a string with this as
     // its base URL. The .invalid top-level domain never resolves, so any fetch
@@ -67,10 +70,18 @@ final class WebNotificationFrameTests: XCTestCase {
     // in-memory browser user, and takes it back when the test ends.
     @MainActor
     private func grantPermission() async throws {
+        try await savePermission(.granted)
+    }
+
+    // Records `decision` as the in-memory browser user's answer about
+    // notifications from the test page's origin, and forgets it when the
+    // test ends.
+    @MainActor
+    private func savePermission(_ decision: BrowserPermissionDecision) async throws {
         try XCTSkipUnless(iTermBrowserGateway.browserAllowed(checkIfNo: true), "Browser plugin not installed")
         await iTermBrowserPermissionManager(user: .devNull).savePermissionDecision(origin: Self.webPageOrigin,
                                                                                    permissionType: .notification,
-                                                                                   decision: .granted)
+                                                                                   decision: decision)
         addTeardownBlock { @MainActor in
             await iTermBrowserPermissionManager(user: .devNull).resetPermission(origin: Self.webPageOrigin,
                                                                                  permissionType: .notification)
@@ -814,5 +825,192 @@ final class WebNotificationFrameTests: XCTestCase {
         let permission = try await manager.webView.callAsyncJavaScript("return await waitForGrantedPermission(10000);",
                                                                        contentWorld: .page)
         XCTAssertEqual(permission as? String, "granted")
+    }
+
+    // MARK: - The standard API
+
+    // Runs `function`, a function of the standard API test page that posts
+    // `count` notifications and returns JSON, waits until all of them have
+    // reached the user notification center, so that none arrives during a
+    // later test, and returns the decoded JSON.
+    @MainActor
+    private func callPosting(_ count: Int, _ function: String, in webView: WKWebView) async throws -> NSDictionary {
+        let posted = expectation(description: "The page posts \(count) notifications")
+        posted.expectedFulfillmentCount = count
+        expectedRequest = posted
+        let value = try await webView.callAsyncJavaScript("return \(function)();", contentWorld: .page)
+        await fulfillment(of: [posted], timeout: 30)
+        expectedRequest = nil
+        let json = try XCTUnwrap(value as? String)
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? NSDictionary)
+    }
+
+    // A browser showing the standard API test page, with `decision` saved
+    // as the answer for the page's origin, or with no answer saved if
+    // `decision` is nil. The page learns the permission only after it
+    // loads, so unless `askFirst` is false it asks for the permission and
+    // waits for the answer before it is used. Asking is only allowed when
+    // an answer is saved, because otherwise the app would ask the user.
+    @MainActor
+    private func makeBrowserShowingStandardAPIPage(decision: BrowserPermissionDecision? = .granted,
+                                                   askFirst: Bool = true) async throws -> iTermBrowserManager {
+        if let decision {
+            try await savePermission(decision)
+        } else {
+            try XCTSkipUnless(iTermBrowserGateway.browserAllowed(checkIfNo: true), "Browser plugin not installed")
+        }
+        let manager = try makeBrowser()
+        try await loadTestPage(named: "standard-api.html", in: manager.webView)
+        if askFirst, let decision {
+            let permission = try await manager.webView.callAsyncJavaScript("return await Notification.requestPermission();",
+                                                                           contentWorld: .page)
+            XCTAssertEqual(permission as? String, decision.rawValue)
+        }
+        return manager
+    }
+
+    // The deprecated callback given to Notification.requestPermission runs
+    // once with the permission, as the returned promise resolves with it,
+    // whether the page asks the app or already knows the answer.
+    @MainActor
+    func testTheDeprecatedPermissionCallbackRunsOnce() async throws {
+        let manager = try await makeBrowserShowingStandardAPIPage(askFirst: false)
+        let result = try await manager.webView.callAsyncJavaScript("return await permissionAnswersAndCallbackCalls();",
+                                                                   contentWorld: .page)
+        XCTAssertEqual(result as? String, "granted, granted, first granted, second granted")
+    }
+
+    // A notification's data attribute reads a structured clone of the data
+    // option, the same object every time, and null when no data was given.
+    // Data that cannot be cloned makes the constructor throw.
+    @MainActor
+    func testANotificationKeepsItsData() async throws {
+        let manager = try await makeBrowserShowingStandardAPIPage()
+        let result = try await callPosting(2, "dataAttributes", in: manager.webView)
+        let expected: NSDictionary = [
+            "data": ["list": [1, 2], "nested": ["word": "value"]],
+            "isACopy": true,
+            "sameObjectEachTime": true,
+            "dataWhenNotGiven": NSNull(),
+            "uncloneable": "DataCloneError"
+        ]
+        XCTAssertEqual(result, expected)
+    }
+
+    // A notification's other standard attributes read their defaults when
+    // no options are given and the given options otherwise, with image and
+    // badge URLs resolved against the page's URL. A notification is an
+    // EventTarget.
+    @MainActor
+    func testANotificationHasTheStandardAttributes() async throws {
+        let manager = try await makeBrowserShowingStandardAPIPage()
+        let result = try await callPosting(3, "otherAttributes", in: manager.webView)
+        let expected: NSDictionary = [
+            "plain": [
+                "dir": "auto",
+                "lang": "",
+                "image": "",
+                "badge": "",
+                "vibrate": [Int](),
+                "vibrateIsFrozen": true,
+                "timestampIsANumber": true,
+                "timestampIsRecent": true,
+                "renotify": false,
+                "requireInteraction": false,
+                "actions": [Int](),
+                "actionsIsFrozen": true,
+                "isAnEventTarget": true
+            ],
+            "full": [
+                "dir": "rtl",
+                "lang": "fr",
+                "image": Self.webPageOrigin + "/picture.png",
+                "badge": Self.webPageOrigin + "/badge.png",
+                "vibrate": [100, 50],
+                "vibrateIsFrozen": true,
+                "timestampIsANumber": true,
+                "renotify": true,
+                "requireInteraction": true,
+                "actions": [Int](),
+                "actionsIsFrozen": true,
+                "isAnEventTarget": true
+            ],
+            "fullTimestamp": 1234,
+            "singleVibration": [200],
+            "badDirection": "TypeError"
+        ]
+        XCTAssertEqual(result, expected)
+    }
+
+    // The show, click and close events of a notification have the
+    // notification as their target and current target, and their handlers
+    // and listeners run with the notification as `this`. An on-event
+    // handler runs in the place among the listeners where it was first set:
+    // before a listener added after it, and after one added before it.
+    @MainActor
+    func testANotificationIsItsEventsTarget() async throws {
+        let manager = try await makeBrowserShowingStandardAPIPage()
+        let posted = expectation(description: "The page posts a notification")
+        expectedRequest = posted
+        let shown = try await manager.webView.callAsyncJavaScript("return await postWatchedNotification();",
+                                                                  contentWorld: .page)
+        XCTAssertEqual(shown as? String, "shown")
+        await fulfillment(of: [posted], timeout: 30)
+        expectedRequest = nil
+        let request = try XCTUnwrap(requests.last)
+
+        manager.webNotificationWasClicked(id: try notificationID(of: request))
+        await waitForTitle("clicked", in: manager.webView)
+
+        let records = try await manager.webView.callAsyncJavaScript("return closeWatchedNotificationAndReportItsEvents();",
+                                                                    contentWorld: .page)
+        XCTAssertEqual(records as? String,
+                       ["onshow", "show", "click", "onclick", "onclose", "close"]
+                        .map { $0 + " true true true" }
+                        .joined(separator: ", "))
+    }
+
+    // Creates a notification without permission in a page whose origin
+    // has the answer `decision`, or no answer if it is nil, and checks that
+    // the constructor returns a notification that fires one error event,
+    // with the notification as its target, and is never posted, and that
+    // closing it does nothing.
+    @MainActor
+    private func checkANotificationWithoutPermission(decision: BrowserPermissionDecision?,
+                                                     expectedPermission: String) async throws {
+        let manager = try await makeBrowserShowingStandardAPIPage(decision: decision)
+        iTermBrowserNotificationHandler.messageArrivalRecorderForTesting = { [weak self] _, type in
+            self?.messageArrivals.append(type)
+        }
+        let value = try await manager.webView.callAsyncJavaScript("return await notificationWithoutPermission(30000);",
+                                                                  contentWorld: .page)
+        let json = try XCTUnwrap(value as? String)
+        let result = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? NSDictionary)
+        let expected: NSDictionary = [
+            "permission": expectedPermission,
+            "isANotification": true,
+            "records": ["onerror true true true", "error true true true"]
+        ]
+        XCTAssertEqual(result, expected)
+        // A message that the page script sends reaches the app before the
+        // result of the script that made it send the message, because both
+        // travel over the same connection from the web content process.
+        XCTAssertFalse(messageArrivals.contains("show"), "\(messageArrivals)")
+        XCTAssertEqual(requests.count, 0)
+    }
+
+    // A page whose origin the user denied notifications can still create a
+    // notification. It fires an error event instead of being shown.
+    @MainActor
+    func testANotificationFromADeniedPageFiresAnErrorEvent() async throws {
+        try await checkANotificationWithoutPermission(decision: .denied, expectedPermission: "denied")
+    }
+
+    // A page that has not been given notification permission can still
+    // create a notification. It fires an error event instead of being
+    // shown.
+    @MainActor
+    func testANotificationFromAPageNotYetAskedFiresAnErrorEvent() async throws {
+        try await checkANotificationWithoutPermission(decision: nil, expectedPermission: "default")
     }
 }

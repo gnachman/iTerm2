@@ -105,12 +105,16 @@ class iTermStreamingScreenshotEncoder: NSObject {
         }
         pngWriter = writer
 
-        // Get redaction rects if any
+        // Get redaction rects if any. On the main thread, because finding where a row's columns
+        // are drawn reads the text view's drawing state and can lay the row out.
         var redactionRects: [NSValue] = []
         if let manager = redactionManager {
-            redactionRects = manager.imageRects(for: textView,
-                                                 lineRange: lineRange,
-                                                 annotationType: .redaction)
+            let range = lineRange
+            DispatchQueue.main.sync {
+                redactionRects = manager.imageRects(for: textView,
+                                                     lineRange: range,
+                                                     annotationType: .redaction)
+            }
         }
 
         NSLog("StreamingEncoder: lineRange=\(lineRange), got \(redactionRects.count) redaction rects")
@@ -190,7 +194,11 @@ class iTermStreamingScreenshotEncoder: NSObject {
 
             // Apply highlights if needed
             if let manager = redactionManager {
-                let groupedHighlightRects = manager.groupedHighlightRects(for: textView, lineRange: batchRange)
+                // On the main thread, like the redaction rects.
+                var groupedHighlightRects: [[NSValue]] = []
+                DispatchQueue.main.sync {
+                    groupedHighlightRects = manager.groupedHighlightRects(for: textView, lineRange: batchRange)
+                }
                 if !groupedHighlightRects.isEmpty {
                     if let highlighted = iTermAnnotatedScreenshot.applyHighlights(
                         to: processedImage,

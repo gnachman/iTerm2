@@ -221,7 +221,7 @@ typedef NS_ENUM(NSInteger, ControlCommand) {
 // keeps checking subscriptions after a detaching client has left its session but before it has
 // closed its connection, and a check then crashes the server for %* and @*, and for the session
 // when the format comes out differently with no session (as #{pane_id} does). Use %* and @* only
-// with a server that sends JSON layouts, which is 3.8 or later.
+// with tmux 3.7 or later.
 - (iTermTmuxSubscriptionHandle *)subscribeToFormat:(NSString *)format
                                             target:(NSString *)target
                                              block:(void (^)(NSString *, NSArray<NSString *> *))block;

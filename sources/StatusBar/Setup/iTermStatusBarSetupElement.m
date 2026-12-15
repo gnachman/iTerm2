@@ -143,7 +143,7 @@ NSString *const iTermStatusBarElementPasteboardType = @"com.iterm2.status-bar-el
 - (void)statusBarComponentPreferredSizeDidChange:(id<iTermStatusBarComponent>)component {
 }
 
-- (NSColor *)statusBarComponentDefaultTextColor {
+- (nullable NSColor *)statusBarComponentDefaultTextColor {
     return [NSColor labelColor];
 }
 

@@ -15,7 +15,6 @@
 #import "PseudoTerminal.h"
 #import "PTYTab.h"
 #import "ScreenChar.h"
-#import "TmuxHistoryParser.h"
 #import "TmuxLayoutParser.h"
 #import "TmuxStateParser.h"
 

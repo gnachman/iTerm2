@@ -58,6 +58,7 @@ class DismissableLinkViewController: NSViewController {
         self.url = url
         self.clickToHide = clickToHide
         super.init(nibName: nil, bundle: nil)
+        observeHiding()
     }
 
     required init?(coder: NSCoder) {
@@ -67,10 +68,8 @@ class DismissableLinkViewController: NSViewController {
     override func loadView() {
         let button = ButtonWithCustomCursor()
         button.cursor = NSCursor.pointingHand
-        let hyperlinkBlue = NSColor.init(srgbRed: 0,
-                                         green: 102.0 / 255.0,
-                                         blue: 204.0 / 255.0,
-                                         alpha: 1)
+        // The system's link color, which is readable in dark mode too.
+        let hyperlinkBlue = NSColor.linkColor
         let title = NSAttributedString(string: text,
                                        attributes: [.font: DismissableLinkViewController.font,
                                                     .foregroundColor: hyperlinkBlue,
@@ -173,5 +172,28 @@ class DismissableLinkViewController: NSViewController {
     @objc func hide(_ sender: Any) {
         iTermUserDefaults.userDefaults().set(true, forKey: userDefaultsKey)
         view.isHidden = true
+        // Others for the same key (such as the donate message in the other Settings window) hide
+        // too.
+        NotificationCenter.default.post(name: Self.didHideNotification, object: userDefaultsKey)
+    }
+
+    private static let didHideNotification = Notification.Name("iTermDismissableLinkDidHide")
+    private var hideObserver: NSObjectProtocol?
+
+    private func observeHiding() {
+        hideObserver = NotificationCenter.default.addObserver(forName: Self.didHideNotification,
+                                                              object: nil,
+                                                              queue: .main) { [weak self] notification in
+            guard let self, notification.object as? String == self.userDefaultsKey, self.isViewLoaded else {
+                return
+            }
+            self.view.isHidden = true
+        }
+    }
+
+    deinit {
+        if let hideObserver {
+            NotificationCenter.default.removeObserver(hideObserver)
+        }
     }
 }

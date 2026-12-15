@@ -667,6 +667,10 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 
 - (void)setIsProcessing:(BOOL)isProcessing forTabWithIdentifier:(nullable id)identifier;
 - (void)setProgress:(PSMProgress)progress forTabWithIdentifier:(nullable id)identifier;
+// Like -setProgress:forTabWithIdentifier:, but if `sync` is NO it doesn't sync the progress bars. To set the
+// progress of several tabs, pass NO for each and then call -syncTabProgressBars once: each sync visits
+// every tab.
+- (void)setProgress:(PSMProgress)progress forTabWithIdentifier:(nullable id)identifier syncing:(BOOL)sync;
 - (BOOL)shouldShowCustomProgressBarForTabCell:(PSMTabBarCell *)cell;
 - (nullable NSView *)customProgressBarViewForTabCell:(PSMTabBarCell *)cell;
 - (void)configureCustomProgressBarView:(NSView *)view forTabCell:(PSMTabBarCell *)cell;

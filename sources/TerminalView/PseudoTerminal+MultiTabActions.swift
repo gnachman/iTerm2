@@ -307,7 +307,7 @@ extension PseudoTerminal {
     /// group.
     @objc(toggleSelectedTabsPinned:)
     func toggleSelectedTabsPinned(_ sender: Any?) {
-        if isSearchingTabBar() || tabBarIsSorted() {
+        if isSearchingTabBar() || tabBarHidesTabGroups() {
             // As for -togglePinTab:. The menu item is disabled.
             return
         }
@@ -435,8 +435,9 @@ extension PseudoTerminal {
                                          preferLeft: preferLeft)
             return index == NSNotFound ? nil : index
         }
-        // A sorted bar shows no groups, so selecting there expands none.
-        let preferred: Int? = if tabBarIsSorted() {
+        // A bar with sections shows no groups, so selecting there expands
+        // none.
+        let preferred: Int? = if tabBarHidesTabGroups() {
             nil
         } else {
             nearest(zip(allTabs, stays).map { tab, stays in stays && !tab.tabGroupHidden })

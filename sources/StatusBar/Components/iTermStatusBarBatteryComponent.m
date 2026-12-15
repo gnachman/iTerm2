@@ -42,13 +42,13 @@ static NSString *const iTermBatteryComponentKnobKeyShowTime = @"ShowTime";
 
 - (NSArray<iTermStatusBarComponentKnob *> *)statusBarComponentKnobs {
     iTermStatusBarComponentKnob *showPercentageKnob =
-    [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Show Percentage"
+    [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarBattery.ShowPercentage", nil, [NSBundle mainBundle], @"Show Percentage", @"Label for a status bar component setting: whether the battery component shows the charge as a percentage")
                                                       type:iTermStatusBarComponentKnobTypeCheckbox
                                                placeholder:nil
                                               defaultValue:@YES
                                                        key:iTermBatteryComponentKnobKeyShowPercentage];
     iTermStatusBarComponentKnob *showEstimatedTimeKnob =
-    [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Show Estimated Time"
+    [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarBattery.ShowEstimatedTime", nil, [NSBundle mainBundle], @"Show Estimated Time", @"Label for a status bar component setting: whether the battery component shows the estimated time remaining")
                                                       type:iTermStatusBarComponentKnobTypeCheckbox
                                                placeholder:nil
                                               defaultValue:@NO
@@ -83,11 +83,11 @@ static NSString *const iTermBatteryComponentKnobKeyShowTime = @"ShowTime";
 }
 
 - (NSString *)statusBarComponentShortDescription {
-    return @"Battery Level";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarBattery.ShortDescription", nil, [NSBundle mainBundle], @"Battery Level", @"Name of a status bar component");
 }
 
 - (NSString *)statusBarComponentDetailedDescription {
-    return @"Shows current battery level and its recent history.";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarBattery.DetailedDescription", nil, [NSBundle mainBundle], @"Shows current battery level and its recent history.", @"Description of the “Battery Level” status bar component");
 }
 
 - (id)statusBarComponentExemplarWithBackgroundColor:(NSColor *)backgroundColor

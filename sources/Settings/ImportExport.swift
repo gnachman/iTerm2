@@ -53,6 +53,7 @@ class ImportExport: NSObject {
     }
 
     fileprivate static func performExport(to url: URL, passwords: PasswordsToExport?) -> ExportOutcome {
+        // Not private: the path is where the user chose to save the export.
         RLog("Export to \(url.path) passwords=\(passwords != nil)")
         do {
             let exporter = Exporter(passwords: passwords)
@@ -1173,6 +1174,7 @@ private struct ScriptsImporterExporter {
             CFRunLoopStop(RunLoop.current.getCFRunLoop())
         }
         waitForDone()
+        // Not private: the path is the file of the script being imported.
         RLog("\(source.path) \(autolaunch) \(error ?? "ok")")
     }
 

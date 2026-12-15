@@ -122,8 +122,9 @@ typedef struct {
     // Offset from vertex
     vector_float2 offset;
 
-    // Number of cells occupied (stretches to the right)
-    unsigned short runLength;
+    // Number of cells occupied (stretches to the right). Fractional when a natural-width row's
+    // columns aren't one cell wide.
+    float runLength;
 
     // Number of rows occupied (stretches down)
     unsigned short numRows;

@@ -51,11 +51,11 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 - (NSString *)statusBarComponentShortDescription {
-    return @"CPU Utilization";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarCPU.ShortDescription", nil, [NSBundle mainBundle], @"CPU Utilization", @"Name of a status bar component");
 }
 
 - (NSString *)statusBarComponentDetailedDescription {
-    return @"Shows current CPU utilization.";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarCPU.DetailedDescription", nil, [NSBundle mainBundle], @"Shows current CPU utilization.", @"Description of the “CPU Utilization” status bar component");
 }
 
 - (id)statusBarComponentExemplarWithBackgroundColor:(NSColor *)backgroundColor

@@ -97,6 +97,17 @@ final class TabBarSearchResult: NSObject {
         self.isSearching = isSearching
     }
 
+    /// Which tabs Next and Previous Tab, swipes, Ctrl-Tab, and the choice of
+    /// a tab to replace a closed one go among: during a search, those shown.
+    /// Otherwise every tab, even in a collapsed group, which opens when one
+    /// of its tabs is selected.
+    @objc var navigable: [Bool] {
+        guard isSearching else {
+            return Array(repeating: true, count: hidden.count)
+        }
+        return hidden.map { !$0 }
+    }
+
     /// The index of the first tab that matches, or NSNotFound.
     @objc var firstMatchIndex: Int {
         return matches.firstIndex(of: true) ?? NSNotFound

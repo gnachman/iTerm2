@@ -400,7 +400,12 @@ NSString *const SessionViewWasSelectedForInspectionNotification = @"SessionViewW
         [_toolbarView setTransparencyAlpha:[self.delegate sessionViewTransparencyAlpha]];
         [self addSubviewBelowFindView:_toolbarView];
     }
-    [self updateLayout];
+    if (presenceChanged) {
+        // Otherwise nothing changes size, since the toolbar lays out its own items. A needless
+        // layout would briefly turn off the GPU renderer (see updateMetalViewFrame), and this gets
+        // called whenever the session's profile changes. Issue 13281.
+        [self updateLayout];
+    }
     return presenceChanged;
 }
 
@@ -2353,6 +2358,11 @@ typedef struct {
 }
 
 - (void)setProgressBarHeight:(CGFloat)progressBarHeight {
+    if (progressBarHeight == _progressBarHeight) {
+        // Avoid a needless layout, which would briefly turn off the GPU renderer (see
+        // updateMetalViewFrame). This gets called whenever the whole profile is reloaded.
+        return;
+    }
     _progressBarHeight = progressBarHeight;
     if (_progressBar) {
         _progressBar.heightValue = progressBarHeight;
@@ -2413,6 +2423,8 @@ typedef struct {
     }
     [self updateScrollViewFrame];
     [self invalidateStatusBar];
+    // The browser view and the overlays that cover the scrollview also have to make room.
+    [self updateLayout];
     return YES;
 }
 
@@ -2686,6 +2698,10 @@ typedef NS_OPTIONS(NSUInteger, iTermCornerFlags) {
 }
 
 - (CGFloat)windowCornerRadiusForActiveBorder {
+    if (!self.window) {
+        // A background tab's views aren't in a window.
+        return 0;
+    }
     // Traditional fullscreen windows have square corners
     if ([_delegate sessionViewIsInTraditionalFullScreen]) {
         return 0;

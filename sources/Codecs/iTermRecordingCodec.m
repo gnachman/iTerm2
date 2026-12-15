@@ -160,6 +160,7 @@
                 NSMutableDictionary *profile = [session.profile ?: @{} mutableCopy];
                 // Remove any private info that isn't visible.
                 [profile removeObjectForKey:KEY_NAME];
+                [profile removeObjectForKey:iTermSubstitutedProfileName.profileKey];
                 [profile removeObjectForKey:KEY_COMMAND_LINE];
                 [profile removeObjectsForKeys:@[ KEY_NAME, KEY_COMMAND_LINE, KEY_WORKING_DIRECTORY, KEY_AUTOLOG,
                                                  KEY_ARCHIVE, KEY_ARCHIVEDIR,

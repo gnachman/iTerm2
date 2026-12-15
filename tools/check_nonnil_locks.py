@@ -113,7 +113,6 @@ OBJC_SUFFIXES = (".m", ".mm", ".h")
 HELPER_SHARED_FILES = frozenset([
     "sources/Common/NSArray+CommonAdditions.m",
     "sources/Common/NSFileManager+CommonAdditions.m",
-    "sources/Common/NSString+CommonAdditions.m",
     "sources/FixBrokenAppleCrap/iTermAutoMasterParser.m",
     "sources/InlineImages/iTermImage.m",
     "sources/Infrastructure/iTermCancelable.m",

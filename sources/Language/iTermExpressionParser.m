@@ -9,6 +9,7 @@
 #import "iTermExpressionParser+Private.h"
 
 #import "CPParser+Cache.h"
+#import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermParsedExpression+Tests.h"
@@ -19,6 +20,9 @@
 #import "NSArray+iTerm.h"
 #import "NSObject+iTerm.h"
 #import "NSStringITerm.h"
+
+// An interpolated string with this prefix may not call functions. See the header.
+NSString *const iTermInterpolatedStringNoFunctionCallsMarker = @"\\!";
 
 @implementation iTermFunctionArgument
 @end
@@ -31,6 +35,7 @@
     NSError *_error;
     NSString *_input;
     iTermGrammarProcessor *_grammarProcessor;
+    BOOL _functionCallsDisabled;
 }
 
 + (NSString *)signatureForFunctionCallInvocation:(NSString *)invocation
@@ -233,6 +238,15 @@
 - (iTermParsedExpression *)parsedExpressionForFunctionCallWithFullyQualifiedName:(NSString *)fqName
                                                                          arglist:(NSArray<iTermFunctionArgument *> *)argsArray
                                                                            error:(out NSError **)error {
+    if (_functionCallsDisabled) {
+        DLog(@"Refusing call to %@ because function calls are disabled", fqName);
+        if (error) {
+            *error = [NSError errorWithDomain:@"com.iterm2.parser"
+                                         code:4
+                                     userInfo:@{ NSLocalizedDescriptionKey: NSLocalizedStringWithDefaultValue(@"ExpressionParser.FunctionCallsNotAllowed", nil, [NSBundle mainBundle], @"Function calls are not allowed here", @"Error when an interpolated string that is not allowed to call functions contains a function call") }];
+        }
+        return nil;
+    }
     NSString *name;
     NSString *namespace;
     iTermFunctionCallSplitFullyQualifiedName(fqName, &namespace, &name);
@@ -318,7 +332,70 @@
 }
 
 - (iTermParsedExpression *)parsedExpressionWithInterpolatedString:(NSString *)swifty {
-    return [self.class parsedExpressionWithInterpolatedString:swifty scope:_scope];
+    return [self.class parsedExpressionWithInterpolatedString:swifty
+                                             escapingFunction:nil
+                                                        scope:_scope
+                                                       strict:NO
+                                   annotateUndefinedVariables:NO
+                                        functionCallsDisabled:_functionCallsDisabled];
+}
+
++ (NSString *)interpolatedStringByDisablingFunctionCalls:(NSString *)swifty {
+    return [self string:swifty byAddingNoFunctionCallsMarkerIf:^BOOL(NSString *string) {
+        // The search is literal because the parser finds a \( that is followed by a combining mark.
+        return [string rangeOfString:@"\\(" options:NSLiteralSearch].location != NSNotFound;
+    }];
+}
+
++ (NSString *)untrustedDirectory:(NSString *)swifty {
+    // Besides beginning an expression, a backslash can encode a #.
+    NSCharacterSet *characters = [NSCharacterSet characterSetWithCharactersInString:@"\\#"];
+    return [self string:swifty byAddingNoFunctionCallsMarkerIf:^BOOL(NSString *string) {
+        return [string rangeOfCharacterFromSet:characters].location != NSNotFound;
+    }];
+}
+
+// Adds the marker to a string that `needsMarker`, and returns any other string unchanged, with one
+// exception. A string can begin with \! without having been marked by this method, and then the \! has
+// to be kept. A string that this method marked consists of the marker followed by a string that needs
+// it and that does not itself begin with the marker. Doing this again does not change the result.
++ (NSString *)string:(NSString *)swifty byAddingNoFunctionCallsMarkerIf:(BOOL (^NS_NOESCAPE)(NSString *string))needsMarker {
+    if (!swifty) {
+        return nil;
+    }
+    NSString *unmarked = swifty;
+    if ([self functionCallsAreDisabledInInterpolatedString:swifty]) {
+        NSString *remainder = [self interpolatedStringByRemovingNoFunctionCallsMarker:swifty];
+        if (needsMarker(remainder) && ![self functionCallsAreDisabledInInterpolatedString:remainder]) {
+            // This is already marked.
+            return swifty;
+        }
+        // Escape the backslash so the \! is not taken to be the marker.
+        unmarked = [@"\\" stringByAppendingString:swifty];
+    }
+    if (!needsMarker(unmarked)) {
+        return unmarked;
+    }
+    return [iTermInterpolatedStringNoFunctionCallsMarker stringByAppendingString:unmarked];
+}
+
++ (NSString *)directoryForLiteralPath:(NSString *)path {
+    return [self untrustedDirectory:[path stringByEscapingForInterpolatedString]];
+}
+
++ (BOOL)functionCallsAreDisabledInInterpolatedString:(NSString *)swifty {
+    if (!swifty) {
+        return NO;
+    }
+    return [swifty rangeOfString:iTermInterpolatedStringNoFunctionCallsMarker
+                         options:NSLiteralSearch | NSAnchoredSearch].location != NSNotFound;
+}
+
++ (NSString *)interpolatedStringByRemovingNoFunctionCallsMarker:(NSString *)swifty {
+    if (![self functionCallsAreDisabledInInterpolatedString:swifty]) {
+        return swifty;
+    }
+    return [swifty substringFromIndex:iTermInterpolatedStringNoFunctionCallsMarker.length];
 }
 
 + (iTermParsedExpression *)parsedExpressionWithInterpolatedString:(NSString *)swifty
@@ -342,6 +419,24 @@
                                                             scope:(iTermVariableScope *)scope
                                                            strict:(BOOL)strict
                                        annotateUndefinedVariables:(BOOL)annotateUndefinedVariables {
+    return [self parsedExpressionWithInterpolatedString:swifty
+                                       escapingFunction:escapingFunction
+                                                  scope:scope
+                                                 strict:strict
+                             annotateUndefinedVariables:annotateUndefinedVariables
+                                  functionCallsDisabled:NO];
+}
+
++ (iTermParsedExpression *)parsedExpressionWithInterpolatedString:(NSString *)markedSwifty
+                                                 escapingFunction:(NSString *(^)(NSString *string))escapingFunction
+                                                            scope:(iTermVariableScope *)scope
+                                                           strict:(BOOL)strict
+                                       annotateUndefinedVariables:(BOOL)annotateUndefinedVariables
+                                            functionCallsDisabled:(BOOL)containerDisablesFunctionCalls {
+    const BOOL hasMarker = [self functionCallsAreDisabledInInterpolatedString:markedSwifty];
+    NSString *swifty = [self interpolatedStringByRemovingNoFunctionCallsMarker:markedSwifty];
+    // The marker can only take away the ability to call functions. A nested string never regains it.
+    const BOOL functionCallsDisabled = containerDisablesFunctionCalls || hasMarker;
     __block BOOL allLiterals = YES;
     __block NSError *error = nil;
     NSMutableArray *interpolatedParts = [NSMutableArray array];
@@ -354,6 +449,7 @@
         allLiterals = NO;
 
         iTermExpressionParser *parser = [[iTermExpressionParser alloc] initWithStart:@"expression"];
+        parser->_functionCallsDisabled = functionCallsDisabled;
         iTermParsedExpression *expression = [parser parse:substring
                                                     scope:scope];
         if (expression.expressionType == iTermParsedExpressionTypeString && escapingFunction) {

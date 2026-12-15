@@ -1354,3 +1354,155 @@ extension PTYTextView {
 
 // MARK: - Extend URL Search Results Across Soft Boundaries
 
+
+extension PTYTextView {
+    // Where the input method's marked text goes, by line number, laid out as the renderers will
+    // lay it out. Nil when there is none.
+    @objc
+    func currentMarkedTextLayout() -> MarkedTextLayout? {
+        guard hasMarkedText(),
+              let dataSource,
+              let delegate,
+              let markedText = drawingHelper.markedText else {
+            return nil
+        }
+        let width = dataSource.width()
+        guard width > 0 else {
+            return nil
+        }
+        let numberOfLines = dataSource.numberOfLines()
+        let cursorLine = dataSource.cursorY() - 1 + numberOfLines - dataSource.height()
+        return MarkedTextLayout(string: markedText.string,
+                                selectedLocation: Int32(clamping: drawingHelper.inputMethodSelectedRange.location),
+                                start: VT100GridCoordMake(dataSource.cursorX() - 1, cursorLine),
+                                gridWidth: width,
+                                ambiguousIsDoubleWidth: delegate.textViewAmbiguousWidthCharsAreDoubleWidth(),
+                                normalization: delegate.textViewUnicodeNormalizationForm(),
+                                unicodeVersion: delegate.textViewUnicodeVersion(),
+                                softAlternateScreen: dataSource.terminalSoftAlternateScreenMode(),
+                                baseLine: { y in
+            return (y >= 0 && y < numberOfLines) ? dataSource.screenCharArray(forLine: y) : nil
+        })
+    }
+}
+
+extension PTYTextView {
+    // Rects in view coordinates covering columns [leftColumn, rightColumn) of lines
+    // firstLine...lastLine, which are data source line numbers. Each row can lay its columns out
+    // differently, so consecutive lines whose columns are drawn at the same place share a rect:
+    // ordinarily that's one rect for all of them.
+    @objc(rectsCoveringColumnsFrom:to:fromLine:throughLine:)
+    func rectsCovering(columnsFrom leftColumn: Int32,
+                       to rightColumn: Int32,
+                       fromLine firstLine: Int64,
+                       throughLine lastLine: Int64) -> [NSValue] {
+        return rectsCovering(columnsFrom: leftColumn,
+                             to: rightColumn,
+                             fromLine: firstLine,
+                             throughLine: lastLine,
+                             offscreen: false)
+    }
+
+    // Like rectsCovering(columnsFrom:to:fromLine:throughLine:). When `offscreen` is true, the
+    // columns are where an offscreen render such as a screenshot draws them, which has no sticky
+    // command line or marked text.
+    func rectsCovering(columnsFrom leftColumn: Int32,
+                       to rightColumn: Int32,
+                       fromLine firstLine: Int64,
+                       throughLine lastLine: Int64,
+                       offscreen: Bool) -> [NSValue] {
+        guard firstLine <= lastLine else {
+            return []
+        }
+        let sideMargins = CGFloat(iTermPreferences.sideMargins())
+        let cellWidth = charWidth
+        let lineHeight = self.lineHeight
+        func extent(_ line: Int64) -> (x: CGFloat, width: CGFloat) {
+            let geometry: ColumnGeometry?
+            if line < 0 || line > Int64(Int32.max) {
+                geometry = nil
+            } else if offscreen {
+                geometry = offscreenColumnGeometry(forLine: Int32(line))
+            } else {
+                geometry = columnGeometry(forLine: Int32(line))
+            }
+            return (sideMargins + ColumnGeometry.x(forColumn: leftColumn, geometry: geometry, cellWidth: cellWidth),
+                    ColumnGeometry.width(ofColumns: leftColumn,
+                                         count: rightColumn - leftColumn,
+                                         geometry: geometry,
+                                         cellWidth: cellWidth))
+        }
+        var rects: [NSValue] = []
+        var runStart = firstLine
+        var runExtent = extent(firstLine)
+        func flush(through line: Int64) {
+            rects.append(NSValue(rect: NSRect(x: runExtent.x,
+                                              y: CGFloat(runStart) * lineHeight,
+                                              width: runExtent.width,
+                                              height: CGFloat(line - runStart + 1) * lineHeight)))
+        }
+        var line = firstLine + 1
+        while line <= lastLine {
+            let lineExtent = extent(line)
+            if lineExtent != runExtent {
+                flush(through: line - 1)
+                runStart = line
+                runExtent = lineExtent
+            }
+            line += 1
+        }
+        flush(through: lastLine)
+        return rects
+    }
+}
+
+extension PTYTextView {
+    // Like -logicalCoordForVisualCoord:, but for a boundary between cells, such as the end of a
+    // character selection, rather than a cell. See BidiDisplayInfoObjc.logicalBoundary.
+    @objc(logicalBoundaryForVisualBoundary:)
+    func logicalBoundary(forVisualBoundary visual: VT100GridCoord) -> VT100GridCoord {
+        guard iTermPreferences.bidiEnabled(),
+              let dataSource,
+              visual.y >= 0,
+              visual.y < dataSource.numberOfLines() else {
+            return visual
+        }
+        let bidi = dataSource.screenCharArray(forLine: visual.y).bidiInfo
+        return VT100GridCoord(x: BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: visual.x, info: bidi),
+                              y: visual.y)
+    }
+
+    // Converts the visual click that extends the selection: as a boundary between cells when the
+    // extension is in character mode, or as the cell clicked in other modes, which expand from it.
+    @objc(logicalCoordForExtendingSelectionAtVisualCoord:)
+    func logicalCoordForExtendingSelection(atVisualCoord visual: VT100GridCoord) -> VT100GridCoord {
+        if selection.extensionSelectionMode == .kiTermSelectionModeCharacter {
+            return logicalBoundary(forVisualBoundary: visual)
+        }
+        return logicalCell(forVisualCoord: visual)
+    }
+
+    // Converts the visual cell under the mouse for a selection that expands from a cell (word,
+    // line, smart, box). A click that allows right margin overflow can return the right edge of the
+    // row (x == width), which is not a cell. On a row with a right-to-left paragraph the cell beside
+    // it is the start of the line, so that cell is meant; converting the edge itself would give the
+    // other end of the row. Left-to-right rows pass it through unchanged, as before.
+    @objc(logicalCellForVisualCoord:)
+    func logicalCell(forVisualCoord visual: VT100GridCoord) -> VT100GridCoord {
+        guard let dataSource else {
+            return visual
+        }
+        let width = dataSource.width()
+        guard visual.x >= width else {
+            return logicalCoord(forVisualCoord: visual)
+        }
+        guard iTermPreferences.bidiEnabled(),
+              width > 0,
+              visual.y >= 0,
+              visual.y < dataSource.numberOfLines(),
+              dataSource.screenCharArray(forLine: visual.y).bidiInfo?.paragraphIsRTL == true else {
+            return visual
+        }
+        return logicalCoord(forVisualCoord: VT100GridCoord(x: width - 1, y: visual.y))
+    }
+}

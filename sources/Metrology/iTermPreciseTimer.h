@@ -91,27 +91,31 @@ NSString *iTermPreciseTimerLogString(NSString *identifier,
 
 NSString *iTermPreciseTimerGetSavedLogs(void);
 void iTermPreciseTimerSaveLog(NSString *identifier, NSString *log);
+// The block makes the log, and runs each time the saved logs are gotten. Use this where the log would
+// be formatted often, since it is rarely read.
+void iTermPreciseTimerSaveLogBlock(NSString *identifier, NSString *(^block)(void));
 void iTermPreciseTimerClearLogs(void);
 
 #else
 
 static inline void iTermPreciseTimerStart(iTermPreciseTimer *timer) { }
-static inline NSTimeInterval iTermPreciseTimerAccumulate(iTermPreciseTimer *timer) { return 0; }
+static inline NSTimeInterval iTermPreciseTimerAccumulate(iTermPreciseTimer *timer, NSTimeInterval value) { return 0; }
 static inline NSTimeInterval iTermPreciseTimerMeasureAndAccumulate(iTermPreciseTimer *timer) { return 0; }
 static inline void iTermPreciseTimerReset(iTermPreciseTimer *timer) { }
 static inline NSTimeInterval iTermPreciseTimerMeasure(iTermPreciseTimer *timer) { return 0; }
 
 static inline void iTermPreciseTimerStatsInit(iTermPreciseTimerStats *stats, const char *name) { }
 static inline void iTermPreciseTimerStatsStartTimer(iTermPreciseTimerStats *stats) { }
-static inline double iTermPreciseTimerStatsMeasureAndRecordTimer(iTermPreciseTimerStats *stats) { }
-static inline void iTermPreciseTimerStatsMeasureAndAccumulate(iTermPreciseTimerStats *stats) { }
+static inline double iTermPreciseTimerStatsMeasureAndRecordTimer(iTermPreciseTimerStats *stats) { return 0; }
 static inline void iTermPreciseTimerStatsRecordTimer(iTermPreciseTimerStats *stats) { }
 
+static inline void iTermPreciseTimerStatsMeasureAndAccumulate(iTermPreciseTimerStats *stats) { }
 static inline void iTermPreciseTimerStatsAccumulate(iTermPreciseTimerStats *stats, NSTimeInterval value) { }
 static inline void iTermPreciseTimerStatsRecord(iTermPreciseTimerStats *stats, NSTimeInterval value, int eventCount) { }
 static inline NSInteger iTermPreciseTimerStatsGetCount(iTermPreciseTimerStats *stats) { return 0; }
 static inline NSTimeInterval iTermPreciseTimerStatsGetMean(iTermPreciseTimerStats *stats) { return 0; }
 static inline NSTimeInterval iTermPreciseTimerStatsGetStddev(iTermPreciseTimerStats *stats) { return 0; }
+static inline iTermPreciseTimerStats *iTermPreciseTimerStatsCopy(const iTermPreciseTimerStats *source) { return NULL; }
 
 static inline void iTermPreciseTimerPeriodicLog(NSString *identifier,
                                                 iTermPreciseTimerStats stats[],
@@ -120,20 +124,27 @@ static inline void iTermPreciseTimerPeriodicLog(NSString *identifier,
                                                 BOOL logToConsole,
                                                 NSArray *histograms,
                                                 NSString *additional) { }
-void iTermPreciseTimerPeriodicLog(NSString *identifier,
-                                  iTermPreciseTimerStats stats[],
-                                  size_t count,
-                                  BOOL logToConsole,
-                                  NSArray *histograms,
-                                  NSString *additional) { }
-void iTermPreciseTimerLogOneEvent(NSString *identifier,
-                                  iTermPreciseTimerStats stats[],
-                                  size_t count,
-                                  BOOL logToConsole,
-                                  NSArray *histograms) { }
-NSString *iTermPreciseTimerGetSavedLogs(void) { }
-void iTermPreciseTimerSaveLog(NSString *identifier, NSString *log) { }
-void iTermPreciseTimerClearLogs(void);
+static inline void iTermPreciseTimerLogOneEvent(NSString *identifier,
+                                                iTermPreciseTimerStats stats[],
+                                                size_t count,
+                                                BOOL logToConsole,
+                                                NSArray *histograms) { }
+static inline void iTermPreciseTimerLog(NSString *identifier,
+                                        iTermPreciseTimerStats stats[],
+                                        size_t count,
+                                        BOOL logToConsole,
+                                        NSArray *histograms,
+                                        NSString *additional) { }
+static inline NSString *iTermPreciseTimerLogString(NSString *identifier,
+                                                   iTermPreciseTimerStats stats[],
+                                                   size_t count,
+                                                   NSArray *histograms,
+                                                   BOOL reset) { return @""; }
+
+static inline NSString *iTermPreciseTimerGetSavedLogs(void) { return @""; }
+static inline void iTermPreciseTimerSaveLog(NSString *identifier, NSString *log) { }
+static inline void iTermPreciseTimerSaveLogBlock(NSString *identifier, NSString *(^block)(void)) { }
+static inline void iTermPreciseTimerClearLogs(void) { }
 
 #endif
 

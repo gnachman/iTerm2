@@ -1,0 +1,7 @@
+# lnm-vt
+description: VT in linefeed mode (SM 20) from column 5, then a probe.
+# In linefeed mode, VT also returns to the first column.
+send: \e[20h
+send: \e[2;5H
+send: \x0b
+send: X

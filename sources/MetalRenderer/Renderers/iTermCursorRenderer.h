@@ -20,19 +20,27 @@ CGPoint iTermCursorOriginForCellConfiguration(iTermCellRenderConfiguration *cell
                                               CGPoint pixelOffset,
                                               CGFloat cursorHeight);
 
-// Frame of the filled box cursor at `coord`.
+// Frame of the filled box cursor at `coord`, `widthInCells` cells wide (see
+// iTermCursorRendererTransientState.widthInCells).
 CGRect iTermBlockCursorFrame(iTermCellRenderConfiguration *cellConfiguration,
                              VT100GridCoord coord,
-                             BOOL doubleWidth,
+                             CGFloat widthInCells,
                              CGPoint pixelOffset);
 
 @interface iTermCursorRendererTransientState : iTermMetalCellRendererTransientState
 @property (nonatomic, strong) NSColor *color;
 @property (nonatomic) VT100GridCoord coord;
 @property (nonatomic) BOOL doubleWidth;
+// The cursor's width in cells when its row has a natural-width geometry, which
+// may be fractional, and even 0. A negative value, the default, means 1, or 2
+// when doubleWidth is set.
+@property (nonatomic) CGFloat widthInCells;
 @property (nonatomic) BOOL backgroundIsDark;
-// Pixel offset for smooth cursor animation
+// Added to the cursor's grid position, in pixels: a smooth slide's offset, plus
+// how far a natural-width row draws the cursor's column from its cell.
 @property (nonatomic) CGPoint pixelOffset;
+// widthInCells, or what doubleWidth implies when it isn't set.
+@property (nonatomic, readonly) CGFloat effectiveWidthInCells;
 
 // When YES, draw the cursor as a bright HDR white (the HDR-cursor hint applied).
 @property (nonatomic) BOOL useHDRCursor;

@@ -94,6 +94,7 @@ NSString *const kTerminalStateAutorepeatModeKey = @"Autorepeat Mode";
 NSString *const kTerminalStateBidiSupportModeKey = @"Bidi Support Mode";
 NSString *const kTerminalStateBidiDirectionHintKey = @"Bidi Direction Hint";
 NSString *const kTerminalStateInsertModeKey = @"Insert Mode";
+NSString *const kTerminalStateLineFeedModeKey = @"Line Feed Mode";
 NSString *const kTerminalStateSendReceiveModeKey = @"Send/Receive Mode";
 NSString *const kTerminalStateCharsetKey = @"Charset";
 NSString *const kTerminalStateMouseModeKey = @"Mouse Mode";
@@ -238,6 +239,10 @@ typedef struct {
 
     NSNumber *_currentLiteral;
     iTermEmulationLevel _vtLevel;
+    // The highest level the terminal type allows. DECSCL changes _vtLevel but not this, so a
+    // program that lowered the level can raise it again, as in xterm, where DECSCL is checked
+    // against the configured terminal id rather than the current level.
+    iTermEmulationLevel _maxVTLevel;
     // Each screen's flags when its key reporting mode stack is empty. The kitty keyboard
     // protocol requires the main and alternate screens to have independent state. Issue 13204.
     VT100TerminalKeyReportingFlags _mainKeyReportingFlags;
@@ -295,6 +300,7 @@ static const int kMaxScreenRows = 4096;
         _savedColors = [[VT100SavedColors alloc] init];
         _xtsavedModes = [[NSMutableDictionary alloc] init];
         _vtLevel = iTermEmulationLevel500;
+        _maxVTLevel = iTermEmulationLevel500;
         [self updateDefaultChar];
     }
     return self;
@@ -342,6 +348,7 @@ static const int kMaxScreenRows = 4096;
     } else {
         _vtLevel = iTermEmulationLevel500;
     }
+    _maxVTLevel = _vtLevel;
     _output.emulationLevel = _vtLevel;
     RLog(@"Set emulation level to %@ based on termtype %@", @(_vtLevel), termtype);
     self.isAnsi = [_termType rangeOfString:@"ANSI"
@@ -432,6 +439,7 @@ static const int kMaxScreenRows = 4096;
     self.sendUnsolicitedDarkModeDSR = NO;
     self.preserveScreenOnDECCOLM = NO;
     self.insertMode = NO;
+    self.lineFeedMode = NO;
     self.sendReceiveMode = NO;
     self.bracketedPasteMode = NO;
     self.charset = 0;
@@ -441,7 +449,7 @@ static const int kMaxScreenRows = 4096;
     // The setter notifies the delegate when the mode actually changes.
     [_delegate terminalSetUseColumnScrollRegion:NO];
     self.reportFocus = NO;
-    self.protectedMode = VT100TerminalProtectedModeNone;
+    [self resetProtectedMode];
     self.allowColumnMode = NO;
     receivingFile_ = NO;
     _discardingFile = NO;
@@ -1152,6 +1160,16 @@ static const int kMaxScreenRows = 4096;
     [self.delegate terminalProtectedModeDidChangeTo:_protectedMode];
 }
 
+// EPA turns off protection for new characters without telling the delegate, which keeps ISO
+// mode so that erasing still spares the characters SPA protected, as in xterm. A reset must
+// tell the delegate even when this side already reads None, or the screen stays in ISO mode
+// and every later erase honors protection and fills with spaces.
+- (void)resetProtectedMode {
+    _protectedMode = VT100TerminalProtectedModeNone;
+    [self updateDefaultChar];
+    [self.delegate terminalProtectedModeDidChangeTo:VT100TerminalProtectedModeNone];
+}
+
 - (void)setLiteralMode:(BOOL)literalMode {
     if (literalMode == _literalMode) {
         return;
@@ -1241,12 +1259,10 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
 }
 
 - (void)executeDECFRA:(VT100Token *)token {
-    if (token.csi->count < 1) {
-        return;
-    }
     // Check the parameter's range before narrowing it, so 65601 is rejected rather than truncated
-    // to 65 ('A').
-    const int code = token.csi->p[0];
+    // to 65 ('A'). An omitted or zero character fills with spaces, as in xterm.
+    const int param = token.csi->count < 1 ? 0 : token.csi->p[0];
+    const int code = param <= 0 ? ' ' : param;
     if (code < 32) {
         return;
     }
@@ -1564,6 +1580,17 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
         coordRange.start.y = VT100TerminalSaturatingAdd(coordRange.start.y, scrollRegion.origin.y);
         coordRange.end.x = VT100TerminalSaturatingAdd(coordRange.end.x, scrollRegion.origin.x);
         coordRange.end.y = VT100TerminalSaturatingAdd(coordRange.end.y, scrollRegion.origin.y);
+
+        // As in xterm, a rectangle in origin mode cannot reach outside the margins: each corner
+        // is clamped to them. The bounds are 1-based, like coordRange.
+        const int minX = scrollRegion.origin.x + 1;
+        const int minY = scrollRegion.origin.y + 1;
+        const int maxX = VT100GridRectMax(scrollRegion).x + 1;
+        const int maxY = VT100GridRectMax(scrollRegion).y + 1;
+        coordRange.start.x = MIN(MAX(coordRange.start.x, minX), maxX);
+        coordRange.start.y = MIN(MAX(coordRange.start.y, minY), maxY);
+        coordRange.end.x = MIN(MAX(coordRange.end.x, minX), maxX);
+        coordRange.end.y = MIN(MAX(coordRange.end.y, minY), maxY);
     }
 
     // Convert the coordRange to a 0-based rect (all coords are 1-based so far) and return it.
@@ -1827,7 +1854,7 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
         [_delegate terminalSetCharset:i toLineDrawingMode:NO];
     }
 
-    self.protectedMode = VT100TerminalProtectedModeNone;
+    [self resetProtectedMode];
 
     // Reset DECCKM
     self.cursorMode = NO;
@@ -1854,6 +1881,9 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
 
     // Reset INSERT
     self.insertMode = NO;
+
+    // Reset LNM, as kitty does.
+    self.lineFeedMode = NO;
 
     // Reset SRM
     self.sendReceiveMode = NO;
@@ -2123,6 +2153,11 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
         case VT100CC_LF:
         case VT100CC_VT:
         case VT100CC_FF:
+            if (self.lineFeedMode) {
+                // Linefeed mode returns to the start of the line first, so the column follows
+                // the margins of the row the cursor starts on.
+                [delegate terminalCarriageReturn];
+            }
             [delegate terminalLineFeed];
             break;
         case VT100CC_CR:
@@ -2399,7 +2434,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             }
             break;
         case VT100CSI_DECSCL:
-            if (_vtLevel >= iTermEmulationLevel200) {
+            if (_maxVTLevel >= iTermEmulationLevel200) {
                 [self executeSetConformanceLevel:token.csi->p[0]];
             } else {
                 RLog(@"vtlevel %@ denied", @(_vtLevel));
@@ -2448,6 +2483,9 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
                         break;
                     case 12:
                         self.sendReceiveMode = !mode;
+                        break;
+                    case 20:  // LNM
+                        self.lineFeedMode = mode;
                         break;
                 }
             }
@@ -4010,7 +4048,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             break;
 
         case ColorMode24bit:
-            [result addObject:[NSString stringWithFormat:@"38:2:1:%@:%@:%@",
+            [result addObject:[NSString stringWithFormat:@"38:2::%@:%@:%@",
               @(graphicRendition.fgColorCode), @(graphicRendition.fgGreen), @(graphicRendition.fgBlue)]];
             if (graphicRendition.hasDualModeFg && graphicRendition.fgDarkColorMode == ColorMode24bit) {
                 [result addObject:[NSString stringWithFormat:@"38:12:%@:%@:%@:%@:%@:%@",
@@ -4035,7 +4073,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             if (graphicRendition.bgColorCode < 8) {
                 [result addObject:[NSString stringWithFormat:@"%@", @(graphicRendition.bgColorCode + 40)]];
             } else if (graphicRendition.bgColorCode < 16) {
-                [result addObject:[NSString stringWithFormat:@"%@", @(graphicRendition.bgColorCode + 100)]];
+                [result addObject:[NSString stringWithFormat:@"%@", @(graphicRendition.bgColorCode - 8 + 100)]];
             } else {
                 [result addObject:[NSString stringWithFormat:@"48:5:%@", @(graphicRendition.bgColorCode)]];
             }
@@ -4067,7 +4105,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             break;
 
         case ColorMode24bit:
-            [result addObject:[NSString stringWithFormat:@"48:2:1:%@:%@:%@",
+            [result addObject:[NSString stringWithFormat:@"48:2::%@:%@:%@",
               @(graphicRendition.bgColorCode), @(graphicRendition.bgGreen), @(graphicRendition.bgBlue)]];
             if (graphicRendition.hasDualModeBg && graphicRendition.bgDarkColorMode == ColorMode24bit) {
                 [result addObject:[NSString stringWithFormat:@"48:12:%@:%@:%@:%@:%@:%@",
@@ -4723,7 +4761,7 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
             [self pushUnicodeVersion:value];
         } else if ([value hasPrefix:@"pop"]) {
             [self popUnicodeVersion:value];
-        } else if ([value isNumeric]) {
+        } else if ([value it_isNumeric]) {
             [_delegate terminalSetUnicodeVersion:[value integerValue]];
         }
     } else if ([key isEqualToString:@"SetColors"]) {
@@ -5989,7 +6027,8 @@ typedef NS_ENUM(int, iTermDECRPMSetting)  {
                                            self.graphicRendition.blink,
                                            self.graphicRendition.underline,
                                            self.graphicRendition.bold,
-                                           [_delegate terminalWillAutoWrap] && self.wraparoundMode,
+                                           // As in xterm, a wrap is pending even with autowrap off.
+                                           [_delegate terminalWillAutoWrap],
                                            lineDrawingMode,
                                            self.originMode);
         [_delegate terminalSendReport:[self.output reportCursorInformation:info]];
@@ -6027,6 +6066,8 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
             break;
         case 12:
             return VT100TerminalDECRPMSettingFromBoolean(self.sendReceiveMode);
+        case 20:  // LNM
+            return VT100TerminalDECRPMSettingFromBoolean(self.lineFeedMode);
     }
     return iTermDECRPMSettingPermanentlyReset;
 }
@@ -6365,6 +6406,7 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
            kTerminalStateBidiSupportModeKey: @(self.bidiSupportMode),
            kTerminalStateBidiDirectionHintKey: @(self.bidiDirectionHint),
            kTerminalStateInsertModeKey: @(self.insertMode),
+           kTerminalStateLineFeedModeKey: @(self.lineFeedMode),
            kTerminalStateSendReceiveModeKey: @(self.sendReceiveMode),
            kTerminalStateCharsetKey: @(self.charset),
            kTerminalStateMouseModeKey: @(self.mouseMode),
@@ -6440,6 +6482,7 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
     self.bidiSupportMode = bidiSupportMode ? bidiSupportMode.boolValue : YES;
     self.bidiDirectionHint = (iTermBidiDirection)[dict[kTerminalStateBidiDirectionHintKey] intValue];
     self.insertMode = [dict[kTerminalStateInsertModeKey] boolValue];
+    self.lineFeedMode = [dict[kTerminalStateLineFeedModeKey] boolValue];
     self.sendReceiveMode = [dict[kTerminalStateSendReceiveModeKey] boolValue];
     self.charset = [dict[kTerminalStateCharsetKey] intValue];
     self.mouseMode = [dict[kTerminalStateMouseModeKey] intValue];

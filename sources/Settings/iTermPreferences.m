@@ -1269,9 +1269,10 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
         return value;
     }
     value = [[iTermUserDefaults userDefaults] objectForKey:kPreferenceKeyControlRemapping_Deprecated];
-    if (value) {
+    if (value && value.intValue != kPreferencesModifierTagLegacyRightControl) {
         return @(value.intValue);
     }
+    // The legacy setting's default means Control is not remapped.
     return [self defaultObjectForKey:kPreferenceKeyLeftControlRemapping];
 }
 
@@ -1299,9 +1300,10 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
         return value;
     }
     value = [[iTermUserDefaults userDefaults] objectForKey:kPreferenceKeyControlRemapping_Deprecated];
-    if (value) {
+    if (value && value.intValue != kPreferencesModifierTagLegacyRightControl) {
         return @(value.intValue);
     }
+    // The legacy setting's default means Control is not remapped.
     return [self defaultObjectForKey:kPreferenceKeyRightControlRemapping];
 }
 + (NSNumber *)computedTabsHaveCloseButton {

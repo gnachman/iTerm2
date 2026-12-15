@@ -81,6 +81,8 @@ static const int kLineBufferVersion = 1;
 @end
 
 @implementation LineBuffer {
+    // NOTE: Update -copyDroppingFirstBlocks: if you add an instance variable.
+
     // An array of LineBlock*s.
     iTermLineBlockArray *_lineBlocks;
 
@@ -2040,21 +2042,43 @@ NS_INLINE int TotalNumberOfRawLines(LineBuffer *self) {
 }
 
 - (id)copyWithZone:(NSZone *)zone {
+    return [self copyDroppingFirstBlocks:0];
+}
+
+// Returns a copy without the first numDroppedBlocks blocks, which are not copied. Both
+// -copyWithZone: and -copyWithMinimumLines:atWidth: come through here.
+// NOTE: Update this if you add an instance variable.
+- (LineBuffer *)copyDroppingFirstBlocks:(int)numDroppedBlocks {
     LineBuffer *theCopy = [[LineBuffer alloc] initWithBlockSize:block_size];
-    theCopy->_lineBlocks = [_lineBlocks copy];
+    if (numDroppedBlocks == 0) {
+        theCopy->_lineBlocks = [_lineBlocks copy];
+        // The cached number of wrapped lines is only valid when no blocks are dropped.
+        theCopy->num_wrapped_lines_cache = num_wrapped_lines_cache;
+        theCopy->num_wrapped_lines_width = num_wrapped_lines_width;
+    } else {
+        theCopy->_lineBlocks = [_lineBlocks copyFromIndex:(NSUInteger)numDroppedBlocks];
+    }
     theCopy->_lineBlocks.delegate = theCopy;
     theCopy->cursor_x = cursor_x;
-    theCopy->cursor_rawline = cursor_rawline;
+    // cursor_rawline counts from the first raw line of the first block, so it moves up by the
+    // number of raw lines in the dropped blocks, as it does in -dropExcessLinesWithWidth:.
+    theCopy->cursor_rawline = cursor_rawline - [self numRawLinesInFirstBlocks:numDroppedBlocks];
     theCopy->max_lines = max_lines;
-    theCopy->num_dropped_blocks = num_dropped_blocks;
-    theCopy->num_wrapped_lines_cache = num_wrapped_lines_cache;
-    theCopy->num_wrapped_lines_width = num_wrapped_lines_width;
-    theCopy->droppedChars = droppedChars;
+    theCopy->num_dropped_blocks = num_dropped_blocks + numDroppedBlocks;
+    theCopy->droppedChars = droppedChars + [self numCharsInRangeOfBlocks:NSMakeRange(0, numDroppedBlocks)];
     theCopy->_mayHaveDoubleWidthCharacter = _mayHaveDoubleWidthCharacter;
     theCopy->_maintainBidiInfo = _maintainBidiInfo;
     [theCopy sanityCheck];
 
     return theCopy;
+}
+
+- (int)numRawLinesInFirstBlocks:(int)count {
+    int n = 0;
+    for (int i = 0; i < count; i++) {
+        n += [_lineBlocks[i] numRawLines];
+    }
+    return n;
 }
 
 - (int)numBlocksAtEndToGetMinimumLines:(int)minLines width:(int)width {
@@ -2085,20 +2109,8 @@ NS_INLINE int TotalNumberOfRawLines(LineBuffer *self) {
     const int totalBlocks = _lineBlocks.count;
     const int numDroppedBlocks = totalBlocks - numBlocks;
 
-    // Make a copy of the whole thing (cheap)
-    LineBuffer *theCopy = [self copy];
-    theCopy->_deferSanityCheck++;
-
-    // Remove the blocks we don't need.
-    [theCopy->_lineBlocks removeFirstBlocks:numDroppedBlocks];
-
-    // Update stats and nuke cache.
-    theCopy->num_dropped_blocks += numDroppedBlocks;
-    theCopy->num_wrapped_lines_width = -1;
-    theCopy->droppedChars += [self numCharsInRangeOfBlocks:NSMakeRange(0, numDroppedBlocks)];
-    theCopy->_deferSanityCheck--;
-
-    return theCopy;
+    // Copy only the blocks we keep.
+    return [self copyDroppingFirstBlocks:numDroppedBlocks];
 }
 
 - (int)numberOfWrappedLinesWithWidth:(int)width {

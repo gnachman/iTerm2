@@ -709,8 +709,8 @@ static NSString *const iTermAPIScriptLauncherScriptDidFailUserNotificationCallba
 
     NSArray<NSString *> *parts = [candidate componentsSeparatedByString:@"."];
     const BOOL allNumeric = [parts allWithBlock:^BOOL(NSString *anObject) {
-        DLog(@"Consider part %@. isNumeric=%@", anObject, @(anObject.isNumeric));
-        return [anObject isNumeric];
+        DLog(@"Consider part %@. it_isNumeric=%@", anObject, @(anObject.it_isNumeric));
+        return [anObject it_isNumeric];
     }];
     DLog(@"parts=%@", parts);
     if (!allNumeric) {

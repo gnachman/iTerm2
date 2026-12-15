@@ -90,12 +90,12 @@ class KittyLegacyPlaceholderLayeringTests: LegacyCursorDrawingTestCase {
         feed(screen, strings.joined())
     }
 
-    // A screen whose every cell is a placeholder showing a virtual placement of the red image
-    // that covers the screen, with the cursor at cursorCoord.
-    private func screenWithPlaceholderImage() -> VT100Screen {
+    // A screen whose every cell is a placeholder showing a virtual placement of an image (red
+    // unless `payload` names another) that covers the screen, with the cursor at cursorCoord.
+    private func screenWithPlaceholderImage(payload: String = KittyPlaceholderScreens.red) -> VT100Screen {
         let screen = makeScreen()
         feed(screen, KittyPlaceholderScreens.virtualPlacement(id: 7,
-                                                              payload: KittyPlaceholderScreens.red,
+                                                              payload: payload,
                                                               columns: Int(Self.columns),
                                                               rows: Int(Self.rows)))
         for row in 0..<Int(Self.rows) {
@@ -146,9 +146,10 @@ class KittyLegacyPlaceholderLayeringTests: LegacyCursorDrawingTestCase {
     }
 
     // The GPU renderer draws the broadcast stripes after the images under the text, so they
-    // show over a placeholder image.
+    // show over a placeholder image. The stripes are translucent red, which does not change a
+    // red pixel, so the image is blue here.
     func testBroadcastStripesAreDrawnOverAPlaceholderImage() {
-        let screen = screenWithPlaceholderImage()
+        let screen = screenWithPlaceholderImage(payload: KittyPlaceholderScreens.blue)
         let plain = render(screen, cursor: .block, images: true, options: noCursor)
         configureHelper = { $0.showStripes = true }
         let striped = render(screen, cursor: .block, images: true, options: noCursor)

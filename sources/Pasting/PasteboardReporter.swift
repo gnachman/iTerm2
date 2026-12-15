@@ -43,7 +43,16 @@ class PasteboardReporter: NSObject {
         set(configuration: Configuration(rawValue: value)!)
     }
 
+    /// Posted after the configuration may have changed: chosen in Settings, or answered at a
+    /// prompt with Always or Never. Settings shows it, and reads it again then.
+    static let configurationDidChange = Notification.Name("iTermPasteboardReporterConfigurationDidChange")
+
     static func set(configuration: Configuration) {
+        // Even if it didn't change (cancelled, or the authorization couldn't be removed), so
+        // what shows it goes back to what it is.
+        defer {
+            NotificationCenter.default.post(name: configurationDidChange, object: nil)
+        }
         switch configuration {
         case .never:
             if Self.removeAuth() {

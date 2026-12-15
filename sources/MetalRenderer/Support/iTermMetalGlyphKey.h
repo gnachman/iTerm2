@@ -80,6 +80,11 @@ typedef struct {
     int row;
     int startColumn;  // visual column
     int endColumn;    // visual column (inclusive)
+    // Where the span's columns are drawn, in pixels from the grid's left edge.
+    // These differ from the columns times the cell width on a row with a
+    // natural-width column geometry.
+    float left;
+    float right;
     // Base style in low bits, iTermMetalUnderlineSpanASCIIFlag in high bit.
     int style;
     vector_float4 color;

@@ -567,7 +567,7 @@ NSString *const iTermPythonRuntimeDownloaderDidInstallRuntimeNotification = @"iT
         NSString *file = url.path.lastPathComponent;
         NSArray<NSString *> *parts = [file componentsSeparatedByString:@"."];
         const BOOL allNumeric = [parts allWithBlock:^BOOL(NSString *anObject) {
-            return [anObject isNumeric];
+            return [anObject it_isNumeric];
         }];
         if (allNumeric) {
             [result addObject:file];

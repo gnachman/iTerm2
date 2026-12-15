@@ -1,0 +1,84 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton “Rich Tab Content…” editTabContent: id:<uuid>",
+      "key:Background Image Folder Interval",
+      "key:Blur",
+      "key:Blur Radius",
+      "key:Custom Tab Title",
+      "key:Custom Window Title",
+      "key:Only The Default BG Color Uses Transparency"
+    ],
+    "hidden" : [
+      "NSTextField “View > Use Transparency can override this setting temporarily per window.”",
+      "NSTextField “columns by”",
+      "NSTextField “points high”",
+      "NSTextField “points wide by”",
+      "NSTextField “rows”",
+      "NSTextField “⚠️ Large radius may reduce performance”",
+      "key:Background Image Folder Location",
+      "key:Height Percentage",
+      "key:Height in Points",
+      "key:Width Percentage",
+      "key:Width in Points"
+    ]
+  },
+  "changes" : {
+    "browser profile" : {
+      "hidden" : [
+        "NSPopUpButton unitsChanged:",
+        "NSPopUpButton unitsChanged: #2",
+        "NSTextField",
+        "NSTextField “Background Color”",
+        "NSTextField “Background Image:”",
+        "NSTextField “Blending:”",
+        "NSTextField “Blur:”",
+        "NSTextField “Image”",
+        "NSTextField “Large Radius”",
+        "NSTextField “Opaque”",
+        "NSTextField “Rotation Interval:”",
+        "NSTextField “Scaling mode:”",
+        "NSTextField “Small Radius”",
+        "NSTextField “Source:”",
+        "NSTextField “Transparency:”",
+        "NSTextField “Transparent”",
+        "NSTextField “by”",
+        "NSTextField “seconds”",
+        "SettingsCheckbox “Use background image” useBackgroundImageDidChange: id:<uuid>",
+        "iTermImageWell",
+        "key:Background Image Folder Interval",
+        "key:Background Image Location",
+        "key:Background Image Mode",
+        "key:Background Image Source Mode",
+        "key:Blend",
+        "key:Blur",
+        "key:Blur Radius",
+        "key:Columns",
+        "key:Only The Default BG Color Uses Transparency",
+        "key:Rows",
+        "key:Transparency"
+      ],
+      "shown" : [
+        "NSTextField “points high”",
+        "NSTextField “points wide by”",
+        "key:Height in Points",
+        "key:Width in Points"
+      ]
+    },
+    "Show Rich Tab Content=on" : {
+      "enabled" : [
+        "NSButton “Rich Tab Content…” editTabContent: id:<uuid>"
+      ]
+    },
+    "Use Custom Tab Title=on" : {
+      "enabled" : [
+        "key:Custom Tab Title"
+      ]
+    },
+    "Use Custom Window Title=on" : {
+      "enabled" : [
+        "key:Custom Window Title"
+      ]
+    }
+  }
+}

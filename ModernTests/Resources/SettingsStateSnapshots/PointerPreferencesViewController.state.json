@@ -1,0 +1,26 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton remove:",
+      "key:FFM Including Subviews"
+    ],
+    "tabs" : {
+      "tabView 1" : [
+        "General",
+        "Bindings"
+      ]
+    }
+  },
+  "changes" : {
+    "FocusFollowsMouse=on" : {
+      "enabled" : [
+        "key:FFM Including Subviews"
+      ]
+    }
+  },
+  "dependencies" : {
+    "FFM Including Subviews" : [
+      "FocusFollowsMouse"
+    ]
+  }
+}

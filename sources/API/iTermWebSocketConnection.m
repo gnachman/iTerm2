@@ -12,7 +12,6 @@
 #import "iTermHTTPConnection.h"
 #import "iTermWebSocketCookieJar.h"
 #import "iTermWebSocketFrame.h"
-#import "iTermWebSocketFrameBuilder.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "NSData+iTerm.h"
 

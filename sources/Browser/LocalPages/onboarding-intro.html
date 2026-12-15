@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{LANG}}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to iTerm2 Browser</title>
+    <title>{{PAGE_TITLE}}</title>
     <style>
         {{COMMON_CSS}}
 
@@ -157,26 +157,21 @@
     <div class="onboarding-container">
         <div class="onboarding-header">
             <span class="onboarding-icon">🌐</span>
-            <h1 class="onboarding-title">Meet the iTerm2 Browser</h1>
-            <p class="onboarding-subtitle">Terminal + Browser = Trowser</p>
+            <h1 class="onboarding-title">{{HEADING}}</h1>
+            <p class="onboarding-subtitle">{{SUBTITLE}}</p>
         </div>
 
         <div class="concept-card">
-            <h2 class="concept-title">What is a Browser Profile?</h2>
+            <h2 class="concept-title">{{PROFILE_HEADING}}</h2>
             <p class="concept-description">
-                In iTerm2, profiles define how sessions look and behave.
-                Terminal profiles open a shell.
-                Browser profiles are different: they open a web browser instead.
+                {{PROFILE_BODY}}
             </p>
         </div>
 
         <div class="concept-card">
-            <h2 class="concept-title">How It Works</h2>
+            <h2 class="concept-title">{{HOW_HEADING}}</h2>
             <p class="concept-description">
-                When you create a new tab or split pane using a browser profile,
-                you get a fully-featured web browser instead of a terminal.
-                Mix and match browser and terminal panes however you like: they’re
-                all part of the same iTerm2 experience.
+                {{HOW_BODY}}
             </p>
         </div>
 
@@ -188,7 +183,7 @@
                 <div class="progress-dot"></div>
             </div>
             <a href="iterm2-about:onboarding-features" class="nav-button">
-                Learn What’s Possible
+                {{NEXT}}
                 <span>→</span>
             </a>
         </div>

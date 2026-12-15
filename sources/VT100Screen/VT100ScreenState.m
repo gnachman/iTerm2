@@ -531,8 +531,10 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
 }
 
 - (BOOL)cursorOutsideLeftRightMargin {
-    return (self.currentGrid.useScrollRegionCols && (self.currentGrid.cursorX < self.currentGrid.leftMargin ||
-                                                     self.currentGrid.cursorX > self.currentGrid.rightMargin));
+    // A cursor with a wrap pending at the right margin is on the margin, not right of it.
+    const int x = self.currentGrid.pendingWrapAwareCursorX;
+    return (self.currentGrid.useScrollRegionCols && (x < self.currentGrid.leftMargin ||
+                                                     x > self.currentGrid.rightMargin));
 }
 
 - (BOOL)cursorOutsideTopBottomMargin {

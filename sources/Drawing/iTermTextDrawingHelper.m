@@ -34,7 +34,6 @@
 #import "iTermTextExtractor.h"
 #import "iTermTimestampDrawHelper.h"
 #import "iTermVirtualOffset.h"
-#import "MovingAverage.h"
 #import "NSArray+iTerm.h"
 #import "NSCharacterSet+iTerm.h"
 #import "NSColor+iTerm.h"
@@ -62,7 +61,7 @@ extern int CGContextGetFontSmoothingStyle(CGContextRef);
 const int iTermTextDrawingHelperLineStyleMarkRightInsetCells = 15;
 
 typedef struct {
-    CGContextRef maskGraphicsContext;
+    BOOL initialized;
     CGImageRef alphaMask;
 } iTermUnderlineContext;
 
@@ -161,6 +160,9 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     NSColor *_cursorCellProcessedBackgroundColorForText;
     // Whether the fill of the block cursor being drawn was redone for a fade over a kitty image.
     BOOL _cursorFadeRedone;
+    // While drawing with marked text: where it goes, and the rows it's on, by line number, with
+    // it written in. -lineAtIndex:isFirst: returns these, so the rows are drawn like any other.
+    iTermMarkedTextLayout *_markedTextLayout;
 
     NSFont *_cachedFont;
     CGFontRef _cgFont;
@@ -260,6 +262,8 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
             .advances = &_stats[TIMER_ADVANCES],
         };
         _attributedStringBuilder = [[iTermAttributedStringBuilder alloc] initWithStats:pointers];
+        // The GPU renderer's per-frame builders get this through -copySettingsFrom:.
+        _attributedStringBuilder.naturalWidthGeometryCache = [[iTermNaturalWidthGeometryCache alloc] init];
     }
     return self;
 }
@@ -323,6 +327,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     // bounding rect that contains them all. Luckily, we can get the list of the "real" dirty rects
     // and they're guaranteed to be disjoint. So draw each of them individually.
     [self startTiming];
+    [self prepareMarkedText];
 
     if (![NSView iterm_takingSnapshot]) {
         // Issue 9352 - you have to clear the surface or else you can get artifacts. However, doing
@@ -332,7 +337,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     }
 
     const int haloWidth = 4;
-    NSInteger yLimit = _numberOfLines;
+    NSInteger yLimit = [self drawableLineLimit];
 
     VT100GridCoordRange boundingCoordRange = [self visualCoordRangeForRect:rect];
     DLog(@"BEFORE: boundingCoordRange=%@", VT100GridCoordRangeDescription(boundingCoordRange));
@@ -350,6 +355,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     int numRowsInRect = MAX(0, boundingCoordRange.end.y - boundingCoordRange.start.y);
     if (numRowsInRect == 0) {
         DLog(@"No rows in rect given bounding coord range %@", VT100GridCoordRangeDescription(boundingCoordRange));
+        [self clearMarkedText];
         return;
     }
     // X ranges to draw for each line.
@@ -411,6 +417,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     // This keeps us from having too many lines cached at once.
     _lineRefCache = _replacementLineRefCache;
     _replacementLineRefCache = [[NSMutableDictionary alloc] init];
+    [self clearMarkedText];
 
     DLog(@"end drawRect:%@ in view %@", [NSValue valueWithRect:rect], _delegate);
 }
@@ -420,12 +427,41 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     NSInteger count = 1;
     iTermBackgroundColorRunsInLine *reference = backgroundRunArrays[startIndex];
     for (NSInteger i = startIndex + 1; i < backgroundRunArrays.count; i++) {
-        if (![backgroundRunArrays[i].array isEqualToArray:reference.array]) {
+        // Rows drawn as one rectangle must also have their columns in the same places. The
+        // geometry cache gives rows with the same content the same geometry object.
+        if (backgroundRunArrays[i].columnGeometry != reference.columnGeometry ||
+            ![backgroundRunArrays[i].array isEqualToArray:reference.array]) {
             break;
         }
         ++count;
     }
     return count;
+}
+
+static iTermColumnGeometry *iTermNaturalWidthGeometryForLine(iTermAttributedStringBuilder *builder,
+                                                            const screen_char_t *line,
+                                                            int width,
+                                                            NSRange complexRange,
+                                                            iTermBidiDisplayInfo *bidiInfo,
+                                                            iTermLineAttribute lineAttribute,
+                                                            id<iTermExternalAttributeIndexReading> eaIndex);
+
+// Works out the row's complex range and natural-width geometry once, for both the background and
+// text passes. `line` must be the full-width row the text pass draws.
+- (void)setShapingOfRuns:(iTermBackgroundColorRunsInLine *)runs
+                    line:(const screen_char_t *)line
+                bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
+                metadata:(iTermImmutableMetadata)metadata {
+    // A row with RTL text but no bidi info (bidi is off) is not reordered, so it can still be
+    // laid out at natural width, as on the GPU renderer.
+    runs.complexRange = bidiInfo ? NSMakeRange(NSNotFound, 0) : iTermRangeOfCellsNeedingShaping(line, _gridSize.width);
+    runs.columnGeometry = iTermNaturalWidthGeometryForLine(_attributedStringBuilder,
+                                                           line,
+                                                           _gridSize.width,
+                                                           runs.complexRange,
+                                                           bidiInfo,
+                                                           metadata.lineAttribute,
+                                                           iTermImmutableMetadataGetExternalAttributesIndex(metadata));
 }
 
 // NOTE: This will set a clip rect on the graphics state if pointsOnBottomToSuppressDrawing is positive.
@@ -472,14 +508,16 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
 
 //        NSLog(@"Draw line %d at %f", line, y);
         NSData *matches = [_delegate drawingHelperMatchesOnLine:line];
-        BOOL first;
-        const screen_char_t *theLine = [self lineAtIndex:line isFirst:&first];
+        // Everything below reads a full row.
+        NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+        const screen_char_t *theLine = [self fullWidthLineAtIndex:line
+                                                          storage:&paddedOffscreenCommandLine];
         NSIndexSet *selectedIndexes =
             [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:line + _totalScrollbackOverflow];
 
         if ([self canDrawLine:line]) {
-            iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:line];
-            const BOOL rtlFound = metadata.rtlFound;
+            iTermImmutableMetadata metadata = [self metadataOnLine:line];
+            iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self bidiInfoForLine:line] : nil;
             iTermBackgroundColorRunsInLine *runsInLine =
             [iTermBackgroundColorRunsInLine backgroundRunsInLine:theLine
                                                       lineLength:_gridSize.width
@@ -490,9 +528,10 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
                                                          matches:matches
                                                         anyBlink:&_blinkingFound
                                                                y:y
-                                                            bidi:rtlFound ? [self.delegate drawingHelperBidiInfoForLine:line] : nil
-                                                         eaIndex:[self.delegate drawingHelperExternalAttributesOnLine:line]
+                                                            bidi:bidiInfo
+                                                         eaIndex:[self externalAttributesOnLine:line]
                                                         darkMode:_colorMap.backgroundIsDark];
+            [self setShapingOfRuns:runsInLine line:theLine bidiInfo:bidiInfo metadata:metadata];
             [backgroundRunArrays addObject:runsInLine];
         } else {
             [backgroundRunArrays addObject:[iTermBackgroundColorRunsInLine defaultRunOfLength:_gridSize.width
@@ -631,15 +670,8 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
                              virtualOffset:virtualOffset];
     [self drawBlockBoundariesInRect:boundingRect virtualOffset:virtualOffset];
 
-    // If the IME is in use, draw its contents over top of the "real" screen
-    // contents.
-    [self drawInputMethodEditorTextAt:_cursorCoord.x
-                                    y:_cursorCoord.y
-                                width:_gridSize.width
-                               height:_gridSize.height
-                         cursorHeight:_cellSizeWithoutSpacing.height
-                                  ctx:ctx
-                        virtualOffset:virtualOffset];
+    // The marked text was drawn with its rows; draw the input method's insertion point.
+    [self drawInputMethodEditorCursorWithVirtualOffset:virtualOffset];
     _blinkingFound |= self.cursorBlinking;
 
     if (!shouldDrawCursorGuideBelowText) {
@@ -746,6 +778,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
         [self drawBackgroundForLine:runArray.line
                                 atY:runArray.y
                                runs:runArray.array
+                     columnGeometry:runArray.columnGeometry
                      equivalentRows:rows
                         drawingMode:drawingMode
                       virtualOffset:virtualOffset];
@@ -770,6 +803,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
 - (void)drawBackgroundForLine:(int)line
                           atY:(CGFloat)yOrigin
                          runs:(NSArray<iTermBoxedBackgroundColorRun *> *)runs
+               columnGeometry:(iTermColumnGeometry *)columnGeometry
                equivalentRows:(NSInteger)rows
                   drawingMode:(iTermBackgroundDrawingMode)drawingMode
                 virtualOffset:(CGFloat)virtualOffset {
@@ -781,6 +815,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     [self drawBackgroundForLine:line
                             atY:yOrigin
                            runs:runs
+                 columnGeometry:columnGeometry
                  equivalentRows:rows
                   virtualOffset:virtualOffset
                             pad:pad
@@ -792,9 +827,12 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     return !iTermTextIsMonochrome() || [NSView iterm_takingSnapshot];
 }
 
+// columnGeometry, if not nil, gives where the row's columns are drawn (see
+// iTermBackgroundColorRunsInLine.columnGeometry), so a background or selection follows its text.
 - (void)drawBackgroundForLine:(int)line
                           atY:(CGFloat)yOrigin
                          runs:(NSArray<iTermBoxedBackgroundColorRun *> *)runs
+               columnGeometry:(iTermColumnGeometry *)columnGeometry
                equivalentRows:(NSInteger)rows
                 virtualOffset:(CGFloat)virtualOffset
                           pad:(BOOL)pad
@@ -806,9 +844,19 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
 
 //        NSLog(@"Paint background row %d range %@", line, NSStringFromRange(run->range));
 
-        NSRect rect = NSMakeRect(floor([iTermPreferences sideMargins] + run->visualRange.location * _cellSize.width),
+        CGFloat left;
+        CGFloat width;
+        if (columnGeometry) {
+            const int start = (int)run->visualRange.location;
+            left = [columnGeometry xForColumn:start];
+            width = [columnGeometry xForColumn:start + (int)run->visualRange.length] - left;
+        } else {
+            left = run->visualRange.location * _cellSize.width;
+            width = run->visualRange.length * _cellSize.width;
+        }
+        NSRect rect = NSMakeRect(floor([iTermPreferences sideMargins] + left),
                                  yOrigin,
-                                 ceil(run->visualRange.length * _cellSize.width),
+                                 ceil(width),
                                  _cellSize.height * rows);
         // If subpixel AA is enabled, then we want to draw the default background color directly.
         // Otherwise, we'll disable blending and make it clear. Then the background color view can
@@ -1063,7 +1111,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
           virtualOffset:(CGFloat)virtualOffset {
     NSRect leftMargin = [self leftMarginRectAt:y];
 
-    id<iTermExternalAttributeIndexReading> eaIndex = [self.delegate drawingHelperExternalAttributesOnLine:line];
+    id<iTermExternalAttributeIndexReading> eaIndex = [self externalAttributesOnLine:line];
 
     if (eaIndex.attributes[@0].blockIDList) {
         if ([self canDrawLine:line]) {
@@ -1178,7 +1226,11 @@ const CGFloat commandRegionOutlineThickness = 2.0;
 - (void)drawStripesInRect:(NSRect)rect
             virtualOffset:(CGFloat)virtualOffset {
     if (!_backgroundStripesImage) {
-        _backgroundStripesImage = [NSImage it_imageNamed:@"BackgroundStripes" forClass:self.class];
+        // The image is in the bundle that holds this class. A subclass may be
+        // defined in another bundle that lacks the image, so the lookup names
+        // this class rather than the receiver's class.
+        _backgroundStripesImage = [NSImage it_imageNamed:@"BackgroundStripes"
+                                                forClass:[iTermTextDrawingHelper class]];
     }
     NSColor *color = [NSColor colorWithPatternImage:_backgroundStripesImage];
     [color set];
@@ -1565,20 +1617,53 @@ const CGFloat commandRegionOutlineThickness = 2.0;
     return merged;
 }
 
+// The visual column ranges where the logical ranges in `logicalRanges` (NSValues of VT100GridRange)
+// are drawn on a line laid out by `bidiInfo`, in left-to-right order.
+static NSArray<NSValue *> *iTermVisualRangesForLogicalRanges(NSArray<NSValue *> *logicalRanges,
+                                                             iTermBidiDisplayInfo *bidiInfo,
+                                                             int width) {
+    NSMutableIndexSet *visualColumns = [NSMutableIndexSet indexSet];
+    for (NSValue *value in logicalRanges) {
+        const VT100GridRange range = [value gridRangeValue];
+        for (int logical = MAX(0, range.location); logical < MIN(width, range.location + range.length); logical++) {
+            [visualColumns addIndex:[bidiInfo visualForLogical:logical]];
+        }
+    }
+    NSMutableArray<NSValue *> *visualRanges = [NSMutableArray array];
+    [visualColumns enumerateRangesUsingBlock:^(NSRange range, BOOL *stop) {
+        [visualRanges addObject:[NSValue valueWithGridRange:VT100GridRangeMake((int)range.location, (int)range.length)]];
+    }];
+    return visualRanges;
+}
+
+// `columnGeometry` is where the line's columns are drawn, or nil if each is one cell wide.
 - (void)drawNoteRangesOnLine:(int)line
+              columnGeometry:(iTermColumnGeometry *)columnGeometry
                virtualOffset:(CGFloat)virtualOffset {
     if (![self canDrawLine:line]) {
         return;
     }
     NSArray *noteRanges = [self.delegate drawingHelperCharactersWithNotesOnLine:line];
     if (noteRanges.count) {
+        // Notes cover logical cells. On a bidi line they are drawn at other visual columns, and a
+        // range of them may be drawn in several pieces, so underline the visual pieces.
+        iTermBidiDisplayInfo *bidiInfo = [self metadataOnLine:line].rtlFound ? [self bidiInfoForLine:line] : nil;
+        if (bidiInfo) {
+            noteRanges = iTermVisualRangesForLogicalRanges(noteRanges, bidiInfo, _gridSize.width);
+        }
         for (NSValue *value in noteRanges) {
             VT100GridRange range = [value gridRangeValue];
-            CGFloat x = range.location * _cellSize.width + [iTermPreferences sideMargins];
+            CGFloat x = [iTermColumnGeometry xForColumn:range.location
+                                               geometry:columnGeometry
+                                              cellWidth:_cellSize.width] + [iTermPreferences sideMargins];
             CGFloat y = line * _cellSize.height;
             [[NSColor yellowColor] set];
 
-            CGFloat maxX = MIN(_frame.size.width - [iTermPreferences sideMargins], range.length * _cellSize.width + x);
+            const CGFloat rangeWidth = [iTermColumnGeometry widthOfColumns:range.location
+                                                                     count:range.length
+                                                                  geometry:columnGeometry
+                                                                 cellWidth:_cellSize.width];
+            CGFloat maxX = MIN(_frame.size.width - [iTermPreferences sideMargins], rangeWidth + x);
             CGFloat w = maxX - x;
             iTermRectFill(NSMakeRect(x, y + _cellSize.height - 2, w, 1), virtualOffset);
         }
@@ -1931,8 +2016,31 @@ static BOOL NSRangesAdjacent(NSRange lhs, NSRange rhs) {
     return NSMaxRange(lhs) == rhs.location || NSMaxRange(rhs) == lhs.location;
 }
 
+// The geometry for drawing the row's complex-script words at their natural width, or nil to draw
+// every column one cell wide. complexRange is the row's iTermRangeOfCellsNeedingShaping; callers
+// compute it only for rows that iTermNaturalWidthLayoutAppliesToRow allows or that need it anyway.
+static iTermColumnGeometry *iTermNaturalWidthGeometryForLine(iTermAttributedStringBuilder *builder,
+                                                            const screen_char_t *line,
+                                                            int width,
+                                                            NSRange complexRange,
+                                                            iTermBidiDisplayInfo *bidiInfo,
+                                                            iTermLineAttribute lineAttribute,
+                                                            id<iTermExternalAttributeIndexReading> eaIndex) {
+    if (complexRange.location == NSNotFound ||
+        !iTermNaturalWidthLayoutAppliesToRow([iTermAdvancedSettingsModel naturalWidthComplexScripts],
+                                             bidiInfo != nil,
+                                             lineAttribute)) {
+        return nil;
+    }
+    return [builder naturalWidthGeometryForLine:line
+                                          width:width
+                                   complexRange:complexRange
+                             externalAttributes:eaIndex];
+}
+
 NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocessedForeground(NSArray<iTermBoxedBackgroundColorRun *> *runs,
-                                                                                            BOOL bidi) {
+                                                                                            BOOL shapeAcrossHighlightEdges,
+                                                                                            BOOL shapeAcrossFaintEdges) {
     NSMutableArray<iTermBoxedBackgroundColorRun *> *combinedRuns = [NSMutableArray array];
     iTermBackgroundColorRun previousRun = { {0} };
     BOOL havePreviousRun = NO;
@@ -1940,18 +2048,19 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         if (!havePreviousRun) {
             havePreviousRun = YES;
             previousRun = *run.valuePointer;
-        } else if ((bidi || (run.valuePointer->selected == previousRun.selected &&
+        } else if ((shapeAcrossHighlightEdges || (run.valuePointer->selected == previousRun.selected &&
                              run.valuePointer->isMatch == previousRun.isMatch)) &&
-                   !run.valuePointer->beneathFaintText &&
-                   !previousRun.beneathFaintText &&
+                   (shapeAcrossFaintEdges || (!run.valuePointer->beneathFaintText &&
+                                              !previousRun.beneathFaintText)) &&
                    NSRangesAdjacent(previousRun.modelRange, run.valuePointer->modelRange)) {
-            // Combine with preceding run. On a bidi line this may cross a
-            // selection or find-match edge so an Arabic word is shaped as a
-            // whole; the text colors are then chosen per cell.
+            // Combine with preceding run. On a bidi or complex-script line
+            // this may cross a selection or find-match edge so a word is
+            // shaped as a whole; the text colors are then chosen per cell.
             previousRun.visualRange = NSUnionRange(previousRun.visualRange, run.valuePointer->visualRange);
             previousRun.modelRange = NSUnionRange(previousRun.modelRange, run.valuePointer->modelRange);
             previousRun.selected = previousRun.selected && run.valuePointer->selected;
             previousRun.isMatch = previousRun.isMatch && run.valuePointer->isMatch;
+            previousRun.beneathFaintText = previousRun.beneathFaintText || run.valuePointer->beneathFaintText;
         } else {
             // Allow this run to remain.
             [combinedRuns addObject:[iTermBoxedBackgroundColorRun boxedBackgroundColorRunWithValue:previousRun]];
@@ -1970,12 +2079,13 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                     ctx:(CGContextRef)ctx
                                           virtualOffset:(CGFloat)virtualOffset {
     // Combine runs on each line, except those with different values of
-    // `selected` or `match` (outside bidi lines), or when faint text is present.
+    // `selected` or `match`, or when faint text is present (both only outside bidi and
+    // complex-script lines).
     // Those properties affect foreground color and must split ligatures up and process foreground
     // color separately.
     NSArray<iTermBackgroundColorRunsInLine *> *fakeRunArrays = [backgroundRunArrays mapWithBlock:^id(iTermBackgroundColorRunsInLine *runs) {
         // Only a line with a selection or find-match edge can combine
-        // differently on a bidi line, so skip the metadata lookup otherwise.
+        // differently on a bidi or complex-script line, so skip the lookup otherwise.
         BOOL hasHighlightEdge = NO;
         for (NSUInteger i = 1; i < runs.array.count; i++) {
             const iTermBackgroundColorRun *lhs = runs.array[i - 1].valuePointer;
@@ -1985,11 +2095,27 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                 break;
             }
         }
-        const BOOL bidi = (hasHighlightEdge &&
-                           [self canDrawLine:runs.line] &&
-                           [self.delegate drawingHelperMetadataOnLine:runs.sourceLine].rtlFound);
+        // Words must be shaped whole across selection and find-match edges, with the text colors
+        // then decided per cell, on a bidi line, where a split severs Arabic joining, or on a line
+        // with characters in a script whose shaping spans cells, where it breaks a Devanagari
+        // conjunct. The row's complex range was found when its runs were built.
+        // Faint text splits runs too, where faintness or the background behind faint text changes.
+        BOOL hasFaintEdge = NO;
+        for (NSUInteger i = 1; i < runs.array.count; i++) {
+            if (runs.array[i - 1].valuePointer->beneathFaintText || runs.array[i].valuePointer->beneathFaintText) {
+                hasFaintEdge = YES;
+                break;
+            }
+        }
+        const BOOL shapesAcrossCells =
+            ((hasHighlightEdge || hasFaintEdge) &&
+             [self canDrawLine:runs.line] &&
+             (runs.complexRange.location != NSNotFound ||
+              [self metadataOnLine:runs.sourceLine].rtlFound));
         NSArray<iTermBoxedBackgroundColorRun *> *combinedRuns =
-            iTermCombineBackgroundRunsForUnprocessedForeground(runs.array, bidi);
+            iTermCombineBackgroundRunsForUnprocessedForeground(runs.array,
+                                                               shapesAcrossCells && hasHighlightEdge,
+                                                               shapesAcrossCells && hasFaintEdge);
 
         iTermBackgroundColorRunsInLine *fakeRuns = [[iTermBackgroundColorRunsInLine alloc] init];
         fakeRuns.line = runs.line;
@@ -1997,6 +2123,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         fakeRuns.y = runs.y;
         fakeRuns.numberOfEquivalentRows = runs.numberOfEquivalentRows;
         fakeRuns.array = combinedRuns;
+        fakeRuns.complexRange = runs.complexRange;
+        fakeRuns.columnGeometry = runs.columnGeometry;
         return fakeRuns;
     }];
     [self drawForegroundForBackgroundRunArrays:fakeRunArrays
@@ -2033,6 +2161,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                               displayLineNumber:runArray.line
                                               y:y
                                  backgroundRuns:representativeRunArray.array
+                                   complexRange:runArray.complexRange
+                                 columnGeometry:runArray.columnGeometry
                                         context:ctx
                                   virtualOffset:virtualOffset];
     }
@@ -2042,6 +2172,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                         displayLineNumber:(int)displayLineNumber
                                   y:(CGFloat)y
                      backgroundRuns:(NSArray<iTermBoxedBackgroundColorRun *> *)backgroundRuns
+                       complexRange:(NSRange)complexRange
+                     columnGeometry:(iTermColumnGeometry *)columnGeometry
                             context:(CGContextRef)ctx
                       virtualOffset:(CGFloat)virtualOffset {
     if (![self canDrawLine:displayLineNumber]) {
@@ -2051,10 +2183,13 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                             sourceLine:sourceLineNumber
                                    atY:y
                         backgroundRuns:backgroundRuns
+                          complexRange:complexRange
+                        columnGeometry:columnGeometry
                                context:ctx
                          virtualOffset:virtualOffset];
     if (sourceLineNumber == displayLineNumber) {
         [self drawNoteRangesOnLine:sourceLineNumber
+                    columnGeometry:columnGeometry
                      virtualOffset:virtualOffset];
     }
 
@@ -2070,22 +2205,30 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
 
 #pragma mark - Drawing: Text
 
+// complexRange and columnGeometry are the row's, from -setShapingOfRuns:..., which lays out the
+// same row this reads.
 - (void)drawCharactersForDisplayLine:(int)displayLine
                           sourceLine:(int)sourceLine
                           atY:(CGFloat)y
                backgroundRuns:(NSArray<iTermBoxedBackgroundColorRun *> *)backgroundRuns
+                 complexRange:(NSRange)complexRange
+               columnGeometry:(iTermColumnGeometry *)columnGeometry
                       context:(CGContextRef)ctx
                 virtualOffset:(CGFloat)virtualOffset {
-    const screen_char_t *theLine = [self lineAtIndex:sourceLine isFirst:nil];
-    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:sourceLine];
+    // Everything below reads a full row.
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+    const screen_char_t *theLine = [self fullWidthLineAtIndex:sourceLine
+                                                      storage:&paddedOffscreenCommandLine];
+    iTermImmutableMetadata metadata = [self metadataOnLine:sourceLine];
     id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
     const BOOL rtlFound = metadata.rtlFound;
+    iTermBidiDisplayInfo *bidiInfo = rtlFound ? [self bidiInfoForLine:sourceLine] : nil;
     NSData *matches = [_delegate drawingHelperMatchesOnLine:sourceLine];
-    // On a bidi line a run may span a selection or find-match edge (see
-    // iTermCombineBackgroundRunsForUnprocessedForeground), so the attributed
-    // string builder decides those colors per cell from these.
+    // On a bidi or complex-script line a run may span a selection or find-match
+    // edge (see iTermCombineBackgroundRunsForUnprocessedForeground), so the
+    // attributed string builder decides those colors per cell from these.
     NSIndexSet *selectedIndexes = nil;
-    if (rtlFound) {
+    if (rtlFound || complexRange.location != NSNotFound) {
         selectedIndexes = [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:sourceLine + _totalScrollbackOverflow] ?: [NSIndexSet indexSet];
     }
     if (sourceLine != displayLine) {
@@ -2104,12 +2247,36 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         CGContextAddRect(ctx, NSRectSubtractingVirtualOffset(_leftOutCursorCellRect, virtualOffset));
         CGContextEOClip(ctx);
     }
+    const BOOL drawsShapedWordsWhole = (backgroundRuns.count > 1 &&
+                                        [self textAppearanceDependsOnBackgroundColor] &&
+                                        !iTermLineAttributeIsDoubleWidth(metadata.lineAttribute) &&
+                                        (rtlFound || complexRange.location != NSNotFound));
+    if (drawsShapedWordsWhole) {
+        [self drawShapedWordsWholeForLine:theLine
+                                 bidiInfo:bidiInfo
+                       externalAttributes:eaIndex
+                         sourceLineNumber:sourceLine
+                        displayLineNumber:displayLine
+                                      atY:y
+                           backgroundRuns:backgroundRuns
+                             complexRange:complexRange
+                          selectedIndexes:selectedIndexes
+                                  matches:matches
+                                  context:ctx
+                            virtualOffset:virtualOffset
+                            lineAttribute:metadata.lineAttribute
+                           columnGeometry:columnGeometry];
+        if (leaveOutCursorCell) {
+            CGContextRestoreGState(ctx);
+        }
+        return;
+    }
     for (iTermBoxedBackgroundColorRun *box in backgroundRuns) {
         iTermBackgroundColorRun *run = box.valuePointer;
         NSPoint textOrigin = NSMakePoint([iTermPreferences sideMargins],
                                          y);
         [self constructAndDrawRunsForLine:theLine
-                                 bidiInfo:rtlFound ? [self.delegate drawingHelperBidiInfoForLine:sourceLine] : nil
+                                 bidiInfo:bidiInfo
                        externalAttributes:eaIndex
                           sourceLineNumer:sourceLine
                         displayLineNumber:displayLine
@@ -2124,10 +2291,149 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                            forceTextColor:nil
                                   context:ctx
                             virtualOffset:virtualOffset
-                            lineAttribute:metadata.lineAttribute];
+                            lineAttribute:metadata.lineAttribute
+                           columnGeometry:columnGeometry];
     }
     if (leaveOutCursorCell) {
         CGContextRestoreGState(ctx);
+    }
+}
+
+// Splits a row's background runs into groups of consecutive runs, returned as ranges of indexes
+// into `runs`. An edge between two runs in a group may fall inside text that is shaped as a unit:
+// anywhere on a bidi row, where a split severs Arabic joining, and otherwise strictly inside the
+// row's complex range, where a split may break a Devanagari conjunct.
+static NSArray<NSValue *> *iTermGroupsOfRunsShapedTogether(NSArray<iTermBoxedBackgroundColorRun *> *runs,
+                                                           NSRange complexRange,
+                                                           BOOL bidi) {
+    NSMutableArray<NSValue *> *groups = [NSMutableArray array];
+    NSUInteger start = 0;
+    for (NSUInteger i = 1; i <= runs.count; i++) {
+        BOOL joinsPrevious = NO;
+        if (i < runs.count) {
+            const NSRange lhs = runs[i - 1].valuePointer->modelRange;
+            const NSRange rhs = runs[i].valuePointer->modelRange;
+            if (NSRangesAdjacent(lhs, rhs)) {
+                const NSUInteger edge = MAX(lhs.location, rhs.location);
+                joinsPrevious = (bidi ||
+                                 (complexRange.location != NSNotFound &&
+                                  edge > complexRange.location &&
+                                  edge < NSMaxRange(complexRange)));
+            }
+        }
+        if (!joinsPrevious) {
+            [groups addObject:[NSValue valueWithRange:NSMakeRange(start, i - start)]];
+            start = i;
+        }
+    }
+    return groups;
+}
+
+// Draws a row's text when text colors depend on the background (see
+// -textAppearanceDependsOnBackgroundColor), so each background run's text needs that run's colors.
+// Drawing each run's cells by themselves would split a word that is shaped as a unit wherever a run
+// edge crosses it, such as where faint text or a background color starts inside a conjunct. So
+// within a group of runs that may share such a word, this draws the whole group's text once for
+// each distinct appearance among its runs, with that appearance's colors, clipped to the columns
+// of the cells that have it. Every column belongs to exactly one appearance, so every pixel gets
+// the colors for the background beneath it, and the word keeps its shape. A group with one
+// appearance (such as a right-to-left row, whose runs are about one per cell) is drawn once,
+// unclipped. The group's outer edges are not clipped, so ink that overflows its cells is drawn as
+// it is elsewhere.
+- (void)drawShapedWordsWholeForLine:(const screen_char_t *)theLine
+                           bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
+                 externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex
+                   sourceLineNumber:(int)sourceLineNumber
+                  displayLineNumber:(int)displayLineNumber
+                                atY:(CGFloat)y
+                     backgroundRuns:(NSArray<iTermBoxedBackgroundColorRun *> *)backgroundRuns
+                       complexRange:(NSRange)complexRange
+                    selectedIndexes:(NSIndexSet *)selectedIndexes
+                            matches:(NSData *)matches
+                            context:(CGContextRef)ctx
+                      virtualOffset:(CGFloat)virtualOffset
+                      lineAttribute:(iTermLineAttribute)lineAttribute
+                     columnGeometry:(iTermColumnGeometry *)columnGeometry {
+    const CGFloat sideMargin = [iTermPreferences sideMargins];
+    // Glyphs may reach above and below their row, so clip only horizontally.
+    const CGFloat clipTop = y - virtualOffset - 2 * _cellSize.height;
+    const CGFloat clipHeight = 5 * _cellSize.height;
+    // Backgrounds are filled from these same floored column edges.
+    CGFloat (^xForColumn)(NSUInteger) = ^CGFloat(NSUInteger column) {
+        return floor(sideMargin + [iTermColumnGeometry xForColumn:(int)column
+                                                         geometry:columnGeometry
+                                                        cellWidth:self->_cellSize.width]);
+    };
+    NSArray<NSValue *> *groups = iTermGroupsOfRunsShapedTogether(backgroundRuns,
+                                                                 complexRange,
+                                                                 bidiInfo != nil);
+    DLog(@"Row %d: %@ runs in %@ groups", displayLineNumber, @(backgroundRuns.count), @(groups.count));
+    for (NSValue *value in groups) {
+        const NSRange group = value.rangeValue;
+        NSRange groupModelRange = backgroundRuns[group.location].valuePointer->modelRange;
+        // One representative run per distinct appearance, and the visual columns of its cells.
+        // A run's visualRange can't be used: on a bidi row it spans every column between its
+        // cells, so runs' spans overlap.
+        NSMutableArray<iTermBoxedBackgroundColorRun *> *appearances = [NSMutableArray array];
+        NSMutableArray<NSMutableIndexSet *> *appearanceColumns = [NSMutableArray array];
+        NSMutableIndexSet *groupColumns = [NSMutableIndexSet indexSet];
+        for (NSUInteger i = group.location; i < NSMaxRange(group); i++) {
+            iTermBoxedBackgroundColorRun *box = backgroundRuns[i];
+            const iTermBackgroundColorRun *run = box.valuePointer;
+            groupModelRange = NSUnionRange(groupModelRange, run->modelRange);
+            NSUInteger appearance = [appearances indexOfObjectPassingTest:^BOOL(iTermBoxedBackgroundColorRun *other, NSUInteger idx, BOOL *stop) {
+                return iTermBackgroundColorRunsEqual(other.valuePointer, run);
+            }];
+            if (appearance == NSNotFound) {
+                appearance = appearances.count;
+                [appearances addObject:box];
+                [appearanceColumns addObject:[NSMutableIndexSet indexSet]];
+            }
+            for (NSUInteger logical = run->modelRange.location; logical < NSMaxRange(run->modelRange); logical++) {
+                const NSUInteger visual = bidiInfo ? [bidiInfo visualForLogical:(int)logical] : logical;
+                [appearanceColumns[appearance] addIndex:visual];
+                [groupColumns addIndex:visual];
+            }
+        }
+        const BOOL clips = appearances.count > 1;
+        for (NSUInteger a = 0; a < appearances.count; a++) {
+            iTermBoxedBackgroundColorRun *box = appearances[a];
+            iTermBackgroundColorRun *run = box.valuePointer;
+            if (clips) {
+                NSMutableData *rectsData = [NSMutableData data];
+                [appearanceColumns[a] enumerateRangesUsingBlock:^(NSRange range, BOOL *stop) {
+                    const BOOL openLeft = range.location == groupColumns.firstIndex;
+                    const BOOL openRight = NSMaxRange(range) == groupColumns.lastIndex + 1;
+                    const CGFloat left = openLeft ? 0 : xForColumn(range.location);
+                    const CGFloat width = openRight ? CGFLOAT_MAX : xForColumn(NSMaxRange(range)) - left;
+                    const CGRect rect = CGRectMake(left, clipTop, width, clipHeight);
+                    [rectsData appendBytes:&rect length:sizeof(rect)];
+                }];
+                CGContextSaveGState(ctx);
+                CGContextClipToRects(ctx, rectsData.bytes, rectsData.length / sizeof(CGRect));
+            }
+            [self constructAndDrawRunsForLine:theLine
+                                     bidiInfo:bidiInfo
+                           externalAttributes:eaIndex
+                              sourceLineNumer:sourceLineNumber
+                            displayLineNumber:displayLineNumber
+                                      inRange:groupModelRange
+                              startingAtPoint:NSMakePoint(sideMargin, y)
+                                   bgselected:run->selected
+                              selectedIndexes:selectedIndexes
+                                      bgColor:box.unprocessedBackgroundColor
+                     processedBackgroundColor:box.backgroundColor
+                                     colorRun:run
+                                      matches:matches
+                               forceTextColor:nil
+                                      context:ctx
+                                virtualOffset:virtualOffset
+                                lineAttribute:lineAttribute
+                               columnGeometry:columnGeometry];
+            if (clips) {
+                CGContextRestoreGState(ctx);
+            }
+        }
     }
 }
 
@@ -2147,7 +2453,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                      forceTextColor:(NSColor *)forceTextColor  // optional
                             context:(CGContextRef)ctx
                       virtualOffset:(CGFloat)virtualOffset
-                      lineAttribute:(iTermLineAttribute)lineAttribute {
+                      lineAttribute:(iTermLineAttribute)lineAttribute
+                     columnGeometry:(iTermColumnGeometry *)columnGeometry {
     CTVector(CGFloat) positions;
     CTVectorCreate(&positions, _gridSize.width);
 
@@ -2176,7 +2483,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                               colorRun:colorRun
                                            findMatches:matches
                                        underlinedRange:[self underlinedRangeOnLine:sourceLineNumber + _totalScrollbackOverflow]
-                                             positions:&positions];
+                                             positions:&positions
+                                        columnGeometry:columnGeometry];
     iTermPreciseTimerStatsMeasureAndAccumulate(&_stats[TIMER_STAT_CONSTRUCTION]);
 
     iTermPreciseTimerStatsStartTimer(&_stats[TIMER_STAT_DRAW]);
@@ -2388,7 +2696,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                                positions:positions
                                                                inContext:ctx
                                                          backgroundColor:backgroundColor
-                                                                   smear:NO
+                                                                 forMask:NO
                                                            virtualOffset:virtualOffset];
     // Underlines belong on the bottom-half line for DECDHL (below the text).
     if (_currentLineAttribute != iTermLineAttributeDoubleHeightTop) {
@@ -2436,7 +2744,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                positions:(CGFloat *)positions
                                                inContext:(CGContextRef)ctx
                                          backgroundColor:(NSColor *)backgroundColor
-                                                   smear:(BOOL)smear
+                                                 forMask:(BOOL)forMask
                                            virtualOffset:(CGFloat)virtualOffset {
     if (cheapString.length == 0) {
         return 0;
@@ -2475,14 +2783,14 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                                 positions:positions
                                                           backgroundColor:backgroundColor
                                                           graphicsContext:[NSGraphicsContext currentContext]
-                                                                    smear:NO
+                                                                  forMask:forMask
                                                             virtualOffset:virtualOffset];
         return cheapString.length;
     }
     CGColorRef const color = (__bridge CGColorRef)cheapString.attributes[(__bridge NSString *)kCTForegroundColorAttributeName];
     const BOOL fakeItalic = [cheapString.attributes[iTermFakeItalicAttribute] boolValue];
     const BOOL fakeBold = [cheapString.attributes[iTermFakeBoldAttribute] boolValue];
-    const BOOL antiAlias = !smear && [cheapString.attributes[iTermAntiAliasAttribute] boolValue];
+    const BOOL antiAlias = [cheapString.attributes[iTermAntiAliasAttribute] boolValue];
 
     CGContextSetShouldAntialias(ctx, antiAlias);
 
@@ -2499,10 +2807,14 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     size_t length = numCodes;
     [self selectFont:font inContext:ctx];
     CGContextSetFillColorSpace(ctx, CGColorGetColorSpace(color));
-    if (CGColorGetAlpha(color) < 1) {
+    const BOOL translucent = !forMask && CGColorGetAlpha(color) < 1;
+    if (translucent) {
         CGContextSetBlendMode(ctx, kCGBlendModeSourceAtop);
     }
     CGContextSetFillColor(ctx, components);
+    if (forMask) {
+        [self setOpaqueTextColor:color inMaskContext:ctx];
+    }
     double y = point.y + _cellSize.height + _baselineOffset - virtualOffset;
     CGFloat vScale = -1.0;
     if (_currentLineAttribute == iTermLineAttributeDoubleHeightTop) {
@@ -2528,54 +2840,40 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         points[i].y = 0;
     }
 
-    if (smear) {
-        const int radius = 1;
-        CGContextTranslateCTM(ctx, -radius, 0);
-        for (int i = 0; i <= radius * 4; i++) {
-            CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
-            CGContextTranslateCTM(ctx, 0, 1);
-            CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
-            CGContextTranslateCTM(ctx, 0, -2);
-            CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
-            CGContextTranslateCTM(ctx, 0.5, 1);
-        }
-        CGContextTranslateCTM(ctx, -radius - 0.5, 0);
-    } else {
+    CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
+
+    const CGAffineTransform boldTextMatrix = CGAffineTransformMake(1.0,  0.0,
+                                                                   m21, vScale,
+                                                                   x + (antiAlias ? _antiAliasedShift : 1),
+                                                                   y);
+    if (fakeBold) {
+        // If anti-aliased, drawing twice at the same position makes the strokes thicker.
+        // If not anti-alised, draw one pixel to the right.
+        CGContextSetTextMatrix(ctx, boldTextMatrix);
+
         CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
-
-        const CGAffineTransform boldTextMatrix = CGAffineTransformMake(1.0,  0.0,
-                                                                       m21, vScale,
-                                                                       x + (antiAlias ? _antiAliasedShift : 1),
-                                                                       y);
-        if (fakeBold) {
-            // If anti-aliased, drawing twice at the same position makes the strokes thicker.
-            // If not anti-alised, draw one pixel to the right.
-            CGContextSetTextMatrix(ctx, boldTextMatrix);
-
-            CGContextShowGlyphsAtPositions(ctx, glyphs, points, length);
-        }
-        if (_hdrTextGain > 1 && !(CTFontGetSymbolicTraits((CTFontRef)font) & kCTFontTraitColorGlyphs)) {
-            const CGAffineTransform textMatrix = CGAffineTransformMake(1.0,  0.0,
-                                                                       m21, vScale,
-                                                                       x, y);
-            const CGGlyph *glyphPointer = glyphs;
-            const CGPoint *pointPointer = points;
-            // Fake bold draws the glyphs twice, overlapping.
-            const CGRect groupBounds = fakeBold ? iTermHDRTextGlyphBounds((__bridge CTFontRef)font,
-                                                                          glyphs,
-                                                                          points,
-                                                                          length,
-                                                                          textMatrix,
-                                                                          boldTextMatrix.tx - textMatrix.tx) : CGRectNull;
-            [self drawHDRTextBoostForColor:color inContext:ctx groupBounds:groupBounds draw:^(CGColorRef boostColor) {
-                CGContextSetTextMatrix(ctx, textMatrix);
+    }
+    if (!forMask && _hdrTextGain > 1 && !(CTFontGetSymbolicTraits((CTFontRef)font) & kCTFontTraitColorGlyphs)) {
+        const CGAffineTransform textMatrix = CGAffineTransformMake(1.0,  0.0,
+                                                                   m21, vScale,
+                                                                   x, y);
+        const CGGlyph *glyphPointer = glyphs;
+        const CGPoint *pointPointer = points;
+        // Fake bold draws the glyphs twice, overlapping.
+        const CGRect groupBounds = fakeBold ? iTermHDRTextGlyphBounds((__bridge CTFontRef)font,
+                                                                      glyphs,
+                                                                      points,
+                                                                      length,
+                                                                      textMatrix,
+                                                                      boldTextMatrix.tx - textMatrix.tx) : CGRectNull;
+        [self drawHDRTextBoostForColor:color inContext:ctx groupBounds:groupBounds draw:^(CGColorRef boostColor) {
+            CGContextSetTextMatrix(ctx, textMatrix);
+            CGContextShowGlyphsAtPositions(ctx, glyphPointer, pointPointer, length);
+            if (fakeBold) {
+                CGContextSetTextMatrix(ctx, boldTextMatrix);
                 CGContextShowGlyphsAtPositions(ctx, glyphPointer, pointPointer, length);
-                if (fakeBold) {
-                    CGContextSetTextMatrix(ctx, boldTextMatrix);
-                    CGContextShowGlyphsAtPositions(ctx, glyphPointer, pointPointer, length);
-                }
-            }];
-        }
+            }
+        }];
     }
 #if 0
     // Indicates which regions were drawn with the fastpath
@@ -2586,7 +2884,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     if (style >= 0) {
         CGContextSetFontSmoothingStyle(ctx, savedFontSmoothingStyle);
     }
-    if (CGColorGetAlpha(color) < 1) {
+    if (translucent) {
         CGContextSetBlendMode(ctx, kCGBlendModeNormal);
     }
 
@@ -2618,6 +2916,17 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     return [NSColor colorWithCGColor:cgColor];
 }
 
+// How wide an underline or strikethrough is, from the attributes the builder recorded, or
+// `defaultCells` cells if it recorded none.
+static CGFloat iTermUnderlineWidth(NSDictionary *attributes, int defaultCells, CGFloat cellWidth) {
+    NSNumber *width = attributes[iTermUnderlineWidthAttribute];
+    if (width) {
+        return width.doubleValue;
+    }
+    NSNumber *cells = attributes[iTermUnderlineLengthAttribute];
+    return (cells ? cells.intValue : defaultCells) * cellWidth;
+}
+
 - (void)drawUnderlineOrStrikethroughForFastPathString:(iTermCheapAttributedString *)cheapString
                                         wantUnderline:(BOOL)wantUnderline
                                               atPoint:(NSPoint)origin
@@ -2632,13 +2941,13 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     }
 
     iTermUnderlineContext storage = {
-        .maskGraphicsContext = nil,
+        .initialized = NO,
         .alphaMask = nil,
     };
     iTermUnderlineContext *underlineContext = &storage;
 
     const NSRange range = NSMakeRange(0, cheapString.length);
-    const NSSize size = NSMakeSize([attributes[iTermUnderlineLengthAttribute] intValue] * _cellSize.width,
+    const NSSize size = NSMakeSize(iTermUnderlineWidth(attributes, 0, _cellSize.width),
                                    _cellSize.height * 2);
     const CGFloat xOrigin = origin.x + iTermLeftmostStringPosition(stringPositions, range);
     const NSRect rect = NSMakeRect(xOrigin,
@@ -2658,32 +2967,16 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         if (cheapString.length == 0) {
             return;
         }
-        if (!wantUnderline) {
-            return;
-        }
-        NSMutableDictionary *attrs = [cheapString.attributes mutableCopy];
-        CGFloat components[4] = { 0, 0, 0, 1 };
-        CGColorSpaceRef colorSpace = CGColorSpaceCreateDeviceRGB();
-        CGColorRef black = CGColorCreate(colorSpace,
-                                         components);
-        attrs[(__bridge NSString *)kCTForegroundColorAttributeName] = (__bridge id)black;
-
-        iTermCheapAttributedString *blackCopy = [cheapString copyWithAttributes:attrs];
-        [self drawFastPathStringWithoutUnderlineOrStrikethrough:blackCopy
+        [self drawFastPathStringWithoutUnderlineOrStrikethrough:cheapString
                                                         atPoint:NSMakePoint(origin.x - xOrigin, 0)
                                                          origin:VT100GridCoordMake(-1, -1)  // only needed by images
                                                       positions:stringPositions
-                                                      inContext:[[NSGraphicsContext currentContext] CGContext]
+                                                      inContext:ctx
                                                 backgroundColor:backgroundColor
-                                                          smear:YES
+                                                        forMask:YES
                                                   virtualOffset:0];
-        CFRelease(colorSpace);
-        CFRelease(black);
     }];
 
-    if (underlineContext->maskGraphicsContext) {
-        CGContextRelease(underlineContext->maskGraphicsContext);
-    }
     if (underlineContext->alphaMask) {
         CGImageRelease(underlineContext->alphaMask);
     }
@@ -2748,7 +3041,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                           positions:(CGFloat *)xOriginsForCharacters
                                                     backgroundColor:(NSColor *)backgroundColor
                                                     graphicsContext:(NSGraphicsContext *)ctx
-                                                              smear:(BOOL)smear
+                                                            forMask:(BOOL)forMask
                                                       virtualOffset:(CGFloat)virtualOffset {
     if (attributedString.length == 0) {
         return;
@@ -2759,7 +3052,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     BOOL bold = [attributes[iTermBoldAttribute] boolValue];
     __block BOOL fakeBold = [attributes[iTermFakeBoldAttribute] boolValue];
     BOOL fakeItalic = [attributes[iTermFakeItalicAttribute] boolValue];
-    BOOL antiAlias = !smear && [attributes[iTermAntiAliasAttribute] boolValue];
+    BOOL antiAlias = [attributes[iTermAntiAliasAttribute] boolValue];
 
     [ctx saveGraphicsState];
     [ctx setCompositingOperation:NSCompositingOperationSourceOver];
@@ -2783,6 +3076,9 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     CGContextSetShouldAntialias(cgContext, antiAlias);
     CGContextSetFillColorWithColor(cgContext, cgColor);
     CGContextSetStrokeColorWithColor(cgContext, cgColor);
+    if (forMask) {
+        [self setOpaqueTextColor:cgColor inMaskContext:cgContext];
+    }
 
     CGFloat c = 0.0;
     if (fakeItalic) {
@@ -2830,7 +3126,8 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
     // from this attributed string, never from the line's run attributes.
     NSRange firstColorRange = NSMakeRange(0, attributedString.length);
     [attributedString attribute:(NSString *)kCTForegroundColorAttributeName atIndex:0 effectiveRange:&firstColorRange];
-    const BOOL multicolor = NSMaxRange(firstColorRange) < attributedString.length;
+    // Colors don't matter in a mask.
+    const BOOL multicolor = !forMask && NSMaxRange(firstColorRange) < attributedString.length;
     iTermCoreTextLineRenderingHelper *renderingHelper = [[iTermCoreTextLineRenderingHelper alloc] initWithLine:lineRef
                                                                                                         string:attributedString.string
                                                                                                drawInCellIndex:drawInCellIndex];
@@ -2843,111 +3140,96 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                                    const CFIndex *glyphIndexToCharacterIndex,
                                                                    size_t length,
                                                                    BOOL *stop) {
-        if (!smear) {
-            // Emoji glyphs ignore the text matrix for scaling (they're
-            // color bitmaps). For DECDHL, move the vertical 2x scale from
-            // the text matrix into the CTM so emoji get scaled too.
-            const BOOL isDoubleHeight = (_currentLineAttribute == iTermLineAttributeDoubleHeightTop ||
-                                         _currentLineAttribute == iTermLineAttributeDoubleHeightBottom);
-            NSString *fontName = isDoubleHeight ? CFBridgingRelease(CTFontCopyFamilyName(runFont)) : nil;
-            const BOOL isEmojiOnDHL = isDoubleHeight &&
-                ([fontName isEqualToString:@"AppleColorEmoji"] ||
-                 [fontName isEqualToString:@"Apple Color Emoji"]);
-            if (isEmojiOnDHL) {
-                // Emoji ignore the text matrix for scaling (they're color
-                // bitmaps). For DECDHL, move the vertical 2x from the text
-                // matrix into the CTM. Halve ty to compensate for the CTM
-                // doubling it. Skip fake bold — emoji don't benefit from
-                // double-striking (matching the GPU renderer).
-                CGContextSaveGState(cgContext);
-                CGAffineTransform tm = CGContextGetTextMatrix(cgContext);
-                tm.d /= 2.0;   // -2 → -1
-                tm.ty /= 2.0;  // compensate for CTM 2x
-                CGContextSetTextMatrix(cgContext, tm);
-                CGContextScaleCTM(cgContext, 1.0, 2.0);
-                CTFontDrawGlyphs(runFont, buffer, (NSPoint *)positions, length, cgContext);
-                CGContextRestoreGState(cgContext);
-                CGAffineTransform restored = CGAffineTransformMake(1.0, 0.0,
-                                                                    c, vScale,
-                                                                    origin.x, ty);
-                CGContextSetTextMatrix(cgContext, restored);
-            } else {
-                if (bold && !fakeBold) {
-                    CTFontSymbolicTraits traits = CTFontGetSymbolicTraits(runFont);
-                    fakeBold = !(traits & kCTFontTraitBold);
-                }
-                const BOOL doubleStrike = fakeBold && _boldAllowed;
-                // Draw in same-color spans. A single-color string is one span;
-                // a merged multi-color string (shaping preserved across a
-                // selection boundary) sets the fill per span, reading the color
-                // from the attributed string by character index.
-                size_t spanStart = 0;
-                while (spanStart < length) {
-                    size_t spanLength = length - spanStart;
-                    if (multicolor) {
-                        NSRange colorRange = NSMakeRange(0, attributedString.length);
-                        CGColorRef spanColor =
-                        (__bridge CGColorRef)[attributedString attribute:(NSString *)kCTForegroundColorAttributeName
-                                                                 atIndex:glyphIndexToCharacterIndex[spanStart]
-                                                          effectiveRange:&colorRange];
-                        size_t spanEnd = spanStart + 1;
-                        while (spanEnd < length &&
-                               NSLocationInRange((NSUInteger)glyphIndexToCharacterIndex[spanEnd], colorRange)) {
-                            spanEnd += 1;
-                        }
-                        spanLength = spanEnd - spanStart;
-                        if (spanColor) {
-                            CGContextSetFillColorWithColor(cgContext, spanColor);
-                            CGContextSetStrokeColorWithColor(cgContext, spanColor);
-                            currentFillColor = spanColor;
-                        }
-                    }
-                    CTFontDrawGlyphs(runFont, buffer + spanStart, (NSPoint *)(positions + spanStart), spanLength, cgContext);
-                    if (doubleStrike) {
-                        CGContextTranslateCTM(cgContext, antiAlias ? _antiAliasedShift : 1, 0);
-                        CTFontDrawGlyphs(runFont, buffer + spanStart, (NSPoint *)(positions + spanStart), spanLength, cgContext);
-                        CGContextTranslateCTM(cgContext, antiAlias ? -_antiAliasedShift : -1, 0);
-                    }
-                    // Color glyphs (emoji) keep their own colors, as in the GPU renderer.
-                    if (_hdrTextGain > 1 && !(CTFontGetSymbolicTraits(runFont) & kCTFontTraitColorGlyphs)) {
-                        const size_t boostStart = spanStart;
-                        const size_t boostLength = spanLength;
-                        // A double strike draws the glyphs twice, overlapping.
-                        const CGRect groupBounds =
-                        doubleStrike ? iTermHDRTextGlyphBounds(runFont,
-                                                               buffer + boostStart,
-                                                               (const CGPoint *)(positions + boostStart),
-                                                               boostLength,
-                                                               CGContextGetTextMatrix(cgContext),
-                                                               antiAlias ? _antiAliasedShift : 1) : CGRectNull;
-                        [self drawHDRTextBoostForColor:currentFillColor
-                                             inContext:cgContext
-                                           groupBounds:groupBounds
-                                                  draw:^(CGColorRef boostColor) {
-                            CTFontDrawGlyphs(runFont, buffer + boostStart, (NSPoint *)(positions + boostStart), boostLength, cgContext);
-                            if (doubleStrike) {
-                                CGContextTranslateCTM(cgContext, antiAlias ? _antiAliasedShift : 1, 0);
-                                CTFontDrawGlyphs(runFont, buffer + boostStart, (NSPoint *)(positions + boostStart), boostLength, cgContext);
-                                CGContextTranslateCTM(cgContext, antiAlias ? -_antiAliasedShift : -1, 0);
-                            }
-                        }];
-                    }
-                    spanStart += spanLength;
-                }
-            }
+        // Emoji glyphs ignore the text matrix for scaling (they're
+        // color bitmaps). For DECDHL, move the vertical 2x scale from
+        // the text matrix into the CTM so emoji get scaled too.
+        const BOOL isDoubleHeight = (_currentLineAttribute == iTermLineAttributeDoubleHeightTop ||
+                                     _currentLineAttribute == iTermLineAttributeDoubleHeightBottom);
+        NSString *fontName = isDoubleHeight ? CFBridgingRelease(CTFontCopyFamilyName(runFont)) : nil;
+        const BOOL isEmojiOnDHL = isDoubleHeight &&
+            ([fontName isEqualToString:@"AppleColorEmoji"] ||
+             [fontName isEqualToString:@"Apple Color Emoji"]);
+        if (isEmojiOnDHL) {
+            // Emoji ignore the text matrix for scaling (they're color
+            // bitmaps). For DECDHL, move the vertical 2x from the text
+            // matrix into the CTM. Halve ty to compensate for the CTM
+            // doubling it. Skip fake bold — emoji don't benefit from
+            // double-striking (matching the GPU renderer).
+            CGContextSaveGState(cgContext);
+            CGAffineTransform tm = CGContextGetTextMatrix(cgContext);
+            tm.d /= 2.0;   // -2 → -1
+            tm.ty /= 2.0;  // compensate for CTM 2x
+            CGContextSetTextMatrix(cgContext, tm);
+            CGContextScaleCTM(cgContext, 1.0, 2.0);
+            CTFontDrawGlyphs(runFont, buffer, (NSPoint *)positions, length, cgContext);
+            CGContextRestoreGState(cgContext);
+            CGAffineTransform restored = CGAffineTransformMake(1.0, 0.0,
+                                                                c, vScale,
+                                                                origin.x, ty);
+            CGContextSetTextMatrix(cgContext, restored);
         } else {
-            const int radius = 1;
-
-            CGContextTranslateCTM(cgContext, -radius, 0);
-            for (int i = 0; i <= radius * 4; i++) {
-                CTFontDrawGlyphs(runFont, buffer, (NSPoint *)positions, length, cgContext);
-                CGContextTranslateCTM(cgContext, 0, 1);
-                CTFontDrawGlyphs(runFont, buffer, (NSPoint *)positions, length, cgContext);
-                CGContextTranslateCTM(cgContext, 0, -2);
-                CTFontDrawGlyphs(runFont, buffer, (NSPoint *)positions, length, cgContext);
-                CGContextTranslateCTM(cgContext, 0.5, 1);
+            if (bold && !fakeBold) {
+                CTFontSymbolicTraits traits = CTFontGetSymbolicTraits(runFont);
+                fakeBold = !(traits & kCTFontTraitBold);
             }
-            CGContextTranslateCTM(cgContext, -radius - 0.5, 0);
+            const BOOL doubleStrike = fakeBold && _boldAllowed;
+            // Draw in same-color spans. A single-color string is one span;
+            // a merged multi-color string (shaping preserved across a
+            // selection boundary) sets the fill per span, reading the color
+            // from the attributed string by character index.
+            size_t spanStart = 0;
+            while (spanStart < length) {
+                size_t spanLength = length - spanStart;
+                if (multicolor) {
+                    NSRange colorRange = NSMakeRange(0, attributedString.length);
+                    CGColorRef spanColor =
+                    (__bridge CGColorRef)[attributedString attribute:(NSString *)kCTForegroundColorAttributeName
+                                                             atIndex:glyphIndexToCharacterIndex[spanStart]
+                                                      effectiveRange:&colorRange];
+                    size_t spanEnd = spanStart + 1;
+                    while (spanEnd < length &&
+                           NSLocationInRange((NSUInteger)glyphIndexToCharacterIndex[spanEnd], colorRange)) {
+                        spanEnd += 1;
+                    }
+                    spanLength = spanEnd - spanStart;
+                    if (spanColor) {
+                        CGContextSetFillColorWithColor(cgContext, spanColor);
+                        CGContextSetStrokeColorWithColor(cgContext, spanColor);
+                        currentFillColor = spanColor;
+                    }
+                }
+                CTFontDrawGlyphs(runFont, buffer + spanStart, (NSPoint *)(positions + spanStart), spanLength, cgContext);
+                if (doubleStrike) {
+                    CGContextTranslateCTM(cgContext, antiAlias ? _antiAliasedShift : 1, 0);
+                    CTFontDrawGlyphs(runFont, buffer + spanStart, (NSPoint *)(positions + spanStart), spanLength, cgContext);
+                    CGContextTranslateCTM(cgContext, antiAlias ? -_antiAliasedShift : -1, 0);
+                }
+                // Color glyphs (emoji) keep their own colors, as in the GPU renderer.
+                if (!forMask && _hdrTextGain > 1 && !(CTFontGetSymbolicTraits(runFont) & kCTFontTraitColorGlyphs)) {
+                    const size_t boostStart = spanStart;
+                    const size_t boostLength = spanLength;
+                    // A double strike draws the glyphs twice, overlapping.
+                    const CGRect groupBounds =
+                    doubleStrike ? iTermHDRTextGlyphBounds(runFont,
+                                                           buffer + boostStart,
+                                                           (const CGPoint *)(positions + boostStart),
+                                                           boostLength,
+                                                           CGContextGetTextMatrix(cgContext),
+                                                           antiAlias ? _antiAliasedShift : 1) : CGRectNull;
+                    [self drawHDRTextBoostForColor:currentFillColor
+                                         inContext:cgContext
+                                       groupBounds:groupBounds
+                                              draw:^(CGColorRef boostColor) {
+                        CTFontDrawGlyphs(runFont, buffer + boostStart, (NSPoint *)(positions + boostStart), boostLength, cgContext);
+                        if (doubleStrike) {
+                            CGContextTranslateCTM(cgContext, antiAlias ? _antiAliasedShift : 1, 0);
+                            CTFontDrawGlyphs(runFont, buffer + boostStart, (NSPoint *)(positions + boostStart), boostLength, cgContext);
+                            CGContextTranslateCTM(cgContext, antiAlias ? -_antiAliasedShift : -1, 0);
+                        }
+                    }];
+                }
+                spanStart += spanLength;
+            }
         }
     }];
 
@@ -2974,18 +3256,20 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                             positions:stringPositions
                                                       backgroundColor:backgroundColor
                                                       graphicsContext:graphicsContext
-                                                                smear:NO
+                                                              forMask:NO
                                                         virtualOffset:virtualOffset];
     if (_currentLineAttribute != iTermLineAttributeDoubleHeightTop) {
         [self drawUnderlineAndStrikethroughForAttributedString:attributedString
                                                        atPoint:origin
                                                      positions:stringPositions
+                                               backgroundColor:backgroundColor
                                                  wantUnderline:YES
                                                  virtualOffset:virtualOffset];
     }
     [self drawUnderlineAndStrikethroughForAttributedString:attributedString
                                                    atPoint:origin
                                                  positions:stringPositions
+                                           backgroundColor:backgroundColor
                                              wantUnderline:NO
                                              virtualOffset:virtualOffset];
     [self drawOverlinesForAttributedString:attributedString
@@ -3059,10 +3343,11 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
 - (void)drawUnderlineAndStrikethroughForAttributedString:(NSAttributedString *)attributedString
                                                  atPoint:(NSPoint)origin
                                                positions:(CGFloat *)stringPositions
+                                         backgroundColor:(NSColor *)backgroundColor
                                            wantUnderline:(BOOL)wantUnderline
                                            virtualOffset:(CGFloat)virtualOffset {
     iTermUnderlineContext storage = {
-        .maskGraphicsContext = nil,
+        .initialized = NO,
         .alphaMask = nil,
     };
     iTermUnderlineContext *underlineContext = &storage;
@@ -3079,11 +3364,10 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
         NSDictionary *const attributes = [attributedString attributesAtIndex:range.location
                                                               effectiveRange:nil];
         const CGFloat minX = iTermLeftmostStringPosition(stringPositions, range);
-        // Use iTermUnderlineLengthAttribute (cell count) to compute the right edge.
-        // This correctly handles double-width characters which occupy two cells
-        // per character in the attributed string.
-        NSNumber *ulLength = attributes[iTermUnderlineLengthAttribute];
-        const CGFloat maxX = minX + (ulLength ? ulLength.intValue : (int)range.length) * _cellSize.width;
+        // Use the underline's recorded length to compute the right edge. This correctly handles
+        // double-width characters, which occupy two cells per character in the attributed
+        // string, and columns that aren't one cell wide.
+        const CGFloat maxX = minX + iTermUnderlineWidth(attributes, (int)range.length, _cellSize.width);
         const NSSize size = NSMakeSize(maxX - minX, _cellSize.height * 2);
         const CGFloat xOrigin = origin.x + minX;
         const NSRect rect = NSMakeRect(xOrigin,
@@ -3100,23 +3384,16 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                              virtualOffset:virtualOffset
                                                      block:
          ^(CGContextRef ctx) {
-            if (!wantUnderline) {
-                // This is a shortcut to prefer simplicity over speed.
-                // Underline and strikethrough are very similar except for
-                // masking. For strikethrough, we draw an empty mask. If this
-                // becomes a performance issue, we can skip drawing the empty
-                // mask.
-                return;
-            }
-            [self drawAttributedStringForMask:attributedString
-                                       origin:NSMakePoint(-minX, 0)
-                              stringPositions:stringPositions];
+            [self drawTextOnlyAttributedStringWithoutUnderlineOrStrikethrough:attributedString
+                                                                      atPoint:NSMakePoint(-minX, 0)
+                                                                    positions:stringPositions
+                                                              backgroundColor:backgroundColor
+                                                              graphicsContext:[NSGraphicsContext currentContext]
+                                                                      forMask:YES
+                                                                virtualOffset:0];
         }];
     }];
 
-    if (underlineContext->maskGraphicsContext) {
-        CGContextRelease(underlineContext->maskGraphicsContext);
-    }
     if (underlineContext->alphaMask) {
         CGImageRelease(underlineContext->alphaMask);
     }
@@ -3131,9 +3408,15 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                                 font:(NSFont *)font
                                        virtualOffset:(CGFloat)virtualOffset
                                                block:(void (^)(CGContextRef))block {
+    // On a natural-width row a segment can be narrower than a pixel (a blank whose room a wide
+    // word took). There's nothing to draw, and a mask that narrow can't be created.
+    if (rect.size.width * (self.isRetina ? 2.0 : 1.0) < 1) {
+        return;
+    }
     NSGraphicsContext *graphicsContext = [NSGraphicsContext currentContext];
     CGContextRef cgContext = (CGContextRef)[graphicsContext CGContext];
-    if ([iTermAdvancedSettingsModel solidUnderlines]) {
+    // Strikethroughs never have gaps.
+    if (!wantUnderline || [iTermAdvancedSettingsModel solidUnderlines]) {
         [self drawUnderlineOrStrikethroughOfColor:underlineColor
                                     wantUnderline:wantUnderline
                                             style:underlineStyle
@@ -3143,7 +3426,7 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                                     virtualOffset:virtualOffset];
         return;
     }
-    if (!underlineContext->maskGraphicsContext) {
+    if (!underlineContext->initialized) {
         // Create a mask image.
         [self initializeUnderlineContext:underlineContext
                                   ofSize:rect.size
@@ -3165,60 +3448,32 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                   }];
 }
 
-- (NSAttributedString *)attributedString:(NSAttributedString *)attributedString
-              bySettingForegroundColorTo:(CGColorRef)color {
-    NSMutableAttributedString *modifiedAttributedString = [attributedString mutableCopy];
-    NSRange fullRange = NSMakeRange(0, modifiedAttributedString.length);
-
-    [modifiedAttributedString removeAttribute:(NSString *)kCTForegroundColorAttributeName range:fullRange];
-
-    NSDictionary *maskingAttributes = @{ (__bridge NSString *)kCTForegroundColorAttributeName:(__bridge id)color };
-    [modifiedAttributedString addAttributes:maskingAttributes range:fullRange];
-
-    return modifiedAttributedString;
+// Masks record coverage, so translucent (for example, faint) text must be drawn opaque. The color is
+// otherwise kept because macOS can vary the weight of text with its color.
+- (void)setOpaqueTextColor:(CGColorRef)color inMaskContext:(CGContextRef)ctx {
+    CGColorRef opaque = CGColorCreateCopyWithAlpha(color, 1);
+    CGContextSetFillColorWithColor(ctx, opaque);
+    CGContextSetStrokeColorWithColor(ctx, opaque);
+    CGColorRelease(opaque);
 }
 
-- (void)drawAttributedStringForMask:(NSAttributedString *)attributedString
-                             origin:(NSPoint)origin
-                    stringPositions:(CGFloat *)stringPositions {
-    CGColorRef black = [[NSColor it_colorInDefaultColorSpaceWithRed:0 green:0 blue:0 alpha:1] CGColor];
-    NSAttributedString *modifiedAttributedString = [self attributedString:attributedString
-                                               bySettingForegroundColorTo:black];
-
-    [self drawTextOnlyAttributedStringWithoutUnderlineOrStrikethrough:modifiedAttributedString
-                                                              atPoint:origin
-                                                            positions:stringPositions
-                                                      backgroundColor:[NSColor it_colorInDefaultColorSpaceWithRed:1 green:1 blue:1 alpha:1]
-                                                      graphicsContext:[NSGraphicsContext currentContext]
-                                                                smear:YES
-                                                        virtualOffset:0];
-}
-
+// Block draws text with an origin of 0,0. The mask leaves gaps in the underline around it.
 - (void)initializeUnderlineContext:(iTermUnderlineContext *)underlineContext
                             ofSize:(NSSize)size
                              block:(void (^)(CGContextRef))block {
-    underlineContext->maskGraphicsContext = [self newGrayscaleContextOfSize:size];
+    underlineContext->initialized = YES;
+    iTermUnderlineMask *mask = [[iTermUnderlineMask alloc] initWithSize:size
+                                                                  scale:self.isRetina ? 2 : 1];
+    if (!mask) {
+        return;
+    }
     [NSGraphicsContext saveGraphicsState];
-
-    [NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithCGContext:underlineContext->maskGraphicsContext
+    [NSGraphicsContext setCurrentContext:[NSGraphicsContext graphicsContextWithCGContext:mask.context
                                                                                  flipped:NO]];
-
-    // Draw the background
-    [[NSColor whiteColor] setFill];
-    CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
-    CGContextFillRect(ctx,
-                      NSMakeRect(0, 0, size.width, size.height));
-
-
-    // Draw smeared text into the alpha mask context.
-    block(ctx);
-
-
-    // Switch back to the window's context
+    block(mask.context);
     [NSGraphicsContext restoreGraphicsState];
 
-    // Create an image mask from what we've drawn so far
-    underlineContext->alphaMask = CGBitmapContextCreateImage(underlineContext->maskGraphicsContext);
+    underlineContext->alphaMask = CGImageRetain([mask clippingImage]);
 }
 
 - (void)drawInContext:(CGContextRef)cgContext
@@ -3228,30 +3483,16 @@ NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocesse
                 block:(void (^)(void))block {
     // Mask it
     CGContextSaveGState(cgContext);
-    CGContextClipToMask(cgContext,
-                        NSRectSubtractingVirtualOffset(rect, virtualOffset),
-                        alphaMask);
-
+    if (alphaMask) {
+        CGContextClipToMask(cgContext,
+                            NSRectSubtractingVirtualOffset(rect, virtualOffset),
+                            alphaMask);
+    }
 
     block();
 
     // Remove mask
     CGContextRestoreGState(cgContext);
-}
-
-- (CGContextRef)newGrayscaleContextOfSize:(NSSize)size {
-    CGFloat scale = self.isRetina ? 2.0 : 1.0;
-    CGColorSpaceRef colorspace = CGColorSpaceCreateDeviceGray();
-    CGContextRef maskContext = CGBitmapContextCreate(NULL,
-                                                     size.width * scale,
-                                                     size.height * scale,
-                                                     8,  // bits per component
-                                                     size.width * scale,
-                                                     colorspace,
-                                                     0);  // bitmap info
-    CGContextScaleCTM(maskContext, scale, scale);
-    CGColorSpaceRelease(colorspace);
-    return maskContext;
 }
 
 NSColor *iTermTextDrawingHelperTextColorForMatch(NSColor *bgColor) {
@@ -3424,7 +3665,10 @@ BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
 }
 
 - (CGFloat)underlineThicknessForFont:(NSFont *)font {
-    return MAX(0.5, [self retinaRound:font.underlineThickness]);
+    // A line thinner than a pixel would be too dim in the GPU renderer and could be in the wrong row
+    // in the legacy renderer.
+    const CGFloat onePixel = 1.0 / (self.isRetina ? 2.0 : 1.0);
+    return MAX(onePixel, [self retinaRound:font.underlineThickness]);
 }
 
 - (CGFloat)strikethroughThicknessForFont:(NSFont *)font {
@@ -3447,17 +3691,8 @@ BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
                                         context:ctx
                                   virtualOffset:virtualOffset];
     // Underlines and strikethroughs get the HDR text boost too, as in the GPU
-    // renderer. Grouped only for curly underlines, whose two dashed strokes
-    // overlap; the other styles never paint a pixel twice. Every style is drawn
-    // within the cell rect's height, give or take a stroke.
-    CGRect groupBounds = CGRectNull;
-    if (underlineStyle == NSUnderlineStyleThick) {
-        const NSRect rect = NSRectSubtractingVirtualOffset(rawRect, virtualOffset);
-        groupBounds = CGRectInset(CGRectMake(rect.origin.x, rect.origin.y, rect.size.width, _cellSize.height),
-                                  -2,
-                                  -_cellSize.height / 2);
-    }
-    [self drawHDRTextBoostForColor:cgColor inContext:ctx groupBounds:groupBounds draw:^(CGColorRef boostColor) {
+    // renderer. No style paints a pixel twice, so they needn't be grouped.
+    [self drawHDRTextBoostForColor:cgColor inContext:ctx groupBounds:CGRectNull draw:^(CGColorRef boostColor) {
         [self drawUnderlineOrStrikethroughOfCGColor:boostColor
                                       wantUnderline:wantUnderline
                                               style:underlineStyle
@@ -3520,7 +3755,10 @@ BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
             break;
         }
         case NSUnderlineStyleDouble: {  // Actual double underline
-            origin.y = rect.origin.y + _cellSize.height - 2;
+            // The upper line is two points above the bottom of the cell. Thick lines are moved up so
+            // the lower one hangs no more than a pixel below the cell, as in the GPU renderer.
+            const CGFloat onePixel = 1.0 / (self.isRetina ? 2.0 : 1.0);
+            origin.y = rect.origin.y + _cellSize.height - MAX(2, lineWidth * 2.5 - onePixel);
             [shapeBuilder moveTo:origin];
             [shapeBuilder lineTo:NSMakePoint(origin.x + rect.size.width, origin.y)];
             [shapeBuilder setLineWidth:lineWidth];
@@ -3536,28 +3774,25 @@ BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
         }
 
         case NSUnderlineStyleThick: {  // We use this for curly. Cocoa doesn't have curly underlines, so we reprupose thick.
-            CGFloat dashPattern[] = { 3, 3 };
+            // Like the GPU renderer, alternate between two rows of dashes that are always one point
+            // thick. Each row starts where the other's dash ends, and the rows meet at the y
+            // coordinate where a straight underline goes.
+            CGFloat curlPattern[] = { 3, 3 };
             const CGFloat height = 1;
-            const CGFloat lowY = origin.y;
-            const CGFloat highY = origin.y + height;
-            {
-                shapeBuilder.enableEndcap = NO;
-                [shapeBuilder moveTo:NSMakePoint(origin.x, highY)];
-                [shapeBuilder lineTo:NSMakePoint(origin.x + rect.size.width, highY)];
-                [shapeBuilder setLineWidth:lineWidth];
-                [shapeBuilder setLineDash:dashPattern count:2 phase:5];
-                [shapeBuilder strokeInContext:ctx color:cgColor];
-            }
+            const CGFloat wavelength = curlPattern[0] + curlPattern[1];
+            [shapeBuilder moveTo:NSMakePoint(origin.x, origin.y + height / 2)];
+            [shapeBuilder lineTo:NSMakePoint(origin.x + rect.size.width, origin.y + height / 2)];
+            [shapeBuilder setLineWidth:height];
+            [shapeBuilder setLineDash:curlPattern count:2 phase:fmod(origin.x, wavelength)];
+            [shapeBuilder strokeInContext:ctx color:cgColor];
 
             shapeBuilder = [[iTermShapeBuilder alloc] init];
-            {
-                shapeBuilder.enableEndcap = NO;
-                [shapeBuilder moveTo:NSMakePoint(origin.x, lowY)];
-                [shapeBuilder lineTo:NSMakePoint(origin.x + rect.size.width, lowY)];
-                [shapeBuilder setLineWidth:lineWidth];
-                [shapeBuilder setLineDash:dashPattern count:2 phase:2];
-                [shapeBuilder strokeInContext:ctx color:cgColor];
-            }
+            shapeBuilder.enableEndcap = NO;
+            [shapeBuilder moveTo:NSMakePoint(origin.x, origin.y - height / 2)];
+            [shapeBuilder lineTo:NSMakePoint(origin.x + rect.size.width, origin.y - height / 2)];
+            [shapeBuilder setLineWidth:height];
+            [shapeBuilder setLineDash:curlPattern count:2 phase:fmod(origin.x + curlPattern[0], wavelength)];
+            [shapeBuilder strokeInContext:ctx color:cgColor];
             break;
         }
 
@@ -3625,7 +3860,7 @@ placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScre
             return [self lineAtIndex:line isFirst:nil];
         }
                                    externalAttributes:^id<iTermExternalAttributeIndexReading>(int line) {
-            return [self.delegate drawingHelperExternalAttributesOnLine:line];
+            return [self externalAttributesOnLine:line];
         }];
 }
 
@@ -3745,7 +3980,9 @@ static void iTermSetFullOpacityInCurrentContext(void) {
     if (coord.x < 0 || coord.x >= _gridSize.width || coord.y < 0 || coord.y >= _gridSize.height) {
         return NO;
     }
-    const screen_char_t *line = [self lineAtScreenIndex:coord.y];
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+    const screen_char_t *line = [self fullWidthLineAtIndex:coord.y + _numberOfScrollbackLines
+                                                    storage:&paddedOffscreenCommandLine];
     return line[coord.x].image && line[coord.x].virtualPlaceholder;
 }
 
@@ -3979,7 +4216,7 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
         externalAttributesLine = (int)(_offscreenCommandLine.absoluteLineNumber - _totalScrollbackOverflow);
     }
     id<iTermExternalAttributeIndexReading> eaIndex =
-        externalAttributesLine >= 0 ? [self.delegate drawingHelperExternalAttributesOnLine:externalAttributesLine] : nil;
+        externalAttributesLine >= 0 ? [self externalAttributesOnLine:externalAttributesLine] : nil;
     iTermKittyPlaceholderScanner scanner;
     iTermKittyPlaceholderScannerInit(&scanner);
     const CGFloat left = [iTermPreferences sideMargins];
@@ -4146,11 +4383,13 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
     const int row = [self rangeOfVisibleRows].location;
 
     const int line = _offscreenCommandLine.absoluteLineNumber - _totalScrollbackOverflow;
-    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:line];
-    const BOOL rtlFound = metadata.rtlFound;
+    iTermImmutableMetadata metadata = [self metadataOnLine:line];
+    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self bidiInfoForLine:line] : nil;
+    // The run builder reads a whole row.
+    ScreenCharArray *paddedOffscreenCommandLine = [self offscreenCommandLinePaddedToGridWidth];
 
     iTermBackgroundColorRunsInLine *backgroundRuns =
-    [iTermBackgroundColorRunsInLine backgroundRunsInLine:_offscreenCommandLine.characters.line
+    [iTermBackgroundColorRunsInLine backgroundRunsInLine:paddedOffscreenCommandLine.line
                                               lineLength:_gridSize.width
                                         sourceLineNumber:line
                                        displayLineNumber:row
@@ -4159,9 +4398,16 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
                                                  matches:nil
                                                 anyBlink:&blink
                                                        y:row * _cellSize.height
-                                                    bidi:rtlFound ? [self.delegate drawingHelperBidiInfoForLine:line] : nil
+                                                    bidi:bidiInfo
                                                  eaIndex:iTermImmutableMetadataGetExternalAttributesIndex(metadata)
                                                 darkMode:_colorMap.backgroundIsDark];
+    // The text pass draws source line `line` (see -drawCharactersForDisplayLine:...), so that's
+    // the row laid out.
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedSourceLine = nil;
+    [self setShapingOfRuns:backgroundRuns
+                      line:[self fullWidthLineAtIndex:line storage:&paddedSourceLine]
+                  bidiInfo:bidiInfo
+                  metadata:metadata];
 
 
     [self drawOffscreenCommandLineDecorationsInContext:ctx
@@ -4172,6 +4418,7 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
     [self drawBackgroundForLine:0
                             atY:row * _cellSize.height + iTermOffscreenCommandLineVerticalPadding - vmargin - 1
                            runs:backgroundRuns.array
+                 columnGeometry:backgroundRuns.columnGeometry
                  equivalentRows:1
                   virtualOffset:virtualOffset
                             pad:YES
@@ -4219,159 +4466,47 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
                                 virtualOffset);
 }
 
-- (BOOL)drawInputMethodEditorTextAt:(int)xStart
-                                  y:(int)yStart
-                              width:(int)width
-                             height:(int)height
-                       cursorHeight:(double)cursorHeight
-                                ctx:(CGContextRef)ctx
-                      virtualOffset:(CGFloat)virtualOffset {
-    iTermColorMap *colorMap = _colorMap;
-
-    // draw any text for NSTextInput
-    if ([self hasMarkedText]) {
-        NSString* str = [_markedText string];
-        const int maxLen = [str length] * kMaxParts;
-        screen_char_t buf[maxLen];
-        screen_char_t fg = {0}, bg = {0};
-        int len;
-        int cursorIndex = (int)_inputMethodSelectedRange.location;
-        // If I can ever find a case that reproduces IME + RTL then this code should be updated to support bidi.
-        StringToScreenChars(str,
-                            buf,
-                            fg,
-                            bg,
-                            &len,
-                            _ambiguousIsDoubleWidth,
-                            &cursorIndex,
-                            NULL,
-                            _normalization,
-                            self.unicodeVersion,
-                            self.softAlternateScreenMode,
-                            NULL);
-        int cursorX = 0;
-        int baseX = floor(xStart * _cellSize.width + [iTermPreferences sideMargins]);
-        int i;
-        int y = (yStart + _numberOfLines - height) * _cellSize.height;
-        int cursorY = y;
-        int x = baseX;
-        int preWrapY = 0;
-        BOOL justWrapped = NO;
-        BOOL foundCursor = NO;
-        for (i = 0; i < len; ) {
-            const int remainingCharsInBuffer = len - i;
-            const int remainingCharsInLine = width - xStart;
-            int charsInLine = MIN(remainingCharsInLine,
-                                  remainingCharsInBuffer);
-            int skipped = 0;
-            if (charsInLine + i < len &&
-                (ScreenCharIsDWC_RIGHT(buf[charsInLine + i]) || ScreenCharIsDWL_SPACER(buf[charsInLine + i]))) {
-                // If we actually drew 'charsInLine' chars then half of a
-                // double-width char would be drawn. Skip it and draw it on the
-                // next line.
-                skipped = 1;
-                --charsInLine;
-            }
-            // Draw the background.
-            NSRect r = NSMakeRect(x,
-                                  y,
-                                  charsInLine * _cellSize.width,
-                                  _cellSize.height);
-            [[self defaultBackgroundColor] set];
-            iTermRectFill(r, virtualOffset);
-            [self drawAccessoriesInRect:r virtualOffset:virtualOffset];
-
-            // Draw the characters.
-            [self constructAndDrawRunsForLine:buf
-                                     bidiInfo:nil
-                           externalAttributes:nil
-                              sourceLineNumer:y
-                            displayLineNumber:y
-                                      inRange:NSMakeRange(i, charsInLine)
-                              startingAtPoint:NSMakePoint(x, y)
-                                   bgselected:NO
-                              selectedIndexes:nil
-                                      bgColor:nil
-                     processedBackgroundColor:[self defaultBackgroundColor]
-                                     colorRun:nil
-                                      matches:nil
-                               forceTextColor:[self defaultTextColor]
-                                      context:ctx
-                                virtualOffset:virtualOffset
-                                lineAttribute:iTermLineAttributeSingleWidth];
-            // Draw an underline.
-            BOOL unusedBold = NO;
-            BOOL unusedItalic = NO;
-            UTF32Char ignore = 0;
-            PTYFontInfo *fontInfo = [_delegate drawingHelperFontForChar:128
-                                                              isComplex:NO
-                                                             renderBold:&unusedBold
-                                                           renderItalic:&unusedItalic
-                                                               remapped:&ignore];
-            NSRect rect = NSMakeRect(x,
-                                     y - round((_cellSize.height - _cellSizeWithoutSpacing.height) / 2.0),
-                                     charsInLine * _cellSize.width,
-                                     _cellSize.height);
-            [self drawUnderlineOrStrikethroughOfColor:[self defaultTextColor]
-                                        wantUnderline:YES
-                                                style:NSUnderlineStyleSingle
-                                                 font:fontInfo.font
-                                                 rect:rect
-                                              context:ctx
-                                        virtualOffset:virtualOffset];
-
-            // Save the cursor's cell coords
-            if (i <= cursorIndex && i + charsInLine > cursorIndex) {
-                // The char the cursor is at was drawn in this line.
-                const int cellsAfterStart = cursorIndex - i;
-                cursorX = x + _cellSize.width * cellsAfterStart;
-                cursorY = y;
-                foundCursor = YES;
-            }
-
-            // Advance the cell and screen coords.
-            xStart += charsInLine + skipped;
-            if (xStart == width) {
-                justWrapped = YES;
-                preWrapY = y;
-                xStart = 0;
-                yStart++;
-            } else {
-                justWrapped = NO;
-            }
-            x = floor(xStart * _cellSize.width + [iTermPreferences sideMargins]);
-            y = (yStart + _numberOfLines - height) * _cellSize.height;
-            i += charsInLine;
-        }
-
-        if (!foundCursor && i == cursorIndex) {
-            if (justWrapped) {
-                cursorX = [iTermPreferences sideMargins] + width * _cellSize.width;
-                cursorY = preWrapY;
-            } else {
-                cursorX = x;
-                cursorY = y;
-            }
-        }
-        const double kCursorWidth = 2.0;
-        double rightMargin = [iTermPreferences sideMargins] + _gridSize.width * _cellSize.width;
-        if (cursorX + kCursorWidth >= rightMargin) {
-            // Make sure the cursor doesn't draw in the margin. Shove it left
-            // a little bit so it fits.
-            cursorX = rightMargin - kCursorWidth;
-        }
-        NSRect cursorFrame = NSMakeRect(cursorX,
-                                        cursorY + round((_cellSize.height - _cellSizeWithoutSpacing.height) / 2.0),
-                                        2.0,
-                                        cursorHeight);
-        _imeCursorLastPos = cursorFrame.origin;
-        [self.delegate drawingHelperUpdateFindCursorView];
-        [[colorMap processedBackgroundColorForBackgroundColor:[colorMap colorForKey:kColorMapIMECursor]] set];
-        iTermRectFill(cursorFrame, virtualOffset);
-
-        return YES;
+// Draws the input method's insertion point. The marked text itself was drawn with the rows it's
+// on (see -prepareMarkedText).
+- (void)drawInputMethodEditorCursorWithVirtualOffset:(CGFloat)virtualOffset {
+    iTermMarkedTextLayout *layout = _markedTextLayout;
+    if (!layout) {
+        return;
     }
-    return NO;
+    // A visual column, so it lands with its text on a row with right-to-left text.
+    const VT100GridCoord coord = layout.visualCursorCoord;
+    const CGFloat sideMargins = [iTermPreferences sideMargins];
+    CGFloat x = coord.x * _cellSize.width;
+    if (coord.y >= 0) {
+        // On a natural-width row the cursor goes where its column is drawn.
+        NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+        const screen_char_t *line = [self fullWidthLineAtIndex:coord.y storage:&paddedOffscreenCommandLine];
+        const iTermImmutableMetadata metadata = [self metadataOnLine:coord.y];
+        const BOOL naturalWidth = [iTermAdvancedSettingsModel naturalWidthComplexScripts];
+        iTermBidiDisplayInfo *bidiInfo = (naturalWidth && metadata.rtlFound) ? [self bidiInfoForLine:coord.y] : nil;
+        iTermColumnGeometry *columnGeometry = naturalWidth ? [self columnGeometryForCursorLine:line
+                                                                                      bidiInfo:bidiInfo
+                                                                                      metadata:metadata] : nil;
+        if (columnGeometry) {
+            x = [columnGeometry xForColumn:coord.x];
+        }
+    }
+    CGFloat cursorX = floor(sideMargins + x);
+    const double kCursorWidth = 2.0;
+    const double rightMargin = sideMargins + _gridSize.width * _cellSize.width;
+    if (cursorX + kCursorWidth >= rightMargin) {
+        // Make sure the cursor doesn't draw in the margin. Shove it left
+        // a little bit so it fits.
+        cursorX = rightMargin - kCursorWidth;
+    }
+    const NSRect cursorFrame = NSMakeRect(cursorX,
+                                          coord.y * _cellSize.height + round((_cellSize.height - _cellSizeWithoutSpacing.height) / 2.0),
+                                          kCursorWidth,
+                                          _cellSizeWithoutSpacing.height);
+    _imeCursorLastPos = cursorFrame.origin;
+    [self.delegate drawingHelperUpdateFindCursorView];
+    [[_colorMap processedBackgroundColorForBackgroundColor:[_colorMap colorForKey:kColorMapIMECursor]] set];
+    iTermRectFill(cursorFrame, virtualOffset);
 }
 
 #pragma mark - Drawing: Cursor
@@ -4395,7 +4530,9 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
 
 - (NSRect)cursorFrameForSolidRectangle {
     const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
-    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:coord logicalColumn:_cursorCoord.x];
+    const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:coord
+                                                  logicalColumn:_cursorCoord.x
+                                                      placement:[self cursorPlacementForCopyMode:NO]];
     return [[iTermCursor cursorOfType:_cursorType] frameForSolidRectangle:cursorInfo.rect];
 }
 
@@ -4439,11 +4576,106 @@ typedef struct {
     screen_char_t screenChar;
 } iTermCursorInfo;
 
+// Where a cursor goes on a row with a natural-width geometry.
+typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
+    // A box cursor covers what's drawn in its columns. It isn't rounded, so it's where the GPU
+    // renderer draws it, and the text redrawn on it is clipped to exactly its fill.
+    iTermCursorPlacementBox,
+    // An underline cursor covers the same span, rounded to a point so its edges are sharp.
+    iTermCursorPlacementUnderline,
+    // A cursor of fixed size (the vertical bar, the password key, the copy mode cursor) starts at
+    // its column's left edge, rounded to a point, and keeps its ordinary width.
+    iTermCursorPlacementColumn
+};
+
+// The natural-width geometry of a row the cursor is on, or nil. `line` must be full width and
+// `bidiInfo` the row's bidi info.
+- (iTermColumnGeometry *)columnGeometryForCursorLine:(const screen_char_t *)line
+                                            bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
+                                            metadata:(iTermImmutableMetadata)metadata {
+    if (!iTermNaturalWidthLayoutAppliesToRow([iTermAdvancedSettingsModel naturalWidthComplexScripts],
+                                             bidiInfo != nil,
+                                             metadata.lineAttribute)) {
+        return nil;
+    }
+    return iTermNaturalWidthGeometryForLine(_attributedStringBuilder,
+                                            line,
+                                            _gridSize.width,
+                                            iTermRangeOfCellsNeedingShaping(line, _gridSize.width),
+                                            bidiInfo,
+                                            metadata.lineAttribute,
+                                            iTermImmutableMetadataGetExternalAttributesIndex(metadata));
+}
+
+- (iTermColumnGeometry *)naturalWidthGeometryForLineNumber:(int)line
+                                                     width:(int)width
+                                             numberOfLines:(int)numberOfLines {
+    if (![iTermAdvancedSettingsModel naturalWidthComplexScripts] || line < 0 || width != _gridSize.width) {
+        return nil;
+    }
+    // Past the last line the data source would give some other row.
+    if (line >= numberOfLines && ![_markedTextLayout lineOnRow:line]) {
+        return nil;
+    }
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+    const screen_char_t *theLine = [self fullWidthLineAtIndex:line storage:&paddedOffscreenCommandLine];
+    if (!theLine) {
+        return nil;
+    }
+    const iTermImmutableMetadata metadata = [self metadataOnLine:line];
+    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self bidiInfoForLine:line] : nil;
+    return [self columnGeometryForCursorLine:theLine bidiInfo:bidiInfo metadata:metadata];
+}
+
+- (iTermColumnGeometry *)naturalWidthGeometryForDataSourceLineNumber:(int)line
+                                                               width:(int)width
+                                                       numberOfLines:(int)numberOfLines {
+    if (![iTermAdvancedSettingsModel naturalWidthComplexScripts] ||
+        line < 0 ||
+        line >= numberOfLines ||
+        width != _gridSize.width) {
+        return nil;
+    }
+    id<iTermTextDrawingHelperDelegate> delegate = self.delegate;
+    // The data source's rows are valid through the continuation cell at [width].
+    const screen_char_t *theLine = [delegate drawingHelperLineAtIndex:line];
+    if (!theLine) {
+        return nil;
+    }
+    const iTermImmutableMetadata metadata = [delegate drawingHelperMetadataOnLine:line];
+    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [delegate drawingHelperBidiInfoForLine:line] : nil;
+    return [self columnGeometryForCursorLine:theLine bidiInfo:bidiInfo metadata:metadata];
+}
+
+// `rect` moved and sized to cover `box`. Its width is scaled like an ordinary cursor's, which is
+// narrower than its cell when there's horizontal spacing. It isn't rounded, so a box cursor's fill
+// and the text redrawn on it, which is clipped to this, line up exactly.
+- (NSRect)cursorRect:(NSRect)rect inBox:(iTermNaturalWidthCursorBox *)box {
+    rect.origin.x = [iTermPreferences sideMargins] + box.left;
+    rect.size.width = MIN(_cellSize.width, _cellSizeWithoutSpacing.width) * box.widthInCells;
+    return rect;
+}
+
+// How the cursor of the current type is placed, or the copy mode cursor if `copyMode` is set.
+- (iTermCursorPlacement)cursorPlacementForCopyMode:(BOOL)copyMode {
+    if (copyMode || _passwordInput || _cursorType == CURSOR_VERTICAL) {
+        return iTermCursorPlacementColumn;
+    }
+    if (_cursorType == CURSOR_UNDERLINE) {
+        return iTermCursorPlacementUnderline;
+    }
+    return iTermCursorPlacementBox;
+}
+
+
 // `cursorCoord` is where the cursor is displayed and `logicalColumn` is the column of its cell in
 // the line as it is stored. They differ on a line with right-to-left text.
-- (iTermCursorInfo)cursorInfoForCoord:(VT100GridCoord)cursorCoord logicalColumn:(int)logicalColumn {
+- (iTermCursorInfo)cursorInfoForCoord:(VT100GridCoord)cursorCoord
+                        logicalColumn:(int)logicalColumn
+                            placement:(iTermCursorPlacement)placement {
     const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord
-                                                                     logicalColumn:logicalColumn];
+                                                                     logicalColumn:logicalColumn
+                                                                         placement:placement];
     // Update the "find cursor" view.
     [self.delegate drawingHelperUpdateFindCursorView];
     return info;
@@ -4452,33 +4684,52 @@ typedef struct {
 // The cursor's rect at `cursorCoord`, covering both cells when the character at `logicalColumn`
 // is double width.
 - (NSRect)cursorRectWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord logicalColumn:(int)logicalColumn {
-    return [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord logicalColumn:logicalColumn].rect;
+    return [self cursorInfoWithoutUpdatingFindCursorForCoord:cursorCoord
+                                               logicalColumn:logicalColumn
+                                                   placement:[self cursorPlacementForCopyMode:NO]].rect;
 }
 
 // The rect is at `cursorCoord`, where the cursor is displayed. The character, which decides
 // whether the rect is two cells wide, is read at `logicalColumn`, because the line is stored in
 // logical order.
 - (iTermCursorInfo)cursorInfoWithoutUpdatingFindCursorForCoord:(VT100GridCoord)cursorCoord
-                                                 logicalColumn:(int)logicalColumn {
+                                                 logicalColumn:(int)logicalColumn
+                                                     placement:(iTermCursorPlacement)placement {
     // Get the character that's under the cursor.
-    const screen_char_t *theLine;
     const int absoluteLine = cursorCoord.y + _numberOfScrollbackLines;
-    if (cursorCoord.y >= 0) {
-        theLine = [self lineAtScreenIndex:cursorCoord.y];
-    } else {
-        theLine = [self lineAtIndex:absoluteLine isFirst:nil];
-    }
-    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:absoluteLine];
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+    const screen_char_t *theLine = [self fullWidthLineAtIndex:absoluteLine storage:&paddedOffscreenCommandLine];
+    iTermImmutableMetadata metadata = [self metadataOnLine:absoluteLine];
     BOOL isDoubleWidth;
     screen_char_t screenChar = [self charForCursorAtColumn:logicalColumn
                                                     inLine:theLine
                                              lineAttribute:metadata.lineAttribute
                                                doubleWidth:&isDoubleWidth];
 
-    // Get the color of the cursor.
     NSRect rect = [self dumbFrameForCursorAt:cursorCoord];
-    if (isDoubleWidth) {
-        rect.size.width *= 2;
+    const int count = isDoubleWidth ? 2 : 1;
+    // The bidi info matters only for natural-width layout, so don't fetch it otherwise.
+    const BOOL naturalWidth = [iTermAdvancedSettingsModel naturalWidthComplexScripts];
+    iTermBidiDisplayInfo *bidiInfo = (naturalWidth && metadata.rtlFound) ? [self bidiInfoForLine:absoluteLine] : nil;
+    iTermColumnGeometry *columnGeometry = naturalWidth ? [self columnGeometryForCursorLine:theLine
+                                                                                  bidiInfo:bidiInfo
+                                                                                  metadata:metadata] : nil;
+    if (!columnGeometry) {
+        rect.size.width *= count;
+    } else if (placement == iTermCursorPlacementColumn) {
+        // It moves to its column but keeps its size, as in the GPU renderer.
+        rect.origin.x = floor([iTermPreferences sideMargins] + [columnGeometry xForColumn:cursorCoord.x]);
+        rect.size.width *= count;
+    } else {
+        iTermNaturalWidthCursorBox *box = [[iTermNaturalWidthCursorBox alloc] initWithGeometry:columnGeometry
+                                                                                       column:cursorCoord.x
+                                                                                        count:count
+                                                                                         line:theLine
+                                                                                        width:_gridSize.width];
+        rect = [self cursorRect:rect inBox:box];
+        if (placement == iTermCursorPlacementUnderline) {
+            rect.origin.x = floor(rect.origin.x);
+        }
     }
     return (iTermCursorInfo){
         .rect = rect,
@@ -4506,6 +4757,7 @@ typedef struct {
            backgroundColor:cursorBackgroundColor
                         at:VT100GridCoordMake(_copyModeCursorCoord.x, _copyModeCursorCoord.y - _numberOfScrollbackLines)
             coordIsLogical:YES
+                  copyMode:YES
                    outline:NO
              virtualOffset:virtualOffset];
 }
@@ -4544,6 +4796,7 @@ typedef struct {
                              backgroundColor:cursorBackgroundColor
                                           at:_cursorCoord
                               coordIsLogical:YES
+                                    copyMode:NO
                                      outline:outline
                                virtualOffset:virtualOffset];
 
@@ -4616,9 +4869,10 @@ typedef struct {
         // from.
         const VT100GridCoord coord = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord];
         const iTermCursorInfo info = [self cursorInfoWithoutUpdatingFindCursorForCoord:coord
-                                                                         logicalColumn:_cursorCoord.x];
+                                                                         logicalColumn:_cursorCoord.x
+                                                                             placement:[self cursorPlacementForCopyMode:NO]];
         const int row = coord.y + _numberOfScrollbackLines;
-        iTermBidiDisplayInfo *bidiInfo = [self.delegate drawingHelperBidiInfoForLine:row];
+        iTermBidiDisplayInfo *bidiInfo = [self bidiInfoForLine:row];
         _leftOutCursorCellLogicalColumn = [iTermBidiDisplayInfo logicalColumnForVisualColumn:coord.x info:bidiInfo];
         _cursorCellLeftOutForFade = (_leftOutCursorCellLogicalColumn >= 0 &&
                                      _leftOutCursorCellLogicalColumn < _gridSize.width);
@@ -4629,14 +4883,10 @@ typedef struct {
 
 - (NSColor *)blockCursorFillColorRespectingSmartSelection {
     if (_useSmartCursorColor) {
-        const screen_char_t *theLine;
         const int absoluteLine = _cursorCoord.y + _numberOfScrollbackLines;
-        if (_cursorCoord.y >= 0) {
-            theLine = [self lineAtScreenIndex:_cursorCoord.y];
-        } else {
-            theLine = [self lineAtIndex:absoluteLine isFirst:nil];
-        }
-        iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:absoluteLine];
+        NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+        const screen_char_t *theLine = [self fullWidthLineAtIndex:absoluteLine storage:&paddedOffscreenCommandLine];
+        iTermImmutableMetadata metadata = [self metadataOnLine:absoluteLine];
         BOOL isDoubleWidth;
         screen_char_t screenChar = [self charForCursorAtColumn:_cursorCoord.x
                                                         inLine:theLine
@@ -4661,12 +4911,14 @@ typedef struct {
     const VT100GridCoord screenCoord = VT100GridCoordMake(_copyModeCursorCoord.x,
                                                           _copyModeCursorCoord.y - _numberOfScrollbackLines);
     const VT100GridCoord visual = [self coordinateByTransformingScreenCoordinateForRTL:screenCoord];
-    return [self cursorInfoWithoutUpdatingFindCursorForCoord:visual logicalColumn:screenCoord.x].isDoubleWidth;
+    return [self cursorInfoWithoutUpdatingFindCursorForCoord:visual
+                                               logicalColumn:screenCoord.x
+                                                   placement:[self cursorPlacementForCopyMode:YES]].isDoubleWidth;
 }
 
 // This is intended to transform the cursor coordinate for bidi lines.
 - (VT100GridCoord)coordinateByTransformingScreenCoordinateForRTL:(VT100GridCoord)screenCoord {
-    iTermBidiDisplayInfo *bidiInfo = [self.delegate drawingHelperBidiInfoForLine:screenCoord.y + _numberOfScrollbackLines];
+    iTermBidiDisplayInfo *bidiInfo = [self bidiInfoForLine:screenCoord.y + _numberOfScrollbackLines];
     if (!bidiInfo) {
         return screenCoord;
     }
@@ -4698,6 +4950,7 @@ typedef struct {
            backgroundColor:(NSColor *)backgroundColor
                         at:(VT100GridCoord)nominalCursorCoord
             coordIsLogical:(BOOL)coordIsLogical
+                  copyMode:(BOOL)copyMode
                    outline:(BOOL)outline
              virtualOffset:(CGFloat)virtualOffset {
     const VT100GridCoord cursorCoord = coordIsLogical ? [self coordinateByTransformingScreenCoordinateForRTL:nominalCursorCoord] : nominalCursorCoord;
@@ -4705,7 +4958,8 @@ typedef struct {
     // On a line with right-to-left text the cursor is displayed at another column than its cell
     // is stored at. The box goes where it is displayed; its character is the cell's own.
     const iTermCursorInfo cursorInfo = [self cursorInfoForCoord:cursorCoord
-                                                  logicalColumn:coordIsLogical ? nominalCursorCoord.x : cursorCoord.x];
+                                                  logicalColumn:coordIsLogical ? nominalCursorCoord.x : cursorCoord.x
+                                                      placement:[self cursorPlacementForCopyMode:copyMode]];
     NSColor *cursorColor = [self cursorColorWithOutline:outline];
 
     // The HDR cursor hint forces a bright HDR-white cursor when it applies (the
@@ -5142,7 +5396,7 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                                                                         MAX(0, ceil((NSMaxX(rect) - sideMargin) / _cellSize.width)),
                                                                         i);
         VT100GridCoordRange visualRect;
-        iTermBidiDisplayInfo *bidi = [self.delegate drawingHelperBidiInfoForLine:i];
+        iTermBidiDisplayInfo *bidi = [self bidiInfoForLine:i];
         if (bidi) {
             NSRange visualRange = [bidi visualRangeForLogicalRange:NSMakeRange(logicalRect.start.x, logicalRect.end.x - logicalRect.start.x)];
             visualRect.start.x = visualRange.location;
@@ -5212,7 +5466,7 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 
     // Ensure valid line ranges
     range.start.y = MAX(0, lineStart);
-    range.end.y = MIN(lineEnd, _numberOfLines);
+    range.end.y = MIN(lineEnd, [self drawableLineLimit]);
 
     return range;
 }
@@ -5233,11 +5487,111 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
     if (isFirstPtr) {
         *isFirstPtr = NO;
     }
+    ScreenCharArray *marked = [_markedTextLayout lineOnRow:line];
+    if (marked) {
+        return marked.line;
+    }
     return [self.delegate drawingHelperLineAtIndex:line];
 }
 
-- (const screen_char_t *)lineAtScreenIndex:(int)line {
-    return [self lineAtIndex:line + _numberOfScrollbackLines isFirst:nil];
+// A row with marked text on it has its own metadata, external attributes, and bidi info. Rows
+// past the data source's last line exist only while marked text spills onto them.
+- (iTermImmutableMetadata)metadataOnLine:(int)line {
+    ScreenCharArray *marked = [_markedTextLayout lineOnRow:line];
+    if (marked) {
+        return marked.metadata;
+    }
+    if (line >= _numberOfLines) {
+        return iTermImmutableMetadataDefault();
+    }
+    return [self.delegate drawingHelperMetadataOnLine:line];
+}
+
+- (iTermBidiDisplayInfo *)bidiInfoForLine:(int)line {
+    ScreenCharArray *marked = [_markedTextLayout lineOnRow:line];
+    if (marked) {
+        return marked.bidiInfo;
+    }
+    return [self.delegate drawingHelperBidiInfoForLine:line];
+}
+
+- (id<iTermExternalAttributeIndexReading>)externalAttributesOnLine:(int)line {
+    ScreenCharArray *marked = [_markedTextLayout lineOnRow:line];
+    if (marked) {
+        return marked.eaIndex;
+    }
+    return [self.delegate drawingHelperExternalAttributesOnLine:line];
+}
+
+#pragma mark - Marked Text
+
+// How many lines can be drawn: the data source's, plus any rows below them that marked text
+// spills onto.
+- (int)drawableLineLimit {
+    return MAX(_numberOfLines, _markedTextLayout.lastRow + 1);
+}
+
+// Writes the marked text into copies of the rows it covers, for this draw, as the GPU renderer
+// does. Then it's drawn like committed text: shaped and laid out with the text around it.
+- (void)prepareMarkedText {
+    [self clearMarkedText];
+    if (![self hasMarkedText]) {
+        return;
+    }
+    const int width = _gridSize.width;
+    const int cursorLine = _cursorCoord.y + _numberOfLines - _gridSize.height;
+    const int numberOfLines = _numberOfLines;
+    id<iTermTextDrawingHelperDelegate> delegate = self.delegate;
+    _markedTextLayout =
+        [[iTermMarkedTextLayout alloc] initWithString:_markedText.string
+                                     selectedLocation:(int)_inputMethodSelectedRange.location
+                                                start:VT100GridCoordMake(_cursorCoord.x, cursorLine)
+                                            gridWidth:width
+                               ambiguousIsDoubleWidth:_ambiguousIsDoubleWidth
+                                        normalization:_normalization
+                                       unicodeVersion:self.unicodeVersion
+                                  softAlternateScreen:self.softAlternateScreenMode
+                                             baseLine:^ScreenCharArray *(int y) {
+        if (y < 0 || y >= numberOfLines) {
+            return nil;
+        }
+        // The data source's rows are valid through the continuation cell at [width]. The layout
+        // copies this before the call returns.
+        const screen_char_t *line = [delegate drawingHelperLineAtIndex:y];
+        const iTermImmutableMetadata metadata = [delegate drawingHelperMetadataOnLine:y];
+        iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [delegate drawingHelperBidiInfoForLine:y] : nil;
+        MutableScreenCharArray *base = [[MutableScreenCharArray alloc] initWithLine:line
+                                                                             length:width
+                                                                           metadata:metadata
+                                                                       continuation:line[width]
+                                                                           bidiInfo:bidiInfo];
+        [base setExternalAttributesIndex:[[delegate drawingHelperExternalAttributesOnLine:y] mutableCopyWithZone:nil]];
+        return base;
+    }];
+}
+
+- (void)clearMarkedText {
+    _markedTextLayout = nil;
+}
+
+// The offscreen command line's buffer holds exactly its own length, which can be shorter than the
+// grid, so code that reads a whole row uses this instead, as the Metal renderer does.
+- (ScreenCharArray *)offscreenCommandLinePaddedToGridWidth {
+    return [_offscreenCommandLine.characters paddedToAtLeastLength:_gridSize.width];
+}
+
+// Like -lineAtIndex:isFirst:, but always at least the grid's width, so the caller may read any
+// column. When the row is the offscreen command line, the padded copy is stored in *storage, which
+// the caller must keep alive (NS_VALID_UNTIL_END_OF_SCOPE) while it uses the result.
+- (const screen_char_t *)fullWidthLineAtIndex:(int)line
+                                      storage:(ScreenCharArray * __strong *)storage {
+    BOOL isFirst = NO;
+    const screen_char_t *result = [self lineAtIndex:line isFirst:&isFirst];
+    if (isFirst) {
+        *storage = [self offscreenCommandLinePaddedToGridWidth];
+        result = (*storage).line;
+    }
+    return result;
 }
 
 #pragma mark - Background Utilities
@@ -5369,6 +5723,8 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
     // On a line with right-to-left text the cursor is drawn at another column than its cell is
     // stored at, and its neighbors are the cells drawn around it.
     const int visualColumn = [self coordinateByTransformingScreenCoordinateForRTL:_cursorCoord].x;
+    // Keeps padded offscreen command lines alive while the returned pointers are read.
+    NSMutableArray<ScreenCharArray *> *storage = [NSMutableArray array];
     return [iTermSmartCursorColor neighborsForCursorAtCoord:_cursorCoord
                                                visualColumn:visualColumn
                                                    gridSize:_gridSize
@@ -5377,15 +5733,21 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
         if (y < firstVisibleScreenRow || y >= firstVisibleScreenRow + numberOfVisibleRows) {
             return nil;
         }
-        return [self lineAtScreenIndex:y];
+        ScreenCharArray *padded = nil;
+        const screen_char_t *line = [self fullWidthLineAtIndex:y + self->_numberOfScrollbackLines
+                                                       storage:&padded];
+        if (padded) {
+            [storage addObject:padded];
+        }
+        return line;
     }
                                    externalAttributesSource:^id<iTermExternalAttributeIndexReading>(int y) {
         const int line = [self sourceLineOfScreenRow:y];
-        return line >= 0 ? [self.delegate drawingHelperExternalAttributesOnLine:line] : nil;
+        return line >= 0 ? [self externalAttributesOnLine:line] : nil;
     }
                                              bidiInfoSource:^iTermBidiDisplayInfo *(int y) {
         const int line = [self sourceLineOfScreenRow:y];
-        return line >= 0 ? [self.delegate drawingHelperBidiInfoForLine:line] : nil;
+        return line >= 0 ? [self bidiInfoForLine:line] : nil;
     }];
 }
 
@@ -5620,7 +5982,7 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
                                   inLine:(const screen_char_t *)line
                                      row:(int)row {
     const long long absoluteRow = row + _totalScrollbackOverflow;
-    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:row];
+    iTermImmutableMetadata metadata = [self metadataOnLine:row];
     // Selection indexes are logical columns, like the column of the character shown.
     NSIndexSet *selectedIndexes = _selection.hasSelection ? [_selection selectedIndexesIncludingTabFillersInAbsoluteLine:absoluteRow] : nil;
     CTVector(CGFloat) positions;
@@ -5692,14 +6054,30 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
     int row = coord.y + _numberOfScrollbackLines;
     int width = doubleWidth ? 2 : 1;
     VT100GridCoordRange coordRange = VT100GridCoordRangeMake(coord.x, row, coord.x + width, row + 1);
-    NSRect innerRect = [self rectForCoordRange:coordRange];
-    iTermRectClip(innerRect, virtualOffset);
 
-    BOOL isFirst = NO;
-    const screen_char_t *line = [self lineAtIndex:row isFirst:&isFirst];
-    iTermImmutableMetadata metadata = [self.delegate drawingHelperMetadataOnLine:row];
-    const BOOL rtlFound = metadata.rtlFound;
+    // Everything below reads a full row, as -drawCharactersForDisplayLine: does.
+    NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
+    const screen_char_t *line = [self fullWidthLineAtIndex:row
+                                                   storage:&paddedOffscreenCommandLine];
+    iTermImmutableMetadata metadata = [self metadataOnLine:row];
+    iTermBidiDisplayInfo *bidiInfo = metadata.rtlFound ? [self bidiInfoForLine:row] : nil;
     id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
+    // Laid out from the row as drawn, before the cursor cell is made bold, so the cursor's text is
+    // where the rest of the row put it.
+    iTermColumnGeometry *columnGeometry = [self columnGeometryForCursorLine:line
+                                                                   bidiInfo:bidiInfo
+                                                                   metadata:metadata];
+    NSRect innerRect = [self rectForCoordRange:coordRange];
+    if (columnGeometry) {
+        // Clip to the cursor's fill, which follows the row's geometry.
+        iTermNaturalWidthCursorBox *box = [[iTermNaturalWidthCursorBox alloc] initWithGeometry:columnGeometry
+                                                                                       column:coord.x
+                                                                                        count:width
+                                                                                         line:line
+                                                                                        width:_gridSize.width];
+        innerRect = [self cursorRect:innerRect inBox:box];
+    }
+    iTermRectClip(innerRect, virtualOffset);
 
     // While an HDR cursor is brighter than white, draw the character bold so it stays legible
     // over the bright block (see -reallyDrawCursor:...). Copy the line and set the bold bit on the
@@ -5716,32 +6094,23 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
         // A normal grid line is exactly _gridSize.width wide and its backing
         // ScreenCharArray is valid through the continuation cell at
         // [_gridSize.width], so copying width + 1 is safe. The offscreen command
-        // line (the only isFirst case) is different: its buffer is built by
-        // -mutableLineData, which allocates exactly `length` cells with no trailing
-        // continuation cell, and a saved command can be shorter than the current
-        // grid width. Pad it to at least the grid width (like the Metal path) so
-        // the copy covers the full drawn range and always includes the cursor cell,
-        // then clamp to the padded length to avoid reading past the buffer.
+        // line (the only isFirst case) is different: it was padded above to at
+        // least the grid width but may have no continuation cell, so clamp to the
+        // padded length to avoid reading past the buffer.
         size_t count = (size_t)_gridSize.width + 1;
-        const screen_char_t *source = line;
-        // Kept alive until end of scope: `source` points into its buffer and is
-        // read by the copy below.
-        NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *padded = nil;
-        if (isFirst) {
-            padded = [_offscreenCommandLine.characters paddedToAtLeastLength:_gridSize.width];
-            source = padded.line;
-            count = MIN(count, (size_t)padded.length);
+        if (paddedOffscreenCommandLine) {
+            count = MIN(count, (size_t)paddedOffscreenCommandLine.length);
         }
         // Bolding an empty cell or a plain space changes nothing, so the copy is skipped then.
         if ((size_t)boldColumn < count &&
-            ScreenCharBoldCanChangeDrawing(source[boldColumn], eaIndex[boldColumn].url != nil)) {
-            boldLine = ScreenCharLineCopyWithBoldCursorCell(source, count, boldColumn, width == 2);
+            ScreenCharBoldCanChangeDrawing(line[boldColumn], eaIndex[boldColumn].url != nil)) {
+            boldLine = ScreenCharLineCopyWithBoldCursorCell(line, count, boldColumn, width == 2);
             line = boldLine;
         }
     }
 
     [self constructAndDrawRunsForLine:line
-                             bidiInfo:rtlFound ? [self.delegate drawingHelperBidiInfoForLine:row] : nil
+                             bidiInfo:bidiInfo
                    externalAttributes:eaIndex
                       sourceLineNumer:row
                     displayLineNumber:row
@@ -5756,7 +6125,8 @@ processedBackgroundColor:(NSColor *)processedBackgroundColor
                        forceTextColor:overrideColor
                               context:ctx
                         virtualOffset:virtualOffset
-                        lineAttribute:metadata.lineAttribute];
+                        lineAttribute:metadata.lineAttribute
+                       columnGeometry:columnGeometry];
 
     if (boldLine) {
         free(boldLine);

@@ -127,6 +127,13 @@ typedef struct {
 // Whether a shell with these arguments (argv[0] first) runs a script or a -c command rather than
 // reading commands from the terminal. Exposed for tests.
 + (BOOL)shellArgumentsRunScriptOrCommand:(NSArray<NSString *> *)argv;
+// Walks started by asyncWorkingDirectoryOfForegroundShellWithRootPid:foregroundProcessGroup:queue:block:
+// share process tables, which they read with reader (returning nil after setting *failure) and age
+// by clock, in nanoseconds. This forgets the table they saved. nil restores the default reader or
+// clock. Returns NO without changing anything when called from one of those walks, since it waits
+// for them to finish. Exposed for tests.
++ (BOOL)setForegroundShellWalkTableReader:(NSData *(^)(NSString **failure))reader
+                                    clock:(uint64_t (^)(void))clock;
 + (pid_t)pidOfFirstChildOf:(pid_t)parentPid;
 + (NSDate *)startTimeForProcess:(pid_t)pid;
 + (id<iTermProcessDataSource>)processDataSource;

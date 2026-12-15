@@ -483,7 +483,7 @@ static BOOL iTermAPIHelperLastApplescriptAuthRequiredSetting;
     warning.notOfferedRemotelyLabels = @[ revealPreference ];
     const iTermWarningSelection selection = [warning runModal];
     if (selection == kiTermWarningSelection1) {
-        [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyAPIAuthentication];
+        [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyAPIAuthentication];
     }
 
     return YES;
@@ -1155,6 +1155,11 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
 
 - (void)profileDidChange:(NSNotification *)notification {
     NSArray<BookmarkJournalEntry *> *entries = notification.userInfo[@"array"];
+    if (!entries) {
+        // ProfileModel always attaches its journal, but the notification may be posted without
+        // one, and then there are no changed profiles to report.
+        return;
+    }
     NSSet<NSString *> *guids = [NSSet setWithArray:[entries mapWithBlock:^id(BookmarkJournalEntry *entry) {
         return entry.guid;
     }]];
@@ -1652,7 +1657,7 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
         return YES;
     }
     if (![iTermAPIHelper requireApplescriptAuth]) {
-        *reason = NSLocalizedStringWithDefaultValue(@"APIHelper.AuthReasonAllAppsAllowed", nil, [NSBundle mainBundle], @"All apps are allowed to use the API, per “Settings > General > Magic > Allow all apps to connect”.", @"API authorization reason logged when access is granted because the user enabled the allow-all-apps setting");
+        *reason = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"APIHelper.AuthReasonAllAppsAllowedIn", nil, [NSBundle mainBundle], @"All apps are allowed to use the API because “%@” is set to “Allow all apps to connect”.", @"API authorization reason logged when access is granted because the user enabled the allow-all-apps setting. “Allow all apps to connect” is an item in that setting’s menu and should match its translation. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathWithoutLoadingSettingsToReference:iTermSettingsPathReferenceApiAuthentication]];
         return YES;
     }
     if (disableAuthUI) {
@@ -3918,7 +3923,7 @@ static BOOL iTermCheckSplitTreesIsomorphic(ITMSplitTreeNode *node1, ITMSplitTree
         return;
     }
 
-    if (!request.windowId.isNumeric) {
+    if (!request.windowId.it_isNumeric) {
         response.status = ITMTmuxResponse_Status_InvalidWindowId;
         handler(response);
         return;

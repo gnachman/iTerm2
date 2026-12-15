@@ -1,0 +1,6 @@
+# lnm-decstr
+description: LF after linefeed mode (SM 20) then a soft reset (DECSTR), from column 5, then a probe.
+send: \e[20h\e[!p
+send: \e[2;5H
+send: \n
+send: X

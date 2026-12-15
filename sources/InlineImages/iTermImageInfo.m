@@ -10,7 +10,6 @@
 
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermAnimatedImageInfo.h"
 #import "iTermImage.h"
 #import "iTermTuple.h"
 #import "FutureMethods.h"

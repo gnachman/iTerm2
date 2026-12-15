@@ -193,6 +193,8 @@ extern NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues;
 - (void)updateNonDefaultIndicatorVisibleForInfo:(PreferenceInfo *)info;
 - (void)updateNonDefaultIndicators;
 - (NSArray<iTermSetting *> *)allSettingsWithPathComponents:(NSArray<NSString *> *)pathComponents;
+// The view a search document (from searchableViewControllerDocuments) is for.
+- (NSView * _Nullable)viewForSearchDocumentWithIdentifier:(NSString *)identifier;
 - (BOOL)hasControlWithKey:(NSString *)key;
 - (BOOL)tryToggleControlWithKey:(NSString *)key;
 - (void)didDefineControl:(NSView *)control key:(NSString *)key;

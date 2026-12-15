@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/lnm-scrolls.case. Do not edit by hand.
+# case-sha256: cc0673b2697f5f5c261498cd4dbb6068bbafeb6724db2d6ae5884bc30d1241fa
+# LF in linefeed mode (SM 20) on the bottom row from column 5, then a probe.
+size 20x6
+|                    |
+|                    |
+|                    |
+|                    |
+|    bottom          |
+|X                   |
+cursor row 6 col 2

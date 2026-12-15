@@ -55,6 +55,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithNibName:(nullable NSNibName)nibNameOrNil bundle:(nullable NSBundle *)nibBundleOrNil NS_DESIGNATED_INITIALIZER;
 - (void)willHide;
+// Whether parameters are interpolated strings changed: the parameter's field (its placeholder
+// and completions) follows.
+- (void)setInterpolatedStrings:(BOOL)interpolatedStrings;
 @end
 
 NS_ASSUME_NONNULL_END

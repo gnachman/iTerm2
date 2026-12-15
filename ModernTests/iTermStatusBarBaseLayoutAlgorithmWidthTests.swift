@@ -30,6 +30,10 @@ final class iTermStatusBarBaseLayoutAlgorithmWidthTests: XCTestCase {
         let cls: AnyClass = try XCTUnwrap(NSClassFromString("iTermStatusBarBaseLayoutAlgorithm"))
         let property = try XCTUnwrap(class_getProperty(cls, "statusBarWidth"))
         let attributes = String(cString: try XCTUnwrap(property_getAttributes(property)))
-        XCTAssertEqual(attributes, "Td,R,N,V_statusBarWidth")
+            .components(separatedBy: ",")
+        XCTAssertEqual(attributes.first, "Td")
+        XCTAssertTrue(attributes.contains("R"), "readonly: \(attributes)")
+        XCTAssertTrue(attributes.contains("N"), "nonatomic: \(attributes)")
+        XCTAssertNil(class_getInstanceMethod(cls, NSSelectorFromString("setStatusBarWidth:")))
     }
 }

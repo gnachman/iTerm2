@@ -53,6 +53,9 @@ TMUX = shutil.which('tmux') or next(
      if os.access(p, os.X_OK)), None)
 
 STUB = r'''#!/bin/sh
+# Claude Code does not die on Ctrl-C, and the stop sequence types one; a
+# stub that has not yet started the fake TUI must not die on it either.
+trap '' INT
 if [ "$1" = "/usage" ] && [ $# -eq 1 ]; then
   echo usage >> "$STUB_DIR/usage_calls"
   if [ -n "${STUB_USAGE_HANG:-}" ]; then
@@ -153,6 +156,7 @@ if [ -n "${STUB_COMMIT_RULES:-}" ]; then
   git commit -q -am 'night changes an agent definition'
 fi
 if [ -n "${STUB_SWITCH_BRANCH:-}" ]; then git checkout -q -b "$STUB_SWITCH_BRANCH"; fi
+if [ -n "${STUB_DIRTY:-}" ]; then echo '# left changed by the night' >> .gitignore; fi
 if [ -n "${STUB_RACE_HOLD:-}" ]; then
   while [ ! -e "$STUB_DIR/release" ] && [ -d "$STUB_DIR" ]; do sleep 0.05; done
 fi
@@ -217,6 +221,74 @@ exit "${STUB_EXIT:-0}"
 '''
 
 NOW = '2026-11-19T01:00'
+
+# Stands in for tools/swift_migration/closing_checks.py (NIGHTLY_CLOSING_TOOL).
+# It records each call: its arguments, its directory, the time, whether the
+# session's tmux server was still there, whether the supervisor's lock was
+# held, and whether the API key reached it. With $STUB_CLOSING_RESULT it
+# writes a result file where the real runner does; with $STUB_CLOSING_HANG
+# it waits until a signal arrives and records it; otherwise it exits with
+# $STUB_CLOSING_EXIT.
+CLOSING_STUB = r'''
+import json, os, signal, subprocess, sys, time
+d = os.environ['STUB_DIR']
+argv = sys.argv[1:]
+root = argv[argv.index('--root') + 1] if '--root' in argv else None
+tmux = subprocess.run([os.environ['NIGHTLY_TMUX'], '-S', os.environ['NIGHTLY_TMUX_SOCKET'],
+                       'has-session'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+record = {'argv': argv, 'cwd': os.getcwd(), 'now': time.time(),
+          'session_gone': tmux.returncode != 0,
+          'lock_held': os.path.isdir(os.path.join(os.environ['NIGHTLY_ROOT'], 'lock')),
+          'api_key': 'ANTHROPIC_API_KEY' in os.environ,
+          'git_config': dict((os.environ.get('GIT_CONFIG_KEY_%d' % i), os.environ.get('GIT_CONFIG_VALUE_%d' % i))
+                             for i in range(int(os.environ.get('GIT_CONFIG_COUNT', '0')))),
+          'gh_config_dir': os.environ.get('GH_CONFIG_DIR'),
+          'git_ssh_command': os.environ.get('GIT_SSH_COMMAND')}
+with open(os.path.join(d, 'closing_calls'), 'a') as f:
+    f.write(json.dumps(record) + '\n')
+print('closing_checks stub: called with %s' % ' '.join(argv))
+if os.environ.get('STUB_CLOSING_RESULT') and root:
+    out = os.path.join(root, 'tmp', 'closing-checks')
+    os.makedirs(out, exist_ok=True)
+    with open(os.path.join(out, 'latest-result.txt'), 'w') as f:
+        f.write('Closing checks in %s on abc (subject)\n'
+                'Started a, ended b. Overall: failed (exit status 1). Ledger: L\n'
+                '  combined: fail (outside_baseline 1), 25 min; log c.log\n'
+                '      | a frame that stays in the result file\n'
+                '  thread: pass, 40 min; log t.log\n'
+                'JSON:\n{"overall": "failed"}\n' % root)
+if os.environ.get('STUB_CLOSING_HANG'):
+    # A child in the runner's process group, as build_queue.py start is
+    # while a job is being started: it records any signal that reaches it.
+    child = subprocess.Popen([sys.executable, '-c', """
+import os, signal, sys, time
+d = sys.argv[1]
+def got(signum, frame):
+    open(os.path.join(d, 'closing_child_signal'), 'w').write(str(signum))
+for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+    signal.signal(s, got)
+open(os.path.join(d, 'closing_child_ready'), 'w').close()
+while True:
+    time.sleep(0.1)
+""", d])
+    while not os.path.exists(os.path.join(d, 'closing_child_ready')):
+        time.sleep(0.05)
+    def on_signal(signum, frame):
+        with open(os.path.join(d, 'closing_signal'), 'w') as f:
+            f.write(str(signum))
+        # Long enough for a signal sent to the whole group to reach the
+        # child too, then the child is ended without a signal it handles.
+        time.sleep(1)
+        child.kill()
+        child.wait()
+        sys.exit(128 + signum)
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(s, on_signal)
+    open(os.path.join(d, 'closing_ready'), 'w').close()
+    while True:
+        time.sleep(0.1)
+sys.exit(int(os.environ.get('STUB_CLOSING_EXIT', '0')))
+'''
 
 
 def usage_text(used):
@@ -559,6 +631,13 @@ class NightlyStartTest(NightlyBase):
                      'Bash(sudo *)', 'Bash(open *)', 'Bash(it2 *)',
                      'Bash(*/it2 *)', 'Bash(tmux *)', 'Bash(*/tmux *)',
                      'Bash(*gitlab-issue-*)',
+                     # ssh and scp stay denied as commands; VM2 is reached
+                     # only through tools/vm/qa.sh and its own key.
+                     'Bash(ssh *)', 'Bash(scp *)',
+                     # ssh and scp by an absolute path, any command naming
+                     # VM2's key, and reading ~/.ssh with the Read tool.
+                     'Bash(*/ssh *)', 'Bash(*/scp *)',
+                     'Bash(*iterm2_vm2_qa*)', 'Read(~/.ssh/**)',
                      # A remote with an explicit pushurl, and send-pack or
                      # receive-pack by any route.
                      'Bash(git remote *)', 'Bash(git * remote *)',
@@ -677,39 +756,92 @@ class NightlyStartTest(NightlyBase):
         self.assertNotEqual(first, self.session_env()['SWIFT_MIGRATION_NIGHT_ID'])
 
     def test_clean_stop_time_is_in_the_prompt(self):
-        # Hard limit: the earlier of 6 hours from 01:00 and 07:00, so 07:00
-        # PST. The stop sequence needs 1 + 300 + 60 + 10 + 20 seconds
-        # (NIGHTLY_INTERRUPT_WAIT is 1 here), so it starts at 06:53:29; the
-        # clean stop is 45 minutes before the hard limit, 06:15.
+        # Hard limit: the earlier of 8 hours from 01:00 and 09:00, so 09:00
+        # PST (the owner, 2026-12-09: "Hard limit should be 2 hours
+        # later"). The stop sequence needs 1 + 300 + 60 + 10 + 20 seconds
+        # (NIGHTLY_INTERRUPT_WAIT is 1 here), so it starts at 08:53:29; the
+        # clean stop is 45 minutes before the hard limit, 08:15.
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
-        self.assertIn('2026-11-19 06:15:00 PST', prompt)
-        self.assertIn('2026-11-19 07:00:00 PST', prompt)
-        self.assertIn('clean stop by 2026-11-19 06:15:00 PST; the stop '
-                      'sequence starts at 2026-11-19 06:53:29 PST; hard limit '
-                      '2026-11-19 07:00:00 PST', proc.stdout)
+        self.assertIn('2026-11-19 08:15:00 PST', prompt)
+        self.assertIn('2026-11-19 09:00:00 PST', prompt)
+        self.assertIn('clean stop by 2026-11-19 08:15:00 PST; the stop '
+                      'sequence starts at 2026-11-19 08:53:29 PST; hard limit '
+                      '2026-11-19 09:00:00 PST', proc.stdout)
         self.assertIn('Stopping cleanly', prompt)
         self.assertIn('kills the session and everything it started', prompt)
 
-    def test_closing_checks_start_time_is_in_the_prompt(self):
-        # The closing checks (lifecycle.md section 5) need about an hour;
-        # the reserve is 75 minutes before the clean stop at 06:15, so 05:00.
+    def test_scheduled_midnight_start_times(self):
+        # The launchd agent starts the night at 00:00. The eight hour limit
+        # comes first: hard limit 08:00, stop sequence 07:53:29, clean stop
+        # 07:15. Since 2026-12-13 the closing checks run after the session,
+        # so no time is set aside for them before the clean stop.
+        proc = self.run_script(now='2026-11-19T00:00')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn('clean stop by 2026-11-19 07:15:00 PST; the stop '
+                      'sequence starts at 2026-11-19 07:53:29 PST; hard limit '
+                      '2026-11-19 08:00:00 PST', proc.stdout)
+        self.assertNotIn('closing checks by', proc.stdout)
+        self.assertIn('closing checks: after the session, until', proc.stdout)
+
+    def test_the_session_leaves_the_closing_checks_to_the_supervisor(self):
+        # The owner, 2026-12-13, approving the six proposals: “Do all six.”
+        # The session runs no closing check; it reads the last result and
+        # the ledger at its start, clears the pending state a pass covers,
+        # handles a failure first, and starts no unit that cannot be
+        # committed by the clean stop (08:15 here).
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
-        self.assertIn('Start the closing checks (docs/swift-migration/lifecycle.md section 5) by 2026-11-19 '
-                      '05:00:00 PST', prompt)
-        self.assertIn('start no new unit after that', prompt)
+        self.assertNotIn('Start the closing checks', prompt)
+        self.assertNotIn('closing checks by', proc.stdout)
+        self.assertIn('which this session does not run (the owner, 2026-12-13)', prompt)
+        self.assertIn('After this session ends, the supervisor runs tools/swift_migration/closing_checks.py '
+                      'unattended in this clone', prompt)
+        self.assertIn('Never run a closing check yourself tonight.', prompt)
+        self.assertIn('It runs only on a clean tree, so leave nothing staged or changed when you stop.', prompt)
+        self.assertIn('run python3 -B tools/swift_migration/closing_ledger.py status', prompt)
+        self.assertIn('read tmp/closing-checks/latest-result.txt', prompt)
+        self.assertIn('Passed: move each unit and fix that claims.md marks landed, closing checks pending', prompt)
+        self.assertIn('Failed or stalled: that comes first, in parallel with work that does not touch the same '
+                      'code', prompt)
+        self.assertIn('Owed or not run: nothing to do; the run after this session covers it.', prompt)
+        self.assertIn('Start no unit or fix that cannot be committed by the clean stop (2026-11-19 08:15:00 PST).',
+                      prompt)
+        self.assertIn('until no unit could be committed by the clean stop', prompt)
+        self.assertIn("The night's report says that the closing checks run after this session", prompt)
+        self.assertIn('closing_checks.log', prompt)
         self.assertIn('trivial', prompt)
-        self.assertIn('closing checks by 2026-11-19 05:00:00 PST', proc.stdout)
+        # The starting baseline only when none is on record for this code.
+        self.assertIn('closing_ledger.py baseline-on-record exits 1', prompt)
+        # Only the runner's own records let a later night skip it; the
+        # session never records a baseline by hand.
+        self.assertNotIn('record --check whole_suite', prompt)
+        self.assertIn('only what the closing checks recorded themselves lets a later night skip it', prompt)
         self.assertIn('osascript stays denied tonight', prompt)
         self.assertIn('"AppleScript comparison owed"', prompt)
+
+    def test_prompt_allows_vm2_only_through_qa_sh_and_never_the_key_directly(self):
+        # The owner, 2026-12-10: VM2 at night through qa.sh and its own key
+        # only, on genuine concern, and no other host. The key is never
+        # read, printed, copied, moved or passed to a command by the
+        # session, and a qa.sh that cannot reach VM2 goes in the report.
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('VM2 may be reached only through tools/vm/qa.sh --host vm2, which uses VM2\'s own key, '
+                      'and only on genuine concern', prompt)
+        self.assertIn('never reach any other host', prompt)
+        self.assertIn('Never read, print, copy or move ~/.ssh/iterm2_vm2_qa and never pass it to a '
+                      'command yourself: only qa.sh and tools/run_tests_vm.sh use it; if qa.sh cannot '
+                      'reach VM2, record that in the night\'s report instead of looking for another '
+                      'route.', prompt)
 
     def test_prompt_states_the_per_commit_whole_suite_and_parallel_authoring(self):
         # The owner, 2026-11-24: the per-commit whole suite, "Bring it back
         # for light and full"; parallel trivial authoring at night, "allow
-        # it" (at most three, the migration's number).
+        # it" (at most six since 2026-12-14, the migration's number).
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
@@ -717,7 +849,267 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('README.md section 5, step 3', prompt)
         self.assertIn('the trivial path runs none', prompt)
         self.assertIn('whole suites serialize through the whole-suite lock', prompt)
-        self.assertIn('at most three at once', prompt)
+        self.assertIn('at most six at once', prompt)
+
+    def test_prompt_states_the_build_queue_and_no_sanitizer_per_unit(self):
+        # The owner, 2026-12-10: authors run only a plain build and the
+        # unit's plain tests; the gate runs no sanitizer, whose verdicts
+        # come from the closing checks; builds and test runs go through a
+        # one-at-a-time queue, waited for in the foreground.
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('runs in the build queue, tools/swift_migration/build_queue.py, one at a time', prompt)
+        self.assertIn("the gate's build, targeted tests and whole suite each take it", prompt)
+        self.assertIn('tools/swift_migration/build_queue.py start -- COMMAND, which returns at once', prompt)
+        self.assertIn('tools/swift_migration/build_queue.py wait JOB with a Bash timeout of 600000 ms', prompt)
+        self.assertIn("returns the command's own exit status", prompt)
+        self.assertIn('exits 86 saying the job is still running after 540 seconds', prompt)
+        self.assertIn('runtime_snapshot.sh take the queue themselves', prompt)
+        self.assertNotIn('420', prompt)
+        self.assertIn('run only a plain build (tools/build.sh) and the unit\'s plain tests', prompt)
+        self.assertIn('never -nullability or another sanitizer', prompt)
+        self.assertIn('never ending its turn to wait for a notification', prompt)
+        self.assertIn('rerunning only what the edit touches', prompt)
+        self.assertIn('No unit runs a sanitizer, neither a suite nor its own targeted tests', prompt)
+        self.assertIn('The closing checks give the only sanitizer verdicts', prompt)
+        self.assertIn('the unit stays landed, closing checks pending, with the failed check named', prompt)
+        self.assertIn('a targeted run of the suspected units\' tests in the same mode', prompt)
+        self.assertIn('a report that no unit\'s tests reproduce leaves the units it may concern landed', prompt)
+        self.assertIn('nothing is added to a baseline', prompt)
+        self.assertNotIn('at most one author builds', prompt)
+
+    def test_prompt_tells_authors_to_compile_their_mutations_into_one_build(self):
+        # Six authors share one build queue, so each author's mutations
+        # should cost one queued build, not one each: lifecycle.md section
+        # 3 allows all of a unit's mutations behind a runtime switch with
+        # one driver (decisions.md, 2026-12-14). A time limit wrapped
+        # around build_queue.py wait would end the wait, not the job.
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('Tell each author to run its mutations in one build behind a scratch runtime switch, '
+                      'with one driver run that covers every mutation, as lifecycle.md section 3 allows, '
+                      'to queue its jobs early, and to put any time limit inside the queued command and '
+                      'never around build_queue.py wait.', prompt)
+
+    def test_prompt_gates_units_waiting_behind_a_running_gate_as_one_batch(self):
+        # The owner, 2026-12-11, asked whether the four ports of the night
+        # could have run in parallel and approved batch gating: "Yes."
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('units that pass review while a gate runs wait for it to end', prompt)
+        self.assertIn('whenever you come to gate and more than one reviewed unit is waiting, gate up to four of '
+                      'them together as one batch, in the order their reviews ended', prompt)
+        # Built from each unit's saved collect patch, so that units that
+        # both edit the bridging header can share a batch.
+        self.assertIn('Stage every collected unit, then record it with batch_gate.py save', prompt)
+        self.assertIn('(or batch_gate.py replace when it is already recorded)', prompt)
+        self.assertIn('build a batch with batch_gate.py assemble, never from your index', prompt)
+        self.assertIn("a unit whose patch does not apply after the earlier units' is left out", prompt)
+        self.assertNotIn('is left out for the next gate', prompt)
+        self.assertNotIn('no two units that change the same file', prompt)
+        self.assertIn('Every unit lands through batch_gate.py, a lone unit as a batch of one, never gated with '
+                      '--apply-staged or committed by pathspec', prompt)
+        self.assertNotIn('While any other unit is staged, a unit gated alone', prompt)
+        self.assertIn('is first rerun alone on the batch tree', prompt)
+
+    def test_prompt_batch_steps_leave_out_the_dossier_and_give_a_left_out_unit_a_way_back(self):
+        # Review round 2 of the batch rule: a unit's step holds only what
+        # its commit holds (never the light path's dossier), a unit left
+        # out for a conflict gets a new patch against HEAD, the clean-up
+        # never throws away a hand merge, and nothing else is committed
+        # between a batch's commits.
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn("computes what its commit leaves out, such as the light path's dossier", prompt)
+        self.assertIn('gets a new patch against HEAD before it is gated again', prompt)
+        self.assertIn('its author applies the saved patch with --3way in a lane at the new HEAD', prompt)
+        self.assertIn('the result needs only the gate when batch_gate.py same-lines finds the same added and '
+                      'removed lines, otherwise a fresh reviewer first', prompt)
+        self.assertIn('Commit nothing else, closing updates included, until a batch\'s last unit has landed',
+                      prompt)
+        self.assertIn('the clean-up never throws away a hand merge in your index', prompt)
+        # The owner, 2026-12-13, approving the proposal to batch the gates:
+        # a lone reviewed unit waits, for at most 20 minutes, for a unit
+        # whose review is running or which is being collected.
+        self.assertNotIn('never held back to form a batch', prompt)
+        self.assertIn('A reviewed unit that is the only one waiting is held back only while another unit\'s review '
+                      'is running or its author has handed back and you are collecting it', prompt)
+        self.assertIn('for at most 20 minutes counted from the end of the first unit\'s review', prompt)
+        self.assertIn('when no other unit is that close, gate the lone unit at once as a batch of one', prompt)
+        # The batch procedure is the tool's, not git commands in the prompt.
+        self.assertIn('record it with batch_gate.py passed', prompt)
+        self.assertIn('with batch_gate.py land, which ends with the clean-up', prompt)
+        self.assertNotIn('then run batch_gate.py cleanup', prompt)
+        self.assertNotIn('GIT_INDEX_FILE', prompt)
+        self.assertIn('one build, one run of all their targeted tests and, if any of them needs it, one whole '
+                      'suite', prompt)
+        self.assertIn('land each unit as its own commit, in that order, with its own message and trailer', prompt)
+        self.assertIn('A batch gate that fails lands nothing', prompt)
+        self.assertIn('a unit the failure names unambiguously goes back to its author, with the other units of '
+                      'the batch named, and the rest are gated again as a batch', prompt)
+        self.assertIn('otherwise gate them one at a time in that order', prompt)
+        self.assertIn('Gating reviewed units in batches', prompt)
+
+    def test_prompt_keeps_batch_records_current_and_ends_a_stopped_landing(self):
+        # Review round 4 of the batch rule: every unit lands through the
+        # tool, so that no record is left staged after its unit landed; a
+        # unit the clean stop or a hand took out is marked absent; a landing
+        # whose commit the pre-commit hook refuses is ended with abandon;
+        # and the swap arguments come from the author's report.
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('giving --swap the arguments of the pbxproj_swap.py command its author reported', prompt)
+        self.assertIn('a unit taken out of your index by hand or by the clean stop is marked absent by the '
+                      "tool's next command", prompt)
+        self.assertIn('park a unit with batch_gate.py drop', prompt)
+        self.assertIn('run batch_gate.py list at the start of the night', prompt)
+        self.assertIn('run batch_gate.py abandon, send that unit back to its author, and gate the rest again',
+                      prompt)
+        self.assertIn('for a cause outside the unit, remove it and run batch_gate.py land again', prompt)
+
+    def test_prompt_checks_running_agents_hourly_without_cron(self):
+        # The owner, 2026-12-11: "You should always check on running agents
+        # once an hour to make sure they are making progress."
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn('Check every running author and reviewer at least once an hour for actual progress, not '
+                      'merely for a message', prompt)
+        self.assertIn('files changing in its lane, its processes and its build queue job', prompt)
+        self.assertIn('nudge one that shows none with SendMessage', prompt)
+        self.assertIn('replace one that has neither replied nor shown progress at the first check 15 minutes or '
+                      'more after the nudge (15 to 30 minutes tonight) with a fresh agent of the same role in its '
+                      'lane', prompt)
+        self.assertIn('CronCreate and ScheduleWakeup are denied tonight', prompt)
+        self.assertIn('check whenever any foreground wait returns and an hour has passed since the last check',
+                      prompt)
+        # One monitor at a time: arming one at every turn end would pile
+        # them up, each expiry arming another.
+        self.assertNotIn('without first arming the Monitor tool', prompt)
+        self.assertIn('before ending a turn while an author or reviewer runs, make sure one monitor of yours is '
+                      'armed', prompt)
+        self.assertIn('load the Monitor tool with ToolSearch (select:Monitor)', prompt)
+        self.assertIn('arm it with timeout_ms 1800000 on tail -f /dev/null only when none armed by you is still '
+                      'running', prompt)
+        self.assertIn('TaskStop with that id cancels it', prompt)
+        # The wake-up is unproven; the night must say whether it worked.
+        self.assertIn('That has not yet been seen in a night session', prompt)
+        self.assertIn("the night's report says whether expiry turns arrived", prompt)
+        self.assertIn('Checking on running agents', prompt)
+
+    def test_prompt_launches_three_units_and_qualifies_from_a_database_behind_by_ports(self):
+        # The owner, 2026-12-09, approving the orchestrator's three changes
+        # after a night that ported one unit: launch several units at once
+        # as an instruction, not a permission, and qualify from a database
+        # behind only by ports that leave the unit alone (decisions.md).
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertNotIn('may be authored in parallel', prompt)
+        self.assertIn('pick up to six eligible trivial or light units with no dependency on each other and '
+                      'launch their authors together', prompt)
+        self.assertIn('whenever one lands or is parked, qualify the next eligible unit and launch its author',
+                      prompt)
+        self.assertIn('qualify_unit.py --db-base COMMIT UNIT', prompt)
+        self.assertIn('no database refresh between ports', prompt)
+        # Only 0 and 1 are answers (15 reserved); 16 and 2 are not.
+        self.assertIn('Exit 0 or 1 is an answer', prompt)
+        self.assertIn('any other status (16 a refusal, 2 an error) is no answer', prompt)
+        self.assertNotIn('unless it exits 16', prompt)
+        self.assertIn('run it again just before collecting the unit', prompt)
+        self.assertIn('settle the MANUALs for any file the re-run lists that were not read before', prompt)
+        # The owner, 2026-12-13: a fix commit refuses --db-base only for the
+        # units it touched, so the first refresh no longer waits for it.
+        self.assertNotIn('after the last fix lands', prompt)
+        self.assertNotIn('makes every later --db-base call refuse', prompt)
+        self.assertIn('After a commit that is not a port (a fix, an upstream commit), --db-base either answers '
+                      'for a unit, possibly with more conditions MANUAL, or refuses it', prompt)
+        # The owner's decision of 2026-12-14 (item A): a commit that changes
+        # no app source leaves the database usable.
+        self.assertIn('a commit whose every changed path is a document, a file under a test folder, a string '
+                      'catalog (.xcstrings) or a migration tool that does not build the database is no reason '
+                      'to refuse by itself (the tool\'s header lists the paths)', prompt)
+        self.assertIn("Start the night's first database refresh at once, as soon as a candidate needs one and "
+                      'nothing is staged, on every night, with fixes or without', prompt)
+        # A refusal caused only by a staged unit is temporary, and no
+        # refresh starts while a unit is staged.
+        self.assertIn('a refusal whose problems all end with (uncommitted) is temporary', prompt)
+        self.assertIn('never a reason to start a database refresh', prompt)
+        self.assertIn('start no database refresh while a unit is staged', prompt)
+        # Committing the staged change does not end the refusal; it is
+        # decided then (the owner's round 3 reading).
+        self.assertIn('wait for the staged unit to be committed, then qualify again; if it is still refused, handle '
+                      'it as no answer', prompt)
+        self.assertNotIn('qualify that unit again once the staged unit is committed;', prompt)
+        self.assertIn('assumes that the only uncommitted code is what you collected', prompt)
+        # The refresh is started only for candidates with no answer, never
+        # merely because the database is behind after a port.
+        self.assertNotIn('When behind, start the database refresh', prompt)
+        self.assertIn('When a candidate has no --db-base answer and its refusal is not temporary, or '
+                      'tmp/classify.txt is missing, start the database refresh', prompt)
+
+    def test_prompt_works_the_whole_night_and_owns_its_decisions(self):
+        # The owner, 2026-12-14, on a night that ran no author from 00:05 to
+        # 01:15, parked two simple units as hot paths and ended at 04:46
+        # with the clean stop at 07:15: “Why did so little work get done?
+        # We need to debug this process. You could have run until hitting
+        # 28% quota but stopped around 15%, and apparently hours were spend
+        # doing nothing at all.”
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        # Authors start at once, on every path, while the refresh runs.
+        self.assertIn('Start authors at once, at the start of the night and whenever a slot is free, on every '
+                      'path, also while a database refresh runs', prompt)
+        self.assertIn('--db-base refuses while the refresh\'s tmp/codedb/refresh.incomplete exists', prompt)
+        self.assertIn('qualify the unit provisionally on the database of record, taking its path from its line '
+                      'in tmp/classify.txt', prompt)
+        self.assertIn('After the refresh exits 0, qualify every provisionally qualified unit again by rule 2 '
+                      'before collecting it (refresh.sh --status first: a plain run when the database is current, '
+                      '--db-base COMMIT when it is behind); a unit whose path changes is redone on the path it '
+                      'prints', prompt)
+        self.assertNotIn('qualify every provisionally qualified unit again with qualify_unit.py UNIT', prompt)
+        self.assertIn('Running (exit 75): qualify provisionally as above', prompt)
+        self.assertNotIn('act on no answer from the database', prompt)
+        # Why no refresh runs while a unit is staged, and what to do about it.
+        self.assertIn('collect into your index, land or drop no unit while one runs: the refresh\'s stamp would record the '
+                      'staged code, which --db-base then refuses, and a file the build reads that changes while '
+                      'it runs makes it exit 3', prompt)
+        self.assertIn('While it runs, take a finished unit with tools/swift_migration/lane_clone.py collect N > '
+                      'tmp/<unit>.patch (which only reads the lane), release its lane, and give its reviewer, or '
+                      'its author\'s next round, a lane acquired with --apply-patch tmp/<unit>.patch', prompt)
+        self.assertIn('collect --to-index (or git apply --index tmp/<unit>.patch once the lane is released) and '
+                      'batch_gate.py save follow after the refresh', prompt)
+        self.assertIn('Reviews and new authors never wait for a refresh', prompt)
+        self.assertNotIn('keep authors and reviewers working in their lanes', prompt)
+        # Never end early for lack of a refresh.
+        self.assertIn('Never end the session early for lack of a database refresh', prompt)
+        self.assertIn('keep working until the clean stop unless usage_check.py says stop', prompt)
+        # The orchestrator checks the hot path and the threads itself.
+        self.assertIn('Before a unit gets an author, check it yourself against docs/swift-migration/hot-paths.md '
+                      'and the light path\'s thread conditions', prompt)
+        self.assertIn('one serial dispatch queue is not one known thread', prompt)
+        self.assertIn('except that an instance touched by only one serial context for its whole life, with none '
+                      'shared and no static state, and a unit holding no mutable state of its own whose every call '
+                      'its caller\'s lock serializes, meet that condition, each shown in the dossier and checked '
+                      'by the reviewer', prompt)
+        self.assertIn('reading the unit\'s source and its users for where its instances live', prompt)
+        # Hot paths by purpose.
+        self.assertIn('Hot paths go by purpose (docs/swift-migration/hot-paths.md, “What counts as a hot path”)',
+                      prompt)
+        self.assertIn('a simple unit reached once per visible or changed line (a lookup, a getter, a small loop) '
+                      'is ported on its ordinary path, with a before-and-after timing of the per-line call in its '
+                      'commit message', prompt)
+        # The orchestrator owns decisions.
+        self.assertIn('You own the decisions (the owner, 2026-12-14: “I need you to exercise discretion. '
+                      'Subagents should not make nonsensical decisions like that and have the final say.”)', prompt)
+        self.assertIn('is a recommendation; check it against what the rule is for, overrule one that makes no '
+                      'sense', prompt)
 
     def test_prompt_starts_at_once_and_never_parks_on_a_tool_defect(self):
         # The owner, 2026-11-25: "It is absurd to stop on something like
@@ -727,20 +1119,24 @@ class NightlyStartTest(NightlyBase):
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
         self.assertNotIn('bring derived data up to date before starting any unit', prompt)
-        self.assertIn('in the background and start the first trivial unit at once', prompt)
+        self.assertNotIn('in the background and start the first trivial unit at once', prompt)
+        self.assertIn('in the background and start authors at once on provisional qualifications', prompt)
         self.assertIn('tmp/classify.txt', prompt)
         self.assertIn('Do not wait idle on one author', prompt)
         self.assertIn('Never park a unit on a tool defect', prompt)
+        self.assertIn('Rules are read for their purpose', prompt)
         self.assertIn('record it in bugs.md with the evidence', prompt)
         self.assertIn('park only when the failure may be the unit', prompt)
         self.assertIn('never a build failure or a failing test', prompt)
         self.assertNotIn('in code the unit does not touch', prompt)
-        self.assertIn('light and full units start only after the refresh', prompt)
-        self.assertIn('closing checks pending: their closing checks come first', prompt)
+        # The owner, 2026-12-14: authors start at midnight on every path, on
+        # the database of record, and are qualified again at collection.
+        self.assertNotIn('light and full units with no --db-base answer start only after the refresh has exited 0',
+                         prompt)
+        self.assertNotIn('their closing checks come first', prompt)
         self.assertIn('if tmp/classify.txt is missing, wait for the database refresh', prompt)
         self.assertIn('Rule 1. Run tools/swift_migration/codedb/refresh.sh --status', prompt)
-        self.assertIn('run qualify_unit.py UNIT for the candidate trivial units first, brief those that print trivial',
-                      prompt)
+        self.assertNotIn('run qualify_unit.py UNIT if it is a candidate trivial unit', prompt)
         self.assertIn("Read the database refresh's exit status before anything depends on it", prompt)
         self.assertIn('5 a rebase, merge or similar git operation is in progress', prompt)
         self.assertIn('75 another database refresh is running', prompt)
@@ -748,7 +1144,8 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('change no file the build or the classification reads in that checkout', prompt)
         self.assertIn('the x86_64 build, then tools/swift_migration/codedb/refresh.sh', prompt)
         self.assertNotIn('classify after the database update', prompt)
-        self.assertIn('at most one author builds', prompt)
+        self.assertIn("every author's build runs in it, one at a time", prompt)
+        self.assertIn('the baseline (whole_suite.sh --no-build-queue) run outside the build queue', prompt)
         self.assertIn('a unit for which it prints reserved (docs/swift-migration/reserved.md) is not ported at all', prompt)
 
     def test_prompt_puts_bugs_first_and_keeps_the_bug_folder_current(self):
@@ -759,15 +1156,39 @@ class NightlyStartTest(NightlyBase):
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
         self.assertIn('Bugs come first, then ports', prompt)
-        self.assertIn('fix the bugs in docs/swift-migration/bugs/ one at a time in file-name order', prompt)
+        # The owner, 2026-12-13: "You should definitely fix bugs in
+        # parallel. Try to pick bugs that will not touch the same code."
+        self.assertIn('Fix the bugs in docs/swift-migration/bugs/ in parallel (the owner, 2026-12-13)', prompt)
+        self.assertIn('every bug that can be started gets its author before any unit does', prompt)
+        self.assertNotIn('one at a time in file-name order', prompt)
+        self.assertIn('choosing in file-name order, which is severity order, launch up to six bug authors '
+                      'at once, each in its own lane, on bugs whose fixes will not touch the same code', prompt)
+        self.assertIn('hold back a bug whose fix would touch code that a fix in flight touches until that fix '
+                      'lands', prompt)
+        self.assertIn('fixes that share only docs/notes-3.7.txt may be authored at once but are collected one '
+                      'after another', prompt)
+        self.assertIn('the one exception: when a bug author reports that only a sanitizer can detect the fault '
+                      'its test guards, you run that test alone, once, in that one mode, with the fix undone and '
+                      'then with it, through the build queue', prompt)
+        # The owner, 2026-12-13: "you should always have a failing test that
+        # is fixed by the change."
+        self.assertIn('every test it adds seen failing for its own reason', prompt)
+        self.assertIn('gated like a unit, batches included, and landing one at a time', prompt)
+        self.assertIn('bug fixes count as units here; units that pass review while a gate runs', prompt)
         self.assertIn('README.md section 5, "Fixing a bug in the app"', prompt)
-        self.assertIn('take units only when the folder is empty or every remaining bug is waiting on the owner',
-                      prompt)
+        self.assertNotIn('take units only when the folder is empty', prompt)
+        self.assertIn('take a unit only for an author slot that no bug can use', prompt)
+        self.assertIn('so ports may be qualified and started while fixes are in review or at the gate, but a bug '
+                      'that can be started takes the next free slot before any unit', prompt)
         self.assertIn('a bug whose fix would change a file under a reserved prefix (docs/swift-migration/reserved.md)',
                       prompt)
         self.assertIn('waits on the owner and the next one is taken', prompt)
         self.assertIn('gets its own file in docs/swift-migration/bugs/', prompt)
         self.assertIn('the bug files whose source changed are checked again', prompt)
+        # With the closing checks after the session, the session itself
+        # brings the bug files up to date at its end.
+        self.assertIn("at the end of the night, before the night's report, the bug files whose source changed",
+                      prompt)
 
     NUDGE = ('It is the clean stop time. Stop now as docs/swift-migration/workflow.md section 4 says: '
              'start nothing new, stop or abandon background jobs that have not finished, commit what '
@@ -780,11 +1201,18 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('Never wait on a background job without a bound.', prompt)
         self.assertIn('python3 tools/swift_migration/suite_guard.py wait --pid PID --seconds 540', prompt)
         self.assertIn('Bash timeout of 600000 ms', prompt)
-        self.assertIn('do not end your turn to wait', prompt)
+        self.assertIn('Do not end your turn to wait', prompt)
+        # The pid wait is only for the two jobs outside the build queue;
+        # every other build and test run is waited on with build_queue.py.
+        self.assertIn('Start each of these scripts, like every build and test run, with build_queue.py start',
+                      prompt)
+        self.assertIn('Only the two jobs that run outside the build queue, the starting baseline '
+                      '(whole_suite.sh --no-build-queue) and the starting database refresh', prompt)
+        self.assertNotIn('when you run it in the background, wait for it only with', prompt)
         self.assertIn('whole_suite.sh', prompt)
         self.assertIn('Never run sanitizer_tests.sh thread with --parallel', prompt)
         self.assertIn('whole_suite.sh cannot pass the allowance', prompt)
-        self.assertIn('At 2026-11-19 06:15:00 PST the line "%s" is typed into this session' % self.NUDGE, prompt)
+        self.assertIn('At 2026-11-19 08:15:00 PST the line "%s" is typed into this session' % self.NUDGE, prompt)
         with open(os.path.join(self.night_dir_of(proc), 'command.txt')) as fh:
             command = fh.read()
         self.assertIn('--nudge-text', command)
@@ -855,6 +1283,15 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('ceiling', proc.stdout)
         self.assertFalse(self.session_started())
         self.assertFalse(os.path.exists(self.lock_dir()))
+
+    def test_usage_line_with_the_day_of_week_part_is_read(self):
+        # Since 2026-12-11 Claude Code prints " · day N of 7" before the
+        # reset time. Thursday 1am: ceiling 5/7 = 71.4%; 54% may start.
+        self.set_usage('Current week (all models): 54% used · day 6 of 7 · '
+                       'resets Nov 21 at 12pm (America/Los_Angeles)\n')
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertTrue(self.session_started())
 
     def test_usage_unparseable(self):
         self.set_usage('something else entirely\n')
@@ -1721,6 +2158,310 @@ class NightlyStartTest(NightlyBase):
         self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertEqual(self.session_args()[-1], 'a test prompt')
         self.assertIn('one-unit night applies', proc.stdout)
+
+    # The number of authors at once (NIGHTLY_MAX_AUTHORS, 1 to 8, default
+    # 6 since 2026-12-14, when the owner asked why the night of 2026-12-14
+    # stopped at 15% of the quota). The owner, 2026-12-11, with most of the
+    # weekly quota left: “Start now and go until quota is exhausted.” A
+    # number other than six adds a sentence saying that tonight's number
+    # overrides the six in the documents.
+
+    OVERRIDE_MARK = "comes from the owner's instruction for this night"
+
+    def assert_authors_in_prompt(self, prompt, word):
+        self.assertIn('pick up to %s eligible trivial or light units with no dependency on each other and '
+                      'launch their authors together, at most %s at once' % (word, word), prompt)
+
+    def test_default_prompt_says_six_authors_and_no_override(self):
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assert_authors_in_prompt(prompt, 'six')
+        self.assertIn("six is the migration's number", prompt)
+        self.assertNotIn('up to three', prompt)
+        self.assertNotIn(self.OVERRIDE_MARK, prompt)
+        self.assertIn('authors at once: 6 (default; NIGHTLY_MAX_AUTHORS unset)', proc.stdout)
+        # Lanes for six authors, reviewers that build and the gate, on
+        # every night, not only on an override.
+        self.assertIn('Before launching the first author, run tools/swift_migration/lane_clone.py create --count 9 '
+                      'once (six authors, two reviewers that build, and the gate\'s full-suite lane): it makes only '
+                      'the lanes that do not exist, leaves held lanes alone, and makes the highest-numbered lane the '
+                      'gate\'s full-suite lane; if it refuses because more lanes exist already, those are enough. '
+                      'After that, when acquire finds no free lane, wait for one.', prompt)
+
+    def test_empty_max_authors_is_unset(self):
+        proc = self.run_script(NIGHTLY_MAX_AUTHORS='')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assert_authors_in_prompt(prompt, 'six')
+        self.assertNotIn(self.OVERRIDE_MARK, prompt)
+        self.assertIn('authors at once: 6 (default; NIGHTLY_MAX_AUTHORS unset)', proc.stdout)
+
+    def test_explicit_six_authors_is_the_default_prompt(self):
+        proc = self.run_script(NIGHTLY_MAX_AUTHORS='6')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assert_authors_in_prompt(prompt, 'six')
+        self.assertIn("six is the migration's number", prompt)
+        self.assertNotIn(self.OVERRIDE_MARK, prompt)
+
+    def test_three_authors_are_in_the_prompt_with_the_override(self):
+        proc = self.run_script(NIGHTLY_MAX_AUTHORS='3')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn('authors at once: 3 (NIGHTLY_MAX_AUTHORS)', proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assert_authors_in_prompt(prompt, 'three')
+        self.assertNotIn('up to six', prompt)
+        self.assertNotIn('at most six', prompt)
+        self.assertNotIn("six is the migration's number", prompt)
+        self.assertIn("Tonight's number of authors at once, three, " + self.OVERRIDE_MARK +
+                      ' (NIGHTLY_MAX_AUTHORS) and overrides the six stated in orchestration.md, lifecycle.md and the'
+                      ' swift-migration-unit skill', prompt)
+        self.assertIn('builds and tests still run one at a time through the build queue', prompt)
+        self.assertIn('lane_clone.py create --count 6 once (three authors, two reviewers', prompt)
+        self.assertIn('a batch at the gate still holds at most four units', prompt)
+        # The override is one sentence.
+        start = prompt.index("Tonight's number of authors at once")
+        sentence = prompt[start:prompt.index('four units.', start)]
+        self.assertNotIn('. ', sentence)
+
+    def test_one_and_eight_authors_are_accepted(self):
+        for value, word, lanes in (('1', 'one', '4'), ('8', 'eight', '11')):
+            with self.subTest(value=value):
+                proc = self.run_script(NIGHTLY_MAX_AUTHORS=value)
+                self.assertEqual(proc.returncode, 0, proc.stdout)
+                prompt = self.session_args()[-1]
+                self.assert_authors_in_prompt(prompt, word)
+                self.assertIn(self.OVERRIDE_MARK, prompt)
+                self.assertIn('lane_clone.py create --count %s' % lanes, prompt)
+
+    def test_bad_max_authors_is_refused(self):
+        for value in ('0', '9', 'x', '-1', '06', ' 6', '6 ', '3.0', '10'):
+            with self.subTest(value=value):
+                proc = self.run_script(NIGHTLY_MAX_AUTHORS=value)
+                self.assertEqual(proc.returncode, 64, proc.stdout)
+                self.assertIn('bad option: NIGHTLY_MAX_AUTHORS=', proc.stdout)
+                self.assertIn('is not a whole number from 1 to 8', proc.stdout)
+                self.assertFalse(self.session_started())
+                self.assertFalse(os.path.exists(self.stub_file('usage_calls')))
+                self.assertFalse(os.path.exists(self.lock_dir()))
+
+    def test_bad_max_authors_is_refused_in_a_dry_run(self):
+        proc = self.run_script(['--dry-run'], NIGHTLY_MAX_AUTHORS='9')
+        self.assertEqual(proc.returncode, 64, proc.stdout)
+        self.assertIn('bad option: NIGHTLY_MAX_AUTHORS=9', proc.stdout)
+
+    def test_dry_run_logs_the_number_of_authors(self):
+        proc = self.run_script(['--dry-run'], NIGHTLY_MAX_AUTHORS='3')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertFalse(self.session_started())
+        self.assertIn('authors at once: 3 (NIGHTLY_MAX_AUTHORS)', proc.stdout)
+        prompt = self.prompt_of(proc)
+        self.assert_authors_in_prompt(prompt, 'three')
+        self.assertIn(self.OVERRIDE_MARK, prompt)
+
+    def test_nightly_prompt_replaces_the_number_of_authors(self):
+        proc = self.run_script(NIGHTLY_MAX_AUTHORS='3', NIGHTLY_PROMPT='a test prompt')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertEqual(self.session_args()[-1], 'a test prompt')
+        self.assertIn('NIGHTLY_PROMPT replaces the prompt, so it does not carry the number of authors',
+                      proc.stdout)
+
+
+class ClosingChecksTest(NightlyBase):
+    """The closing checks run after the session, not in it (the owner,
+    2026-12-13, approving the proposal to move them out of the night
+    session: “Do all six.”): the supervisor runs closing_checks.py once,
+    in the clone, with a deadline, while it still holds the lock."""
+
+    def setUp(self):
+        NightlyBase.setUp(self)
+        self.closing_tool = os.path.join(self.stub_dir, 'closing_checks_stub.py')
+        with open(self.closing_tool, 'w') as fh:
+            fh.write(CLOSING_STUB)
+
+    def run_night(self, args=(), now=NOW, **extra):
+        return self.run_script(args, now, NIGHTLY_CLOSING_TOOL=self.closing_tool, **extra)
+
+    def calls(self):
+        path = self.stub_file('closing_calls')
+        if not os.path.exists(path):
+            return []
+        with open(path) as fh:
+            return [json.loads(line) for line in fh]
+
+    def next_local(self, hhmm):
+        """The epoch of the next local HH:MM after now, in the tests' zone."""
+        import datetime
+        import zoneinfo
+        zone = zoneinfo.ZoneInfo('America/Los_Angeles')
+        now = datetime.datetime.now(zone)
+        hour, minute = (int(x) for x in hhmm.split(':'))
+        target = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if target <= now:
+            target = (now + datetime.timedelta(days=1)).replace(hour=hour, minute=minute, second=0,
+                                                                microsecond=0)
+        return target.timestamp()
+
+    def assert_deadline_is_next_local(self, call, hhmm):
+        """The deadline the runner was given is the local time HH:MM within
+        the next day. The script reads the wall clock, so the test checks
+        the time of day it was given instead of comparing with a "next
+        HH:MM" computed before the run, which is a day off whenever the
+        run crosses HH:MM."""
+        import datetime
+        import zoneinfo
+        seconds = int(call['argv'][call['argv'].index('--deadline') + 1])
+        self.assertGreater(seconds, 0, call)
+        self.assertLessEqual(seconds, 86400 + 120, call)
+        minute = round((call['now'] + seconds) / 60) * 60
+        local = datetime.datetime.fromtimestamp(minute, zoneinfo.ZoneInfo('America/Los_Angeles'))
+        self.assertEqual(local.strftime('%H:%M'), hhmm, call)
+
+    def test_run_once_after_the_session_in_the_clone_with_the_default_deadline(self):
+        proc = self.run_night()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        calls = self.calls()
+        if not calls and 'closing checks: not run: their deadline' in proc.stdout:
+            # The script skips the checks when less than a minute is left
+            # before the deadline, which happens when this test runs just
+            # before 11:00 local time.
+            self.assertLess(self.next_local('11:00') - time.time(), 120, proc.stdout)
+            return
+        self.assertEqual(len(calls), 1, proc.stdout)
+        call = calls[0]
+        self.assertEqual(call['cwd'], self.repo)
+        self.assertEqual(call['argv'][call['argv'].index('--root') + 1], self.repo)
+        self.assertNotIn('--dry-run', call['argv'])
+        self.assert_deadline_is_next_local(call, '11:00')
+        # After the session: its tmux server is gone; the lock is still
+        # held, so that no other night can start in the clone meanwhile.
+        self.assertTrue(call['session_gone'], call)
+        self.assertTrue(call['lock_held'], call)
+        self.assertFalse(call['api_key'], call)
+        # The session's git and gh guards hold for the runner too: no
+        # keychain credentials, pushes rewritten to a transport that does
+        # not exist, an empty gh configuration, the no-push ssh wrapper.
+        self.assertEqual(call['git_config'].get('credential.helper'), '', call)
+        self.assertEqual(call['git_config'].get('url.nightly-push-blocked://.pushInsteadOf'), '.', call)
+        self.assertTrue(call['gh_config_dir'] and call['gh_config_dir'].endswith('gh-config-empty'), call)
+        self.assertTrue(call['git_ssh_command'] and call['git_ssh_command'].endswith('ssh-no-push'), call)
+        self.assertFalse(os.path.exists(self.lock_dir()))
+        self.assertIn('closing checks: starting', proc.stdout)
+        self.assertIn('launchctl kill SIGTERM gui/', proc.stdout)
+        night_dir = self.night_dir_of(proc)
+        with open(os.path.join(night_dir, 'closing_checks.log')) as fh:
+            self.assertIn('closing_checks stub: called with', fh.read())
+
+    def test_the_deadline_is_the_next_given_time(self):
+        # A deadline six hours from now, so that the run can neither cross
+        # it nor come within the minute before it, when the script skips
+        # the checks. A fixed time such as 10:30 failed when the test ran
+        # at 10:30.
+        import datetime
+        import zoneinfo
+        now = datetime.datetime.now(zoneinfo.ZoneInfo('America/Los_Angeles'))
+        hhmm = (now + datetime.timedelta(hours=6)).strftime('%H:%M')
+        proc = self.run_night(NIGHTLY_CLOSING_DEADLINE=hhmm)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        calls = self.calls()
+        self.assertEqual(len(calls), 1, proc.stdout)
+        self.assert_deadline_is_next_local(calls[0], hhmm)
+
+    def test_a_malformed_deadline_is_refused_before_anything_starts(self):
+        for value in ('25:00', '7', '10:5', 'noon'):
+            for args in ((), ('--dry-run',)):
+                proc = self.run_night(args, NIGHTLY_CLOSING_DEADLINE=value)
+                self.assertEqual(proc.returncode, 64, (value, args, proc.stdout))
+                self.assertIn('NIGHTLY_CLOSING_DEADLINE', proc.stdout)
+        self.assertFalse(self.session_started())
+        self.assertEqual(self.calls(), [])
+
+    def test_a_dry_run_asks_the_runner_for_its_own_dry_run_only(self):
+        proc = self.run_night(['--dry-run'])
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        calls = self.calls()
+        self.assertEqual(len(calls), 1, proc.stdout)
+        self.assertIn('--dry-run', calls[0]['argv'])
+        self.assertEqual(calls[0]['argv'][calls[0]['argv'].index('--root') + 1], self.repo)
+        self.assertIn('closing checks (dry run): closing_checks stub: called with', proc.stdout)
+        self.assertFalse(self.session_started())
+
+    def test_failed_checks_leave_the_nights_exit_status_alone(self):
+        proc = self.run_night(STUB_CLOSING_EXIT='1', STUB_CLOSING_RESULT='1')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertEqual(len(self.calls()), 1)
+        self.assertIn('closing checks: FAILED', proc.stdout)
+        # One line per check from the result file, and where it is; the
+        # details stay in the file.
+        self.assertIn('closing checks: result:   combined: fail', proc.stdout)
+        self.assertIn('closing checks: result:   thread: pass', proc.stdout)
+        self.assertNotIn('a frame that stays in the result file', proc.stdout)
+        self.assertIn(os.path.join(self.repo, 'tmp', 'closing-checks', 'latest-result.txt'), proc.stdout)
+        self.assertFalse(os.path.exists(self.lock_dir()))
+
+    def test_a_signal_stops_the_checks_and_the_lock_is_released(self):
+        script = subprocess.Popen(['/bin/bash', SCRIPT], env=self.env(
+            NIGHTLY_CLOSING_TOOL=self.closing_tool, STUB_CLOSING_HANG='1'), cwd=self.tmp,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+        try:
+            # The same bound as every other run of the script (run_script's
+            # 300 seconds), since the whole night runs before the checks do.
+            ready = self.stub_file('closing_ready')
+            wait_until(lambda: os.path.exists(ready) or script.poll() is not None, 300)
+            self.assertTrue(os.path.exists(ready))
+            script.send_signal(signal.SIGTERM)
+            out, _ = script.communicate(timeout=300)
+        finally:
+            if script.poll() is None:
+                script.kill()
+                script.wait()
+        self.assertEqual(self.read_stub('closing_signal'), str(int(signal.SIGTERM)), out)
+        # The signal goes to the runner's pid only, never its process
+        # group: a TERM to the group could kill build_queue.py start while
+        # it starts a job, and the job would be lost to the runner.
+        self.assertFalse(os.path.exists(self.stub_file('closing_child_signal')), out)
+        self.assertIn('closing checks: stopped by a signal', out)
+        self.assertFalse(os.path.exists(self.lock_dir()))
+
+    def test_not_run_when_the_session_leaves_the_tree_changed(self):
+        proc = self.run_night(STUB_DIRTY='1')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertIn("closing checks: not run: the clone's tree is not clean", proc.stdout)
+        self.assertIn('to run them later', proc.stdout)
+
+    def test_not_run_when_the_session_never_started(self):
+        fake = os.path.join(self.stub_dir, 'faketmux')
+        with open(fake, 'w') as fh:
+            fh.write('#!/bin/sh\ncase "$*" in *new-session*) exit 1 ;; esac\n'
+                     'exec %s "$@"\n' % TMUX)
+        os.chmod(fake, 0o755)
+        proc = self.run_night(NIGHTLY_TMUX=fake)
+        self.assertEqual(proc.returncode, 4, proc.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertIn('closing checks: not run: the session did not start', proc.stdout)
+
+    def test_not_run_when_the_session_changed_the_clones_configuration(self):
+        canary = os.path.join(self.tmp, 'canary.sh')
+        with open(canary, 'w') as fh:
+            fh.write('#!/bin/sh\nexit 0\n')
+        os.chmod(canary, 0o755)
+        proc = self.run_night(STUB_TAMPER_CONFIG=canary)
+        self.assertEqual(self.calls(), [])
+        self.assertIn("closing checks: not run: the clone's layout or configuration changed", proc.stdout)
+
+    def test_a_clone_without_the_runner_says_so(self):
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn('closing checks: not run: %s does not exist'
+                      % os.path.join(self.repo, 'tools', 'swift_migration', 'closing_checks.py'), proc.stdout)
+
+    def night_dir_of(self, proc):
+        for line in proc.stdout.splitlines():
+            if 'logs in ' in line:
+                return line.split('logs in ', 1)[1].strip()
+        self.fail('no run directory in the output\n' + proc.stdout)
 
 
 class LanesTest(NightlyBase):

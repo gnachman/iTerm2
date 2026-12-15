@@ -1,0 +1,229 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityIdentifier" : "NoUserDefaultAutomaticProfileSwitching",
+      "class" : "NSTableView",
+      "columns" : [
+        "AutomaticTableColumnIdentifier.0: "
+      ]
+    },
+    {
+      "accessibilityIdentifier" : "NoUserDefaultSemanticHistory",
+      "action" : "actionChanged:",
+      "class" : "NSPopUpButton",
+      "items" : [
+        "Open with default app [1]",
+        "Open URL… [2]",
+        "Open with editor… [3]",
+        "Run command… [4]",
+        "Always run command… [5]",
+        "Run coprocess… [6]",
+        "Send text… [7]"
+      ]
+    },
+    {
+      "accessibilityIdentifier" : "NoUserDefaultSmartSelection",
+      "action" : "editSmartSelection:",
+      "class" : "NSButton",
+      "title" : "Edit"
+    },
+    {
+      "accessibilityIdentifier" : "NoUserDefaultTriggers",
+      "action" : "editTriggers:",
+      "class" : "NSButton",
+      "title" : "Edit"
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "class" : "PopoverHelpButton",
+      "helpButton" : true,
+      "helpText" : "Any session will switch to this profile automatically when your hostname, username, and current path match one of the rules specified in the adjacent table.\n\nA rule may specify a username, hostname, path, or job. It can also specify combinations of them.\n\nFor example:\n\n * `user@host:/path`\n * `user@`\n * `host`\n * `/path`\n * `&job`\n\nHostnames, paths, and jobs may use `*` wildcards. When a rule that had matched no longer matches (e.g., because the hostname changes), the profile switches back. You can prevent that by adding `!` at the end of the rule. For example, `user@example.com!`.\n\nSee the [documentation](https://iterm2.com/automatic-profile-switching.html) for all the details."
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "class" : "PopoverHelpButton",
+      "helpButton" : true,
+      "helpText" : "Quad-click selects a string under the cursor that best matches a regular expression from a collection of rules."
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "class" : "PopoverHelpButton",
+      "helpButton" : true,
+      "helpText" : "Triggers watch for text matching a regular expression to arrive in a terminal session and then perform an action in response."
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "class" : "PopoverHelpButton",
+      "helpButton" : true,
+      "helpText" : "While this session has keyboard focus, the available Snippets will be limited to those containing all the tags listed in this field."
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "class" : "PopoverHelpButton",
+      "helpButton" : true,
+      "helpText" : "⌘-Click on a filename referring to an existing file performs an action on that file."
+    },
+    {
+      "action" : "actionChanged:",
+      "class" : "NSPopUpButton",
+      "items" : [
+        "Atom [7]",
+        "BBEdit [4]",
+        "Cursor [20]",
+        "Emacs.app [11]",
+        "IBM Bob [23]",
+        "IntelliJ IDEA (Community Edition) [13]",
+        "IntelliJ IDEA (Ultimate) [18]",
+        "MacVim [2]",
+        "Nova [16]",
+        "Rider [15]",
+        "Sublime Text 2 [1]",
+        "Sublime Text 3 [5]",
+        "Sublime Text 4 [6]",
+        "Textmate [3]",
+        "Textmate Preview [8]",
+        "VS Code [9]",
+        "VS Code Insiders [10]",
+        "VS Codium [17]",
+        "VS Codium (Flatpak) [12]",
+        "WebStorm [14]",
+        "Windsurf [22]",
+        "Xcode [19]",
+        "Zed [21]"
+      ]
+    },
+    {
+      "action" : "addBoundHost:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "didToggleAutomaticProfileSwitchingDebugLogging:",
+      "class" : "NSButton",
+      "title" : "Write Automatic Profile Switching debug logs to Script Console (⌥⌘J)"
+    },
+    {
+      "action" : "removeBoundHost:",
+      "class" : "NSButton"
+    },
+    {
+      "class" : "NSTextField"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Automatic Profile Switching:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Disabled by “⌘-Click Opens Filename/URL” setting in Pointer settings"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Semantic History:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Shell Integration must be installed to use this feature."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Smart Selection:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Snippets Filter:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Triggers:"
+    },
+    {
+      "class" : "iTermSemanticHistoryPrefsControllerCaveatTextField",
+      "label" : "When you activate Semantic History on a filename, the associated app loads the file."
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "Automatic profile switching rules",
+      "identifier" : "NoUserDefaultAutomaticProfileSwitching",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Enabled in interactive apps",
+      "identifier" : "Enable Triggers in Interactive Apps",
+      "keywordPhrases" : [
+        "Enabled in interactive apps"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Semantic history",
+      "identifier" : "NoUserDefaultSemanticHistory",
+      "keywordPhrases" : [
+        "cmd click",
+        "open file",
+        "open url"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Smart selection",
+      "identifier" : "NoUserDefaultSmartSelection",
+      "keywordPhrases" : [
+        "regular expression",
+        "regex"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Snippets Filter",
+      "identifier" : "Snippets Filter",
+      "keywordPhrases" : [
+        "Snippets Filter"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Triggers",
+      "identifier" : "NoUserDefaultTriggers",
+      "keywordPhrases" : [
+        "regular expression",
+        "regex"
+      ],
+      "profileTypes" : 3
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "accessibilityLabel" : "Triggers are enabled in interactive apps",
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Enabled in interactive apps"
+      },
+      "key" : "Enable Triggers in Interactive Apps",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "class" : "NSTokenField"
+      },
+      "key" : "Snippets Filter",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Snippets Filter:"
+      },
+      "type" : "tokenField"
+    }
+  ]
+}

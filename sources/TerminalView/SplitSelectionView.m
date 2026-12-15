@@ -129,22 +129,22 @@ static CGFloat SplitHalfDistanceFromEdge(SplitSessionHalf half, NSSize size, NSP
     dirtyRect = NSIntersectionRect(dirtyRect, self.bounds);
     switch (_mode) {
         case SplitSelectionViewModeSourceMove:
-            [self drawSourceWithMessage:@"Select a destination pane" rect:dirtyRect];
+            [self drawSourceWithMessage:NSLocalizedStringWithDefaultValue(@"SplitSelection.SelectDestination", nil, [NSBundle mainBundle], @"Select a destination pane", @"Drawn over a split pane while the user is moving it; they must click where it should go") rect:dirtyRect];
             return;
         case SplitSelectionViewModeSourceSwap:
-            [self drawSourceWithMessage:@"Select pane to swap with" rect:dirtyRect];
+            [self drawSourceWithMessage:NSLocalizedStringWithDefaultValue(@"SplitSelection.SelectSwap", nil, [NSBundle mainBundle], @"Select pane to swap with", @"Drawn over a split pane while the user is swapping it with another pane") rect:dirtyRect];
             return;
         case SplitSelectionViewModeTargetMove:
-            [self drawTargetWithMessage:@"Click to move source pane to this split"];
+            [self drawTargetWithMessage:NSLocalizedStringWithDefaultValue(@"SplitSelection.ClickToMove", nil, [NSBundle mainBundle], @"Click to move source pane to this split", @"Drawn over a split pane while the user is moving another pane; clicking drops it here")];
             return;
         case SplitSelectionViewModeTargetSwap:
-            [self drawTargetWithMessage:@"Click to swap source pane with this one"];
+            [self drawTargetWithMessage:NSLocalizedStringWithDefaultValue(@"SplitSelection.ClickToSwap", nil, [NSBundle mainBundle], @"Click to swap source pane with this one", @"Drawn over a split pane while the user is swapping another pane with this one")];
             return;
         case SplitSelectionViewModeInspect:
-            [self drawInspectWithMessage:@"Click to inspect" rect:dirtyRect];
+            [self drawInspectWithMessage:NSLocalizedStringWithDefaultValue(@"SplitSelection.ClickToInspect", nil, [NSBundle mainBundle], @"Click to inspect", @"Drawn over a split pane while the user is choosing a pane to inspect") rect:dirtyRect];
             return;
         case SplitSelectionViewModeSelect:
-            [self drawInspectWithMessage:@"Click to select" rect:dirtyRect];
+            [self drawInspectWithMessage:NSLocalizedStringWithDefaultValue(@"SplitSelection.ClickToSelect", nil, [NSBundle mainBundle], @"Click to select", @"Drawn over a split pane while the user is choosing a pane") rect:dirtyRect];
             return;
     }
 }

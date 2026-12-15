@@ -376,7 +376,8 @@ enum {
     NSAttributedString *legacy = [NSAttributedString attributedStringWithString:text
                                                                      attributes:attributes];
     NSAttributedString *learnMore = [NSAttributedString attributedStringWithLinkToURL:@"iterm2-private://semantic-history-learn-more/" string:NSLocalizedStringWithDefaultValue(@"SemanticHistory.LearnMore", nil, [NSBundle mainBundle], @"Learn more", @"Link text that opens more information")];
-    NSArray<NSAttributedString *> *parts = @[ legacy, learnMore ];
+    NSAttributedString *space = [NSAttributedString attributedStringWithString:@" " attributes:attributes];
+    NSArray<NSAttributedString *> *parts = @[ legacy, space, learnMore ];
     return [NSAttributedString attributedStringWithAttributedStrings:parts];
 }
 
@@ -430,8 +431,7 @@ enum {
         case 2: {
             [[text_ cell] setPlaceholderString:NSLocalizedStringWithDefaultValue(@"SemanticHistory.EnterURLPlaceholder", nil, [NSBundle mainBundle], @"Enter URL.", @"Placeholder for the field where the user enters a URL")];
             NSString *text =
-            NSLocalizedStringWithDefaultValue(@"SemanticHistory.OpenURLCaveat", nil, [NSBundle mainBundle], @"When you activate Semantic History on a filename, the browser opens a URL.\n"
-            @"Use \\1 for the filename you clicked on and \\2 for the line number. ", @"Explanation of the open-URL semantic history action");
+            [NSString stringWithFormat:@"%@\n%@", NSLocalizedStringWithDefaultValue(@"SemanticHistory.OpenURLCaveatText", nil, [NSBundle mainBundle], @"When you activate Semantic History on a filename, the browser opens a URL.", @"Explanation of the open-URL semantic history action"), NSLocalizedStringWithDefaultValue(@"SemanticHistory.SubstitutionsListURL", nil, [NSBundle mainBundle], @"\\1 filename · \\2 line number", @"List of the codes a semantic history URL can use, each followed by what it stands for. Keep the backslash codes and the · separator.")];
             caveat_.attributedStringValue = [self attributedStringWithLearnMoreLinkAfterText:text];
             hideCaveat = NO;
             hideText = NO;
@@ -447,9 +447,7 @@ enum {
         case 4: {
             [[text_ cell] setPlaceholderString:NSLocalizedStringWithDefaultValue(@"SemanticHistory.EnterCommandPlaceholder", nil, [NSBundle mainBundle], @"Enter command", @"Placeholder for the field where the user enters a command")];
             NSString *text =
-            NSLocalizedStringWithDefaultValue(@"SemanticHistory.RunCommandCaveat", nil, [NSBundle mainBundle], @"Command runs when you activate Semantic History on any filename. "
-            @"Use \\1 for filename, \\2 for line number, \\3 for text before click, \\4 for text after click, \\5 for pwd. "
-            @"You can also use interpolated string syntax. ", @"Explanation of the run-command semantic history action");
+            [NSString stringWithFormat:@"%@\n%@", NSLocalizedStringWithDefaultValue(@"SemanticHistory.RunCommandCaveatText", nil, [NSBundle mainBundle], @"Command runs when you activate Semantic History on any filename. You can also use interpolated string syntax.", @"Explanation of the run-command semantic history action"), NSLocalizedStringWithDefaultValue(@"SemanticHistory.SubstitutionsList", nil, [NSBundle mainBundle], @"\\1 filename · \\2 line number · \\3 text before click · \\4 text after click · \\5 working directory", @"List of the codes a semantic history command, coprocess or text can use, each followed by what it stands for. Keep the backslash codes and the · separators.")];
 
             caveat_.attributedStringValue = [self attributedStringWithLearnMoreLinkAfterText:text];
             hideCaveat = NO;
@@ -461,8 +459,7 @@ enum {
             [[text_ cell] setPlaceholderString:NSLocalizedStringWithDefaultValue(@"SemanticHistory.EnterCommandPlaceholder", nil, [NSBundle mainBundle], @"Enter command", @"Placeholder for the field where the user enters a command")];
 
             NSString *text =
-            NSLocalizedStringWithDefaultValue(@"SemanticHistory.RunCommandAnyTextCaveat", nil, [NSBundle mainBundle], @"Command runs when you activate Semantic History on any text, even if it’s not a valid filename. "
-            @"Use \\1 for filename, \\2 for line number, \\3 for text before click, \\4 for text after click, \\5 for pwd. ", @"Explanation of the run-command-on-any-text semantic history action");
+            [NSString stringWithFormat:@"%@\n%@", NSLocalizedStringWithDefaultValue(@"SemanticHistory.RunCommandAnyTextCaveatText", nil, [NSBundle mainBundle], @"Command runs when you activate Semantic History on any text, even if it’s not a valid filename.", @"Explanation of the run-command-on-any-text semantic history action"), NSLocalizedStringWithDefaultValue(@"SemanticHistory.SubstitutionsList", nil, [NSBundle mainBundle], @"\\1 filename · \\2 line number · \\3 text before click · \\4 text after click · \\5 working directory", @"List of the codes a semantic history command, coprocess or text can use, each followed by what it stands for. Keep the backslash codes and the · separators.")];
 
             caveat_.attributedStringValue = [self attributedStringWithLearnMoreLinkAfterText:text];
             hideCaveat = NO;
@@ -473,8 +470,7 @@ enum {
         case 6: {
             [[text_ cell] setPlaceholderString:NSLocalizedStringWithDefaultValue(@"SemanticHistory.EnterCommandPlaceholder", nil, [NSBundle mainBundle], @"Enter command", @"Placeholder for the field where the user enters a command")];
             NSString *text =
-            NSLocalizedStringWithDefaultValue(@"SemanticHistory.CoprocessCaveat", nil, [NSBundle mainBundle], @"Coprocess runs when you activate Semantic History on any filename. "
-            @"Use \\1 for filename, \\2 for line number, \\3 for text before click, \\4 for text after click, \\5 for pwd. ", @"Explanation of the coprocess semantic history action");
+            [NSString stringWithFormat:@"%@\n%@", NSLocalizedStringWithDefaultValue(@"SemanticHistory.CoprocessCaveatText", nil, [NSBundle mainBundle], @"Coprocess runs when you activate Semantic History on any filename.", @"Explanation of the coprocess semantic history action"), NSLocalizedStringWithDefaultValue(@"SemanticHistory.SubstitutionsList", nil, [NSBundle mainBundle], @"\\1 filename · \\2 line number · \\3 text before click · \\4 text after click · \\5 working directory", @"List of the codes a semantic history command, coprocess or text can use, each followed by what it stands for. Keep the backslash codes and the · separators.")];
             caveat_.attributedStringValue = [self attributedStringWithLearnMoreLinkAfterText:text];
             hideCaveat = NO;
             hideText = NO;
@@ -484,8 +480,7 @@ enum {
         case 7: {
             [[text_ cell] setPlaceholderString:NSLocalizedStringWithDefaultValue(@"SemanticHistory.EnterTextPlaceholder", nil, [NSBundle mainBundle], @"Enter text", @"Placeholder for the field where the user enters text to send")];
             NSString *text =
-            NSLocalizedStringWithDefaultValue(@"SemanticHistory.SendTextCaveat", nil, [NSBundle mainBundle], @"Text is sent when you activate Semantic History on any filename. Use vim-style special characters."
-            @"Use \\1 for filename, \\2 for line number, \\3 for text before click, \\4 for text after click, \\5 for pwd. ", @"Explanation of the send-text semantic history action");
+            [NSString stringWithFormat:@"%@\n%@", NSLocalizedStringWithDefaultValue(@"SemanticHistory.SendTextCaveatText", nil, [NSBundle mainBundle], @"Text is sent when you activate Semantic History on any filename. Use vim-style special characters.", @"Explanation of the send-text semantic history action"), NSLocalizedStringWithDefaultValue(@"SemanticHistory.SubstitutionsList", nil, [NSBundle mainBundle], @"\\1 filename · \\2 line number · \\3 text before click · \\4 text after click · \\5 working directory", @"List of the codes a semantic history command, coprocess or text can use, each followed by what it stands for. Keep the backslash codes and the · separators.")];
             caveat_.attributedStringValue = [self attributedStringWithLearnMoreLinkAfterText:text];
             hideCaveat = NO;
             hideText = NO;

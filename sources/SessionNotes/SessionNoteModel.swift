@@ -60,8 +60,18 @@ final class SessionNoteAPIUpdate: NSObject {
     }
 }
 
+/// The session a note belongs to. Told directly rather than through NotificationCenter because
+/// -[PTYSession terminate] removes all of a session's observers and Undo Close does not restore them.
+@objc(iTermSessionNoteModelOwner)
+protocol SessionNoteModelOwner: AnyObject {
+    @objc(sessionNoteModelTextDidChange:)
+    func sessionNoteModelTextDidChange(_ model: SessionNoteModel)
+}
+
 @objc(iTermSessionNoteModel)
 class SessionNoteModel: NSObject {
+    @objc weak var owner: SessionNoteModelOwner?
+
     @objc static let textDidChangeNotification = NSNotification.Name("iTermSessionNoteModelTextDidChange")
 
     /// Posted when a session swaps one note model for another (including for no model at all).
@@ -75,6 +85,7 @@ class SessionNoteModel: NSObject {
                 generation = iTermGenerationNext()
                 NotificationCenter.default.post(name: SessionNoteModel.textDidChangeNotification,
                                                 object: self)
+                owner?.sessionNoteModelTextDidChange(self)
             }
         }
     }

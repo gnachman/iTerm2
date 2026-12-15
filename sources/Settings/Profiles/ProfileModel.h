@@ -58,6 +58,10 @@ extern NSString *const iTermProfileModelDidCreateTmuxProfileNotification;
 
 - (instancetype)init NS_UNAVAILABLE;
 
+// A model other than the shared and sessions ones is not saved to user defaults. Tests use one
+// to show Settings for a known set of profiles.
+- (ProfileModel *)initWithName:(NSString *)modelName;
+
 + (ProfileModel *)sharedInstance;
 + (ProfileModel *)sessionsInstance;
 

@@ -131,12 +131,8 @@ enum CompanionWizardSetupRunner {
             case .pluginsNotLoaded:
                 throw CompanionPluginInstallerError.verificationFailed(
                     plan.full
-                    ? String(localized: "Companion.VerifyFailed.Both",
-                             defaultValue: "AI and companion plugins",
-                             comment: "Names the components that failed to verify, inserted into a verification-failed error")
-                    : String(localized: "Companion.VerifyFailed.Companion",
-                             defaultValue: "companion plugin",
-                             comment: "Names the component that failed to verify, inserted into a verification-failed error"))
+                    ? String(localized: "PluginInstaller.BothDidNotLoad", defaultValue: "The AI and companion plugins did not load after installation.", comment: "Error shown when installing a plugin fails")
+                    : String(localized: "PluginInstaller.CompanionPluginDidNotLoad", defaultValue: "The companion plugin did not load after installation.", comment: "Error shown when installing a plugin fails"))
             case .aiModelCannotAuthenticate:
                 throw CompanionWizardSetupError.aiModelCannotAuthenticate
             }

@@ -42,18 +42,18 @@ static NSString *const iTermStatusBarSpringComponentSizeMultipleKey = @"iTermSta
 - (NSString *)statusBarComponentShortDescription {
     switch (self.advancedConfiguration.layoutAlgorithm) {
         case iTermStatusBarLayoutAlgorithmSettingStable:
-            return @"Empty Space";
+            return NSLocalizedStringWithDefaultValue(@"StatusBarSpring.EmptySpaceShortDescription", nil, [NSBundle mainBundle], @"Empty Space", @"Name of a status bar component that fills unused space");
         case iTermStatusBarLayoutAlgorithmSettingTightlyPacked:
-            return @"Spring";
+            return NSLocalizedStringWithDefaultValue(@"StatusBarSpring.ShortDescription", nil, [NSBundle mainBundle], @"Spring", @"Name of a status bar component that stretches like a mechanical spring to push other components apart");
     }
 }
 
 - (NSString *)statusBarComponentDetailedDescription {
     switch (self.advancedConfiguration.layoutAlgorithm) {
         case iTermStatusBarLayoutAlgorithmSettingStable:
-            return @"Empty space that draws only a background color.";
+            return NSLocalizedStringWithDefaultValue(@"StatusBarSpring.EmptySpaceDetailedDescription", nil, [NSBundle mainBundle], @"Empty space that draws only a background color.", @"Description of the “Empty Space” status bar component");
         case iTermStatusBarLayoutAlgorithmSettingTightlyPacked:
-            return @"Pushes items apart. Use one spring to right-align status bar elements that follow it. Use two to center those inbetween.";
+            return NSLocalizedStringWithDefaultValue(@"StatusBarSpring.DetailedDescription", nil, [NSBundle mainBundle], @"Pushes items apart. Use one spring to right-align status bar elements that follow it. Use two to center those in between.", @"Description of the “Spring” status bar component");
     }
 }
 
@@ -88,7 +88,7 @@ static NSString *const iTermStatusBarSpringComponentSizeMultipleKey = @"iTermSta
     switch (self.advancedConfiguration.layoutAlgorithm) {
         case iTermStatusBarLayoutAlgorithmSettingTightlyPacked:
             springConstantKnob =
-            [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Compression Resistance:"
+            [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarKnob.CompressionResistance", nil, [NSBundle mainBundle], @"Compression Resistance:", @"Label for a status bar component setting: how strongly the component resists being shrunk")
                                                               type:iTermStatusBarComponentKnobTypeDouble
                                                        placeholder:@""
                                                       defaultValue:@0.01
@@ -96,7 +96,7 @@ static NSString *const iTermStatusBarSpringComponentSizeMultipleKey = @"iTermSta
             break;
         case iTermStatusBarLayoutAlgorithmSettingStable:
             springConstantKnob =
-            [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Size Multiple:"
+            [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarKnob.SizeMultiple", nil, [NSBundle mainBundle], @"Size Multiple:", @"Label for a status bar component setting: size relative to other stretchable components")
                                                               type:iTermStatusBarComponentKnobTypeDouble
                                                        placeholder:@""
                                                       defaultValue:@1
@@ -104,7 +104,7 @@ static NSString *const iTermStatusBarSpringComponentSizeMultipleKey = @"iTermSta
             break;
     }
     iTermStatusBarComponentKnob *backgroundColorKnob =
-    [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Color"
+    [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarKnob.Color", nil, [NSBundle mainBundle], @"Color", @"Label for a status bar component setting: the component’s color")
                                                       type:iTermStatusBarComponentKnobTypeColor
                                                placeholder:nil
                                               defaultValue:nil

@@ -333,6 +333,8 @@ typedef NS_ENUM(NSUInteger, VT100ScreenTriggerCheckType) {
 - (BOOL)threadedHasTokenCapacity;
 // Any thread. Runs `block` asynchronously on `queue` once there may be token capacity again.
 - (void)threadedNotifyWhenTokenCapacityAvailableOnQueue:(dispatch_queue_t)queue block:(void (^)(void))block;
+// Any thread. Logs why the token executor isn't making room, after `seconds` without any.
+- (void)threadedLogTokenStallAfter:(NSTimeInterval)seconds;
 
 - (void)destructivelySetScreenWidth:(int)width
                              height:(int)height

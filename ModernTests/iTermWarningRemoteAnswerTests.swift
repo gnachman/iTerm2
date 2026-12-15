@@ -125,6 +125,37 @@ final class iTermWarningRemoteAnswerTests: XCTestCase {
         XCTAssertEqual(labels.count, 6)
     }
 
+    /// A warning that shows progress is ended from code by pressing its button, which runs its
+    /// completion as a click would. Before it's shown and after it's gone, there's nothing to press.
+    @MainActor
+    func testPressEndsAWarningShownAsASheet() {
+        let warning = iTermWarning()
+        warning.heading = "Working"
+        warning.title = "The main text."
+        warning.actionLabels = ["Cancel"]
+        warning.warningType = .kiTermWarningTypePersistent
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 10, height: 10),
+                              styleMask: [.titled], backing: .buffered, defer: true)
+        window.isReleasedWhenClosed = false
+        defer {
+            window.close()
+        }
+        warning.window = window
+        XCTAssertFalse(warning.press(actionAt: 0))
+        let ended = expectation(description: "completion")
+        var selection: iTermWarningSelection?
+        warning.runModalAsync { result, _ in
+            selection = result
+            ended.fulfill()
+        }
+        XCTAssertNotNil(warning.presentedAlert)
+        XCTAssertTrue(warning.press(actionAt: 0))
+        wait(for: [ended], timeout: 10)
+        XCTAssertEqual(selection, .kiTermWarningSelection0)
+        XCTAssertNil(warning.presentedAlert)
+        XCTAssertFalse(warning.press(actionAt: 0))
+    }
+
     @MainActor
     func testAccessoryIsFlaggedButNotDescribed() throws {
         let warning = makeWarning(identifier: uniqueIdentifier())

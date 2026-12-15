@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-overwrite-last-column.case. Do not edit by hand.
+# case-sha256: db1991e26c538a3b1e1778ddfe10eaef2835e073c22f5f8d1055734b2c99a2f4
+# Text that soft-wraps from row 1 onto row 2, then X printed in the last column of row 1.
+size 20x6
+|0123456789012345678X|
+|ab                  |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 1 col 21

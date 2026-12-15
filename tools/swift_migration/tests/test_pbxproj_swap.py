@@ -672,6 +672,187 @@ class MoveTests(unittest.TestCase):
         self.assertEqual(changed_lines(text, new), ([FOO_M_ENTRY], [FOO_M_ENTRY]))
 
 
+class AddTests(unittest.TestCase):
+    """The add mode puts a new .swift beside a .m that stays, as a port that
+    moves only some of a file's code to Swift needs: a file reference, a group
+    child in the .m's group, and a build file in each target that compiles the
+    .m. Nothing of the .m changes."""
+
+    def add(self, text=FIXTURE, m='Things/Foo.m', swift='Things/FooPart.swift', **kw):
+        return pbxproj_swap.add_beside(text, m, swift, rng=random.Random(1), **kw)
+
+    def refusal(self, text=FIXTURE, **kw):
+        with self.assertRaises(pbxproj_swap.Refusal) as cm:
+            self.add(text, **kw)
+        return str(cm.exception)
+
+    def test_adds_reference_group_child_and_build_file_and_keeps_the_m(self):
+        new = self.add()
+        removed, added = changed_lines(FIXTURE, new)
+        self.assertEqual(removed, [])
+        self.assertEqual(len(added), 4)
+        ref = re.search(r'\t\t([0-9A-F]{24}) /\* FooPart.swift \*/ = \{isa = PBXFileReference; '
+                        r'lastKnownFileType = sourcecode.swift; path = FooPart.swift; sourceTree = "<group>"; \};\n',
+                        new)
+        self.assertIsNotNone(ref)
+        bf = re.search(r'\t\t([0-9A-F]{24}) /\* FooPart.swift in Sources \*/ = \{isa = PBXBuildFile; fileRef = '
+                       + ref.group(1) + r' /\* FooPart.swift \*/; \};\n', new)
+        self.assertIsNotNone(bf)
+        # Each new line follows the .m's line of the same kind.
+        self.assertIn('444444444444444444444444 /* Foo.m */,\n\t\t\t\t%s /* FooPart.swift */,\n' % ref.group(1), new)
+        self.assertIn(FOO_M_ENTRY + '\n\t\t\t\t%s /* FooPart.swift in Sources */,\n' % bf.group(1), new)
+        self.assertIn(FOO_M_BUILD_FILE + '\n' + bf.group(0), new)
+        for ident in (ref.group(1), bf.group(1)):
+            self.assertNotIn(ident, FIXTURE)
+        self.assertNotEqual(ref.group(1), bf.group(1))
+        # The .m and the .h are still there, unchanged.
+        self.assertIn(FOO_M_BUILD_FILE, new)
+        self.assertIn(FOO_H_ENTRY, new)
+        self.assertTrue(new.endswith('}\n'))
+
+    def test_reference_leaves_out_the_m_s_other_attributes(self):
+        # The .m's own settings (encoding, line ending, language, editor settings) are not copied:
+        # the new reference has the attributes Xcode gives a new Swift file.
+        text = FIXTURE.replace(
+            '{isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Foo.m; sourceTree = "<group>"; };',
+            '{isa = PBXFileReference; fileEncoding = 30; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; '
+            'lineEnding = 0; path = Foo.m; sourceTree = "<group>"; tabWidth = 4; '
+            'xcLanguageSpecificationIdentifier = xcode.lang.objc; };')
+        new = self.add(text)
+        self.assertRegex(new, r'/\* FooPart.swift \*/ = \{isa = PBXFileReference; '
+                              r'lastKnownFileType = sourcecode.swift; path = FooPart.swift; sourceTree = "<group>"; \};')
+
+    def test_keeps_name_path_and_source_tree_of_the_m(self):
+        text = FIXTURE.replace(
+            '{isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Foo.m; sourceTree = "<group>"; };',
+            '{isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = Foo.m; '
+            'path = sources/Things/Foo.m; sourceTree = SOURCE_ROOT; };')
+        text = text.replace(
+            '{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bar.swift; sourceTree = "<group>"; };',
+            '{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Bar.swift; '
+            'path = sources/Things/Bar.swift; sourceTree = SOURCE_ROOT; };')
+        new = self.add(text)
+        self.assertRegex(new, r'/\* FooPart.swift \*/ = \{isa = PBXFileReference; lastKnownFileType = '
+                              r'sourcecode.swift; name = FooPart.swift; path = sources/Things/FooPart.swift; '
+                              r'sourceTree = SOURCE_ROOT; \};')
+
+    def test_refuses_a_reference_shape_no_swift_file_has(self):
+        text = FIXTURE.replace(
+            '{isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Foo.m; sourceTree = "<group>"; };',
+            '{isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Foo.m; sourceTree = BUILT_PRODUCTS_DIR; };')
+        self.assertIn('attributes', self.refusal(text))
+
+    def test_m_in_two_targets_needs_all_targets(self):
+        text = with_other_files(FIXTURE, '\t\t\t\t121212121212121212121212 /* Qux.swift in Sources */,',
+                                '\t\t\t\t123412341234123412341234 /* Foo.m in Sources */,')
+        text = with_build_file(text, '\t\t123412341234123412341234 /* Foo.m in Sources */ = {isa = PBXBuildFile; '
+                                     'fileRef = 444444444444444444444444 /* Foo.m */; };')
+        message = self.refusal(text)
+        self.assertIn('2 targets', message)
+        self.assertIn('App', message)
+        self.assertIn('Other', message)
+        new = self.add(text, all_targets=True)
+        self.assertEqual(len(re.findall(r'/\* FooPart.swift in Sources \*/ = ', new)), 2)
+        self.assertEqual(len(re.findall(r'/\* FooPart.swift in Sources \*/,', new)), 2)
+        self.assertIn('Foo.m', new)
+
+    def test_compiler_flags_of_the_m_are_not_copied(self):
+        text = FIXTURE.replace('fileRef = 444444444444444444444444 /* Foo.m */; };',
+                               'fileRef = 444444444444444444444444 /* Foo.m */; settings = {COMPILER_FLAGS = "-w"; }; };')
+        new = self.add(text)
+        self.assertRegex(new, r'/\* FooPart.swift in Sources \*/ = \{isa = PBXBuildFile; fileRef = [0-9A-F]{24} '
+                              r'/\* FooPart.swift \*/; \};')
+        self.assertIn('COMPILER_FLAGS = "-w"', new)
+
+    def test_refuses_a_swift_already_named(self):
+        self.assertIn('already', self.refusal(m='Things/Baz.m', swift='Things/Bar.swift'))
+
+    def test_refuses_other_directory(self):
+        self.assertIn('same directory', self.refusal(swift='Elsewhere/FooPart.swift'))
+
+    def test_refuses_not_a_dot_m_and_a_dot_swift(self):
+        self.refusal(m='Things/Foo.h')
+        self.refusal(swift='Things/FooPart.m')
+
+    def test_refuses_m_in_no_target(self):
+        text = FIXTURE.replace(FOO_M_ENTRY + '\n', '').replace(FOO_M_BUILD_FILE + '\n', '')
+        self.assertIn('no target', self.refusal(text))
+
+    def test_refuses_missing_m(self):
+        self.refusal(m='Things/Nope.m', swift='Things/Nope.swift')
+
+    def test_refuses_duplicate_group_child(self):
+        text = FIXTURE.replace('\t\t\t\t444444444444444444444444 /* Foo.m */,\n',
+                               '\t\t\t\t444444444444444444444444 /* Foo.m */,\n' * 2)
+        self.refusal(text)
+
+    def test_refuses_unexplained_reference(self):
+        text = FIXTURE.replace('\trootObject', '\tstray = 444444444444444444444444;\n\trootObject')
+        self.assertIn('occurs', self.refusal(text))
+
+    def test_refuses_build_file_in_a_phase_of_the_wrong_kind(self):
+        text = FIXTURE.replace(FOO_M_ENTRY + '\n', '')
+        text = text.replace(FOO_H_ENTRY + '\n', FOO_H_ENTRY + '\n' + FOO_M_ENTRY + '\n')
+        self.assertIn('PBXHeadersBuildPhase', self.refusal(text))
+
+    def test_refuses_a_target_that_compiles_no_swift(self):
+        # The .m's only target compiles no Swift file, as iTerm2Shared, the target of files built
+        # without ARC, does not: a Swift file almost certainly belongs in another target.
+        text = FIXTURE.replace('\t\t\t\t555555555555555555555555 /* Bar.swift in Sources */,\n', '')
+        text = text.replace('\t\t555555555555555555555555 /* Bar.swift in Sources */ = {isa = PBXBuildFile; '
+                            'fileRef = 666666666666666666666666 /* Bar.swift */; };\n', '')
+        message = self.refusal(text)
+        self.assertIn('compiles no Swift', message)
+        self.assertIn('App', message)
+        self.assertIn('--target', message)
+
+    def test_named_target_that_does_not_compile_the_m(self):
+        # The Swift goes to the named target, at the end of its Sources phase; the .m's own target
+        # gets nothing, and the build file is added at the end of the build file section.
+        text = with_other_files(FIXTURE, '\t\t\t\t121212121212121212121212 /* Qux.swift in Sources */,')
+        new = self.add(text, targets=['Other'])
+        removed, added = changed_lines(text, new)
+        self.assertEqual(removed, [])
+        self.assertEqual(len(added), 4)
+        bf = re.search(r'\t\t([0-9A-F]{24}) /\* FooPart.swift in Sources \*/ = \{isa = PBXBuildFile; fileRef = '
+                       r'[0-9A-F]{24} /\* FooPart.swift \*/; \};\n/\* End PBXBuildFile section \*/', new)
+        self.assertIsNotNone(bf)
+        self.assertIn('121212121212121212121212 /* Qux.swift in Sources */,\n\t\t\t\t%s /* FooPart.swift in Sources */,'
+                      '\n\t\t\t);' % bf.group(1), new)
+        self.assertIn(FOO_M_ENTRY + '\n\t\t\t\t777777777777777777777777 /* Baz.m in Sources */,', new)
+        self.assertIn('444444444444444444444444 /* Foo.m */,\n\t\t\t\t', new)
+
+    def test_named_target_that_compiles_the_m_puts_the_entry_after_the_m(self):
+        new = self.add(targets=['App'])
+        self.assertIn(FOO_M_ENTRY + '\n\t\t\t\t', new)
+        self.assertRegex(new, re.escape(FOO_M_ENTRY) + r'\n\t\t\t\t[0-9A-F]{24} /\* FooPart.swift in Sources \*/,')
+
+    def test_two_named_targets(self):
+        text = with_other_files(FIXTURE, '\t\t\t\t121212121212121212121212 /* Qux.swift in Sources */,')
+        new = self.add(text, targets=['App', 'Other'])
+        self.assertEqual(len(re.findall(r'/\* FooPart.swift in Sources \*/ = ', new)), 2)
+        self.assertEqual(len(re.findall(r'/\* FooPart.swift in Sources \*/,', new)), 2)
+
+    def test_refuses_named_target_that_compiles_no_swift_or_does_not_exist(self):
+        self.assertIn('compiles no Swift', self.refusal(targets=['Other']))
+        self.assertIn('Nope', self.refusal(targets=['Nope']))
+
+    def test_refuses_a_target_named_twice(self):
+        self.assertIn('more than once', self.refusal(targets=['App', 'App']))
+
+    def test_m_in_no_target_is_allowed_with_a_named_target(self):
+        text = FIXTURE.replace(FOO_M_ENTRY + '\n', '').replace(FOO_M_BUILD_FILE + '\n', '')
+        new = self.add(text, targets=['App'])
+        self.assertRegex(new, r'/\* Bar.swift in Sources \*/,\n\t\t\t\t777777777777777777777777 /\* Baz.m in Sources \*/,'
+                              r'\n\t\t\t\t[0-9A-F]{24} /\* FooPart.swift in Sources \*/,\n')
+
+    def test_composes_with_swap_of_another_file(self):
+        new = self.add()
+        new = pbxproj_swap.swap(new, 'Things/Baz.m', None, 'Things/Baz.swift', rng=random.Random(2))
+        self.assertIn('FooPart.swift in Sources', new)
+        self.assertIn('Baz.swift in Sources', new)
+
+
 class MainTests(unittest.TestCase):
     def run_main(self, args):
         out, err = io.StringIO(), io.StringIO()
@@ -785,6 +966,62 @@ class MainTests(unittest.TestCase):
             with self.assertRaises(SystemExit) as cm:
                 self.run_main(base + extra)
             self.assertEqual(cm.exception.code, 2, extra)
+
+    def test_add_check_writes_nothing_and_apply_writes(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'project.pbxproj')
+            with open(path, 'w') as f:
+                f.write(FIXTURE)
+            args = ['--project', path, '--m', 'Things/Foo.m', '--add-swift', 'Things/FooPart.swift']
+            status, out, _ = self.run_main(args + ['--check'])
+            self.assertEqual(status, 0)
+            self.assertIn('/* FooPart.swift in Sources */', out)
+            with open(path) as f:
+                self.assertEqual(f.read(), FIXTURE)
+            status, _, _ = self.run_main(args)
+            self.assertEqual(status, 0)
+            with open(path) as f:
+                written = f.read()
+            self.assertIn('FooPart.swift', written)
+            self.assertIn(FOO_M_ENTRY, written)
+
+    def test_add_refusal_exit_status(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'project.pbxproj')
+            with open(path, 'w') as f:
+                f.write(FIXTURE)
+            status, _, err = self.run_main(['--project', path, '--m', 'Things/Foo.m',
+                                            '--add-swift', 'Elsewhere/FooPart.swift'])
+            self.assertEqual(status, 1)
+            self.assertIn('refused', err)
+            with open(path) as f:
+                self.assertEqual(f.read(), FIXTURE)
+
+    def test_add_usage_errors(self):
+        base = ['--project', '/nonexistent/project.pbxproj', '--m', 'Things/Foo.m', '--add-swift', 'Things/X.swift']
+        for extra in (['--swift', 'Things/Foo.swift'],
+                      ['--h', 'Things/Foo.h'],
+                      ['--from-target', 'App', '--to-target', 'Other'],
+                      ['--target', 'App', '--all-targets']):
+            with self.assertRaises(SystemExit) as cm:
+                self.run_main(base + extra)
+            self.assertEqual(cm.exception.code, 2, extra)
+        # --target applies only to --add-swift.
+        with self.assertRaises(SystemExit) as cm:
+            self.run_main(['--project', '/nonexistent/project.pbxproj', '--m', 'Things/Foo.m',
+                           '--swift', 'Things/Foo.swift', '--target', 'App'])
+        self.assertEqual(cm.exception.code, 2)
+
+    def test_add_to_named_target(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'project.pbxproj')
+            text = with_other_files(FIXTURE, '\t\t\t\t121212121212121212121212 /* Qux.swift in Sources */,')
+            with open(path, 'w') as f:
+                f.write(text)
+            status, out, _ = self.run_main(['--project', path, '--m', 'Things/Foo.m', '--add-swift',
+                                            'Things/FooPart.swift', '--target', 'Other', '--check'])
+            self.assertEqual(status, 0)
+            self.assertRegex(out, r'\+\t\t\t\t[0-9A-F]{24} /\* FooPart.swift in Sources \*/,\n \t\t\t\);')
 
 
 if __name__ == '__main__':

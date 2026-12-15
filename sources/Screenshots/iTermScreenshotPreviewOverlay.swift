@@ -114,12 +114,17 @@ class iTermScreenshotPreviewOverlay: NSView {
                     }
                 }
 
-                // Convert to image coordinates (flipped - Y=0 at top)
+                // Convert to image coordinates (flipped - Y=0 at top). Each row can lay its
+                // columns out differently.
                 let lineInImage = line - displayStart
+                let geometry = columnGeometry(forLine: line)
                 let rect = NSRect(
-                    x: CGFloat(startCol) * charWidth,
+                    x: ColumnGeometry.x(forColumn: Int32(clamping: startCol), geometry: geometry, cellWidth: charWidth),
                     y: CGFloat(lineInImage) * lineHeight,
-                    width: CGFloat(endCol - startCol) * charWidth,
+                    width: ColumnGeometry.width(ofColumns: Int32(clamping: startCol),
+                                                count: Int32(clamping: endCol - startCol),
+                                                geometry: geometry,
+                                                cellWidth: charWidth),
                     height: lineHeight
                 )
                 rects.append(rect)
@@ -191,11 +196,19 @@ class iTermScreenshotPreviewOverlay: NSView {
         onSelectionChanged?()
     }
 
+    /// Where each column of a buffer-relative line is drawn in the preview, which is rendered
+    /// offscreen, or nil if every column is one cell wide.
+    private func columnGeometry(forLine line: Int) -> ColumnGeometry? {
+        guard line >= 0, line <= Int(Int32.max) else {
+            return nil
+        }
+        return textView?.offscreenColumnGeometry(forLine: Int32(line))
+    }
+
     /// Convert a point in this view (image coordinates) to terminal absolute coordinates
     private func imagePointToTerminalCoord(_ point: NSPoint) -> VT100GridAbsCoord {
         // In flipped coordinates, Y=0 is at top (line 0 of displayed content)
         let lineInImage = Int(point.y / lineHeight)
-        let column = Int(point.x / charWidth)
 
         // lineRange.location is buffer-relative, need to convert to absolute
         let overflow = textView?.dataSource?.totalScrollbackOverflow() ?? 0
@@ -203,7 +216,11 @@ class iTermScreenshotPreviewOverlay: NSView {
 
         // Clamp to valid range (in buffer coordinates)
         let clampedBufferLine = max(lineRange.location, min(bufferLine, lineRange.location + lineRange.length - 1))
-        let clampedColumn = max(0, column)
+        let column = ColumnGeometry.column(forX: point.x,
+                                           geometry: columnGeometry(forLine: clampedBufferLine),
+                                           cellWidth: charWidth,
+                                           nextNeighborFraction: 0)
+        let clampedColumn = max(0, Int(column))
 
         // Convert to absolute coordinates by adding overflow
         let absoluteLine = Int64(clampedBufferLine) + overflow

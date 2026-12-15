@@ -377,7 +377,7 @@ static NSInteger gLessLoggingCount;
             continue;
         }
         if ([self.class doesProfile:profile matchFilter:tokens] ||
-            [bookmarks_[i][KEY_GUID] isEqualToString:lockedGuid]) {
+            (lockedGuid && [bookmarks_[i][KEY_GUID] isEqualToString:lockedGuid])) {
             [result addObject:@(i)];
         }
     }
@@ -987,7 +987,7 @@ static BOOL iTermProfileArrayFieldDiffers(Profile *a, Profile *b, NSString *key)
 
     NSMutableDictionary *dict = [[bookmark mutableCopy] autorelease];
     if (preserveName) {
-        dict[KEY_NAME] = [[origProfile[KEY_NAME] copy] autorelease];
+        [dict it_mergeFrom:[iTermSubstitutedProfileName nameValuesInProfile:origProfile]];
     }
     dict[KEY_GUID] = [[origGuid copy] autorelease];
 

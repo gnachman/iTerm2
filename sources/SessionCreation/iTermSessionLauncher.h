@@ -86,7 +86,7 @@ NS_ASSUME_NONNULL_BEGIN
     respectTabbingMode:(BOOL)respectTabbingMode
                  index:(NSNumber * _Nullable)index
                command:(nullable NSString *)command
-           makeSession:(void (^ _Nullable)(Profile *profile, PseudoTerminal *windowController, void (^completion)(PTYSession *)))makeSession
+           makeSession:(void (^ _Nullable)(Profile *profile, PseudoTerminal *windowController, void (^completion)(PTYSession * _Nullable)))makeSession
         didMakeSession:(void (^ _Nullable)(PTYSession *))didMakeSession
             completion:(void (^ _Nullable)(PTYSession *, BOOL))completion;
 

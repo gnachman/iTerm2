@@ -62,6 +62,23 @@ static void iTermMakeBackgroundColorRun(iTermBackgroundColorRun *run,
     }
 }
 
+void iTermBackgroundColorRunSetFromCell(iTermBackgroundColorRun *run,
+                                        const screen_char_t *line,
+                                        int x,
+                                        NSIndexSet *selectedIndexes,
+                                        NSData *matches,
+                                        id<iTermExternalAttributeIndexReading> eaIndex,
+                                        BOOL darkMode) {
+    iTermMakeBackgroundColorRun(run,
+                                line,
+                                VT100GridCoordMake(x, 0),
+                                selectedIndexes,
+                                matches,
+                                0,
+                                eaIndex,
+                                darkMode);
+}
+
 @implementation iTermBackgroundColorRunsInLine
 
 static NSRange NSMakeRangeFromEndpointsInclusive(NSUInteger start, NSUInteger inclusiveEnd) {
@@ -229,8 +246,17 @@ static NSRange NSMakeRangeFromEndpointsInclusive(NSUInteger start, NSUInteger in
     return backgroundColorRuns;
 }
 
+- (instancetype)init {
+    self = [super init];
+    if (self) {
+        _complexRange = NSMakeRange(NSNotFound, 0);
+    }
+    return self;
+}
+
 - (void)dealloc {
     [_array release];
+    [_columnGeometry release];
     [super dealloc];
 }
 

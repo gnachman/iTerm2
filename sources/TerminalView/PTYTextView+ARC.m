@@ -10,7 +10,7 @@
 #import "DebugLogging.h"
 #import "FileTransferManager.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermActionsMenuController.h"
+#import "iTermActionsModel.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermBackgroundCommandRunner.h"
 #import "iTermCommandRunner.h"
@@ -317,13 +317,16 @@ iTermCommandInfoViewControllerDelegate>
 
 - (VT100GridCoord)coordForPoint:(NSPoint)locationInTextView
        allowRightMarginOverflow:(BOOL)allowRightMarginOverflow {
+    return [self coordForPoint:locationInTextView
+      allowRightMarginOverflow:allowRightMarginOverflow
+          nextNeighborFraction:[iTermAdvancedSettingsModel fractionOfCharacterSelectingNextNeighbor]];
+}
+
+- (VT100GridCoord)coordForPoint:(NSPoint)locationInTextView
+       allowRightMarginOverflow:(BOOL)allowRightMarginOverflow
+           nextNeighborFraction:(CGFloat)fraction {
     int x, y;
     int width = [self.dataSource width];
-
-    x = (locationInTextView.x - [iTermPreferences sideMargins] + self.charWidth * [iTermAdvancedSettingsModel fractionOfCharacterSelectingNextNeighbor]) / self.charWidth;
-    if (x < 0) {
-        x = 0;
-    }
 
     // The rect we draw may be different than the document visible rect. Mouse events should be
     // interpreted relative to what is drawn. We compute the click location relative to the
@@ -345,6 +348,17 @@ iTermCommandInfoViewControllerDelegate>
          NSStringFromPoint(locationInTextView), NSStringFromRect(adjustedVisibleRect),
          NSStringFromRect(scrollviewVisibleRect), @(self.lineHeight), @(relativeY),
          @(correctedY), y, @([self.dataSource numberOfLines]));
+
+    // The row is needed first: on a row with words laid out at their natural width, columns
+    // aren't all one cell wide.
+    const int line = MAX(0, MIN(y, [self.dataSource numberOfLines] - 1));
+    x = [iTermColumnGeometry columnForX:locationInTextView.x - [iTermPreferences sideMargins]
+                               geometry:[self columnGeometryForLine:line]
+                              cellWidth:self.charWidth
+                   nextNeighborFraction:fraction];
+    if (x < 0) {
+        x = 0;
+    }
 
     int limit;
     if (allowRightMarginOverflow) {
@@ -387,7 +401,9 @@ iTermCommandInfoViewControllerDelegate>
 }
 
 - (NSPoint)pointForCoord:(VT100GridCoord)coord {
-    return NSMakePoint([iTermPreferences sideMargins] + coord.x * self.charWidth,
+    return NSMakePoint([iTermPreferences sideMargins] + [iTermColumnGeometry xForColumn:coord.x
+                                                                               geometry:[self columnGeometryForLine:coord.y]
+                                                                              cellWidth:self.charWidth],
                        coord.y * self.lineHeight);
 }
 
@@ -794,7 +810,9 @@ iTermCommandInfoViewControllerDelegate>
 
 - (BOOL)mouseIsOverImageInEvent:(NSEvent *)event {
     NSPoint point = [self clickPoint:event allowRightMarginOverflow:NO];
-    return [self imageInfoAtCoord:VT100GridCoordMake(point.x, point.y)] != nil;
+    // The point is the visual cell under the mouse; images are found by logical cell.
+    const VT100GridCoord coord = [self logicalCoordForVisualCoord:VT100GridCoordMake(point.x, point.y)];
+    return [self imageInfoAtCoord:coord] != nil;
 }
 
 - (BOOL)mouseIsOverFoldAffordanceInEvent:(NSEvent *)event {
@@ -907,7 +925,7 @@ iTermCommandInfoViewControllerDelegate>
                 break;
             }
             NSURL *url = [NSURL URLWithUserSuppliedString:urlAction.string];
-            if (![[self allowedQuickLookURLSchemes] containsObject:url.scheme]) {
+            if (![self urlHasQuickLookableScheme:url]) {
                 return nil;
             }
             return url;
@@ -1521,10 +1539,8 @@ iTermCommandInfoViewControllerDelegate>
 }
 
 - (NSPoint)urlActionHelper:(iTermURLActionHelper *)helper pointForCoord:(VT100GridCoord)coord {
-    NSRect windowRect = [self convertRect:NSMakeRect(coord.x * self.charWidth + [iTermPreferences sideMargins],
-                                                     coord.y * self.lineHeight,
-                                                     0,
-                                                     0)
+    const NSPoint pointInView = [self pointForCoord:coord];
+    NSRect windowRect = [self convertRect:NSMakeRect(pointInView.x, pointInView.y, 0, 0)
                                    toView:nil];
     NSPoint point = [[self window] convertRectToScreen:windowRect].origin;
     point.y -= self.lineHeight;
@@ -1734,6 +1750,11 @@ allowRightMarginOverflow:(BOOL)allowRightMarginOverflow {
     return [self imageInfoAtCoord:coord];
 }
 
+- (VT100GridCoord)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu
+   logicalCoordForVisualCoord:(VT100GridCoord)visualCoord {
+    return [self logicalCoordForVisualCoord:visualCoord];
+}
+
 - (long long)contextMenuTotalScrollbackOverflow:(iTermTextViewContextMenuHelper *)contextMenu {
     return [self.dataSource totalScrollbackOverflow];
 }
@@ -1825,7 +1846,9 @@ hasOpenAnnotationInRange:(VT100GridCoordRange)coordRange {
     [self revealAnnotationsAt:coord toggle:NO];
 }
 
-- (BOOL)revealAnnotationsAt:(VT100GridCoord)coord toggle:(BOOL)toggle {
+// `visualCoord` is the cell clicked, as the mouse sees it.
+- (BOOL)revealAnnotationsAt:(VT100GridCoord)visualCoord toggle:(BOOL)toggle {
+    const VT100GridCoord coord = [self logicalCoordForVisualCoord:visualCoord];
     const VT100GridCoordRange coordRange =
         VT100GridCoordRangeMake(coord.x,
                                 coord.y,
@@ -2246,7 +2269,6 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
     NSMutableArray<NSValue *> *selectionRects = [NSMutableArray array];
     const long long overflow = [self.dataSource totalScrollbackOverflow];
     const NSRect visibleRect = [self visibleRect];
-    const double sideMargins = [iTermPreferences sideMargins];
 
     // Internal geometry: use raw allSubSelections. During an in-progress bidi
     // character drag the live range holds visual columns, which is what a pixel rect
@@ -2269,21 +2291,23 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
 
         // Handle box selection vs character selection differently
         if (sub.selectionMode == kiTermSelectionModeBox) {
-            // Box selection: single rectangle
+            // Box selection: ordinarily a single rectangle, but a row laid out at natural width
+            // can draw its columns elsewhere.
             const int leftColumn = sub.absRange.columnWindow.location;
             const int rightColumn = VT100GridRangeMax(sub.absRange.columnWindow);
 
-            NSRect rect = NSMakeRect(sideMargins + leftColumn * self.charWidth,
-                                     startY * self.lineHeight,
-                                     (rightColumn - leftColumn) * self.charWidth,
-                                     (endY - startY + 1) * self.lineHeight);
-
-            // Intersect with visible rect
-            rect = NSIntersectionRect(rect, visibleRect);
-            if (!NSIsEmptyRect(rect)) {
-                // Convert to window coordinates
-                rect = [self convertRect:rect toView:nil];
-                [selectionRects addObject:[NSValue valueWithRect:rect]];
+            // Only the visible lines: each line's layout is looked up, which can mean shaping it.
+            for (NSValue *value in [self rectsCoveringColumnsFrom:leftColumn
+                                                               to:rightColumn
+                                                         fromLine:MAX(startY, firstVisibleLine)
+                                                      throughLine:MIN(endY, lastVisibleLine)]) {
+                // Intersect with visible rect
+                NSRect rect = NSIntersectionRect(value.rectValue, visibleRect);
+                if (!NSIsEmptyRect(rect)) {
+                    // Convert to window coordinates
+                    rect = [self convertRect:rect toView:nil];
+                    [selectionRects addObject:[NSValue valueWithRect:rect]];
+                }
             }
         } else {
             // Character/line selection: may span multiple lines with different start/end columns
@@ -2310,10 +2334,10 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
                     continue;
                 }
 
-                NSRect rect = NSMakeRect(sideMargins + startX * self.charWidth,
-                                         line * self.lineHeight,
-                                         (endX - startX) * self.charWidth,
-                                         self.lineHeight);
+                NSRect rect = [[self rectsCoveringColumnsFrom:startX
+                                                           to:endX
+                                                     fromLine:line
+                                                  throughLine:line] firstObject].rectValue;
 
                 // Intersect with visible rect
                 rect = NSIntersectionRect(rect, visibleRect);
@@ -2723,9 +2747,16 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
     return @[ @"http", @"https" ];
 }
 
+// The URL may be nil, because user-supplied text does not always parse as a
+// URL. A nil URL, or a URL without a scheme, cannot be quick-looked.
+- (BOOL)urlHasQuickLookableScheme:(NSURL *)url {
+    NSString *scheme = url.scheme;
+    return scheme != nil && [[self allowedQuickLookURLSchemes] containsObject:scheme];
+}
+
 - (BOOL)contextMenu:(iTermTextViewContextMenuHelper *)contextMenu
     canQuickLookURL:(NSURL *)url {
-    return [[self allowedQuickLookURLSchemes] containsObject:url.scheme];
+    return [self urlHasQuickLookableScheme:url];
 }
 
 - (void)contextMenuHandleQuickLook:(iTermTextViewContextMenuHelper *)contextMenu
@@ -3135,9 +3166,11 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
 - (VT100GridCoord)webQuickLookCoordForPoint:(NSPoint)point allowRightMarginOverflow:(BOOL)allowRightMarginOverflow {
     // coordForPoint: rounds into the next cell over the right part of a cell, which suits
     // selection. Hover compares against cell-exact link rects, so use the cell under the pointer.
-    const NSPoint cellPoint = NSMakePoint(point.x - self.charWidth * [iTermAdvancedSettingsModel fractionOfCharacterSelectingNextNeighbor],
-                                          point.y);
-    return [self coordForPoint:cellPoint allowRightMarginOverflow:allowRightMarginOverflow];
+    return [self coordForPoint:point allowRightMarginOverflow:allowRightMarginOverflow nextNeighborFraction:0];
+}
+
+- (iTermColumnGeometry *)webQuickLookColumnGeometryForLine:(int32_t)line {
+    return [self columnGeometryForLine:line];
 }
 
 - (int64_t)webQuickLookTotalScrollbackOverflow {

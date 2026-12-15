@@ -47,7 +47,9 @@ typedef NS_ENUM(NSUInteger, iTermDynamicProfileFileType) {
 - (void)performReloadPass:(void (^)(void))block;
 - (void)revealProfileWithGUID:(NSString *)guid;
 - (NSArray *)profilesByRemovingDynamicProfiles:(NSArray *)source;
-- (void)markProfileRewritableWithGuid:(NSString *)guid;
+// Changes only the profile's file. The model changes at the next reload. Returns NO if the file
+// couldn't be written or doesn't have the profile.
+- (BOOL)markProfileRewritableWithGuid:(NSString *)guid;
 
 // Don't try to rewrite changes inside closure.
 - (void)performAtomically:(void (^)(void))closure;

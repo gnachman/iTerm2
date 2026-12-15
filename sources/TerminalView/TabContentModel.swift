@@ -407,8 +407,14 @@ struct TabContentSegment: Equatable {
     }
 
     static func split(_ format: String) -> [TabContentSegment] {
+        // A marker at the start keeps the whole format from calling functions. Each segment is
+        // evaluated separately, so each expression needs its own.
+        let marker = iTermExpressionParser.functionCallsAreDisabled(inInterpolatedString: format)
+            ? iTermInterpolatedStringNoFunctionCallsMarker
+            : ""
+        let unmarkedFormat: String = iTermExpressionParser.interpolatedString(byRemovingNoFunctionCallsMarker: format)
         var segments = [TabContentSegment]()
-        (format as NSString).enumerateSwiftySubstrings { _, substring, isLiteral, _ in
+        (unmarkedFormat as NSString).enumerateSwiftySubstrings { _, substring, isLiteral, _ in
             if isLiteral {
                 segments.append(TabContentSegment(kind: .literal, source: substring))
             } else {
@@ -419,10 +425,19 @@ struct TabContentSegment: Equatable {
         // The parser drops or unescapes some malformed input. Evaluating
         // segments that don't add up to the format could show something
         // different from the format as a whole, so keep it in one piece.
-        guard segments.map(\.source).joined() == format else {
+        guard segments.map(\.source).joined() == unmarkedFormat else {
             return [TabContentSegment(kind: .other, source: format)]
         }
-        return segments
+        return segments.map { segment in
+            // A literal that looks like it begins with a marker needs one in front of it. Otherwise
+            // evaluating it separately would drop what is really part of its text.
+            let prefix = (segment.kind == .literal
+                          ? (iTermExpressionParser.functionCallsAreDisabled(inInterpolatedString: segment.source)
+                             ? iTermInterpolatedStringNoFunctionCallsMarker
+                             : "")
+                          : marker)
+            return TabContentSegment(kind: segment.kind, source: prefix + segment.source)
+        }
     }
 }
 

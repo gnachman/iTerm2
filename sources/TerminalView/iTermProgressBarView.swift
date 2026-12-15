@@ -103,7 +103,8 @@ class iTermProgressBarView: NSView {
         case ground
         case error
         case indeterminate
-        // An indeterminate band in the paused color, standing still.
+        // A solid bar in the paused color. Solid rather than a still band,
+        // which would look like a spinner that froze.
         case pausedIndeterminate
         case determinate(success: Success, percentage: Int32)
     }
@@ -199,13 +200,11 @@ private extension iTermProgressBarView {
         }
     }
 
-    // The indeterminate band's shape, fading to nothing at both ends so it
-    // cannot be read as a percentage, in the paused (warning) color.
+    // One flat color across the whole bar. A gradient layer needs two stops.
     private func pausedColors(dark: Bool) -> [NSColor] {
         let color = dark ? NSColor(srgbRed: 1.0, green: 0.6, blue: 0.1, alpha: 1.0)
                          : NSColor(srgbRed: 0.85, green: 0.65, blue: 0.0, alpha: 1.0)
-        let alphas: [CGFloat] = dark ? [0.0, 0.5, 1.0, 1.0, 0.5, 0.0] : [0.0, 0.3, 1.0, 0.3, 0.0]
-        return alphas.map { color.withAlphaComponent($0) }
+        return [color, color]
     }
 
     private func indeterminateColors(dark: Bool) -> [NSColor] {
@@ -857,8 +856,6 @@ extension iTermProgressBarView: CALayerDelegate {
                 startIndeterminateAnimation()
             }
         case .pausedIndeterminate:
-            // Centered rather than frozen wherever the scrolling band happened
-            // to be, so it looks deliberate instead of stuck.
             pausedLayer.frame = CGRect(x: 0, y: 0, width: width, height: height)
         case let .determinate(success: success, percentage: percentage):
             let clamped = max(0, min(100, percentage))

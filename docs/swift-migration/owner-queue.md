@@ -209,6 +209,22 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
+### Q52. Look for interference between two shell-integration installer test classes? (2026-12-14)
+
+- **Added:** 2026-12-14, by the day's orchestrator.
+- **What is needed:** a yes or no: should an agent look for interference
+  between `ShellIntegrationOfflineTcshFromZshDeferredCompletionInstallerTests`
+  and `ShellIntegrationOfflineTcshFromZshInstallerTests` when they run in
+  parallel?
+- **Why:** in a gate's whole suite one test of each ended with its test
+  host at the same instant, at 0.000 seconds and with no crash report;
+  both classes passed alone and the rerun passed. Both drive tcsh-from-zsh
+  installers at the same time. bugs.md (“Two shell-integration installer
+  test hosts ended at the same moment”) has the details.
+- **Blocked:** nothing.
+- **Meanwhile:** a whole suite that fails this way is run again; no test
+  is disabled.
+
 ### Q37. Questions left by the day's bug fixes (2026-12-05)
 
 - **Added:** 2026-12-05, by the orchestrator's housekeeping after the day
@@ -243,7 +259,14 @@ Things only the owner can do, noted on 2026-11-20 at his request.
      which includes the account name, in `ITAddressBookMgr.m`, logged on
      ordinary session launches. Answered 2026-12-06: the session doing
      the Settings rework was asked to redact that one line; the rest wait
-     for the rework.
+     for the rework. That rework has landed and you ended the reservation
+     on 2026-12-12. The remaining sites were redacted on the night of
+     2026-12-13 (“Keep commands, names and file contents out of the
+     retrospective log in Settings”). The two settings controls that
+     still log the expression they are bound to stay as they are, by your
+     answer of 2026-12-13: “Not all settings are confidential. Use
+     judgment when it comes to deciding what can be logged.” Recorded in
+     decisions.md and README.md §7. Nothing is left to decide.
   8. **The 1Password `op signin` error output (the orchestrator's
      decision, which you may override).** What `op signin` writes to its
      standard error is redacted in the always-on log, although errors
@@ -259,9 +282,8 @@ Things only the owner can do, noted on 2026-11-20 at his request.
   its current behavior until you say otherwise. Also on 2026-12-06 you
   allowed `.claude/agents/migration-reviewer.md` to carry the two rules
   for which bugs to report.
-- **Meanwhile:** the Settings sites of item 7 wait for the rework;
-  the redaction of item 8 stays; the bug of item 9 is taken by a night in
-  the folder's order.
+- **Meanwhile:** the redaction of item 8 stays; the bug of item 9 is
+  taken by a night in the folder's order.
 
 ### Q35. Kitty graphics after the rework to match kitty 0.51.1, and three other items (2026-12-02)
 
@@ -447,7 +469,11 @@ Things only the owner can do, noted on 2026-11-20 at his request.
   and for 1 and 2 under Q35.
 - **Answer:** item 4 was answered on 2026-12-04 in Q36 item 13: the
   prefix is still reserved, and the two fixes are to be coordinated with
-  the session reworking `sources/Settings/`.
+  the session reworking `sources/Settings/`. On 2026-12-12 you ended the
+  reservation (decisions.md), so neither fix waits on that session any
+  more; a fix is made in both settings windows (reserved.md). Neither bug
+  has a file in `bugs/`, and whether either still exists was not checked
+  on 2026-12-12.
 
 ### Q32. Choices the migration made in the lighter process (2026-11-24)
 
@@ -490,31 +516,6 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 - **Also open:** may trivial units be written in parallel lanes, with
   commits landing one at a time, as the light path already allows?
 - **Meanwhile:** all of the above is in force as written.
-
-### Q31. An old race in the fast preference accessors (2026-11-24)
-
-- **ANSWERED 2026-11-24:** “fix it”. Unit `fast-accessor-atomic` makes the
-  read and the write atomic.
-
-- **Added:** 2026-11-24, by the orchestrator, from the serial thread
-  sanitizer suite that closed `iTermApplication+Scripting`.
-- **What:** the thread sanitizer reported a race on `bidiEnabled`'s cache in
-  `+[iTermPreferences(FastAccessors) boolWithCache:]`. A background thread
-  reads the cached value with no lock while the main thread updates it under
-  one. The int and double accessors are written the same way. The code's own
-  comment says this is deliberate (“a scalar load is atomic enough”), and in
-  practice it can only mean one stale read of a setting. It is still
-  undefined behavior by the language's rules, and it fails the serial thread
-  suite whenever the sanitizer happens to see it. It is not from a port.
-  bugs.md has the details.
-- **Needed:** choose one. (1) A small app fix that makes the read and the
-  write atomic: the same machine instructions, no behavior change, no cost.
-  (2) Accept it in the thread baseline as benign, which thread-baseline.md
-  already allows for a race that exists unchanged in the Objective-C.
-- **Recommended:** (1), because it removes the report for good, where (2)
-  hides it and any real race that later looks like it.
-- **Meanwhile:** neither is done. A thread suite that fails only on this
-  report is read as passing for the unit being closed, and says so.
 
 ### Q30. Test hosts run with window animations off (2026-11-24)
 
@@ -1645,7 +1646,43 @@ patch is.
 A rule in the process files that an agent believes is wrong or missing, with
 the evidence. Nothing changes until the owner agrees.
 
-None.
+### R8. Two additions to the trivial conditions and one to translation-rules.md §4 (2026-12-08)
+
+- **Added:** 2026-12-08, by the orchestrator, from the author of the
+  `NSString(CommonAdditions)` port.
+- **Evidence:** `NSString(CommonAdditions)` printed trivial, but its `.m`
+  was compiled in two targets, one of them (`pidinfo`) with no bridging
+  header, so the Swift had to be `public` for `pidinfo-Swift.h` to list it
+  and two shared callers needed a conditional import of the generated
+  header. Its header was also re-exported through `NSStringITerm.h`, which
+  is in the bridging header, to a caller under the reserved
+  `sources/Settings/` (`iTermColorPresets.m`), which needed an added import
+  (allowed by reserved.md as forced by the port). The author stopped,
+  reported, and finished on the orchestrator's choice; it cost about 45
+  extra minutes. Separately, the author observed that NSString
+  `-hasPrefix:` compares literally for a string made by Foundation but by
+  canonical equivalence for a native Swift string bridged to NSString
+  (U+2329 against U+3008), so a Swift body keeps both behaviors only by
+  calling the method on the receiver as NSString.
+- **Proposed:** (1) `qualify_unit.py` reports, as a MANUAL or a note on the
+  trivial path, a unit whose `.m` is compiled in more than one target or in
+  a target with no bridging header; (2) it reports a unit whose header is
+  imported, directly or through another header, by a file under a reserved
+  prefix; (3) translation-rules.md §4, “Categories on `NSString`”, gains
+  the sentence about `-hasPrefix:` and `-hasSuffix:` above.
+- **Answered 2026-12-08:** yes to all three. Part 3 is in
+  translation-rules.md §4. Parts 1 and 2 are done: `qualify_unit.py`
+  reports them as the trivial conditions T9 (one target, with a Swift
+  bridging header) and T10 (no file under a reserved prefix reads the
+  unit's header and uses what it declares), each of which keeps a unit
+  off the trivial path with its reason shown (lifecycle.md §3). T10 counts
+  a reserved file only when it uses a declaration of the header, because
+  reading it alone was true of 392 of 680 units on the code database of
+  2026-11-30 (large headers that the preferences files import reach most
+  headers), and a file that only reads it needs at most an import line
+  removed, which reserved.md allows. Against the tree before the port, both name
+  `NSString(CommonAdditions)`: T9 the target `pidinfo`, and T10
+  `iTermColorPresets.m`.
 
 ## Hot paths
 
@@ -1663,6 +1700,38 @@ ports.
 None.
 
 ## Answered
+
+### Q51. `iTermBijection`: land a finished port that sits on a possibly hot path? (2026-12-14)
+
+- **Added:** 2026-12-14, by the night's orchestrator.
+- **What is needed:** a yes or no on landing the port of `iTermBijection`
+  (sources/DataStructuresAlgorithms/), which was authored on the light path
+  tonight, built, and passed its 12 tests against the Objective-C and the
+  Swift, with four scripted mutations seen failing and the runtime snapshot
+  comparison passing. It has not been reviewed or gated.
+- **Why it waits:** its author found that `objectForRight:` is reached from
+  the Metal renderer's glyph code (`-[NSFont it_fontWithMetalID:]`) on a
+  glyph-key cache miss for runs whose font CoreText substituted, which can
+  be once per changed line, and hot-paths.md calls per-changed-line code
+  hot; anything in a hot path needs you first. Its callers are also on two
+  threads (main and the Metal queue), serialized by the caller's
+  `gMetalFontLock`, not on one known thread as the light path requires.
+  The port adds no work per call (the class already forwarded to the Swift
+  `iTermUntypedBijection`, whose bridging is unchanged) and removes one
+  Objective-C message. It is also the first lightweight generic class
+  ported: a Swift class visible to Objective-C cannot be generic, so the
+  port drops the type arguments in `NSFont+iTerm.m` (four declarations) and
+  in `iTermBijectionNullabilityTests` (two constructions).
+- **The options:** (a) not hot in practice (a cache miss, not every line):
+  take it off hot-paths.md and let a night review, gate and land it on the
+  full path (two threads); (b) keep it deferred with the hot paths.
+- **Meanwhile:** listed in hot-paths.md; the patch and its evidence are in
+  the nightly clone under `tmp/parked/iTermBijection/`. Other units go on.
+- **Answer:** yes, option (a), for both units the night stopped on. The
+  owner, 2026-12-14: “iTermBijection and iTermAnimatedImageInfo may be in
+  a hot path but they are both quite simple. Why give up on them?” Both
+  rows are gone from hot-paths.md, whose test is now read by its purpose
+  (decisions.md, 2026-12-14); claims.md says what is next for each.
 
 ### Q36. Thirteen questions about filed bugs (2026-12-04)
 

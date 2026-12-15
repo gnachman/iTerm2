@@ -7,6 +7,7 @@
 //
 //  THIS FILE IS AUTO-GENERATED. DO NOT EDIT DIRECTLY.
 //  Run tools/generate_nscharacterset.py to regenerate.
+//  Generated from Unicode 17.0.0.
 //
 
 #import "iTermCharacterSets.h"
@@ -68,6 +69,7 @@ static BMPBitmap sSpacingCombiningMarksBMP;
 static BMPBitmap sEmojiAcceptingVS16BMP;
 static BMPBitmap sRTLBMP;
 static BMPBitmap sCodePointsWithOwnCellBMP;
+static BMPBitmap sCrossCellShapingBMP;
 
 // ============================================================================
 // Supplementary plane ranges
@@ -785,6 +787,101 @@ static const CharRange sCodePointsWithOwnCellSupp[] = {
 };
 static const int sCodePointsWithOwnCellSuppCount =
     sizeof(sCodePointsWithOwnCellSupp) / sizeof(sCodePointsWithOwnCellSupp[0]);
+
+// Supplementary code points of scripts whose shaping joins letters in different cells.
+// See cross_cell_shaping_codes in tools/generate_nscharacterset.py.
+static const CharRange sCrossCellShapingSupp[] = {
+    {0x11000, 0x1104d},
+    {0x11052, 0x11075},
+    {0x1107f, 0x110c2},
+    {0x110cd, 0x110cd},
+    {0x11100, 0x11134},
+    {0x11136, 0x11147},
+    {0x11180, 0x111df},
+    {0x111e1, 0x111f4},
+    {0x11200, 0x11211},
+    {0x11213, 0x11241},
+    {0x11300, 0x11303},
+    {0x11305, 0x1130c},
+    {0x1130f, 0x11310},
+    {0x11313, 0x11328},
+    {0x1132a, 0x11330},
+    {0x11332, 0x11333},
+    {0x11335, 0x11339},
+    {0x1133c, 0x11344},
+    {0x11347, 0x11348},
+    {0x1134b, 0x1134d},
+    {0x11350, 0x11350},
+    {0x11357, 0x11357},
+    {0x1135d, 0x11363},
+    {0x11366, 0x1136c},
+    {0x11370, 0x11374},
+    {0x11380, 0x11389},
+    {0x1138b, 0x1138b},
+    {0x1138e, 0x1138e},
+    {0x11390, 0x113b5},
+    {0x113b7, 0x113c0},
+    {0x113c2, 0x113c2},
+    {0x113c5, 0x113c5},
+    {0x113c7, 0x113ca},
+    {0x113cc, 0x113d5},
+    {0x113d7, 0x113d8},
+    {0x113e1, 0x113e2},
+    {0x11400, 0x1145b},
+    {0x1145d, 0x11461},
+    {0x11480, 0x114c7},
+    {0x114d0, 0x114d9},
+    {0x11580, 0x115b5},
+    {0x115b8, 0x115dd},
+    {0x11600, 0x11644},
+    {0x11650, 0x11659},
+    {0x11660, 0x1166c},
+    {0x11680, 0x116b9},
+    {0x116c0, 0x116c9},
+    {0x116d0, 0x116e3},
+    {0x11800, 0x1183b},
+    {0x11900, 0x11906},
+    {0x11909, 0x11909},
+    {0x1190c, 0x11913},
+    {0x11915, 0x11916},
+    {0x11918, 0x11935},
+    {0x11937, 0x11938},
+    {0x1193b, 0x11946},
+    {0x11950, 0x11959},
+    {0x119a0, 0x119a7},
+    {0x119aa, 0x119d7},
+    {0x119da, 0x119e4},
+    {0x11a00, 0x11a47},
+    {0x11a50, 0x11aa2},
+    {0x11b00, 0x11b09},
+    {0x11b60, 0x11b67},
+    {0x11c00, 0x11c08},
+    {0x11c0a, 0x11c36},
+    {0x11c38, 0x11c45},
+    {0x11c50, 0x11c6c},
+    {0x11d00, 0x11d06},
+    {0x11d08, 0x11d09},
+    {0x11d0b, 0x11d36},
+    {0x11d3a, 0x11d3a},
+    {0x11d3c, 0x11d3d},
+    {0x11d3f, 0x11d47},
+    {0x11d50, 0x11d59},
+    {0x11d60, 0x11d65},
+    {0x11d67, 0x11d68},
+    {0x11d6a, 0x11d8e},
+    {0x11d90, 0x11d91},
+    {0x11d93, 0x11d98},
+    {0x11da0, 0x11da9},
+    {0x11f00, 0x11f10},
+    {0x11f12, 0x11f3a},
+    {0x11f3e, 0x11f5a},
+    {0x11fc0, 0x11ff1},
+    {0x11fff, 0x11fff},
+};
+static const int sCrossCellShapingSuppCount =
+    sizeof(sCrossCellShapingSupp) / sizeof(sCrossCellShapingSupp[0]);
+
+const uint32_t iTermMinimumCrossCellShapingCodePoint = 0x900;
 
 // Emoji_Modifier_Base ranges from emoji-data.txt, BMP and supplementary together.
 // The set is small and only consulted when an emoji modifier is found, so it
@@ -1550,6 +1647,158 @@ static void iTermCharacterSetsInit(void) {
         setRange(&sCodePointsWithOwnCellBMP, 0xffe0, 7);
         setRange(&sCodePointsWithOwnCellBMP, 0xffe8, 7);
         setRange(&sCodePointsWithOwnCellBMP, 0xfffc, 2);
+
+        memset(&sCrossCellShapingBMP, 0, sizeof(sCrossCellShapingBMP));
+        setRange(&sCrossCellShapingBMP, 0x900, 81);
+        setRange(&sCrossCellShapingBMP, 0x955, 15);
+        setRange(&sCrossCellShapingBMP, 0x966, 30);
+        setRange(&sCrossCellShapingBMP, 0x985, 8);
+        setRange(&sCrossCellShapingBMP, 0x98f, 2);
+        setRange(&sCrossCellShapingBMP, 0x993, 22);
+        setRange(&sCrossCellShapingBMP, 0x9aa, 7);
+        setRange(&sCrossCellShapingBMP, 0x9b2, 1);
+        setRange(&sCrossCellShapingBMP, 0x9b6, 4);
+        setRange(&sCrossCellShapingBMP, 0x9bc, 9);
+        setRange(&sCrossCellShapingBMP, 0x9c7, 2);
+        setRange(&sCrossCellShapingBMP, 0x9cb, 4);
+        setRange(&sCrossCellShapingBMP, 0x9d7, 1);
+        setRange(&sCrossCellShapingBMP, 0x9dc, 2);
+        setRange(&sCrossCellShapingBMP, 0x9df, 5);
+        setRange(&sCrossCellShapingBMP, 0x9e6, 25);
+        setRange(&sCrossCellShapingBMP, 0xa01, 3);
+        setRange(&sCrossCellShapingBMP, 0xa05, 6);
+        setRange(&sCrossCellShapingBMP, 0xa0f, 2);
+        setRange(&sCrossCellShapingBMP, 0xa13, 22);
+        setRange(&sCrossCellShapingBMP, 0xa2a, 7);
+        setRange(&sCrossCellShapingBMP, 0xa32, 2);
+        setRange(&sCrossCellShapingBMP, 0xa35, 2);
+        setRange(&sCrossCellShapingBMP, 0xa38, 2);
+        setRange(&sCrossCellShapingBMP, 0xa3c, 1);
+        setRange(&sCrossCellShapingBMP, 0xa3e, 5);
+        setRange(&sCrossCellShapingBMP, 0xa47, 2);
+        setRange(&sCrossCellShapingBMP, 0xa4b, 3);
+        setRange(&sCrossCellShapingBMP, 0xa51, 1);
+        setRange(&sCrossCellShapingBMP, 0xa59, 4);
+        setRange(&sCrossCellShapingBMP, 0xa5e, 1);
+        setRange(&sCrossCellShapingBMP, 0xa66, 17);
+        setRange(&sCrossCellShapingBMP, 0xa81, 3);
+        setRange(&sCrossCellShapingBMP, 0xa85, 9);
+        setRange(&sCrossCellShapingBMP, 0xa8f, 3);
+        setRange(&sCrossCellShapingBMP, 0xa93, 22);
+        setRange(&sCrossCellShapingBMP, 0xaaa, 7);
+        setRange(&sCrossCellShapingBMP, 0xab2, 2);
+        setRange(&sCrossCellShapingBMP, 0xab5, 5);
+        setRange(&sCrossCellShapingBMP, 0xabc, 10);
+        setRange(&sCrossCellShapingBMP, 0xac7, 3);
+        setRange(&sCrossCellShapingBMP, 0xacb, 3);
+        setRange(&sCrossCellShapingBMP, 0xad0, 1);
+        setRange(&sCrossCellShapingBMP, 0xae0, 4);
+        setRange(&sCrossCellShapingBMP, 0xae6, 12);
+        setRange(&sCrossCellShapingBMP, 0xaf9, 7);
+        setRange(&sCrossCellShapingBMP, 0xb01, 3);
+        setRange(&sCrossCellShapingBMP, 0xb05, 8);
+        setRange(&sCrossCellShapingBMP, 0xb0f, 2);
+        setRange(&sCrossCellShapingBMP, 0xb13, 22);
+        setRange(&sCrossCellShapingBMP, 0xb2a, 7);
+        setRange(&sCrossCellShapingBMP, 0xb32, 2);
+        setRange(&sCrossCellShapingBMP, 0xb35, 5);
+        setRange(&sCrossCellShapingBMP, 0xb3c, 9);
+        setRange(&sCrossCellShapingBMP, 0xb47, 2);
+        setRange(&sCrossCellShapingBMP, 0xb4b, 3);
+        setRange(&sCrossCellShapingBMP, 0xb55, 3);
+        setRange(&sCrossCellShapingBMP, 0xb5c, 2);
+        setRange(&sCrossCellShapingBMP, 0xb5f, 5);
+        setRange(&sCrossCellShapingBMP, 0xb66, 18);
+        setRange(&sCrossCellShapingBMP, 0xb82, 2);
+        setRange(&sCrossCellShapingBMP, 0xb85, 6);
+        setRange(&sCrossCellShapingBMP, 0xb8e, 3);
+        setRange(&sCrossCellShapingBMP, 0xb92, 4);
+        setRange(&sCrossCellShapingBMP, 0xb99, 2);
+        setRange(&sCrossCellShapingBMP, 0xb9c, 1);
+        setRange(&sCrossCellShapingBMP, 0xb9e, 2);
+        setRange(&sCrossCellShapingBMP, 0xba3, 2);
+        setRange(&sCrossCellShapingBMP, 0xba8, 3);
+        setRange(&sCrossCellShapingBMP, 0xbae, 12);
+        setRange(&sCrossCellShapingBMP, 0xbbe, 5);
+        setRange(&sCrossCellShapingBMP, 0xbc6, 3);
+        setRange(&sCrossCellShapingBMP, 0xbca, 4);
+        setRange(&sCrossCellShapingBMP, 0xbd0, 1);
+        setRange(&sCrossCellShapingBMP, 0xbd7, 1);
+        setRange(&sCrossCellShapingBMP, 0xbe6, 21);
+        setRange(&sCrossCellShapingBMP, 0xc00, 13);
+        setRange(&sCrossCellShapingBMP, 0xc0e, 3);
+        setRange(&sCrossCellShapingBMP, 0xc12, 23);
+        setRange(&sCrossCellShapingBMP, 0xc2a, 16);
+        setRange(&sCrossCellShapingBMP, 0xc3c, 9);
+        setRange(&sCrossCellShapingBMP, 0xc46, 3);
+        setRange(&sCrossCellShapingBMP, 0xc4a, 4);
+        setRange(&sCrossCellShapingBMP, 0xc55, 2);
+        setRange(&sCrossCellShapingBMP, 0xc58, 3);
+        setRange(&sCrossCellShapingBMP, 0xc5c, 2);
+        setRange(&sCrossCellShapingBMP, 0xc60, 4);
+        setRange(&sCrossCellShapingBMP, 0xc66, 10);
+        setRange(&sCrossCellShapingBMP, 0xc77, 22);
+        setRange(&sCrossCellShapingBMP, 0xc8e, 3);
+        setRange(&sCrossCellShapingBMP, 0xc92, 23);
+        setRange(&sCrossCellShapingBMP, 0xcaa, 10);
+        setRange(&sCrossCellShapingBMP, 0xcb5, 5);
+        setRange(&sCrossCellShapingBMP, 0xcbc, 9);
+        setRange(&sCrossCellShapingBMP, 0xcc6, 3);
+        setRange(&sCrossCellShapingBMP, 0xcca, 4);
+        setRange(&sCrossCellShapingBMP, 0xcd5, 2);
+        setRange(&sCrossCellShapingBMP, 0xcdc, 3);
+        setRange(&sCrossCellShapingBMP, 0xce0, 4);
+        setRange(&sCrossCellShapingBMP, 0xce6, 10);
+        setRange(&sCrossCellShapingBMP, 0xcf1, 3);
+        setRange(&sCrossCellShapingBMP, 0xd00, 13);
+        setRange(&sCrossCellShapingBMP, 0xd0e, 3);
+        setRange(&sCrossCellShapingBMP, 0xd12, 51);
+        setRange(&sCrossCellShapingBMP, 0xd46, 3);
+        setRange(&sCrossCellShapingBMP, 0xd4a, 6);
+        setRange(&sCrossCellShapingBMP, 0xd54, 16);
+        setRange(&sCrossCellShapingBMP, 0xd66, 26);
+        setRange(&sCrossCellShapingBMP, 0xd81, 3);
+        setRange(&sCrossCellShapingBMP, 0xd85, 18);
+        setRange(&sCrossCellShapingBMP, 0xd9a, 24);
+        setRange(&sCrossCellShapingBMP, 0xdb3, 9);
+        setRange(&sCrossCellShapingBMP, 0xdbd, 1);
+        setRange(&sCrossCellShapingBMP, 0xdc0, 7);
+        setRange(&sCrossCellShapingBMP, 0xdca, 1);
+        setRange(&sCrossCellShapingBMP, 0xdcf, 6);
+        setRange(&sCrossCellShapingBMP, 0xdd6, 1);
+        setRange(&sCrossCellShapingBMP, 0xdd8, 8);
+        setRange(&sCrossCellShapingBMP, 0xde6, 10);
+        setRange(&sCrossCellShapingBMP, 0xdf2, 3);
+        setRange(&sCrossCellShapingBMP, 0x1000, 160);
+        setRange(&sCrossCellShapingBMP, 0x1780, 94);
+        setRange(&sCrossCellShapingBMP, 0x17e0, 10);
+        setRange(&sCrossCellShapingBMP, 0x17f0, 10);
+        setRange(&sCrossCellShapingBMP, 0x1800, 2);
+        setRange(&sCrossCellShapingBMP, 0x1804, 1);
+        setRange(&sCrossCellShapingBMP, 0x1806, 20);
+        setRange(&sCrossCellShapingBMP, 0x1820, 89);
+        setRange(&sCrossCellShapingBMP, 0x1880, 43);
+        setRange(&sCrossCellShapingBMP, 0x19e0, 32);
+        setRange(&sCrossCellShapingBMP, 0x1a20, 63);
+        setRange(&sCrossCellShapingBMP, 0x1a60, 29);
+        setRange(&sCrossCellShapingBMP, 0x1a7f, 11);
+        setRange(&sCrossCellShapingBMP, 0x1a90, 10);
+        setRange(&sCrossCellShapingBMP, 0x1aa0, 14);
+        setRange(&sCrossCellShapingBMP, 0x1b00, 77);
+        setRange(&sCrossCellShapingBMP, 0x1b4e, 114);
+        setRange(&sCrossCellShapingBMP, 0x1cc0, 8);
+        setRange(&sCrossCellShapingBMP, 0xa800, 45);
+        setRange(&sCrossCellShapingBMP, 0xa840, 56);
+        setRange(&sCrossCellShapingBMP, 0xa880, 70);
+        setRange(&sCrossCellShapingBMP, 0xa8ce, 12);
+        setRange(&sCrossCellShapingBMP, 0xa8e0, 32);
+        setRange(&sCrossCellShapingBMP, 0xa980, 78);
+        setRange(&sCrossCellShapingBMP, 0xa9d0, 10);
+        setRange(&sCrossCellShapingBMP, 0xa9de, 33);
+        setRange(&sCrossCellShapingBMP, 0xaa60, 32);
+        setRange(&sCrossCellShapingBMP, 0xaae0, 23);
+        setRange(&sCrossCellShapingBMP, 0xabc0, 46);
+        setRange(&sCrossCellShapingBMP, 0xabf0, 10);
     });
 }
 
@@ -1594,6 +1843,17 @@ BOOL iTermIsRTLCodePoint(uint32_t cp) {
 
 BOOL iTermIsEmojiModifierBase(uint32_t cp) {
     return inRanges(cp, sEmojiModifierBase, sEmojiModifierBaseCount);
+}
+
+BOOL iTermCodePointNeedsCrossCellShaping(uint32_t cp) {
+    if (cp < iTermMinimumCrossCellShapingCodePoint) {
+        return NO;
+    }
+    iTermCharacterSetsInit();
+    if (cp < 0x10000) {
+        return testBit(&sCrossCellShapingBMP, cp);
+    }
+    return inRanges(cp, sCrossCellShapingSupp, sCrossCellShapingSuppCount);
 }
 
 BOOL iTermIsCodePointWithOwnCell(uint32_t cp) {
@@ -1794,8 +2054,9 @@ CFIndex iTermFindFirstCodePointWithOwnCell(const UniChar *chars,
 // ============================================================================
 
 // (code point, Bidi_Mirroring_Glyph counterpart) sorted by code point.
-// Every pair in BidiMirroring.txt is in the BMP; the generator fails if a
-// future Unicode version breaks that assumption.
+// Only pairs with both sides in the BMP are included, since callers substitute
+// one unichar for another. Pairs involving supplementary code points (added in
+// Unicode 18) are omitted, so those characters are not mirrored.
 static const uint16_t sBidiMirroringPairs[][2] = {
     {0x0028, 0x0029},
     {0x0029, 0x0028},

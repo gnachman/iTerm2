@@ -28,7 +28,7 @@
 #import "DebugLogging.h"
 #import "FutureMethods.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermScrollAccumulator.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "NSEvent+iTerm.h"
 #import "NSView+iTerm.h"
 #import "PreferencePanel.h"

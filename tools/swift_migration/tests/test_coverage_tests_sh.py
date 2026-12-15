@@ -39,7 +39,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.dirname(HERE)
 
 COPIED = ("coverage_tests.sh", "sanitizer_common.sh", "coverage_report.py", "sanitizer_ignorelist.txt",
-          "suite_guard.py", "deadline_run.py", "test_load_profile.py")
+          "suite_guard.py", "deadline_run.py", "test_load_profile.py", "build_queue.py",
+          "build_queue_take.sh")
 
 FAKE_XCODEBUILD = r'''#!/bin/bash
 python3 - "$@" <<'EOF'
@@ -99,6 +100,8 @@ class CoverageOptionTests(unittest.TestCase):
         self.lock = os.path.join(self.tmp, "locks", "whole-suite.lock")
         env["SWIFT_MIGRATION_SUITE_LOCK"] = self.lock
         env.pop("SWIFT_MIGRATION_SUITE_LOCK_HELD", None)
+        env["SWIFT_MIGRATION_BUILD_QUEUE_LOCK"] = os.path.join(self.tmp, "lanes", "build-queue.lock")
+        env.pop("SWIFT_MIGRATION_BUILD_QUEUE_HELD", None)
         env.pop("FAKE_HANG", None)
         if hang:
             env["FAKE_HANG"] = "1"
@@ -272,6 +275,8 @@ class CoverageOptionTests(unittest.TestCase):
         env["COVERAGE_IDLE_SECONDS"] = "1"
         env["SWIFT_MIGRATION_SUITE_LOCK"] = os.path.join(blocker, "locks", "whole-suite.lock")
         env.pop("SWIFT_MIGRATION_SUITE_LOCK_HELD", None)
+        env["SWIFT_MIGRATION_BUILD_QUEUE_LOCK"] = os.path.join(self.tmp, "lanes", "build-queue.lock")
+        env.pop("SWIFT_MIGRATION_BUILD_QUEUE_HELD", None)
         env.pop("SIGNED", None)
         p = subprocess.run(["bash", self.script, "--per-class", "ModernTests/A"], env=env, cwd=self.tmp,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, timeout=120)

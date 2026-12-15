@@ -50,7 +50,7 @@ NSString *const iTermExternalAttributeBlockIDDelimiter = @"\uf8ff";
             NSInteger column;
             if ([key isKindOfClass:[NSNumber class]]) {
                 column = [key integerValue];
-            } else if ([key isKindOfClass:[NSString class]] && [key isNumeric]) {
+            } else if ([key isKindOfClass:[NSString class]] && [key it_isNumeric]) {
                 column = [key integerValue];
             } else {
                 return;
@@ -309,6 +309,10 @@ NSString *const iTermExternalAttributeBlockIDDelimiter = @"\uf8ff";
 
 - (id)mutableCopyWithZone:(NSZone *)zone {
     return [self copyWithZone:zone];
+}
+
+- (iTermExternalAttributeIndex *)mutableCopyWithLength:(int)length {
+    return [self mutableCopy];
 }
 
 - (void)eraseAt:(int)x {
@@ -1248,8 +1252,15 @@ static NSArray<NSNumber *> *iTermUnderlineColorAsArray(const VT100TerminalColorV
     return self;
 }
 
+// This can't be changed, but -mutableCopyWithLength: gives one that can.
 - (id)mutableCopyWithZone:(NSZone *)zone {
     return [self copyWithZone:zone];
+}
+
+- (iTermExternalAttributeIndex *)mutableCopyWithLength:(int)length {
+    iTermExternalAttributeIndex *copy = [[iTermExternalAttributeIndex alloc] init];
+    [copy setAttributes:_attr at:0 count:length];
+    return copy;
 }
 
 - (id)copyWithZone:(NSZone *)zone {

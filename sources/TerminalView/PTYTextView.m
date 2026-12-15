@@ -7,7 +7,6 @@
 #import "FutureMethods.h"
 #import "ITAddressBookMgr.h"
 #import "MovePaneController.h"
-#import "MovingAverage.h"
 #import "NSAppearance+iTerm.h"
 #import "NSArray+iTerm.h"
 #import "NSCharacterSet+iTerm.h"
@@ -36,7 +35,6 @@
 #import "PasteboardHistory.h"
 #import "PointerController.h"
 #import "PointerPrefsController.h"
-#import "PreferencePanel.h"
 #import "RegexKitLite.h"
 #import "SearchResult.h"
 #import "SmartSelectionController.h"
@@ -69,7 +67,6 @@
 #import "iTermPreferences.h"
 #import "iTermPrintAccessoryViewController.h"
 #import "iTermQuickLookController.h"
-#import "iTermScrollAccumulator.h"
 #import "iTermSecureKeyboardEntryController.h"
 #import "iTermSelection.h"
 #import "iTermSelectionScrollHelper.h"
@@ -213,6 +210,12 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
     iTermTerminalCopyButton *_hoverBlockCopyButton;
     iTermTerminalFoldBlockButton *_hoverBlockFoldButton;
     NSMutableArray<iTermTerminalButton *> *_buttons;
+
+    // While drawing, -terminalButtons is called several times per frame and every call
+    // walks the mark tree. Nothing it reads can change during a draw, so the first call
+    // inside -performBlockWithFlickerFixerGrid: fills this and later calls reuse it.
+    NSInteger _terminalButtonsCacheDepth;
+    NSArray<iTermTerminalButton *> *_cachedTerminalButtons;
 
     NSRect _previousCursorFrame;
     BOOL _ignoreMomentumScroll;
@@ -440,6 +443,7 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
     [_hoverBlockCopyButton release];
     [_hoverBlockFoldButton release];
     [_buttons release];
+    [_cachedTerminalButtons release];
     [_selectCommandTimer invalidate];
     [_selectCommandTimer release];
     [_marginColorWidthBuffer release];
@@ -468,14 +472,6 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
             _dataSource,
             _delegate,
             self.window];
-}
-
-- (void)changeFont:(id)fontManager {
-    if ([[[PreferencePanel sharedInstance] windowIfLoaded] isVisible]) {
-        [[PreferencePanel sharedInstance] changeFont:fontManager];
-    } else if ([[[PreferencePanel sessionsInstance] windowIfLoaded] isVisible]) {
-        [[PreferencePanel sessionsInstance] changeFont:fontManager];
-    }
 }
 
 #pragma mark - NSResponder
@@ -801,53 +797,6 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
 
 - (BOOL)keyIsARepeat {
     return _keyboardHandler.keyIsARepeat;
-}
-
-// Compute the length, in _charWidth cells, of the input method text.
-- (int)inputMethodEditorLength {
-    if (![self hasMarkedText]) {
-        return 0;
-    }
-    NSString* str = [_drawingHelper.markedText string];
-
-    const int maxLen = [str length] * kMaxParts;
-    screen_char_t buf[maxLen];
-    screen_char_t fg, bg;
-    memset(&bg, 0, sizeof(bg));
-    memset(&fg, 0, sizeof(fg));
-    int len;
-    StringToScreenChars(str,
-                        buf,
-                        fg,
-                        bg,
-                        &len,
-                        [_delegate textViewAmbiguousWidthCharsAreDoubleWidth],
-                        NULL,
-                        NULL,
-                        [_delegate textViewUnicodeNormalizationForm],
-                        [_delegate textViewUnicodeVersion],
-                        self.dataSource.terminalSoftAlternateScreenMode,
-                        NULL);
-
-    // Count how many additional cells are needed due to double-width chars
-    // that span line breaks being wrapped to the next line.
-    int x = [_dataSource cursorX] - 1;  // cursorX is 1-based
-    int width = [_dataSource width];
-    if (width == 0 && len > 0) {
-        // Width should only be zero in weirdo edge cases, but the modulo below caused crashes.
-        return len;
-    }
-    int extra = 0;
-    int curX = x;
-    for (int i = 0; i < len; ++i) {
-        if (curX == 0 && (ScreenCharIsDWC_RIGHT(buf[i]) || ScreenCharIsDWL_SPACER(buf[i]))) {
-            ++extra;
-            ++curX;
-        }
-        ++curX;
-        curX %= width;
-    }
-    return len + extra;
 }
 
 #pragma mark - Scrolling Helpers
@@ -1184,24 +1133,25 @@ const CGFloat PTYTextViewMarginClickGraceWidth = 2.0;
     if ([_dataSource width] == 0) {
         return;
     }
-    const int length = [self inputMethodEditorLength];
-    if (length == 0) {
+    iTermMarkedTextLayout *layout = [self currentMarkedTextLayout];
+    if (!layout || layout.firstRow > layout.lastRow) {
         // Composition cleared. Erase the entire previous footprint.
         _lastInvalidatedIMERect = NSZeroRect;
         [self requestDelegateRedraw];
         return;
     }
-    // Number of rows the marked text occupies, ceiling((cursorX-1+length) / width).
     const int width = [_dataSource width];
-    const int imeLines = ([_dataSource cursorX] - 1 + length - 1) / width + 1;
     // The IME is always drawn at the cursor's natural row in PTYTextView coords.
     // _drawingHelper.numberOfIMELines enlarges PTYTextView's frame downward (see
     // -desiredHeight) and bumps -virtualOffset (PTYTextView.m near 1552) so the
     // IME appears higher in the legacy viewport when it would otherwise overflow
     // the bottom of the grid — it does not change the IME's PTYTextView origin.
-    // imeLines counts the rows the marked text actually covers, which can extend
-    // below numberOfLines * _lineHeight into the extra IME headroom.
-    const int topRow = [_dataSource cursorY] - 1 + [_dataSource numberOfLines] - [_dataSource height];
+    // The rows come from the same layout the renderers use, so they account for
+    // wrapping, double-width characters, and DECDWL rows, and can extend below
+    // numberOfLines * _lineHeight into the extra IME headroom.
+    const int cursorRow = [_dataSource cursorY] - 1 + [_dataSource numberOfLines] - [_dataSource height];
+    const int topRow = MIN(cursorRow, layout.firstRow);
+    const int imeLines = MAX(cursorRow, layout.lastRow) - topRow + 1;
     const NSRect imeRect = NSMakeRect([iTermPreferences sideMargins],
                                       topRow * _lineHeight,
                                       width * _charWidth,
@@ -2012,7 +1962,13 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
             DLog(@"PTYTextView.performBlockWithFlickerFixerGrid: (no saved grid) cusrorVisible=%@", _cursorVisible ? @"true": @"false");
         }
 
+        _terminalButtonsCacheDepth += 1;
         block();
+        _terminalButtonsCacheDepth -= 1;
+        if (_terminalButtonsCacheDepth == 0) {
+            [_cachedTerminalButtons release];
+            _cachedTerminalButtons = nil;
+        }
     }];
     if (originalState) {
         [self loadSyncUpdateState:originalState];
@@ -4134,10 +4090,19 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     // committed LOGICAL subselection (liveRangeIsVisual == NO), so its moving
     // endpoint must be converted like word/line modes, or the anchor (logical) and
     // endpoint (visual) mix and select the mirror cells on a right-to-left line.
+    // A character selection's endpoint is a boundary between cells, which converts differently
+    // from a cell on a right-to-left run. The right edge of the row (x == width) is a boundary too:
+    // on a right-justified row it is the start of the line.
     if (!completingPreviousLine && y >= 0 && y < numberOfLines &&
         !_selection.liveRangeIsVisual &&
-        x >= 0 && x < width) {
-        x = [self logicalCoordForVisualCoord:VT100GridCoordMake(x, y)].x;
+        x >= 0) {
+        if (_selection.selectionMode == kiTermSelectionModeCharacter) {
+            if (x <= width) {
+                x = [self logicalBoundaryForVisualBoundary:VT100GridCoordMake(x, y)].x;
+            }
+        } else {
+            x = [self logicalCellForVisualCoord:VT100GridCoordMake(x, y)].x;
+        }
     }
     const BOOL hasColumnWindow = (_selection.liveRange.columnWindow.location > 0 ||
                                   _selection.liveRange.columnWindow.length < width);
@@ -4732,8 +4697,10 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     for (PTYNoteViewController *note in _notes) {
         VT100GridCoordRange coordRange = [_dataSource coordRangeOfAnnotation:note.annotation];
         if (coordRange.end.y >= 0) {
-            [note setAnchor:NSMakePoint(coordRange.end.x * _charWidth + [iTermPreferences sideMargins],
-                                        (1 + coordRange.end.y) * _lineHeight)];
+            // The left edge of the column after the note, which follows a row laid out at
+            // natural width.
+            const NSRect endRect = [self rectForCoord:coordRange.end];
+            [note setAnchor:NSMakePoint(NSMinX(endRect), (1 + coordRange.end.y) * _lineHeight)];
         }
     }
 }
@@ -4822,7 +4789,8 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     DLog(@"PTYTextView placeCursorOnCurrentLineWithEvent BEGIN %@", event);
 
     NSPoint clickPoint = [self clickPoint:event allowRightMarginOverflow:NO];
-    VT100GridCoord target = VT100GridCoordMake(clickPoint.x, clickPoint.y);
+    // The cursor walks through logical cells, so aim at the logical cell drawn under the mouse.
+    VT100GridCoord target = [self logicalCoordForVisualCoord:VT100GridCoordMake(clickPoint.x, clickPoint.y)];
     VT100Output *terminalOutput = [_dataSource terminalOutput];
 
     VT100GridCoord cursor = VT100GridCoordMake([_dataSource cursorX] - 1,
@@ -4984,8 +4952,9 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     const NSRect liveRect = [self liveRect];
     const CGFloat relativeX = MAX(0, locationInView.x - liveRect.origin.x);
     const CGFloat relativeY = MAX(0, locationInView.y - liveRect.origin.y);
-    VT100GridCoord coord = VT100GridCoordMake((int)(relativeX / _charWidth),
-                                              (int)(relativeY / _lineHeight));
+    // The same conversion as mouse reporting, so it follows a row laid out at natural width.
+    VT100GridCoord coord = [self mouseHandlerCoordForPointInView:NSMakePoint(liveRect.origin.x + relativeX,
+                                                                             liveRect.origin.y + relativeY)];
     // Clamp the cell to the visible grid so a drop in the right/bottom margin does
     // not report an out-of-range cell (x == width is not a valid cell). Use the
     // authoritative integer grid dimensions, not liveRect/_charWidth, which can
@@ -5244,10 +5213,16 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     // drag from center of the image
     NSPoint dragPoint = [self convertPoint:[theEvent locationInWindow] fromView:nil];
 
-    VT100GridCoord coord = VT100GridCoordMake((dragPoint.x - [iTermPreferences sideMargins]) / _charWidth,
-                                              dragPoint.y / _lineHeight);
+    // The cell under the pointer. Its column follows a row laid out at natural width.
+    const int dragLine = dragPoint.y / _lineHeight;
+    VT100GridCoord coord = VT100GridCoordMake([iTermColumnGeometry columnForX:dragPoint.x - [iTermPreferences sideMargins]
+                                                                     geometry:[self columnGeometryForLine:dragLine]
+                                                                    cellWidth:_charWidth
+                                                         nextNeighborFraction:0],
+                                              dragLine);
     const screen_char_t* theLine = [_dataSource screenCharArrayForLine:coord.y].line;
     if (theLine &&
+        coord.x >= 0 &&
         coord.x < [_dataSource width] &&
         theLine[coord.x].image &&
         !theLine[coord.x].virtualPlaceholder &&
@@ -5260,8 +5235,7 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
                                                             coord.y - pos.y);
 
         // Compute the pixel coordinate of the image's top left point
-        NSPoint imageTopLeftPoint = NSMakePoint(imageCellOrigin.x * _charWidth + [iTermPreferences sideMargins],
-                                                imageCellOrigin.y * _lineHeight);
+        NSPoint imageTopLeftPoint = [self pointForCoord:imageCellOrigin];
 
         // Compute the distance from the click location to the image's origin
         NSPoint offset = NSMakePoint(dragPoint.x - imageTopLeftPoint.x,
@@ -5634,19 +5608,9 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     _drawingHelper.inputMethodMarkedRange = NSMakeRange(0, [_drawingHelper.markedText length]);
     _drawingHelper.inputMethodSelectedRange = selRange;
 
-    // Compute the proper imeOffset.
-    int dirtStart;
-    int dirtEnd;
-    int dirtMax; 
-    _drawingHelper.numberOfIMELines = 0;
-    do {
-        dirtStart = ([_dataSource cursorY] - 1 - _drawingHelper.numberOfIMELines) * [_dataSource width] + [_dataSource cursorX] - 1;
-        dirtEnd = dirtStart + [self inputMethodEditorLength];
-        dirtMax = [_dataSource height] * [_dataSource width];
-        if (dirtEnd > dirtMax) {
-            _drawingHelper.numberOfIMELines = _drawingHelper.numberOfIMELines + 1;
-        }
-    } while (dirtEnd > dirtMax);
+    // Make room for rows of marked text that go below the last line.
+    iTermMarkedTextLayout *layout = [self currentMarkedTextLayout];
+    _drawingHelper.numberOfIMELines = layout ? MAX(0, layout.lastRow - ([_dataSource numberOfLines] - 1)) : 0;
 
     if (![_drawingHelper.markedText length]) {
         // The call to refresh won't invalidate the IME rect because
@@ -5868,9 +5832,12 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     }
     NSPoint localPoint = [self convertPoint:[[self window] convertPointFromScreen:thePoint]
                                    fromView:nil];
-    const int x = (int)((localPoint.x - [iTermPreferences sideMargins]) / _charWidth);
     const int line = (int)(localPoint.y / _lineHeight);
     const int clampedLine = MAX(0, MIN(line, [_dataSource numberOfLines] - 1));
+    const int x = [iTermColumnGeometry columnForX:localPoint.x - [iTermPreferences sideMargins]
+                                         geometry:[self columnGeometryForLine:clampedLine]
+                                        cellWidth:_charWidth
+                             nextNeighborFraction:0];
     const long long absY = _dataSource.totalScrollbackOverflow + clampedLine;
     return (NSUInteger)(MIN(MAX(x, 0), width - 1) + absY * width);
 }
@@ -5894,9 +5861,14 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     const int x = absRange.start.x;
 
     const NSUInteger firstLineLength = MIN(theRange.length, (NSUInteger)(width - x));
-    NSRect rect = NSMakeRect(x * _charWidth + [iTermPreferences sideMargins],
-                             (y + [_dataSource numberOfLines] - [_dataSource height] + 1) * _lineHeight,
-                             _charWidth * firstLineLength,
+    const int line = y + [_dataSource numberOfLines] - [_dataSource height];
+    iTermColumnGeometry *geometry = [self columnGeometryForLine:line];
+    NSRect rect = NSMakeRect([iTermColumnGeometry xForColumn:x geometry:geometry cellWidth:_charWidth] + [iTermPreferences sideMargins],
+                             (line + 1) * _lineHeight,
+                             [iTermColumnGeometry widthOfColumns:x
+                                                           count:(int)firstLineLength
+                                                        geometry:geometry
+                                                       cellWidth:_charWidth],
                              _lineHeight);
     rect.origin = [[self window] pointToScreenCoords:[self convertPoint:rect.origin toView:nil]];
     if (actualRange) {
@@ -6032,9 +6004,11 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
 }
 
 - (NSRect)frameForCoord:(VT100GridCoord)coord {
-    return NSMakeRect(MAX(0, floor(coord.x * _charWidth + [iTermPreferences sideMargins])),
+    iTermColumnGeometry *geometry = [self columnGeometryForLine:coord.y];
+    return NSMakeRect(MAX(0, floor([iTermColumnGeometry xForColumn:coord.x geometry:geometry cellWidth:_charWidth] +
+                                   [iTermPreferences sideMargins])),
                       MAX(0, coord.y * _lineHeight),
-                      _charWidth,
+                      [iTermColumnGeometry widthOfColumns:coord.x count:1 geometry:geometry cellWidth:_charWidth],
                       _lineHeight);
 }
 
@@ -6230,10 +6204,27 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
 
 #pragma mark - Find Cursor
 
+- (iTermColumnGeometry *)columnGeometryForLine:(int)line {
+    // Not self.drawingHelper, which configures the helper again: this is called on mouse moves,
+    // and should match what was last drawn anyway.
+    return [_drawingHelper naturalWidthGeometryForLineNumber:line
+                                                       width:[_dataSource width]
+                                               numberOfLines:[_dataSource numberOfLines]];
+}
+
+- (iTermColumnGeometry *)offscreenColumnGeometryForLine:(int)line {
+    return [_drawingHelper naturalWidthGeometryForDataSourceLineNumber:line
+                                                                 width:[_dataSource width]
+                                                         numberOfLines:[_dataSource numberOfLines]];
+}
+
 - (NSRect)rectForCoord:(VT100GridCoord)coord {
-    return NSMakeRect([iTermPreferences sideMargins] + coord.x * _charWidth,
+    iTermColumnGeometry *geometry = [self columnGeometryForLine:coord.y];
+    return NSMakeRect([iTermPreferences sideMargins] + [iTermColumnGeometry xForColumn:coord.x
+                                                                              geometry:geometry
+                                                                             cellWidth:_charWidth],
                       coord.y * _lineHeight,
-                      _charWidth,
+                      [iTermColumnGeometry widthOfColumns:coord.x count:1 geometry:geometry cellWidth:_charWidth],
                       _lineHeight);
 }
 
@@ -6263,10 +6254,12 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
     NSPoint cursorCenter;
     if ([self hasMarkedText]) {
         cursorCenter = _drawingHelper.imeCursorLastPos;
+        cursorCenter.x += _charWidth / 2;
     } else {
-        cursorCenter = [self cursorFrame].origin;
+        // The cursor's cell can be narrower or wider than usual in a row laid out at natural width.
+        const NSRect frame = [self cursorFrame];
+        cursorCenter = NSMakePoint(NSMidX(frame), NSMinY(frame));
     }
-    cursorCenter.x += _charWidth / 2;
     cursorCenter.y += _lineHeight / 2;
     return cursorCenter;
 }
@@ -6909,6 +6902,16 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
 
 // Does not include hover buttons.
 - (NSArray<iTermTerminalButton *> *)terminalButtons {
+    if (_terminalButtonsCacheDepth == 0) {
+        return [self computeTerminalButtons];
+    }
+    if (!_cachedTerminalButtons) {
+        _cachedTerminalButtons = [[self computeTerminalButtons] retain];
+    }
+    return _cachedTerminalButtons;
+}
+
+- (NSArray<iTermTerminalButton *> *)computeTerminalButtons {
     NSMutableArray<iTermTerminalButton *> *updated = [NSMutableArray array];
     if (_hoverBlockFoldButton) {
         [updated addObject:_hoverBlockFoldButton];
@@ -7027,7 +7030,7 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
             existing.shouldFloat = shouldFloat;
             [updated addObject:existing];
         } else {
-            iTermTerminalMarkButton *button = [[buttonClass alloc] initWithMark:mark dx:(x - width)];
+            iTermTerminalMarkButton *button = [[[buttonClass alloc] initWithMark:mark dx:(x - width)] autorelease];
             button.shouldFloat = shouldFloat;
             __weak __typeof(mark) weakMark = mark;
             button.action = ^(NSPoint locationInWindow) {
@@ -7541,8 +7544,11 @@ static NSString *iTermStringFromRange(NSRange range) {
 - (VT100GridCoord)accessibilityHelperCoordForPoint:(NSPoint)accessibilityScreenPosition {
     const NSPoint locationInTextView = [self viewPointFromAccessibilityScreenPoint:accessibilityScreenPosition];
     NSRect visibleRect = [[self enclosingScrollView] documentVisibleRect];
-    const int visualX = (locationInTextView.x - [iTermPreferences sideMargins] - visibleRect.origin.x) / _charWidth;
     const int y = locationInTextView.y / _lineHeight;
+    const int visualX = [iTermColumnGeometry columnForX:locationInTextView.x - [iTermPreferences sideMargins] - visibleRect.origin.x
+                                               geometry:[self columnGeometryForLine:y]
+                                              cellWidth:_charWidth
+                                   nextNeighborFraction:0];
     // The point yields a VISUAL column; the accessibility text model is logical.
     const int x = [PTYTextView accessibilityLogicalXForVisualX:visualX
                                                       bidiInfo:[_dataSource bidiInfoForLine:y]];
@@ -7575,9 +7581,15 @@ static NSString *iTermStringFromRange(NSRange range) {
         startX = visualSpan.location;
         spanWidth = visualSpan.length;
     }
-    NSRect result = NSMakeRect(MAX(0, floor(startX * _charWidth + [iTermPreferences sideMargins])),
+    // A row laid out at natural width has no bidi info, so its columns are already visual.
+    iTermColumnGeometry *geometry = [self columnGeometryForLine:coordRange.start.y];
+    const CGFloat left = [iTermColumnGeometry xForColumn:startX geometry:geometry cellWidth:_charWidth];
+    const CGFloat spanPoints = (coordRange.start.y == coordRange.end.y ?
+                                [iTermColumnGeometry widthOfColumns:startX count:spanWidth geometry:geometry cellWidth:_charWidth] :
+                                spanWidth * _charWidth);
+    NSRect result = NSMakeRect(MAX(0, floor(left + [iTermPreferences sideMargins])),
                                MAX(0, coordRange.start.y * _lineHeight),
-                               MAX(0, spanWidth * _charWidth),
+                               MAX(0, spanPoints),
                                MAX(0, (coordRange.end.y - coordRange.start.y + 1) * _lineHeight));
     result = [self convertRect:result toView:nil];
     result = [self.window convertRectToScreen:result];
@@ -8207,6 +8219,12 @@ static NSString *iTermStringFromRange(NSRange range) {
     return VT100GridCoordMake(temp.x, temp.y);
 }
 
+- (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
+    clickPointWithRightMarginOverflowForEvent:(NSEvent *)event {
+    const NSPoint point = [self clickPoint:event allowRightMarginOverflow:YES];
+    return VT100GridCoordMake(point.x, point.y);
+}
+
 - (void)openPathMark:(id<iTermPathMarkReading>)pathMark {
     [_selectCommandTimer release];
     _selectCommandTimer = nil;
@@ -8225,7 +8243,9 @@ static NSString *iTermStringFromRange(NSRange range) {
     _selectCommandTimer = nil;
 }
 
-- (void)mouseHandler:(PTYMouseHandler *)sender handleCommandShiftClickAtCoord:(VT100GridCoord)coord {
+// `visualCoord` is the cell under the mouse. Everything below looks cells up by logical coordinate.
+- (void)mouseHandler:(PTYMouseHandler *)sender handleCommandShiftClickAtCoord:(VT100GridCoord)visualCoord {
+    const VT100GridCoord coord = [self logicalCoordForVisualCoord:visualCoord];
     if ([iTermPreferences boolForKey:kPreferenceKeyCmdClickOpensURLs] &&
         [self isInUnderlinedRangeAtCoord:coord]) {
         const long long offset = self.dataSource.totalScrollbackOverflow;
@@ -8302,9 +8322,13 @@ static NSString *iTermStringFromRange(NSRange range) {
 
 - (BOOL)mouseHandlerInUnderlinedRangeForEvent:(NSEvent *)event {
     const VT100GridCoord coord = [self coordForEvent:event];
-    return [self isInUnderlinedRangeAtCoord:coord];
+    if (VT100GridCoordEquals(coord, VT100GridCoordInvalid)) {
+        return NO;
+    }
+    return [self isInUnderlinedRangeAtCoord:[self logicalCoordForVisualCoord:coord]];
 }
 
+// `coord` is logical, as is the underlined range.
 - (BOOL)isInUnderlinedRangeAtCoord:(VT100GridCoord)coord {
     DLog(@"coord=%@", VT100GridCoordDescription(coord));
     if (VT100GridCoordEquals(coord, VT100GridCoordInvalid)) {
@@ -8326,7 +8350,8 @@ static NSString *iTermStringFromRange(NSRange range) {
 }
 
 - (void)mouseHandlerDidSingleClick:(PTYMouseHandler *)handler event:(NSEvent *)event {
-    const VT100GridCoord coord = [self coordForEvent:event];
+    // Annotations are stored by logical cell; the event gives the visual one under the mouse.
+    const VT100GridCoord coord = [self logicalCoordForVisualCoord:[self coordForEvent:event]];
     const VT100GridCoordRange coordRange =
         VT100GridCoordRangeMake(coord.x,
                                 coord.y,
@@ -8391,8 +8416,16 @@ static NSString *iTermStringFromRange(NSRange range) {
 
 - (VT100GridCoord)mouseHandlerCoordForPointInView:(NSPoint)point {
     NSRect liveRect = [self liveRect];
-    VT100GridCoord coord = VT100GridCoordMake((point.x - liveRect.origin.x) / _charWidth,
-                                              (point.y - liveRect.origin.y) / _lineHeight);
+    const int y = (point.y - liveRect.origin.y) / _lineHeight;
+    // A point above or below the grid takes its column from the nearest row in it.
+    const int height = [_dataSource height];
+    const int line = [_dataSource numberOfLines] - height + MAX(0, MIN(height - 1, y));
+    iTermColumnGeometry *geometry = [self columnGeometryForLine:line];
+    VT100GridCoord coord = VT100GridCoordMake([iTermColumnGeometry columnForX:point.x - liveRect.origin.x
+                                                                     geometry:geometry
+                                                                    cellWidth:_charWidth
+                                                         nextNeighborFraction:0],
+                                              y);
     coord.x = MAX(0, coord.x);
     coord.y = MAX(0, coord.y);
     return coord;
@@ -8603,7 +8636,18 @@ allowDragBeforeMouseDown:(BOOL)allowDragBeforeMouseDown
 
 - (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
     logicalCoordForVisualCoord:(VT100GridCoord)visualCoord {
-    return [self logicalCoordForVisualCoord:visualCoord];
+    // The mouse handler's click may be the right edge of the row; see -logicalCellForVisualCoord:.
+    return [self logicalCellForVisualCoord:visualCoord];
+}
+
+- (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
+  logicalBoundaryForVisualBoundary:(VT100GridCoord)visualBoundary {
+    return [self logicalBoundaryForVisualBoundary:visualBoundary];
+}
+
+- (VT100GridCoord)mouseHandler:(PTYMouseHandler *)handler
+logicalCoordForExtendingSelectionAtVisualCoord:(VT100GridCoord)visualCoord {
+    return [self logicalCoordForExtendingSelectionAtVisualCoord:visualCoord];
 }
 
 
@@ -8881,7 +8925,10 @@ dragSemanticHistoryWithEvent:(NSEvent *)event
     }
     NSPoint clickPoint = [self clickPoint:event allowRightMarginOverflow:YES];
     const long long overflow = _dataSource.totalScrollbackOverflow;
-    [_selection beginExtendingSelectionAt:VT100GridAbsCoordMake(clickPoint.x, clickPoint.y + overflow)];
+    // The selection is logical; the click is visual.
+    const VT100GridCoord coord =
+        [self logicalCoordForExtendingSelectionAtVisualCoord:VT100GridCoordMake(clickPoint.x, clickPoint.y)];
+    [_selection beginExtendingSelectionAt:VT100GridAbsCoordMake(coord.x, coord.y + overflow)];
     [_selection endLiveSelection];
     if ([iTermPreferences boolForKey:kPreferenceKeySelectionCopiesText]) {
         [self copySelectionAccordingToUserPreferences];
@@ -8894,11 +8941,11 @@ dragSemanticHistoryWithEvent:(NSEvent *)event
 
 - (void)copyLinkAddressWithEvent:(NSEvent *)event {
     NSPoint clickPoint = [self clickPoint:event allowRightMarginOverflow:NO];
-    VT100GridCoord coord = VT100GridCoordMake(clickPoint.x, clickPoint.y);
-
-    if (coord.x < 0 || coord.y < 0) {
+    if (clickPoint.x < 0 || clickPoint.y < 0) {
         return;
     }
+    // Links are found by logical cell; the click is on a visual cell.
+    const VT100GridCoord coord = [self logicalCoordForVisualCoord:VT100GridCoordMake(clickPoint.x, clickPoint.y)];
 
     iTermTextExtractor *extractor = [iTermTextExtractor textExtractorWithDataSource:_dataSource];
     NSURL *url = [extractor urlOfHypertextLinkAt:coord urlId:nil target:nil];

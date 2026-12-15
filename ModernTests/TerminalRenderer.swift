@@ -27,6 +27,22 @@ class TerminalRenderer {
         path: String,
         gpu: Bool
     ) throws {
+        let (session, frameSize) = try makeSession(rows: rows, columns: columns, profileGUID: profileGUID, data: data)
+        if gpu {
+            try renderWithMetal(session: session, frameSize: frameSize, path: path)
+        } else {
+            let image = try renderWithLegacy(session: session, rows: rows)
+            image.saveAsPNG(to: path)
+        }
+    }
+
+    /// A headless session of the given size that has received `data`, and its frame size.
+    static func makeSession(
+        rows: Int,
+        columns: Int,
+        profileGUID: String,
+        data: Data
+    ) throws -> (PTYSession, NSSize) {
         guard let profile = ProfileModel.sharedInstance()?.bookmark(withGuid: profileGUID) else {
             throw TerminalRendererError.profileNotFound
         }
@@ -57,13 +73,7 @@ class TerminalRenderer {
             session.screen.waitForQueuedTokensForTesting()
             RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
         }
-
-        if gpu {
-            try renderWithMetal(session: session, frameSize: frameSize, path: path)
-        } else {
-            let image = try renderWithLegacy(session: session, rows: rows)
-            image.saveAsPNG(to: path)
-        }
+        return (session, frameSize)
     }
 
     private static func renderWithLegacy(session: PTYSession, rows: Int) throws -> NSImage {

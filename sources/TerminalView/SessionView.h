@@ -28,7 +28,6 @@
 #import <Cocoa/Cocoa.h>
 #import "iTermBackgroundColorView.h"
 #import "iTermFindDriver.h"
-#import "iTermLegacyView.h"
 #import "PTYScrollView.h"
 #import "PTYSession.h"
 #import "SessionTitleView.h"
@@ -60,6 +59,10 @@
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const SessionViewWasSelectedForInspectionNotification;
+
+@protocol iTermLegacyViewDelegate<NSObject>
+- (void)legacyView:(iTermLegacyView *)legacyView drawRect:(NSRect)dirtyRect;
+@end
 
 @protocol iTermSessionViewDelegate<iTermFindDriverDelegate, iTermLegacyViewDelegate, NSObject>
 

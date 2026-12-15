@@ -1,0 +1,91 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityLabel" : "Help",
+      "action" : "help:",
+      "class" : "NSButton",
+      "helpButton" : true
+    },
+    {
+      "action" : "add:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "add:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "edit:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "edit:",
+      "class" : "NSButton",
+      "title" : "Edit"
+    },
+    {
+      "action" : "export:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "export:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "import:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "import:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "remove:",
+      "class" : "NSButton",
+      "keyEquivalent" : "\b"
+    },
+    {
+      "action" : "remove:",
+      "class" : "NSButton",
+      "keyEquivalent" : "\b"
+    },
+    {
+      "class" : "NSSearchField"
+    },
+    {
+      "class" : "NSTableView",
+      "columns" : [
+        "AutomaticTableColumnIdentifier.0: Title",
+        "AutomaticTableColumnIdentifier.1: Action"
+      ]
+    },
+    {
+      "class" : "NSTableView",
+      "columns" : [
+        "AutomaticTableColumnIdentifier.0: Title",
+        "AutomaticTableColumnIdentifier.1: Text"
+      ]
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "Actions",
+      "identifier" : "Actions",
+      "keywordPhrases" : [
+        "Actions"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Snippets",
+      "identifier" : "Snippets",
+      "keywordPhrases" : [
+        "Snippets"
+      ],
+      "profileTypes" : 3
+    }
+  ],
+  "settings" : [
+
+  ]
+}

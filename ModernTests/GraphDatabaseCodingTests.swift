@@ -305,7 +305,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
         }
 
         let reopened = openGraphDatabase()
-        XCTAssertEqual(reopened.record.propertyListValue as? NSDictionary, dict)
+        XCTAssertEqual(reopened.record?.propertyListValue as? NSDictionary, dict)
     }
 
     func testManualArrayRoundTripsAndAppliesDeltaAfterReload() throws {
@@ -345,10 +345,9 @@ final class GraphDatabaseCodingTests: XCTestCase {
             ],
             "root" + iTermEncoderGraphRecordGenerationKeySuffix: 2,
         ]
-        XCTAssertEqual(reopened.record.propertyListValue as? NSDictionary, expected)
-
+        // The save dropped the in-memory pods, so check what it wrote.
         let reloaded = openGraphDatabase()
-        XCTAssertEqual(reloaded.record.propertyListValue as? NSDictionary, expected)
+        XCTAssertEqual(reloaded.record?.propertyListValue as? NSDictionary, expected)
     }
 
     private func journalMode() throws -> String {
@@ -407,7 +406,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
 
         XCTAssertEqual(try walSize(), 0)
         let reopened = openGraphDatabase()
-        let plist = try XCTUnwrap(reopened.record.propertyListValue as? NSDictionary)
+        let plist = try XCTUnwrap(reopened.record?.propertyListValue as? NSDictionary)
         XCTAssertEqual((plist["big"] as? String)?.count, 2 * 1024 * 1024)
     }
 
@@ -437,7 +436,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
         }
 
         let reopened = openGraphDatabase()
-        let plist = try XCTUnwrap(reopened.record.propertyListValue as? NSDictionary)
+        let plist = try XCTUnwrap(reopened.record?.propertyListValue as? NSDictionary)
         XCTAssertEqual(plist["myArray"] as? NSArray, myArray)
         XCTAssertEqual(plist["arrayOfDicts"] as? NSArray, arrayOfDicts)
     }
@@ -469,7 +468,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
         }
 
         let reopened = openGraphDatabase()
-        let plist = try XCTUnwrap(reopened.record.propertyListValue as? NSDictionary)
+        let plist = try XCTUnwrap(reopened.record?.propertyListValue as? NSDictionary)
         let tabs = try XCTUnwrap(plist["Tabs"] as? [NSDictionary])
         let tab = try XCTUnwrap(tabs.first)
         let root = try XCTUnwrap(tab["Root"] as? NSDictionary)
@@ -529,7 +528,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
         let syncAccepted = graph.updateSynchronously(true, block: { encoder in
             // By the time the sync save builds its delta, the async save must have published
             // its tree, rowids included, as the base.
-            let wrapper = graph.record.childRecord(withKey: "wrapper", identifier: "")
+            let wrapper = graph.record?.childRecord(withKey: "wrapper", identifier: "")
             let newnode = wrapper?.childRecord(withKey: "newnode", identifier: "")
             baseHadNewNode = (newnode?.rowid != nil)
             self.encodeWrapperWithNewNode(encoder, generation: 3)
@@ -541,7 +540,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
 
         // Duplicate rows would survive a relaunch as two siblings for one node.
         let reopened = openGraphDatabase()
-        let wrapper = try XCTUnwrap(reopened.record.childRecord(withKey: "wrapper", identifier: ""))
+        let wrapper = try XCTUnwrap(reopened.record?.childRecord(withKey: "wrapper", identifier: ""))
         XCTAssertEqual(wrapper.graphRecords.filter { $0.key == "newnode" }.count, 1)
     }
 }

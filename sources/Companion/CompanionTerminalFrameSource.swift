@@ -21,6 +21,31 @@ final class CompanionTerminalFrameSource: CompanionLiveFrameSource {
         self.session = session
     }
 
+    /// The row layouts of the last rendered screen; see CompanionFrameSource.rowLayouts.
+    private(set) var rowLayouts: [CompanionRowLayout] = []
+    /// Whether renderCurrentScreen works out rowLayouts. Off for a phone that does not take them.
+    var computesRowLayouts = true
+
+    /// The layouts of data source lines [firstLine, firstLine + count) whose columns are not one
+    /// cell each, as an offscreen render draws them, numbered by absolute line. The textview's
+    /// data source must be attached. Empty unless the naturalWidthComplexScripts setting is on,
+    /// which is the only time a row is drawn that way.
+    static func rowLayouts(textview: PTYTextView,
+                           firstLine: Int,
+                           count: Int,
+                           overflow: Int64) -> [CompanionRowLayout] {
+        guard iTermAdvancedSettingsModel.naturalWidthComplexScripts(), count > 0, firstLine >= 0 else {
+            return []
+        }
+        return (firstLine..<(firstLine + count)).compactMap { line in
+            guard line <= Int(Int32.max),
+                  let geometry = textview.offscreenColumnGeometry(forLine: Int32(line)) else {
+                return nil
+            }
+            return CompanionRowLayout(absLine: overflow + Int64(line), edges: geometry.edgesInCells)
+        }
+    }
+
     var columns: Int { Int(session.columns) }
     var rows: Int { Int(session.screen.height()) }
     var scale: Double { Double(session.textview?.window?.backingScaleFactor ?? 2.0) }
@@ -146,6 +171,10 @@ final class CompanionTerminalFrameSource: CompanionLiveFrameSource {
                                                cursorFocused: true) else {
             return nil
         }
+        rowLayouts = computesRowLayouts ? Self.rowLayouts(textview: textview,
+                                                          firstLine: scrollback,
+                                                          count: height,
+                                                          overflow: session.screen.totalScrollbackOverflow()) : []
         var rect = CGRect(origin: .zero, size: image.size)
         return image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
     }

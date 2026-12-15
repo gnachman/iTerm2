@@ -13,6 +13,8 @@
 #import "iTermGraphEncoder.h"
 #import "iTermEncoderGraphRecord.h"
 #import "iTermDatabase.h"
+#import "iTermRestorableStateDriver.h"
+#import "iTermThreadSafety.h"
 
 #pragma mark - Failure-injection wrapper
 
@@ -49,13 +51,6 @@
 
 - (void)setUp {
     [super setUp];
-    // Skip the BETA-only integrity abort inside trySaveEncoder so this test
-    // can observe the corrupt self.record via its own assertions instead of
-    // dying mid-save. The bug we're demonstrating happens whether the abort
-    // is on or off — the abort just turns the silent corruption into an
-    // immediate crash for production diagnostics.
-    setenv("ITERM2_SKIP_GRAPH_INTEGRITY_ASSERT", "1", 1);
-
     NSString *name = [NSString stringWithFormat:@"graph-db-recovery-%@.sqlite",
                       [[NSUUID UUID] UUIDString]];
     _url = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:name]];
@@ -93,41 +88,14 @@
     return result;
 }
 
-// Real-code reproduction of the recovery rowid-leak bug.
+// Regression for a crash on the May 3 nightly. A save that encodes two siblings with the same
+// (key, identifier) fails. Recovery used to replay that tree into a fresh database, but the
+// save enumerator keys siblings by (key, identifier), so one duplicate never got a rowid. The
+// next save found it in self.record and threw MissingRowID.
 //
-// Setup:
-//   1. Save once successfully so self.record has a baseline leaf at
-//      generation 5.
-//   2. Arm the failable DB to fail the next transaction.
-//   3. Save again, calling encodeChildWithKey:identifier:generation: TWICE
-//      for the same (key, identifier) but with two different generations.
-//      Because both calls hit iTermGraphDeltaEncoder.m's "Same key+id, new
-//      generation" branch (lines 73-90), each call allocates a fresh
-//      sub-encoder record. The encoder's _children array ends up with two
-//      DISTINCT instances that share the same (key="leaf", identifier="1")
-//      tuple.
-//
-// What trySaveEncoder: does on the failed save (iTermGraphDatabase.m:243-251):
-//   a. Build a recovery encoder with previousRevision=nil.
-//   b. encodeGraph: aliases the failed save's tree (no copy).
-//   c. eraseRowIDs walks _graphRecords recursively and nils every rowid,
-//      hitting BOTH duplicate instances.
-//   d. attemptRecovery: deletes the file, opens a fresh DB, and replays the
-//      tree as inserts via reallySave.
-//
-// Where the leak comes in:
-//   reallySave's enumerate uses iTermOrderedDictionary byMapping: keyed on
-//   (key, identifier) (iTermGraphDeltaEncoder.m:121-130) — when two siblings
-//   share the same tuple, the dictionary collapses them to one entry. The
-//   INSERT pass therefore visits exactly one of the two duplicates and only
-//   that one gets a lastInsertRowID assigned. The other lives on in
-//   self.record with rowid=nil.
-//
-// On the next real save iTermGraphDeltaEncoder builds with self.record as
-// previousRevision, walks down to the orphaned record, and trips the
-// MissingRowID @throw at iTermGraphDatabase.m:376 — which is the crash this
-// user hit on the May 3 nightly.
-- (void)testRecoveryWithDuplicateKeyIdentifierLeavesNilRowid {
+// Recovery now starts over with an empty database and no saved tree. The next save encodes
+// everything afresh, so a failed save's tree is never published.
+- (void)testRecoveryDoesNotPublishTheTreeThatFailedToSave {
     // 1. Baseline save establishes self.record with a leaf at generation 5.
     [_gdb updateSynchronously:YES
                         block:^(iTermGraphEncoder * _Nonnull encoder) {
@@ -148,8 +116,9 @@
 
     // 2 + 3. Arm the failure and emit two encodeChild calls with the same
     // (key, identifier) but different generations.
+    // Save asynchronously: a synchronous save would save again right away.
     _db.failNextTransaction = YES;
-    [_gdb updateSynchronously:YES
+    [_gdb updateSynchronously:NO
                         block:^(iTermGraphEncoder * _Nonnull encoder) {
         [encoder encodeChildWithKey:@"leaf"
                          identifier:@"1"
@@ -167,26 +136,92 @@
         }];
     }
                    completion:nil];
+    [_gdb.thread dispatchSync:^(id state) {}];
 
-    // After recovery, every record reachable from self.record should have a
-    // rowid. With the bug, exactly one of the duplicate "leaf"/"1" siblings
-    // is left at rowid=nil because the byMapping-based enumerate collapsed
-    // it out of the INSERT pass.
+    // Recovery starts over with an empty database and no saved tree, so the next save
+    // encodes everything afresh rather than writing a tree that may hold duplicates.
+    XCTAssertNil(_gdb.record, @"recovery should leave no saved tree to diff against");
+    XCTAssertTrue(_gdb.needsFullSave);
+
+    [_gdb updateSynchronously:YES
+                        block:^(iTermGraphEncoder * _Nonnull encoder) {
+        [encoder encodeChildWithKey:@"leaf"
+                         identifier:@"1"
+                         generation:7
+                              block:^BOOL(iTermGraphEncoder * _Nonnull sub) {
+            [sub encodeString:@"v2b" forKey:@"key"];
+            return YES;
+        }];
+    }
+                   completion:nil];
+
     iTermEncoderGraphRecord *root = _gdb.record;
-    XCTAssertNotNil(root, @"self.record is nil after recovery");
+    XCTAssertNotNil(root, @"the save after recovery should succeed");
+    XCTAssertFalse(_gdb.needsFullSave);
 
     NSArray<NSString *> *nilPaths =
         [self pathsWithNilRowids:root path:@"root"];
     XCTAssertEqualObjects(nilPaths, @[],
-                          @"BUG: recovery published self.record with %lu "
-                          @"nil-rowid record(s) at: %@. "
-                          @"eraseRowIDs nilled both duplicates, but "
-                          @"reallySave's enumerate walked them through "
-                          @"iTermOrderedDictionary byMapping which collapsed "
-                          @"them to one entry — the other was missed by the "
-                          @"INSERT pass.",
+                          @"The save after recovery published %lu nil-rowid record(s) at: %@",
                           (unsigned long)nilPaths.count,
                           [nilPaths componentsJoinedByString:@", "]);
+}
+
+@end
+
+#pragma mark - Driver
+
+// Asks for another save after its first one, as the SQLite saver does after recovery, and
+// counts the saves it was asked for.
+@interface iTermGraphDBRecoveryTest_RepeatRequestingSaver : NSObject<iTermRestorableStateSaver>
+@property (nonatomic, weak) id<iTermRestorableStateSaving> delegate;
+@property (nonatomic, readonly) NSInteger saveCount;
+@property (nonatomic, copy) void (^didSave)(NSInteger count);
+@end
+
+@implementation iTermGraphDBRecoveryTest_RepeatRequestingSaver
+
+- (BOOL)saveSynchronously:(BOOL)synchronously withCompletion:(void (^)(BOOL))completion {
+    _saveCount += 1;
+    const NSInteger count = _saveCount;
+    // The protocol promises never to run the completion block synchronously.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        completion(count == 1);
+        if (self.didSave) {
+            self.didSave(count);
+        }
+    });
+    return YES;
+}
+
+@end
+
+@interface iTermRestorableStateDriverSaveAgainTests : XCTestCase
+@end
+
+@implementation iTermRestorableStateDriverSaveAgainTests
+
+- (void)testDriverSavesAgainWhenSaverAsksForIt {
+    iTermRestorableStateDriver *driver = [[iTermRestorableStateDriver alloc] init];
+    iTermGraphDBRecoveryTest_RepeatRequestingSaver *saver = [[iTermGraphDBRecoveryTest_RepeatRequestingSaver alloc] init];
+    driver.saver = saver;
+    XCTestExpectation *secondSave = [self expectationWithDescription:@"second save"];
+    XCTestExpectation *thirdSave = [self expectationWithDescription:@"third save"];
+    thirdSave.inverted = YES;
+    saver.didSave = ^(NSInteger count) {
+        if (count == 2) {
+            [secondSave fulfill];
+        } else if (count == 3) {
+            [thirdSave fulfill];
+        }
+    };
+
+    [driver save];
+
+    [self waitForExpectations:@[ secondSave ] timeout:10];
+    // Only the first save asked for another. Waiting can't make this fail spuriously: a slow
+    // machine can only miss a third save, not invent one.
+    [self waitForExpectations:@[ thirdSave ] timeout:0.5];
 }
 
 @end

@@ -13,6 +13,9 @@
 @class iTermTitlebarAccessoryNanny;
 @class iTermWindowInitialPositioner;
 @class iTermWindowLocationLockController;
+@class iTermTabBarOrderController;
+@class iTermTabBarOrderResult;
+@class iTermTabBarSearchResult;
 
 // Constants for saved window arrangement key names.
 extern NSString *const TERMINAL_ARRANGEMENT_OLD_X_ORIGIN;
@@ -162,6 +165,11 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 - (NSArray *)screenConfiguration;
 - (void)safelySetSessionSize:(PTYSession*)aSession rows:(int)rows columns:(int)columns;
 
+// For the window size limit in PseudoTerminal.swift.
+- (NSRect)maxFrame;
+- (NSRect)visibleFrameForScreen:(NSScreen *)screen NS_SWIFT_NAME(visibleFrame(forScreen:));
+- (NSRect)screenFrameForEdgeSpanningWindows:(NSScreen *)screen NS_SWIFT_NAME(screenFrameForEdgeSpanningWindows(_:));
+
 // For the multi-tab selection actions in PseudoTerminal+MultiTabActions.swift.
 - (NSArray<PTYTab *> *)tabsForTabViewItems:(NSArray<NSTabViewItem *> *)items NS_SWIFT_NAME(tabsForTabViewItems(_:));
 - (void)reconcileTabGroupDefinitionForTab:(PTYTab *)tab NS_SWIFT_NAME(reconcileTabGroupDefinition(for:));
@@ -190,6 +198,10 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 - (PseudoTerminal *)terminalForTabBar:(PSMTabBarControl *)bar NS_SWIFT_NAME(terminal(forTabBar:));
 - (void)resolveDroppedTabGroupMembership:(PTYTab *)droppedTab
                        insideGroupWithID:(NSString *)insideGroup;
+// The vertical tab bar's order (see TabBarOrder).
+- (iTermTabBarOrderController *)tabBarOrderController;
+- (iTermTabBarOrderResult *)tabBarOrderResultForTabs:(NSArray<PTYTab *> *)tabs store:(BOOL)store;
+- (iTermTabBarSearchResult *)tabBarSearchResultForTabs:(NSArray<PTYTab *> *)tabs;
 
 @end
 

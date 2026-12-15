@@ -78,6 +78,45 @@ final class iTermUnderlineSpanTests: XCTestCase {
 
     // MARK: - Tests
 
+    // Without a column geometry a span is drawn over its cells, which the helper makes 10 pixels
+    // wide.
+    func testSpanEdgesWithoutGeometryAreOnTheGrid() {
+        let h = makeHelper()
+        var attrs = makeAttributes(count: 6)
+        var line = makeLine(count: 6)
+        for i in 2...3 { attrs[i].underlineStyle = iTermMetalGlyphAttributesUnderlineSingle }
+        let underlines = NSMutableData()
+        callComputeSpans(helper: h, attrs: &attrs, line: &line,
+                         underlines: underlines, strikethroughs: NSMutableData())
+        let result = spans(from: underlines)
+        XCTAssertEqual(result.count, 1)
+        XCTAssertEqual(result.first?.left, 20)
+        XCTAssertEqual(result.first?.right, 40)
+    }
+
+    // On a row with a column geometry, a span is drawn where its columns are.
+    func testSpanEdgesFollowColumnGeometry() {
+        let h = makeHelper()
+        var attrs = makeAttributes(count: 4)
+        var line = makeLine(count: 4)
+        for i in 1...2 { attrs[i].underlineStyle = iTermMetalGlyphAttributesUnderlineSingle }
+        // In points, with 5-point cells, so the helper's 10-pixel cells are at 2x.
+        let geometry = ColumnGeometry(edges: [0, 3.5, 6, 15, 20], cellWidth: 5)!
+        let underlines = NSMutableData()
+        h.computeSpans(from: &attrs,
+                       count: Int32(attrs.count),
+                       columnGeometry: geometry,
+                       line: &line,
+                       lineLength: Int32(line.count),
+                       underlineSpans: underlines)
+        let result = spans(from: underlines)
+        XCTAssertEqual(result.count, 1)
+        XCTAssertEqual(result.first?.startColumn, 1)
+        XCTAssertEqual(result.first?.endColumn, 2)
+        XCTAssertEqual(Double(result.first?.left ?? 0), 7, accuracy: 0.001)
+        XCTAssertEqual(Double(result.first?.right ?? 0), 30, accuracy: 0.001)
+    }
+
     func testNoUnderlines() {
         let h = makeHelper()
         var attrs = makeAttributes(count: 10)

@@ -140,7 +140,7 @@ class PathCompletionHelper: NSObject {
                                                                                                      suffix: parent),
                                                 detail: CompletionsWindow.attributedString(font: font,
                                                                                            prefix: "",
-                                                                                           suffix: "Parent directory"),
+                                                                                           suffix: String(localized: "PathCompletion.ParentDirectory", defaultValue: "Parent directory", comment: "Describes the entry for the enclosing folder in a list of files")),
                                                 kind: .folder),
                          at: 0)
         }
@@ -182,7 +182,7 @@ class PathCompletionHelper: NSObject {
         completionsWindow = CompletionsWindow(parent: window,
                                               location: rect,
                                               mode: .indicator,
-                                              placeholder: "Getting directory listing…")
+                                              placeholder: String(localized: "PathCompletion.Loading", defaultValue: "Getting directory listing…", comment: "Shown while the files in a folder are being fetched"))
         completionsWindow?.selectionDidChange = { [weak self] _, suggestion in
             self?.selection = suggestion
         }

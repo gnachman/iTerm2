@@ -14,6 +14,7 @@
 #import "NSObject+iTerm.h"
 #import "NSView+iTerm.h"
 #import "SolidColorView.h"
+#import "iTerm2SharedARC-Swift.h"
 #import <QuartzCore/QuartzCore.h>
 
 static const CGFloat kStandardButtonHeight = 34;
@@ -26,10 +27,12 @@ static const CGFloat kStandardButtonHeight = 34;
 - (void)drawRect:(NSRect)dirtyRect {
     NSRect rect = self.bounds;
     [self.color set];
-    NSRectFill(NSMakeRect(rect.origin.x,
-                          rect.origin.y,
-                          rect.size.width,
-                          0.5));
+    // The color may be translucent so blend it.
+    NSRectFillUsingOperation(NSMakeRect(rect.origin.x,
+                                        rect.origin.y,
+                                        rect.size.width,
+                                        0.5),
+                             NSCompositingOperationSourceOver);
 }
 
 @end
@@ -43,10 +46,12 @@ static const CGFloat kStandardButtonHeight = 34;
 - (void)drawRect:(NSRect)dirtyRect {
     NSRect rect = self.bounds;
     [self.color set];
-    NSRectFill(NSMakeRect(rect.origin.x,
-                          rect.origin.y,
-                          0.5,
-                          rect.size.height));
+    // The color may be translucent so blend it.
+    NSRectFillUsingOperation(NSMakeRect(rect.origin.x,
+                                        rect.origin.y,
+                                        0.5,
+                                        rect.size.height),
+                             NSCompositingOperationSourceOver);
 }
 
 @end
@@ -65,11 +70,6 @@ static const CGFloat kStandardButtonHeight = 34;
     NSTextField *_textField;  // weak
 }
 
-+ (NSColor *)blueColor {
-    return [NSColor it_dynamicColorForLightMode:[NSColor colorWithCalibratedRed:0.25 green:0.25 blue:0.75 alpha:1]
-                                       darkMode:[NSColor colorWithCalibratedRed:0.5 green:0.5 blue:1 alpha:1]];
-}
-
 + (NSColor *)highlightColor {
     return [NSColor it_dynamicColorForLightMode:[NSColor colorWithCalibratedWhite:0.90 alpha:1]
                                        darkMode:[NSColor colorWithCalibratedWhite:0.15 alpha:1]];
@@ -82,16 +82,15 @@ static const CGFloat kStandardButtonHeight = 34;
         self.wantsLayer = YES;
         [self makeBackingLayer];
         self.layer.masksToBounds = YES;
-        self.layer.backgroundColor = [[NSColor controlBackgroundColor] CGColor];
         iTermTipCardActionButtonTopDividerView *divider =
             [[iTermTipCardActionButtonTopDividerView alloc] initWithFrame:NSMakeRect(0, 0, frameRect.size.width, 1)];
         divider.autoresizingMask = NSViewWidthSizable | NSViewMaxYMargin;
-        divider.color = [NSColor it_automaticDynamicColorForLightModeWhite:0.85 alpha:1];
+        divider.color = iTermTipCardAppearance.dividerColor;
         [self addSubview:divider];
 
         _leftDivider = [[iTermTipCardActionButtonLeftDividerView alloc] initWithFrame:NSMakeRect(0, 0, 1, frameRect.size.height)];
         _leftDivider.autoresizingMask = NSViewHeightSizable | NSViewMaxXMargin;
-        _leftDivider.color = [NSColor it_automaticDynamicColorForLightModeWhite:0.85 alpha:1];
+        _leftDivider.color = iTermTipCardAppearance.dividerColor;
         _leftDivider.hidden = YES;
         [self addSubview:_leftDivider];
 
@@ -99,7 +98,6 @@ static const CGFloat kStandardButtonHeight = 34;
         NSBezierPath *path = [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(0, 0, 1, 1)];
         _highlightLayer.path = path.iterm_CGPath;
         _highlightLayer.anchorPoint = CGPointMake(0.5, 0.5);
-        _highlightLayer.fillColor = [[iTermTipCardActionButton highlightColor] CGColor];
         [self.layer addSublayer:_highlightLayer];
 
         _textField = [[NSTextField alloc] initWithFrame:NSMakeRect(42, 5, 200, 17)];
@@ -108,8 +106,8 @@ static const CGFloat kStandardButtonHeight = 34;
         [_textField setEditable:NO];
         [_textField setSelectable:NO];
         _textField.font = [NSFont fontWithName:@"Helvetica Neue" size:14];
-        _textField.textColor = [self.class blueColor];
         [self addSubview:_textField];
+        [self updateColors];
     }
     return self;
 }
@@ -134,28 +132,54 @@ static const CGFloat kStandardButtonHeight = 34;
 
 - (void)viewDidChangeEffectiveAppearance {
     [super viewDidChangeEffectiveAppearance];
-    self.layer.backgroundColor = [[NSColor controlBackgroundColor] CGColor];
+    [self updateColors];
+}
+
+- (void)viewDidChangeBackingProperties {
+    [super viewDidChangeBackingProperties];
+    [self updateIconLayer];
 }
 
 - (void)updateLayer {
     [super updateLayer];
-    if (_important) {
-        self.layer.backgroundColor = [[NSColor redColor] CGColor];
-    } else {
-        self.layer.backgroundColor = [[NSColor controlBackgroundColor] CGColor];
+    [self updateColors];
+}
+
+- (NSColor *)foregroundColor {
+    return _important ? [NSColor controlBackgroundColor] : iTermTipCardAppearance.actionColor;
+}
+
+// Layers hold colors that don't change with the appearance, so they must be set again when it does.
+- (void)updateColors {
+    _textField.textColor = [self foregroundColor];
+    [self.effectiveAppearance performAsCurrentDrawingAppearance:^{
+        NSColor *backgroundColor = self->_important ? [NSColor redColor] : [NSColor controlBackgroundColor];
+        self.layer.backgroundColor = [backgroundColor CGColor];
+        self->_highlightLayer.fillColor = [[iTermTipCardActionButton highlightColor] CGColor];
+    }];
+    [self updateIconLayer];
+}
+
+- (void)updateIconLayer {
+    if (!_iconLayer) {
+        return;
     }
-    _highlightLayer.fillColor = [[iTermTipCardActionButton highlightColor] CGColor];
+    NSImage *icon = _icon;
+    if (!icon) {
+        _iconLayer.contents = nil;
+        return;
+    }
+    const CGFloat scale = self.window ? self.window.backingScaleFactor : 2;
+    _iconLayer.contentsScale = scale;
+    _iconLayer.contents = (id)[iTermTipCardAppearance tintedIcon:icon
+                                                           color:[self foregroundColor]
+                                                      appearance:self.effectiveAppearance
+                                                           scale:scale];
 }
 
 - (void)setImportant:(BOOL)important {
     _important = important;
-    if (important) {
-        _textField.textColor = [NSColor controlBackgroundColor];
-        self.layer.backgroundColor = [[NSColor redColor] CGColor];
-    } else {
-        _textField.textColor = [[self class] blueColor];
-        self.layer.backgroundColor = [[NSColor controlBackgroundColor] CGColor];
-    }
+    [self updateColors];
 }
 
 - (void)setIndexInRow:(int)indexInRow {
@@ -221,9 +245,7 @@ static const CGFloat kStandardButtonHeight = 34;
 
     _icon = image;
     _iconLayer.bounds = CGRectMake(0, 0, image.size.width, image.size.height);
-    _iconLayer.contents = (id)[image CGImageForProposedRect:NULL
-                                                    context:nil
-                                                      hints:nil];
+    [self updateIconLayer];
     [self setNeedsDisplay:YES];
 }
 

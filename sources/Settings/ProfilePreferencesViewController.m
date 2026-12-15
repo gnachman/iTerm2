@@ -132,7 +132,8 @@ NSString *const kProfileSessionHotkeyDidChange = @"kProfileSessionHotkeyDidChang
 
     CGFloat _minWidth;
 
-    BulkCopyProfilePreferencesWindowController *_bulkCopyController;
+    // What the buttons and menu under the profile list do (shared with the new Settings window).
+    iTermProfileListActions *_actions;
     NSRect _desiredFrame;
     BOOL _needsWarning;
     BOOL _initialized;
@@ -511,20 +512,6 @@ andEditComponentWithIdentifier:(NSString *)identifier
 
 #pragma mark - Private
 
-- (BOOL)confirmProfileDeletion:(Profile *)profile {
-    NSMutableString *question = [NSMutableString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.DeleteProfileConfirmation", nil, [NSBundle mainBundle], @"Delete profile %@?", @"Confirmation prompt when deleting a profile. %@ is the profile name."),
-                                 profile[KEY_NAME]];
-    if ([iTermWarning showWarningWithTitle:question
-                                   actions:@[ NSLocalizedStringWithDefaultValue(@"General.Delete", nil, [NSBundle mainBundle], @"Delete", @"Delete: used on buttons, menu items and other controls"), iTermLocalizedCancel() ]
-                                identifier:@"DeleteProfile"
-                               silenceable:kiTermWarningTypeTemporarilySilenceable
-                                    window:self.view.window] == kiTermWarningSelection0) {
-        return YES;
-    } else {
-        return NO;
-    }
-}
-
 - (NSArray<iTermProfilePreferencesBaseViewController *> *)tabViewControllers {
     NSArray *vcs = @[ _generalViewController ?: [NSNull null],
                       _colorsViewController ?: [NSNull null],
@@ -693,26 +680,20 @@ andEditComponentWithIdentifier:(NSString *)identifier
 
 #pragma mark - Actions
 
-- (IBAction)removeProfile:(id)sender {
-    DLog(@"removeProfile called");
-    Profile *profile = [self selectedProfile];
-    ProfileModel *model = [_delegate profilePreferencesModel];
-
-    if (![ITAddressBookMgr canRemoveProfile:profile fromModel:model]) {
-        DLog(@"Beep: failed to remove profile");
-        NSBeep();
-    } else if ([self confirmProfileDeletion:profile]) {
-        NSString *guid = profile[KEY_GUID];
-        DLog(@"Remove profile with guid %@ named %@", guid, profile[KEY_NAME]);
-        int lastIndex = [_profilesListView selectedRow];
-        [ITAddressBookMgr removeProfile:profile fromModel:model];
-        // profileWasDeleted: gets called by notification from within removeProfile:fromModel:.
-        int toSelect = lastIndex - 1;
-        if (toSelect < 0) {
-            toSelect = 0;
-        }
-        [_profilesListView selectRowIndex:toSelect];
+- (iTermProfileListActions *)actions {
+    if (!_actions) {
+        __weak __typeof(self) weakSelf = self;
+        _actions = [[iTermProfileListActions alloc] initWithModel:[_delegate profilePreferencesModel]
+                                                         listView:_profilesListView
+                                                           window:^NSWindow * _Nullable{
+            return weakSelf.view.window;
+        }];
     }
+    return _actions;
+}
+
+- (IBAction)removeProfile:(id)sender {
+    [self.actions removeProfile];
 }
 
 - (void)profileWasDeleted:(NSNotification *)notification {
@@ -725,35 +706,7 @@ andEditComponentWithIdentifier:(NSString *)identifier
 }
 
 - (IBAction)addProfile:(id)sender {
-    NSMutableDictionary* newDict = [[NSMutableDictionary alloc] init];
-    // Copy the default profile's settings in
-    Profile* prototype = [[_delegate profilePreferencesModel] defaultBookmark];
-    if (!prototype) {
-        [ITAddressBookMgr setDefaultsInBookmark:newDict];
-    } else {
-        [newDict setValuesForKeysWithDictionary:[[_delegate profilePreferencesModel] defaultBookmark]];
-    }
-    newDict[KEY_NAME] = NSLocalizedStringWithDefaultValue(@"ProfilePreferences.NewProfileName", nil, [NSBundle mainBundle], @"New Profile", @"Default name for a newly created profile");
-    newDict[KEY_SHORTCUT] = @"";
-    NSString* guid = [ProfileModel freshGuid];
-    newDict[KEY_GUID] = guid;
-    [newDict removeObjectForKey:KEY_DEFAULT_BOOKMARK];  // remove deprecated attribute with side effects
-    newDict[KEY_TAGS] = @[];
-    newDict[KEY_BOUND_HOSTS] = @[];
-    if ([[ProfileModel sharedInstance] bookmark:newDict hasTag:@"bonjour"]) {
-        [newDict removeObjectForKey:KEY_BONJOUR_GROUP];
-        [newDict removeObjectForKey:KEY_BONJOUR_SERVICE];
-        [newDict removeObjectForKey:KEY_BONJOUR_SERVICE_ADDRESS];
-        newDict[KEY_COMMAND_LINE] = @"";
-        newDict[KEY_INITIAL_TEXT] = @"";
-        newDict[KEY_CUSTOM_COMMAND] = kProfilePreferenceCommandTypeLoginShellValue;
-        newDict[KEY_WORKING_DIRECTORY] = @"";
-        newDict[KEY_CUSTOM_DIRECTORY] = @"No";
-    }
-    [[_delegate profilePreferencesModel] addBookmark:newDict];
-    [_profilesListView reloadData];
-    [_profilesListView eraseQuery];
-    [_profilesListView selectRowByGuid:guid];
+    [self.actions addProfile];
     [_tabView selectTabViewItem:_generalTab];
     [self.view.window makeFirstResponder:_generalViewController.profileNameField];
 }
@@ -764,57 +717,13 @@ andEditComponentWithIdentifier:(NSString *)identifier
 
 - (IBAction)copyToProfile:(id)sender {
     Profile *sourceProfile = [self selectedProfile];
-    if (!sourceProfile) {
+    NSString *profileGuid = [_generalViewController selectedGuid];
+    if (!sourceProfile[KEY_GUID] || !profileGuid) {
         return;
     }
-
-    NSString* sourceGuid = sourceProfile[KEY_GUID];
-    if (!sourceGuid) {
-        return;
-    }
-
-    NSString* profileGuid = [_generalViewController selectedGuid];
-    Profile* destination = [[ProfileModel sharedInstance] bookmarkWithGuid:profileGuid];
-    if (!destination) {
-        return;
-    }
-
-    NSString *title =
-        [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.ReplaceProfileConfirmation", nil, [NSBundle mainBundle], @"Replace profile “%@” with the current session's settings?", @"Confirmation prompt when copying current settings to a profile. %@ is the destination profile name."),
-            [iTermProfilePreferences stringForKey:KEY_NAME inProfile:destination]];
-    if ([iTermWarning showWarningWithTitle:title
-                                   actions:@[ NSLocalizedStringWithDefaultValue(@"ProfilePreferences.Replace", nil, [NSBundle mainBundle], @"Replace", @"Button to replace a profile"), iTermLocalizedCancel() ]
-                                 identifier:@"NoSyncReplaceProfileWarning"
-                               silenceable:kiTermWarningTypePermanentlySilenceable
-                                    window:self.view.window] == kiTermWarningSelection1) {
-        return;
-    }
-    if (destination.profileIsDynamic) {
-        [self showDynamicProfileWarning];
-    }
-
-    NSMutableDictionary* copyOfSource = [sourceProfile mutableCopy];
-    [copyOfSource setObject:profileGuid forKey:KEY_GUID];
-    [copyOfSource removeObjectForKey:KEY_ORIGINAL_GUID];
-    [copyOfSource removeObjectForKey:KEY_SESSION_HOTKEY];
-    NSArray<NSDictionary *> *triggers = copyOfSource[KEY_TRIGGERS];
-    if (triggers) {
-        // Remove performance stats since those are only meaningful for this session.
-        triggers = [triggers mapWithBlock:^id _Nullable(NSDictionary *trigger) {
-            return [trigger dictionaryByRemovingObjectForKey:kTriggerPerformanceKey];
-        }];
-        copyOfSource[KEY_TRIGGERS] = triggers;
-    }
-    [copyOfSource setObject:[destination objectForKey:KEY_NAME] forKey:KEY_NAME];
-    [[ProfileModel sharedInstance] setBookmark:copyOfSource withGuid:profileGuid];
-
-    [[NSNotificationCenter defaultCenter] postNotificationName:kReloadAllProfiles
-                                                        object:nil
-                                                      userInfo:nil];
-
-    // Update user defaults
-    [[iTermUserDefaults userDefaults] setObject:[[ProfileModel sharedInstance] rawData]
-                                              forKey: @"New Bookmarks"];
+    [iTermEditSessionProfileActions copySessionProfile:sourceProfile
+                                     toProfileWithGuid:profileGuid
+                                                window:self.view.window];
 }
 
 - (NSArray<NSString *> *)visibleBulkCopyIdentifiers {
@@ -825,334 +734,61 @@ andEditComponentWithIdentifier:(NSString *)identifier
     }];
 }
 
-- (IBAction)openCopyBookmarks:(id)sender
-{
-    Profile *profile = [self selectedProfile];
-    _bulkCopyController =
-    [[BulkCopyProfilePreferencesWindowController alloc] initWithIdentifiers:[self visibleBulkCopyIdentifiers]
-                                                               profileTypes:self.profileType];
-    _bulkCopyController.sourceGuid = profile[KEY_GUID];
+// A bulk copy window for copying from a profile: its categories (the tabs shown, or all of them)
+// and each category's keys.
+- (BulkCopyProfilePreferencesWindowController *)bulkCopyControllerForProfileWithGuid:(NSString *)guid
+                                                                       allCategories:(BOOL)allCategories {
+    Profile *profile = [[_delegate profilePreferencesModel] bookmarkWithGuid:guid];
+    if (!profile) {
+        return nil;
+    }
+    NSArray<NSString *> *identifiers = [self visibleBulkCopyIdentifiers];
+    if (allCategories) {
+        identifiers = [[self tabViewControllerTuples] mapWithBlock:^id(NSArray *tuple) {
+            NSTabViewItem *tabViewItem = tuple[0];
+            return [BulkCopyProfilePreferencesWindowController bulkCopyIdentifierForTabViewItemIdentifier:tabViewItem.identifier];
+        }];
+    }
+    BulkCopyProfilePreferencesWindowController *controller =
+    [[BulkCopyProfilePreferencesWindowController alloc] initWithIdentifiers:identifiers
+                                                               profileTypes:[Profile profileTypeForCustomCommand:profile[KEY_CUSTOM_COMMAND]]];
+    controller.sourceGuid = guid;
+    controller.keysForColors = [_colorsViewController keysForBulkCopy];
+    controller.keysForText = [_textViewController keysForBulkCopy];
+    controller.keysForWeb = [_webViewController keysForBulkCopy];
+    controller.keysForWindow = [_windowViewController keysForBulkCopy];
+    controller.keysForTerminal = [_terminalViewController keysForBulkCopy];
+    controller.keysForSession = [_sessionViewController keysForBulkCopy];
+    controller.keysForKeyboard = [_keysViewController keysForBulkCopy];
+    controller.keysForAdvanced = [_advancedViewController keysForBulkCopy];
+    return controller;
+}
 
-    _bulkCopyController.keysForColors = [_colorsViewController keysForBulkCopy];
-    _bulkCopyController.keysForText = [_textViewController keysForBulkCopy];
-    _bulkCopyController.keysForWeb = [_webViewController keysForBulkCopy];
-    _bulkCopyController.keysForWindow = [_windowViewController keysForBulkCopy];
-    _bulkCopyController.keysForTerminal = [_terminalViewController keysForBulkCopy];
-    _bulkCopyController.keysForSession = [_sessionViewController keysForBulkCopy];
-    _bulkCopyController.keysForKeyboard = [_keysViewController keysForBulkCopy];
-    _bulkCopyController.keysForAdvanced = [_advancedViewController keysForBulkCopy];
-
+- (IBAction)openCopyBookmarks:(id)sender {
     __weak __typeof(self) weakSelf = self;
-    [self.view.window beginSheet:_bulkCopyController.window completionHandler:^(NSModalResponse returnCode) {
-        __strong __typeof(weakSelf) strongSelf = weakSelf;
-        if (!strongSelf) {
-            return;
-        }
-        [strongSelf->_bulkCopyController.window close];
-        [[strongSelf.delegate profilePreferencesModel] flush];
+    [self.actions bulkCopyWithController:^NSWindowController * _Nullable(NSString *guid) {
+        return [weakSelf bulkCopyControllerForProfileWithGuid:guid allCategories:NO];
     }];
 }
 
-- (IBAction)duplicateProfile:(id)sender
-{
-    Profile* profile = [self selectedProfile];
-    if (!profile) {
-        DLog(@"Beep: no profile selected");
-        NSBeep();
-        return;
-    }
-    NSMutableDictionary *newProfile = [NSMutableDictionary dictionaryWithDictionary:profile];
-    NSString* newName = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.CopyOfProfileName", nil, [NSBundle mainBundle], @"Copy of %@", @"Default name for a duplicated profile. %@ is the original profile name."), newProfile[KEY_NAME]];
-
-    newProfile[KEY_NAME] = newName;
-    newProfile[KEY_GUID] = [ProfileModel freshGuid];
-    newProfile[KEY_DEFAULT_BOOKMARK] = @"No";
-    newProfile[KEY_SHORTCUT] = @"";
-    newProfile[KEY_BOUND_HOSTS] = @[];
-    [newProfile removeObjectForKey:KEY_DYNAMIC_PROFILE];
-    if ([iTermAdvancedSettingsModel addDynamicTagToDynamicProfiles]) {
-        newProfile[KEY_TAGS] = [newProfile[KEY_TAGS] arrayByRemovingObject:kProfileDynamicTag];
-    }
-    newProfile[KEY_HAS_HOTKEY] = @NO;  // Don't create another hotkey window with the same hotkey
-    [[_delegate profilePreferencesModel] addBookmark:newProfile];
-    [_profilesListView reloadData];
-    [_profilesListView selectRowByGuid:newProfile[KEY_GUID]];
+- (IBAction)duplicateProfile:(id)sender {
+    [self.actions duplicateProfile];
 }
 
 - (IBAction)setAsDefault:(id)sender {
-    Profile *origProfile = [self selectedProfile];
-    NSString* guid = origProfile[KEY_GUID];
-    if (!guid) {
-        DLog(@"Beep: no selected profile or guid");
-        NSBeep();
-        return;
-    }
-    [[ProfileModel sharedInstance] setDefaultByGuid:guid];
-}
-
-- (NSString *)jsonForProfile:(Profile *)profile error:(NSError **)error {
-    NSData *jsonData = [NSJSONSerialization dataWithJSONObject:[profile it_jsonSafeValue]
-                                                       options:NSJSONWritingPrettyPrinted
-                                                         error:error];
-
-    if (jsonData) {
-        return [[NSString alloc] initWithData:jsonData encoding:NSUTF8StringEncoding];
-    } else {
-        return nil;
-    }
-}
-
-- (NSString *)jsonForAllProfilesWithErrorCount:(int *)errorCount {
-    NSMutableString *profiles = [@"{\n\"Profiles\": [\n" mutableCopy];
-    BOOL first = YES;
-    int errors = 0;
-    for (Profile *profile in _profilesListView.dataSource.profiles) {
-        NSError *error = nil;
-        NSString *json = [self jsonForProfile:profile error:&error];
-        if (json) {
-            if (first) {
-                first = NO;
-            } else {
-                [profiles appendString:@",\n"];
-            }
-            [profiles appendString:json];
-        } else {
-            errors++;
-            NSLog(@"Couldn't convert profile %@ to JSON: %@",
-                  profile[KEY_NAME], [error localizedDescription]);
-        }
-    }
-    [profiles appendString:@"\n]\n}\n"];
-    *errorCount = errors;
-    return profiles;
+    [self.actions setAsDefault];
 }
 
 - (IBAction)importJSONProfiles:(id)sender {
-    iTermOpenPanel *openPanel = [[iTermOpenPanel alloc] init];
-
-    // Set options.
-    openPanel.canChooseFiles = YES;
-    openPanel.canChooseDirectories = NO;
-    openPanel.allowsMultipleSelection = YES;
-    openPanel.allowedContentTypes = @[ UTTypeJSON ];
-    openPanel.preferredSSHIdentity = [SSHIdentity localhost];
-
-    [openPanel beginWithFallbackWindow:self.view.window handler:^(NSModalResponse response, NSArray<NSURL *> *urls) {
-        if (response == NSModalResponseOK) {
-            for (NSURL *url in urls) {
-                NSError *error = nil;
-                if (![self tryToImportJSONProfileFromURL:url error:&error]) {
-                    NSArray<NSString *> *actions = @[ iTermLocalizedOK() ];
-                    if (![url isEqual:urls.lastObject]) {
-                        actions = [actions arrayByAddingObject:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.Abort", nil, [NSBundle mainBundle], @"Abort", @"Button to abort importing profiles")];
-                    }
-                    iTermWarningSelection selection =
-                    [iTermWarning showWarningWithTitle:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.ImportFailedFormat", nil, [NSBundle mainBundle], @"Import from %1$@ failed: %2$@", @"Alert when profile import fails. First %@ is the file path, second %@ is the error."), url.path, error.localizedDescription]
-                                               actions:actions
-                                             accessory:nil
-                                            identifier:@"NoSyncJSONImportFailed"
-                                           silenceable:kiTermWarningTypeTemporarilySilenceable
-                                               heading:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.CouldNotImportProfile", nil, [NSBundle mainBundle], @"Could not Import Profile", @"Heading for the profile import failure alert")
-                                                window:self.view.window];
-                    if (selection == kiTermWarningSelection1) {
-                        return;
-                    }
-                }
-            }
-        }
-    }];
-}
-
-- (BOOL)tryToImportJSONProfileFromURL:(NSURL *)url error:(out NSError **)error {
-    DLog(@"Import profile from %@", url.path);
-    NSData *data = [NSData dataWithContentsOfURL:url options:0 error:error];
-    if (!data) {
-        return NO;
-    }
-
-    id object = [NSJSONSerialization JSONObjectWithData:data
-                                           options:NSJSONReadingAllowFragments
-                                             error:error];
-    if (!object) {
-        return NO;
-    }
-
-    NSDictionary *dict = [NSDictionary castFrom:object];
-    if (!dict) {
-        if (error) {
-            *error = [[NSError alloc] initWithDomain:@"com.iterm2.json-import-profile" code:0 userInfo:@{ NSLocalizedDescriptionKey: NSLocalizedStringWithDefaultValue(@"ProfilePreferences.InvalidJSONNoTopLevelDict", nil, [NSBundle mainBundle], @"Invalid JSON: does not have a top-level dictionary.", @"Error message for malformed profile JSON") }];
-        }
-        return NO;
-    }
-
-    NSString *name = dict[KEY_NAME];
-    NSString *guid = dict[KEY_GUID];
-    if (!name || !guid) {
-        NSArray *profiles = [NSArray castFrom:dict[@"Profiles"]];
-        if (profiles) {
-            return [self tryToImportMultipleProfilesFromJSONObject:profiles error:error];
-        }
-        if (error) {
-            *error = [[NSError alloc] initWithDomain:@"com.iterm2.json-import-profile" code:0 userInfo:@{ NSLocalizedDescriptionKey: NSLocalizedStringWithDefaultValue(@"ProfilePreferences.InvalidJSONMissingNameOrGuid", nil, [NSBundle mainBundle], @"Invalid JSON: missing Name or Guid key in top-level dictionary.", @"Error message for malformed profile JSON") }];
-        }
-        return NO;
-    }
-
-    if ([[ProfileModel sharedInstance] bookmarkWithGuid:guid]) {
-        dict = [dict dictionaryBySettingObject:[[NSUUID UUID] UUIDString] forKey:KEY_GUID];
-    }
-
-    [[ProfileModel sharedInstance] addBookmark:dict];
-    return YES;
-}
-
-- (BOOL)tryToImportMultipleProfilesFromJSONObject:(NSArray *)profiles error:(out NSError **)error {
-    NSMutableArray<NSDictionary *> *dicts = [NSMutableArray array];
-    __block BOOL ok = YES;
-    __block NSError *internalError = nil;
-    [profiles enumerateObjectsUsingBlock:^(id  _Nonnull object, NSUInteger idx, BOOL * _Nonnull stop) {
-        NSDictionary *dict = [NSDictionary castFrom:object];
-        if (!dict) {
-            internalError = [[NSError alloc] initWithDomain:@"com.iterm2.json-import-profile" code:0 userInfo:@{ NSLocalizedDescriptionKey: NSLocalizedStringWithDefaultValue(@"ProfilePreferences.InvalidJSONNotArrayOfDicts", nil, [NSBundle mainBundle], @"Invalid JSON: not an array of dictionaries.", @"Error message for malformed profile JSON") }];
-            ok = NO;
-            *stop = YES;
-            return;
-        }
-
-        NSString *name = dict[KEY_NAME];
-        NSString *guid = dict[KEY_GUID];
-        if (!name || !guid) {
-            NSString *reason = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.InvalidJSONMissingNameOrGuidInProfile", nil, [NSBundle mainBundle], @"Invalid JSON: missing Name or Guid key in profile number %@.", @"Error message for malformed profile JSON. %@ is the profile number."), @(idx + 1)];
-            internalError = [[NSError alloc] initWithDomain:@"com.iterm2.json-import-profile" code:0 userInfo:@{ NSLocalizedDescriptionKey: reason }];
-            ok = NO;
-            *stop = YES;
-            return;
-        }
-
-        if ([[ProfileModel sharedInstance] bookmarkWithGuid:guid]) {
-            dict = [dict dictionaryBySettingObject:[[NSUUID UUID] UUIDString] forKey:KEY_GUID];
-        }
-
-        [dicts addObject:dict];
-    }];
-    if (!ok) {
-        if (error && internalError) {
-            *error = internalError;
-        }
-        return NO;
-    }
-    for (NSDictionary *dict in dicts) {
-        [[ProfileModel sharedInstance] addBookmark:dict];
-    }
-    return YES;
-}
-
-- (void)saveString:(NSString *)string toItem:(iTermSavePanelItem *)item completion:(void (^)(BOOL))completion {
-    [string writeToSaveItem:item completionHandler:^(NSError *error) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (error) {
-                NSString *const heading = NSLocalizedStringWithDefaultValue(@"General.Error", nil, [NSBundle mainBundle], @"Error", @"Generic error heading");
-                NSString *const title = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.CouldntSaveFormat", nil, [NSBundle mainBundle], @"Couldn't save to “%1$@” on %2$@: %3$@", @"Error message when saving fails. First %@ is filename, second %@ is host, third %@ is the error."),
-                                         item.filename,
-                                         item.host.displayName,
-                                         [error localizedDescription]];
-                [iTermWarning showWarningWithTitle:title
-                                           actions:@[ iTermLocalizedOK() ]
-                                         accessory:nil
-                                        identifier:nil
-                                       silenceable:kiTermWarningTypePersistent
-                                           heading:heading
-                                            window:nil];
-            }
-            completion(error == nil);
-        });
-    }];
+    [self.actions importJSONProfiles];
 }
 
 - (IBAction)saveProfileAsJSON:(id)sender {
-    NSDictionary* profile = [self selectedProfile];
-    if (!profile) {
-        DLog(@"Beep: no profile selected");
-        NSBeep();
-        return;
-    }
-
-    __weak __typeof(self) weakSelf = self;
-    [iTermSavePanel asyncShowWithOptions:kSavePanelOptionDefaultToLocalhost
-                              identifier:@"SaveProfile"
-                        initialDirectory:NSHomeDirectory()
-                         defaultFilename:[self.selectedProfile[KEY_NAME] stringByAppendingPathExtension:@"json"] ?: @"UnknownProfile.json"
-                        allowedFileTypes:@[ @"json" ]
-                                  window:self.view.window
-                              completion:^(iTermModernSavePanel *panel, iTermSavePanel *savePanel) {
-        [weakSelf reallySaveProfile:profile asJSON:panel];
-    }];
-}
-
-- (void)reallySaveProfile:(Profile *)profile asJSON:(iTermModernSavePanel *)savePanel {
-    if (!savePanel.item) {
-        return;
-    }
-    NSError *error = nil;
-    NSString *string = [self jsonForProfile:profile error:&error];
-    if (!string) {
-        NSString *const heading = NSLocalizedStringWithDefaultValue(@"General.Error", nil, [NSBundle mainBundle], @"Error", @"Generic error heading");
-        NSString *const title = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.CouldntConvertProfileFormat", nil, [NSBundle mainBundle], @"Couldn't convert profile to JSON: %@", @"Error message when converting a profile to JSON fails. %@ is the error."),
-                                 [error localizedDescription]];
-        [iTermWarning showWarningWithTitle:title
-                                   actions:@[ iTermLocalizedOK() ]
-                                 accessory:nil
-                                identifier:nil
-                               silenceable:kiTermWarningTypePersistent
-                                   heading:heading
-                                    window:nil];
-        return;
-    }
-
-    [self saveString:string toItem:savePanel.item completion:^(BOOL ok) {
-        if (ok && savePanel.item.host.isLocalhost) {
-            [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[ [NSURL fileURLWithPath:savePanel.item.filename] ]];
-        }
-    }];
+    [self.actions saveProfileAsJSON];
 }
 
 - (IBAction)saveAllProfilesAsJSON:(id)sender {
-    __weak __typeof(self) weakSelf = self;
-    [iTermSavePanel asyncShowWithOptions:kSavePanelOptionDefaultToLocalhost
-                              identifier:@"SaveProfile"
-                        initialDirectory:NSHomeDirectory()
-                         defaultFilename:@"Profiles.json"
-                        allowedFileTypes:@[ @"json" ]
-                                  window:self.view.window
-                              completion:^(iTermModernSavePanel *panel, iTermSavePanel *savePanel) {
-        [weakSelf reallySaveAllProfilesAsJSON:panel];
-    }];
-}
-
-- (void)reallySaveAllProfilesAsJSON:(iTermModernSavePanel *)savePanel {
-    if (!savePanel.item) {
-        return;
-    }
-    int errors = 0;
-    NSString *string = [self jsonForAllProfilesWithErrorCount:&errors];
-    if (errors) {
-        NSString *const heading = NSLocalizedStringWithDefaultValue(@"General.Error", nil, [NSBundle mainBundle], @"Error", @"Generic error heading");
-        NSString *const title = NSLocalizedStringWithDefaultValue(@"ProfilePreferences.CouldntConvertProfiles", nil, [NSBundle mainBundle], @"Couldn't convert one or more profiles to JSON. Check Console.app for errors.", @"Error message when converting profiles to JSON fails");
-        [iTermWarning showWarningWithTitle:title
-                                   actions:@[ iTermLocalizedOK() ]
-                                 accessory:nil
-                                identifier:nil
-                               silenceable:kiTermWarningTypePersistent
-                                   heading:heading
-                                    window:nil];
-        return;
-    }
-
-    [self saveString:string toItem:savePanel.item completion:^(BOOL ok) {
-        if (ok && savePanel.item.host.isLocalhost) {
-            [[NSWorkspace sharedWorkspace] activateFileViewerSelectingURLs:@[ [NSURL fileURLWithPath:savePanel.item.filename] ]];
-        }
-    }];
+    [self.actions saveAllProfilesAsJSON];
 }
 
 #pragma mark - Notifications
@@ -1190,6 +826,10 @@ andEditComponentWithIdentifier:(NSString *)identifier
 
 - (Profile *)profilePreferencesCurrentProfile {
     return [self selectedProfile];
+}
+
+- (NSString *)profilePreferencesCurrentProfileGuid {
+    return [_profilesListView selectedGuid];
 }
 
 - (ProfileModel *)profilePreferencesCurrentModel {
@@ -1231,42 +871,10 @@ andEditComponentWithIdentifier:(NSString *)identifier
 
 - (void)showDynamicProfileWarning {
     Profile *profile = [self selectedProfile];
-    NSString *guid = [NSString castFrom:[profile objectForKey:KEY_GUID]];
-    if (!guid) {
+    if (!profile) {
         return;
     }
-    if (!profile.profileIsDynamic) {
-        return;
-    }
-    if ([iTermProfilePreferences boolForKey:KEY_DYNAMIC_PROFILE_REWRITABLE inProfile:profile]) {
-        return;
-    }
-    NSString *profileName = [profile objectForKey:KEY_NAME] ?: NSLocalizedStringWithDefaultValue(@"ProfilePreferences.UnknownProfileName", nil, [NSBundle mainBundle], @"(unknown name)", @"Placeholder shown when a profile has no name");
-    NSString *message = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilePreferences.DynamicProfileWarningFormat", nil, [NSBundle mainBundle], @"The selected profile, “%@”, is a dynamic profile. These are generally only edited by hand.\n\niTerm2 is now able to write changes back to dynamic profiles when they are marked as “rewritable“. Rewriting can cause the order of values to change.", @"Warning about editing a dynamic profile. %@ is the profile name."), profileName];
-    NSString *revealInFinder = NSLocalizedStringWithDefaultValue(@"ProfilePreferences.RevealInFinder", nil, [NSBundle mainBundle], @"Reveal in Finder", @"Button to reveal a profile in Finder");
-    // "Reveal in Finder" is a one-time navigation action and shouldn't be remembered.
-    iTermWarning *warning = [[iTermWarning alloc] init];
-    warning.title = message;
-    warning.actionLabels = @[ NSLocalizedStringWithDefaultValue(@"ProfilePreferences.MarkAsRewritable", nil, [NSBundle mainBundle], @"Mark as Rewritable", @"Button to mark a dynamic profile as rewritable"), revealInFinder, iTermLocalizedCancel() ];
-    warning.identifier = @"NoSyncDynamicProfileChangeWillBeLost";
-    warning.warningType = kiTermWarningTypeTemporarilySilenceable;
-    warning.heading = NSLocalizedStringWithDefaultValue(@"ProfilePreferences.ChangesWillBeLost", nil, [NSBundle mainBundle], @"Changes Will Be Lost", @"Heading for the dynamic profile warning");
-    warning.window = self.view.window;
-    warning.doNotRememberLabels = @[ revealInFinder ];
-    warning.notOfferedRemotelyLabels = @[ revealInFinder ];
-    const iTermWarningSelection selection = [warning runModal];
-    switch (selection) {
-        case kiTermWarningSelection0:
-            [[iTermDynamicProfileManager sharedInstance] markProfileRewritableWithGuid:guid];
-            break;
-        case kiTermWarningSelection1:
-            [[iTermDynamicProfileManager sharedInstance] revealProfileWithGUID:guid];
-            break;
-        case kiTermWarningSelection2:
-            break;
-        default:
-            break;
-    }
+    [iTermProfileDynamicWarning showIfNeededForProfile:profile model:[self profilePreferencesCurrentModel] window:self.view.window];
 }
 
 #pragma mark - ProfilesGeneralPreferencesViewControllerDelegate

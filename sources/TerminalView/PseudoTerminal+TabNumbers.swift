@@ -6,8 +6,9 @@
 import Foundation
 
 // Tab numbers, and the modifier+digit shortcuts that select tabs by number,
-// follow the order the tab bar shows. While the bar is sorted by status or
-// directory that differs from the window's own order, which is unchanged.
+// follow the order the tab bar shows. While the bar is grouped by status or
+// directory, or sorted, that differs from the window's own order, which is
+// unchanged.
 @objc
 extension PseudoTerminal {
     // The tabs in the order their numbers and modifier+digit shortcuts follow:

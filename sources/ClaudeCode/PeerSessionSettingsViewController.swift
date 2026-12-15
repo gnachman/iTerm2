@@ -42,13 +42,13 @@ class PeerSessionSettingsViewController: NSViewController {
         titleLabel.sizeToFit()
 
         let helpLabel = NSTextField(wrappingLabelWithString:
-            "Command to run in this pane. Changes take effect the next time the pane is restarted.")
+            String(localized: "PeerSessionSettings.Help", defaultValue: "Command to run in this pane. Changes take effect the next time the pane is restarted.", comment: "Help text in the settings popover for a workgroup pane"))
         helpLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
         helpLabel.textColor = .secondaryLabelColor
         helpLabel.preferredMaxLayoutWidth = width - 2 * margin
         helpLabel.frame.size = helpLabel.fittingSize
 
-        let commandHeaderLabel = NSTextField(labelWithString: "Command:")
+        let commandHeaderLabel = NSTextField(labelWithString: String(localized: "WorkgroupSessionDetail.CommandLabel", defaultValue: "Command:", comment: "Label for the command row"))
         commandHeaderLabel.sizeToFit()
 
         let field = NSTextField(string: command)

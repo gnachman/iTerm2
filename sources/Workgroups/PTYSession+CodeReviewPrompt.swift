@@ -276,7 +276,7 @@ extension PTYSession {
         genericScope.setValue(WorkgroupCodeReviewModelSelectorItem.codeReviewModelFlag(for: model),
                               forVariableNamed: "codeReviewModelFlag")
 
-        // The system prompt is user-editable in Settings > General > AI >
+        // The system prompt is user-editable in Settings › AI ›
         // Prompts. Materialize the current value to a per-session temp
         // file and expose its path as `codeReviewSystemPromptFile`, which
         // the command template feeds to `claude --append-system-prompt-file`.

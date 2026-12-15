@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Replace an Objective-C .m (and optionally its .h) with a .swift file in an
-Xcode project file, in place, or move a .m from one target to another.
+Xcode project file, in place; add a new .swift beside a .m that stays; or
+move a .m from one target to another.
 
 Part of the Objective-C to Swift migration (docs/swift-migration/lifecycle.md
 section 3, "The project file"). A whole-class port deletes Foo.h and Foo.m
@@ -68,21 +69,53 @@ refusal names them), when the to-target's Sources phase has no closed files
 list, and when an identifier involved, or the .m's group child line, does
 not occur exactly as often as expected.
 
+A third mode adds a new .swift beside a .m that stays, for a port that moves
+only part of a file to Swift (the .m keeps code that cannot move yet, such as
+an #include of another implementation file). It adds, and changes nothing:
+
+  - a PBXFileReference for the .swift, after the .m's. It has the attributes
+    Xcode gives a new Swift file: of the .m's attributes it keeps only name,
+    path and sourceTree, with the file name changed, because the .m's
+    encoding, line ending, language and editor settings describe the .m
+    alone. That attribute set must already be used by some Swift file;
+  - a group child after the .m's, in the .m's group;
+  - in each target, a PBXBuildFile (with no settings: the .m's compiler
+    flags are its own) and its Sources phase entry. The targets are those
+    named with --target, which may be repeated, or else those that compile
+    the .m (more than one needs --all-targets). In a target that compiles
+    the .m both lines follow the .m's; in another, the build file goes at the
+    end of the PBXBuildFile section and the entry at the end of the target's
+    Sources phase, where Xcode adds a new member.
+
+The add refuses, changing nothing, when the .swift is not in the .m's
+directory or is already named in the project file, when the .m's file name
+matches no PBXFileReference or more than one, when the .m has a build file
+outside a Sources phase, when an identifier involved or the .m's group child
+does not occur exactly as often as expected, when a named target names no
+native target or more than one or is named twice, and when a target the
+.swift would join compiles no Swift file yet. The last catches a .m in
+iTerm2Shared, the target of files built without ARC, which compiles no Swift:
+name the target the Swift belongs in (normally iTerm2SharedARC) with --target.
+
 Usage:
   pbxproj_swap.py [--project PATH] [--check] [--all-targets]
                   --m sources/Dir/Foo.m [--h sources/Dir/Foo.h]
                   --swift sources/Dir/Foo.swift
   pbxproj_swap.py [--project PATH] [--check]
+                  [--all-targets | --target NAME [--target NAME ...]]
+                  --m sources/Dir/Foo.m --add-swift sources/Dir/FooPart.swift
+  pbxproj_swap.py [--project PATH] [--check]
                   --m sources/Dir/Foo.m --from-target iTerm2Shared
                   --to-target iTerm2SharedARC
 
---move-to-target is a synonym of --to-target. The two modes compose: after
-a move, a swap of the same .m replaces it in the target it moved to.
+--move-to-target is a synonym of --to-target. The modes compose: after a
+move, a swap of the same .m replaces it in the target it moved to.
 
 Paths are relative to the repository root (the project file's grandparent
 directory). The .swift must be in the same directory as the .m, since it
-takes the .m's place in the same group. --check prints the unified diff and
-writes nothing. Exit 0 on success, 1 on refusal, 2 on usage error.
+goes in the .m's group: in the .m's place for a swap, after it for an add.
+--check prints the unified diff and writes nothing. Exit 0 on success, 1 on
+refusal, 2 on usage error.
 """
 
 import argparse
@@ -310,6 +343,126 @@ def swap(text, m_path, h_path, swift_path, all_targets=False, rng=None, notes=No
     return '\n'.join(l for l in out if l is not None)
 
 
+def phase_compiles_swift(lines, di):
+    """Whether the build phase defined at lines[di] lists a .swift file."""
+    i = di + 1
+    while i < len(lines) and lines[i] != '\t\t};':
+        if re.match(r'^\t\t\t\t' + ID + r' /\* [^*]*\.swift in Sources \*/,$', lines[i]):
+            return True
+        i += 1
+    return False
+
+
+def add_beside(text, m_path, swift_path, targets=None, all_targets=False, rng=None):
+    """The project text with a new .swift added beside a .m that stays, as a port that moves part
+    of a file to Swift needs: a file reference after the .m's and a child after the .m's in the
+    .m's group, and a build file and Sources phase entry in each target. The targets are the
+    ones named, or else the ones that compile the .m. In a target that compiles the .m the
+    entry follows the .m's; in another it is appended, as Xcode appends a new member. Every
+    target must already compile a Swift file. Nothing of the .m changes."""
+    rng = rng or random.SystemRandom()
+    if os.path.dirname(m_path) != os.path.dirname(swift_path):
+        raise Refusal('the .swift must be in the same directory as the .m')
+    if not m_path.endswith('.m') or not swift_path.endswith('.swift'):
+        raise Refusal('expected a .m and a .swift')
+    if targets and len(set(targets)) != len(targets):
+        raise Refusal('a target is named more than once: %s' % ', '.join(targets))
+    lines = text.split('\n')
+    m_name, swift_name = os.path.basename(m_path), os.path.basename(swift_path)
+    if re.search(r'[ /]' + re.escape(swift_name) + r'[ ;"]', text):
+        raise Refusal('%s is already named in the project file' % swift_name)
+
+    mi = file_ref_index(lines, m_name)
+    m_ref = lines[mi].split()[0].strip()
+    if 'lastKnownFileType = sourcecode.c.objc;' not in lines[mi]:
+        raise Refusal('the .m file reference is not sourcecode.c.objc: %s' % lines[mi].strip())
+    m_bfs = build_files(lines, m_ref, m_name)
+    m_phases = {}  # Sources phase id -> (build file index, phase entry index)
+    for i, bf, phase, _ in m_bfs:
+        # The .m's build settings, such as compiler flags, are its own and are not copied.
+        if phase != 'Sources':
+            raise Refusal('%s has a build file in %s, expected Sources' % (m_name, phase))
+        pi, phase_id = phase_entry(lines, bf, m_name, 'Sources')
+        if count_id(text, bf) != 2:
+            raise Refusal('build file %s of %s occurs %d times, expected 2' % (bf, m_name, count_id(text, bf)))
+        m_phases[phase_id] = (i, pi)
+    gi = find_exact(lines, r'^\t\t\t\t' + m_ref + r' /\* ' + re.escape(m_name) + r' \*/,$',
+                    'group child of %s' % m_name)
+    if count_id(text, m_ref) != 2 + len(m_bfs):
+        raise Refusal('file reference %s of %s occurs %d times, expected %d'
+                      % (m_ref, m_name, count_id(text, m_ref), 2 + len(m_bfs)))
+
+    # The (name, Sources phase id, phase definition index) of each target the .swift joins.
+    chosen = []
+    if targets:
+        natives = native_targets(lines)
+        for name in targets:
+            phase_id, di = sources_phase(lines, text, natives, name)
+            chosen.append((name, phase_id, di))
+    else:
+        if not m_bfs:
+            raise Refusal('%s is in no target; name one with --target' % m_name)
+        for phase_id in m_phases:
+            names = target_names(lines, phase_id)
+            di = find_exact(lines, r'^\t\t' + phase_id + r'( /\*.*\*/)? = \{$', 'build phase %s' % phase_id)
+            chosen.append((', '.join(names), phase_id, di))
+        if len(chosen) > 1 and not all_targets:
+            raise Refusal('%s is in %d targets (%s); pass --all-targets to add %s to every one, or name '
+                          'the targets with --target' % (m_name, len(chosen), ', '.join(n for n, _, _ in chosen),
+                                                        swift_name))
+    for name, _, di in chosen:
+        if not phase_compiles_swift(lines, di):
+            raise Refusal('target %s compiles no Swift file; name the target the .swift belongs in with --target'
+                          % name)
+
+    # The new reference has the attributes Xcode gives a new Swift file. Of the .m's attributes
+    # it keeps only where the file is (name, path and sourceTree, with the file name changed);
+    # the .m's encoding, line ending, language and editor settings describe the .m alone.
+    def attribute(key):
+        found = re.search(r' %s = ((?:"(?:[^"\\]|\\.)*"|[^;])*);' % key, lines[mi])
+        return found.group(1) if found else None
+
+    def renamed(value):
+        return re.sub(r'^("?(?:[^;"]*/)?)' + re.escape(m_name) + r'("?)$',
+                      lambda mm: mm.group(1) + swift_name + mm.group(2), value)
+
+    taken = set()
+    new_ref = fresh_id(text, taken, rng)
+    body = 'isa = PBXFileReference; lastKnownFileType = sourcecode.swift;'
+    for key in ('name', 'path'):
+        value = attribute(key)
+        if value is not None:
+            body += ' %s = %s;' % (key, renamed(value))
+    body += ' sourceTree = %s;' % attribute('sourceTree')
+    new_line = '\t\t%s /* %s */ = {%s };' % (new_ref, swift_name, body)
+    swift_shapes = {shape(l) for l in lines if 'isa = PBXFileReference;' in l and 'sourcecode.swift;' in l}
+    if shape(new_line) not in swift_shapes:
+        raise Refusal('the new file reference has attributes no Swift file in the project has: %s'
+                      % new_line.strip())
+
+    # Lines to insert after the line at each index.
+    after = {mi: [new_line], gi: ['\t\t\t\t%s /* %s */,' % (new_ref, swift_name)]}
+    build_file_end = None
+    for name, phase_id, di in chosen:
+        new_bf = fresh_id(text, taken, rng)
+        bf_line = '\t\t%s /* %s in Sources */ = {isa = PBXBuildFile; fileRef = %s /* %s */; };' % (
+            new_bf, swift_name, new_ref, swift_name)
+        entry = '\t\t\t\t%s /* %s in Sources */,' % (new_bf, swift_name)
+        if phase_id in m_phases:
+            bi, pi = m_phases[phase_id]
+            after.setdefault(bi, []).append(bf_line)
+            after.setdefault(pi, []).append(entry)
+        else:
+            if build_file_end is None:
+                build_file_end = find_exact(lines, r'^/\* End PBXBuildFile section \*/$', 'end of PBXBuildFile section')
+            after.setdefault(build_file_end - 1, []).append(bf_line)
+            after.setdefault(files_end(lines, di, name) - 1, []).append(entry)
+    out = []
+    for i, line in enumerate(lines):
+        out.append(line)
+        out.extend(after.get(i, []))
+    return '\n'.join(out)
+
 def unquote(value):
     if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
         return re.sub(r'\\(.)', r'\1', value[1:-1])
@@ -432,13 +585,23 @@ def main(argv=None):
     ap.add_argument('--m', required=True)
     ap.add_argument('--h')
     ap.add_argument('--swift')
+    ap.add_argument('--add-swift')
+    ap.add_argument('--target', action='append')
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--all-targets', action='store_true')
     ap.add_argument('--from-target')
     ap.add_argument('--to-target', '--move-to-target', dest='to_target')
     a = ap.parse_args(argv)
     moving = a.from_target is not None or a.to_target is not None
-    if moving:
+    adding = a.add_swift is not None
+    if adding:
+        if a.swift or a.h or moving:
+            ap.error('--swift, --h, --from-target and --to-target do not apply to --add-swift')
+        if a.target and a.all_targets:
+            ap.error('--target and --all-targets do not go together')
+    elif a.target:
+        ap.error('--target applies only to --add-swift')
+    elif moving:
         if a.from_target is None or a.to_target is None:
             ap.error('a move needs both --from-target and --to-target')
         if a.swift or a.h or a.all_targets:
@@ -455,7 +618,9 @@ def main(argv=None):
         return 2
     notes = []
     try:
-        if moving:
+        if adding:
+            new = add_beside(text, a.m, a.add_swift, targets=a.target, all_targets=a.all_targets)
+        elif moving:
             new = move_to_target(text, a.m, a.from_target, a.to_target)
         else:
             new = swap(text, a.m, a.h, a.swift, all_targets=a.all_targets, notes=notes)

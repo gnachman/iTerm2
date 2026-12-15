@@ -393,6 +393,9 @@ static const unsigned int iTermKeystrokeSerializationVersion = 1;
     if (![dict isKindOfClass:[NSDictionary class]]) {
         return nil;
     }
+    if (self.character == 0 && self.hasVirtualKeyCode && !_characterIsModified) {
+        return [self keyInBindingDictionaryForCharacterlessKeystroke:dict];
+    }
     if ([iTermPreferences boolForKey:kPreferenceKeyLanguageAgnosticKeyBindings] && self.hasVirtualKeyCode) {
         if (dict[self.modifiedSerialized]) {
             // Note that we don't try to support language-agnostic key bindings when there's a
@@ -443,6 +446,27 @@ static const unsigned int iTermKeystrokeSerializationVersion = 1;
                 return key;
             }
         }
+    }
+    return nil;
+}
+
+// A dead key, such as ` on a French layout, has no character when modifiers are ignored. Every
+// such key shares character 0, so matching by character and modifiers alone would let a binding
+// on one dead key fire for all of them. Only the keycode says which key it is.
+- (NSString *)keyInBindingDictionaryForCharacterlessKeystroke:(NSDictionary<NSString *, NSDictionary *> *)dict {
+    if (self.modifiedCharacter != 0 && dict[self.modifiedSerialized]) {
+        // The key typed a character with its modifiers (e.g., Option-` on a German layout).
+        return self.modifiedSerialized;
+    }
+    if (dict[self.serialized]) {
+        return self.serialized;
+    }
+    NSString *threePart = self.threePartSerialized;
+    if (dict[threePart]) {
+        return threePart;
+    }
+    if ([iTermPreferences boolForKey:kPreferenceKeyLanguageAgnosticKeyBindings]) {
+        return [self keyMatchingPhysicalIdentityInDictionary:dict keyCodelessCharacterMatch:nil];
     }
     return nil;
 }
@@ -500,7 +524,7 @@ static const unsigned int iTermKeystrokeSerializationVersion = 1;
     return nil;
 }
 
-- (BOOL)hasPhysicalKeyMatchInDictionary:(NSDictionary<NSString *, NSDictionary *> *)dict {
+- (BOOL)hasPhysicalKeyMatchInDictionary:(nullable NSDictionary<NSString *, NSDictionary *> *)dict {
     if (!self.hasVirtualKeyCode || _characterIsModified) {
         // Without a keycode, portableSerialized is not the "*-mods-keycode" form, so
         // this cannot be a physical-key match.
@@ -556,7 +580,7 @@ static const unsigned int iTermKeystrokeSerializationVersion = 1;
 
 @implementation iTermTouchbarItem
 
-- (instancetype)initWithIdentifier:(NSString *)identifier {
+- (nullable instancetype)initWithIdentifier:(NSString *)identifier {
     if (![identifier hasPrefix:@"touchbar:"]) {
         return nil;
     }

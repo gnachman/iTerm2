@@ -52,6 +52,28 @@ method is judged by itself; a sample's error rate decides nothing.
   method that no class implements and no header declares): until a check
   of the selector references in the frameworks' binaries exists, no method
   of a class with a framework ancestor is deleted.
+- A framework ancestor here is an AppKit or similar framework class
+  that calls its subclasses' methods by selectors no header declares,
+  such as `NSView`, `NSResponder`, `NSWindowController`,
+  `NSViewController` or `NSDocument`. A class that a framework object
+  uses as its delegate, data source or target (a `delegate` or
+  `dataSource` outlet in a xib, a `setDelegate:` or `setTarget:` send,
+  the application's delegate) counts as having one, because the
+  framework sends it such selectors too. Descending from `NSObject`
+  alone does not count: every class does, so the literal reading would
+  forbid every deletion, which the rule never meant. What `NSObject`
+  itself calls by name is caught by the other conditions: a method of
+  `NSCoding`, `NSCopying` or `NSObject`'s own protocol is declared in a
+  framework header, and a key-value coding or observing method
+  (`countOf<Key>`, `validate<Key>:error:`,
+  `keyPathsForValuesAffecting<Key>` and the like) is found by the
+  census through its key ([phase0.md §2](phase0.md)). So a dead method
+  of a class with no framework ancestor in this sense, whose selector
+  no framework header declares and no framework class implements, may
+  be deleted under this section's other conditions (the owner,
+  2026-11-22, of “a subclass of NSView or other APpKit classes”, and
+  2026-12-12, “Read the rules with common sense and wisdom not as a
+  textual literalist.”; decisions.md).
 - Read the history of the method (`git log -S` on its selector, and the
   commits that added it and removed its last caller). Why it was added and
   how it became orphaned is evidence: a caller removed on purpose supports
@@ -305,10 +327,12 @@ object and its class.
 nib-loading test, and a runtime check chosen by the rule in [lifecycle.md §1](lifecycle.md)
 ("Verifying runtime behavior"). Automated tests do not exercise the responder
 chain with real focus, so units with First Responder actions, or with many
-outlets and actions, get hands-on QA on a test VM. For a unit with a few
-outlets and no First Responder actions, a nib-loading test, or a temporary
-change that opens the affected window and exercises its actions, may be
-enough.
+outlets and actions, are where a genuine concern about the tests' coverage
+is most likely; the orchestrator still decides from the test coverage
+whether to check such a unit by hand on VM2 ([orchestration.md §3](orchestration.md),
+step 8). For a unit with a few outlets and no First Responder actions, a
+nib-loading test, or a temporary change that opens the affected window
+and exercises its actions, is usually enough.
 
 ## 5. Handling by mechanism
 

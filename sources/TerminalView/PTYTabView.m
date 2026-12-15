@@ -33,7 +33,7 @@
 #import "iTermKeyMappings.h"
 #import "iTermKeystroke.h"
 #import "iTermPreferences.h"
-#import "iTermSwipeTracker.h"
+#import "iTermSwipeState.h"
 #import "ITAddressBookMgr.h"
 #import "NSEvent+iTerm.h"
 #import "NSObject+iTerm.h"

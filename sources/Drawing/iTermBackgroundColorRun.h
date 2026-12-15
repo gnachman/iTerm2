@@ -11,6 +11,7 @@
 
 @class iTermBidiDisplayInfo;
 @class iTermBoxedBackgroundColorRun;
+@class iTermColumnGeometry;
 @class iTermTextExtractor;
 @protocol iTermExternalAttributeIndexReading;
 
@@ -43,6 +44,16 @@ NS_INLINE BOOL iTermBackgroundColorRunsEqual(const iTermBackgroundColorRun *a,
             a->beneathFaintText == b->beneathFaintText);
 }
 
+// Sets `run`'s colors and flags to those of the run that +backgroundRunsInLine:... would make for
+// the cell at logical column `x` alone. Its ranges are left alone.
+void iTermBackgroundColorRunSetFromCell(iTermBackgroundColorRun *run,
+                                        const screen_char_t *line,
+                                        int x,
+                                        NSIndexSet *selectedIndexes,
+                                        NSData *matches,
+                                        id<iTermExternalAttributeIndexReading> eaIndex,
+                                        BOOL darkMode);
+
 // A collection of color runs for a single line, along with info about the line itself.
 @interface iTermBackgroundColorRunsInLine : NSObject
 
@@ -68,6 +79,12 @@ NS_INLINE BOOL iTermBackgroundColorRunsEqual(const iTermBackgroundColorRun *a,
 // only for lines whose placeholder images are not drawn, as +defaultRunOfLength:row:y: does for
 // lines that may not be drawn.
 @property(nonatomic, assign) BOOL mayHaveKittyPlaceholder;
+// The legacy renderer works these out once per row and frame, for both its background and text
+// passes. complexRange is the row's iTermRangeOfCellsNeedingShaping, or location NSNotFound (the
+// default) when the row has bidi info or wasn't scanned. columnGeometry is where the row's columns
+// are drawn when it is laid out at natural width, or nil when every column is one cell wide.
+@property(nonatomic, assign) NSRange complexRange;
+@property(nonatomic, retain) iTermColumnGeometry *columnGeometry;
 
 // Creates a new autoreleased iTermBackgroundColorRunsInLine object that's ready to use.
 // Fills in *anyBlinkPtr with YES if some character in the range is blinking.

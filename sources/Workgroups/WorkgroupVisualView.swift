@@ -173,7 +173,7 @@ final class WorkgroupVisualView: NSView {
             .foregroundColor: NSColor.secondaryLabelColor,
             .font: NSFont.systemFont(ofSize: NSFont.systemFontSize),
         ]
-        let text = "No workgroup" as NSString
+        let text = String(localized: "Workgroup.NoWorkgroup", defaultValue: "No workgroup", comment: "Shown in the workgroup preview when no workgroup is selected") as NSString
         let size = text.size(withAttributes: attrs)
         text.draw(at: NSPoint(x: bounds.midX - size.width / 2,
                               y: bounds.midY - size.height / 2),
@@ -207,8 +207,8 @@ final class WorkgroupVisualView: NSView {
     private func tabLabel(for s: iTermWorkgroupSessionConfig) -> String {
         if !s.displayName.isEmpty { return s.displayName }
         switch s.kind {
-        case .root: return "Main"
-        case .tab: return "Tab"
+        case .root: return String(localized: "Workgroup.DefaultLabel.Main", defaultValue: "Main", comment: "Label for an unnamed session in a workgroup: the main session")
+        case .tab: return String(localized: "Workgroup.DefaultLabel.Tab", defaultValue: "Tab", comment: "Label for an unnamed session in a workgroup: a tab")
         default: return "?"
         }
     }
@@ -294,10 +294,10 @@ final class WorkgroupVisualView: NSView {
     private func peerLabel(for s: iTermWorkgroupSessionConfig) -> String {
         if !s.displayName.isEmpty { return s.displayName }
         switch s.kind {
-        case .root: return "Main"
-        case .peer: return "Peer"
-        case .tab: return "Tab"
-        case .split: return "Split"
+        case .root: return String(localized: "Workgroup.DefaultLabel.Main", defaultValue: "Main", comment: "Label for an unnamed session in a workgroup: the main session")
+        case .peer: return String(localized: "Workgroup.DefaultLabel.Peer", defaultValue: "Peer", comment: "Label for an unnamed session in a workgroup: a session that shares its place with others, only one being visible at a time")
+        case .tab: return String(localized: "Workgroup.DefaultLabel.Tab", defaultValue: "Tab", comment: "Label for an unnamed session in a workgroup: a tab")
+        case .split: return String(localized: "Workgroup.DefaultLabel.Split", defaultValue: "Split", comment: "Label for an unnamed session in a workgroup: a split pane")
         }
     }
 
@@ -410,10 +410,10 @@ final class WorkgroupVisualView: NSView {
     private func paneLabel(for s: iTermWorkgroupSessionConfig) -> String {
         if !s.displayName.isEmpty { return s.displayName }
         switch s.kind {
-        case .root: return "Main"
-        case .peer: return "Peer"
-        case .split: return "Split"
-        case .tab: return "Tab"
+        case .root: return String(localized: "Workgroup.DefaultLabel.Main", defaultValue: "Main", comment: "Label for an unnamed session in a workgroup: the main session")
+        case .peer: return String(localized: "Workgroup.DefaultLabel.Peer", defaultValue: "Peer", comment: "Label for an unnamed session in a workgroup: a session that shares its place with others, only one being visible at a time")
+        case .split: return String(localized: "Workgroup.DefaultLabel.Split", defaultValue: "Split", comment: "Label for an unnamed session in a workgroup: a split pane")
+        case .tab: return String(localized: "Workgroup.DefaultLabel.Tab", defaultValue: "Tab", comment: "Label for an unnamed session in a workgroup: a tab")
         }
     }
 

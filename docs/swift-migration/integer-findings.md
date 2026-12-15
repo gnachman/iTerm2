@@ -356,7 +356,8 @@ is not an integer finding and is preserved.)
   [thread-baseline.md](thread-baseline.md) section 4; the second run skipped
   687, which were not compared test by test.
 - **Use in dossiers.** Each location in sections 3 and 7 belongs in the
-  arithmetic table of its unit's dossier, with the treatment given here.
+  arithmetic table of its unit's dossier, with the treatment given here,
+  when that treatment is a helper or a wrapping operator.
 
 ## 6. Regenerating
 
@@ -507,13 +508,13 @@ type with a helper.
 
 Port: subtract in the signed type. For the poller,
 `for i in stride(from: completions.count - 1, through: 0, by: -1)`: the
-plain `-` is bounded by type, since `count` is at least 0 and at most
-`Int.max`, so `count - 1` cannot overflow `Int`; say so in a
-`// bounded-by-type:` comment. For the announcement view, whose `start` is
-`Int32`, `it_subtract(it_narrow(actions.count, to: Int32.self), 1)`, or
-narrow and then use the plain operator with the same comment (`actions` has
-at most two elements in that branch, so neither the narrowing nor the
-subtraction can change a value).
+plain `-` needs no comment, since `count` is at least 0 and at most
+`Int.max`, so `count - 1` cannot overflow `Int`. For the announcement view,
+whose `start` is `Int32`, `it_subtract(it_narrow(actions.count, to:
+Int32.self), 1)`, or narrow and then use the plain operator with a
+`// bounded-by-guard:` comment, which the lint requires on `Int32`
+(`actions` has at most two elements in that branch, so neither the
+narrowing nor the subtraction can change a value).
 
 ### 8.8 `iTermTextDrawingHelper.m:4371`: a negative row tested with `NSLocationInRange` (benign, unintended)
 

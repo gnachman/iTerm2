@@ -174,6 +174,11 @@ iTermTriggerScopeProvider> {
 - (void)addJoinedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate))sideEffect
                        name:(NSString *)name;
 
+// Like addJoinedSideEffect:name: but exempt from a background session's batching period.
+// See addUrgentSideEffect:name: for when that is appropriate.
+- (void)addUrgentJoinedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate))sideEffect
+                             name:(NSString *)name;
+
 // Main thread/synchronized access only.
 @property (nonatomic, readonly) IntervalTree *derivativeIntervalTree;
 

@@ -398,7 +398,7 @@ class PasswordManagerDataSourceProvider: NSObject {
             return
         }
         iTermApplication.shared().localAuthenticationDialogOpen = true
-        let reason = "open the password manager"
+        let reason = String(localized: "PasswordManager.AuthenticationReason", defaultValue: "open the password manager", comment: "Completes the system’s Touch ID prompt “iTerm2 is trying to …”")
         context.evaluatePolicy(policy, localizedReason: reason) { success, error in
             RLog("Policy evaluation success=\(success) error=\(String(describing: error))")
             DispatchQueue.main.async {

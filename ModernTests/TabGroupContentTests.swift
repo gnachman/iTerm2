@@ -107,6 +107,32 @@ final class TabGroupContentTests: XCTestCase {
         XCTAssertEqual(segments.map(\.source).joined(), "a \\(jobName) b \\(session.status)\\(path)")
     }
 
+    // Segments are evaluated separately, so each expression must keep the marker that says the
+    // format may not call functions.
+    func testEachExpressionKeepsNoFunctionCallsMarker() {
+        let segments = TabContentSegment.split(#"\!a \(jobName) b\(f())"#)
+        XCTAssertEqual(segments, [TabContentSegment(kind: .literal, source: "a "),
+                                  TabContentSegment(kind: .job, source: #"\!\(jobName)"#),
+                                  TabContentSegment(kind: .literal, source: " b"),
+                                  TabContentSegment(kind: .other, source: #"\!\(f())"#)])
+        XCTAssertEqual(TabContentSegment.split(#"\!\(unterminated"#).map(\.source), [#"\!\(unterminated"#])
+    }
+
+    // Only a marker at the start of the whole format is special, but each
+    // literal is evaluated as if it were a whole format.
+    func testMarkerThatIsNotAtStartIsLiteral() {
+        func evaluate(_ string: String) -> String? {
+            let evaluator = iTermExpressionEvaluator(interpolatedString: string, scope: iTermVariableScope())
+            evaluator.evaluate(withTimeout: 0, sideEffectsAllowed: false) { _ in }
+            return evaluator.value as? String
+        }
+        for format in [#"\("a")\!b"#, #"\!\!b"#, #"\!\("a")\!b"#] {
+            let whole = evaluate(format)
+            XCTAssertTrue(whole?.hasSuffix(#"\!b"#) == true, format)
+            XCTAssertEqual(TabContentSegment.split(format).compactMap { evaluate($0.source) }.joined(), whole, format)
+        }
+    }
+
     // Anything the parser can't split back into the original exactly stays a
     // single segment, which combines like any other value.
     func testUnsplittableFormatIsOneSegment() {
@@ -168,5 +194,14 @@ final class TabGroupContentTests: XCTestCase {
         bold[2].style.bold = true
         let lines = TabGroupContent.combine(layout: layout, members: [bold, member()], statusPriority: { _ in 0 })
         XCTAssertTrue(lines[0].bold)
+    }
+
+    // The marker is not a separate Character when a combining mark follows it.
+    func testMarkerIsFoundBeforeCombiningMark() {
+        for mark in ["\u{301}", "\u{fe0f}", "\u{20e3}", "\u{200d}"] {
+            let segments = TabContentSegment.split(#"\!"# + mark + #"\(f())"#)
+            XCTAssertEqual(segments, [TabContentSegment(kind: .literal, source: mark),
+                                      TabContentSegment(kind: .other, source: #"\!\(f())"#)])
+        }
     }
 }

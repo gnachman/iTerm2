@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/lnm-vt.case. Do not edit by hand.
+# case-sha256: c98814ca3dd694acf88f2e34f6ba01bdf4b9bd96b4b8c6fd40ba007f54a21ab7
+# VT in linefeed mode (SM 20) from column 5, then a probe.
+size 20x6
+|                    |
+|                    |
+|X                   |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

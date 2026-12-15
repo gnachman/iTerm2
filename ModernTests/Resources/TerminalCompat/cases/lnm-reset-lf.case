@@ -1,0 +1,6 @@
+# lnm-reset-lf
+description: LF after linefeed mode is set and reset (SM 20, RM 20) from column 5, then a probe.
+send: \e[20h\e[20l
+send: \e[2;5H
+send: \n
+send: X

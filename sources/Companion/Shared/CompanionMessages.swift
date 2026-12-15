@@ -177,6 +177,37 @@ struct CompanionHistoryTile: Codable, Equatable {
     /// Total available lines right now (scrollback + screen).
     var windowLineCount: Int
     var pngData: Data
+    /// The rendered lines whose columns are not one cell each (revision 17+). Nil from an older
+    /// mac, which never draws such rows. When present, it lists every such line in the tile, so
+    /// the tile's other lines are one cell per column.
+    var rowLayouts: [CompanionRowLayout]? = nil
+}
+
+/// Where one row puts its columns, when they are not one cell each. With the mac's
+/// naturalWidthComplexScripts setting, a word in a script like Devanagari is drawn as the font
+/// lays it out, so its columns can be narrower or wider than a cell. Column c spans
+/// [edges[c], edges[c + 1]), measured in cells from the grid's left edge (multiply by the cell
+/// width for pixels), so edges has one more entry than the row has columns. A row with no layout
+/// puts column c at c.
+struct CompanionRowLayout: Codable, Equatable {
+    var absLine: Int64
+    var edges: [Double]
+}
+
+/// A change to the row layouts of a stream's live lines (revision 17+). The mac sends only what
+/// changed, so scrolling costs only the lines that came into view.
+struct CompanionRowLayoutUpdate: Codable, Equatable {
+    /// The live lines when this was sent: [firstAbsLine, firstAbsLine + lineCount).
+    var firstAbsLine: Int64
+    var lineCount: Int
+    /// Forget every layout learned from earlier updates before applying this one, which then
+    /// lists every live line that has a layout. Sent after a config, or when clearing scrollback
+    /// renumbered the lines. Layouts that came with history tiles are not affected.
+    var reset: Bool
+    /// Lines whose layout is new or changed.
+    var rows: [CompanionRowLayout]
+    /// Lines that had a layout and no longer do.
+    var cleared: [Int64]
 }
 
 /// A codec for a live session stream.
@@ -1271,6 +1302,10 @@ enum CompanionHostMessage: Codable, CompanionMessagePayload {
     /// appeared, changed, or went away (nil). Sent when a stream starts if one is
     /// showing, then on every change, and only to a phone at revision 16+.
     case launchPromptChanged(streamID: UInt32, prompt: CompanionLaunchPrompt?)
+    /// Unsolicited (revision 17+): the row layouts of a stream's live lines changed. Sent after the
+    /// stream config it belongs with and before the frame it describes, and only to a phone at
+    /// revision 17+.
+    case streamRowLayouts(streamID: UInt32, update: CompanionRowLayoutUpdate)
 
     /// Discriminators this build knows. Add a line here whenever a case is added.
     static let knownPayloadKeys: Set<String> = [
@@ -1284,6 +1319,7 @@ enum CompanionHostMessage: Codable, CompanionMessagePayload {
         "turnLifecycle", "aiAvailabilityChanged", "macStatusChanged",
         "modalAlertAnswerRejected", "browserEditingChanged", "browserNavigationChanged",
         "launchPromptChanged",
+        "streamRowLayouts",
     ]
 }
 

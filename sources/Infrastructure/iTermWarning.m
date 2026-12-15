@@ -482,6 +482,7 @@ static NSMutableArray<iTermHeadlessModalSession *> *gHeadlessModalSessions;
             // as showingWarning either: that pauses redraws in every window and keeps the hotkey
             // window from hiding, and a sheet only concerns its own window.
             iTermModalAlertRegistration *sheetRegistration = [self registerAlert:alert appModal:NO];
+            _presentedAlert = alert;
             // AppKit does not call a sheet's completion handler if the parent window closes before
             // the sheet is answered, so the completion alone cannot be relied on to unregister.
             // Without this the alert would stay published (and unanswerable) until relaunch.
@@ -501,6 +502,7 @@ static NSMutableArray<iTermHeadlessModalSession *> *gHeadlessModalSessions;
                                                               usingBlock:^(NSNotification *notification) {
                 DLog(@"Parent window of sheet warning %@ closed before it was answered", self);
                 stopObservingParent();
+                self->_presentedAlert = nil;
                 [sheetRegistration unregister];
                 [headlessSession abandon];
                 headlessSession = nil;
@@ -508,6 +510,7 @@ static NSMutableArray<iTermHeadlessModalSession *> *gHeadlessModalSessions;
             void (^sheetCompletion)(NSModalResponse) = ^(NSModalResponse result) {
                 stopObservingParent();
                 headlessSession = nil;
+                self->_presentedAlert = nil;
                 [sheetRegistration unregister];
                 DLog(@"Result for %@ is %@", self, @(result));
                 const iTermWarningSelection selection = [self handleResult:result alert:alert];

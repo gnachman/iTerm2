@@ -358,7 +358,7 @@ static BOOL sOSC7DisabledWarningShown;
 - (void)addPausedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser))sideEffect
                        name:(NSString *)name {
     DLog(@"[side effects] %@ Add paused side effect %@", self.config.sessionGuid, name);
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     __weak __typeof(self) weakSelf = self;
     [_tokenExecutor addSideEffect:^{
         if (!weakSelf) {
@@ -382,7 +382,7 @@ static BOOL sOSC7DisabledWarningShown;
 - (void)addUrgentPausedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser))sideEffect
                              name:(NSString *)name {
     DLog(@"[side effects] %@ Add urgent paused side effect %@", self.config.sessionGuid, name);
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     __weak __typeof(self) weakSelf = self;
     [_tokenExecutor addUrgentSideEffect:^{
         if (!weakSelf) {
@@ -398,7 +398,7 @@ static BOOL sOSC7DisabledWarningShown;
 - (void)addPausedReportSideEffect:(void (^)(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser))sideEffect
                              name:(NSString *)name {
     DLog(@"[side effects] %@ Add paused report side effect %@", self.config.sessionGuid, name);
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     __weak __typeof(self) weakSelf = self;
     [_tokenExecutor addReportSideEffect:^{
         if (!weakSelf) {
@@ -455,7 +455,7 @@ static BOOL sOSC7DisabledWarningShown;
                                  name:(NSString *)name {
     DLog(@"[side effects] %@ Add side effect %@", self.config.sessionGuid, name);
     __weak __typeof(self) weakSelf = self;
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     [_tokenExecutor addSideEffect:^{
         if (!weakSelf) {
             [unpauser unpause];
@@ -472,7 +472,7 @@ static BOOL sOSC7DisabledWarningShown;
                                        name:(NSString *)name {
     DLog(@"[side effects] %@ Add urgent paused no-delegate side effect %@", self.config.sessionGuid, name);
     __weak __typeof(self) weakSelf = self;
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     [_tokenExecutor addUrgentSideEffect:^{
         __strong __typeof(self) strongSelf = weakSelf;
         if (!strongSelf) {
@@ -500,8 +500,19 @@ static BOOL sOSC7DisabledWarningShown;
 // mutation and main-thread data in it.
 - (void)addJoinedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate))sideEffect name:(NSString *)name {
     DLog(@"[side effects] %@ Add joined side effect %@", self.config.sessionGuid, name);
+    [self addJoinedSideEffect:sideEffect name:name urgent:NO];
+}
+
+- (void)addUrgentJoinedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate))sideEffect name:(NSString *)name {
+    DLog(@"[side effects] %@ Add urgent joined side effect %@", self.config.sessionGuid, name);
+    [self addJoinedSideEffect:sideEffect name:name urgent:YES];
+}
+
+- (void)addJoinedSideEffect:(void (^)(id<VT100ScreenDelegate> delegate))sideEffect
+                       name:(NSString *)name
+                     urgent:(BOOL)urgent {
     __weak __typeof(self) weakSelf = self;
-    [self addPausedSideEffect:^(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser) {
+    void (^paused)(id<VT100ScreenDelegate>, iTermTokenExecutorUnpauser *) = ^(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser) {
         __strong __typeof(self) strongSelf = weakSelf;
         DLog(@"[side effects] Begin %@", name);
         if (!strongSelf) {
@@ -522,7 +533,12 @@ static BOOL sOSC7DisabledWarningShown;
             sideEffect(delegate);
             [unpauser unpause];
         }];
-    } name:name];
+    };
+    if (urgent) {
+        [self addUrgentPausedSideEffect:paused name:name];
+    } else {
+        [self addPausedSideEffect:paused name:name];
+    }
 }
 
 // This is run on the main queue.
@@ -710,9 +726,9 @@ static BOOL sOSC7DisabledWarningShown;
     _triggerEvaluator.sessionExited = exited;
 }
 
-- (iTermTokenExecutorUnpauser *)pauseTokenExecution {
-    DLog(@"pause\n%@", [NSThread callStackSymbols]);
-    return [_tokenExecutor pause];
+- (iTermTokenExecutorUnpauser *)pauseTokenExecutionWithReason:(NSString *)reason {
+    DLog(@"pause for %@\n%@", reason, [NSThread callStackSymbols]);
+    return [_tokenExecutor pauseWithReason:reason];
 }
 
 - (iTermUnicodeNormalization)normalization {
@@ -1338,7 +1354,7 @@ static BOOL sOSC7DisabledWarningShown;
         const BOOL predecessorIsLastCellOfLine =
             (pred.y == self.currentGrid.cursorY &&
              pred.x + 1 == self.currentGrid.cursorX &&
-             self.currentGrid.cursorX == self.currentGrid.size.width);
+             self.currentGrid.wrapPending);
         if (predecessorWidens && predecessorIsLastCellOfLine) {
             // The merged character is re-emitted from `buffer`, whose cells were built with
             // the SGR state of *this* write. Every other path here changes only code and
@@ -1355,6 +1371,14 @@ static BOOL sOSC7DisabledWarningShown;
             // The character lands on the next line, so that is the line this write touches.
             [self applyRTLUpdateForWriteWithRTLFound:rtlFound
                                               toLine:MIN(pred.y + 1, self.currentGrid.size.height - 1)];
+            if (self.currentGrid.wrapPendingAtMargin) {
+                // At a right margin the grid wraps a character that does not fit without writing
+                // anything in the margin's column, so clear the predecessor's narrow form there,
+                // as a single write would have left that column empty.
+                [self.currentGrid setCharsInRun:VT100GridRunFromCoords(pred, pred, self.currentGrid.size.width)
+                                         toChar:0
+                             externalAttributes:nil];
+            }
             // bufferOffset stays 0 so buffer[0] (the merged character) is what gets
             // written, starting at the predecessor's column.
             self.currentGrid.cursorX = pred.x;
@@ -1434,7 +1458,16 @@ static BOOL sOSC7DisabledWarningShown;
     if (len >= 1) {
         self.appendedTextSinceCommandExecuted = YES;
         const int cursorY = self.currentGrid.cursorY;
-        iTermLineAttribute lineAttr = [self.currentGrid lineInfoAtLineNumber:cursorY].metadata.lineAttribute;
+        // The text goes on the row it starts on. While a wrap is pending that is the next row,
+        // or a new empty row when the wrap scrolls.
+        BOOL startsOnDoubleWidthLine;
+        if (self.currentGrid.wrapPending && self.wraparoundMode) {
+            const BOOL wrapScrolls = (cursorY == self.currentGrid.bottomMargin ||
+                                      cursorY == self.currentGrid.size.height - 1);
+            startsOnDoubleWidthLine = (!wrapScrolls && [self.currentGrid lineIsDoubleWidth:cursorY + 1]);
+        } else {
+            startsOnDoubleWidthLine = [self.currentGrid lineIsDoubleWidth:cursorY];
+        }
 
         const screen_char_t *actualBuffer = buffer;
         int actualLen = len;
@@ -1442,7 +1475,7 @@ static BOOL sOSC7DisabledWarningShown;
         NSMutableData *expandedData = nil;
         iTermExternalAttributeIndex *expandedEA = nil;
 
-        if (iTermLineAttributeIsDoubleWidth(lineAttr)) {
+        if (startsOnDoubleWidthLine) {
             // Pre-expand: interleave DWL_SPACERs after each character.
             expandedData = [NSMutableData dataWithLength:(len * 2) * sizeof(screen_char_t)];
             screen_char_t *expanded = (screen_char_t *)expandedData.mutableBytes;
@@ -1643,6 +1676,7 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (void)reverseIndex {
+    [self.currentGrid cancelPendingWrap];
     if (self.currentGrid.cursorY == self.currentGrid.topMargin) {
         if (self.cursorOutsideLeftRightMargin) {
             return;
@@ -1657,7 +1691,9 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (void)forwardIndex {
-    if ((self.currentGrid.cursorX == self.currentGrid.rightMargin && !self.cursorOutsideLeftRightMargin )||
+    // A wrap pending at the right margin, like one at the right edge, scrolls the content and
+    // stays pending, as in xterm.
+    if ((self.currentGrid.pendingWrapAwareCursorX == self.currentGrid.rightMargin && !self.cursorOutsideLeftRightMargin) ||
         self.currentGrid.cursorX == self.currentGrid.size.width) {
         [self.currentGrid moveContentLeft:1];
     } else {
@@ -1759,6 +1795,8 @@ static BOOL sOSC7DisabledWarningShown;
 
 - (void)cursorToY:(int)y {
     DLog(@"cursorToY:%d", y);
+    // Like the other vertical motions, VPA cancels a pending wrap, as in kitty and xterm.
+    [self.currentGrid cancelPendingWrap];
     int yPos;
     int topMargin = self.currentGrid.topMargin;
     int bottomMargin = self.currentGrid.bottomMargin;
@@ -1777,25 +1815,27 @@ static BOOL sOSC7DisabledWarningShown;
 }
 
 - (void)advanceCursorPastLastColumn {
-    if (self.currentGrid.cursorX == self.width - 1) {
-        self.currentGrid.cursorX = self.width;
-    }
+    [self.currentGrid makeWrapPendingAtCursor];
 }
 
 - (BOOL)cancelPendingWrapRespectingMargins:(BOOL)respectingMargins {
     VT100Grid *grid = self.currentGrid;
-    if (grid.cursorX != grid.size.width) {
+    if (!grid.wrapPending) {
         return YES;
     }
-    const int lastColumn = grid.size.width - 1;
-    if (lastColumn < 0) {
+    if (grid.size.width <= 0) {
         return NO;
     }
-    if (respectingMargins && grid.useScrollRegionCols && lastColumn > grid.rightMargin) {
+    // A wrap pending at the right margin is inside the margins. One pending at the right edge
+    // is outside them when the right margin is left of the last column.
+    if (respectingMargins &&
+        !grid.wrapPendingAtMargin &&
+        grid.useScrollRegionCols &&
+        grid.size.width - 1 > grid.rightMargin) {
         DLog(@"Wrap pending outside the left and right margins");
         return NO;
     }
-    grid.cursorX = lastColumn;
+    [grid cancelPendingWrap];
     return YES;
 }
 
@@ -2033,7 +2073,8 @@ static BOOL sOSC7DisabledWarningShown;
     } else if (before) {
         x1 = 0;
         yStart = 0;
-        x2 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
+        // Through the column holding the last character printed when a wrap is pending.
+        x2 = self.currentGrid.pendingWrapAwareCursorX;
         y2 = self.currentGrid.cursor.y;
     } else if (after) {
         // No form of Erase in Display moves the cursor, so a pending wrap stays pending, as in
@@ -2161,7 +2202,8 @@ static BOOL sOSC7DisabledWarningShown;
         x2 = self.currentGrid.size.width - 1;
     } else if (before) {
         x1 = 0;
-        x2 = MIN(self.currentGrid.cursor.x, self.currentGrid.size.width - 1);
+        // Through the column holding the last character printed when a wrap is pending.
+        x2 = self.currentGrid.pendingWrapAwareCursorX;
     } else if (after) {
         // No form of Erase in Line moves the cursor, so a pending wrap stays pending, as in kitty.
         // While a wrap is pending at the right edge of the screen, the cursor column equals the
@@ -3136,6 +3178,13 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     }
 }
 
+// DEC STD 070 calls a cell that holds no character, because it was never written or was erased,
+// unoccupied. In stream mode (DECSACE 0 or 1) DECCARA and DECRARA leave such cells alone; in
+// rectangle mode they change every cell.
+static BOOL VT100ScreenCellIsUnoccupied(const screen_char_t *sct) {
+    return sct->code == 0 && !sct->complexChar && !sct->image;
+}
+
 - (void)setAttribute:(int)sgrAttribute inRect:(VT100GridRect)rect {
     void (^block)(VT100GridCoord, screen_char_t *, iTermExternalAttribute *, BOOL *) =
     ^(VT100GridCoord coord,
@@ -3201,6 +3250,9 @@ void VT100ScreenEraseCell(screen_char_t *sct,
                                                     iTermExternalAttribute **eaOut,
                                                     VT100GridCoord coord,
                                                     BOOL *stop) {
+            if (VT100ScreenCellIsUnoccupied(sct)) {
+                return;
+            }
             block(coord, sct, *eaOut, stop);
         }];
     }
@@ -3213,6 +3265,13 @@ void VT100ScreenEraseCell(screen_char_t *sct,
       iTermExternalAttribute *ea,
       BOOL *stop) {
         switch (sgrAttribute) {
+            case 0:
+                // As in the VT420 and xterm, 0 reverses all four attributes.
+                sct->bold = !sct->bold;
+                sct->underline = !sct->underline;
+                sct->blink = !sct->blink;
+                ScreenCharInvert(sct);
+                break;
             case 1:
                 sct->bold = !sct->bold;
                 break;
@@ -3245,6 +3304,9 @@ void VT100ScreenEraseCell(screen_char_t *sct,
                                                     iTermExternalAttribute **eaOut,
                                                     VT100GridCoord coord,
                                                     BOOL *stop) {
+            if (VT100ScreenCellIsUnoccupied(sct)) {
+                return;
+            }
             block(coord, sct, *eaOut, stop);
         }];
     }
@@ -3328,7 +3390,8 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     int rightMargin;
     if (self.currentGrid.useScrollRegionCols) {
         rightMargin = self.currentGrid.rightMargin;
-        if (self.currentGrid.cursorX > rightMargin) {
+        // A cursor with a wrap pending at the right margin is on the margin, not right of it.
+        if (self.currentGrid.pendingWrapAwareCursorX > rightMargin) {
             rightMargin = self.width - 1;
         }
     } else {
@@ -3523,20 +3586,15 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     const int cursorX = self.currentGrid.cursorX;
     const int cursorY = self.currentGrid.cursorY;
 
-    if (cursorX >= self.width && self.terminal.reverseWraparoundMode && self.terminal.wraparoundMode) {
-        // Reverse-wrap when past the screen edge is a special case.
-        self.currentGrid.cursor = VT100GridCoordMake(rightMargin, cursorY);
+    if (self.currentGrid.wrapPending) {
+        // As in kitty, the cursor counts as one column past the last character printed, so one
+        // step back cancels the wrap and stays on that character's column.
+        [self.currentGrid cancelPendingWrap];
     } else if ([self shouldReverseWrap]) {
         self.currentGrid.cursor = VT100GridCoordMake(rightMargin, cursorY - 1);
     } else if (cursorX > leftMargin ||  // Cursor can move back without hitting the left margin: normal case
                (cursorX < leftMargin && cursorX > 0)) {  // Cursor left of left margin, right of left edge.
-        if (cursorX >= self.currentGrid.size.width) {
-            // Cursor right of right edge, move back twice.
-            self.currentGrid.cursorX = cursorX - 2;
-        } else {
-            // Normal case.
-            self.currentGrid.cursorX = cursorX - 1;
-        }
+        self.currentGrid.cursorX = cursorX - 1;
     }
     // It is OK to land on the right half of a double-width character (issue 3475).
 }
@@ -7733,6 +7791,16 @@ lengthExcludingInBandSignaling:data.length
 
 #pragma mark - State Restoration
 
+- (void)encodeKittyGraphicsWithEncoder:(id<iTermEncoderAdapter>)encoder lineOffset:(long long)lineOffset {
+    // Without job servers a restored session never reattaches to the program that knows the ids
+    // of unplaced images, so nothing could place them again.
+    [iTermKittyImageController encodeGraphicsWithEncoder:encoder
+                                                 primary:_primaryKittyImageController
+                                               alternate:self.altGrid ? _alternateKittyImageController : nil
+                                              lineOffset:lineOffset
+                              keepsUnplacedImagesWithIds:[iTermAdvancedSettingsModel runJobsInServers]];
+}
+
 - (void)restoreFromDictionary:(NSDictionary *)dictionary
      includeRestorationBanner:(BOOL)includeRestorationBanner
                    reattached:(BOOL)reattached
@@ -7767,13 +7835,32 @@ lengthExcludingInBandSignaling:data.length
                                                        maintainBidiInfo:YES];
         lineBuffer.maintainBidiInfo = YES;
         [lineBuffer setMaxLines:self.maxScrollbackLines + self.height];
+        // The absolute line number of the first saved line. Saved positions (marks, kitty
+        // placements, the selection) are relative to it.
+        const long long firstSavedAbsLine = self.cumulativeScrollbackOverflow;
+        int linesDroppedByScrollbackLimit = 0;
         if (!self.unlimitedScrollback) {
-            [lineBuffer dropExcessLinesWithWidth:self.width];
+            linesDroppedByScrollbackLimit = [lineBuffer dropExcessLinesWithWidth:self.width];
         }
         lineBuffer.delegate = self;
         self.linebuffer = lineBuffer;
         // Codes recorded for the history this replaces don't describe the restored one.
         [_imageCodesInHistory removeAllIndexes];
+        // Before the banner, whose lines move the placements on the screen as any output would.
+        [iTermKittyImageController restoreGraphicsFromContents:dictionary
+                                                       primary:_primaryKittyImageController
+                                                     alternate:_alternateKittyImageController
+                                                    lineOffset:firstSavedAbsLine];
+        if (linesDroppedByScrollbackLimit > 0) {
+            // The scrollback limit is lower than when the contents were saved. Count the lines
+            // dropped from the top as overflow so that saved positions stay on their text and
+            // those on dropped lines are pruned. scrollbackOverflow is left alone: it tells the
+            // view how far to move what it shows, and nothing has been shown yet.
+            DLog(@"Restore dropped %d lines over the scrollback limit", linesDroppedByScrollbackLimit);
+            self.cumulativeScrollbackOverflow += linesDroppedByScrollbackLimit;
+            [_primaryKittyImageController scrollbackDidDropLinesWithFirstRetainedAbsLine:self.cumulativeScrollbackOverflow];
+            [_alternateKittyImageController scrollbackDidDropLinesWithFirstRetainedAbsLine:self.cumulativeScrollbackOverflow];
+        }
         if (!reattached) {
             // Only a program that is still running expects its scroll region back.
             [self.primaryGrid discardSavedScrollRegion];
@@ -8844,7 +8931,7 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     // through here and are reportable state.)
     [_tokenExecutor noteStateSideEffectScheduled];
     __weak __typeof(self) weakSelf = self;
-    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [_tokenExecutor pauseWithReason:name];
     dispatch_async(dispatch_get_main_queue(), ^{
         __strong __typeof(self) strongSelf = weakSelf;
         if (!strongSelf) {

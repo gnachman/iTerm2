@@ -33,6 +33,7 @@
 #import "iTermTriState.h"
 #import "NSStringITerm.h"
 #import "VT100GridTypes.h"
+#import "iTermCharacterSets.h"
 
 @class iTermImage;
 @class iTermImageInfo;
@@ -699,6 +700,14 @@ NS_INLINE BOOL ScreenCharIsDWC_SKIP(screen_char_t c) {
         return NO;
     }
     return c.code == DWC_SKIP;
+}
+
+// NO means the cell can't be part of shaping that spans cells: it holds a single code point
+// below the first one that needs it, so it is neither in such a script nor a spacing mark (which
+// is always stored as a complex char). YES means it might be, and needs a full check
+// (ComplexShapingDetector). Inline so hot loops can rule out ordinary text with one comparison.
+NS_INLINE BOOL ScreenCharMayNeedCrossCellShaping(screen_char_t c) {
+    return c.complexChar || c.code >= iTermMinimumCrossCellShapingCodePoint;
 }
 
 NS_INLINE BOOL ScreenCharIsDWC_RIGHT(screen_char_t c) {

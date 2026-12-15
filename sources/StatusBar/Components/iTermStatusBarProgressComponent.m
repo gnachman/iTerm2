@@ -47,12 +47,12 @@ NS_ASSUME_NONNULL_BEGIN
 
 
 - (NSString *)statusBarComponentShortDescription {
-    return @"Progress Indicator";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarProgress.ShortDescription", nil, [NSBundle mainBundle], @"Progress Indicator", @"Name of a status bar component");
 }
 
 - (NSString *)statusBarComponentDetailedDescription {
     [self doesNotRecognizeSelector:_cmd];
-    return @"Generic progress indicator";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarProgress.DetailedDescription", nil, [NSBundle mainBundle], @"Generic progress indicator", @"Description of the “Progress Indicator” status bar component");
 }
 
 - (NSArray<iTermStatusBarComponentKnob *> *)statusBarComponentKnobs {

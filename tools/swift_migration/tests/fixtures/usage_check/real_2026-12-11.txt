@@ -1,0 +1,24 @@
+Warning: this sign-in ends between 2026-12-14 and 2026-12-17 (in 3 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.
+You are currently using your subscription to power your Claude Code usage
+
+Current week (all models): 80% used · day 6 of 7 · resets Dec 12 at 12pm (America/Los_Angeles)
+Current week (Fable): 29% used · resets Dec 12 at 11:59am (America/Los_Angeles)
+
+What's contributing to your usage?
+Approximate · sessions on this machine only · shares overlap
+
+Last 24h · 4118 requests · 50 sessions
+  65%  Review sessions active over many hours · whole sessions with requests in 8 or more separate hours
+  64%  Start fresh when you switch tasks · run /clear
+  50%  Run fewer sessions at once · up to 9 at once
+  24%  Check which model "general-purpose" subagents use
+  Top skills: /code-review 1%
+  Top subagents: general-purpose 24%, migration-author 15%, migration-reviewer 2%
+
+Last 7d · 32797 requests · 286 sessions
+  68%  Start fresh when you switch tasks · run /clear
+  66%  Review sessions active over many hours · whole sessions with requests in 8 or more separate hours
+  47%  Run fewer sessions at once · up to 18 at once
+  22%  Check which model "general-purpose" subagents use
+  Top skills: /code-review 1%
+  Top subagents: general-purpose 22%, migration-author 19%, migration-reviewer 3%

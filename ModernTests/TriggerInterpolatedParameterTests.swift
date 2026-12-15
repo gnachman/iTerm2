@@ -137,4 +137,11 @@ final class TriggerInterpolatedParameterTests: XCTestCase, iTermObject {
             XCTAssertEqual(parameter.value(matches: matches, absLine: 99), expected, string)
         }
     }
+
+    // The marker that disables function calls is not part of the value.
+    func testNoFunctionCallsMarkerIsNotPartOfValue() {
+        let parameter = TriggerInterpolatedParameter.parameter(#"\!a\(matches[0])"#)
+        XCTAssertEqual(parameter.kind, .triggerLocal)
+        XCTAssertEqual(parameter.value(matches: ["b"], absLine: 0), "ab")
+    }
 }

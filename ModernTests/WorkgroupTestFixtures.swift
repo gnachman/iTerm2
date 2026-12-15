@@ -247,6 +247,20 @@ class SpyPTYSession: PTYSession {
     }
 }
 
+// MARK: - AutoReviewSpyPTYSession
+
+// Counts auto-requested code reviews instead of starting them. Returns false
+// (nothing started) so the caller doesn't go on to reveal the session, which
+// needs a real tab.
+class AutoReviewSpyPTYSession: PTYSession {
+    var spy_autoRequestCodeReviewCount = 0
+
+    override func autoRequestCodeReview() -> Bool {
+        spy_autoRequestCodeReviewCount += 1
+        return false
+    }
+}
+
 // MARK: - RevealSpyPTYSession
 
 // Records calls to revealAsPeerWithoutActivatingWindow so teardown

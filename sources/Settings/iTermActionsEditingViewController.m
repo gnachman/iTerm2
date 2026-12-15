@@ -45,7 +45,7 @@ static NSString *const iTermActionsEditingPasteboardType = @"com.googlecode.iter
     NSArray<iTermAction *> *_actions;
 }
 
-- (void)defineControlsInContainer:(iTermPreferencesBaseViewController *)container
+- (void)defineControlsInContainer:(nullable iTermPreferencesBaseViewController *)container
                     containerView:(NSView *)containerView {
     [containerView addSubview:self.view];
     containerView.autoresizesSubviews = YES;

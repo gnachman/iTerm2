@@ -8,6 +8,7 @@
 #import "iTermStatusBarLayout.h"
 
 #import "DebugLogging.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"
 #import "NSDictionary+iTerm.h"
@@ -108,10 +109,9 @@ static NSString *const iTermStatusBarLayoutKeyClass = @"class";
                                                                   scope:(nullable iTermVariableScope *)scope {
     NSMutableArray<id<iTermStatusBarComponent>> *result = [NSMutableArray array];
     for (NSDictionary *dict in dictionary[iTermStatusBarLayoutKeyComponents]) {
-        NSString *className = dict[iTermStatusBarLayoutKeyClass];
-        Class theClass = NSClassFromString(className);
-        if (![theClass conformsToProtocol:@protocol(iTermStatusBarComponent)]) {
-            RLog(@"Bogus class %@", theClass);
+        Class theClass = [iTermStatusBarComponentClass classNamed:dict[iTermStatusBarLayoutKeyClass]];
+        if (!theClass) {
+            RLog(@"Bogus class %@", dict[iTermStatusBarLayoutKeyClass]);
             continue;
         }
         NSDictionary *configuration = dict[iTermStatusBarLayoutKeyConfiguration];

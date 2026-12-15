@@ -95,6 +95,45 @@ final class CompanionStreamMessagesTests: XCTestCase {
         XCTAssertEqual(decoded.cellGeometry, geometry)
     }
 
+    func testStreamRowLayoutsRoundTrip() throws {
+        let update = CompanionRowLayoutUpdate(firstAbsLine: 5, lineCount: 3, reset: true,
+                                              rows: [CompanionRowLayout(absLine: 7, edges: [0, 0.75, 1.5, 3])],
+                                              cleared: [6])
+        guard case let .streamRowLayouts(streamID, decoded) =
+                try roundTripHost(.streamRowLayouts(streamID: 4, update: update)) else {
+            return XCTFail("expected .streamRowLayouts")
+        }
+        XCTAssertEqual(streamID, 4)
+        XCTAssertEqual(decoded, update)
+    }
+
+    // A tile from a mac before revision 17 has no rowLayouts; it decodes as nil, which the phone
+    // reads as "this mac reports none", not as "no line in the tile has one".
+    func testHistoryTileFromOlderMacHasNoRowLayouts() throws {
+        let json = #"{"streamID":1,"generationId":2,"firstAbsLine":3,"lineCount":4,"windowFirstAbsLine":0,"windowLineCount":9,"pngData":""}"#
+        let tile = try JSONDecoder().decode(CompanionHistoryTile.self, from: Data(json.utf8))
+        XCTAssertNil(tile.rowLayouts)
+        XCTAssertEqual(tile.lineCount, 4)
+    }
+
+    // An older phone's tile type has no rowLayouts, and must still decode a new mac's tile.
+    func testHistoryTileWithRowLayoutsDecodesWithoutThem() throws {
+        struct OlderHistoryTile: Decodable {
+            var streamID: UInt32
+            var firstAbsLine: Int64
+            var lineCount: Int
+            var pngData: Data
+        }
+        let tile = CompanionHistoryTile(streamID: 1, generationId: 2, firstAbsLine: 3, lineCount: 4,
+                                        windowFirstAbsLine: 0, windowLineCount: 9, pngData: Data([1]),
+                                        rowLayouts: [CompanionRowLayout(absLine: 4, edges: [0, 2])])
+        let data = try JSONEncoder().encode(tile)
+        XCTAssertEqual(try JSONDecoder().decode(CompanionHistoryTile.self, from: data), tile)
+        let older = try JSONDecoder().decode(OlderHistoryTile.self, from: data)
+        XCTAssertEqual(older.firstAbsLine, 3)
+        XCTAssertEqual(older.lineCount, 4)
+    }
+
     func testStreamEndedRoundTrip() throws {
         guard case let .streamEnded(streamID, reason) =
                 try roundTripHost(.streamEnded(streamID: 5, reason: .superseded)) else {

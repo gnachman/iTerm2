@@ -329,13 +329,14 @@ class iTermBrowserToolbar: NSView {
                 distractionRemovalItem.isEnabled = currentURL != nil
                 menu.addItem(distractionRemovalItem)
 
-                menu.addItem(NSMenuItem.separator())
+                if iTermAdvancedSettingsModel.generativeAIAllowed() {
+                    menu.addItem(NSMenuItem.separator())
 
-                let askAIItem = NSMenuItem(title: String(localized: "BrowserToolbar.AskAI", defaultValue: "Ask AI…", comment: "Menu item to ask AI about the current page"), action: #selector(askAIMenuItemSelected), keyEquivalent: "")
-                askAIItem.target = self
-                askAIItem.image = NSImage(systemSymbolName: SFSymbol.sparkles.rawValue, accessibilityDescription: nil)
-                menu.addItem(askAIItem)
-
+                    let askAIItem = NSMenuItem(title: String(localized: "BrowserToolbar.AskAI", defaultValue: "Ask AI…", comment: "Menu item to ask AI about the current page"), action: #selector(askAIMenuItemSelected), keyEquivalent: "")
+                    askAIItem.target = self
+                    askAIItem.image = NSImage(systemSymbolName: SFSymbol.sparkles.rawValue, accessibilityDescription: nil)
+                    menu.addItem(askAIItem)
+                }
             }
 
             if devNullIndicator.isHidden {
@@ -486,15 +487,15 @@ class iTermBrowserToolbar: NSView {
     }
     
     private func showDevNullInfoPopover() {
-        devNullIndicator.it_showInformativeMessage(withMarkdown: String(localized: "BrowserToolbar.DevNullInfo", defaultValue: """
+        devNullIndicator.it_showInformativeMessage(withMarkdown: String(localized: "BrowserToolbar.DevNullInfoIn", defaultValue: """
         ## /dev/null Mode
 
         Your browsing activity is not being saved. No history, bookmarks, or other data will be stored.
 
-        This mode is set in the browser’s Profile under **Settings > Profile > Web > Privacy**.
+        This mode is set in the browser’s profile in “\(SettingsPathReference.browserDevNullMode.path)”.
 
         ## 🙈 🙉 🙊
-        """, comment: "Markdown popover explaining /dev/null private browsing mode"))
+        """, comment: "Markdown popover explaining /dev/null private browsing mode. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."))
     }
     
     // MARK: - Long Press History

@@ -17,6 +17,11 @@ enum CookieAuth {
     enum Outcome: Equatable {
         /// Connect with these. Both nil means connect without a cookie.
         case credentials(cookie: String?, key: String?)
+        /// Connect with the ITERM2_COOKIE and ITERM2_KEY this process inherited. iTerm2 may refuse
+        /// them: a cookie iTerm2 issued for single use is spent by the first client that presents
+        /// it, and every other process in the session inherits the spent value. Retry with
+        /// `ignoringEnvironment` when that happens.
+        case environment(cookie: String, key: String?)
         /// `connectIfTrusted` made a connection that iTerm2 accepted.
         case connected
         /// Asking for a cookie failed: connect without one, which iTerm2 accepts only if it allows
@@ -25,23 +30,27 @@ enum CookieAuth {
     }
 
     /// Get cookie and key credentials for the WebSocket handshake, or a connection made without
-    /// them. Checks environment variables first, then asks iTerm2 as `policy` says. Throws when the
-    /// policy says not to connect at all.
+    /// them. Checks environment variables first, unless `ignoringEnvironment`, then asks iTerm2 as
+    /// `policy` says. Throws when the policy says not to connect at all.
     ///
+    /// - Parameter ignoringEnvironment: skip ITERM2_COOKIE, as after iTerm2 refused it.
+    /// - Parameter environment: the variables to read, for tests.
     /// - Parameter localSocketPath: the Unix socket the caller connects to. See
     ///   AgentHookAuth.getCredentials(localSocketPath:connectIfTrusted:) for why this must be a
     ///   local socket.
     /// - Parameter connectIfTrusted: tries a connection without a cookie, which iTerm2 accepts
     ///   when it trusts the program that ran this process (iTerm2's IT2ParentGrants), and returns
     ///   whether it did. Called only when a cookie would otherwise be requested, so not when the
-    ///   environment has one, whose key also ties the connection to the script iTerm2 launched;
-    ///   and only when a GrantHint says iTerm2 is likely to accept it.
+    ///   environment has one (whose key also ties the connection to the script iTerm2 launched)
+    ///   unless iTerm2 refused it and the caller is ignoring it; and only when a GrantHint says
+    ///   iTerm2 is likely to accept it.
     static func getCredentials(localSocketPath: String,
+                               ignoringEnvironment: Bool = false,
+                               environment: [String: String] = ProcessInfo.processInfo.environment,
                                connectIfTrusted: @escaping () throws -> Bool) throws -> Outcome {
         // Fast path: cookie from environment
-        if let cookie = ProcessInfo.processInfo.environment["ITERM2_COOKIE"] {
-            let key = ProcessInfo.processInfo.environment["ITERM2_KEY"]
-            return .credentials(cookie: cookie, key: key)
+        if !ignoringEnvironment, let cookie = environment["ITERM2_COOKIE"] {
+            return .environment(cookie: cookie, key: environment["ITERM2_KEY"])
         }
 
         switch policy {

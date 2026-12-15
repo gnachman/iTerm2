@@ -89,6 +89,7 @@ extern NSString *const iTermVariableKeyIsBroadcastSource;  // Bool. True when se
 extern NSString *const iTermVariableKeyStatus;  // String. idle, working, waiting are typical values but it can be anything.
 extern NSString *const iTermVariableKeyStatusColor;  // String. The status text's color as #rrggbb, when the program gave one.
 extern NSString *const iTermVariableKeyStatusDetail;  // String. More about the status, as reported by the program alongside it. Can span several lines.
+extern NSString *const iTermVariableKeySessionNote;  // String. Text of the session note, or nil if there is none.
 
 extern NSString *const iTermVariableKeyWindowTitleOverrideFormat;
 extern NSString *const iTermVariableKeyWindowCurrentTab;
@@ -102,6 +103,7 @@ extern NSString *const iTermVariableKeyWindowTitle;
 
 @protocol iTermObject;
 @class iTermVariables;
+@class iTermWeakVariables;
 
 @protocol iTermVariableReference<NSObject>
 
@@ -152,6 +154,15 @@ extern NSString *const iTermVariableKeyWindowTitle;
 
 - (void)removeLinkToReference:(id<iTermVariableReference>)reference
                          path:(NSString *)path;
+
+// Installs (or, if value is nil, removes) a nonterminal whose target is computed each time it is
+// read. name is local to this object and may not contain a period. The value is never saved. See
+// iTermComputedVariables.
+- (void)setComputedValue:(nullable iTermWeakVariables *)value forVariableNamed:(NSString *)name;
+
+// Call when the target of the computed value installed under name may have changed. References
+// through it are re-resolved and notified.
+- (void)computedValueDidChangeForVariableNamed:(NSString *)name;
 
 // Number of slots, live or not, in the resolved and unresolved link tables for a local name.
 - (NSInteger)numberOfLinkSlotsForNameForTesting:(NSString *)name;

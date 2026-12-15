@@ -13,7 +13,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface iTermSnippetsEditingViewController : NSViewController
 
-- (void)defineControlsInContainer:(iTermPreferencesBaseViewController *)container
+// `container` is the classic pane, for its search index; nil in the new Settings window.
+- (void)defineControlsInContainer:(nullable iTermPreferencesBaseViewController *)container
                     containerView:(NSView *)containerView;
 
 @end

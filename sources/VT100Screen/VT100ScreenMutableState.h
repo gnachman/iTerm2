@@ -18,6 +18,7 @@
 @class iTermKittyImageController;
 @class iTermMutationQueueJoinState;
 @protocol iTermEchoProbeDelegate;
+@protocol iTermEncoderAdapter;
 @protocol iTermLargeContentProvider;
 @protocol iTermOrderedToken;
 @class iTermTokenExecutor;
@@ -160,7 +161,8 @@ NS_ASSUME_NONNULL_BEGIN
                                 name:(NSString *)name;
 
 - (void)setNeedsRedraw;
-- (iTermTokenExecutorUnpauser *)pauseTokenExecution;
+// `reason` is a fixed string naming what is pausing. See -[iTermTokenExecutor pauseWithReason:].
+- (iTermTokenExecutorUnpauser *)pauseTokenExecutionWithReason:(NSString *)reason;
 
 #pragma mark - Scrollback
 
@@ -203,6 +205,13 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)cancelPendingWrapRespectingMargins:(BOOL)respectingMargins;
 
 #pragma mark Alternate Screen
+
+// Set whenever the terminal is told to show the main or alternate screen: by a program's escape
+// sequence, by a reset, or by the menu item that toggles the alternate screen. The flag is set
+// even when the screen asked for was already showing. -[PTYSession setShowAlternateScreen:announce:]
+// clears this after it switches screens, so that Find Globally can tell whether the screen it
+// switched away from is still the one the program wants.
+@property (nonatomic) BOOL screenChosenSinceSessionSwitched;
 
 - (void)showAltBuffer;
 - (void)showPrimaryBuffer;
@@ -685,6 +694,10 @@ lengthExcludingInBandSignaling:(int)lengthExcludingInBandSignaling
                    reattached:(BOOL)reattached
                     isArchive:(BOOL)isArchive
          largeContentProvider:(id<iTermLargeContentProvider> _Nullable)largeContentProvider;
+
+// Saves the kitty graphics images and placements of both screens. `lineOffset` is the absolute
+// line number of the first line of the saved contents. Call with joined threads.
+- (void)encodeKittyGraphicsWithEncoder:(id<iTermEncoderAdapter>)encoder lineOffset:(long long)lineOffset;
 
 // Sets the primary grid's contents and scrollback history. `history` is an array of NSData
 // containing screen_char_t's. It contains a bizarre workaround for tmux bugs.

@@ -1,9 +1,10 @@
 #import <Cocoa/Cocoa.h>
 
 #import "ITAddressBookMgr.h"
-#import "iTermHotkeyPreferencesModel.h"
 #import "iTermShortcut.h"
 #import "NSDictionary+iTerm.h"
+
+@class iTermHotkeyPreferencesModel;
 
 
 @interface iTermHotkeyPreferencesWindowController : NSWindowController
@@ -14,5 +15,9 @@
 @property(nonatomic, copy) NSArray<iTermHotKeyDescriptor *> *descriptorsInUseByOtherProfiles;
 
 - (void)setExplanation:(NSString *)explanation;
+
+// Shows the Additional Hotkeys panel as a sheet on `window`. When it closes, the model's
+// alternateShortcuts are what was entered and `completion` runs.
+- (void)editAdditionalHotKeysInWindow:(NSWindow *)window completion:(void (^)(void))completion;
 
 @end

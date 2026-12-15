@@ -457,6 +457,8 @@ typedef struct {
     if (_collectInputForPrinting) {
         [self.printBuffer appendString:@"\n"];
     } else {
+        // A line feed cancels a pending wrap, even when it scrolls, as in kitty and xterm.
+        [self.currentGrid cancelPendingWrap];
         [self appendLineFeed];
     }
     [self clearTriggerLine];
@@ -705,10 +707,13 @@ typedef struct {
     DLog(@"Will send a report. Rollback and pause");
     self.reportSyncCount = self.reportSyncCount + 1;
     [self.tokenExecutor rollBackCurrentToken];
-    iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pauseWithReason:@"Send report"];
     const BOOL arm = coalescible;
     __weak __typeof(self) weakSelf = self;
-    [self addJoinedSideEffect:^(id<VT100ScreenDelegate> delegate) {
+    // Urgent because it holds a pause and the program is blocked waiting for the
+    // reply. In a background session a batched sync would wait out most of a
+    // second. Issue 13271.
+    [self addUrgentJoinedSideEffect:^(id<VT100ScreenDelegate> delegate) {
         DLog(@"Synced; allow the re-executed report and (if coalescible) arm skip-sync");
         // Allow the rolled-back token to send when it re-executes.
         weakSelf.allowNextReport = YES;
@@ -890,7 +895,7 @@ typedef struct {
 
 - (int)terminalRelativeCursorX {
     DLog(@"begin");
-    return self.currentGrid.cursorX - self.currentGrid.leftMargin + 1;
+    return self.currentGrid.pendingWrapAwareCursorX - self.currentGrid.leftMargin + 1;
 }
 
 - (int)terminalRelativeCursorY {
@@ -1516,7 +1521,10 @@ typedef struct {
         scrollRegionRect.size.width++;
         DLog(@"In right margin");
     }
-    BOOL cursorInScrollRegion = VT100GridCoordInRect(self.currentGrid.cursor, scrollRegionRect);
+    // A cursor with a wrap pending at the right margin is on the margin, inside the region.
+    const VT100GridCoord cursor = VT100GridCoordMake(self.currentGrid.pendingWrapAwareCursorX,
+                                                     self.currentGrid.cursorY);
+    BOOL cursorInScrollRegion = VT100GridCoordInRect(cursor, scrollRegionRect);
     if (cursorInScrollRegion) {
         DLog(@"in scroll region");
         // xterm appears to ignore INSLN if the cursor is outside the scroll region.
@@ -1563,7 +1571,10 @@ typedef struct {
         scrollRegionRect.size.width++;
         DLog(@"In right margin");
     }
-    BOOL cursorInScrollRegion = VT100GridCoordInRect(self.currentGrid.cursor, scrollRegionRect);
+    // A cursor with a wrap pending at the right margin is on the margin, inside the region.
+    const VT100GridCoord cursor = VT100GridCoordMake(self.currentGrid.pendingWrapAwareCursorX,
+                                                     self.currentGrid.cursorY);
+    BOOL cursorInScrollRegion = VT100GridCoordInRect(cursor, scrollRegionRect);
     if (cursorInScrollRegion) {
         DLog(@"In scroll region");
         [self.currentGrid scrollRect:VT100GridRectMake(self.currentGrid.leftMargin,
@@ -1809,9 +1820,9 @@ typedef struct {
 
 - (void)terminalPostUserNotification:(NSString *)message {
     NSArray<NSString *> *params = [message componentsSeparatedByString:@";"];
-    if (params.count >= 1 && [params[0] isNumeric]) {
+    if (params.count >= 1 && [params[0] it_isNumeric]) {
         if ([params[0] intValue] == 4) {
-            if (params.count >= 2 && [params[1] isNumeric]) {
+            if (params.count >= 2 && [params[1] it_isNumeric]) {
                 const int st = [params[1] intValue];
                 // A missing pr is not the same as an invalid one: st=4 preserves the current
                 // percentage when pr is absent but ignores an explicit out-of-range value.
@@ -1958,7 +1969,7 @@ typedef struct {
         // Pause so that the "Detached" message can be appended before any more tokens
         // are handled. That's added as a high-pri task and will therefore run before
         // the token executor handles another token post-unpause.
-        iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pause];
+        iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pauseWithReason:@"tmux exit"];
         dispatch_async(dispatch_get_main_queue(), ^{
             DLog(@"finish handling exit");
             id<VT100ScreenDelegate> delegate = self.sideEffectPerformer.sideEffectPerformingScreenDelegate;
@@ -1992,7 +2003,7 @@ typedef struct {
 
     // Unpause when all pending tmux handlers are done. These were enqueued with dispatch_async
     // rather than as side-effects.
-    iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pause];
+    iTermTokenExecutorUnpauser *unpauser = [self.tokenExecutor pauseWithReason:@"Wait for tmux handlers"];
     dispatch_group_notify(_tmuxGroup, _queue, ^{
         DLog(@"All tmux handlers are done");
         [unpauser unpause];
@@ -2027,6 +2038,7 @@ typedef struct {
 
 - (void)terminalShowAltBuffer {
     DLog(@"begin");
+    self.screenChosenSinceSessionSwitched = YES;
     [self showAltBuffer];
 }
 
@@ -2042,6 +2054,7 @@ typedef struct {
 
 - (void)terminalShowPrimaryBuffer {
     DLog(@"begin");
+    self.screenChosenSinceSessionSwitched = YES;
     [self showPrimaryBuffer];
 }
 
@@ -2515,9 +2528,10 @@ typedef struct {
 }
 
 
+// While a wrap is pending this is the column holding the last character printed, as in xterm.
 - (int)terminalCursorX {
     DLog(@"begin");
-    return MIN(self.cursorX, self.width);
+    return self.currentGrid.pendingWrapAwareCursorX + 1;
 }
 
 - (int)terminalCursorY {
@@ -2527,7 +2541,7 @@ typedef struct {
 
 - (BOOL)terminalWillAutoWrap {
     DLog(@"begin");
-    return self.cursorX > self.width;
+    return self.currentGrid.wrapPending;
 }
 
 - (void)terminalSetCursorVisible:(BOOL)visible {
@@ -3189,10 +3203,9 @@ typedef struct {
         const screen_char_t *theLine = sca.line;
         id<iTermExternalAttributeIndexReading> eaIndex = iTermImmutableMetadataGetExternalAttributesIndex(metadata);
         for (int x = rect.origin.x; x < right; x++) {
+            // Empty cells count too, as in xterm: they hold attributes that DECCARA and
+            // erasing with a background color can set.
             const screen_char_t c = theLine[x];
-            if (c.code == 0 && !c.complexChar && !c.image) {
-                continue;
-            }
             NSOrderedSet<NSString *> *charCodes = [VT100Terminal sgrCodesForCharacter:c
                                                                    externalAttributes:eaIndex[x]];
             if (!codes) {
@@ -3206,7 +3219,9 @@ typedef struct {
             }
         }
     }];
-    return codes.array ?: @[];
+    // With no cells to look at, report the reset that every report starts with, as xterm does,
+    // rather than an empty parameter list.
+    return codes.array ?: @[ @"0" ];
 }
 
 - (void)terminalWillReceiveFileNamed:(NSString *)name
@@ -3474,7 +3489,7 @@ static NSCharacterSet *iTermNonASCIIDecimalCharacterSet(void) {
     return set;
 }
 
-// A non-empty string of only ASCII 0-9. Unlike -isNumeric (which uses
+// A non-empty string of only ASCII 0-9. Unlike -it_isNumeric (which uses
 // decimalDigitCharacterSet), this rejects non-ASCII digits that -integerValue
 // would parse as 0.
 static BOOL iTermStringIsASCIIDigits(NSString *string) {
@@ -3539,7 +3554,7 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
             indexString = [rest substringToIndex:at];
             alphaString = [rest substringFromIndex:at + 1];
         }
-        // Require ASCII digits only. -isNumeric uses decimalDigitCharacterSet,
+        // Require ASCII digits only. -it_isNumeric uses decimalDigitCharacterSet,
         // which matches non-ASCII digits (Arabic-Indic, fullwidth, ...) that
         // -integerValue then parses as 0, so "i:٣" would silently bind to index 0.
         if (!iTermStringIsASCIIDigits(indexString)) {
@@ -3861,7 +3876,7 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
 
 - (id)terminalPause {
     DLog(@"begin");
-    return [self.tokenExecutor pause];
+    return [self.tokenExecutor pauseWithReason:@"Terminal capability query"];
 }
 
 - (void)terminalApplicationKeypadModeDidChange:(BOOL)mode {
@@ -4051,6 +4066,8 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
     DLog(@"begin %@", @(mode));
     switch (mode) {
         case 0:
+            // Like EL 0, this keeps the column holding the last character printed when a wrap is
+            // pending.
             [self selectiveEraseRange:VT100GridCoordRangeMake(self.currentGrid.cursorX,
                                                               self.currentGrid.cursorY,
                                                               self.currentGrid.size.width,
@@ -4058,13 +4075,11 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
                       eraseAttributes:YES];
             return;
         case 1:
-            // While a wrap is pending the cursor is one column past the last one. The end column
-            // is clamped to the width so that the cell after the last column, which holds the
-            // row's end-of-line code, is not erased.
+            // Through the column holding the last character printed when a wrap is pending, as
+            // EL 1 does.
             [self selectiveEraseRange:VT100GridCoordRangeMake(0,
                                                               self.currentGrid.cursorY,
-                                                              MIN(self.currentGrid.cursorX + 1,
-                                                                  self.currentGrid.size.width),
+                                                              self.currentGrid.pendingWrapAwareCursorX + 1,
                                                               self.currentGrid.cursorY)
                       eraseAttributes:YES];
             return;

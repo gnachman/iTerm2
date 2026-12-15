@@ -250,3 +250,10 @@ extension iTermApplicationDelegate {
     @IBAction func moveSelectedTabsToNewWindow(_ sender: Any?) {
     }
 }
+
+@objc
+extension iTermApplicationDelegate {
+    @IBAction func cascadeWindows(_ sender: Any?) {
+        iTermController.sharedInstance()?.cascadeWindows()
+    }
+}

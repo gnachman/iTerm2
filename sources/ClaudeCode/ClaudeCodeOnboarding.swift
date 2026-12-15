@@ -48,6 +48,8 @@ class ClaudeCodeOnboarding: NSObject {
         case installRemoteHook = 6
         // Optional: lets Claude show the page it's working on in a browser peer.
         case showPagesInBrowser = 7
+        // Optional: tabs that show each Claude's directory and status.
+        case turnOnRichTabs = 8
 
         var title: String {
             switch self {
@@ -58,6 +60,7 @@ class ClaudeCodeOnboarding: NSObject {
             case .installTriggers: return String(localized: "ClaudeCodeOnboarding.AutoEnterWorkgroupTitle", defaultValue: "Auto-Enter Workgroup", comment: "Title of the auto-enter-workgroup onboarding step")
             case .installRemoteHook: return String(localized: "ClaudeCodeOnboarding.InstallRemoteHookTitle", defaultValue: "Install on Remote Host", comment: "Title of the onboarding step that installs the Claude Code hook on the host the session is connected to through SSH Integration")
             case .showPagesInBrowser: return String(localized: "ClaudeCodeOnboarding.ShowPagesInBrowserTitle", defaultValue: "Show Pages in Browser", comment: "Title of the optional onboarding step that lets Claude show web pages in a browser in the workgroup")
+            case .turnOnRichTabs: return RichTabsIntroView.featureName
             }
         }
 
@@ -70,12 +73,13 @@ class ClaudeCodeOnboarding: NSObject {
             case .installTriggers: return String(localized: "ClaudeCodeOnboarding.Install", defaultValue: "Install", comment: "Button that installs the integration step")
             case .installRemoteHook: return String(localized: "ClaudeCodeOnboarding.Install", defaultValue: "Install", comment: "Button that installs the integration step")
             case .showPagesInBrowser: return String(localized: "ClaudeCodeOnboarding.SetUp", defaultValue: "Set Up…", comment: "Button that opens setup for an optional onboarding step")
+            case .turnOnRichTabs: return String(localized: "ClaudeCodeOnboarding.TakeALook", defaultValue: "Take a Look…", comment: "Button that opens a window that introduces rich tabs and offers to turn them on")
             }
         }
 
         /// Steps the user can skip with Next before doing them.
         var isOptional: Bool {
-            return self == .showToolbelt || self == .showPagesInBrowser
+            return self == .showToolbelt || self == .showPagesInBrowser || self == .turnOnRichTabs
         }
 
         /// The remote step's text names its host, so it comes from remoteHookDescription instead.
@@ -88,11 +92,13 @@ class ClaudeCodeOnboarding: NSObject {
             case .showToolbelt:
                 return String(localized: "ClaudeCodeOnboarding.ShowToolbeltDescription", defaultValue: "Show the toolbelt and enable the Session Status tool. The toolbelt appears on the right side of your terminal window.\n\nYou can toggle the toolbelt from View > Toolbelt > Show Toolbelt, or with the shortcut \u{2318}\u{21E7}B.", comment: "Description of the show-toolbelt onboarding step")
             case .installWorkgroup:
-                return String(localized: "ClaudeCodeOnboarding.InstallWorkgroupDescription", defaultValue: "Install the Claude Code workgroup, which groups your main Claude session with two peer sessions: a diff viewer and a code-review session. You can switch between them with one click.\n\nYou can customize this layout later in Settings > Arrangements > Workgroups.", comment: "Description of the install-workgroup onboarding step")
+                return String(localized: "ClaudeCodeOnboarding.InstallWorkgroupDescriptionIn", defaultValue: "Install the Claude Code workgroup, which groups your main Claude session with two peer sessions: a diff viewer and a code-review session. You can switch between them with one click.\n\nYou can customize this layout later in “\(SettingsPathReference.workgroups.path)”.", comment: "Description of the install-workgroup onboarding step. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).")
             case .installRemoteHook:
                 return ""
             case .showPagesInBrowser:
-                return String(localized: "ClaudeCodeOnboarding.ShowPagesInBrowserDescription", defaultValue: "Optional: when Claude starts on an issue or a pull request, it can open the page in a browser in the workgroup, so you can read along without copying links.\n\nSet Up adds the browser, lets Claude open pages in it without asking, and gives you instructions to add to your skills or CLAUDE.md. You can also do this later from Settings > Arrangements > Workgroups.", comment: "Description of the optional onboarding step that lets Claude show web pages in a browser in the workgroup. CLAUDE.md is a file name and must not be translated.")
+                return String(localized: "ClaudeCodeOnboarding.ShowPagesInBrowserDescriptionIn", defaultValue: "Optional: when Claude starts on an issue or a pull request, it can open the page in a browser in the workgroup, so you can read along without copying links.\n\nSet Up adds the browser, lets Claude open pages in it without asking, and gives you instructions to add to your skills or CLAUDE.md. You can also do this later in “\(SettingsPathReference.workgroups.path)”.", comment: "Description of the optional onboarding step that lets Claude show web pages in a browser in the workgroup. CLAUDE.md is a file name and must not be translated. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).")
+            case .turnOnRichTabs:
+                return String(localized: "ClaudeCodeOnboarding.RichTabsDescription", defaultValue: "Optional: rich tabs show more than a title, such as the directory and whether Claude is working or waiting for you. When Claude is running in several tabs, you can see at a glance which one needs you.", comment: "Description of the optional onboarding step that introduces rich tabs")
             case .installTriggers:
                 return String(localized: "ClaudeCodeOnboarding.InstallTriggersDescription", defaultValue: "Pick the terminal profiles where you run claude. iTerm2 will add triggers so the Claude Code workgroup is entered automatically when claude starts and exited when it stops.\n\nWithout this, you can still enter the workgroup manually via Shell > Workgroups > Claude Code.", comment: "Description of the install-triggers onboarding step")
             }
@@ -113,6 +119,8 @@ class ClaudeCodeOnboarding: NSObject {
         }
     }
     private var completedSteps = Set<Step>()
+    // The profile the rich tabs step offers first.
+    private var richTabsProfileGUID: String?
 
     private init(activeSteps: [Step]) {
         it_assert(!activeSteps.isEmpty)
@@ -1055,7 +1063,7 @@ class ClaudeCodeOnboarding: NSObject {
         if remoteConductor != nil {
             steps.append(.installRemoteHook)
         }
-        steps.append(contentsOf: [.showToolbelt, .installWorkgroup, .showPagesInBrowser, .installTriggers])
+        steps.append(contentsOf: [.showToolbelt, .installWorkgroup, .showPagesInBrowser, .installTriggers, .turnOnRichTabs])
 
         let onboarding = ClaudeCodeOnboarding(activeSteps: steps)
         if let remoteConductor {
@@ -1092,6 +1100,13 @@ class ClaudeCodeOnboarding: NSObject {
         }
         if triggersAlreadyInstalled() {
             onboarding.completedSteps.insert(.installTriggers)
+        }
+        // The window the install is for, or the current one.
+        let terminal = session?.view?.window?.windowController as? PseudoTerminal
+        onboarding.richTabsProfileGUID = RichTabsIntroWindowController.profileGUID(
+            for: terminal ?? iTermController.sharedInstance()?.currentTerminal)
+        if RichTabsActivation.isOn(guid: onboarding.richTabsProfileGUID) {
+            onboarding.completedSteps.insert(.turnOnRichTabs)
         }
         instance = onboarding
         onboarding.configDirSources = configDirSources(for: session)
@@ -1139,9 +1154,25 @@ class ClaudeCodeOnboarding: NSObject {
 
     // MARK: - Panel Setup
 
+    // Wide enough for every step's title in a row, which depends on the steps
+    // and the language, but no wider than the screen.
+    private var panelWidth: CGFloat {
+        let font = NSFont.boldSystemFont(ofSize: 12)
+        let gap: CGFloat = 12
+        let titles = activeSteps.reduce(0) { total, step in
+            let label = NSTextField(labelWithString: "\u{25B6}\u{FE0F} " + step.title)
+            label.font = font
+            return total + ceil(label.fittingSize.width) + gap
+        }
+        let screenWidth = NSScreen.main?.visibleFrame.width ?? 800
+        return min(max(800, titles + Self.panelMargin * 2), max(800, screenWidth))
+    }
+
+    private static let panelMargin: CGFloat = 20
+
     private func setupPanel() {
         panel = iTermFocusablePanel(
-            contentRect: NSRect(x: 0, y: 0, width: 800, height: 380),
+            contentRect: NSRect(x: 0, y: 0, width: panelWidth, height: 380),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false)
@@ -1154,7 +1185,7 @@ class ClaudeCodeOnboarding: NSObject {
         contentView.autoresizingMask = [.width, .height]
         panel.contentView = contentView
 
-        let margin: CGFloat = 20
+        let margin = Self.panelMargin
 
         // Step indicators at the top
         let stepsContainer = makeStepIndicators()
@@ -1604,6 +1635,10 @@ class ClaudeCodeOnboarding: NSObject {
             finishDoIt(doInstallWorkgroup(), step: step)
         case .installTriggers:
             finishDoIt(doInstallTriggers(), step: step)
+        case .turnOnRichTabs:
+            RichTabsIntroWindowController.present(over: panel, profileGUID: richTabsProfileGUID) { [weak self] turnedOn in
+                self?.finishDoIt(turnedOn, step: step)
+            }
         case .showPagesInBrowser:
             // Needs the workgroup, which its own step installs; cover a user
             // who reached this step without it (e.g. via Back).
@@ -1835,7 +1870,7 @@ class ClaudeCodeOnboarding: NSObject {
         let host = remoteHost
         var text = String(localized: "ClaudeCodeOnboarding.InstallRemoteHookDescription", defaultValue: "Install the Claude Code hook on \(host), so Claude Code running there shows its state (working, waiting, idle) in the Session Status tool too.\n\nThis adds a hook to Claude Code\u{2019}s settings on \(host). It runs the it2 command that SSH Integration keeps up to date on that host.", comment: "Description of the onboarding step that installs the Claude Code hook on a remote host; the value is the host, such as user@example.com")
         if remoteHostIsAlwaysAllowed {
-            text += "\n\n" + String(localized: "ClaudeCodeOnboarding.RemoteHostAlreadyAllowed", defaultValue: "\(host) is already always allowed to use the iTerm2 API. You can change that in Settings > General > Magic > API access over ssh.", comment: "Shown in the remote install step when the host already has an always-allow grant; the value is the host")
+            text += "\n\n" + String(localized: "ClaudeCodeOnboarding.RemoteHostAlreadyAllowedIn", defaultValue: "\(host) is already always allowed to use the iTerm2 API. You can change that in the API Access over SSH tab of “\(SettingsPathReference.scriptingPermissions.path)”.", comment: "Shown in the remote install step when the host already has an always-allow grant; the value is the host. The second placeholder (the first is the host) is the path to a setting in Settings, such as “Settings › General › Magic › Manage Permissions…”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”). “API Access over SSH” is the name of a tab and should match its translation.")
         }
         return text
     }
@@ -1924,7 +1959,7 @@ class ClaudeCodeOnboarding: NSObject {
         let host = remoteHost
         let warning = iTermWarning()
         warning.heading = String(localized: "ClaudeCodeOnboarding.AlwaysAllowHostTitle", defaultValue: "Always Allow \(host) to Use the iTerm2 API?", comment: "Title of the question asked before installing the Claude Code hook on a remote host; the value is the host")
-        warning.title = String(localized: "ClaudeCodeOnboarding.AlwaysAllowHostBody", defaultValue: "Claude Code on \(host) reports its status to iTerm2 through the iTerm2 API.\n\nIf you always allow \(host), any program running as you on that host can see and control your terminal sessions, reading their contents and typing into them, without asking, on this and every future connection.\n\nIf you choose Ask Each Connection, iTerm2 asks the first time Claude Code reports on each new connection.\n\nYou can stop always allowing a host in Settings > General > Magic > API access over ssh.", comment: "Body of the question asked before installing the Claude Code hook on a remote host; the value is the host")
+        warning.title = String(localized: "ClaudeCodeOnboarding.AlwaysAllowHostBodyIn", defaultValue: "Claude Code on \(host) reports its status to iTerm2 through the iTerm2 API.\n\nIf you always allow \(host), any program running as you on that host can see and control your terminal sessions, reading their contents and typing into them, without asking, on this and every future connection.\n\nIf you choose Ask Each Connection, iTerm2 asks the first time Claude Code reports on each new connection.\n\nYou can stop always allowing a host in the API Access over SSH tab of “\(SettingsPathReference.scriptingPermissions.path)”.", comment: "Body of the question asked before installing the Claude Code hook on a remote host; the value is the host. The last placeholder is the path to a place in Settings, such as “Settings › General › Magic › Manage Permissions…”, shown verbatim; the others are the host. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”). “API Access over SSH” is the name of a tab and should match its translation.")
         let alwaysAllow = iTermWarningAction(label: String(localized: "ClaudeCodeOnboarding.AlwaysAllow", defaultValue: "Always Allow", comment: "Button that installs the remote Claude Code hook and always allows the host to use the iTerm2 API"),
                                              block: nil)
         // No default: Return must not grant access, or install without the user reading this.

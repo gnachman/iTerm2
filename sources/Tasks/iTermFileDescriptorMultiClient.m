@@ -586,6 +586,10 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
 
     if (launch.status != 0) {
         RLog(@"handleLaunch: error status %@ for %@", @(launch.status), RLogRedact(_socketPath, @"[path]"));
+        if (launch.fd >= 0) {
+            // The server shouldn't send one with an error, but don't leak it if it does.
+            close(launch.fd);
+        }
         [pendingLaunch.launchCallback invokeWithObject:[iTermResult withError:[self forkErrorWithCode:launch.status]]];
         [pendingLaunch invalidate];
         return;

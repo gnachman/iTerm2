@@ -14,6 +14,7 @@
     CTLineRef _line;
     NSString *_string;
     NSData *_drawInCellIndex;
+    NSData *_adjustedDisplayCells;
 }
 
 - (instancetype)initWithLine:(CTLineRef)line
@@ -88,9 +89,51 @@
                                                                           const CFIndex *glyphIndexToCharacterIndex,
                                                                           size_t length,
                                                                           BOOL *stop))closure {
+    [self enumerateGridAlignedRunsWithColumnPositions:xOriginsForCharacters
+                                          alignToZero:alignToZero
+                                       reportAnchors:NO
+                                              closure:^(CTRunRef run,
+                                                        CTFontRef font,
+                                                        const CGGlyph *glyphs,
+                                                        const NSPoint *positions,
+                                                        const CFIndex *glyphIndexToCharacterIndex,
+                                                        const CFIndex *glyphIndexToAnchorCharacterIndex,
+                                                        size_t length,
+                                                        BOOL *stop) {
+        closure(run, font, glyphs, positions, glyphIndexToCharacterIndex, length, stop);
+    }];
+}
+
+- (void)enumerateCellRelativeRunsWithColumnPositions:(const CGFloat *)xOriginsForCharacters
+                                             closure:(void (^ NS_NOESCAPE)(CTRunRef run,
+                                                                           CTFontRef font,
+                                                                           const CGGlyph *glyphs,
+                                                                           const NSPoint *positions,
+                                                                           const CFIndex *glyphIndexToCharacterIndex,
+                                                                           const CFIndex *glyphIndexToAnchorCharacterIndex,
+                                                                           size_t length,
+                                                                           BOOL *stop))closure {
+    [self enumerateGridAlignedRunsWithColumnPositions:xOriginsForCharacters
+                                          alignToZero:YES
+                                       reportAnchors:YES
+                                              closure:closure];
+}
+
+- (void)enumerateGridAlignedRunsWithColumnPositions:(const CGFloat *)xOriginsForCharacters
+                                        alignToZero:(BOOL)alignToZero
+                                     reportAnchors:(BOOL)reportAnchors
+                                            closure:(void (^ NS_NOESCAPE)(CTRunRef run,
+                                                                          CTFontRef font,
+                                                                          const CGGlyph *glyphs,
+                                                                          const NSPoint *positions,
+                                                                          const CFIndex *glyphIndexToCharacterIndex,
+                                                                          const CFIndex *glyphIndexToAnchorCharacterIndex,
+                                                                          size_t length,
+                                                                          BOOL *stop))closure {
     // The x origin of the column for the current cell. Initialize to -1 to ensure it gets set on
     // the first pass through the position-adjusting loop.
     __block CGFloat lastMaxExtent = 0;
+    const int *displayCells = (const int *)self.adjustedDisplayCells.bytes;
     [self enumerateRuns:^(size_t j,
                           CTRunRef run,
                           size_t length,
@@ -103,6 +146,9 @@
         if (verbose) {
             NSLog(@"Begin run %@", @(j));
         }
+        NS_VALID_UNTIL_END_OF_SCOPE NSMutableData *anchorsBuffer =
+            reportAnchors ? [[NSMutableData alloc] initWithLength:sizeof(CFIndex) * length] : nil;
+        CFIndex *anchors = (CFIndex *)anchorsBuffer.mutableBytes;
         [self alignGlyphsToGridWithGlyphIndex:glyphIndexToCharacterIndex
                                        length:length
                         xOriginsForCharacters:xOriginsForCharacters
@@ -110,10 +156,73 @@
                                     positions:positions
                                      advances:advances
                                 lastMaxExtent:&lastMaxExtent
-                  characterIndexToDisplayCell:(const int *)_drawInCellIndex.bytes];
+                  characterIndexToDisplayCell:displayCells
+                             anchorCharacters:anchors
+                               groupBaselines:NULL];
         CTFontRef runFont = CFDictionaryGetValue(CTRunGetAttributes(run), kCTFontAttributeName);
-        closure(run, runFont, glyphs, positions, glyphIndexToCharacterIndex, length, stop);
+        closure(run, runFont, glyphs, positions, glyphIndexToCharacterIndex, anchors, length, stop);
     }];
+}
+
+// The builder's draw cells, extended with what only shaping reveals. The builder already puts a
+// spacing mark in its base's cell. Core Text can also fold a later cell's letter into an earlier
+// glyph: in क्या the conjunct क्य is one glyph mapped to क, and य gets none. Every character in
+// such a cell is moved to the cell of the glyph that absorbed its letter, so the vowel sign ा
+// stays with the conjunct instead of being pinned to the start of य's cell. The builder's data
+// may be shared through caches, so this is a copy.
+- (NSData *)adjustedDisplayCells {
+    if (_adjustedDisplayCells) {
+        return _adjustedDisplayCells;
+    }
+    if (_drawInCellIndex.length == 0) {
+        return _drawInCellIndex;
+    }
+    const NSUInteger length = MIN(_string.length, _drawInCellIndex.length / sizeof(int));
+    NSMutableData *adjustedData = [_drawInCellIndex mutableCopy];
+    int *adjusted = (int *)adjustedData.mutableBytes;
+    const int *original = (const int *)_drawInCellIndex.bytes;
+
+    NSMutableData *hasGlyphData = [NSMutableData dataWithLength:length];
+    BOOL *hasGlyph = (BOOL *)hasGlyphData.mutableBytes;
+    [self enumerateRuns:^(size_t j,
+                          CTRunRef run,
+                          size_t glyphCount,
+                          const CGGlyph *glyphs,
+                          CGPoint *positions,
+                          const CGSize *advances,
+                          const CFIndex *glyphIndexToCharacterIndex,
+                          BOOL *stop) {
+        for (size_t g = 0; g < glyphCount; g++) {
+            const CFIndex c = glyphIndexToCharacterIndex[g];
+            if (c >= 0 && (NSUInteger)c < length) {
+                hasGlyph[c] = YES;
+            }
+        }
+    }];
+
+    // The most recent character with a glyph, in logical order.
+    NSInteger absorber = -1;
+    NSUInteger c = 0;
+    while (c < length) {
+        // Characters [c, end) are drawn in the same cell; c is that cell's letter.
+        NSUInteger end = c + 1;
+        while (end < length && original[end] == original[c]) {
+            end++;
+        }
+        if (!hasGlyph[c] && absorber >= 0) {
+            for (NSUInteger k = c; k < end; k++) {
+                adjusted[k] = adjusted[absorber];
+            }
+        }
+        for (NSUInteger k = c; k < end; k++) {
+            if (hasGlyph[k]) {
+                absorber = k;
+            }
+        }
+        c = end;
+    }
+    _adjustedDisplayCells = adjustedData;
+    return _adjustedDisplayCells;
 }
 
 - (NSIndexSet *)baseCharacterIndexes {

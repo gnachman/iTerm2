@@ -210,7 +210,8 @@ class ToolStatus: NSView {
         super.init(frame: frameRect)
 
         // Help button
-        helpButton = PopoverHelpButton(helpText: Self.helpMarkdown)
+        // Made when clicked: it names a place in Settings, and finding that may load the Settings window.
+        helpButton = PopoverHelpButton(makeHelpText: { Self.helpMarkdown })
         helpButton.controlSize = .small
         helpButton.sizeToFit()
         helpButton.autoresizingMask = [.minXMargin]
@@ -492,7 +493,7 @@ extension ToolStatus {
         updateSelectionWithoutChangingFirstResponder()
     }
 
-    static let helpMarkdown = String(localized: "ToolStatus.HelpMarkdown", defaultValue: """
+    static var helpMarkdown: String { String(localized: "ToolStatus.HelpMarkdownIn", defaultValue: """
     ## Session Status
 
     The **Session Status** tool shows the status of sessions across all tabs. Each entry displays the \
@@ -500,7 +501,7 @@ extension ToolStatus {
 
     ### Setting Status
 
-    **Triggers:** Add a **Set Tab Status** trigger in **Prefs > Profiles > Advanced > Triggers**. \
+    **Triggers:** Add a **Set Tab Status** trigger in “\(SettingsPathReference.triggers.path)”. \
     It lets you set the status text, dot color, and text color when a regex matches terminal output.
 
     **Control Sequence (OSC 21337):** Programs can set tab status directly:
@@ -534,7 +535,7 @@ extension ToolStatus {
     Right-click a row and choose **Snooze** to move it to the bottom of the list and \
     dim it, either until its status changes or for a fixed time. A snoozed entry \
     automatically un-snoozes the next time its status changes, or when its time is up.
-    """, comment: "Help text shown for the Session Status toolbelt tool")
+    """, comment: "Help text shown for the Session Status toolbelt tool. %@ is the path to a setting in Settings, such as “Settings › Profiles › Triggers”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).") }
 }
 
 // MARK: - Private methods

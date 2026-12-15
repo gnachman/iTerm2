@@ -14,7 +14,47 @@
 #import "iTermProfilePreferences.h"
 #import "NSObject+iTerm.h"
 
-@implementation iTermProfilePreferencesBaseViewController
+@implementation iTermProfilePreferencesBaseViewController {
+    // Infos whose shouldBeEnabled depends on profile settings.
+    NSHashTable<PreferenceInfo *> *_infosDependingOnProfile;
+    id _profileDidChangeObserver;
+}
+
+- (void)dealloc {
+    if (_profileDidChangeObserver) {
+        [[NSNotificationCenter defaultCenter] removeObserver:_profileDidChangeObserver];
+    }
+}
+
+- (void)updateEnabledStateOfInfoWhenProfileChanges:(PreferenceInfo *)info {
+    if (!_infosDependingOnProfile) {
+        _infosDependingOnProfile = [NSHashTable weakObjectsHashTable];
+        __weak __typeof(self) weakSelf = self;
+        _profileDidChangeObserver =
+            [[NSNotificationCenter defaultCenter] addObserverForName:iTermProfileDidChange
+                                                              object:nil
+                                                               queue:nil
+                                                          usingBlock:^(NSNotification *notification) {
+            [weakSelf profileDidChange:notification];
+        }];
+    }
+    [_infosDependingOnProfile addObject:info];
+}
+
+// Watches whichever profile is selected now. (This used to observe the guid of the profile that
+// was selected when the pane loaded, or none, depending on the order the nib woke its objects in.)
+// Dynamic profile reloads post one notification per profile, so this gets the selected guid
+// without searching the model (which would make a reload quadratic in the number of profiles).
+- (void)profileDidChange:(NSNotification *)notification {
+    NSString *guid = [self.delegate profilePreferencesCurrentProfileGuid];
+    if (!guid || ![notification.object isEqual:guid]) {
+        DLog(@"%@: ignore change to profile %@; selected is %@", self.class, notification.object, guid);
+        return;
+    }
+    for (PreferenceInfo *info in _infosDependingOnProfile) {
+        [self updateEnabledStateForInfo:info];
+    }
+}
 
 - (void)setObjectsFromDictionary:(NSDictionary *)dictionary {
     [self setObjectsFromDictionary:dictionary removingKeys:@[]];
@@ -295,6 +335,8 @@
         PreferenceInfo *info = [self infoForControl:control];
         [self updateValueForInfo:info];
     }
+    // Controls enabled by other settings must reflect the newly selected profile.
+    [self updateEnabledState];
 }
 
 - (NSView *)searchableViewControllerRevealItemForDocument:(iTermPreferencesSearchDocument *)document
@@ -341,18 +383,6 @@
 
 - (ProfileModel *)profileModel {
     return [_delegate profilePreferencesCurrentModel];
-}
-
-- (iTermProfilePreferenceObserver *)profileObserver {
-    ProfileModel *model = [_delegate profilePreferencesCurrentModel];
-    if (!model) {
-        return nil;
-    }
-    NSString *guid = [self stringForKey:KEY_GUID];
-    if (!guid) {
-        return nil;
-    }
-    return [[iTermProfilePreferenceObserver alloc] initWithGUID:guid model:model];
 }
 
 - (void)didDefineControl:(NSView *)control key:(NSString *)key {

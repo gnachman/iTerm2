@@ -1,4 +1,5 @@
 #import "iTermUnderlineSpanTestHelper.h"
+#import "iTermMetalRowData.h"
 #import "iTermTextRendererTransientState.h"
 
 @implementation iTermUnderlineSpanTestHelper {
@@ -63,8 +64,32 @@
                                      inverseLUT:inverseLUT
                                  inverseLUTLen:inverseLUTLen
                                 lineAttribute:iTermLineAttributeSingleWidth
+                                   columnEdges:iTermColumnEdgesNone()
                                  underlineSpans:underlineSpans
                              strikethroughSpans:strikethroughSpans];
+}
+
+- (void)computeSpansFromAttributes:(const iTermMetalGlyphAttributes *)attributes
+                             count:(int)count
+                    columnGeometry:(iTermColumnGeometry *)columnGeometry
+                              line:(const screen_char_t *)line
+                        lineLength:(int)lineLength
+                    underlineSpans:(NSMutableData *)underlineSpans {
+    // The row data keeps the geometry, whose edges the column edges point into, alive.
+    iTermMetalRowData *rowData = [[iTermMetalRowData alloc] init];
+    rowData.columnGeometry = columnGeometry;
+    [_state computeUnderlineSpansFromAttributes:attributes
+                                          count:count
+                                            row:0
+                              markedRangeOnLine:NSMakeRange(NSNotFound, 0)
+                                           line:line
+                                     lineLength:lineLength
+                                     inverseLUT:NULL
+                                 inverseLUTLen:0
+                                lineAttribute:iTermLineAttributeSingleWidth
+                                   columnEdges:[rowData columnEdgesForPixelCellWidth:_state.cellConfiguration.cellSize.width]
+                                 underlineSpans:underlineSpans
+                             strikethroughSpans:[NSMutableData data]];
 }
 
 @end

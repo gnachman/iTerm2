@@ -8,9 +8,9 @@
 #import <Cocoa/Cocoa.h>
 
 #import "iTermFindViewController.h"
-#import "iTermGlobalSearchResult.h"
 
 @class PTYSession;
+@protocol iTermGlobalSearchResultProtocol;
 
 NS_ASSUME_NONNULL_BEGIN
 

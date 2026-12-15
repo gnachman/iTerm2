@@ -36,7 +36,6 @@
 #import "iTermFindDriver+Internal.h"
 #import "iTermFocusReportingTextField.h"
 #import "iTermPreferences.h"
-#import "iTermProgressIndicator.h"
 #import "iTermSearchFieldCell.h"
 #import "iTermSystemVersion.h"
 #import "NSEvent+iTerm.h"

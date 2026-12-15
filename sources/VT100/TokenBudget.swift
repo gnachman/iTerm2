@@ -38,6 +38,28 @@ final class TokenBudget {
         }
     }
 
+    // Any thread. Like acquire(), but while it is still waiting it calls `onStall` every `interval`
+    // seconds with how long it has waited so far. `onStall` runs without the lock held.
+    func acquire(reportingStallsEvery interval: TimeInterval,
+                 onStall: (TimeInterval) -> Void) {
+        let start = Date()
+        var deadline = start.addingTimeInterval(interval)
+        while true {
+            let acquired: Bool = state.wait(until: deadline) { state -> Bool? in
+                guard state.inUse < capacity else {
+                    return nil
+                }
+                state.inUse += 1
+                return true
+            } ?? false
+            if acquired {
+                return
+            }
+            onStall(-start.timeIntervalSinceNow)
+            deadline = Date().addingTimeInterval(interval)
+        }
+    }
+
     // Any thread. Takes a slot if one is free. Never blocks.
     func tryAcquire() -> Bool {
         return state.sync { state in

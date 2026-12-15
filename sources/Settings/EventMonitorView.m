@@ -15,7 +15,8 @@
 #import "ThreeFingerTapGestureRecognizer.h"
 
 @implementation EventMonitorView {
-    IBOutlet PointerPrefsController *pointerPrefs_;
+    // Weak: the controller keeps this view (in its edit panel).
+    __weak IBOutlet PointerPrefsController *pointerPrefs_;
     IBOutlet NSTextField *label_;
     int numTouches_;
 

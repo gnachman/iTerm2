@@ -23,7 +23,6 @@
 #import "iTermProfilePreferences.h"
 #import "iTermRootTerminalView.h"
 #import "iTermSystemVersion.h"
-#import "iTermTouchbarMappings.h"
 #import "iTermVariableScope+Tab.h"
 #import "NSAppearance+iTerm.h"
 #import "PTYTab.h"

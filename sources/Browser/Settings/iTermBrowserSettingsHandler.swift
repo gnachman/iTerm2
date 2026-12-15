@@ -66,7 +66,9 @@ class iTermBrowserSettingsHandler: NSObject, iTermBrowserPageHandler {
         
         return iTermBrowserTemplateLoader.loadTemplate(named: "settings-page",
                                                        type: "html",
-                                                       substitutions: substitutions)
+                                                       substitutions: substitutions
+                                                           .merging(iTermBrowserPageStrings.settings) { $1 }
+                                                           .merging(iTermBrowserPageStrings.settingsScript) { $1 })
     }
     
     func start(urlSchemeTask: WKURLSchemeTask, url: URL) {
@@ -81,28 +83,6 @@ class iTermBrowserSettingsHandler: NSObject, iTermBrowserPageHandler {
         urlSchemeTask.didReceive(response)
         urlSchemeTask.didReceive(data)
         urlSchemeTask.didFinish()
-    }
-    
-    func injectSettingsJavaScript(into webView: iTermBrowserWebView) {
-        let script = """
-        // Direct functions that call Swift
-        window.clearCookies = function() {
-            if (confirm('This will remove all cookies from all websites. Continue?')) {
-                window.webkit.messageHandlers['\(iTermBrowserSchemes.about):settings'].postMessage({action: 'clearCookies'});
-            }
-        };
-        
-        window.clearAllData = function() {
-            if (confirm('This will remove all browsing data including cookies, cache, and local storage. Continue?')) {
-                window.webkit.messageHandlers['\(iTermBrowserSchemes.about):settings'].postMessage({action: 'clearAllData'});
-            }
-        };
-        
-        """
-        
-        Task { @MainActor in
-            _ = try? await webView.safelyEvaluateJavaScript(iife(script), contentWorld: .page)
-        }
     }
     
     func handleSettingsMessage(_ message: [String: Any], webView: iTermBrowserWebView) {
@@ -209,18 +189,17 @@ class iTermBrowserSettingsHandler: NSObject, iTermBrowserPageHandler {
             let user = self.user
             Task {
                 let message: String
-                if await BrowserDatabase.instance(for: user)?.erase() == true {
+                // Bookmarks, named marks and permissions are in the same database. They are not
+                // website data, so keep them.
+                if await BrowserDatabase.instance(for: user)?.deleteAllHistory() == true {
                     message = String(localized: "BrowserSettings.DataCleared", defaultValue: "All website data has been cleared successfully!", comment: "Status shown when all website data has been cleared")
                 } else {
-                    if let url = BrowserDatabaseCollection.url(for: user) {
-                        message = String(localized: "BrowserSettings.DatabaseDeleteFailedPath", defaultValue: "The browser database could not be deleted. It is in \(url.path)", comment: "Error shown when the browser database cannot be deleted, giving its path")
-                    } else {
-                        message = String(localized: "BrowserSettings.DatabaseDeleteFailedNoFolder", defaultValue: "The browser database could not be deleted. Your application support folder could not be found.", comment: "Error shown when the browser database cannot be deleted because the support folder is missing")
-                    }
+                    RLog("Failed to delete browsing history")
+                    message = String(localized: "BrowserSettings.HistoryDeleteFailed", defaultValue: "The website data was cleared, but your browsing history could not be deleted.", comment: "Error shown when the Clear All Data button only partly succeeds")
                 }
                 DispatchQueue.main.async {
                     Task { @MainActor in
-                        _ = try? await webView.safelyEvaluateJavaScript(iife("alert('\(message)');"), contentWorld: .page)
+                        _ = try? await webView.safelyEvaluateJavaScript(iife("alert(\(iTermBrowserPageStrings.javascriptLiteral(message)));"), contentWorld: .page)
                     }
                 }
             }
@@ -282,9 +261,8 @@ class iTermBrowserSettingsHandler: NSObject, iTermBrowserPageHandler {
         let lastUpdate = iTermUserDefaults.userDefaults().object(forKey: "NoSyncAdblockLastUpdate") as? Date
         
         let stats = [
-            "ruleCount": ruleCount,
-            "lastUpdate": lastUpdate?.timeIntervalSince1970 ?? 0
-        ] as [String: Any]
+            "text": iTermBrowserPageStrings.filterStatistics(ruleCount: ruleCount, lastUpdate: lastUpdate)
+        ]
         
         do {
             let jsonData = try JSONSerialization.data(withJSONObject: stats)
@@ -300,8 +278,7 @@ class iTermBrowserSettingsHandler: NSObject, iTermBrowserPageHandler {
     }
     
     private func showStatusMessage(_ message: String, type: String, in webView: iTermBrowserWebView) {
-        let escapedMessage = message.replacingOccurrences(of: "'", with: "\\'")
-        let script = "showStatus('\(escapedMessage)', '\(type)');"
+        let script = "showStatus(\(iTermBrowserPageStrings.javascriptLiteral(message)), '\(type)');"
         Task { @MainActor in
             _ = try? await webView.safelyEvaluateJavaScript(iife(script), contentWorld: .page)
         }
@@ -623,7 +600,7 @@ class iTermBrowserSettingsHandler: NSObject, iTermBrowserPageHandler {
     // MARK: - iTermBrowserPageHandler Protocol
 
     func injectJavaScript(into webView: iTermBrowserWebView) {
-        injectSettingsJavaScript(into: webView)
+        // The page’s own script has everything it needs.
     }
 
     func resetState() {

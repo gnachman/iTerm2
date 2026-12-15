@@ -185,7 +185,7 @@
     if (!_autocomplete) {
         return nil;
     }
-    return @"Press ⇧⏎ or ⌥⏎ to send command.";
+    return NSLocalizedStringWithDefaultValue(@"CommandHistoryPopup.Footer", nil, [NSBundle mainBundle], @"Press ⇧⏎ or ⌥⏎ to send command.", @"Hint at the bottom of the autocomplete popup");
 }
 
 - (void)moveLeft:(id)sender {

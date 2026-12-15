@@ -1040,6 +1040,13 @@ static void HandleSigChld(int n) {
     return [delegate taskHasReadCapacity];
 }
 
+- (void)logReadStallAfter:(NSTimeInterval)seconds {
+    id<PTYTaskDelegate> delegate = self.delegate;
+    if ([delegate respondsToSelector:@selector(taskLogReadStallAfter:)]) {
+        [delegate taskLogReadStallAfter:seconds];
+    }
+}
+
 - (void)notifyWhenReadCapacityAvailableOnQueue:(dispatch_queue_t)queue block:(void (^)(void))block {
     id<PTYTaskDelegate> delegate = self.delegate;
     if (!delegate) {

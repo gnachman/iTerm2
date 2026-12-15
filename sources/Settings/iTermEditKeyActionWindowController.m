@@ -1138,6 +1138,7 @@ const CGFloat sideMarginWidth = 40;
         [_colorPresetsPopup loadColorPresetsSelecting:_colorPresetsPopup.selectedItem.representedObject];
         [_snippetsPopup populateWithSnippetsSelectingActionKey:_snippetsPopup.selectedItem.representedObject];
         [_menuToSelectPopup reloadData];
+        [_settingToTogglePopup forgetUnofferedSetting];
         [_settingToTogglePopup reloadData];
         // The action changed, so its parameter starts out empty. Reset the
         // encoding popup so a new action does not inherit the encoding (or the

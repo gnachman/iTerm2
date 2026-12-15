@@ -41,7 +41,7 @@ REPO = os.path.dirname(os.path.dirname(TOOLS))
 COPIED = ["fast_tests.sh", "sanitizer_tests.sh", "sanitizer_common.sh", "sanitizer_summary.py",
           "test_timing.py", "test_tiers.py", "slow_tier.txt", "sanitizer_ignorelist.txt",
           "sanitizer_nullability_suppressions.txt", "suite_guard.py", "deadline_run.py",
-          "test_load_profile.py"]
+          "test_load_profile.py", "build_queue.py", "build_queue_take.sh"]
 
 XCODEBUILD = r"""#!/bin/bash
 echo "$*" >> "$STUB_DIR/calls"
@@ -186,6 +186,8 @@ class FastTestsTests(unittest.TestCase):
         self.lock = os.path.join(self.dir.name, "locks", "whole-suite.lock")
         env["SWIFT_MIGRATION_SUITE_LOCK"] = self.lock
         env.pop("SWIFT_MIGRATION_SUITE_LOCK_HELD", None)
+        env["SWIFT_MIGRATION_BUILD_QUEUE_LOCK"] = os.path.join(self.dir.name, "lanes", "build-queue.lock")
+        env.pop("SWIFT_MIGRATION_BUILD_QUEUE_HELD", None)
         if no_tests:
             env["STUB_NO_TESTS"] = "1"
         p = subprocess.run(["bash", os.path.join(self.root, "tools", "swift_migration", "fast_tests.sh")] + list(args),
@@ -517,8 +519,10 @@ class FastTestsTests(unittest.TestCase):
         self.addCleanup(lock.release)
         env = dict(os.environ)
         env["PATH"] = self.stubs + os.pathsep + env["PATH"]
-        env.update({"STUB_DIR": self.stubs, "STUB_TEST_STATUS": "0", "SWIFT_MIGRATION_SUITE_LOCK": self.lock})
+        env.update({"STUB_DIR": self.stubs, "STUB_TEST_STATUS": "0", "SWIFT_MIGRATION_SUITE_LOCK": self.lock,
+                    "SWIFT_MIGRATION_BUILD_QUEUE_LOCK": os.path.join(self.dir.name, "lanes", "build-queue.lock")})
         env.pop("SWIFT_MIGRATION_SUITE_LOCK_HELD", None)
+        env.pop("SWIFT_MIGRATION_BUILD_QUEUE_HELD", None)
         out_path = os.path.join(self.dir.name, "queued.out")
         began = time.monotonic()
         with open(out_path, "w") as out:

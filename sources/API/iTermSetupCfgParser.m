@@ -118,7 +118,7 @@ static int iTermSetupCfgParserIniHandler(void *user,
     NSString *version = [expression substringFromIndex:1];
     NSArray<NSString *> *parts = [version componentsSeparatedByString:@"."];
     if ([parts anyWithBlock:^BOOL(NSString *anObject) {
-        return ![anObject isNumeric];
+        return ![anObject it_isNumeric];
     }]) {
         // Contains a non-numeric value
         return;

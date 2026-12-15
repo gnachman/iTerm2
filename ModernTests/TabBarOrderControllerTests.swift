@@ -3,7 +3,7 @@
 //  ModernTests
 //
 //  What keeps a sorted tab bar current and steady: polling notices directory
-//  changes, and nothing moves while the pointer is over the bar.
+//  and title changes, and nothing moves while the pointer is over the bar.
 //
 
 import XCTest
@@ -31,13 +31,19 @@ final class TabBarOrderControllerTests: XCTestCase {
 
     private func live(_ key: Int,
                       directory: String? = "/a",
-                      priority: Int = Int.max) -> TabBarOrderLiveTab {
+                      priority: Int = Int.max,
+                      title: String = "") -> TabBarOrderLiveTab {
         return TabBarOrderLiveTab(key: key,
-                                  pinned: false,
-                                  statusPriority: priority,
-                                  snoozed: false,
-                                  directory: directory,
-                                  group: nil)
+                                  tab: TabBarOrderTab(pinned: false,
+                                                      statusPriority: priority,
+                                                      snoozed: false,
+                                                      directory: directory,
+                                                      group: nil,
+                                                      title: title,
+                                                      created: 0,
+                                                      lastOutput: 0,
+                                                      lastUsed: 0,
+                                                      unread: false))
     }
 
     // Applies to the bar, as the window does.
@@ -61,6 +67,31 @@ final class TabBarOrderControllerTests: XCTestCase {
         XCTAssertEqual(updates, 1)
     }
 
+    // Nothing says when a title changes, so a sort by name polls for it,
+    // even where the grouping itself wouldn't.
+    func testPollingNoticesATitleChangeWhenSortedByName() {
+        controller.mode = .status
+        controller.sort = .name
+        tabs = [live(1, title: "a"), live(2, title: "b")]
+        XCTAssertEqual(apply().order, [0, 1])
+        controller.poll()
+        XCTAssertEqual(updates, 0, "nothing changed")
+        tabs = [live(1, title: "c"), live(2, title: "b")]
+        controller.poll()
+        XCTAssertEqual(updates, 1)
+        XCTAssertEqual(apply().order, [1, 0])
+    }
+
+    // Reversing the sort shows the tabs reversed at once.
+    func testReversingTheSortReordersTheTabs() {
+        controller.mode = .status
+        controller.sort = .name
+        tabs = [live(1, title: "a"), live(2, title: "b")]
+        XCTAssertEqual(apply().order, [0, 1])
+        controller.reversed = true
+        XCTAssertEqual(apply().order, [1, 0])
+    }
+
     func testNothingMovesWhileThePointerIsOverTheBar() {
         controller.mode = .status
         tabs = [live(1, priority: 3), live(2, priority: 5)]
@@ -80,6 +111,45 @@ final class TabBarOrderControllerTests: XCTestCase {
         XCTAssertEqual(updates, 1)
         XCTAssertEqual(apply().order, [1, 0])
         XCTAssertFalse(controller.isHoldingBack)
+    }
+
+    // Selecting a tab can change its place (Recently Used, Unread First), so
+    // the bar keeps its order while the user steps through tabs, and applies
+    // the changes once selections stop.
+    func testNothingMovesWhileSelectionsHoldTheOrder() {
+        let saved = TabBarOrderController.selectionHoldDuration
+        TabBarOrderController.selectionHoldDuration = 3600
+        defer { TabBarOrderController.selectionHoldDuration = saved }
+        controller.mode = .status
+        tabs = [live(1, priority: 3), live(2, priority: 5)]
+        XCTAssertEqual(apply().order, [0, 1])
+
+        controller.holdForSelection()
+        XCTAssertTrue(controller.isHoldingForSelection)
+        tabs = [live(1, priority: 3), live(2, priority: 0)]
+        controller.inputsDidChange()
+        XCTAssertEqual(updates, 0, "waits for selections to stop")
+        XCTAssertEqual(apply(useSnapshot: true).order, [0, 1], "tabs keep their places")
+        controller.applyChangesHeldBackByPointer()
+        XCTAssertEqual(updates, 0, "still holding")
+
+        controller.releaseSelectionHold()
+        XCTAssertFalse(controller.isHoldingForSelection)
+        XCTAssertEqual(updates, 1)
+        XCTAssertEqual(apply().order, [1, 0])
+    }
+
+    // The hold ends by itself.
+    func testTheSelectionHoldEnds() {
+        let saved = TabBarOrderController.selectionHoldDuration
+        TabBarOrderController.selectionHoldDuration = 0.01
+        defer { TabBarOrderController.selectionHoldDuration = saved }
+        controller.holdForSelection()
+        XCTAssertTrue(controller.isHoldingForSelection)
+        let ended = expectation(for: NSPredicate { [unowned self] _, _ in
+            !self.controller.isHoldingForSelection
+        }, evaluatedWith: nil)
+        wait(for: [ended], timeout: 5)
     }
 
     // The pointer can leave without an exit, as when another window comes

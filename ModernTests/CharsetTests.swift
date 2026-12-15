@@ -781,6 +781,18 @@ final class SpacingCombiningMarkTests: XCTestCase {
         }
     }
 
+    /// A spacing mark followed by a nonspacing mark (जहाँ: ह ा ँ) shares a cell with that mark.
+    /// The cell must still be flagged as a spacing mark so ह draws it; otherwise it is drawn
+    /// alone, with dotted circles.
+    func testAggressive_spacingMarkWithTrailingNonspacingMarkIsFlagged() {
+        let (buf, len, _) = callStringToScreenChars(stringFromCodePoints([0x091C, 0x0939, 0x093E, 0x0901]))
+        XCTAssertEqual(len, 3)
+        guard len == 3 else { return }
+        XCTAssertEqual(cellString(buf[2]), stringFromCodePoints([0x093E, 0x0901]))
+        XCTAssertEqual(buf[2].complexChar, 1)
+        XCTAssertTrue(ComplexCharCodeIsSpacingCombiningMark(buf[2].code))
+    }
+
     /// 3.2 U+0BCD is NOT a spacing combining mark (it's gc=Mn, non-spacing).
     func testNotSpacingCombiningMark_0BCD() {
         let s = stringFromCodePoints([0x0B95, 0x0BCD])
@@ -803,19 +815,26 @@ final class SpacingCombiningMarkTests: XCTestCase {
         }
     }
 
-    /// 3.4 Supplementary spacing combining mark (Brahmi U+11000).
-    /// In the current code, the spacing combining mark check in StringToScreenChars
-    /// only applies to BMP characters in the simple path. Supplementary characters
-    /// go through the complex path where spacingCombiningMark is not set.
+    /// 3.4 Supplementary spacing combining mark (Brahmi U+11000). It is a surrogate pair, so it
+    /// is always a complex char, and it must still be flagged so its predecessor draws it.
     func testSpacingCombiningMark_supplementary() {
         let s = stringFromCodePoints([0x11000])
         let (buf, len, _) = callStringToScreenChars(s)
         XCTAssertEqual(len, 1)
-        // Supplementary chars are always complex (surrogate pair)
         XCTAssertEqual(buf[0].complexChar, 1)
-        // Current code does NOT flag supplementary spacing combining marks
-        XCTAssertFalse(ComplexCharCodeIsSpacingCombiningMark(buf[0].code),
-                       "Current code does not detect supplementary spacing combining marks")
+        XCTAssertTrue(ComplexCharCodeIsSpacingCombiningMark(buf[0].code))
+    }
+
+    /// Kaithi KA + vowel sign AA (U+1108D U+110B0): the supplementary spacing mark gets its own
+    /// cell, flagged so KA draws it instead of it being drawn alone with a dotted circle.
+    func testSupplementarySpacingMarkAfterSupplementaryBaseIsFlagged() {
+        let (buf, len, _) = callStringToScreenChars(stringFromCodePoints([0x1108D, 0x110B0]))
+        XCTAssertEqual(len, 2)
+        guard len == 2 else { return }
+        XCTAssertEqual(cellString(buf[1]), stringFromCodePoints([0x110B0]))
+        XCTAssertTrue(ComplexCharCodeIsSpacingCombiningMark(buf[1].code))
+        XCTAssertFalse(buf[0].complexChar != 0 && ComplexCharCodeIsSpacingCombiningMark(buf[0].code),
+                       "the base is not a spacing mark")
     }
 }
 

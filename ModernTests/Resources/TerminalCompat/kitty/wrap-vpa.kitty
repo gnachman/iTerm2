@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-vpa.case. Do not edit by hand.
+# case-sha256: 34a39fc6b7ce73b7360884f6b5e620e764497bdd35ee97f4d5193b5a00b735ac
+# VPA to row 4 (CSI 4 d) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|01234567890123456789|
+|ABCDEFGHIJKLMNOPQRST|
+|                   X|
+|                    |
+|                    |
+cursor row 4 col 21

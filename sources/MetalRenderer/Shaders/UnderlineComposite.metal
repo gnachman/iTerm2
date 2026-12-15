@@ -35,7 +35,7 @@ iTermUnderlineCompositeVertexShader(uint vertexID [[ vertex_id ]],
 
 // Composite underlines behind text with descender-break smearing.
 //
-// The smear pattern matches iTermTextDrawingHelper.m:2183-2193:
+// The smear pattern matches UnderlineMask.swift, which does this for the legacy renderer:
 //   radius = 1
 //   X offsets: -1, -0.5, 0, 0.5, 1  (5 steps)
 //   Y offsets: -1, 0, 1              (3 steps)

@@ -3265,8 +3265,16 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
                     flags:kTmuxGatewayCommandShouldTolerateErrors];
 }
 
-- (NSString *)stringByEscapingBackslashesAndRemovingNewlines:(NSString *)name {
-    return [[name stringByReplacingOccurrencesOfString:@"\n" withString:@" "] stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"];
+// Returns a quoted argument for a command that sets a name or title to exactly `name`.
+- (NSString *)quotedNameArgument:(NSString *)name {
+    // tmux 2.7 began expanding formats in names. If the version is not known assume it does, since
+    // a doubled # is harmless but running a command is not. Versions before 2.4 do not report their
+    // version, and neither do some later ones, so a minimum below 2.4 is only a lower bound.
+    const BOOL versionIsKnown = [self versionAtLeastDecimalNumberWithString:@"2.4"];
+    const BOOL expandsFormats = (!versionIsKnown ||
+                                 [self versionAtLeastDecimalNumberWithString:@"2.7"]);
+    NSString *literal = expandsFormats ? [name stringByEscapingTmuxFormats] : name;
+    return [NSString stringWithFormat:@"'%@'", [literal stringByEscapingForTmuxSingleQuotes] ?: @""];
 }
 
 - (void)setWindowTitleOverride:(NSString *)title
@@ -3280,12 +3288,12 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
                     toName:(NSString *)newName {
     NSString *theCommand;
     if (sessionNumber) {
-        theCommand = [NSString stringWithFormat:@"rename-window -t \"$%d:@%d\" \"%@\"",
+        theCommand = [NSString stringWithFormat:@"rename-window -t \"$%d:@%d\" %@",
                       sessionNumber.intValue,
                       windowId,
-                      [self stringByEscapingBackslashesAndRemovingNewlines:newName]];
+                      [self quotedNameArgument:newName]];
     } else {
-        theCommand = [NSString stringWithFormat:@"rename-window -t @%d \"%@\"", windowId, [self stringByEscapingBackslashesAndRemovingNewlines:newName]];
+        theCommand = [NSString stringWithFormat:@"rename-window -t @%d %@", windowId, [self quotedNameArgument:newName]];
     }
     [gateway_ sendCommand:theCommand
            responseTarget:nil
@@ -3304,8 +3312,8 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
     if (![self canRenamePane]) {
         return;
     }
-    NSString *theCommand = [NSString stringWithFormat:@"select-pane -t %%%d -T \"%@\"",
-                            windowPane, [self stringByEscapingBackslashesAndRemovingNewlines:newTitle]];
+    NSString *theCommand = [NSString stringWithFormat:@"select-pane -t %%%d -T %@",
+                            windowPane, [self quotedNameArgument:newTitle]];
     [gateway_ sendCommand:theCommand
            responseTarget:nil
          responseSelector:nil];
@@ -3638,9 +3646,9 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
 
 - (void)renameSessionNumber:(int)sessionNumber
                          to:(NSString *)newName {
-    NSString *renameCommand = [NSString stringWithFormat:@"rename-session -t \"$%d\" \"%@\"",
+    NSString *renameCommand = [NSString stringWithFormat:@"rename-session -t \"$%d\" %@",
                                sessionNumber,
-                               [newName stringByEscapingQuotes]];
+                               [self quotedNameArgument:newName]];
     [gateway_ sendCommand:renameCommand responseTarget:nil responseSelector:nil];
 }
 
@@ -3656,8 +3664,8 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
 
 - (void)addSessionWithName:(NSString *)sessionName
 {
-    NSString *attachCommand = [NSString stringWithFormat:@"new-session -s \"%@\"",
-                               [sessionName stringByEscapingQuotes]];
+    NSString *attachCommand = [NSString stringWithFormat:@"new-session -s %@",
+                               [self quotedNameArgument:sessionName]];
     [gateway_ sendCommand:attachCommand
            responseTarget:nil
          responseSelector:nil];
@@ -4721,7 +4729,7 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
             if (!sstuple) {
                 return nil;
             }
-            if (!sstuple.firstObject.isNumeric || !sstuple.secondObject.isNumeric) {
+            if (!sstuple.firstObject.it_isNumeric || !sstuple.secondObject.it_isNumeric) {
                 return nil;
             }
             return [iTermTuple tupleWithObject:@([sstuple.firstObject intValue])
@@ -4839,9 +4847,9 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
                          equalToValue:exemplar];
                 _windowOpenerOptions[widString] = flags;
             }
-            if (widString.isNumeric && [hiddenWindows_ containsObject:@(widString.intValue)]) {
+            if (widString.it_isNumeric && [hiddenWindows_ containsObject:@(widString.intValue)]) {
                 NSString *terminalGUID = [[siblings filteredArrayUsingBlock:^BOOL(NSString *candidate) {
-                    return !candidate.isNumeric && ![candidate hasSuffix:@"_ph"];
+                    return !candidate.it_isNumeric && ![candidate hasSuffix:@"_ph"];
                 }] firstObject];
                 if (terminalGUID) {
                     [self setWindowID:widString.intValue buriedFromTerminalGUID:terminalGUID tabIndex:-1];
@@ -5360,11 +5368,16 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
 }
 
 - (void)copyBufferToLocalPasteboard:(NSString *)bufferName {
+    // Tolerates errors because the buffer may have been deleted by the time tmux gets this, as with
+    // “tmux set-buffer text \; paste-buffer -d”.
     [gateway_ sendCommand:[NSString stringWithFormat:@"show-buffer -b %@", bufferName]
            responseTarget:self
-         responseSelector:@selector(handleShowBuffer:)];
+         responseSelector:@selector(handleShowBuffer:)
+           responseObject:nil
+                    flags:kTmuxGatewayCommandShouldTolerateErrors];
 }
 
+// content is nil if the buffer no longer exists. The clipboard is left alone then.
 - (void)handleShowBuffer:(NSString *)content {
     if ([content length]) {
         NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];

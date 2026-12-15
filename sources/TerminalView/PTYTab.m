@@ -1,5 +1,6 @@
 #import "PTYTab.h"
 #import "ITAddressBookMgr.h"
+#import "iTermExpressionParser.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAPIHelper.h"
 #import "iTermAdvancedSettingsModel.h"
@@ -286,6 +287,9 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
     // If YES then force metal off. Does a hard reset when changing screens.
     BOOL _bounceMetal;
+    // The outcome of the last updateUseMetal, so it can log only when its decision changes.
+    BOOL _lastUseMetalDecision;
+    iTermMetalUnavailableReason _lastLoggedMetalUnavailableReason;
     NSString *_temporarilyUnmaximizedSessionGUID;
 
     NSMutableArray<PTYSession *> *_sessionsWithDeferredFontChanges;
@@ -2773,6 +2777,11 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
 - (void)showLiveSession:(PTYSession*)liveSession inPlaceOf:(PTYSession*)replaySession {
     PtyLog(@"PTYTab showLiveSession:%p", liveSession);
+    // Removing a screenshot stand-in's view from the window closes its Make Screenshot panel, which
+    // calls -exitScreenshotModeForSession: and so would reenter this method halfway through the
+    // swap. Leave screenshot mode first, and close the panel when the swap is done.
+    const BOOL wasInScreenshotMode = replaySession.inScreenshotMode;
+    replaySession.inScreenshotMode = NO;
     replaySession.active = NO;
     [liveSession willRetireSyntheticSession:replaySession];
     SessionView* oldView = [replaySession view];
@@ -2840,6 +2849,11 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     // -replaceActiveSessionWithSyntheticSession: ends with the same call, for the
     // same reason; entering and leaving a swap are symmetric. Issue 13072.
     [self updateTabTitle];
+
+    if (wasInScreenshotMode) {
+        // The stand-in has no live session now, so -exitScreenshotModeForSession: does nothing.
+        [iTermScreenshotPanel closePanelForSession:replaySession];
+    }
 }
 
 #pragma mark - Content Snapshot
@@ -5757,6 +5771,10 @@ static NSString *const PTYTabParseTreeRightExtraKey = @"iTerm2RightExtra";
 - (void)setTmuxWindowName:(NSString *)tmuxWindowName {
     [[self realParentWindow] setWindowTitle];
     [self.variablesScope setValue:tmuxWindowName forVariableNamed:iTermVariableKeyTabTmuxWindowName];
+    // The new Edit Session window shows it as the tab's title while open.
+    for (PTYSession *session in self.sessions) {
+        [iTermSettingsRouter editSessionValuesDidChangeForProfileGuid:session.profile[KEY_GUID]];
+    }
     // In case the name change causes the title to change
     [_tmuxTitleMonitor updateOnce];
     [self updateTabTitle];
@@ -6856,11 +6874,10 @@ typedef struct {
 // stand-in, which the window makes for its current tab and gives focus. Otherwise it is dropped.
 - (void)restoreFiltersOfAdoptedSessions:(NSArray<PTYSession *> *)adoptedSessions {
     for (PTYSession *session in adoptedSessions) {
-        NSString *filter = session.tmuxFilterToRestore;
+        NSString *filter = [session takeTmuxFilterToRestore];
         if (!filter) {
             continue;
         }
-        session.tmuxFilterToRestore = nil;
         if (session != activeSession_ || [realParentWindow_ currentTab] != self) {
             RLog(@"Not restoring the filter of %@: it is not the active session of the current tab", session);
             continue;
@@ -8237,7 +8254,9 @@ typedef struct {
     }
     // key=value&key=value&...
     // Semicolon is reserved. Don't use it.
-    return [NSString stringWithFormat:@"%@=%@", @"t", [format base64EncodedWithEncoding:NSUTF8StringEncoding]];
+    // Leave out the marker because older versions would show it. -setPerTabSettings: puts it back.
+    NSString *unmarkedFormat = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:format];
+    return [NSString stringWithFormat:@"%@=%@", @"t", [unmarkedFormat base64EncodedWithEncoding:NSUTF8StringEncoding]];
 }
 
 - (void)setPerTabSettings:(NSString *)setting {
@@ -8250,9 +8269,15 @@ typedef struct {
         }
         if ([kvp.firstObject isEqualToString:@"t"]) {
             // t=[base64-encoded title override format]
-            NSString *titleOverride = [kvp.secondObject stringByBase64DecodingStringWithEncoding:NSUTF8StringEncoding];
+            //
+            // The host running tmux controls this, so it must not be able to call functions. If it
+            // is the same as the current format, keep the current one. Then a title that the user
+            // gave this tab can still call functions after it makes a round trip through tmux.
+            NSString *untrustedTitle = [kvp.secondObject stringByBase64DecodingStringWithEncoding:NSUTF8StringEncoding];
+            NSString *titleOverride = [iTermExpressionParser interpolatedStringByDisablingFunctionCalls:untrustedTitle];
             if (titleOverride.length > 0) {
-                if (![NSObject object:titleOverride isEqualToObject:self.variablesScope.tabTitleOverrideFormat]) {
+                NSString *currentTitle = [iTermExpressionParser interpolatedStringByDisablingFunctionCalls:self.variablesScope.tabTitleOverrideFormat];
+                if (![NSObject object:titleOverride isEqualToObject:currentTitle]) {
                     RLog(@"%@: tmux per-tab settings change tab title override format from %@ to %@",
                          self, RLogRedact(self.variablesScope.tabTitleOverrideFormat, @"[title]"), RLogRedact(titleOverride, @"[title]"));
                     self.variablesScope.tabTitleOverrideFormat = titleOverride;
@@ -8365,7 +8390,9 @@ typedef struct {
     self.variablesScope.tabTitleOverrideFormat = sanitized;
     if (self.tmuxTab) {
         if (titleOverride) {
-            [self.tmuxController setWindowTitleOverride:titleOverride
+            // The window's name is literal, so leave out the marker. The format is saved separately.
+            NSString *windowName = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:titleOverride];
+            [self.tmuxController setWindowTitleOverride:windowName
                                                  window:self.tmuxWindow];
         }
     }
@@ -8391,7 +8418,13 @@ typedef struct {
         NSString *evaluated = [NSString castFrom:evaluator.value];
         if (evaluated.length > 0) {
             RLog(@"%@: applying profile custom tab title to new tmux window", self);
-            [self setTitleOverride:evaluated];
+            // This is the final value, so do not evaluate it again. It could contain text that came
+            // from the terminal.
+            self.variablesScope.tabTitleOverrideFormat = [evaluated stringByEscapingForInterpolatedString];
+            if (self.tmuxTab) {
+                [self.tmuxController setWindowTitleOverride:evaluated
+                                                     window:self.tmuxWindow];
+            }
         }
     }];
 }
@@ -9556,7 +9589,20 @@ typedef struct {
             _metalUnavailableReason = iTermMetalUnavailableReasonContextAllocationFailure;
         }
     }
-    DLog(@"_metalUnavailableReason = %@", iTermMetalUnavailableReasonDescription(_metalUnavailableReason));
+    // The value, not its description, which can load the Settings window to name a setting.
+    DLog(@"_metalUnavailableReason = %@", @(_metalUnavailableReason));
+    if (useMetal != _lastUseMetalDecision || _metalUnavailableReason != _lastLoggedMetalUnavailableReason) {
+        // Each change from off to on rebuilds every session's metal driver, so frequent changes
+        // here are expensive. Log them so the retrospective debug log shows what is flapping (issue 13284).
+        RLog(@"Tab %@ useMetal %@->%@ reason %@->%@",
+             @(self.uniqueId),
+             @(_lastUseMetalDecision),
+             @(useMetal),
+             @(_lastLoggedMetalUnavailableReason),
+             @(_metalUnavailableReason));
+        _lastUseMetalDecision = useMetal;
+        _lastLoggedMetalUnavailableReason = _metalUnavailableReason;
+    }
     [self.sessions enumerateObjectsUsingBlock:^(PTYSession * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
         obj.useMetal = useMetal && [nonHiddenSessions containsObject:obj];
     }];
@@ -9644,7 +9690,7 @@ typedef struct {
 - (BOOL)session:(PTYSession *)session shouldAllowDrag:(id<NSDraggingInfo>)sender {
     if ([[[sender draggingPasteboard] types] indexOfObject:@"com.iterm2.psm.controlitem"] != NSNotFound) {
         // Dragging a tab handle. Source is a PSMTabBarControl.
-        PTYTab *theTab = (PTYTab *)[[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
+        PTYTab *theTab = (PTYTab *)[(NSTabViewItem *)[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
         if ([[theTab sessions] containsObject:session] || [[theTab sessions] count] > 1) {
             DLog(@"shouldAllowDrag: source tab has multiple sessions - NO");
             return NO;
@@ -9685,7 +9731,7 @@ typedef struct {
                                                           atPoint:[sender draggingLocation]];
     } else {
         // Drag a tab into a split
-        PTYTab *theTab = (PTYTab *)[[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
+        PTYTab *theTab = (PTYTab *)[(NSTabViewItem *)[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
         const BOOL moved = [[MovePaneController sharedInstance] dropTab:theTab
                                                               inSession:session
                                                                    half:[session.view removeSplitSelectionView]
@@ -10249,10 +10295,10 @@ backgroundColor:(NSColor *)backgroundColor {
                     amongPeers:(PTYSessionPeerPort *)peerPort
                    moveToolbar:(BOOL)moveToolbar {
     RLog(@"sessionActivateSession: activate=%p moveToolbar=%d", sessionToActivate, moveToolbar);
+    [self endStandInForPeerInPort:peerPort beforeActivatingSession:sessionToActivate];
     for (PTYSession *visiblePeer in [self sessions]) {
         if (visiblePeer != sessionToActivate && [visiblePeer sessionBelongsToPeers:peerPort]) {
             DLog(@"found visiblePeer=%p to swap", visiblePeer);
-            // TODO: Ensure self.activeSession is buriable (not synthetic) - if it is synthetic we need to replace it with the live session before burial
             if (moveToolbar) {
                 [visiblePeer moveToolbarTo:sessionToActivate];
             }

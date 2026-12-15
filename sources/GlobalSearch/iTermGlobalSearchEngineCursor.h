@@ -7,11 +7,11 @@
 
 #import <Foundation/Foundation.h>
 #import "iTermFindViewController.h"
-#import "iTermGlobalSearchResult.h"
 
 @class FindContext;
 @class PTYSession;
 @class iTermSearchEngine;
+@protocol iTermGlobalSearchResultProtocol;
 
 NS_ASSUME_NONNULL_BEGIN
 

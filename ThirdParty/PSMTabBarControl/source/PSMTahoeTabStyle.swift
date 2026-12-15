@@ -2214,8 +2214,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         if drewIcon {
             // Reduce size of label if there is an icon or activity indicator
             labelRect.size.width -= iconRect.size.width + kPSMTabBarCellIconPadding
-        } else if !cell.indicator.isHidden {
-            labelRect.size.width -= cell.indicator.frame.size.width + kPSMTabBarCellIconPadding
+        } else if let indicator = cell.indicator, !indicator.isHidden {
+            labelRect.size.width -= indicator.frame.size.width + kPSMTabBarCellIconPadding
         }
         
         if cell.count > 0 {
@@ -2259,11 +2259,12 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                                         backgroundColor: NSColor?,
                                         windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
         if #available(macOS 27, *) {
-            // Measured from macOS 27 system window tabs: only the selected
-            // title is dark in an active window.
+            // Measured from macOS 27 system window tabs. In an active window,
+            // the selected (39) and non-selected (117) titles match
+            // Terminal.app, measured in P3.
             let value: CGFloat = switch (mainAndActive, selected) {
-            case (true, true): 75
-            case (true, false): 181
+            case (true, true): 39
+            case (true, false): 117
             case (false, true): 182
             case (false, false): 171
             }
@@ -2429,8 +2430,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             resultWidth += (_closeButton?.size.width ?? 0) + kPSMTabBarCellPadding
         }
         
-        // indicator?
-        if !cell.indicator.isHidden {
+        // indicator? Placeholder cells have no indicator.
+        if cell.indicator?.isHidden == false {
             resultWidth += kPSMTabBarCellPadding + kPSMTabBarIndicatorWidth
         }
         
@@ -3074,7 +3075,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             ]))
         }
 
-        if !cell.indicator.isHidden {
+        if cell.indicator?.isHidden == false {
             // A rich tab keeps the counter or icon off the indicator.
             objects.append(FixedSpacerLO(name: "Indicator Space",
                                          width: kPSMTabBarIndicatorWidth + (richLines == nil ? 0 : kPSMTabBarCellPadding),
@@ -3452,17 +3453,9 @@ class PSMTahoeDarkHighContrastTabStyle: PSMTahoeDarkTabStyle {
                                                  backgroundColor: NSColor?,
                                                  windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
         if mainAndActive {
-            if selected {
-                return NSColor(displayP3Red: 255.0 / 255.0,
-                               green:        255.0 / 255.0,
-                               blue:         255.0 / 255.0,
-                               alpha:          1.0)
-            } else {
-                return NSColor(displayP3Red: 66.0 / 255.0,
-                               green:        68.0 / 255.0,
-                               blue:         69.0 / 255.0,
-                               alpha:         1.0)
-            }
+            // Every tab is nearly black, so an active window's titles are all
+            // white. An inactive window's are dimmer grays.
+            return NSColor.white
         } else {
             if selected {
                 return NSColor(displayP3Red: 200.0 / 255.0,
@@ -3501,13 +3494,6 @@ class PSMTahoeDarkHighContrastTabStyle: PSMTahoeDarkTabStyle {
                                        bottom: 120))
     }
 
-    override func textColor(for cell: PSMTabBarCell) -> NSColor {
-        if anyTabHasColor() {
-            return super.textColor(for: cell)
-        } else {
-            return NSColor.white
-        }
-    }
     override var fontSize: CGFloat {
         if let tabBar,
            let override = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.fontSizeOverride) as? NSNumber {
@@ -3546,14 +3532,17 @@ class PSMTahoeLightHighContrastTabStyle: PSMTahoeTabStyle {
     override class func textColorDefaultSelected(_ selected: Bool,
                                                  backgroundColor: NSColor?,
                                                  windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
+        // Tabs are light whether or not the window is active, so the text is
+        // always dark: black when active, and a dark gray when inactive that
+        // mirrors the dark high contrast style's light grays.
         let value: CGFloat
         if mainAndActive {
             value = 0
         } else {
             if selected {
-                value = 255
+                value = 55
             } else {
-                value = 255
+                value = 75
             }
         }
         return NSColor(srgbRed: value/255.0, green: value/255.0, blue: value/255.0, alpha: 1)

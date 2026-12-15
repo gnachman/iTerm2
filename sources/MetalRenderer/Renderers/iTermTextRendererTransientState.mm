@@ -614,6 +614,8 @@ typedef struct {
     CGSize glyphSize;
     const iTermMetalGlyphAttributes *attributes;
     BOOL inMarkedRange;
+    // Where each column is drawn on a natural-width row.
+    iTermColumnEdges columnEdges;
     iTermMetalBufferPoolContext *context;
     NSDictionary<NSNumber *, iTermCharacterBitmap *> *(^creation)(int x, BOOL *emoji);
 } iTermTextRendererGlyphState;
@@ -625,6 +627,7 @@ typedef struct {
                      row:(int)row
   backgroundColorRLEData:(nonnull iTermData *)backgroundColorRLEData
        markedRangeOnLine:(NSRange)markedRangeOnLine
+             columnEdges:(iTermColumnEdges)columnEdges
                  context:(iTermMetalBufferPoolContext *)context
                 creation:(NSDictionary<NSNumber *, iTermCharacterBitmap *> *(NS_NOESCAPE ^)(int x, BOOL *emoji))creation {
     //DLog(@"BEGIN setGlyphKeysData for %@", self);
@@ -651,6 +654,7 @@ typedef struct {
         .cellSize = cellSize,
         .glyphSize = glyphSize,
         .attributes = attributes,
+        .columnEdges = columnEdges,
         .context = context,
         .creation = creation
     };
@@ -684,6 +688,15 @@ typedef struct {
     }
 }
 
+// How far right of its grid position a column is drawn on a natural-width row; 0 otherwise.
+NS_INLINE float iTermColumnGeometryDelta(const iTermTextRendererGlyphState *state, int visualColumn) {
+    if (!state->columnEdges.edges) {
+        return 0;
+    }
+    const float cellWidth = state->cellSize.width;
+    return iTermColumnEdgesX(&state->columnEdges, visualColumn, cellWidth) - visualColumn * cellWidth;
+}
+
 // ASCII fast path
 - (void)addASCII:(const iTermTextRendererGlyphState *)state {
     const iTermMetalGlyphKey theGlyphKey = state->glyphKeys[state->i];
@@ -695,7 +708,7 @@ typedef struct {
     [self addASCIICellToPIUsForCode:theGlyphKey.payload.regular.code
                        logicalIndex:logicalIndex
                        visualColumn:theGlyphKey.visualColumn
-                             offset:CGSizeMake(state->asciiXOffset,
+                             offset:CGSizeMake(state->asciiXOffset + iTermColumnGeometryDelta(state, theGlyphKey.visualColumn),
                                                state->yOffset + state->asciiYOffset)
                                   w:state->reciprocalAsciiAtlasSize.x
                                   h:state->reciprocalAsciiAtlasSize.y
@@ -735,6 +748,7 @@ typedef struct {
     const bool hasUnderline = suppressUnderlines ? false : attributes[visualIndex].underlineStyle != iTermMetalGlyphAttributesUnderlineNone;
     const iTerm2::GlyphEntry *firstGlyphEntry = (*entries)[0];
     const int outerPIUIndex = iTermOuterPIUIndex(hasAnnotation, hasUnderline, firstGlyphEntry->_is_emoji);
+    const float columnX = theGlyphKey.visualColumn * state->cellSize.width + iTermColumnGeometryDelta(state, theGlyphKey.visualColumn);
     for (auto entry : *entries) {
         auto it = _pius[outerPIUIndex].find(entry->_page);
         iTerm2::PIUArray<iTermTextPIU> *array;
@@ -748,7 +762,7 @@ typedef struct {
         const int &part = entry->_part;
         const int dx = iTermImagePartDX(part);
         const int dy = iTermImagePartDY(part);
-        piu->offset = simd_make_float2(theGlyphKey.visualColumn * state->cellSize.width + dx * state->glyphSize.width,
+        piu->offset = simd_make_float2(columnX + dx * state->glyphSize.width,
                                        -dy * state->glyphSize.height + state->yOffset);
         MTLOrigin origin = entry->get_origin();
         vector_float2 reciprocal_atlas_size = entry->_page->get_reciprocal_atlas_size();
@@ -792,8 +806,10 @@ typedef struct {
                                  inverseLUT:(const int *)inverseLUT
                              inverseLUTLen:(int)inverseLUTLen
                               lineAttribute:(iTermLineAttribute)lineAttribute
+                                columnEdges:(iTermColumnEdges)columnEdges
                              underlineSpans:(NSMutableData *)underlineSpans
                          strikethroughSpans:(NSMutableData *)strikethroughSpans {
+    const float cellWidth = self.cellConfiguration.cellSize.width;
     BOOL inUnderlineSpan = NO;
     BOOL inStrikethroughSpan = NO;
     BOOL inOverlineSpan = NO;
@@ -853,6 +869,7 @@ typedef struct {
                 currentUnderline.style == packedStyle &&
                 simd_equal(currentUnderline.color, underlineColor)) {
                 currentUnderline.endColumn = col;
+                currentUnderline.right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth);
             } else {
                 if (inUnderlineSpan) {
                     [underlineSpans appendBytes:&currentUnderline length:sizeof(currentUnderline)];
@@ -861,6 +878,8 @@ typedef struct {
                     .row = row,
                     .startColumn = col,
                     .endColumn = col,
+                    .left = iTermColumnEdgesX(&columnEdges, col, cellWidth),
+                    .right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth),
                     .style = packedStyle,
                     .color = underlineColor,
                     .lineAttribute = lineAttribute,
@@ -881,6 +900,7 @@ typedef struct {
                 currentStrikethrough.style == packedStrikethroughStyle &&
                 simd_equal(currentStrikethrough.color, underlineColor)) {
                 currentStrikethrough.endColumn = col;
+                currentStrikethrough.right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth);
             } else {
                 if (inStrikethroughSpan) {
                     [strikethroughSpans appendBytes:&currentStrikethrough length:sizeof(currentStrikethrough)];
@@ -889,6 +909,8 @@ typedef struct {
                     .row = row,
                     .startColumn = col,
                     .endColumn = col,
+                    .left = iTermColumnEdgesX(&columnEdges, col, cellWidth),
+                    .right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth),
                     .style = packedStrikethroughStyle,
                     .color = underlineColor,
                     .lineAttribute = lineAttribute,

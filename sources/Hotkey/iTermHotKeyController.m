@@ -313,16 +313,15 @@ NSString *const TERMINAL_ARRANGEMENT_PROFILE_GUID = @"Hotkey Profile GUID";
 }
 
 - (NSArray<iTermHotKeyDescriptor *> *)descriptorsForProfileHotKeysExcept:(Profile *)profile {
+    // A nil profile, or one without a GUID, excludes no profile.
+    NSString *const excludedGUID = profile[KEY_GUID];
     return [self.profileHotKeys flatMapWithBlock:^id(iTermProfileHotKey *profileHotKey) {
-        if (![profileHotKey.profile[KEY_GUID] isEqualToString:profile[KEY_GUID]]) {
+        if (!excludedGUID || ![profileHotKey.profile[KEY_GUID] isEqualToString:excludedGUID]) {
             NSMutableArray *result = [NSMutableArray array];
-            if ([iTermProfilePreferences stringForKey:KEY_HAS_HOTKEY inProfile:profileHotKey.profile]) {
-                NSUInteger keyCode = [iTermProfilePreferences unsignedIntegerForKey:KEY_HOTKEY_KEY_CODE
-                                                                          inProfile:profileHotKey.profile];
-                NSEventModifierFlags modifiers = [iTermProfilePreferences unsignedIntegerForKey:KEY_HOTKEY_MODIFIER_FLAGS
-                                                                                      inProfile:profileHotKey.profile];
-                [result addObject:[iTermHotKeyDescriptor descriptorWithKeyCode:keyCode
-                                                                     modifiers:modifiers]];
+            // These are the main hotkey and the additional ones. A main hotkey that is not assigned
+            // is left out, because its key code of 0 is also the key code of the A key.
+            for (iTermShortcut *shortcut in [iTermShortcut shortcutsForProfile:profileHotKey.profile]) {
+                [result addObject:shortcut.descriptor];
             }
 
             if ([iTermProfilePreferences boolForKey:KEY_HOTKEY_ACTIVATE_WITH_MODIFIER inProfile:profileHotKey.profile]) {
@@ -339,10 +338,22 @@ NSString *const TERMINAL_ARRANGEMENT_PROFILE_GUID = @"Hotkey Profile GUID";
 }
 
 - (NSArray<PseudoTerminal *> *)siblingWindowControllersOf:(PseudoTerminal *)windowController {
-    NSArray<iTermHotKeyDescriptor *> *referenceHotKeyDescriptors = [[self profileHotKeyForWindowController:windowController] hotKeyDescriptors];
-    iTermHotKeyDescriptor *referenceModifierActivationDescriptor = [[self profileHotKeyForWindowController:windowController] modifierActivationDescriptor];
+    iTermProfileHotKey *referenceHotKey = [self profileHotKeyForWindowController:windowController];
+    NSArray<iTermHotKeyDescriptor *> *referenceHotKeyDescriptors = referenceHotKey.hotKeyDescriptors;
+    iTermHotKeyDescriptor *referenceModifierActivationDescriptor = referenceHotKey.modifierActivationDescriptor;
     return [self.profileHotKeys mapWithBlock:^id(iTermProfileHotKey *profileHotKey) {
-        if ([profileHotKey.hotKeyDescriptors isEqual:referenceHotKeyDescriptors] ||
+        // Pressing a key combination opens every hotkey window that has it, so two hotkeys that
+        // have any key combination in common are siblings, whatever their other ones are. A hotkey
+        // that is opened only by double-tapping a modifier has no key combination, so it shares
+        // none.
+        NSArray<iTermHotKeyDescriptor *> *descriptors = profileHotKey.hotKeyDescriptors;
+        const BOOL sharesKeyCombination = [referenceHotKeyDescriptors anyWithBlock:^BOOL(iTermHotKeyDescriptor *descriptor) {
+            return [descriptors containsObject:descriptor];
+        }];
+        // A window is always in its own result, even if its hotkey has since been cleared, because
+        // PseudoTerminal hides a window that loses the keyboard by hiding everything in this list.
+        if (profileHotKey == referenceHotKey ||
+            sharesKeyCombination ||
             [profileHotKey.modifierActivationDescriptor isEqual:referenceModifierActivationDescriptor]) {
             NSWindowController *windowController = profileHotKey.windowController.weaklyReferencedObject;
             if (windowController) {

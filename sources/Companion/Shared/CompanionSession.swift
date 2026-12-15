@@ -178,6 +178,7 @@ actor CompanionSession {
         case .browserEditingChanged: "browserEditingChanged"
         case .browserNavigationChanged: "browserNavigationChanged"
         case .launchPromptChanged: "launchPromptChanged"
+        case .streamRowLayouts: "streamRowLayouts"
         }
     }
 
