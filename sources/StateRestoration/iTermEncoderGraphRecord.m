@@ -8,7 +8,6 @@
 #import "iTermEncoderGraphRecord.h"
 
 #import "DebugLogging.h"
-#import "iTermChangeTrackingDictionary.h"
 #import "iTermGraphDatabase.h"
 #import "iTermTuple.h"
 #import "iTerm2SharedARC-Swift.h"
