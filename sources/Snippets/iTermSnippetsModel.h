@@ -37,10 +37,12 @@ NSString *iTermSnippetHelpMarkdown(void);
                      escaping:(iTermSendTextEscaping)escaping
                       version:(int)version NS_DESIGNATED_INITIALIZER;
 
-- (instancetype)initWithDictionary:(NSDictionary *)dictionary
-                             index:(NSInteger)index;
+// Returns nil when a value in the dictionary has the wrong type.
+- (nullable instancetype)initWithDictionary:(NSDictionary *)dictionary
+                                      index:(NSInteger)index;
 
-// Use when you know there is a guid. Returns nil otherwise.
+// Use when you know there is a guid. Returns nil otherwise, or when a value in the dictionary has
+// the wrong type.
 - (nullable instancetype)initWithDictionary:(NSDictionary *)dictionary;
 
 - (instancetype)init NS_UNAVAILABLE;
