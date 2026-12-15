@@ -64,6 +64,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nullable,  nonatomic, strong) NSString *status;
 @property (nullable,  nonatomic, strong) NSString *statusDetail;
 @property (nullable,  nonatomic, strong) NSString *statusColor;
+@property (nullable,  nonatomic, copy) NSString *note;
 
 @end
 

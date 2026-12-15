@@ -2050,6 +2050,11 @@ ITERM_WEAKLY_REFERENCEABLE
                 // otherwise come back on its own.
                 continue;
             }
+            if ([key isEqualToString:iTermVariableKeySessionNote]) {
+                // Mirrors the session note model, which is restored from the
+                // arrangement and sets it.
+                continue;
+            }
             if ([key isEqualToString:iTermVariableKeySessionID] ||
                 [key isEqualToString:iTermVariableKeySessionTermID]) {
                 // Identity is owned by _guid/-setGuid: and the global session map;
@@ -2255,9 +2260,14 @@ ITERM_WEAKLY_REFERENCEABLE
     // another could therefore hand it the same generation the old note was saved at, and the stale
     // text would win. Keep a floor across replacements so the counter never restarts.
     _sessionNoteGenerationFloor = MAX(_sessionNoteGenerationFloor, _sessionNoteModel.generation);
+    if (_sessionNoteModel.owner == self) {
+        _sessionNoteModel.owner = nil;
+    }
     [_sessionNoteModel release];
     _sessionNoteModel = [sessionNoteModel retain];
     [_sessionNoteModel advanceGenerationPast:_sessionNoteGenerationFloor];
+    _sessionNoteModel.owner = self;
+    [self updateSessionNoteVariable];
     // The Notes toolbelt holds onto the model it is editing and only reloads when the key session or
     // its mode changes. Without this it would keep editing a model this session has dropped, and the
     // user's next keystroke there would go nowhere.
@@ -8234,11 +8244,13 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 // against the feature's local-only framing. Mirror the restore-side skip.
 - (NSDictionary *)encodableArrangementVariables {
     NSDictionary *all = _variables.encodableDictionaryValue;
-    if (!all[iTermVariableKeySessionAITitle]) {
+    // The note is saved under SESSION_ARRANGEMENT_SESSION_NOTE and sets this variable on restore.
+    NSArray<NSString *> *excluded = @[ iTermVariableKeySessionAITitle, iTermVariableKeySessionNote ];
+    if (![excluded anyWithBlock:^BOOL(NSString *key) { return all[key] != nil; }]) {
         return all;
     }
     NSMutableDictionary *filtered = [all mutableCopy];
-    [filtered removeObjectForKey:iTermVariableKeySessionAITitle];
+    [filtered removeObjectsForKeys:excluded];
     // This file is manual retain/release (see -dealloc). -mutableCopy returns a +1
     // object, and this method's name is not alloc/new/copy/mutableCopy, so by Cocoa
     // convention it must return an autoreleased (non-owning) result. Without this the

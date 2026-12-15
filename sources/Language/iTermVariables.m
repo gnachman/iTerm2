@@ -103,6 +103,7 @@ NSString *const iTermVariableKeyIsBroadcastSource = @"isBroadcastSource";
 NSString *const iTermVariableKeyStatus = @"status";
 NSString *const iTermVariableKeyStatusColor = @"statusColor";
 NSString *const iTermVariableKeyStatusDetail = @"statusDetail";
+NSString *const iTermVariableKeySessionNote = @"note";
 
 #pragma mark - Window Context
 

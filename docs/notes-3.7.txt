@@ -21,6 +21,10 @@ New Features:
 - Drag one of several selected tabs to move them
   all, side by side, to another place in the tab
   bar, another window’s tab bar, or a new window.
+- A new session variable, note, holds the text
+  of the session’s Session Note, or is null when
+  it has none. Use it in titles, badges, the
+  status bar, or rich tab content.
 
 Improvements:
 - A workgroup’s “Auto-request review when

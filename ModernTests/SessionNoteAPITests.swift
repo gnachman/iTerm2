@@ -47,6 +47,62 @@ final class SessionNoteAPITests: XCTestCase {
         XCTAssertEqual(session.sessionNoteAPIDictionary["collapsed"] as? Bool, false)
     }
 
+    func testNoteVariableFollowsModel() {
+        let session = makeSession()
+        XCTAssertNil(session.genericScope.value(forVariableName: "note"))
+
+        let model = SessionNoteModel()
+        session.sessionNoteModel = model
+        XCTAssertNil(session.genericScope.value(forVariableName: "note"))
+
+        model.text = "remember the milk"
+        XCTAssertEqual(session.genericScope.value(forVariableName: "note") as? String,
+                       "remember the milk")
+
+        model.text = ""
+        XCTAssertNil(session.genericScope.value(forVariableName: "note"))
+
+        model.text = "again"
+        session.sessionNoteModel = nil
+        XCTAssertNil(session.genericScope.value(forVariableName: "note"))
+
+        // A dropped model no longer drives the variable.
+        model.text = "stale"
+        XCTAssertNil(session.genericScope.value(forVariableName: "note"))
+    }
+
+    // -terminate removes every NotificationCenter observer, and -revive (Undo Close) does not add
+    // them back, so after a revive the variable must still follow edits without one.
+    func testNoteVariableFollowsEditsAfterTerminate() {
+        let session = makeSession()
+        let model = SessionNoteModel()
+        session.sessionNoteModel = model
+        session.terminate()
+        model.text = "after undo close"
+        XCTAssertEqual(session.genericScope.value(forVariableName: "note") as? String,
+                       "after undo close")
+    }
+
+    // The note is already saved under its own arrangement key.
+    func testNoteVariableIsNotEncodedInArrangementVariables() {
+        let session = makeSession()
+        let model = SessionNoteModel()
+        model.text = "secret plan"
+        session.sessionNoteModel = model
+        XCTAssertEqual(session.genericScope.value(forVariableName: "note") as? String, "secret plan")
+        XCTAssertNil(session.encodableArrangementVariables()["note"])
+    }
+
+    func testNoteVariableFollowsAPIUpdate() {
+        let session = makeSession()
+        XCTAssertTrue(session.applySessionNoteAPIUpdate(
+            SessionNoteAPIUpdate.parse(["text": "from api"])!))
+        XCTAssertEqual(session.genericScope.value(forVariableName: "note") as? String, "from api")
+        XCTAssertTrue(session.applySessionNoteAPIUpdate(
+            SessionNoteAPIUpdate.parse(["text": ""])!))
+        XCTAssertNil(session.genericScope.value(forVariableName: "note"))
+    }
+
     func testTextCreatesHiddenNote() {
         let session = makeSession()
 

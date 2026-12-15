@@ -1936,7 +1936,23 @@ extension PTYSession: AutomaticProfileSwitchingSessionDelegate {
 
 // MARK: - Session Note
 
-extension PTYSession {
+extension PTYSession: SessionNoteModelOwner {
+    func sessionNoteModelTextDidChange(_ model: SessionNoteModel) {
+        guard model === sessionNoteModel else { return }
+        updateSessionNoteVariable()
+    }
+
+    /// Keeps the `note` variable in step with the model's text. Nil when there is no model or the
+    /// note is empty, so expressions can tell “no note” apart from a note.
+    @objc func updateSessionNoteVariable() {
+        let text = sessionNoteModel?.text ?? ""
+        let value: String? = text.isEmpty ? nil : text
+        if variablesScope.note != value {
+            DLog("Set note variable to \(value?.count ?? -1) chars")
+            variablesScope.note = value
+        }
+    }
+
     @objc(hydrateSessionNoteFromArrangement:)
     func hydrateSessionNote(fromArrangement arrangement: NSDictionary) {
         sessionNoteModel = SessionNoteModel.fromArrangement(arrangement)

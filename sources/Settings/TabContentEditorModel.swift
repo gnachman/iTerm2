@@ -370,6 +370,8 @@ final class TabContentEditorModel {
         "session.statusColor": "#34c759",
         "statusDetail": "Reading the tab bar’s layout code to find where rows get their height",
         "session.statusDetail": "Reading the tab bar’s layout code to find where rows get their height",
+        "note": "Waiting on review",
+        "session.note": "Waiting on review",
     ]
 
     // A format with each \(…) replaced by a stand-in: a sample value for a
