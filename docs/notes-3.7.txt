@@ -630,3 +630,7 @@ Bug Fixes:
   the left or right edge of the screen reaches
   the bottom of the screen, and no longer moves
   down after you resize it.
+- iTerm2 could take minutes to open a window
+  after launch, and hang if quit in the
+  meantime, when its saved state held many links
+  printed by version 3.4 or earlier. Fixed.
