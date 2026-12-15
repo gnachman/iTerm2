@@ -47,7 +47,7 @@ is truly his (`orchestration.md` §1).
 0. At night, bugs first: the scheduled night session fixes the bugs in
    `docs/swift-migration/bugs/` by `README.md` §5, “Fixing a bug in the
    app”, in parallel (the owner, 2026-12-13): chosen in file-name order,
-   up to six at once (the orchestrator's reading, as for units), each
+   up to four at once (the orchestrator's reading, as for units), each
    in its own lane, on bugs whose fixes will not
    touch the same code, each its own commit, review and gate, reviewed
    fixes waiting together gated as one batch. Every bug that can be
@@ -97,7 +97,7 @@ is truly his (`orchestration.md` §1).
    (it would exit 3; take a finished unit with `lane_clone.py collect N >
    tmp/<unit>.patch` and give its reviewer a lane with `--apply-patch`), and
    never end the session early for lack of one (`orchestration.md` §1,
-   step 4). At night launch up to six trivial or light units with no dependency
+   step 4). At night launch up to four trivial or light units with no dependency
    on each other together, each in its own lane, commits landing one at
    a time, and whenever one lands or is parked, qualify the next and
    launch its author; never wait idle on one author: gate and commit each
@@ -130,9 +130,11 @@ is truly his (`orchestration.md` §1).
 
 Check the budget before each subagent and each gate run, on every path
 (`orchestration.md` §3 step 1; `workflow.md` §4). On every path, authors
-run only a plain build and the unit's plain tests (no sanitizer, no
-`-nullability`), and after a small edit rerun only what it touches. Every
-build and test, theirs and your gate's (with no sanitizer), is run as
+run only a plain build and the unit's tests with `-nullability`
+(`tools/run_tests.expect -nullability <tests>`, ending in `Verdict:
+PASS`), then `gate_lints.py --message <message>` before they hand back,
+and after a small edit rerun only what it touches. Every
+build and test, theirs and your gate's, is run as
 `tools/swift_migration/build_queue.py start -- COMMAND`, then
 `build_queue.py wait JOB` in the foreground, repeated while it exits 86
 (still running); the wait returns the command's own status
@@ -174,9 +176,11 @@ build and test, theirs and your gate's (with no sanitizer), is run as
    `refresh.sh --status` first). Collect nothing that touches a file the
    build or the classification reads while it says `running`
    (`orchestration.md` §6, "The code database").
-5. **Gate**: `README.md` §5 (the build and the targeted tests, each
-   in the build queue; no whole suite and no sanitizer on the
-   trivial path), in a batch when another reviewed unit is waiting too or
+5. **Gate**: `README.md` §5 (the build and the targeted tests with
+   `-nullability`, each in the build queue, then `gate_lints.py
+   --message <message>`, whose last line must be exactly `Gate lints:
+   PASS` or a NOT CHECKED line whose files go in the message; no
+   whole suite on the trivial path), in a batch when another reviewed unit is waiting too or
    is close (below, "Batch gate"), otherwise at once as a batch of one.
 6. **Commit** one `port` commit with `batch_gate.py land`, as a batch or a
    batch of one, never by pathspec (below, "Batch gate"); trailer
@@ -236,10 +240,11 @@ build and test, theirs and your gate's (with no sanitizer), is run as
 6. **Gate.** You run it in the full-suite lane (`acquire --full-suite
    --apply-patch tmp/batch/batch.patch` after `batch_gate.py assemble`, as
    a batch or a batch of one; below, "Batch gate"): `README.md` §5, the
-   build, the targeted tests and the plain whole suite through
-   `whole_suite.sh` before the commit, each in the build queue
+   build, the targeted tests with `-nullability`, `gate_lints.py` and
+   the whole suite through `whole_suite.sh` (the whole suite with the
+   nullability sanitizer) before the commit, each run in the build queue
    (the whole suite also under the whole-suite lock, which serializes
-   whole suites; a stall is exit 124), and no sanitizer; alone, or in a
+   whole suites; a stall is exit 124); alone, or in a
    batch when another reviewed unit is waiting too (below, "Batch
    gate").
 7. **Commit** with `batch_gate.py land`, as a batch or a batch of one,
@@ -258,7 +263,7 @@ build and test, theirs and your gate's (with no sanitizer), is run as
 ## 4. Full path (`lifecycle.md` §1)
 
 Each step that commits goes through `orchestration.md` §3: record the step,
-lane, author, fresh reviewer, findings, the gate (with the plain whole
+lane, author, fresh reviewer, findings, the gate (with the whole
 suite through `whole_suite.sh`, except on a `dossier` commit, and
 alone or in a batch: below, "Batch gate"), commit (with `batch_gate.py
 land`, as a batch or a batch of one, never by pathspec), release. Give every author and reviewer `README.md` in full,
@@ -410,7 +415,7 @@ released and no process of yours running.
   --force` by hand stays allowed when no database refresh is running.
 - Never touch a submodule, another checkout, `CLAUDE.md`, a settings file
   or `tools/add_file_to_xcodeproj.rb`. Subagents never commit.
-- One author lane per unit at a time; at most six unit authors at once,
+- One author lane per unit at a time; at most four unit authors at once,
   and only at night, their builds and test runs one at a time through
   `build_queue.py`.
 - Check every running author and reviewer at least once an hour for

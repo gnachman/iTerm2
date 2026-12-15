@@ -426,8 +426,11 @@ is called (learned 2026-11-27 from `bugs/`'s AppleScript dictionary bug).
    identical snapshots, and each CHECK AGAINST THE SOURCE line is answered
    in the unit notes. The bridging-header line the tests need against the
    Objective-C is added in the lane and removed by the port, so the commit
-   has none. The project file is swapped as below. It may run
-   `swift_lints.py --staged` (seconds); nothing else. The migration
+   has none. The project file is swapped as below. Its test runs use
+   `tools/run_tests.expect -nullability` ([README.md §5](README.md),
+   gate step 2), and after the last of them it runs
+   `tools/swift_migration/gate_lints.py --message <its message file>`
+   (gate step 4; under a minute) and fixes what it finds; nothing else. The migration
    expects (its own figures, not a hard rule, after an author took 38
    minutes for a three-line method on 2026-11-25) about 15 to 20 minutes of authoring
    and 5 to 10 of review for a trivial unit, mostly builds; an author past
@@ -452,11 +455,11 @@ is called (learned 2026-11-27 from `bugs/`'s AppleScript dictionary bug).
 
 Several trivial units may be done in one session, each its own commit
 with its own review, under one set of closing checks
-([orchestration.md §2](orchestration.md)). At night, up to six units
+([orchestration.md §2](orchestration.md)). At night, up to four units
 with no dependency on each other are authored at once in separate
 lanes, and each that lands or is parked is replaced by the next (the
 owner, 2026-11-24: “allow it”, and 2026-12-09, as an instruction; the
-bound is the migration's, six since 2026-12-14); by day one at a time. Commits land one at a time,
+bound is the migration's, four since 2026-12-15); by day one at a time. Commits land one at a time,
 each gated on the tree it lands on, except that reviewed units waiting
 together are gated as one batch, whose last commit is
 the one that lands on the tree gated ([orchestration.md §3](orchestration.md),
@@ -479,10 +482,11 @@ qualified on a stale database can cost a session.
   (for example `NSString *` to `String?`), with any difference declared in
   the commit message (traps.md).
 - One fresh reviewer, for the tests and the port together.
-- A build with no new warning and the plain whole suite on the unit's
-  commit ([README.md §5](README.md), step 3). No sanitizer runs for the
-  unit: its nullability and integer verdicts come from the closing
-  checks' combined run (§5; [README.md §5](README.md), step 4).
+- A build with no new warning, the targeted tests with `-nullability`,
+  the lints, and the whole suite with `-nullability` on the unit's
+  commit ([README.md §5](README.md), steps 1 to 4). No thread or address
+  sanitizer runs for the unit; those verdicts, and its integer
+  information, come from the closing checks' runs (§5).
 
 **What it drops or defers.**
 
@@ -501,7 +505,7 @@ qualified on a stale database can cost a session.
   owner squashed the test commit of the first light unit into its port;
   decisions.md, 2026-11-27). Several qualifying units with no
   dependency on each other may run at once in separate lanes (at night at
-  most six, by day one at a time: [orchestration.md §2](orchestration.md)).
+  most four, by day one at a time: [orchestration.md §2](orchestration.md)).
   The author keeps the tests' run against the Objective-C as evidence for
   the reviewer (its log and, if the reviewer needs it, a patch of that
   state under `tmp/`).
@@ -510,8 +514,12 @@ qualified on a stale database can cost a session.
   there; that is the safe direction, and the commit message says so. A
   nonnull claim the header did not make needs the full path's `annotate`
   evidence ([nullability.md §6](nullability.md); pilot 2).
-- No sanitizer suite, `x86_64` build or lint per unit: the closing checks
-  (§5) cover them.
+- Per unit, the tests run with the nullability sanitizer and the gate
+  runs the lints on the change (`gate_lints.py`; [README.md §5](README.md),
+  steps 2 to 4, since 2026-12-15). No thread or address sanitizer run,
+  no integer verdict and no `x86_64` build per unit: the closing checks
+  (§5) cover them, and lint every port commit again after the database
+  refresh.
 - Mutation to prove each test can fail covers the behaviors the dossier
   lists, by script, not exhaustively. On any path, all of a unit's
   mutations may be compiled into one build behind a scratch runtime
@@ -563,10 +571,11 @@ commit that adds or changes a dossier ([README.md §5](README.md)).
 The heavy checks run once over everything that landed, on every path. The
 owner decided on 2026-11-24 that the sanitizer suites, the `x86_64` build
 and the lints run once per session over everything that landed, and that
-light and full units' commits also pass the plain whole suite
-([README.md §5](README.md), step 3; “Bring it back for light and full”);
-the combined run below is the plain whole suite once more over
-everything, covering the trivial units.
+light and full units' commits also pass the whole suite
+([README.md §5](README.md), step 3; “Bring it back for light and full”),
+which since 2026-12-15 runs with the nullability sanitizer; the
+combined run below is then the whole suite once more over everything,
+with the address sanitizer too, covering the trivial units.
 
 They are run by `tools/swift_migration/closing_checks.py`, unattended
 and with no agent (its header is the manual), never by a session step by
@@ -609,9 +618,12 @@ run, and said “Yes, please do”.
    failing on a nullability report outside the nullability baseline
    ([nullability.md §7](nullability.md); owner-queue.md Q26); and integer,
    collected and informational ([integer-findings.md](integer-findings.md)).
-   The script's header gives the exit statuses. These are the only
-   nullability and integer verdicts, since no unit runs a sanitizer (the
-   owner, 2026-12-10). When the nullability verdict names a report
+   The script's header gives the exit statuses. Since 2026-12-15 each
+   gate runs its whole suite and its targeted tests with the nullability
+   sanitizer, failing by the same baseline ([README.md §5](README.md),
+   steps 2 and 3), so a report outside the baseline here is one that came with a trivial
+   unit, a commit gated before then, or a test that behaves differently
+   in a whole run. When the nullability verdict names a report
    outside the baseline, the session that reads the result attributes it
    to a unit from the report's stack and the tests it names, against the
    files of the commits the run covered, and when that does not settle
@@ -655,7 +667,18 @@ run, and said “Yes, please do”.
    `swift_lints` and `swift_ast_lints` result; the runner finds those
    commits itself (`closing_ledger.py`'s header, “Which commits owe
    lints”), and pushing forgives nothing: a failed lint stays failed and
-   one that never ran stays owed, wherever the commit now is. Its exit status is read before
+   one that never ran stays owed, wherever the commit now is. A later
+   commit can clear a port's lint by fixing the finding: each lint reads
+   the port commit's own content (REV mode), so when `swift_ast_lints`
+   is incomplete because later commits changed the files, or when
+   `swift_lints` has findings only in the commit's migration files and a
+   later commit changed one of them, the runner judges those migration
+   files again as they are now (`swift_ast_lints.py --paths`, or
+   `swift_lints.py` in tree mode keeping only their findings) and records
+   that result, its note saying it was judged on the current content
+   (2026-12-15). A finding on ported lines of a file that is not a
+   migration file is judged in REV mode only, so it stands until fixed
+   and waived as below. Its exit status is read before
    anything else runs, because a failed or interrupted database refresh leaves the
    database behind: a nonzero status is a failed check, with the step and
    its log named in the verdict line (status 3, a file the build or the

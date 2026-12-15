@@ -732,6 +732,37 @@ class CaptureRootMappingTests(unittest.TestCase):
             self.assertEqual(f.read(), '/lane/sources/A.swift\n/main/Build/DerivedSources/Gen.swift\n')
         self.assertEqual((mapped.name, mapped.target), ('Fix', 'Fix'))
 
+    def test_build_dir_replaces_the_capture_root_s_build_products(self):
+        # A lane's own ModernTests build in a directory of its own has no variant level under
+        # Intermediates.noindex, so that level is dropped; every other path under Build/ keeps its place.
+        hmap = 'iTerm2.build/Development/Fix.build/Fix.hmap'
+        overlay = 'Intermediates.noindex/iTerm2.build/all-product-headers.yaml'
+        module = al.swiftdb.Module('Fix', 'Fix', [
+            '/usr/bin/swiftc', '-import-objc-header', '/main/sources/Bridge.h',
+            '-Xcc', '-iquote', '-Xcc', '/main/Build/Intermediates.noindex/Variant-NoSanitizers/' + hmap,
+            '-I', '/main/Build/Development', '-F', '/main/build/Development',
+            '-Xcc', '-ivfsoverlay', '-Xcc', '/main/Build/' + overlay,
+            '-working-directory', '/main', '/mainly/other.swift'],
+            '/main/tmp/capture/swift/filelists/Fix.SwiftFileList',
+            ['/main/sources/A.swift',
+             '/main/Build/Intermediates.noindex/Variant-NoSanitizers/iTerm2.build/DerivedSources/Gen.swift'], [])
+        build = '/lane/tmp/san/Build'
+        mapped = al.map_capture_module(module, '/main', '/lane', make_temp(), build_dir=build)
+        self.assertEqual(mapped.driver_args, [
+            '/usr/bin/swiftc', '-import-objc-header', '/lane/sources/Bridge.h',
+            '-Xcc', '-iquote', '-Xcc', build + '/Intermediates.noindex/' + hmap,
+            '-I', build + '/Development', '-F', build + '/Development',
+            '-Xcc', '-ivfsoverlay', '-Xcc', build + '/' + overlay,
+            '-working-directory', '/lane', '/mainly/other.swift'])
+        self.assertEqual(mapped.files, ['/lane/sources/A.swift',
+                                        build + '/Intermediates.noindex/iTerm2.build/DerivedSources/Gen.swift'])
+
+    def test_build_dir_needs_another_checkout_s_capture(self):
+        repo = make_repo({'sources/Arithmetic.swift': fixture('Arithmetic.swift')})
+        status, report, err = run_cli(repo, None, '--build-dir', make_temp())
+        self.assertEqual(status, al.EXIT_ERROR)
+        self.assertIn('--build-dir needs --capture-root', err)
+
 
 class CommandLineTests(CompilerTestCase):
     def test_tree_mode_reports_findings(self):

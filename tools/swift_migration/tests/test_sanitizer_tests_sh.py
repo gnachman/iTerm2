@@ -782,6 +782,16 @@ class StallAndLockTests(ScriptTestCase):
         for call in calls:
             self.assertTrue(call["queue"].endswith(":" + self.queue_lock), call)
 
+    def test_no_build_queue_runs_outside_the_queue(self):
+        # The session's starting baseline, whole_suite.sh --no-build-queue,
+        # runs beside the authors' queued builds (orchestration.md section
+        # 1, step 4).
+        status, out, calls = self.run_script("integer", "--no-build-queue", "ModernTests/ProbeTests")
+        self.assertEqual(status, 0, out)
+        self.assertTrue(calls)
+        for call in calls:
+            self.assertEqual(call["queue"], "", call)
+
     def test_tests_over_the_allowance_are_counted_apart(self):
         env = self.script_env()
         env["FAKE_TIMEOUT"] = "1"

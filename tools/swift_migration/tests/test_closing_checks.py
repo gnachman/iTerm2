@@ -124,7 +124,8 @@ Verdict: PASS: 0 report(s) outside the baseline, 0 unmatchable; 3 accepted.
 '''
 
 CHECK_NAMES = ('combined', 'thread', 'x86_64', 'refresh', 'refresh_status', 'swift_lints', 'swift_ast_lints',
-               'swift_ast_lints_paths', 'warning_survey', 'swift_interface', 'x86_64_encodings')
+               'swift_ast_lints_paths', 'swift_lints_now', 'warning_survey', 'swift_interface',
+               'x86_64_encodings')
 
 # Two classes as otool -ov prints them for an x86_64 build: B, the class
 # the port commit names, and Other, which no commit in the range names.
@@ -183,6 +184,7 @@ class RunnerTestCase(unittest.TestCase):
         commands['swift_lints'] = [stub, 'swift_lints', '{rev}']
         commands['swift_ast_lints'] = [stub, 'swift_ast_lints', '{rev}']
         commands['swift_ast_lints_paths'] = [stub, 'swift_ast_lints_paths', '--paths', '{paths}']
+        commands['swift_lints_now'] = [stub, 'swift_lints_now', '--json']
         commands['warning_survey'] = [stub, 'warning_survey', '--only', '{path}']
         commands['x86_64'] = [stub, 'x86_64', '{root}', '{x86_64_dir}']
         commands['x86_64_encodings'] = [stub, 'x86_64_encodings', '{binary}']
@@ -419,6 +421,71 @@ class FailureTests(RunnerTestCase):
         status, out = self.run_runner('--dry-run', '--rev-range', '%s..HEAD' % self.base)
         self.assertEqual(status, 0, out)
         self.assertIn('warning_survey run --mode baseline --file sources/C.m', out)
+
+    # swift_lints.py REV reads the commit's own content, so a finding that a later commit fixed is judged again
+    # on the commit's migration files as they are now.
+    REV_FINDING = 'sources/B.swift:1:5: unsafe-pointer-unmarked: Unmanaged without a marker\n'
+
+    def tree_report(self, *findings):
+        return json.dumps({'findings': [{'path': p, 'line': 1, 'column': 5, 'lint': 'unsafe-pointer-unmarked',
+                                         'message': 'Unmanaged without a marker'} for p in findings],
+                           'ported_lines': [], 'errors': []})
+
+    def test_a_token_lint_finding_fixed_later_is_judged_on_the_files_as_they_are(self):
+        self.write('sources/B.swift', 'let b = 2\n')
+        self.commit('Mark the Unmanaged in B')
+        self.plan('swift_lints', 1)
+        self.stub_file('output', 'swift_lints', self.REV_FINDING)
+        # Another migration file's finding is not this commit's.
+        self.stub_file('output', 'swift_lints_now', self.tree_report('sources/Other.swift'))
+        status, out = self.run_runner('--rev-range', '%s..HEAD' % self.base)
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.calls('swift_lints_now'), ['--json'])
+        (rec,) = self.records('swift_lints')
+        self.assertEqual(rec['verdict'], 'pass')
+        self.assertIn('judged on the current content', rec['note'])
+        self.assertIn('sources/B.swift', rec['note'])
+
+    def test_a_token_lint_finding_still_there_now_fails(self):
+        self.write('sources/B.swift', 'let b = 2\n')
+        self.commit('Touch B')
+        self.plan('swift_lints', 1)
+        self.stub_file('output', 'swift_lints', self.REV_FINDING)
+        self.stub_file('output', 'swift_lints_now', self.tree_report('sources/B.swift'))
+        status, out = self.run_runner('--rev-range', '%s..HEAD' % self.base)
+        self.assertEqual(status, 1, out)
+        (rec,) = self.records('swift_lints')
+        self.assertEqual(rec['verdict'], 'fail')
+        with open(rec['log']) as f:
+            self.assertIn('sources/B.swift:1:5: unsafe-pointer-unmarked', f.read())
+
+    def test_a_token_lint_finding_in_an_unchanged_file_stands(self):
+        self.plan('swift_lints', 1)
+        self.stub_file('output', 'swift_lints', self.REV_FINDING)
+        status, out = self.run_runner('--rev-range', '%s..HEAD' % self.base)
+        self.assertEqual(status, 1, out)
+        self.assertEqual(self.calls('swift_lints_now'), [])
+        (rec,) = self.records('swift_lints')
+        self.assertEqual(rec['verdict'], 'fail')
+
+    def test_a_finding_on_ported_lines_of_another_file_keeps_the_lint_failed(self):
+        # swift_lints.py prints a finding on ported lines of a file that is not a migration file indented under
+        # its own heading. Such a finding is judged in REV mode only, so a later change to the commit's migration
+        # file must not clear the commit.
+        self.write('sources/B.swift', 'let b = 2\n')
+        self.commit('Mark the Unmanaged in B')
+        self.plan('swift_lints', 1)
+        self.stub_file('output', 'swift_lints',
+                       'Findings: 1\n' + self.REV_FINDING + '\n'
+                       'Ported lines in files that are not migration files: 1 file, 1 finding\n'
+                       '  sources/Old.swift (lines linted: 3)\n'
+                       '    sources/Old.swift:3:9: integer-init-nonliteral: Int32(Int) on a non-literal\n')
+        self.stub_file('output', 'swift_lints_now', self.tree_report())
+        status, out = self.run_runner('--rev-range', '%s..HEAD' % self.base)
+        self.assertEqual(status, 1, out)
+        self.assertEqual(self.calls('swift_lints_now'), [])
+        (rec,) = self.records('swift_lints')
+        self.assertEqual(rec['verdict'], 'fail', rec)
 
     def test_an_incomplete_ast_lint_is_run_again_on_the_files_as_they_are(self):
         self.plan('swift_ast_lints', 3)

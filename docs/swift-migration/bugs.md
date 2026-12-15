@@ -1598,6 +1598,13 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   before the suite (`tools/build.sh` does not build the ASan test
   variant) or a watchdog that starts at the first test would avoid it;
   `run_tests.expect` is the owner's script.
+- **Recurred 2026-12-15:** the night's first two baselines were stopped
+  the same way at a load average of about 160; the third, with
+  `RUN_TESTS_STALL_SECONDS=1500`, passed.
+- **Fixed 2026-12-15:** `whole_suite.sh` now runs `sanitizer_tests.sh
+  nullability` (decisions.md, 2026-12-15), which builds in a step of its
+  own with no watchdog and watches only the test step, so no stall limit
+  needs setting. `run_tests.expect` is unchanged.
 - **Found:** 2026-11-30, the night's baseline whole suite.
 
 ## Suspicions from the erase-with-pending-wrap fix, not yet confirmed
@@ -1803,6 +1810,10 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
 - **Meanwhile:** the night's briefs tell authors and reviewers to set
   `RUN_TESTS_STALL_SECONDS=1500` for targeted runs. The watchdog of the
   whole suite was left as it is.
+- **Since 2026-12-15:** targeted runs use `-nullability`, which hands the
+  run to `sanitizer_tests.sh nullability`: its build is a step of its
+  own with no watchdog, so the setting is no longer needed for them; a
+  targeted run without `-nullability` still has the 300-second limit.
 - **Recurred 2026-12-03:** twice in lane 1 for the night's save panel
   fix, while the code database capture was building; an
   `xcodebuild build-for-testing` with run_tests.expect's signing flags
@@ -2572,6 +2583,19 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Meanwhile:** on 2026-12-14 every port's test file was checked for
   unsafe constructs by reading only. The closing checks' lints run after
   a refresh and cover the files then.
+- **Cause:** the capture's paths under the main checkout's `Build/`
+  (header maps, other targets' Swift modules) describe the main
+  checkout's last build: a test file naming a class the lane added, or a
+  module whose bridging header imports a header added since, does not
+  compile. It is how the two ports' `integer-init-nonliteral` findings
+  that failed the closing checks of 2026-12-15 went unseen.
+- **Fixed 2026-12-15:** `swift_ast_lints.py --build-dir DIR` takes those
+  paths from the lane's own ModernTests build in a directory of its own
+  (`tmp/sanitizers/nullability/Build`, left by the `-nullability`
+  targeted run), and `gate_lints.py` passes it. In lane 2, at the night's
+  tip, the three files that were incomplete without it compiled and gave
+  the closing checks' five findings. A file still not compiled is named
+  as not checked, with the reason.
 - **Found:** 2026-12-14, by the authors of the `MovingAverage`,
   `iTermRawKeyMapper` and `iTermKeyLabels` ports.
 
@@ -2613,3 +2637,29 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   (decisions.md, 2026-12-14). owner-queue.md Q52 asks whether to look for
   interference.
 - **Found:** 2026-12-14, by the orchestrator, at the gate.
+
+## An evaluator made without a scope may hand nil to a nonnull scope parameter, noted 2026-12-15
+
+- **Where:** status bar setup and layout code, which creates components
+  with `scope:nil` (`iTermStatusBarSetupElement.m`,
+  `iTermStatusBarSetupViewController.m`, `iTermStatusBarViewController.m`),
+  and `iTermSwiftyStringPlaceholder` (`iTermSwiftyString.m`), which passes
+  `scope:nil`; the receivers are
+  `-performFunctionCallFromInvocation:receiver:scope:timeout:sideEffectsAllowed:completion:`
+  (`iTermScriptFunctionCall+Private.h`, under `NS_ASSUME_NONNULL`) and the
+  Swift `@objc evaluate(invocation:receiver:timeout:sideEffectsAllowed:scope:completion:)`
+  in `Subexpression.swift` and `iTermIndirectValue.swift`, whose `scope`
+  parameter is non-optional.
+- **What:** an evaluator made without a scope keeps nil and, when the
+  string it evaluates contains a function call, a subexpression or an
+  indirect value, appears to pass that nil on to those parameters. In
+  Swift a nil arriving in a non-optional `iTermVariableScope` is undefined
+  behavior and may crash when it is used.
+- **Unconfirmed:** seen by reading the code on 2026-12-15 while making
+  the evaluator's scope parameters nullable; not run. Whether any
+  scope-less evaluator reaches those calls with such a string (a status
+  bar component's preview in the setup window is the likely path) is
+  not established.
+- **Meanwhile:** nothing; it is not in `bugs/` until a run or a closer
+  reading shows a user can reach it.
+- **Found:** 2026-12-15, by the author of the evaluator nullability change.

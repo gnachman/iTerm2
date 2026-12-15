@@ -61,7 +61,14 @@ script belongs to), on HEAD:
                 whose ported lines REV mode lints by line, would be linted
                 whole by --paths, so they are left out and named in the
                 record's note. With no migration file left, the lint ends in
-                error: owed, until a person waives it. A commit's lint
+                error: owed, until a person waives it. A swift_lints status
+                of 1 whose findings are all in the commit's migration files,
+                at least one of which a later commit changed, is judged
+                again on those files as they are now (swift_lints.py --json
+                in tree mode, keeping only the findings in them), since REV
+                mode reads the commit's own content and a later fix could
+                otherwise never clear it; the record's note says so. A
+                finding on ported lines of another file stands. A commit's lint
                 already passed or waived in the ledger, under its hash or
                 its patch-id, is skipped. Then, over the port commits linted
                 in this run, informational and never failing the run:
@@ -219,6 +226,9 @@ def default_commands(root):
         'swift_lints': py + [os.path.join(tools, 'swift_lints.py'), '{rev}'],
         'swift_ast_lints': py + [os.path.join(tools, 'swift_ast_lints.py'), '{rev}'],
         'swift_ast_lints_paths': py + [os.path.join(tools, 'swift_ast_lints.py'), '--paths', '{paths}'],
+        # Tree mode: every migration file as it is now, as JSON; the runner keeps the findings in the files it
+        # asked about.
+        'swift_lints_now': py + [os.path.join(tools, 'swift_lints.py'), '--json'],
         'warning_survey': py + [os.path.join(tools, 'warning_survey.py'), 'run', '--mode', 'baseline',
                                 '--file', '{path}'],
         'swift_interface': py + [os.path.join(tools, 'swift_interface.py'), 'check', '--sections', 'import',
@@ -291,6 +301,10 @@ def find_run_dir(log, max_lines=20000):
         pass
     return None
 
+
+# A finding line of swift_lints.py's text output: path:line:column: lint-id: message. Findings on ported lines of
+# files that are not migration files are printed indented under their own heading, so leading spaces are allowed.
+LINT_FINDING = re.compile(r'^\s*(\S+\.swift):\d+:\d+: [a-z][a-z0-9-]*: ')
 
 REPORT_HEADERS = (re.compile(r'^Nullability reports that fail the run'),
                   re.compile(r'^UBSan reports that fail the run'),
@@ -781,6 +795,8 @@ class Runner:
             argv = expand(self.commands[check], root=self.root, rev=c.sha)
             status = self.run_job('%s %s' % (check, c.sha[:10]), argv, log)
             note = None
+            if check == 'swift_lints' and status == 1:
+                status, log, note = self.swift_lints_now(c, log, status)
             if check == 'swift_ast_lints' and status == 3:
                 paths, left_out = self.migration_files_now(c)
                 if paths:
@@ -816,6 +832,46 @@ class Runner:
                 ported.append(c)
         if ported:
             self.run_informational(ported)
+
+    def swift_lints_now(self, commit, log, status):
+        """(status, log, note) for a port commit whose swift_lints REV run had findings. REV mode lints the
+        commit's own content, so a later commit that fixed a finding could never clear it. When a later commit
+        changed a file with a finding, the commit's migration files are judged again as they are now (tree mode,
+        keeping only the findings in those files), as swift_ast_lints is with --paths; otherwise the findings
+        stand."""
+        flagged = sorted(set(m.group(1) for m in (LINT_FINDING.match(line) for line in tail_lines(log, 2000))
+                             if m))
+        if not flagged:
+            return status, log, None
+        changed = subprocess.run(['git', '-C', self.root, 'diff', '--quiet', commit.sha, self.head, '--'] + flagged)
+        if changed.returncode != 1:
+            return status, log, None
+        paths, _ = self.migration_files_now(commit)
+        if not paths or any(path not in paths for path in flagged):
+            # A finding on ported lines of a file that is not a migration file is judged by lines in REV mode
+            # only, so it stands.
+            return status, log, None
+        log2 = self.log_path('swift_lints-%s-now' % commit.sha[:10])
+        tree_status = self.run_job('swift_lints now', expand(self.commands['swift_lints_now'], root=self.root),
+                                   log2)
+        report = None
+        try:
+            with open(log2, errors='replace') as f:
+                text = f.read()
+            report = json.loads(text[text.index('{'):])
+        except (OSError, ValueError):
+            pass
+        if report is None or tree_status not in (0, 1) or report.get('errors'):
+            return 2, log2, ('a later commit changed %s; linting the migration files as they are now failed '
+                             '(log %s)' % (' '.join(flagged), log2))
+        found = ['%s:%s:%s: %s: %s' % (f['path'], f['line'], f['column'], f['lint'], f['message'])
+                 for f in report.get('findings', []) if f.get('path') in paths]
+        log3 = self.log_path('swift_lints-%s-now-findings' % commit.sha[:10])
+        with open(log3, 'w') as f:
+            f.write(''.join(line + '\n' for line in found) or 'no findings\n')
+        note = ('REV mode had findings in %s, which later commits changed; judged on the current content of the '
+                'migration files %s (tree mode, log %s)' % (' '.join(flagged), ' '.join(paths), log2))
+        return (1 if found else 0), log3, note
 
     def run_informational(self, commits):
         """The information for a person over the port commits linted in

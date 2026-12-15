@@ -167,8 +167,9 @@
 #                  the normal suite that also carries the nullability and
 #                  integer checks plus one thread run: "Yes, please do". The
 #                  build is the test plan's normal configuration, exactly as
-#                  tools/run_tests.expect and whole_suite.sh build the plain
-#                  whole suite: the plan's address sanitizer is on, given as
+#                  tools/run_tests.expect builds the plain whole suite
+#                  (whole_suite.sh runs the nullability mode since
+#                  2026-12-15): the plan's address sanitizer is on, given as
 #                  -enableAddressSanitizer YES and ENABLE_ADDRESS_SANITIZER=YES
 #                  on both steps (build-for-testing does not take it from
 #                  the plan: a build on 2026-11-26 without them linked no
@@ -197,8 +198,7 @@
 #                  apart; in the plain suite they go to stderr. The three
 #                  verdicts:
 #                    tests        xcodebuild's result, as for the plain suite
-#                                 (with the per-test allowance, which
-#                                 whole_suite.sh cannot pass).
+#                                 (with the per-test allowance).
 #                    nullability  the nullability reports against
 #                                 docs/swift-migration/nullability-baseline.tsv,
 #                                 judged as in the nullability mode
@@ -300,6 +300,11 @@
 #                   fails at once with status 75, naming the holder, instead
 #                   of waiting for it (after taking the build queue, which
 #                   it waits for).
+#     --no-build-queue
+#                   Do not take the build queue: only for the session's
+#                   starting baseline, run through whole_suite.sh
+#                   --no-build-queue beside the authors' queued builds
+#                   (orchestration.md section 1, step 4).
 #     -h, --help    Print this text.
 #
 #   Environment:
@@ -509,6 +514,7 @@ while [ $# -gt 0 ]; do
         --build-only) DO_TEST=NO ;;
         --no-build) DO_BUILD=NO ;;
         --no-wait) NO_WAIT=YES ;;
+        --no-build-queue) ;;
         --stall-seconds|--test-allowance-seconds|--max-test-allowance-seconds)
             option_value "$1" "${2-}" || exit 2
             san_check_seconds "$1" "$2" || exit 2
@@ -627,7 +633,7 @@ fi
 
 # What is in force, stated on the console and at the top of summary.txt.
 if [ "$MODE" = combined ]; then
-    IN_FORCE="Address sanitizer: on, as the ModernTests test plan has it for tools/run_tests.expect and whole_suite.sh (-enableAddressSanitizer YES, the plan's ASAN_OPTIONS); a report ends its test host and fails its test, as in the plain suite. Its report goes to reports/ (the runtimes share log_path) and is listed apart."
+    IN_FORCE="Address sanitizer: on, as the ModernTests test plan has it for tools/run_tests.expect (-enableAddressSanitizer YES, the plan's ASAN_OPTIONS); a report ends its test host and fails its test, as in the plain suite. Its report goes to reports/ (the runtimes share log_path) and is listed apart."
     IN_FORCE+=$'\n'"Ignore list (C, Objective-C, C++ compiles; the nullability and integer groups only, the address sanitizer instruments every file): $IGNORELIST (the $(san_count_entries "$SAN_IGNORELIST") entries of $SAN_IGNORELIST under one section)."
     IN_FORCE+=$'\n'"UBSan groups: -fsanitize=$SAN_COMBINED_GROUPS, recovering: nothing aborts on a UBSan report, in a whole suite or a targeted run."
     IN_FORCE+=$'\n'"Suppressions: $SAN_NULLABILITY_SUPPRESSIONS ($(san_count_entries "$SAN_NULLABILITY_SUPPRESSIONS") entries)."

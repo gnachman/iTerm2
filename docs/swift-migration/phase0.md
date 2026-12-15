@@ -385,16 +385,22 @@ status is read first), then, when it succeeded, the three tools and
 `warning_survey.py run --mode baseline --file PATH` for each Objective-C
 or C file of the app that a port commit added or changed and that still
 exists; `tools/swift_migration/closing_checks.py` runs them all). A finding goes back to the
-author, and its fix is a new commit of the unit. In a lane the author may
-run `swift_lints.py --staged` early, as a check of its own; it counts every
+author, and its fix is a new commit of the unit. Since 2026-12-15 the
+author and the gate run both lints on the staged change through
+`tools/swift_migration/gate_lints.py` ([README.md §5](README.md), step 4),
+and a finding fails the gate. `swift_lints.py --staged` counts every
 Swift file staged with a `kind=port` message as part of the port, so a
 test file staged in the same lane draws findings that are not the port's.
-It may run `swift_ast_lints.py --staged` there too, with the main
+`swift_ast_lints.py --staged` runs there with the main
 checkout's capture: `--capture-root <main>` reads that checkout's capture
 and takes its paths as the lane's, apart from the main checkout's build
 products, and the lane's project file decides which Swift files each
-module compiles; headers found through the build's header maps, and the
-other targets' Swift modules, still come from the main checkout.
+module compiles. Headers found through the build's header maps, and the
+other targets' Swift modules, come from the main checkout's last build
+unless `--build-dir DIR` names the lane's own (`gate_lints.py` passes the
+lane's `-nullability` build, `tmp/sanitizers/nullability/Build`); without
+it a file that names something newer than that build cannot be compiled
+and is reported as incomplete, which the gate names as not checked.
 The dossier's length is not a lint of this kind: `dossier_cap.py` runs in
 the gate of every commit that changes a dossier ([README.md §5](README.md)).
 

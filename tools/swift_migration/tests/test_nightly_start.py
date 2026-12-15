@@ -841,7 +841,7 @@ class NightlyStartTest(NightlyBase):
     def test_prompt_states_the_per_commit_whole_suite_and_parallel_authoring(self):
         # The owner, 2026-11-24: the per-commit whole suite, "Bring it back
         # for light and full"; parallel trivial authoring at night, "allow
-        # it" (at most six since 2026-12-14, the migration's number).
+        # it" (at most four since 2026-12-15, the migration's number).
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
@@ -849,13 +849,16 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('README.md section 5, step 3', prompt)
         self.assertIn('the trivial path runs none', prompt)
         self.assertIn('whole suites serialize through the whole-suite lock', prompt)
-        self.assertIn('at most six at once', prompt)
+        self.assertIn('at most four at once', prompt)
 
-    def test_prompt_states_the_build_queue_and_no_sanitizer_per_unit(self):
-        # The owner, 2026-12-10: authors run only a plain build and the
-        # unit's plain tests; the gate runs no sanitizer, whose verdicts
-        # come from the closing checks; builds and test runs go through a
-        # one-at-a-time queue, waited for in the foreground.
+    def test_prompt_states_the_build_queue_and_the_gate_s_nullability_and_lints(self):
+        # The owner, 2026-12-10: builds and test runs go through a
+        # one-at-a-time queue, waited for in the foreground. The owner,
+        # 2026-12-15: authors and the gate run the targeted tests with
+        # -nullability and the lints, and the gate's whole suite runs with
+        # the nullability sanitizer in the same build, so that the gate
+        # catches what the closing checks catch; the thread and address
+        # sanitizer verdicts stay with them.
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
@@ -867,12 +870,25 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('exits 86 saying the job is still running after 540 seconds', prompt)
         self.assertIn('runtime_snapshot.sh take the queue themselves', prompt)
         self.assertNotIn('420', prompt)
-        self.assertIn('run only a plain build (tools/build.sh) and the unit\'s plain tests', prompt)
-        self.assertIn('never -nullability or another sanitizer', prompt)
+        self.assertIn('run only a plain build (tools/build.sh) and the unit\'s tests with the nullability '
+                      'sanitizer (tools/run_tests.expect -nullability <tests>, ending in Verdict: PASS', prompt)
+        self.assertIn('tools/swift_migration/gate_lints.py --message <its message file>, fixing what it finds',
+                      prompt)
+        self.assertNotIn('never -nullability', prompt)
         self.assertIn('never ending its turn to wait for a notification', prompt)
         self.assertIn('rerunning only what the edit touches', prompt)
-        self.assertIn('No unit runs a sanitizer, neither a suite nor its own targeted tests', prompt)
-        self.assertIn('The closing checks give the only sanitizer verdicts', prompt)
+        self.assertNotIn('No unit runs a sanitizer', prompt)
+        self.assertIn('the gate catches what the closing checks catch (the owner)', prompt)
+        self.assertIn('the targeted tests with -nullability, tools/swift_migration/gate_lints.py with one '
+                      '--message per unit (only a last line that is exactly Gate lints: PASS passes; any finding '
+                      'fails the gate; a file it reports as not checked is named '
+                      'with its reason in that unit\'s commit message)', prompt)
+        self.assertIn('whole_suite.sh, which runs the whole suite with the nullability sanitizer '
+                      '(sanitizer_tests.sh nullability --parallel', prompt)
+        self.assertIn('the address sanitizer stays in the closing checks', prompt)
+        self.assertNotIn("whole_suite.sh, which is the closing checks' combined run", prompt)
+        self.assertIn('No unit runs the thread sanitizer', prompt)
+        self.assertIn('The closing checks give the only thread sanitizer verdict', prompt)
         self.assertIn('the unit stays landed, closing checks pending, with the failed check named', prompt)
         self.assertIn('a targeted run of the suspected units\' tests in the same mode', prompt)
         self.assertIn('a report that no unit\'s tests reproduce leaves the units it may concern landed', prompt)
@@ -945,8 +961,8 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('with batch_gate.py land, which ends with the clean-up', prompt)
         self.assertNotIn('then run batch_gate.py cleanup', prompt)
         self.assertNotIn('GIT_INDEX_FILE', prompt)
-        self.assertIn('one build, one run of all their targeted tests and, if any of them needs it, one whole '
-                      'suite', prompt)
+        self.assertIn('one build, one run of all their targeted tests with -nullability, gate_lints.py with each '
+                      'unit\'s message and, if any of them needs it, one whole suite', prompt)
         self.assertIn('land each unit as its own commit, in that order, with its own message and trailer', prompt)
         self.assertIn('A batch gate that fails lands nothing', prompt)
         self.assertIn('a unit the failure names unambiguously goes back to its author, with the other units of '
@@ -1011,7 +1027,7 @@ class NightlyStartTest(NightlyBase):
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
         self.assertNotIn('may be authored in parallel', prompt)
-        self.assertIn('pick up to six eligible trivial or light units with no dependency on each other and '
+        self.assertIn('pick up to four eligible trivial or light units with no dependency on each other and '
                       'launch their authors together', prompt)
         self.assertIn('whenever one lands or is parked, qualify the next eligible unit and launch its author',
                       prompt)
@@ -1161,15 +1177,15 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('Fix the bugs in docs/swift-migration/bugs/ in parallel (the owner, 2026-12-13)', prompt)
         self.assertIn('every bug that can be started gets its author before any unit does', prompt)
         self.assertNotIn('one at a time in file-name order', prompt)
-        self.assertIn('choosing in file-name order, which is severity order, launch up to six bug authors '
+        self.assertIn('choosing in file-name order, which is severity order, launch up to four bug authors '
                       'at once, each in its own lane, on bugs whose fixes will not touch the same code', prompt)
         self.assertIn('hold back a bug whose fix would touch code that a fix in flight touches until that fix '
                       'lands', prompt)
         self.assertIn('fixes that share only docs/notes-3.7.txt may be authored at once but are collected one '
                       'after another', prompt)
-        self.assertIn('the one exception: when a bug author reports that only a sanitizer can detect the fault '
-                      'its test guards, you run that test alone, once, in that one mode, with the fix undone and '
-                      'then with it, through the build queue', prompt)
+        self.assertIn('the one exception: when a bug author reports that only the thread sanitizer can detect '
+                      'the fault its test guards, you run that test alone, once, in that mode, with the fix undone '
+                      'and then with it, through the build queue', prompt)
         # The owner, 2026-12-13: "you should always have a failing test that
         # is fixed by the change."
         self.assertIn('every test it adds seen failing for its own reason', prompt)
@@ -1211,7 +1227,12 @@ class NightlyStartTest(NightlyBase):
         self.assertNotIn('when you run it in the background, wait for it only with', prompt)
         self.assertIn('whole_suite.sh', prompt)
         self.assertIn('Never run sanitizer_tests.sh thread with --parallel', prompt)
-        self.assertIn('whole_suite.sh cannot pass the allowance', prompt)
+        # whole_suite.sh is sanitizer_tests.sh nullability since 2026-12-15,
+        # so every whole-suite script has the allowance and a watchdog that
+        # does not count the build.
+        self.assertNotIn('whole_suite.sh cannot pass the allowance', prompt)
+        self.assertNotIn('300 seconds with no output', prompt)
+        self.assertIn('their watchdog watches the test step only, never the build before it', prompt)
         self.assertIn('At 2026-11-19 08:15:00 PST the line "%s" is typed into this session' % self.NUDGE, prompt)
         with open(os.path.join(self.night_dir_of(proc), 'command.txt')) as fh:
             command = fh.read()
@@ -2160,11 +2181,13 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('one-unit night applies', proc.stdout)
 
     # The number of authors at once (NIGHTLY_MAX_AUTHORS, 1 to 8, default
-    # 6 since 2026-12-14, when the owner asked why the night of 2026-12-14
-    # stopped at 15% of the quota). The owner, 2026-12-11, with most of the
-    # weekly quota left: “Start now and go until quota is exhausted.” A
-    # number other than six adds a sentence saying that tonight's number
-    # overrides the six in the documents.
+    # 4 since 2026-12-15: six, the default from 2026-12-14, only lengthened
+    # each build queue job's wait to 25 to 40 minutes on the night of
+    # 2026-12-15, since the queue runs one job at a time; decisions.md).
+    # The owner, 2026-12-11, with most of the weekly quota left: “Start now
+    # and go until quota is exhausted.” A number other than four adds a
+    # sentence saying that tonight's number overrides the four in the
+    # documents.
 
     OVERRIDE_MARK = "comes from the owner's instruction for this night"
 
@@ -2172,19 +2195,20 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('pick up to %s eligible trivial or light units with no dependency on each other and '
                       'launch their authors together, at most %s at once' % (word, word), prompt)
 
-    def test_default_prompt_says_six_authors_and_no_override(self):
+    def test_default_prompt_says_four_authors_and_no_override(self):
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
-        self.assert_authors_in_prompt(prompt, 'six')
-        self.assertIn("six is the migration's number", prompt)
+        self.assert_authors_in_prompt(prompt, 'four')
+        self.assertIn("four is the migration's number", prompt)
+        self.assertNotIn('up to six', prompt)
         self.assertNotIn('up to three', prompt)
         self.assertNotIn(self.OVERRIDE_MARK, prompt)
-        self.assertIn('authors at once: 6 (default; NIGHTLY_MAX_AUTHORS unset)', proc.stdout)
-        # Lanes for six authors, reviewers that build and the gate, on
+        self.assertIn('authors at once: 4 (default; NIGHTLY_MAX_AUTHORS unset)', proc.stdout)
+        # Lanes for four authors, reviewers that build and the gate, on
         # every night, not only on an override.
-        self.assertIn('Before launching the first author, run tools/swift_migration/lane_clone.py create --count 9 '
-                      'once (six authors, two reviewers that build, and the gate\'s full-suite lane): it makes only '
+        self.assertIn('Before launching the first author, run tools/swift_migration/lane_clone.py create --count 7 '
+                      'once (four authors, two reviewers that build, and the gate\'s full-suite lane): it makes only '
                       'the lanes that do not exist, leaves held lanes alone, and makes the highest-numbered lane the '
                       'gate\'s full-suite lane; if it refuses because more lanes exist already, those are enough. '
                       'After that, when acquire finds no free lane, wait for one.', prompt)
@@ -2193,17 +2217,26 @@ class NightlyStartTest(NightlyBase):
         proc = self.run_script(NIGHTLY_MAX_AUTHORS='')
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
-        self.assert_authors_in_prompt(prompt, 'six')
+        self.assert_authors_in_prompt(prompt, 'four')
         self.assertNotIn(self.OVERRIDE_MARK, prompt)
-        self.assertIn('authors at once: 6 (default; NIGHTLY_MAX_AUTHORS unset)', proc.stdout)
+        self.assertIn('authors at once: 4 (default; NIGHTLY_MAX_AUTHORS unset)', proc.stdout)
 
-    def test_explicit_six_authors_is_the_default_prompt(self):
+    def test_explicit_four_authors_is_the_default_prompt(self):
+        proc = self.run_script(NIGHTLY_MAX_AUTHORS='4')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assert_authors_in_prompt(prompt, 'four')
+        self.assertIn("four is the migration's number", prompt)
+        self.assertNotIn(self.OVERRIDE_MARK, prompt)
+
+    def test_six_authors_are_now_an_override(self):
         proc = self.run_script(NIGHTLY_MAX_AUTHORS='6')
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
         self.assert_authors_in_prompt(prompt, 'six')
-        self.assertIn("six is the migration's number", prompt)
-        self.assertNotIn(self.OVERRIDE_MARK, prompt)
+        self.assertNotIn("is the migration's number", prompt)
+        self.assertIn("Tonight's number of authors at once, six, " + self.OVERRIDE_MARK +
+                      ' (NIGHTLY_MAX_AUTHORS) and overrides the four stated in orchestration.md', prompt)
 
     def test_three_authors_are_in_the_prompt_with_the_override(self):
         proc = self.run_script(NIGHTLY_MAX_AUTHORS='3')
@@ -2211,11 +2244,14 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('authors at once: 3 (NIGHTLY_MAX_AUTHORS)', proc.stdout)
         prompt = self.session_args()[-1]
         self.assert_authors_in_prompt(prompt, 'three')
-        self.assertNotIn('up to six', prompt)
-        self.assertNotIn('at most six', prompt)
-        self.assertNotIn("six is the migration's number", prompt)
+        # "up to four" alone is also the batch size of the gate, which the
+        # number of authors does not change.
+        self.assertNotIn('up to four bug authors', prompt)
+        self.assertNotIn('up to four eligible', prompt)
+        self.assertNotIn('at most four at once', prompt)
+        self.assertNotIn("four is the migration's number", prompt)
         self.assertIn("Tonight's number of authors at once, three, " + self.OVERRIDE_MARK +
-                      ' (NIGHTLY_MAX_AUTHORS) and overrides the six stated in orchestration.md, lifecycle.md and the'
+                      ' (NIGHTLY_MAX_AUTHORS) and overrides the four stated in orchestration.md, lifecycle.md and the'
                       ' swift-migration-unit skill', prompt)
         self.assertIn('builds and tests still run one at a time through the build queue', prompt)
         self.assertIn('lane_clone.py create --count 6 once (three authors, two reviewers', prompt)

@@ -501,9 +501,15 @@ class BaselineTests(LedgerTestCase):
         self.record('whole_suite', 'pass')
         self.assertEqual(self.cli('baseline-on-record')[0], 0)
 
-    def test_a_combined_run_whose_tests_passed_is_a_baseline(self):
-        self.record('combined', 'fail', counts={'tests_verdict': 'pass', 'outside_baseline': 1})
+    def test_a_combined_run_that_passed_is_a_baseline(self):
+        self.record('combined', 'pass', counts={'tests_verdict': 'pass', 'outside_baseline': 0})
         self.assertEqual(self.cli('baseline-on-record')[0], 0)
+
+    def test_a_combined_run_whose_nullability_verdict_failed_is_not(self):
+        # Since 2026-12-15 the gate's whole suite fails on a nullability report outside the baseline, so a night
+        # that skipped its baseline on such a run would fail its first gate on a report it inherited.
+        self.record('combined', 'fail', counts={'tests_verdict': 'pass', 'outside_baseline': 1})
+        self.assertEqual(self.cli('baseline-on-record')[0], 1)
 
     def test_a_combined_run_whose_tests_failed_is_not(self):
         self.record('combined', 'fail', counts={'tests_verdict': 'fail'})
@@ -518,7 +524,7 @@ class BaselineTests(LedgerTestCase):
         self.record('whole_suite', 'pass', ended='2026-12-13T01:00:00')
         self.record('whole_suite', 'fail', ended='2026-12-13T02:00:00')
         self.assertEqual(self.cli('baseline-on-record')[0], 1)
-        self.record('combined', 'fail', counts={'tests_verdict': 'pass'}, ended='2026-12-13T03:00:00')
+        self.record('combined', 'pass', counts={'tests_verdict': 'pass'}, ended='2026-12-13T03:00:00')
         self.assertEqual(self.cli('baseline-on-record')[0], 0)
 
     def test_a_pass_on_a_document_only_ancestor_is_a_baseline(self):

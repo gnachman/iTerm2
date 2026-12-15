@@ -85,11 +85,12 @@ Rules for the loop:
   change behavior, while a port's characterization tests keep the rules
   [lifecycle.md](lifecycle.md) gives them: section 1 for the full path,
   section 3 for the trivial and light paths). When only a sanitizer can
-  detect the fault a test guards (a nil crossing a nonnull parameter, a
-  data race), the author asks the orchestrator for a targeted run of
-  that test in that sanitizer mode with the fix undone and then with it
-  (the one exception to the gate's no-sanitizer rule, README.md §5),
-  and the test's
+  detect the fault a test guards, the failing and passing runs are made
+  in that mode: a nil crossing a nonnull parameter in the author's own
+  `-nullability` run; a data race in one targeted thread-mode run of
+  that test, with the fix undone and then with it, which the author
+  asks of the orchestrator (the one exception to the gate's rule of no
+  thread sanitizer, README.md §5), and the test's
   comment says that only that check detects the fault.
 - **A test written for a finding stays.** It is part of the unit's tests from
   then on.
@@ -237,8 +238,8 @@ which is also the plain whole suite again after those in the gates of light
 and full commits, and the thread run), the `x86_64` build, the database
 refresh and the lints run once over everything that landed
 ([lifecycle.md §5](lifecycle.md)); the durations are there. They give the
-only sanitizer verdicts, since no unit runs a sanitizer (the owner,
-2026-12-10). Since 2026-12-13 the night session runs none of them: after
+only thread sanitizer verdict; the gates give the nullability verdict
+for each light and full unit too, since 2026-12-15 (README.md §5). Since 2026-12-13 the night session runs none of them: after
 it ends, `nightly_start.sh` runs `tools/swift_migration/closing_checks.py`
 in the clone, unattended, until `NIGHTLY_CLOSING_DEADLINE` (default 11:00),
 skipping every check the ledger shows already passed on the same code (the

@@ -58,8 +58,8 @@ The checks:
     thread        sanitizer_tests.sh thread
     x86_64        the x86_64 build, with no compiler warning
     refresh       codedb/refresh.sh
-    whole_suite   whole_suite.sh, the plain whole suite (the starting
-                  baseline; not a closing check)
+    whole_suite   whole_suite.sh, the whole suite with the nullability
+                  sanitizer (the starting baseline; not a closing check)
   Per commit, for kind=port commits only, judged by the commit's hash or,
   failing that, by its patch-id (git patch-id --stable of the commit's own
   change, stored in the record), so that a port rebased, reworded or
@@ -136,14 +136,16 @@ Exit status: 0 every closing check passed for REV; 1 a check failed on REV's
 code or a lint failed on an owed commit; 3 checks are owed (not run,
 stalled or error); 2 usage or environment error.
 
-baseline-on-record [REV] exits 0 when a plain whole suite passed on REV's
-code, printing the record, and 1 when none did, so a night may skip its
-starting baseline (proposal 3). 2 on error. The latest whole run on the
-code decides: a whole_suite record that passed or failed, or a combined run
-that ended with verdicts (pass or fail; never stalled or error), whose
-tests passed when its verdict is pass or its tests_verdict is pass (the
-combined run is also a plain whole suite). A later failure of the tests
-cancels an earlier pass.
+baseline-on-record [REV] exits 0 when a whole suite passed on REV's code
+with no nullability report outside the baseline, printing the record, and
+1 when none did, so a night may skip its starting baseline (proposal 3). 2
+on error. The latest whole run on the code decides: a whole_suite or
+combined record that ended with a verdict (pass or fail; never stalled or
+error), which counts only when the verdict is pass. A combined run whose
+tests passed but whose nullability verdict failed does not count: since
+2026-12-15 the gate's whole suite fails on such a report, so a night that
+skipped its baseline would fail its first gate on a report it inherited.
+A later failure cancels an earlier pass.
 
 record appends one record for a check run by hand, with its log as
 evidence (--log must name an existing file) and --rev naming the commit it
@@ -594,22 +596,17 @@ class Index:
         return self.decide(records)
 
     def baseline(self, code):
-        """The record showing a plain whole suite passed on code, or None.
-        The latest whole run's tests decide: a whole_suite record that passed
-        or failed, or a combined run that ended with verdicts (pass or fail,
-        never stalled or error), whose tests passed when its verdict is pass
-        or its tests_verdict says so. A later failure of the tests cancels an
-        earlier pass."""
+        """The record showing a whole suite passed on code with no nullability report outside the baseline, or
+        None. The latest whole_suite or combined record that ended with a verdict (pass or fail, never stalled or
+        error) decides, and counts only when its verdict is pass: a combined run whose tests passed but whose
+        nullability verdict failed would leave the next gate's whole suite failing on what it inherited. A later
+        failure cancels an earlier pass."""
         runs = []
         for check in ('whole_suite', 'combined'):
             for i, r in enumerate(self.by_code.get((check, code), [])):
                 if r.get('verdict') not in ('pass', 'fail'):
                     continue
-                if check == 'whole_suite':
-                    passed = r.get('verdict') == 'pass'
-                else:
-                    tests = (r.get('counts') or {}).get('tests_verdict')
-                    passed = r.get('verdict') == 'pass' or tests == 'pass'
+                passed = r.get('verdict') == 'pass'
                 runs.append((record_moment(r), i, passed, r))
         if not runs:
             return None

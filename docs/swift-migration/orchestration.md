@@ -262,13 +262,17 @@ Do these every time a session begins, before anything else.
       or `ModernTests/` (`git diff --stat <base>..<new> -- sources
       ModernTests`) and none is on record for this code: run it only when
       `python3 -B tools/swift_migration/closing_ledger.py
-      baseline-on-record` exits 1 (exit 0 names a plain whole suite, or a
-      combined run whose tests passed, on the same code, in any checkout;
+      baseline-on-record` exits 1 (exit 0 names a whole suite or a
+      combined run that passed outright on the same code, in any
+      checkout: its tests and its nullability verdict both, since a
+      run with a nullability report outside the baseline would leave the
+      night's first gate failing on a report it inherited, 2026-12-15;
       the owner, 2026-12-13, approving the proposal to skip the starting
       baseline when the tree already passed: “Do all six.”). Then run
       `tools/swift_migration/whole_suite.sh
-      --no-build-queue` (which runs `tools/run_tests.expect -parallel`
-      under the whole-suite lock, section 3, outside the build queue) in
+      --no-build-queue` (which runs the whole suite with the nullability
+      sanitizer, `sanitizer_tests.sh nullability --parallel`, under the whole-suite
+      lock, section 3, outside the build queue) in
       the full-suite lane (`lane_clone.py acquire --full-suite`) on the new
       `HEAD`, so that a failure that arrived with the new code is recorded
       as such and not blamed on the night's first unit. It runs in the
@@ -277,7 +281,7 @@ Do these every time a session begins, before anything else.
       closing check's failure is judged, to tell a failure the session
       caused from one it inherited. It is not recorded in the ledger by
       hand: only what the closing checks recorded themselves (a combined
-      run whose tests passed counts) lets a later session skip it.
+      run that passed counts) lets a later session skip it.
    6. **Lanes.** `nightly_start.sh` released lanes left held by a dead
       session after the refresh; a free lane is reset to the new `HEAD`
       when it is next acquired. A lane you still hold from before is
@@ -325,7 +329,7 @@ Work out which stage the migration is in, in this order:
    [README.md §5](README.md), “Fixing a bug in the app”, in parallel (the
    owner, 2026-12-13: “You should definitely fix bugs in parallel. Try to
    pick bugs that will not touch the same code.”): choosing in file-name
-   order, it launches up to six bug authors together (the
+   order, it launches up to four bug authors together (the
    orchestrator's reading, as for units), each in its own
    lane, on bugs whose fixes will not touch the same code, holds back a
    bug whose fix would touch code that a fix in flight touches until that
@@ -373,17 +377,17 @@ Work out which stage the migration is in, in this order:
    owner, 2026-12-09, after a night that launched one unit and ported
    one). Once units may start (at once, on every path, qualified
    provisionally while a refresh runs, by section 1, step 4), pick up to
-   six eligible trivial or light units with no dependency on each
+   four eligible trivial or light units with no dependency on each
    other (neither uses the other, neither's files import the other's
    header, neither is a subclass or category of the other, and they
    share no file) and launch their authors together,
    each in its own lane (trivial units: the owner, 2026-11-24, “allow
-   it”; light units were already allowed; six is the migration's
-   number since 2026-12-14, when a night with three ended at 15% of the
-   usage against a ceiling of 28.6%; builds still run one at a time in
-   the build queue). Whenever one lands or is parked,
+   it”; light units were already allowed; four is the migration's
+   number since 2026-12-15: six, the number from 2026-12-14, only
+   lengthened each build queue job's wait to 25 to 40 minutes, since
+   the queue runs one job at a time; decisions.md). Whenever one lands or is parked,
    qualify the next eligible unit (with `--db-base`, rule 2 of section 1,
-   step 4) and launch its author, so that six are in flight until no
+   step 4) and launch its author, so that four are in flight until no
    further unit could be committed by the clean stop. Do
    not wait idle on one author: gate and commit each unit as it comes
    back, and launch the next. Commits land one at a time; reviewed units
@@ -427,7 +431,10 @@ produces a commit goes through this sequence.
    ([README.md §5](README.md)). You run it, not a subagent,
    in the full-suite lane ("Build lanes" below), each of its commands
    (the build, the targeted tests, `whole_suite.sh`) in the build queue
-   ("Heavy jobs and the machine" below), and with no sanitizer.
+   ("Heavy jobs and the machine" below); the targeted tests run with
+   `-nullability`, the whole suite is the nullability run, and
+   `gate_lints.py` lints the change ([README.md §5](README.md), steps 2
+   to 4).
    When more than one reviewed unit is waiting, they are gated together
    as one batch; a lone unit is held up to 20 minutes for a unit whose
    review is running or which is being collected, and otherwise gated at
@@ -495,8 +502,8 @@ of every kind and path, ports and bug fixes alike. The tool is
   longer than a gate of its own would have cost the next one.
 - *Why four.* When four was chosen, at most three authors worked at
   once at night, and a fourth unit could be launched when one landed, so
-  four covered what could queue behind one gate. Six authors (since
-  2026-12-14) can queue more; the cap stays at four because a batch
+  four covered what could queue behind one gate. Four authors (six
+  from 2026-12-14 to 2026-12-15) can queue as many; the cap stays at four because a batch
   whose failure names no unit is gated again one unit at a time
   (below), so a larger batch would risk losing more time
   than it saves, and a whole-suite failure over many units is harder to
@@ -572,11 +579,17 @@ of every kind and path, ports and bug fixes alike. The tool is
   refused, is left out whole and reported; it takes the way back below.
   Then `lane_clone.py acquire --full-suite --apply-patch
   tmp/batch/batch.patch`, and in that lane, each command in the build
-  queue and with no sanitizer: one build, with no new warning and none
-  from a file any unit touches; one run of `tools/run_tests.expect`
-  naming every unit's targeted tests, without `-parallel`; and one plain
-  whole suite through `whole_suite.sh` when any unit of the batch would
-  get one alone ([README.md §5](README.md), step 3), so a batch of trivial
+  queue: one build, with no new warning and none
+  from a file any unit touches; one run of `tools/run_tests.expect
+  -nullability` naming every unit's targeted tests, without `-parallel`,
+  ending in `Verdict: PASS`; then, in the lane, `gate_lints.py` with one
+  `--message` per unit (its message file), whose last line must be
+  exactly `Gate lints: PASS` or, for a file the type-aware lint could
+  not compile, `Gate lints: NOT CHECKED (N file(s)), no findings` (put
+  the files and the reason it names in that unit's commit message; any
+  finding fails the gate); and one
+  whole suite through `whole_suite.sh` (with the nullability
+  sanitizer) when any unit of the batch would get one alone ([README.md §5](README.md), step 3), so a batch of trivial
   units runs none. The gate's other steps (`dossier_cap.py`, new files
   added) apply to each unit as they would alone. When all of it passed,
   `batch_gate.py passed --lane <the gate lane>` records the verdict for
@@ -695,9 +708,9 @@ the manual.
   --patch-only <file>` writes instead ("Gating reviewed units in batches"
   above), since `--apply-staged` takes whole files and would bring the
   other unit's hunks in a shared file.
-- At most six author lanes are held at once at night (the night's number
+- At most four author lanes are held at once at night (the night's number
   of authors), and their builds run one at a time in the build queue.
-  Reviewers' lanes come on top of the six: the night prompt has the
+  Reviewers' lanes come on top of the four: the night prompt has the
   orchestrator create the night's number of lanes plus three (two for
   reviewers that build, one for the gate), and when `acquire` finds no
   free lane, it waits for one.
@@ -830,9 +843,9 @@ heavy job is a whole-suite run, any suite run under a sanitizer, a full or
   test runs go through the build queue, below, by day and by night. The tools enforce the
   whole-suite part: `sanitizer_tests.sh`, `fast_tests.sh`,
   `coverage_tests.sh` and `test_load_profile.py run` with no test names,
-  and `tools/swift_migration/whole_suite.sh` (the plain whole suite,
-  `tools/run_tests.expect -parallel`, which is the owner's script and
-  takes no lock itself), hold a machine-wide lock for their test step,
+  and `tools/swift_migration/whole_suite.sh` (the gate's whole suite,
+  `sanitizer_tests.sh nullability --parallel` since 2026-12-15), hold a
+  machine-wide lock for their test step,
   wait for it saying who holds it, and with `--no-wait` fail at once
   (exit 75). A holder that died leaves no lock (`suite_guard.py`'s
   header). Run the whole suite through `whole_suite.sh`, never
@@ -895,10 +908,12 @@ heavy job is a whole-suite run, any suite run under a sanitizer, a full or
   “The build queue is not fair”).
 - *Every suite run has a bound.* Each test gets XCTest's time allowance,
   and each suite script has a stall watchdog behind it, described below.
-  `whole_suite.sh` is the exception for the allowance: it has
-  `run_tests.expect`'s own watchdog (300 seconds with no output), which
-  it reports as exit 124 when the stall report `tmp/test-stall-<time>.txt`
-  appears. Never wait on a background job without a bound. Every build and
+  The watchdog watches the test step only: each script builds in a step
+  of its own before it, so a cold build on a loaded machine is not taken
+  for a hung run (until 2026-12-15 `whole_suite.sh` ran
+  `tools/run_tests.expect -parallel`, whose 300-second no-output
+  watchdog counted the build and twice stopped the baseline of the night
+  of 2026-12-15 in a silent module emit). Never wait on a background job without a bound. Every build and
   test run, the suite scripts included, is started with `build_queue.py
   start` and waited on with `build_queue.py wait` (the build queue,
   above). Only the two jobs that run outside the queue, the starting
@@ -980,9 +995,12 @@ script's header is its manual):
   (`sanitizer_tests.sh` marks summary.txt STALLED). Defaults: the larger
   allowance plus 300 seconds (420, or 600 under the thread sanitizer, 360
   for the fast tier; 600, or 300 for the fast tier, with the allowance
-  off); 0 turns it off. `run_tests.expect`, under
-  `whole_suite.sh`, keeps its own watchdog (300 seconds with no output;
-  exit 124 from `whole_suite.sh`).
+  off); 0 turns it off. `whole_suite.sh` is `sanitizer_tests.sh
+  nullability` and has its defaults. A targeted `tools/run_tests.expect`
+  run without `-nullability` keeps that script's own watchdog (300
+  seconds with no output, the build included; `RUN_TESTS_STALL_SECONDS`
+  changes it); with `-nullability` it runs `sanitizer_tests.sh
+  nullability`, whose build has no watchdog.
 - `sanitizer_tests.sh thread --parallel` is refused: the thread mode runs
   serially (thread-baseline.md section 4); the night of 2026-11-24 ran it
   in parallel anyway.
@@ -1054,18 +1072,24 @@ Give it:
   printed, and the lane instructions from the header of
   `tools/swift_migration/lane_clone.py`, pasted with `LANE` replaced by
   that path (section 3, "Build lanes").
-- What it runs (the owner, 2026-12-10; decisions.md): only a plain build
-  (`tools/build.sh`) and the unit's plain tests (`tools/run_tests.expect
-  <tests>`, without `-nullability`), plus the mutation runs and snapshots
+- What it runs (the owner, 2026-12-10 and 2026-12-15; decisions.md):
+  only a plain build (`tools/build.sh`) and the unit's tests with the
+  nullability sanitizer (`tools/run_tests.expect -nullability <tests>`,
+  ending in `Verdict: PASS`), plus the mutation runs and snapshots
   its path calls for, each started with `build_queue.py start --` and
   waited for with `build_queue.py wait JOB` in the foreground, repeated
   while it exits 86, never by ending its turn to wait for a notification
   (section 3, "Heavy jobs and the machine"); a job it must end, a
   mutation run at its timeout or anything still running when it is about
   to hand back, it ends with `build_queue.py stop JOB`. It runs
-  no nullability, integer or thread sanitizer: each is a separate build of
-  the app, and the closing checks' combined run gives those verdicts.
-  After a small edit it reruns only what the edit touches (a test edit:
+  no whole suite and no other sanitizer run (`sanitizer_tests.sh`, the
+  thread or integer modes): each is a separate build of the app. Before
+  it hands back, with its change staged and after its last
+  `-nullability` run, it runs `tools/swift_migration/gate_lints.py
+  --message <its commit message file>` ([README.md §5](README.md), gate
+  step 4), fixes every finding and reports each file the tool says was
+  not checked, with the reason; only a last line that is exactly `Gate
+  lints: PASS` is a pass. After a small edit it reruns only what the edit touches (a test edit:
   the build and that test's class), not every check again.
 - What to return: the change in the working tree, the tests it added, each
   unsafe construct that remains in a port with what forces it

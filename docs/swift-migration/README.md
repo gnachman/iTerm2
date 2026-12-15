@@ -11,10 +11,13 @@ A unit takes one of three paths ([lifecycle.md §3](lifecycle.md)), which
 `qualify_unit.py` prints: the trivial path for very small code (no
 dossier, one commit holding tests and port, one review), the light path (a
 short dossier, one commit holding tests and port, one review), or the full path
-of [lifecycle.md §1](lifecycle.md). Light and full units pass the whole
-suite before their code commits; the sanitizer suites (one combined run
-that is also one more plain whole suite, and the thread run), the `x86_64`
-build and the lints run once per session, over everything that landed
+of [lifecycle.md §1](lifecycle.md). Every unit's tests run with the
+nullability sanitizer and its gate runs the lints on the change; light and
+full units also pass the whole suite, with the nullability sanitizer,
+before their code commits (§5, since 2026-12-15). The other sanitizer
+suites (one combined run, which also has the address sanitizer and is one
+more whole suite, and the thread run), the `x86_64` build and the lints
+over every port commit run once per session, over everything that landed
 ([lifecycle.md §5](lifecycle.md)). The owner allowed further units after
 the two pilot units on 2026-11-22.
 
@@ -373,52 +376,78 @@ another (the owner, 2026-12-11; [orchestration.md §3](orchestration.md),
 
 1. `tools/build.sh` succeeds with no new warning, and none from a file the
    commit touches. Warnings are errors.
-2. The targeted tests for the unit pass, run without `-parallel` so failures
-   are readable.
-3. The plain whole suite passes, run by
-   `tools/swift_migration/whole_suite.sh` under the whole-suite lock (a
-   stall is exit 124; [orchestration.md §3](orchestration.md)): on every
-   full-path commit but a `dossier` commit, on the light path's
-   commit, and on `tool`, `fix` and `improve` commits that change app or
-   test code (a commit that changes only scripts or documents is gated by
-   its own tests: the migration's reading, 2026-11-24); never on the
-   trivial path (the owner, 2026-11-24: “Bring it back for light and
-   full”). Whole suites serialize through the lock, so each such commit
-   waits its turn.
-4. No sanitizer runs per commit, not even over the unit's targeted
-   tests: the nullability and integer verdicts come once, from the
-   closing checks' combined run over all the session's units, and a
-   unit's tests are run in that mode only to attribute a report that run
-   found outside the baseline ([lifecycle.md §5](lifecycle.md); the
-   owner, 2026-12-10, decisions.md). The one exception is a test a fix
-   or improve commit adds whose fault only a sanitizer can detect: the
-   orchestrator runs that test alone, once, in the one sanitizer mode
-   that detects its fault, to see it fail with the fix undone and pass
-   with it, as its failing evidence, never a suite (below, “Fixing a bug
-   in the app”, Steps 1 and 3; decisions.md, 2026-12-13). The gate's
-   build, targeted tests and
-   whole suite each run in the build queue, as authors' builds do
-   ([orchestration.md §3](orchestration.md), "Heavy jobs and the
-   machine").
-5. A commit that adds or changes a dossier passes
+2. The targeted tests for the unit pass with the nullability sanitizer,
+   `tools/run_tests.expect -nullability <tests>`, run without `-parallel`
+   so failures are readable; the run ends with `Verdict: PASS` (no report
+   outside `nullability-baseline.tsv`) and the test result (`CLAUDE.md`;
+   the owner, 2026-12-15, decisions.md).
+3. The whole suite passes, run by `tools/swift_migration/whole_suite.sh`,
+   which is the whole suite with the nullability sanitizer
+   (`sanitizer_tests.sh nullability --parallel`, as `tools/run_tests.expect
+   -parallel -nullability` runs it), failing on a report outside the
+   baseline as the closing checks do and sharing its build with the
+   targeted `-nullability` runs; it has no address sanitizer, which the
+   closing checks' combined run keeps. It runs under the whole-suite lock (a stall is exit 124;
+   [orchestration.md §3](orchestration.md)): on every full-path commit
+   but a `dossier` commit, on the light path's commit, and on `tool`,
+   `fix` and `improve` commits that change app or test code (a commit
+   that changes only scripts or documents is gated by its own tests:
+   the migration's reading, 2026-11-24); never on the trivial path (the
+   owner, 2026-11-24: “Bring it back for light and full”). Whole suites
+   serialize through the lock, so each such commit waits its turn.
+4. The lints pass on the Swift the commit adds or changes:
+   `tools/swift_migration/gate_lints.py --message <message>` (one
+   `--message` per unit of a batch), run after step 2 in the same
+   checkout, runs `swift_lints.py --staged` and `swift_ast_lints.py
+   --staged`, the latter with the lane's own nullability build for its
+   header maps and Swift modules. Only a last line that is exactly
+   `Gate lints: PASS` is a pass; findings fail the gate (`Gate lints:
+   FAIL (findings)`). The command is refused without `--message`
+   (`--not-a-port` for a change that is no unit's), since without it a
+   port's new files are not linted as migration files. A file the
+   type-aware lint still cannot compile is not a pass: the tool names it
+   with the reason (`not checked: ...`) and ends `Gate lints: NOT
+   CHECKED (N file(s)), no findings` (exit 3); if it warned that its
+   build is older than a staged file, build and run it again first;
+   otherwise the gate goes on, and
+   the commit message says which files were not checked and why; the
+   closing checks lint them after the next database refresh (the owner,
+   2026-12-15: gates catch what the closing checks catch).
+5. The thread sanitizer runs only in the closing checks, never per
+   commit. The integer reports of step 3 are information, as in the
+   closing checks. A test a fix or improve commit adds whose fault only
+   the thread sanitizer can detect is run alone, once, by the
+   orchestrator in that mode, to see it fail with the fix undone and
+   pass with it, as its failing evidence, never a suite (below, “Fixing
+   a bug in the app”, Steps 1 and 3; decisions.md, 2026-12-13); a
+   nullability fault is seen in step 2's mode. The gate's build,
+   targeted tests and whole suite each run in the build queue, as
+   authors' builds do ([orchestration.md §3](orchestration.md), "Heavy
+   jobs and the machine").
+6. A commit that adds or changes a dossier passes
    `tools/swift_migration/dossier_cap.py` ([lifecycle.md §4](lifecycle.md)).
-6. New files are `git add`ed; renames use `git mv`. A port's project-file
+7. New files are `git add`ed; renames use `git mv`. A port's project-file
    change is made with `tools/swift_migration/pbxproj_swap.py`
    ([lifecycle.md §3](lifecycle.md)), never `tools/add_file_to_xcodeproj.rb`.
 
-No unit runs a sanitizer (a suite or its own tests; step 4 gives the one
-exception, for a test a fix or improve commit adds), the `x86_64` build
-or the lints, and authors run only a plain build and the unit's plain
-tests ([orchestration.md §4](orchestration.md)). They,
-with the plain whole suite once more over everything, are the closing
-checks, run once at the end of each session over everything that landed
-([lifecycle.md §5](lifecycle.md)), and nothing is pushed before they pass
-(the owner, 2026-11-24, for the sanitizer suites, the `x86_64` build and
-the lints; the plain whole suite once more is the migration's, covering
-trivial units). Since 2026-11-26 the plain whole suite, the nullability
-suite and the integer suite are one combined run, the test plan's address
-sanitizer with both checks compiled in (the owner: “Yes, please do”), and
-the thread suite is the other. The `x86_64` build matters because several
+No unit runs the thread sanitizer or the `x86_64` build; authors run a
+plain build, the unit's tests with `-nullability`, and
+`gate_lints.py` ([orchestration.md §4](orchestration.md)). The thread
+run, the `x86_64` build, the lints over every port commit after a
+database refresh and the combined run once more over everything are the
+closing checks, run once at the end of each session over everything
+that landed ([lifecycle.md §5](lifecycle.md)), and nothing is pushed
+before they pass (the owner, 2026-11-24, for the sanitizer suites, the
+`x86_64` build and the lints; the whole suite once more is the
+migration's, covering trivial units). Since 2026-11-26 the plain whole
+suite, the nullability suite and the integer suite are one combined
+run, the test plan's address sanitizer with both checks compiled in
+(the owner: “Yes, please do”), and the thread suite is the other; since
+2026-12-15 the gate's whole suite and its targeted tests run with the
+nullability sanitizer (one build, without the address sanitizer, which
+stays in the combined run) and the gate runs the lints, because
+the closing checks of 2026-12-15 failed on nullability reports and lint
+findings from ports whose gates ran neither (the owner approved). The `x86_64` build matters because several
 hazards differ between the Intel and Apple silicon slices
 ([warnings.md](warnings.md)) and the native build alone lets an
 Intel-only error through. Rosetta is not available on the build machine,
@@ -468,7 +497,7 @@ steps, the migration's existing rules add only this:
   and fixed in parallel (the owner, 2026-12-13: “You should definitely
   fix bugs in parallel. Try to pick bugs that will not touch the same
   code.”): as many authors at once as units may have (the
-  orchestrator's reading: at night up to six, by day one), each in its
+  orchestrator's reading: at night up to four, by day one), each in its
   own lane, on bugs whose fixes will not touch the same code. A bug
   whose fix would touch code that a fix in flight touches waits until
   that fix lands, and the next bug in order is taken meanwhile. Fixes
@@ -513,12 +542,14 @@ steps, the migration's existing rules add only this:
   named mutation of the code it guards, or is changed or removed (the
   owner, 2026-12-13: “you should always have a failing test that is fixed
   by the change.”). When only a sanitizer can detect the fault a test
-  guards (a nil crossing a nonnull parameter, a data race), the author
-  asks the orchestrator for one targeted run of that test in that
-  sanitizer mode with the fix undone and then with it, which at night
-  the orchestrator grants itself, through the build queue (the one
-  exception in step 4 of the gate above), and the test's comment says
-  that only that check detects the fault. It follows the project's
+  guards, the test's comment says that only that check detects the
+  fault, and its failing and passing runs are made in that mode: for a
+  nil crossing a nonnull parameter, the author's own targeted run with
+  `-nullability` (gate step 2), with the fix undone and then with it;
+  for a data race, one targeted run of that test in the thread mode,
+  which the author asks of the orchestrator, and which at night the
+  orchestrator grants itself, through the build queue (the one
+  exception in step 5 of the gate above). It follows the project's
   rules for tests: deterministic, nothing that depends on timing or on
   the machine. When the bug exists
   only on an architecture the session cannot run (x86_64, since Rosetta
@@ -542,9 +573,9 @@ steps, the migration's existing rules add only this:
   Trivial findings (wording, a comment) are fixed without another round.
   The round cap and parking of [workflow.md §2](workflow.md) apply.
 - **The gate** is the one every commit that changes app code has (above):
-  the build with no new warning, the bug's tests, and the plain whole
-  suite. The sanitizer suites and the Intel build stay with the closing
-  checks.
+  the build with no new warning, the bug's tests with `-nullability`,
+  the whole suite with `-nullability` and the lints. The thread suite and the Intel
+  build stay with the closing checks.
 - **A fix that changes behavior someone may rely on** (a default, an
   escape sequence's documented behavior, a saved format) is put to the
   owner first through [owner-queue.md](owner-queue.md) and not landed on

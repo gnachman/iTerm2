@@ -107,6 +107,19 @@ HOW THE AST IS OBTAINED
   compiles in that target is left out, and a file in no target is in no
   captured file list (incomplete, as below).
 
+  The main checkout's Build/ describes its own tree as it was when it was
+  last built, so a module whose bridging header imports a header added
+  since then does not compile (every file of it is incomplete), and a test
+  file that names a class a lane's change added to another target does not
+  either. --build-dir DIR names a build of the lane itself made with the
+  ModernTests scheme into a directory of its own, such as the one
+  `tools/run_tests.expect -nullability` leaves in
+  tmp/sanitizers/nullability/Build: the capture's paths under Build/ are
+  then taken under DIR (its Intermediates.noindex/Variant-<name>/ level
+  dropped, since such a build has none), so the lane's own header maps,
+  generated files and Swift modules are used. The build must be of the
+  tree being linted: an older one is read as it is.
+
 COMPLETENESS
 
   A selected file is incomplete, and is listed with the reason, when: there
@@ -779,25 +792,43 @@ CAPTURE_ROOT_NOTE = ('The capture is %s\'s: its source paths were taken as this 
                      'build finds through its header maps, and other files under its Build/, come from that '
                      'checkout, so a header, or a declaration of another target\'s Swift module, changed only here '
                      'is not seen.')
+# Printed instead when --build-dir is given too.
+BUILD_DIR_NOTE = ('The capture is %s\'s: its source paths were taken as this repository\'s, and its paths under '
+                  'Build/ as the same paths in %s, so headers found through the header maps, generated files and '
+                  'other targets\' Swift modules come from that build, as it was when it was last built.')
 
 
-def map_capture_module(module, capture_root, root, work, lane_sources=None):
+def map_capture_module(module, capture_root, root, work, lane_sources=None, build_dir=None):
     """The captured module with its paths in capture_root (the checkout the capture was made in) taken as the same
     paths in root, so that a lane, which has no capture of its own, compiles its own files with another checkout's
     capture. A path under capture_root/Build/ is kept: build products (header maps, generated sources, the
-    products of other targets) exist only in the checkout that was built. lane_sources, when known, is the set of
+    products of other targets) exist only in the checkout that was built. When build_dir names a build of root
+    made with the ModernTests scheme into a directory of its own (sanitizer_tests.sh's
+    tmp/sanitizers/<mode>/Build), a path under capture_root/Build/ is taken under build_dir instead, so that the
+    header maps, generated sources and other targets' Swift modules are root's own: such a build has no variant
+    directories, so capture_root/Build/Intermediates.noindex/Variant-<name>/X becomes
+    build_dir/Intermediates.noindex/X, and any other capture_root/Build/X becomes build_dir/X. lane_sources, when
+    known, is the set of
     Swift files (relative paths) that root's project compiles in the module's target: a file of it that exists and
     is not listed (added in the lane since the capture) is added, and a listed file of root that is not in it
     (deleted in the lane, or no longer compiled in this target) is left out. A file in no target is never added.
     The file list is written anew in work."""
     # The lookahead ignores case: the volume is case-insensitive, and captured commands name the same build
     # directory as both Build/ and build/.
-    source = re.compile(re.escape(capture_root.rstrip(os.sep) + os.sep) + r'(?![Bb][Uu][Ii][Ll][Dd]'
-                        + re.escape(os.sep) + r')')
+    prefix_rx = re.escape(capture_root.rstrip(os.sep) + os.sep)
+    sep = re.escape(os.sep)
+    source = re.compile(prefix_rx + r'(?![Bb][Uu][Ii][Ll][Dd]' + sep + r')')
+    variant = re.compile(prefix_rx + r'[Bb][Uu][Ii][Ll][Dd]' + sep + r'Intermediates\.noindex' + sep
+                         + r'Variant-[^' + sep + r']+' + sep)
+    products = re.compile(prefix_rx + r'[Bb][Uu][Ii][Ll][Dd]' + sep)
 
     def mapped(text):
         if text == capture_root:
             return root
+        if build_dir:
+            base = build_dir.rstrip(os.sep) + os.sep
+            text = variant.sub(lambda m: base + 'Intermediates.noindex' + os.sep, text)
+            text = products.sub(lambda m: base, text)
         return source.sub(lambda m: root.rstrip(os.sep) + os.sep, text)
     files = [mapped(x) for x in module.files]
     if lane_sources is not None:
@@ -922,6 +953,10 @@ def run(argv):
     parser.add_argument('--capture-root', metavar='DIR',
                         help='the checkout the capture was made in, when it is not REPO (a lane): its paths are '
                              'taken as the same paths in REPO, except those under its Build/')
+    parser.add_argument('--build-dir', metavar='DIR',
+                        help='with --capture-root: a ModernTests build of REPO in a directory of its own, such as '
+                             'REPO/tmp/sanitizers/nullability/Build, whose paths replace those under the capture '
+                             'root\'s Build/ (header maps, generated files, other targets\' Swift modules)')
     parser.add_argument('--work', metavar='DIR', help='scratch directory (default: REPO/tmp/swift_ast_lints)')
     parser.add_argument('--reader', metavar='PATH', help='the reader binary (default: WORK/bin/swift_ast_facts, '
                                                          'built when its sources changed)')
@@ -983,6 +1018,11 @@ def lint_repo(repo, args):
     fragments = args.fragments or os.path.join(args.capture_root or root, 'tmp', 'codedb', 'cdb-fragments')
     if args.capture_root and not os.path.isdir(args.capture_root):
         raise UsageError('--capture-root is not a directory: %s' % args.capture_root)
+    if args.build_dir:
+        if not args.capture_root or os.path.realpath(args.capture_root) == root:
+            raise UsageError('--build-dir needs --capture-root naming another checkout')
+        if not os.path.isdir(args.build_dir):
+            raise UsageError('--build-dir is not a directory: %s' % args.build_dir)
     if args.paths:
         source = sl.Source(repo, 'worktree')
         files = []
@@ -1031,7 +1071,9 @@ def lint_repo(repo, args):
         if capture is not None and capture_root != root:
             mapped_work = os.path.join(work, 'capture-root')
             lane_sources = codedb.project_swift_sources(root) or {}
-            capture = tuple([map_capture_module(m, capture_root, root, mapped_work, lane_sources.get(m.target))
+            build_dir = os.path.realpath(args.build_dir) if args.build_dir else None
+            capture = tuple([map_capture_module(m, capture_root, root, mapped_work, lane_sources.get(m.target),
+                                                build_dir=build_dir)
                              for m in part] for part in capture)
         if capture is None:
             for rel in texts:
@@ -1083,7 +1125,11 @@ def lint_repo(repo, args):
     ])
     if args.capture_root and os.path.realpath(args.capture_root) != root:
         report['capture_root'] = os.path.realpath(args.capture_root)
-        report['capture_root_note'] = CAPTURE_ROOT_NOTE % report['capture_root']
+        if args.build_dir:
+            report['build_dir'] = os.path.realpath(args.build_dir)
+            report['capture_root_note'] = BUILD_DIR_NOTE % (report['capture_root'], report['build_dir'])
+        else:
+            report['capture_root_note'] = CAPTURE_ROOT_NOTE % report['capture_root']
     import resource
     report['tool_peak_kb'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
     if args.examples:

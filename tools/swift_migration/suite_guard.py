@@ -161,9 +161,10 @@ environment, so that a whole-suite script it runs (whole_suite.sh run as
 `suite_guard.py lock -- tools/swift_migration/whole_suite.sh`, say) finds
 the lock held for it and does not wait for its own parent.
 
-lock runs COMMAND under the lock with its stdio inherited (no watchdog):
-whole_suite.sh uses it around tools/run_tests.expect, which has its own
-stall watchdog. On INT, TERM or HUP the command gets SIGTERM first, so that
+lock runs COMMAND under the lock with its stdio inherited (no watchdog),
+for a command that has its own stall watchdog (whole_suite.sh used it
+around tools/run_tests.expect until 2026-12-15; it now runs
+sanitizer_tests.sh, which takes the lock with run). On INT, TERM or HUP the command gets SIGTERM first, so that
 its own cleanup runs (run_tests.expect's trap kills what it spawned), for
 up to --term-grace seconds (default 30); then SIGKILL to its process group
 and to every process still below it (expect's spawn puts xcodebuild in a
@@ -172,8 +173,9 @@ hosts of --host-prefix, by run's identification (launchd starts them, so
 nothing above reaches them); the lock is released only after all that.
 The same hosts are killed after a normal end. With --stall-reports GLOB,
 a file matching GLOB that appears during a run that fails (the list of
-existing ones is taken once the lock is held) makes the status 124:
-run_tests.expect's watchdog writes tmp/test-stall-<time>.txt and exits 1.
+existing ones is taken once the lock is held) makes the status 124, for a
+command such as run_tests.expect, whose watchdog writes
+tmp/test-stall-<time>.txt and exits 1.
 hold takes the lock and keeps it until process PID ends (or INT, TERM or
 HUP), printing SWIFT_MIGRATION_SUITE_LOCK_HELD=<value> once it is held; a
 script exports that so that its own whole-suite steps find the lock held
