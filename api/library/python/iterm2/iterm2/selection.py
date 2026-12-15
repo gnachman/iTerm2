@@ -41,7 +41,7 @@ class SelectionMode(enum.Enum):
 
 
 class SubSelection:
-    """Describes a continguous block of selected characters.
+    """Describes a contiguous block of selected characters.
 
     :param windowed_coord_range: A :class:`~iterm2.util.WindowedCoordRange`
         describing the range.
