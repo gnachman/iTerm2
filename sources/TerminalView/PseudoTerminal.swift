@@ -580,3 +580,20 @@ extension PseudoTerminal: ColorsMenuItemViewDelegate {
         }
     }
 }
+
+// MARK: - Window Title
+
+extension PseudoTerminal {
+    /// Posted, with the terminal as its object, after the window's title is set.
+    /// -setWindowTitle:subtitle: can set it a moment after it is asked to, so
+    /// observers that show the window's title (the Cockpit) need this to see it.
+    @objc nonisolated static let windowTitleDidChangeNotification = Notification.Name("iTermWindowTitleDidChange")
+
+    /// Sets the window's title, updates the Window menu, and tells observers.
+    @objc(applyWindowTitle:)
+    func applyWindowTitle(_ title: String) {
+        window?.title = title
+        updateWindowMenu()
+        NotificationCenter.default.post(name: Self.windowTitleDidChangeNotification, object: self)
+    }
+}

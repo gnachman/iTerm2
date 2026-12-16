@@ -43,3 +43,27 @@ final class CompanionSessionTreePushThrottleTests: XCTestCase {
         XCTAssertEqual(action(now: 200, last: 100, alreadyScheduled: true), .alreadyScheduled)
     }
 }
+
+/// The phone's session tree shows each window's NSWindow title, which
+/// -[PseudoTerminal setWindowTitle:subtitle:] sets after, and sometimes a moment
+/// after, the session rename that asked for it. Renames are no longer re-announced
+/// when nothing changed, so the bridge must also push when the window title lands.
+final class CompanionSessionTreePushTriggerTests: XCTestCase {
+    func testWindowTitleChangePushesTheSessionTree() {
+        XCTAssertTrue(CompanionHostBridge.sessionTreeChangeNotifications
+                        .contains(PseudoTerminal.windowTitleDidChangeNotification))
+    }
+
+    func testTabTitleAndSubtitleChangesPushTheSessionTree() {
+        let names = CompanionHostBridge.sessionTreeChangeNotifications
+        XCTAssertTrue(names.contains(PTYTab.titleDidChangeNotification))
+        XCTAssertTrue(names.contains(PTYSession.subtitleDidChangeNotification))
+    }
+
+    /// The tree lists tabs in window order, and reordering tabs within a window
+    /// changes neither the number of tabs nor any name.
+    func testTabReorderPushesTheSessionTree() {
+        XCTAssertTrue(CompanionHostBridge.sessionTreeChangeNotifications
+                        .contains(.iTermTabDidChangePositionInWindow))
+    }
+}

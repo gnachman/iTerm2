@@ -1138,7 +1138,8 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
         value = [tmuxPrefix stringByAppendingString:value];
     }
     NSString *const oldTitle = [self.variablesScope valueForVariableName:iTermVariableKeyTabTitle];
-    if (![NSObject object:oldTitle isEqualToObject:value]) {
+    const BOOL titleChanged = ![NSObject object:oldTitle isEqualToObject:value];
+    if (titleChanged) {
         RLog(@"%@: tab title changes from %@ to %@ (from %@; override format is %@)",
              self, RLogRedact(oldTitle, @"[title]"), RLogRedact(value, @"[title]"), source, RLogRedact(self.variablesScope.tabTitleOverrideFormat, @"[title]"));
     }
@@ -1147,6 +1148,10 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     // two derivations that can drift apart is how issue 13072 happened.
     [tabViewItem_ setLabel:[self tabBarLabel]];  // PSM uses bindings to bind the label to its title
     [self.realParentWindow tabTitleDidChange:self];
+    if (titleChanged) {
+        [[NSNotificationCenter defaultCenter] postNotificationName:PTYTab.titleDidChangeNotification
+                                                            object:self];
+    }
 }
 
 - (BOOL)isForegroundTab {

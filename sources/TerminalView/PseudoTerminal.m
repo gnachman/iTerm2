@@ -4186,8 +4186,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     if (liveResize_) {
         // During a live resize this has to be done immediately because the runloop doesn't get
         // around to delayed performs until the live resize is done (bug 2812).
-        self.window.title = title;
-        [self updateWindowMenu];
+        [self applyWindowTitle:title];
         RLog(@"in a live resize");
         return;
     }
@@ -4207,16 +4206,14 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
         if (!_windowWasJustCreated && ![self.ptyWindow titleChangedRecently]) {
             // Unless the window was just created, set the title immediately. Issue 5876.
             DLog(@"set title immediately to %@", self.desiredTitle);
-            self.window.title = self.desiredTitle;
-            [self updateWindowMenu];
+            [self applyWindowTitle:self.desiredTitle];
         }
         __weak __typeof(self) weakSelf = self;
         DLog(@"schedule timer to set window title");
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(iTermWindowTitleChangeMinimumInterval * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             if (!(weakSelf.window.title == weakSelf.desiredTitle || [weakSelf.window.title isEqualToString:weakSelf.desiredTitle])) {
                 RLog(@"timer fired. Set title to %@", RLogRedact(weakSelf.desiredTitle, @"[title]"));
-                weakSelf.window.title = weakSelf.desiredTitle;
-                [weakSelf updateWindowMenu];
+                [weakSelf applyWindowTitle:weakSelf.desiredTitle];
             }
             weakSelf.desiredTitle = nil;
         });

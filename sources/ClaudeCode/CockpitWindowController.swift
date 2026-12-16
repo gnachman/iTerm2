@@ -2217,12 +2217,18 @@ extension CockpitWindowController {
             .iTermWindowDidClose,
             iTermSessionTabStatus.didChangeNotificationName,
             GlobalJobMonitor.didChangeNotification,
-            // Picks up session renames (and, transitively, window
-            // title changes — setWindowTitle runs synchronously off
-            // the same delegate chain that posts this, so by the time
-            // our coalesced refresh fires on the next runloop tick
-            // the NSWindow's title is already up to date).
+            // Picks up session renames.
             .PTYSessionPresentationNameDidChange,
+            // Window rows show the NSWindow's title, which
+            // -setWindowTitle:subtitle: may set a moment after the
+            // rename that asked for it.
+            PseudoTerminal.windowTitleDidChangeNotification,
+            // Tab rows show the tab's title, which a title override
+            // changes without renaming any session.
+            PTYTab.titleDidChangeNotification,
+            // Tab rows are in window order; reordering tabs changes
+            // neither their number nor any name.
+            .iTermTabDidChangePositionInWindow,
             // Bury / unbury moves a session in and out of our synthetic
             // Buried Sessions root.
             .iTermSessionBuriedStateChangeTab,

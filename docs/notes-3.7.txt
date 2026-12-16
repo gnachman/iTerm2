@@ -59,6 +59,10 @@ Improvements:
   presses. A vertical tab bar, or one whose tabs
   all have the same width, now only redraws the
   tab whose title changed.
+- Tabs use less CPU when their title is set
+  again without changing, as when a program
+  sends the same title again, or its job or
+  directory changes but the title doesn’t.
 - The AI model editor’s presets include
   AI/ML API, an OpenAI-compatible gateway.
   Pick it, type a model name such as

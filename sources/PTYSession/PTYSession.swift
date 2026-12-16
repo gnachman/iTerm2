@@ -202,6 +202,15 @@ class PTYSessionSwiftState: NSObject {
     var inlineChatWasSuppressed = false
 }
 
+// MARK: - Notifications
+extension PTYSession {
+    /// Posted, with the session as its object, after the session's subtitle
+    /// changes. The phone's session tree shows each session's subtitle. A subtitle
+    /// such as \(path) can change without the session's name changing, so the
+    /// rename notification doesn't cover it.
+    @objc nonisolated static let subtitleDidChangeNotification = Notification.Name("iTermSessionSubtitleDidChange")
+}
+
 // MARK: - AI Chat
 extension PTYSession {
     var aiState: String {

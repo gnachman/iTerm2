@@ -7315,6 +7315,10 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
             __typeof(self) strongSelf = weakSelf;
             if (strongSelf) {
                 [strongSelf.delegate sessionSubtitleDidChange:strongSelf];
+                // -subtitle already returns newValue: the swifty string stores it before
+                // calling its observer.
+                [[NSNotificationCenter defaultCenter] postNotificationName:PTYSession.subtitleDidChangeNotification
+                                                                    object:strongSelf];
             }
             return newValue;
         }];

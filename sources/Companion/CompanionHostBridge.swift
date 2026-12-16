@@ -186,18 +186,15 @@ final class CompanionHostBridge {
             })
         }
 
-        // Keep the phone's Sessions tab fresh: a session closing, the window/tab
-        // count changing, or a session being renamed changes the tree the phone
-        // shows. scheduleSessionTreePush rate-limits the result, so a progress-style
+        // Keep the phone's Sessions tab fresh: sessionTreeChangeNotifications lists
+        // the changes to the tree the phone shows. scheduleSessionTreePush rate-limits the result, so a progress-style
         // title that churns rapidly still costs at most one push per interval while
         // an idle change goes out immediately, and pushSessionTreeNow drops a push
         // whose tree is byte-identical to the last. PTYSessionCreated is deliberately
         // NOT observed: it fires from PTYSession -init, before the session is attached
         // to a tab/window, so the tree wouldn't include it; iTermNumberOfSessions-
         // DidChange (posted after attach) covers new sessions.
-        for name in [NSNotification.Name.PTYSessionTerminated,
-                     Notification.Name("iTermNumberOfSessionsDidChange"),
-                     NSNotification.Name.PTYSessionPresentationNameDidChange] {
+        for name in Self.sessionTreeChangeNotifications {
             sessionListObservers.append(center.addObserver(forName: name,
                                                            object: nil,
                                                            queue: .main) { [weak self] _ in
@@ -207,6 +204,23 @@ final class CompanionHostBridge {
             })
         }
     }
+
+    /// Notifications after which the session tree the phone shows may differ.
+    /// A window's title comes from its NSWindow, which -[PseudoTerminal
+    /// setWindowTitle:subtitle:] sets after the rename that asked for it, and
+    /// sometimes a moment later, so the rename's notification alone is too early.
+    nonisolated static let sessionTreeChangeNotifications: [Notification.Name] = [
+        .PTYSessionTerminated,
+        Notification.Name("iTermNumberOfSessionsDidChange"),
+        .PTYSessionPresentationNameDidChange,
+        PseudoTerminal.windowTitleDidChangeNotification,
+        // A tab's title and a session's subtitle can change without the session's
+        // name changing.
+        PTYTab.titleDidChangeNotification,
+        PTYSession.subtitleDidChangeNotification,
+        // Reordering tabs changes neither their number nor any name.
+        .iTermTabDidChangePositionInWindow,
+    ]
 
     /// What scheduleSessionTreePush should do given the current time, the last push
     /// time, the minimum spacing, and whether a trailing push is already queued.
