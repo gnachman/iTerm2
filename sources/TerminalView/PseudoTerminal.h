@@ -616,7 +616,8 @@ deferringExpansion:(BOOL)deferExpansion;
 
 - (void)addSessionInNewTab:(PTYSession *)object;
 // `groupID` is the tab group the drop landed inside (the tab joins it), or
-// nil when the tab arrived outside any group (menu/API moves pass nil).
+// nil when the tab arrived outside any group. The API passes nil and puts the
+// tab in the window's order itself, so a sorted bar's drop rules don't apply.
 - (void)didDonateTab:(PTYTab *)aTab
     toWindowController:(PseudoTerminal *)term
     joiningGroupWithID:(NSString *)groupID;

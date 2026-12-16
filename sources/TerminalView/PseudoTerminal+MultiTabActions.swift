@@ -546,7 +546,7 @@ extension PseudoTerminal {
             return
         }
         for tab in moving {
-            resolveDroppedTabGroupMembership(tab, insideGroupWithID: groupID)
+            resolveDroppedTabGroupMembership(tab, insideGroupWithID: groupID, placedInDisplayOrder: true)
         }
     }
 

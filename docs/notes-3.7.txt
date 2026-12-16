@@ -122,10 +122,10 @@ Improvements:
   such a bar goes last in the window’s own
   order. Dropped inside a tab group the bar
   shows, it joins that group.
-- A tab dragged straight up or down out of a
-  window with a vertical tab bar now leaves
-  the bar, so it can reach a window above or
-  below. Before, it only reordered in its bar.
+- A tab dragged well past the end of its window
+  along the tab bar now leaves the bar, so it
+  can reach a window above, below, or beside
+  it. Before, it only reordered in its bar.
 
 Bug Fixes:
 - A key binding on a dead key (such as ⌘` on a

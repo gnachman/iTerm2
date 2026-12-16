@@ -9047,7 +9047,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     joiningGroupWithID:(NSString *)groupID {
     PTYTab *aTab = [tabViewItem identifier];
     PseudoTerminal *term = (PseudoTerminal *)[aTabBarControl delegate];
-    [self didDonateTab:aTab toWindowController:term joiningGroupWithID:groupID];
+    [self didDonateTab:aTab toWindowController:term joiningGroupWithID:groupID placedInDisplayOrder:YES];
 }
 
 // The terminal whose tab bar is `bar`, or nil. The bar's delegate is its
@@ -9386,6 +9386,17 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 - (void)didDonateTab:(PTYTab *)aTab
     toWindowController:(PseudoTerminal *)term
     joiningGroupWithID:(NSString *)groupID {
+    [self didDonateTab:aTab toWindowController:term joiningGroupWithID:groupID placedInDisplayOrder:NO];
+}
+
+// `placedInDisplayOrder` is YES when the tab was put where it was dropped
+// among the tabs the destination's bar shows, which in a sorted bar is not
+// the window's order. NO means the caller chose its place in the window's
+// order, as a script reordering tabs does.
+- (void)didDonateTab:(PTYTab *)aTab
+    toWindowController:(PseudoTerminal *)term
+    joiningGroupWithID:(NSString *)groupID
+  placedInDisplayOrder:(BOOL)placedInDisplayOrder {
     if ([term numberOfTabs] == 1) {
         [term fitWindowToTabs];
     } else {
@@ -9401,8 +9412,10 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     // a group's bracket there; otherwise the resolver clears it (so a member
     // leaves its group behind, and a one-tab group's sole member dissolves its
     // group). Only whole-group (chip) drags move a group between windows.
-    [term resolveDroppedTabGroupMembership:aTab insideGroupWithID:groupID];
-    if (term != self && [term tabBarIsSorted]) {
+    [term resolveDroppedTabGroupMembership:aTab
+                         insideGroupWithID:groupID
+                      placedInDisplayOrder:placedInDisplayOrder];
+    if (placedInDisplayOrder && term != self && [term tabBarIsSorted]) {
         // Where it was dropped among tabs shown out of the window's order
         // means nothing in the window, so it goes last, as a new tab would,
         // or last in the group it joined. The bar shows it in its section or
@@ -11908,7 +11921,8 @@ deferringExpansion:(BOOL)deferExpansion {
 // the group's edge (or elsewhere) removes it; a lone one-tab group survives.
 // Neighbors are never touched, so an innocent bystander isn't absorbed.
 - (void)resolveDroppedTabGroupMembership:(PTYTab *)droppedTab
-                       insideGroupWithID:(NSString *)insideGroup {
+                       insideGroupWithID:(NSString *)insideGroup
+                    placedInDisplayOrder:(BOOL)placedInDisplayOrder {
     NSArray<PTYTab *> *tabs = [self tabs];
     const NSInteger index = [tabs indexOfObject:droppedTab];
     if (index == NSNotFound) {
@@ -11920,13 +11934,13 @@ deferringExpansion:(BOOL)deferExpansion {
     // including a one-tab group that has no between-members gap). Outside every
     // bracket, fall back to the order-only rule, which handles leaving a group,
     // reordering within one, and keeping a lone one-tab group.
-    if ([self tabBarHidesTabGroups]) {
+    if (placedInDisplayOrder && [self tabBarHidesTabGroups]) {
         // The bar shows sections, not groups, so the tab landed in none. The
         // group it would land inside is a section's heading.
         resolved = nil;
     } else if (insideGroup.length > 0) {
         resolved = insideGroup;
-    } else if ([self tabBarIsSorted]) {
+    } else if (placedInDisplayOrder && [self tabBarIsSorted]) {
         // Outside every group the bar shows. Where it is in the window's
         // order means nothing here, so the order-only rule doesn't apply.
         resolved = nil;

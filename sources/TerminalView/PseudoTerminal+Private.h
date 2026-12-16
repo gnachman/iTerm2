@@ -197,7 +197,8 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 - (void)applyTabOrder:(NSArray<PTYTab *> *)target;
 - (PseudoTerminal *)terminalForTabBar:(PSMTabBarControl *)bar NS_SWIFT_NAME(terminal(forTabBar:));
 - (void)resolveDroppedTabGroupMembership:(PTYTab *)droppedTab
-                       insideGroupWithID:(NSString *)insideGroup;
+                       insideGroupWithID:(NSString *)insideGroup
+                    placedInDisplayOrder:(BOOL)placedInDisplayOrder;
 // The vertical tab bar's order (see TabBarOrder).
 - (iTermTabBarOrderController *)tabBarOrderController;
 - (iTermTabBarOrderResult *)tabBarOrderResultForTabs:(NSArray<PTYTab *> *)tabs store:(BOOL)store;

@@ -1245,7 +1245,9 @@ extension TabBarOrderWindowTests {
         let otherBar = try XCTUnwrap(other.terminal.tabBarControl())
         let item = try XCTUnwrap(tabs[1].tabViewItem)
         fixture.terminal.tabView().removeTabViewItem(item)
-        other.terminal.insert(tabs[1], at: 3)
+        // First in the window, so it can only end up after the group's
+        // other tabs by going last in the group it joined.
+        other.terminal.insert(tabs[1], at: 0)
         fixture.terminal.tabView(fixture.terminal.tabView(),
                                  didDrop: item,
                                  inTabBar: otherBar,
@@ -1254,6 +1256,49 @@ extension TabBarOrderWindowTests {
         XCTAssertEqual(tabs[1].tabGroupID, "H")
         XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual([otherTabs[0], otherTabs[1], tabs[1], otherTabs[2]], by: ===),
                       "with its group's other tabs")
+    }
+
+    // A script that moves a tab into a sorted window names the place it
+    // goes in the window's order, unlike a drop among tabs the bar shows
+    // out of that order.
+    func testATabAScriptMovesIntoASortedWindowStaysWhereItWasPut() throws {
+        let tabs = try makeTabs(2)
+        let (other, otherTabs) = try makeSortedWindow(tabs: 3, groups: ["H", "H", nil])
+        fixture.terminal.tabView().removeTabViewItem(try XCTUnwrap(tabs[1].tabViewItem))
+        other.terminal.insert(tabs[1], at: 0)
+        fixture.terminal.didDonateTab(tabs[1], toWindowController: other.terminal, joiningGroupWithID: nil)
+
+        XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual([tabs[1]] + otherTabs, by: ===))
+        XCTAssertNil(tabs[1].tabGroupID)
+    }
+
+    // The bar shows sections, but the script names a place in the window's
+    // order, where the window's groups still are.
+    func testATabAScriptMovesBetweenAGroupsTabsInASectionedWindowJoinsIt() throws {
+        let tabs = try makeTabs(2)
+        let (other, otherTabs) = try makeSortedWindow(tabs: 3)
+        for (tab, group) in zip(otherTabs, ["H", "H", nil]) {
+            tab.tabGroupID = group
+        }
+        other.terminal.updateTabColors()
+        XCTAssertTrue(other.terminal.tabBarHidesTabGroups(), "precondition")
+        fixture.terminal.tabView().removeTabViewItem(try XCTUnwrap(tabs[1].tabViewItem))
+        other.terminal.insert(tabs[1], at: 1)
+        fixture.terminal.didDonateTab(tabs[1], toWindowController: other.terminal, joiningGroupWithID: nil)
+
+        XCTAssertEqual(tabs[1].tabGroupID, "H")
+        XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual([otherTabs[0], tabs[1], otherTabs[1], otherTabs[2]], by: ===))
+    }
+
+    func testATabAScriptMovesBetweenAGroupsTabsInASortedWindowJoinsIt() throws {
+        let tabs = try makeTabs(2)
+        let (other, otherTabs) = try makeSortedWindow(tabs: 3, groups: ["H", "H", nil])
+        fixture.terminal.tabView().removeTabViewItem(try XCTUnwrap(tabs[1].tabViewItem))
+        other.terminal.insert(tabs[1], at: 1)
+        fixture.terminal.didDonateTab(tabs[1], toWindowController: other.terminal, joiningGroupWithID: nil)
+
+        XCTAssertEqual(tabs[1].tabGroupID, "H")
+        XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual([otherTabs[0], tabs[1], otherTabs[1], otherTabs[2]], by: ===))
     }
 
     func testATabDroppedOutsideTheGroupsOfASortedBarWithNoGroupingJoinsNone() throws {
