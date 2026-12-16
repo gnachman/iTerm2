@@ -1,3 +1,3 @@
 """Gives the module version."""
 
-__version__ = "2.34"
+__version__ = "2.35"

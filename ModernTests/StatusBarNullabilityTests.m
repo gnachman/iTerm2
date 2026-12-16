@@ -64,4 +64,14 @@
     XCTAssertNil([component backgroundColor]);
 }
 
+// NSPopover raises when asked to show relative to a view in no window, as
+// for a component the layout hid or one in an unselected tab. Issue 13295.
+- (void)testOpenPopoverForComponentInNoWindowDoesNothing {
+    iTermStatusBarTextComponent *component = [[iTermStatusBarTextComponent alloc] initWithConfiguration:@{}
+                                                                                                  scope:nil];
+    XCTAssertNil(component.statusBarComponentView.window);
+    XCTAssertFalse([component statusBarComponentOpenPopoverWithHTML:@"<html>x</html>"
+                                                              ofSize:NSMakeSize(200, 100)]);
+}
+
 @end

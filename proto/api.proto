@@ -218,6 +218,8 @@ message StatusBarComponentResponse {
     SESSION_NOT_FOUND = 1;
     REQUEST_MALFORMED = 2;
     INVALID_IDENTIFIER = 3;
+    // The component is not on screen (hidden by the layout, in an unselected tab, or in a buried session).
+    NOT_VISIBLE = 4;
   }
   optional Status status = 1;
 }

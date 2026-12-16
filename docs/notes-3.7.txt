@@ -660,3 +660,7 @@ Bug Fixes:
 - In a window with split panes, changing the
   font size of a pane and then changing it back
   no longer leaves the window bigger each time.
+- iTerm2 no longer crashes when a Python script
+  opens a popover for a status bar component
+  that isn’t on screen, such as one in a tab
+  that isn’t selected. Issue 13295.

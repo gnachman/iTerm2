@@ -2621,12 +2621,13 @@ GPBEnumDescriptor *ITMStatusBarComponentResponse_Status_EnumDescriptor(void) {
   if (!descriptor) {
     static const char *valueNames =
         "Ok\000SessionNotFound\000RequestMalformed\000Inva"
-        "lidIdentifier\000";
+        "lidIdentifier\000NotVisible\000";
     static const int32_t values[] = {
         ITMStatusBarComponentResponse_Status_Ok,
         ITMStatusBarComponentResponse_Status_SessionNotFound,
         ITMStatusBarComponentResponse_Status_RequestMalformed,
         ITMStatusBarComponentResponse_Status_InvalidIdentifier,
+        ITMStatusBarComponentResponse_Status_NotVisible,
     };
     GPBEnumDescriptor *worker =
         [GPBEnumDescriptor allocDescriptorForName:GPBNSStringifySymbol(ITMStatusBarComponentResponse_Status)
@@ -2648,6 +2649,7 @@ BOOL ITMStatusBarComponentResponse_Status_IsValidValue(int32_t value__) {
     case ITMStatusBarComponentResponse_Status_SessionNotFound:
     case ITMStatusBarComponentResponse_Status_RequestMalformed:
     case ITMStatusBarComponentResponse_Status_InvalidIdentifier:
+    case ITMStatusBarComponentResponse_Status_NotVisible:
       return YES;
     default:
       return NO;
