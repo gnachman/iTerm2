@@ -77,6 +77,9 @@ final class iTermWebQuickLookCoordinator: NSObject, NSPopoverDelegate, iTermQuic
     // The hover cue (underline and URL bar) shown in Hover mode before a preview opens. Nil means
     // no cue.
     var cueURL: String?
+    // Set during a mouse down that will follow a link, so clearing the cue leaves its underline
+    // for Cmd-hover to manage.
+    private var keepCueUnderlineOnClear = false
     // Absolute, so the URL bar's anchor follows the link as lines scroll off the top.
     private var cueAbsVisualRange = VT100GridAbsWindowedRange()
     var cueUnderlinedRange = VT100GridAbsWindowedRange()
@@ -468,7 +471,18 @@ final class iTermWebQuickLookCoordinator: NSObject, NSPopoverDelegate, iTermQuic
                                 windowActive: windowIsActive)
     }
 
-    @objc func mouseDown() {
+    // followsLink: the click will open the link under it.
+    @objc(mouseDownFollowingLink:)
+    func mouseDown(followsLink: Bool) {
+        // The cue’s underline is also the Cmd-hover underline. PTYMouseHandler doesn’t report a
+        // click on an underlined link to a program with mouse reporting on, so removing it here
+        // would send a link-following click to the program too, and a program that opens links
+        // itself (Claude Code, for one) would open it a second time. The controller still decides
+        // whether the cue goes; only its underline stays.
+        keepCueUnderlineOnClear = followsLink
+        defer {
+            keepCueUnderlineOnClear = false
+        }
         controller?.mouseDown()
     }
 
@@ -695,9 +709,10 @@ final class iTermWebQuickLookCoordinator: NSObject, NSPopoverDelegate, iTermQuic
         guard let cueURL, let host else {
             return
         }
-        DLog("Clear hover cue for \(cueURL)")
+        DLog("Clear hover cue for \(cueURL), keepUnderline=\(keepCueUnderlineOnClear)")
         self.cueURL = nil
-        if VT100GridAbsWindowedRangeEquals(host.webQuickLookUnderlinedRange(), cueUnderlinedRange) {
+        if !keepCueUnderlineOnClear,
+           VT100GridAbsWindowedRangeEquals(host.webQuickLookUnderlinedRange(), cueUnderlinedRange) {
             _ = host.webQuickLookRemoveUnderline()
         }
         hideCueURLBar()

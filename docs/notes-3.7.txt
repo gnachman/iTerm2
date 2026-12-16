@@ -653,3 +653,7 @@ Bug Fixes:
   Code keeps open to wait for events, such as
   comments on an artifact, no longer count as
   background tasks. Issue 13158.
+- With Quick Look on hover turned on, a
+  Cmd-click on a link in a program that reports
+  mouse clicks, such as Claude Code, could open
+  the link twice. Fixed.
