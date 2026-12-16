@@ -54,6 +54,9 @@ New Features:
   styles and prompts unchanged. “Copy with Styles”
   (still ⌥⌘C) and “Copy with Control Sequences”
   have moved into this menu.
+- it2 clone opens a tab, window, or pane in your
+  shell’s directory, environment, and Python
+  venv, on the same host. Needs zsh or bash.
 
 Improvements:
 - A workgroup’s “Auto-request review when

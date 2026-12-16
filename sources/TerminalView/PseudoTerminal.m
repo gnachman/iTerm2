@@ -14447,6 +14447,24 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                targetSession:(PTYSession *)targetSession
                   completion:(void (^)(PTYSession *, BOOL ok))completion
                        ready:(void (^)(PTYSession *, BOOL ok))ready {
+    [self asyncSplitVertically:isVertical
+                        before:before
+                       profile:theBookmark
+                 targetSession:targetSession
+                       command:nil
+                   environment:nil
+                    completion:completion
+                         ready:ready];
+}
+
+- (void)asyncSplitVertically:(BOOL)isVertical
+                      before:(BOOL)before
+                     profile:(Profile *)theBookmark
+               targetSession:(PTYSession *)targetSession
+                     command:(NSString *)command
+                 environment:(NSDictionary<NSString *, NSString *> *)environment
+                  completion:(void (^)(PTYSession *, BOOL ok))completion
+                       ready:(void (^)(PTYSession *, BOOL ok))ready {
     if (_layoutLocked) {
         RLog(@"Layout is locked, refusing to split");
         if (ready) {
@@ -14512,6 +14530,8 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                                                  before:before
                                                 profile:theBookmark
                                           targetSession:targetSession
+                                                command:command
+                                            environment:environment
                                                  oldCWD:oldCWD
                                             parentScope:currentSession.variablesScope
                                              completion:ready];
@@ -14527,6 +14547,8 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                                          before:before
                                         profile:theBookmark
                                   targetSession:targetSession
+                                        command:command
+                                    environment:environment
                                          oldCWD:nil
                                      parentScope:nil
                                      completion:ready];
@@ -14539,6 +14561,8 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                          before:(BOOL)before
                         profile:(Profile *)theBookmark
                   targetSession:(PTYSession *)targetSession
+                        command:(NSString *)command
+                    environment:(NSDictionary<NSString *, NSString *> *)environment
                          oldCWD:(NSString *)oldCWD
                     parentScope:(iTermVariableScope *)parentScope
                      completion:(void (^)(PTYSession *, BOOL))completion {
@@ -14605,11 +14629,11 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                                                serverConnection:(iTermGeneralServerConnection){}
                                                       urlString:nil
                                                    allowURLSubs:NO
-                                                    environment:@{}
+                                                    environment:environment ?: @{}
                                                     customShell:[ITAddressBookMgr customShellForProfile:theBookmark]
                                                          oldCWD:oldCWD
                                                  forceUseOldCWD:NO
-                                                        command:nil
+                                                        command:command
                                                          isUTF8:nil
                                                   substitutions:nil
                                                windowController:self

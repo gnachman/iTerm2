@@ -477,6 +477,17 @@ deferringExpansion:(BOOL)deferExpansion;
                   completion:(void (^)(PTYSession *, BOOL ok))completion
                        ready:(void (^)(PTYSession *newSession, BOOL ok))ready;
 
+// Like the above, but the new session runs `command` (nil for its profile's) with `environment`
+// added to the environment it would otherwise get. Neither applies to a tmux pane.
+- (void)asyncSplitVertically:(BOOL)isVertical
+                      before:(BOOL)before
+                     profile:(Profile *)theBookmark
+               targetSession:(PTYSession *)targetSession
+                     command:(NSString *)command
+                 environment:(NSDictionary<NSString *, NSString *> *)environment
+                  completion:(void (^)(PTYSession *, BOOL ok))completion
+                       ready:(void (^)(PTYSession *newSession, BOOL ok))ready;
+
 // Cause every session in this window to reload its bookmark.
 - (void)reloadBookmarks;
 

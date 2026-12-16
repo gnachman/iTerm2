@@ -916,10 +916,25 @@ def guess_login_shell():
 PUT_IT2_BIN_ON_PATH = False
 
 def claim_put_bin_flag():
-    """Take IT2_PUT_BIN_ON_PATH out of the framer's own environment, remembering it. The flag is
-    the framer's: left in os.environ, every process the framer starts would inherit it."""
-    global PUT_IT2_BIN_ON_PATH
+    """Take IT2_PUT_BIN_ON_PATH and ITERM2_CLONE_STATE out of the framer's own environment,
+    remembering them. They are for the framer and its login shell: left in os.environ, every
+    process the framer starts would inherit them."""
+    global PUT_IT2_BIN_ON_PATH, CLONE_STATE
     PUT_IT2_BIN_ON_PATH = os.environ.pop("IT2_PUT_BIN_ON_PATH", None) == "1"
+    CLONE_STATE = os.environ.pop("ITERM2_CLONE_STATE", None)
+
+# Set from ITERM2_CLONE_STATE by claim_put_bin_flag; see take_clone_state.
+CLONE_STATE = None
+
+def take_clone_state(env):
+    """Add it2 clone's state to `env`, the environment of the login shell this connection was
+    made for, the first time only. The state is meant for that one shell: a pane or job started
+    later would otherwise load it again."""
+    global CLONE_STATE
+    if CLONE_STATE is not None:
+        env["ITERM2_CLONE_STATE"] = CLONE_STATE
+        CLONE_STATE = None
+    return env
 
 def login_shell_environment():
     """The framer's environment for a login shell it starts.
@@ -1467,7 +1482,8 @@ async def handle_login(identifier, args):
             return False
         shell = args[1]
         argv = ["-" + os.path.basename(shell)] + args[2:]
-        return await run_login_shell(identifier, shell, argv, cwd, login_shell_environment())
+        return await run_login_shell(identifier, shell, argv, cwd,
+                                     take_clone_state(login_shell_environment()))
     had_args = len(args) > 0
     if args:
         args = ["-c", " ".join(args)]
@@ -1477,7 +1493,7 @@ async def handle_login(identifier, args):
     argv0 = "-" + shell_name
 
     return await run_login_shell(identifier, login_shell, [argv0] + args, cwd,
-                                 login_shell_environment())
+                                 take_clone_state(login_shell_environment()))
 
 async def run_login_shell(identifier, login_shell, argv, directory, environment):
     log(f'run_login_shell: dir={directory} command={login_shell} argv={argv}')

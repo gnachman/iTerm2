@@ -104,17 +104,19 @@ class Fixture:
         results = {}
         for line in out.splitlines():
             # Prompts and escape sequences can share the line with a result.
-            for key in ("RESULT_PATH", "RESULT_IT2", "RESULT_RUN", "RESULT_SH", "RESULT_HOOKS"):
+            for key in ("RESULT_PATH", "RESULT_IT2", "RESULT_RUN", "RESULT_SH", "RESULT_HOOKS",
+                        "RESULT_CLONE"):
                 marker = key + "="
                 if marker in line:
                     results[key] = line.split(marker, 1)[1].strip()
         return results, out
 
-    def zsh(self, probe=PROBE):
+    def zsh(self, probe=PROBE, extra=None):
         shutil.copy(os.path.join(OTHER, ".zshenv"), self.inject)
         shutil.copy(os.path.join(SCRIPTS, "iterm2_shell_integration.zsh"), self.inject)
         return self.run([ZSH, "-l", "-i"],
-                        self.env({"ZDOTDIR": self.inject, "ITERM_INJECT_SHELL_INTEGRATION": "1"}),
+                        self.env(dict({"ZDOTDIR": self.inject, "ITERM_INJECT_SHELL_INTEGRATION": "1"},
+                                      **(extra or {}))),
                         probe=probe)
 
     def fish(self):
@@ -133,15 +135,17 @@ class Fixture:
                         # for the first one.
                         prefix="emit fish_prompt\n")
 
-    def bash(self):
+    def bash(self, probe=PROBE, extra=None):
         shutil.copy(os.path.join(OTHER, "bash-si-loader"), self.inject)
         shutil.copy(os.path.join(SCRIPTS, "iterm2_shell_integration.bash"), self.inject)
         # What BashShellIntegrationInjection does to `bash -l`.
         return self.run([BASH, "--posix", "-l", "-i"],
-                        self.env({"ENV": os.path.join(self.inject, "bash-si-loader"),
-                                  "IT2_BASH_INJECT": "1",
-                                  "HISTFILE": os.path.join(self.home, ".bash_history"),
-                                  "IT2_BASH_UNEXPORT_HISTFILE": "1"}))
+                        self.env(dict({"ENV": os.path.join(self.inject, "bash-si-loader"),
+                                       "IT2_BASH_INJECT": "1",
+                                       "HISTFILE": os.path.join(self.home, ".bash_history"),
+                                       "IT2_BASH_UNEXPORT_HISTFILE": "1"},
+                                      **(extra or {}))),
+                        probe=probe)
 
 
 class PathOrderAssertions:
@@ -248,6 +252,69 @@ class FishTests(unittest.TestCase, PathOrderAssertions):
             f.write('set -gx PATH "$HOME/qa-fakebin" $PATH\n')
         results, out = fx.fish()
         self.assert_it2_first(fx, results, out)
+
+
+def clone_state(directory, variables):
+    """ITERM2_CLONE_STATE as iTerm2 sets it for `it2 clone`: single-quoted words, the directory
+    and then NAME=VALUE, in base64 with - and _ for + and /, unpadded."""
+    import base64
+    words = " ".join("'" + w.replace("'", "'\\''") + "'"
+                     for w in [directory] + ["%s=%s" % kv for kv in variables])
+    return base64.urlsafe_b64encode(words.encode("utf-8")).decode("ascii").rstrip("=")
+
+
+CLONE_PROBE = "\n".join([
+    'echo "RESULT_PATH=$PATH"',
+    'echo "RESULT_CLONE=$PWD|$CLONE_TEST"',
+    "exit",
+    "",
+])
+
+
+class CloneTests(unittest.TestCase):
+    """A shell `it2 clone` opened, with Shell Integration loaded automatically, ends up with the
+    cloned directory and variables, though its startup files, which run after the script is
+    sourced for zsh, change them."""
+
+    STARTUP = 'export PATH="$HOME/qa-fakebin:$PATH"; export CLONE_TEST=startup; cd /\n'
+
+    def check(self, fx, results, out, directory):
+        self.assertEqual(results.get("RESULT_CLONE"), directory + "|cloned", out)
+        entries = results.get("RESULT_PATH", "").split(":")
+        # ~/.iterm2/bin first, so it2 is found, then the cloned PATH as it was.
+        self.assertEqual(entries, [fx.it2_bin, "/cloned/bin"] + BASE_PATH.split(":"), out)
+
+    def state(self, fx):
+        directory = os.path.realpath(os.path.join(fx.tmp, "cloned dir"))
+        os.makedirs(directory)
+        return directory, {"ITERM2_CLONE_STATE": clone_state(
+            directory, [("PATH", "/cloned/bin:" + BASE_PATH), ("CLONE_TEST", "cloned")])}
+
+    @unittest.skipIf(ZSH is None, "zsh is not installed")
+    def test_zsh_startup_files_do_not_override_the_clone(self):
+        fx = Fixture(self)
+        for name in (".zprofile", ".zshrc", ".zlogin"):
+            fx.write_home(name, self.STARTUP)
+        directory, extra = self.state(fx)
+        results, out = fx.zsh(probe=CLONE_PROBE, extra=extra)
+        self.check(fx, results, out, directory)
+
+    @unittest.skipIf(ZSH is None, "zsh is not installed")
+    def test_zsh_chpwd_is_quiet_when_the_directory_is_the_same(self):
+        fx = Fixture(self)
+        fx.write_home(".zshrc", "chpwd() { echo CHPWD-RAN; }\n")
+        extra = {"ITERM2_CLONE_STATE": clone_state(fx.home, [("CLONE_TEST", "cloned")])}
+        results, out = fx.zsh(probe=CLONE_PROBE, extra=extra)
+        self.assertEqual(results.get("RESULT_CLONE"), fx.home + "|cloned", out)
+        self.assertNotIn("CHPWD-RAN", out)
+
+    @unittest.skipIf(BASH is None, "bash is not installed")
+    def test_bash_startup_files_do_not_override_the_clone(self):
+        fx = Fixture(self)
+        fx.write_home(".bash_profile", self.STARTUP)
+        directory, extra = self.state(fx)
+        results, out = fx.bash(probe=CLONE_PROBE, extra=extra)
+        self.check(fx, results, out, directory)
 
 
 def load_framer():

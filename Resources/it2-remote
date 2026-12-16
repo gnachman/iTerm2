@@ -40,4 +40,4 @@ if [ -z "${IT2_SOCK:-}" ]; then
   IFS=$saved_ifs
   set +f
 fi
-exec python3 "${IT2_PY:-$HOME/.iterm2/it2.4f5d263fc6b8b1a2.py}" "$@"
+exec python3 "${IT2_PY:-$HOME/.iterm2/it2.ddebe7a4289ca3cc.py}" "$@"

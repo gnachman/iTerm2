@@ -50,7 +50,7 @@ def send_frame(conn, ftype, payload=b""):
     conn.sendall(ftype.encode() + struct.pack(">I", len(payload)) + payload)
 
 
-def run_scenario(serve_fn, argv, stdin=None):
+def run_scenario(serve_fn, argv, stdin=None, extra_env=None):
     """Serve one connection via serve_fn(conn, captured) and run it2.py against it."""
     d = tempfile.mkdtemp()
     sock_path = os.path.join(d, "it2.sock")
@@ -73,6 +73,7 @@ def run_scenario(serve_fn, argv, stdin=None):
     t = threading.Thread(target=serve, daemon=True)  # daemon: never wedges the interpreter
     t.start()
     env = dict(os.environ, IT2_SOCK=sock_path, IT2_NONCE="secret", TERM="xterm")
+    env.update(extra_env or {})
     # A real tmux server around the test run must not be consulted for its advertised socket.
     env.pop("TMUX", None)
     try:
@@ -727,6 +728,46 @@ def test_hook_exits_zero_whatever_iterm2_reports():
 
     result, _ = run_scenario(serve, ["handle-agent-hook"], stdin="{}")
     check(result.returncode == 0, "hook whose command exited 2: %r" % result.returncode)
+
+
+def _clone_argv(argv, extra_env=None):
+    """The argv iTerm2 gets for `it2` run with `argv`."""
+    def serve(conn, captured):
+        _, payload = recv_frame(conn)
+        captured["hello"] = json.loads(payload.decode())
+        send_frame(conn, "X", json.dumps({"code": 0}))
+
+    result, captured = run_scenario(serve, argv, extra_env=extra_env)
+    return result, captured.get("hello", {}).get("argv", [])
+
+
+def test_clone_sends_the_shells_state():
+    workdir = tempfile.mkdtemp()
+    old_cwd = os.getcwd()
+    os.chdir(workdir)
+    try:
+        result, argv = _clone_argv(["clone", "--window"], extra_env={"CLONE_TEST": "it's\n2",
+                                                                    "ITERM2_CLONE_STATE": "old"})
+    finally:
+        os.chdir(old_cwd)
+        shutil.rmtree(workdir, ignore_errors=True)
+    check(argv[:2] == ["clone", "--window"], "clone argv: %r" % argv)
+    check("--state" in argv and argv[-2:] == ["--directory", os.path.realpath(workdir)],
+          "clone state and directory: %r" % argv)
+    state = argv[argv.index("--state") + 1] if "--state" in argv else ""
+    # What zsh and bash make of it.
+    words = subprocess.run(["/bin/sh", "-c", 'eval "set -- $1"; printf "%s\\0" "$@"', "sh", state],
+                           capture_output=True).stdout.split(b"\0")[:-1]
+    check(words[:1] == [os.fsencode(os.path.realpath(workdir))], "the directory comes first: %r" % words[:1])
+    check(b"CLONE_TEST=it's\n2" in words, "variables are sent: %r" % words)
+    check(not any(w.startswith(b"ITERM2_CLONE_STATE=") for w in words),
+          "an old clone state isn't sent: %r" % words)
+    check(result.returncode == 0, "exit status: %r" % result.returncode)
+
+
+def test_clone_help_sends_no_state():
+    _, argv = _clone_argv(["clone", "--help"])
+    check(argv == ["clone", "--help"], "help argv: %r" % argv)
 
 
 def main():

@@ -3336,6 +3336,7 @@ ITERM_WEAKLY_REFERENCEABLE
 - (void)setPendingJumpsForNextLaunch:(NSArray<iTermSSHReconnectionInfo *> *)jumps {
     [_pendingJumps release];
     _pendingJumps = [jumps mutableCopy];
+    [self forgetPendingJumpsEnvironment];
 }
 
 - (NSArray<iTermSSHReconnectionInfo *> *)sshCommandLineSequence {
@@ -3993,7 +3994,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     _temporarilySuspendOffscreenMarkAlerts = fromArrangement;
     self.program = command;
     self.customShell = customShell;
-    self.environment = environment ?: @{};
+    self.environment = [PTYSession environmentToRemember:environment];
     self.isUTF8 = isUTF8;
     self.substitutions = substitutions ?: @{};
     _sshState = ssh ? iTermSSHStateProfile : iTermSSHStateNone;
@@ -22774,6 +22775,7 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
         // A restored chain of jumps can't continue past a connection that failed, and its
         // remaining jumps must not be taken by the next it2ssh in this session.
         [_pendingJumps removeAllObjects];
+        [self forgetPendingJumpsEnvironment];
     }
     [_conductor quitWithoutStarting];
     [self endConductorWithBanner:NSLocalizedStringWithDefaultValue(@"PTYSession.SSHArgumentsUnreadable", nil, [NSBundle mainBundle], @"SSH integration couldn’t start because iTerm2 couldn’t read the arguments given to it2ssh. Use ssh to connect without SSH integration.", @"Banner shown when it2ssh's arguments cannot be decoded and the SSH connection is ended")];
@@ -22820,9 +22822,13 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
         // Currently launching the session that has ssh instead of login shell.
         directory = self.environment[@"PWD"];
     }
+    NSDictionary<NSString *, NSString *> *jumpEnvironment = @{};
     if (_pendingJumps.count) {
         directory = _pendingJumps[0].initialDirectory;
         [_pendingJumps removeObjectAtIndex:0];
+        if (_pendingJumps.count == 0) {
+            jumpEnvironment = [self takeEnvironmentForLastPendingJump];
+        }
     }
     iTermConductor *previousConductor = [_conductor autorelease];
     // The shell on the far side reports its own shell-integration version, if it has any.
@@ -22842,6 +22848,7 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
                  shouldInjectShellIntegration:shouldInjectShellIntegration
                                        parent:previousConductor];
     _shell.sshIntegrationActive = YES;
+    _conductor.transientVarsToSend = jumpEnvironment;
     _conductor.terminalConfiguration = savedState;
     if (localOrigin) {
         for (iTermTuple<NSString *, NSString *> *tuple in config.filesToCopy) {

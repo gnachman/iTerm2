@@ -111,6 +111,9 @@ class PTYSessionSwiftState: NSObject {
     // Set on a session adopted to show a stranded framer pane: the session whose connection the
     // pane runs over. Not a workgroup member, so it has no workgroupRemoteHost.
     var framerPaneOwnerGUID: String?
+    // Variables for the shell at the end of the pending jumps, set with them. See
+    // setPendingJumpsForNextLaunch(_:environment:).
+    var pendingJumpsEnvironment: [String: String]?
     /// A tmux workgroup member whose program exited: its pane stays (remain-on-exit) and its
     /// session offers to restart it. The run that exited (TmuxWorkgroupCommands.PaneRun).
     var tmuxMemberEndedRun: String?
@@ -2341,6 +2344,38 @@ extension PTYSession {
         let launch = remote.localCommand(for: plan)
         swiftState.framerPaneLaunch = (launch, shellCommand)
         return launch
+    }
+
+    /// What a session keeps of the environment it launched with, for a restart, a coprocess
+    /// and its saved state: all of it except it2 clone's state, which holds another shell's
+    /// whole environment, is for the first launch alone, and must not be written to disk.
+    @objc(environmentToRemember:)
+    static func environmentToRemember(_ environment: [AnyHashable: Any]?) -> [AnyHashable: Any] {
+        var result = environment ?? [:]
+        result.removeValue(forKey: CloneSessionBuiltInFunction.environmentVariable)
+        return result
+    }
+
+    /// Like setPendingJumpsForNextLaunch(_:), and `environment` is set in the environment of the
+    /// shell the last jump starts. The hops before it don't get it.
+    func setPendingJumpsForNextLaunch(_ jumps: [SSHReconnectionInfoObjC], environment: [String: String]) {
+        setPendingJumpsForNextLaunch(jumps)
+        swiftState.pendingJumpsEnvironment = environment
+    }
+
+    /// Called when the pending jumps are replaced or dropped, so their variables don't go to a
+    /// later connection.
+    @objc func forgetPendingJumpsEnvironment() {
+        swiftState.pendingJumpsEnvironment = nil
+    }
+
+    /// Called once the last pending jump is taken: the variables set for its shell, which are
+    /// then forgotten so no later connection gets them.
+    @objc func takeEnvironmentForLastPendingJump() -> [String: String] {
+        defer {
+            swiftState.pendingJumpsEnvironment = nil
+        }
+        return swiftState.pendingJumpsEnvironment ?? [:]
     }
 
     /// Replaces what this workgroup member runs with the shell command `command`: in its pane on

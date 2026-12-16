@@ -351,6 +351,54 @@ final class ShellIntegrationLiveHarness: XCTestCase {
         try runShellBaseline(.bash)
     }
 
+    // MARK: it2 clone
+
+    /// A shell `it2 clone` opened loads ITERM2_CLONE_STATE (zsh at the first prompt, before
+    /// other hooks; bash where Shell Integration is sourced):
+    /// the other shell's directory (by its own name for it, through a symbolic
+    /// link), its exported variables except ones that belong to a session, and
+    /// its Python virtual environment, activated again so deactivate works.
+    func testZsh_cloneState_isLoaded() throws {
+        try assertCloneStateLoads(.zsh)
+    }
+
+    func testBash_cloneState_isLoaded() throws {
+        try assertCloneStateLoads(.bash)
+    }
+
+    /// Values are taken as they are, never run.
+    func testZsh_cloneState_valuesAreNotRun() throws {
+        try assertCloneStateValuesAreNotRun(.zsh)
+    }
+
+    func testBash_cloneState_valuesAreNotRun() throws {
+        try assertCloneStateValuesAreNotRun(.bash)
+    }
+
+    /// A theme that builds its prompt in a hook, as starship does in bash and
+    /// p10k in zsh, sees the cloned directory and variables at the first prompt
+    /// after Shell Integration is sourced. Its hook runs before Shell
+    /// Integration's, as a theme set up first would.
+    func testZsh_cloneState_firstPromptHookSeesIt() throws {
+        try assertCloneStateFirstPromptHookSeesIt(.zsh,
+                                                  hook: "first_hook() { test -n \"${FIRST-}\" || ! typeset -f iterm2_precmd >/dev/null || FIRST=\"$PWD|$CLONE_TEST\"; }; precmd_functions+=(first_hook)")
+    }
+
+    func testBash_cloneState_firstPromptHookSeesIt() throws {
+        try assertCloneStateFirstPromptHookSeesIt(.bash,
+                                                  hook: "first_hook() { test -n \"${FIRST-}\" || ! declare -F __iterm2_prompt_command >/dev/null || FIRST=\"$PWD|$CLONE_TEST\"; }; PROMPT_COMMAND=first_hook")
+    }
+
+    /// Control characters survive: bash 3.2 garbles \u{1} and DEL in an array
+    /// assignment.
+    func testZsh_cloneState_controlCharactersSurvive() throws {
+        try assertCloneStateControlCharactersSurvive(.zsh)
+    }
+
+    func testBash_cloneState_controlCharactersSurvive() throws {
+        try assertCloneStateControlCharactersSurvive(.bash)
+    }
+
     // MARK: Opt-outs
 
     /// ITERM2_SQUELCH_COMMAND_MARKS turns off OSC 133;C and D, for a theme that
@@ -593,6 +641,143 @@ final class ShellIntegrationLiveHarness: XCTestCase {
                             + Data(output.utf8).escapedForLog,
                           file: file, line: line)
         }
+    }
+
+    /// A directory for a clone test, removed when the test ends, by its real
+    /// path and by a path through a symbolic link to it.
+    private func makeCloneDirectories() throws -> (real: String, linked: String) {
+        let base = try FileManager.default.url(for: .itemReplacementDirectory,
+                                               in: .userDomainMask,
+                                               appropriateFor: FileManager.default.temporaryDirectory,
+                                               create: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: base) }
+        let real = base.appendingPathComponent("real dir")
+        try FileManager.default.createDirectory(at: real, withIntermediateDirectories: true)
+        let linked = base.appendingPathComponent("linked dir")
+        try FileManager.default.createSymbolicLink(at: linked, withDestinationURL: real)
+        return (real.resolvingSymlinksInPath().path, linked.path)
+    }
+
+    /// A directory with a bin/activate that does what a venv's does that
+    /// matters here: it deactivates the one already active, keeping its own
+    /// deactivate, and adds its bin to PATH.
+    private func makeFakeVirtualEnvironment(in directory: String, named name: String) throws -> String {
+        let venv = (directory as NSString).appendingPathComponent(name)
+        try FileManager.default.createDirectory(atPath: venv + "/bin", withIntermediateDirectories: true)
+        try """
+            deactivate() {
+                if [ -n "${_OLD_VIRTUAL_PATH:-}" ]; then
+                    PATH="$_OLD_VIRTUAL_PATH"
+                    export PATH
+                    unset _OLD_VIRTUAL_PATH
+                fi
+                unset VIRTUAL_ENV
+                if [ ! "${1:-}" = "nondestructive" ]; then
+                    unset -f deactivate
+                fi
+            }
+            deactivate nondestructive
+            VIRTUAL_ENV='\(venv)'
+            export VIRTUAL_ENV
+            _OLD_VIRTUAL_PATH="$PATH"
+            PATH="$VIRTUAL_ENV/bin:$PATH"
+            export PATH
+
+            """.write(toFile: venv + "/bin/activate", atomically: true, encoding: .utf8)
+        return venv
+    }
+
+    /// The value it2 clone gives ITERM2_CLONE_STATE: single-quoted words, the
+    /// directory and then NAME=VALUE, in base64.
+    private func cloneState(directory: String, variables: [(String, String)]) -> String {
+        let words = ([directory] + variables.map { $0.0 + "=" + $0.1 })
+            .map { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+            .joined(separator: " ")
+        return CloneSessionBuiltInFunction.environmentValue(for: words)
+    }
+
+    private func assertCloneStateLoads(_ shell: SupportedShell,
+                                      file: StaticString = #filePath,
+                                      line: UInt = #line) throws {
+        let (real, linked) = try makeCloneDirectories()
+        let venv = try makeFakeVirtualEnvironment(in: linked, named: "venv")
+        // One the new shell's startup files activated, as some do in every shell.
+        let startupVenv = try makeFakeVirtualEnvironment(in: linked, named: "startup venv")
+        // Names the loader and its caller use for themselves are taken too.
+        let state = cloneState(directory: real,
+                               variables: [("PWD", linked),
+                                       ("CLONE_TEST", "a b'c\"d=e"),
+                                       ("STATUS", "7"),
+                                       ("file", "f"),
+                                       ("TERM_SESSION_ID", "from-clone"),
+                                       ("VIRTUAL_ENV", venv),
+                                       ("PATH", venv + "/bin:/custom/bin:/usr/bin:/bin")])
+        let values = "$PWD|$CLONE_TEST|$STATUS|$file|$PATH|$X|${ITERM2_CLONE_STATE-unset}|$TERM_SESSION_ID"
+        let output = try runShell(shell,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: [". '\(startupVenv)/bin/activate'"],
+                                  steps: [.keys("X=\"$PATH\"; deactivate; " + Self.printValues(values, shell: shell))])
+        // A session's own variable is not taken.
+        XCTAssertFalse(output.contains("from-clone"), "[\(shell.rawValue)] TERM_SESSION_ID was taken",
+                       file: file, line: line)
+        // The first prompt reports the last command's status, not the variable's.
+        XCTAssertFalse(output.contains("133;D;7;"), "[\(shell.rawValue)] STATUS became the exit status",
+                       file: file, line: line)
+        // Shell Integration puts ~/.iterm2/bin first, when there is one, after loading the state.
+        let home = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+        let it2Bin = (home as NSString).appendingPathComponent(".iterm2/bin")
+        let it2BinPrefix = FileManager.default.fileExists(atPath: it2Bin) ? it2Bin + ":" : ""
+        XCTAssertEqual(Self.printedValues(in: output)?.components(separatedBy: "|").prefix(7).joined(separator: "|"),
+                       "\(linked)|a b'c\"d=e|7|f|/custom/bin:/usr/bin:/bin|\(it2BinPrefix)\(venv)/bin:/custom/bin:/usr/bin:/bin|unset",
+                       "[\(shell.rawValue)] captured:\n" + Data(output.utf8).escapedForLog,
+                       file: file, line: line)
+    }
+
+    private func assertCloneStateFirstPromptHookSeesIt(_ shell: SupportedShell,
+                                                       hook: String,
+                                                       file: StaticString = #filePath,
+                                                       line: UInt = #line) throws {
+        let (real, _) = try makeCloneDirectories()
+        let state = cloneState(directory: real, variables: [("CLONE_TEST", "cloned")])
+        let output = try runShell(shell,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: [hook],
+                                  steps: [.keys(Self.printValues("$FIRST", shell: shell))])
+        XCTAssertEqual(Self.printedValues(in: output), real + "|cloned",
+                       "[\(shell.rawValue)] captured:\n" + Data(output.utf8).escapedForLog,
+                       file: file, line: line)
+    }
+
+    private func assertCloneStateControlCharactersSurvive(_ shell: SupportedShell,
+                                                          file: StaticString = #filePath,
+                                                          line: UInt = #line) throws {
+        let (real, _) = try makeCloneDirectories()
+        let state = cloneState(directory: real, variables: [("CLONE_TEST", "a\u{1}b\u{7f}c")])
+        let output = try runShell(shell,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: [],
+                                  steps: [.keys(Self.printValues("$(printf %s \"$CLONE_TEST\" | od -An -tx1 | tr -d ' \\n')", shell: shell))])
+        XCTAssertEqual(Self.printedValues(in: output), "6101627f63",
+                       "[\(shell.rawValue)] captured:\n" + Data(output.utf8).escapedForLog,
+                       file: file, line: line)
+    }
+
+    private func assertCloneStateValuesAreNotRun(_ shell: SupportedShell,
+                                                 file: StaticString = #filePath,
+                                                 line: UInt = #line) throws {
+        let (real, linked) = try makeCloneDirectories()
+        let marker = (linked as NSString).appendingPathComponent("ran")
+        let value = "$(touch '\(marker)')`touch '\(marker)'`"
+        let state = cloneState(directory: real, variables: [("CLONE_TEST", value)])
+        let output = try runShell(shell,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: [],
+                                  steps: [.keys(Self.printValues("${#CLONE_TEST}", shell: shell))])
+        XCTAssertEqual(Self.printedValues(in: output), String(value.count),
+                       "[\(shell.rawValue)] captured:\n" + Data(output.utf8).escapedForLog,
+                       file: file, line: line)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: marker),
+                       "[\(shell.rawValue)] a value was run", file: file, line: line)
     }
 
     private func assertSquelchCommandMarksStopsCAndD(_ shell: SupportedShell,

@@ -501,6 +501,10 @@ def allowed_environment(env):
 # was unconditional.
 STDIN_CONSUMING_COMMANDS = ("handle-agent-hook",)
 
+# `it2 clone` needs this shell's directory and exported environment, which only this host
+# knows. They go to iTerm2 with --state. See clone_state.
+CLONE_COMMAND = "clone"
+
 # The hook command an agent runs on every event. See exit_status.
 AGENT_HOOK_COMMAND = "handle-agent-hook"
 
@@ -536,6 +540,32 @@ def exit_status(code, argv):
     if command_name(argv) == AGENT_HOOK_COMMAND:
         return 0
     return code
+
+
+def shell_quote(string):
+    return "'" + string.replace("'", "'\\''") + "'"
+
+
+def clone_state(directory, environ):
+    """The value of ITERM2_CLONE_STATE for `it2 clone`: single-quoted shell words, the first
+    the directory and the rest NAME=VALUE for each variable in `environ`. The new shell's Shell
+    Integration reads it and decides which variables to take. The Swift it2 writes the same
+    format (CloneState). A variable that isn't valid UTF-8 can't go in the HELLO, so it's left
+    out."""
+    words = [shell_quote(directory)]
+    for name in sorted(environ):
+        value = environ[name]
+        # A clone's own state, left unloaded by a shell without Shell Integration, would nest
+        # in this one.
+        if "=" in name or name == "ITERM2_CLONE_STATE":
+            continue
+        entry = name + "=" + value
+        try:
+            entry.encode("utf-8")
+        except UnicodeEncodeError:
+            continue
+        words.append(shell_quote(entry))
+    return " ".join(words)
 
 
 def read_stdin_payload(stream):
@@ -604,11 +634,21 @@ def main():
     if not isinstance(nonce, str):
         nonce = ""
 
+    argv = sys.argv[1:]
+    # Help opens nothing, so it needs no state.
+    if command_name(argv) == CLONE_COMMAND and not ({"-h", "--help"} & set(argv)):
+        cwd = safe_getcwd()
+        argv = argv + ["--state", clone_state(cwd, os.environ), "--directory", cwd]
+    return run_command(sock, nonce, argv)
+
+
+def run_command(sock, nonce, argv):
+    """Sends the command to iTerm2 and relays its output. Returns the exit status."""
     cols, rows = terminal_size()
     hello = {
         "protocol": PROTOCOL_VERSION,
         "nonce": nonce,
-        "argv": sys.argv[1:],
+        "argv": argv,
         "cwd": safe_getcwd(),
         "term": os.environ.get("TERM", ""),
         "isatty": safe_isatty(),
@@ -618,7 +658,7 @@ def main():
     }
     # In the HELLO itself, not a later frame: startCommand launches the command as soon as HELLO
     # arrives, so anything sent afterwards would race it.
-    if wants_stdin(sys.argv[1:]):
+    if wants_stdin(argv):
         stdin_payload = read_stdin_payload(sys.stdin)
         if stdin_payload is not None:
             hello["stdin"] = base64.b64encode(stdin_payload).decode("ascii")

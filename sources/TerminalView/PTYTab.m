@@ -436,6 +436,7 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     [iTermMoveTabToWindowBuiltInFunction registerBuiltInFunction];
     [MoveSessionBuiltInFunction registerBuiltInFunction];
     [MoveSessionToNewTabBuiltInFunction registerBuiltInFunction];
+    [iTermCloneSessionBuiltInFunction registerBuiltInFunction];
     [MoveSessionToNewWindowBuiltInFunction registerBuiltInFunction];
     [ApplyLayoutBuiltInFunction registerBuiltInFunction];
     [iTermFloatingPaneBuiltInFunctions registerBuiltInFunctions];

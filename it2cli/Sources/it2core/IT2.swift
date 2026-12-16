@@ -30,6 +30,7 @@ struct IT2: ParsableCommand {
             App.self,
             Auth.self,
             ClearShortcut.self,
+            Clone.self,
             ConfigPath.self,
             ConfigReload.self,
             HandleAgentHook.self,

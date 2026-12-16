@@ -1,0 +1,199 @@
+//
+//  CloneSessionBuiltInFunction.swift
+//  iTerm2SharedARC
+//
+
+import Foundation
+
+/// `iterm2.clone_session`, which `it2 clone` calls: opens a new session beside the one it ran
+/// in, with the same profile and on the same host, whose shell picks up where that one was.
+///
+/// `it2 clone` gathers the shell's directory and exported environment where the shell runs. The
+/// new shell gets them in ITERM2_CLONE_STATE, which its Shell Integration loads and unsets.
+/// Nothing is written to disk: the value is kept out of saved window state (see
+/// PTYSession.environmentToRemember(_:) and Conductor.transientVarsToSend), the always-on log
+/// and the Script Console (redactedInvocation(_:)). Debug logs may hold it, as they may hold
+/// anything the terminal sees.
+@objc(iTermCloneSessionBuiltInFunction)
+class CloneSessionBuiltInFunction: NSObject {
+    @objc static let environmentVariable = "ITERM2_CLONE_STATE"
+    /// Linux limits one environment variable, name included, to 128 KiB.
+    static let maximumEncodedLength = 120 * 1024
+
+    /// The variable's value for `state`: base64 with - and _ for + and /, and no padding. The
+    /// state is quoted shell words, but SSH Integration's setenv splits a value at spaces and
+    /// quotes + and =, so it goes in letters, digits, - and _ alone. The shells decode it.
+    static func environmentValue(for state: String) -> String {
+        return Data(state.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
+    private static let argSession = "session_id"
+    private static let argPlacement = "placement"
+    private static let argState = "state"
+    private static let argDirectory = "directory"
+    private static let argRemote = "remote"
+
+    enum Placement: String {
+        case tab
+        case window
+        case vertical
+        case horizontal
+    }
+
+    private static func error(_ message: String) -> NSError {
+        return NSError(domain: "com.iterm2.clone-session",
+                       code: 1,
+                       userInfo: [NSLocalizedDescriptionKey: message])
+    }
+
+    /// `invocation` with the value of a clone_session call's state argument hidden, for the
+    /// Script Console, which keeps the calls it has seen. Nil if it doesn't call clone_session.
+    static func redactedInvocation(_ invocation: String) -> String? {
+        guard invocation.contains("clone_session(") else {
+            return nil
+        }
+        return invocation.replacingOccurrences(of: #"\b\#(argState)\s*:\s*"(?:[^"\\]|\\.)*""#,
+                                               with: "\(argState): \"[redacted]\"",
+                                               options: .regularExpression)
+    }
+
+    @objc(registerBuiltInFunction)
+    static func register() {
+        let builtInFunction = iTermBuiltInFunction(
+            name: "clone_session",
+            arguments: [argSession: NSString.self,
+                        argPlacement: NSString.self,
+                        argState: NSString.self,
+                        argDirectory: NSString.self,
+                        argRemote: NSNumber.self],
+            optionalArguments: Set(),
+            defaultValues: [:],
+            context: [],
+            sideEffectsPlaceholder: "[clone_session]") { parameters, completion in
+                guard let placementName = parameters[argPlacement] as? String,
+                      let placement = Placement(rawValue: placementName),
+                      let state = parameters[argState] as? String,
+                      let directory = parameters[argDirectory] as? String,
+                      let remote = (parameters[argRemote] as? NSNumber)?.boolValue else {
+                    completion(nil, error("Missing or invalid argument"))
+                    return
+                }
+                guard let session = iTermBuiltInFunction.session(for: parameters,
+                                                                 key: argSession,
+                                                                 errorDomain: "com.iterm2.clone-session",
+                                                                 lookup: .inWindow,
+                                                                 completion: completion) else {
+                    return
+                }
+                MainActor.assumeIsolated {
+                    clone(session,
+                          placement: placement,
+                          state: state,
+                          directory: directory,
+                          remote: remote,
+                          completion: completion)
+                }
+            }
+        iTermBuiltInFunctions.sharedInstance().register(builtInFunction, namespace: "iterm2")
+    }
+
+    @MainActor
+    private static func clone(_ session: PTYSession,
+                              placement: Placement,
+                              state: String,
+                              directory: String,
+                              remote: Bool,
+                              completion: @escaping (Any?, Error?) -> Void) {
+        if session.isTmuxClient || session.isTmuxGateway {
+            completion(nil, error("it2 clone doesn’t work in a tmux integration window."))
+            return
+        }
+        guard let windowController = iTermController.sharedInstance().terminal(with: session),
+              let guid = session.profile?[KEY_GUID] as? String,
+              let launch = SameProfileLaunch(guid: guid) else {
+            completion(nil, error("This session’s window or profile is gone."))
+            return
+        }
+        let value = environmentValue(for: state)
+        guard value.utf8.count <= maximumEncodedLength else {
+            completion(nil, error("This shell’s environment is too big to clone."))
+            return
+        }
+        // Where `it2 clone` ran and where the session is must agree, or the state would go to a
+        // shell on a different host from the one it describes. A workgroup peer running as a pane of its
+        // leader's connection has no connection of its own, but is on its leader's host.
+        let host = WorkgroupRemoteHost.forLeader(session) ?? session.workgroupRemoteHost
+        if remote != (host != nil) {
+            completion(nil, error(remote
+                                  ? "This session’s SSH connection isn’t ready, so it2 clone can’t reach its host."
+                                  : "This session is on another host. Run it2 clone there."))
+            return
+        }
+        let command: String?
+        let environment: [String: String]
+        let plan: WorkgroupRemoteHost.LaunchPlan?
+        if let host {
+            // A new SSH Integration connection to the same host, in the same directory. The
+            // variable goes to the shell at the end of the chain of hops.
+            let remotePlan = host.launchPlan(remoteCommand: "", directory: directory.isEmpty ? nil : directory)
+            plan = remotePlan
+            command = host.localCommand(for: remotePlan)
+            environment = [:]
+        } else {
+            plan = nil
+            command = nil
+            environment = [environmentVariable: value]
+        }
+        let didMakeSession: (PTYSession?) -> Void = { newSession in
+            guard let newSession else {
+                completion(nil, error("iTerm2 couldn’t open the new session."))
+                return
+            }
+            if let plan {
+                // Its connection starts after this returns, so this is in time for the hook.
+                newSession.setPendingJumpsForNextLaunch(plan.jumps.map { SSHReconnectionInfoObjC($0) },
+                                                        environment: [environmentVariable: value])
+            }
+            launch.sessionDidLaunch(newSession)
+            completion(newSession.guid, nil)
+        }
+        let profile = launch.profile
+        switch placement {
+        case .vertical, .horizontal:
+            windowController.asyncSplitVertically(placement == .vertical,
+                                                  before: false,
+                                                  profile: profile,
+                                                  targetSession: session,
+                                                  command: command,
+                                                  environment: environment,
+                                                  completion: { newSession, ok in
+                didMakeSession(ok ? newSession : nil)
+            },
+                                                  ready: nil)
+        case .tab, .window:
+            let launcher = iTermSessionLauncher(profile: profile,
+                                                windowController: placement == .tab ? windowController : nil)
+            var called = false
+            launcher.makeSession = { profile, term, didMake in
+                term.asyncCreateTab(withProfile: profile,
+                                    withCommand: command,
+                                    environment: environment,
+                                    tabIndex: nil,
+                                    didMakeSession: { newSession in
+                    called = true
+                    didMakeSession(newSession)
+                    didMake(newSession)
+                },
+                                    completion: nil)
+            }
+            launcher.launch { _, ok in
+                if !ok && !called {
+                    didMakeSession(nil)
+                }
+            }
+        }
+    }
+}

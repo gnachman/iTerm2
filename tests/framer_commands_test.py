@@ -525,6 +525,28 @@ class LoginTests(CommandTestCase):
         _, out = self.login_path("1", path="/usr/bin:%s:/bin" % bin_dir)
         self.assertIn("PATH=[%s:/usr/bin:/bin]" % bin_dir, out)
 
+    # it2 clone's state goes to the login shell the connection was made for, and to nothing the
+    # framer starts after it: a later pane would load it again.
+    def test_clone_state_goes_to_the_first_login_shell_only(self):
+        out = []
+
+        async def body():
+            with env(HOME=self.tmp, ITERM2_CLONE_STATE="abc"):
+                # As main() does when the framer starts.
+                self.framer.claim_put_bin_flag()
+                self.assertNotIn("ITERM2_CLONE_STATE", os.environ)
+            for _ in range(2):
+                pid = await self.h.start("login", self.tmp,
+                                         'echo "STATE=[${ITERM2_CLONE_STATE-unset}]"')
+                await self.h.wait_terminated(pid)
+                out.append(self.output(pid).decode())
+        try:
+            self.run_async(body)
+        finally:
+            self.framer.CLONE_STATE = None
+        self.assertIn("STATE=[abc]", out[0])
+        self.assertIn("STATE=[unset]", out[1])
+
     def test_no_flag_leaves_path_alone(self):
         _, out = self.login_path(None)
         self.assertIn("PATH=[/usr/bin:/bin]", out)

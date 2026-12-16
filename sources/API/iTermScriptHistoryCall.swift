@@ -27,7 +27,7 @@ class ScriptHistoryCall: NSObject {
 
     @objc(initWithData:fromClient:)
     init(data: Data, fromClient: Bool) {
-        self.payload = .serialized(data)
+        self.payload = .serialized(fromClient ? ScriptHistoryCall.redacted(data) : data)
         self.fromClient = fromClient
     }
 
@@ -35,8 +35,37 @@ class ScriptHistoryCall: NSObject {
     // so describing one right away does not cost much.
     @objc(initWithUnserializableMessage:fromClient:)
     init(unserializableMessage message: GPBMessage, fromClient: Bool) {
-        self.payload = .unserializable("Could not serialize this message:\n\(message.description)")
+        let kept = fromClient ? (ScriptHistoryCall.redactedCopy(of: message as? ITMClientOriginatedMessage) ?? message) : message
+        self.payload = .unserializable("Could not serialize this message:\n\(kept.description)")
         self.fromClient = fromClient
+    }
+
+    /// A request from a script, without what the console must not keep: it2 clone's state,
+    /// which holds a shell's whole environment.
+    static func redacted(_ data: Data) -> Data {
+        guard data.range(of: Data("clone_session(".utf8)) != nil else {
+            return data
+        }
+        guard let message = try? ITMClientOriginatedMessage.parse(from: data) else {
+            // Can't tell what it holds, so keep none of it.
+            return Data()
+        }
+        guard let redacted = redactedCopy(of: message) else {
+            return data
+        }
+        return redacted.data() ?? Data()
+    }
+
+    /// A copy of `message` with a clone_session call's state hidden, or nil if it has none.
+    private static func redactedCopy(of message: ITMClientOriginatedMessage?) -> ITMClientOriginatedMessage? {
+        guard let message, message.submessageOneOfCase == .invokeFunctionRequest,
+              let invocation = message.invokeFunctionRequest.invocation,
+              let redacted = CloneSessionBuiltInFunction.redactedInvocation(invocation),
+              let copy = message.copy() as? ITMClientOriginatedMessage else {
+            return nil
+        }
+        copy.invokeFunctionRequest.invocation = redacted
+        return copy
     }
 
     @objc(timestampForDate:)

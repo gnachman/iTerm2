@@ -527,6 +527,11 @@ class Conductor: NSObject, SSHIdentityProvider {
     }
     // Jumps that children must do.
     var subsequentJumps: [SSHReconnectionInfo] = []
+    /// Variables for the login shell this connection starts, sent once. Unlike varsToSend they
+    /// aren't saved with the connection's state, so a reconnection doesn't send them again and
+    /// they never reach the disk: it2 clone's state, which holds a whole environment, goes here.
+    @objc var transientVarsToSend: [String: String] = [:]
+
     // If non-nil, a jump that I haven't done yet.
     var myJump: SSHReconnectionInfo?
     var suggestionCache = SuggestionCache()
@@ -1259,6 +1264,15 @@ extension Conductor {
             case .framerPanes:
                 return "panes"
             }
+        }
+
+        /// The command for an error message, which the user sees and the log keeps: stringValue,
+        /// but without it2 clone's state, which holds a whole environment.
+        var failureDescription: String {
+            if case .setenv(let key, _) = self, key == CloneSessionBuiltInFunction.environmentVariable {
+                return "setenv \(key)"
+            }
+            return stringValue
         }
 
         var operationDescription: String {
@@ -2417,6 +2431,10 @@ extension Conductor {
         for (key, value) in modifiedVars ?? varsToSend {
             send(.setenv(key: key, value: value), .failIfNonzeroStatus)
         }
+        for (key, value) in transientVarsToSend {
+            send(.setenv(key: key, value: value), .failIfNonzeroStatus)
+        }
+        transientVarsToSend = [:]
     }
 
     private func upload(data: Data, destination: String) {
@@ -2789,7 +2807,7 @@ extension Conductor {
                 if status == 0 {
                     sendInitialText()
                 } else {
-                    fail(String(localized: "Conductor.UnexpectedStatus", defaultValue: "\(executionContext.command.stringValue): Unepected status \(String(describing: status))", comment: "Error when a remote command returns an unexpected exit status"))
+                    fail(String(localized: "Conductor.UnexpectedStatus", defaultValue: "\(executionContext.command.failureDescription): Unepected status \(String(describing: status))", comment: "Error when a remote command returns an unexpected exit status"))
                 }
             case .abort, .line(_), .sideChannelLine(line: _, channel: _, pid: _), .canceled:
                 break
@@ -2798,7 +2816,7 @@ extension Conductor {
             switch result {
             case .end(let status):
                 if status != 0 {
-                    fail(String(localized: "Conductor.UnexpectedStatus", defaultValue: "\(executionContext.command.stringValue): Unepected status \(String(describing: status))", comment: "Error when a remote command returns an unexpected exit status"))
+                    fail(String(localized: "Conductor.UnexpectedStatus", defaultValue: "\(executionContext.command.failureDescription): Unepected status \(String(describing: status))", comment: "Error when a remote command returns an unexpected exit status"))
                 }
             case .abort, .line(_), .sideChannelLine(line: _, channel: _, pid: _), .canceled:
                 break
