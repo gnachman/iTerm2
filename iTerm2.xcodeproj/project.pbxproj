@@ -381,7 +381,6 @@
 		1D6ED90019AEA20D005A7799 /* PTYTab+Scripting.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D5655C719AD2B1A001C460B /* PTYTab+Scripting.h */; };
 		1D6ED90119AEA20D005A7799 /* iTermLaunchServices.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E713B818FCCDD1008D94DD /* iTermLaunchServices.h */; };
 		1D6ED90419AEA20D005A7799 /* VT100WorkingDirectory.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30F3186D150A007F550F /* VT100WorkingDirectory.h */; };
-		1D6ED90519AEA20D005A7799 /* ScriptTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DCC10142D7F970016228A /* ScriptTrigger.h */; };
 		1D6ED90619AEA20D005A7799 /* AlertTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DCC14142D7FC10016228A /* AlertTrigger.h */; };
 		1D6ED90719AEA20D005A7799 /* TransferrableFileMenuItemViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30F1186D150A007F550F /* TransferrableFileMenuItemViewController.h */; };
 		1D6ED90919AEA20D005A7799 /* CoprocessTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DDD90142E5AC600275650 /* CoprocessTrigger.h */; };
@@ -584,7 +583,6 @@
 		1D9DCBFE142D7BA60016228A /* Trigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DCBFC142D7BA60016228A /* Trigger.h */; };
 		1D9DCC04142D7E570016228A /* iTermUserNotificationTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DCC02142D7E570016228A /* iTermUserNotificationTrigger.h */; };
 		1D9DCC0A142D7F300016228A /* BounceTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DCC08142D7F300016228A /* BounceTrigger.h */; };
-		1D9DCC12142D7F970016228A /* ScriptTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DCC10142D7F970016228A /* ScriptTrigger.h */; };
 		1D9DCC16142D7FC10016228A /* AlertTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DCC14142D7FC10016228A /* AlertTrigger.h */; };
 		1D9DDD92142E5AC600275650 /* CoprocessTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DDD90142E5AC600275650 /* CoprocessTrigger.h */; };
 		1D9DDD9C142E5FBB00275650 /* Coprocess.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DDD9A142E5FBB00275650 /* Coprocess.h */; };
@@ -1018,7 +1016,7 @@
 		53E9DFE0220D518E0070C9C0 /* AlertTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DCC15142D7FC10016228A /* AlertTrigger.m */; };
 		53E9DFE1220D51D50070C9C0 /* CoprocessTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DDD91142E5AC600275650 /* CoprocessTrigger.m */; };
 		53E9DFE2220D52730070C9C0 /* PasswordTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DABA03219253FEA00A228D8 /* PasswordTrigger.m */; };
-		53E9DFE3220D52B00070C9C0 /* ScriptTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DCC11142D7F970016228A /* ScriptTrigger.m */; };
+		AF7192A4CA119FD79D9278E9 /* ScriptTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF0CDACD256281F5B841973 /* ScriptTrigger.swift */; };
 		BF836095D85C473062F7C440 /* SendTextTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1BBC57F71266F6A8702D38B /* SendTextTrigger.swift */; };
 		CB3A3FC11B75ACB8163D7662 /* SetDirectoryTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F20379A6544AA15CFF1B37 /* SetDirectoryTrigger.swift */; };
 		C6B2F1493DD133945FA72EA4 /* SetHostnameTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673F19C0F70300978EE9B378 /* SetHostnameTrigger.swift */; };
@@ -5586,8 +5584,7 @@
 		1D9DCC08142D7F300016228A /* BounceTrigger.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = BounceTrigger.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D9DCC09142D7F300016228A /* BounceTrigger.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = BounceTrigger.m; sourceTree = "<group>"; tabWidth = 4; };
 		EF9D85D4619CC41AC7075D7D /* BellTrigger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BellTrigger.swift; sourceTree = "<group>"; };
-		1D9DCC10142D7F970016228A /* ScriptTrigger.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ScriptTrigger.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D9DCC11142D7F970016228A /* ScriptTrigger.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ScriptTrigger.m; sourceTree = "<group>"; tabWidth = 4; };
+		CBF0CDACD256281F5B841973 /* ScriptTrigger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ScriptTrigger.swift; sourceTree = "<group>"; };
 		1D9DCC14142D7FC10016228A /* AlertTrigger.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = AlertTrigger.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D9DCC15142D7FC10016228A /* AlertTrigger.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = AlertTrigger.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D9DDD90142E5AC600275650 /* CoprocessTrigger.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = CoprocessTrigger.h; sourceTree = "<group>"; tabWidth = 4; };
@@ -12582,7 +12579,7 @@
 				A667C264277A3B29006B4DEF /* PTYTriggerEvaluator.m */,
 				A68CB8582E3FC40A002531F5 /* ReaderModeBrowserTrigger.swift */,
 				A6AE58092E7E610D00762C1D /* ReloadBrowserTrigger.swift */,
-				1D9DCC11142D7F970016228A /* ScriptTrigger.m */,
+				CBF0CDACD256281F5B841973 /* ScriptTrigger.swift */,
 				C1BBC57F71266F6A8702D38B /* SendTextTrigger.swift */,
 				F2F20379A6544AA15CFF1B37 /* SetDirectoryTrigger.swift */,
 				673F19C0F70300978EE9B378 /* SetHostnameTrigger.swift */,
@@ -12598,7 +12595,6 @@
 				1D3BBD6914759D6C00FAB389 /* HighlightTrigger.h */,
 				1D891E41190724DB0053C4BB /* MarkTrigger.h */,
 				1DABA03119253FEA00A228D8 /* PasswordTrigger.h */,
-				1D9DCC10142D7F970016228A /* ScriptTrigger.h */,
 				1D9DCBFC142D7BA60016228A /* Trigger.h */,
 				B23866DFB3D15427C93C0849 /* EnterWorkgroupTrigger.swift */,
 				E9D218FDCACCEF2DA820B7D4 /* ExitWorkgroupTrigger.swift */,
@@ -15948,7 +15944,6 @@
 				A65B72A31B3134FB00F947A7 /* iTermTipController.h in Headers */,
 				1D6ED90419AEA20D005A7799 /* VT100WorkingDirectory.h in Headers */,
 				A60BD9141B3913F6007D7F11 /* iTermTextViewAccessibilityHelper.h in Headers */,
-				1D6ED90519AEA20D005A7799 /* ScriptTrigger.h in Headers */,
 				1D6ED90619AEA20D005A7799 /* AlertTrigger.h in Headers */,
 				1D6ED90719AEA20D005A7799 /* TransferrableFileMenuItemViewController.h in Headers */,
 				1D6ED90919AEA20D005A7799 /* CoprocessTrigger.h in Headers */,
@@ -16267,7 +16262,6 @@
 				1D5655C919AD2B1A001C460B /* PTYTab+Scripting.h in Headers */,
 				A6E713BA18FCCDD1008D94DD /* iTermLaunchServices.h in Headers */,
 				A68A30FD186D150B007F550F /* VT100WorkingDirectory.h in Headers */,
-				1D9DCC12142D7F970016228A /* ScriptTrigger.h in Headers */,
 				1D9DCC16142D7FC10016228A /* AlertTrigger.h in Headers */,
 				A68A30FB186D150B007F550F /* TransferrableFileMenuItemViewController.h in Headers */,
 				1D9DDD92142E5AC600275650 /* CoprocessTrigger.h in Headers */,
@@ -19852,7 +19846,7 @@
 				A653F69524D00BD80062377E /* iTermDatabase.m in Sources */,
 				A6F7D4B72E0342500065D09C /* iTermBrowserToolbar.swift in Sources */,
 				A6F718B6226438FC0053488E /* iTermInitialDirectory+Tmux.m in Sources */,
-				53E9DFE3220D52B00070C9C0 /* ScriptTrigger.m in Sources */,
+				AF7192A4CA119FD79D9278E9 /* ScriptTrigger.swift in Sources */,
 				A6DBE76C22507D1600144200 /* NSView+iTerm.m in Sources */,
 				53E9DFE0220D518E0070C9C0 /* AlertTrigger.m in Sources */,
 				A6D1A3E52C7E994B00FECDF2 /* VT100GridTypes+Swift.swift in Sources */,

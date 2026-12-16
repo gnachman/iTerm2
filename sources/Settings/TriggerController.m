@@ -32,7 +32,6 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "PasswordTrigger.h"
 #import "ProfileModel.h"
-#import "ScriptTrigger.h"
 #import "iTermHyperlinkTrigger.h"
 #import "Trigger.h"
 #import <ColorPicker/ColorPicker.h>
