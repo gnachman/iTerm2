@@ -83,6 +83,15 @@ final class GeneralSoftwareUpdatePage: SettingsPage {
                                                comment: "Note shown in nightly builds, which can't switch to beta or release updates"))
                     .visible(when: nightly)
                     .attachedToPreviousRow(),
+                .buttons([
+                    .button(LocalizedStringResource("Settings.General.SoftwareUpdate.SwitchToNightly",
+                                                    defaultValue: "Switch to Nightly Builds…",
+                                                    comment: "Button in Settings > General > Software Update that looks for a nightly build to update this release or beta build to"),
+                            id: "general.softwareUpdate.switchToNightly") { context in
+                        UpdateTrack.switchToNightly(window: context.window)
+                    }
+                        .visible(when: !nightly),
+                ]),
                 .checkbox(LocalizedStringResource("Settings.General.SoftwareUpdate.Automatic",
                                                   defaultValue: "Check for updates automatically",
                                                   comment: "Checkbox: iTerm2 looks for updates by itself"),

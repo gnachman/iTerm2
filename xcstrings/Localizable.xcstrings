@@ -1348653,6 +1348653,270 @@
         }
       }
     },
+    "Settings.General.SoftwareUpdate.SwitchToNightly" : {
+      "comment" : "Button in Settings > General > Software Update that looks for a nightly build to update this release or beta build to",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia a les compilacions nightly…"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přejít na noční sestavení…"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skift til nightly-builds…"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Nightly-Builds wechseln…"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μετάβαση σε εκδόσεις nightly…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Switch to Nightly Builds…"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds…"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds…"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds…"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds…"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a compilaciones nightly…"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a compilaciones nightly…"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a compilaciones nightly…"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaihda nightly-versioihin…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer aux versions nightly…"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer aux versions nightly…"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नाइटली बिल्ड पर स्विच करें…"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prebaci na noćna izdanja…"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Váltás a nightly buildekre…"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beralih ke Build Nightly…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passa alle build notturne…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ナイトリービルドに切り替える…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나이틀리 빌드로 전환…"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar kepada Binaan Nightly…"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bytt til nightly-bygg…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overschakelen naar nightly builds…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przełącz na kompilacje nightly…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudar para builds nightly…"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudar para compilações nightly…"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treceți la versiunile nightly…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти на ночные сборки…"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prejsť na nočné zostavy…"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preklopi na nočne različice…"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Byt till nattliga versioner…"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับไปใช้บิลด์ nightly…"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly Yapılara Geç…"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти на нічні збірки…"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang bản dựng hằng đêm…"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到 nightly 构建…"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換至 nightly 組建…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到 nightly 构建…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換至 nightly 組建…"
+          }
+        }
+      }
+    },
     "Settings.General.SoftwareUpdate.Updates" : {
       "comment" : "Header of settings about updating iTerm2 and shell integration",
       "extractionState" : "extracted_with_value",
@@ -1891133,6 +1891397,1326 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自動儲存設定"
+          }
+        }
+      }
+    },
+    "UpdateTrack.Busy.Body" : {
+      "comment" : "Shown when the user asks to switch to nightly builds while another update check is running",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’iTerm2 ja està buscant actualitzacions o en mostra una. Torna-ho a provar quan acabi."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 už hledá aktualizace nebo nějakou zobrazuje. Zkuste to znovu, až skončí."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 søger allerede efter opdateringer eller viser en. Prøv igen, når den er færdig."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 sucht bereits nach Updates oder zeigt eines an. Versuchen Sie es erneut, wenn dies abgeschlossen ist."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το iTerm2 ήδη ελέγχει για ενημερώσεις ή εμφανίζει μία. Δοκιμάστε ξανά όταν ολοκληρωθεί."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "iTerm2 is already checking for updates or showing one. Try again when it’s done."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 is already checking for updates or showing one. Try again when it’s done."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 is already checking for updates or showing one. Try again when it’s done."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 is already checking for updates or showing one. Try again when it’s done."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 is already checking for updates or showing one. Try again when it’s done."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 is already checking for updates or showing one. Try again when it’s done."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ya está buscando actualizaciones o mostrando una. Vuelve a intentarlo cuando termine."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ya está buscando actualizaciones o mostrando una. Vuelve a intentarlo cuando termine."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ya está buscando actualizaciones o mostrando una. Vuelve a intentarlo cuando termine."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 tarkistaa jo päivityksiä tai näyttää yhtä. Yritä uudelleen, kun se on valmis."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 recherche déjà des mises à jour ou en affiche une. Réessayez quand ce sera terminé."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 recherche déjà des mises à jour ou en affiche une. Réessayez quand ce sera terminé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 पहले से ही अपडेट की जाँच कर रहा है या कोई अपडेट दिखा रहा है। इसके पूरा होने पर फिर से कोशिश करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 već traži ažuriranja ili prikazuje jedno. Pokušajte ponovno kada završi."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az iTerm2 már frissítéseket keres, vagy egyet megjelenít. Próbálja újra, ha végzett."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 sedang memeriksa pembaruan atau menampilkan satu pembaruan. Coba lagi setelah selesai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 sta già cercando aggiornamenti o ne sta mostrando uno. Riprova quando ha finito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2はすでにアップデートを確認しているか、アップデートを表示しています。完了してからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2가 이미 업데이트를 확인하고 있거나 업데이트를 표시하고 있습니다. 완료된 후 다시 시도하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 sudah menyemak kemas kini atau sedang memaparkan satu. Cuba lagi apabila ia selesai."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 søker allerede etter oppdateringer eller viser en. Prøv igjen når den er ferdig."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 zoekt al naar updates of toont er een. Probeer het opnieuw als dat klaar is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 już sprawdza uaktualnienia lub wyświetla jedno z nich. Spróbuj ponownie, gdy skończy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iTerm2 já está procurando atualizações ou mostrando uma. Tente novamente quando terminar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iTerm2 já está a procurar atualizações ou a mostrar uma. Tente novamente quando terminar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 caută deja actualizări sau afișează una. Încercați din nou după ce se termină."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 уже проверяет обновления или показывает одно из них. Повторите попытку, когда это закончится."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 už vyhľadáva aktualizácie alebo nejakú zobrazuje. Skúste to znova, keď skončí."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 že preverja posodobitve ali prikazuje eno. Poskusite znova, ko konča."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 söker redan efter uppdateringar eller visar en. Försök igen när den är klar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 กำลังตรวจหาอัปเดตหรือแสดงอัปเดตอยู่แล้ว ลองอีกครั้งเมื่อเสร็จสิ้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 zaten güncellemeleri denetliyor veya bir güncelleme gösteriyor. Bittiğinde yeniden deneyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 уже перевіряє оновлення або показує одне з них. Спробуйте ще раз, коли це завершиться."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 đang kiểm tra cập nhật hoặc đang hiển thị một bản cập nhật. Hãy thử lại khi hoàn tất."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 正在检查更新或正在显示一个更新。请在完成后重试。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 正在檢查更新或正在顯示一個更新。請在完成後再試一次。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 正在检查更新或正在显示一个更新。请在完成后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 正在檢查更新或正在顯示一個更新。請在完成後再試一次。"
+          }
+        }
+      }
+    },
+    "UpdateTrack.Busy.Heading" : {
+      "comment" : "Heading of the notice shown when the user asks to switch to nightly builds while another update check is running",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprovació d’actualitzacions en curs"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probíhá kontrola aktualizací"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Søgning efter opdateringer er i gang"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updateprüfung läuft"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έλεγχος ενημερώσεων σε εξέλιξη"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Update Check in Progress"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Check in Progress"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Check in Progress"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Check in Progress"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Check in Progress"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update Check in Progress"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Búsqueda de actualizaciones en curso"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Búsqueda de actualizaciones en curso"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Búsqueda de actualizaciones en curso"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Päivitysten tarkistus käynnissä"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de mises à jour en cours"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de mises à jour en cours"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपडेट की जाँच जारी है"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provjera ažuriranja u tijeku"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frissítések keresése folyamatban"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pemeriksaan Pembaruan Sedang Berlangsung"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controllo degli aggiornamenti in corso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップデートを確認中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업데이트 확인 중"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semakan Kemas Kini Sedang Berjalan"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Søk etter oppdateringer pågår"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoeken naar updates bezig"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trwa sprawdzanie uaktualnień"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificação de atualizações em andamento"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificação de atualizações em curso"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificare actualizări în curs"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Идет проверка обновлений"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prebieha kontrola aktualizácií"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preverjanje posodobitev poteka"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sökning efter uppdateringar pågår"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "กำลังตรวจหาอัปเดต"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Güncelleme Denetimi Sürüyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Триває перевірка оновлень"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đang kiểm tra cập nhật"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查更新"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在檢查更新"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查更新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在檢查更新"
+          }
+        }
+      }
+    },
+    "UpdateTrack.ToNightly.Body" : {
+      "comment" : "Body of the dialog that confirms switching to nightly builds",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les compilacions nightly es fan cada dia a partir del codi més recent. Reben primer les correccions i les funcions noves, juntament amb errors nous. L’iTerm2 buscarà ara la compilació nightly més recent.\n\nUna compilació nightly no es pot actualitzar per tornar a una compilació final o beta. Per tornar-hi, n’hauràs de baixar una d’iterm2.com i instal·lar-la tu mateix."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noční sestavení vznikají každý den z nejnovějšího kódu. Opravy a funkce v nich jsou dřív, spolu s novými chybami. iTerm2 teď vyhledá nejnovější noční sestavení.\n\nNoční sestavení se nemůže samo aktualizovat zpět na vydané nebo beta sestavení. Pro návrat si ho budete muset stáhnout z iterm2.com a nainstalovat sami."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly-builds laves hver dag ud fra den nyeste kode. De får rettelser og funktioner først, sammen med nye fejl. iTerm2 søger nu efter det nyeste nightly-build.\n\nEt nightly-build kan ikke opdatere sig selv tilbage til en officiel version eller betaversion. For at vende tilbage skal du hente en fra iterm2.com og installere den selv."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly-Builds werden jeden Tag aus dem neuesten Code erstellt. Sie erhalten Korrekturen und Funktionen zuerst, aber auch neue Fehler. iTerm2 sucht jetzt nach dem neuesten Nightly-Build.\n\nEin Nightly-Build kann sich nicht selbst zurück auf einen Release- oder Beta-Build aktualisieren. Um zurückzukehren, laden Sie einen von iterm2.com herunter und installieren ihn selbst."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι εκδόσεις nightly δημιουργούνται κάθε μέρα από τον νεότερο κώδικα. Λαμβάνουν πρώτες διορθώσεις και λειτουργίες, μαζί με νέα σφάλματα. Το iTerm2 θα αναζητήσει τώρα την πιο πρόσφατη έκδοση nightly.\n\nΜια έκδοση nightly δεν μπορεί να ενημερωθεί πίσω σε τελική έκδοση ή έκδοση beta. Για να επιστρέψετε, θα κατεβάσετε μία από το iterm2.com και θα την εγκαταστήσετε μόνοι σας."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Nightly builds are made every day from the newest code. They get fixes and features first, along with new bugs. iTerm2 will look for the latest nightly build now.\n\nA nightly build can’t update itself back to a release or beta build. To return, you’ll download one from iterm2.com and install it yourself."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly builds are made every day from the newest code. They get fixes and features first, along with new bugs. iTerm2 will look for the latest nightly build now.\n\nA nightly build can’t update itself back to a release or beta build. To return, you’ll download one from iterm2.com and install it yourself."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly builds are made every day from the newest code. They get fixes and features first, along with new bugs. iTerm2 will look for the latest nightly build now.\n\nA nightly build can’t update itself back to a release or beta build. To return, you’ll download one from iterm2.com and install it yourself."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly builds are made every day from the newest code. They get fixes and features first, along with new bugs. iTerm2 will look for the latest nightly build now.\n\nA nightly build can’t update itself back to a release or beta build. To return, you’ll download one from iterm2.com and install it yourself."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly builds are made every day from the newest code. They get fixes and features first, along with new bugs. iTerm2 will look for the latest nightly build now.\n\nA nightly build can’t update itself back to a release or beta build. To return, you’ll download one from iterm2.com and install it yourself."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly builds are made every day from the newest code. They get fixes and features first, along with new bugs. iTerm2 will look for the latest nightly build now.\n\nA nightly build can’t update itself back to a release or beta build. To return, you’ll download one from iterm2.com and install it yourself."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las compilaciones nightly se crean cada día a partir del código más reciente. Reciben primero las correcciones y funciones nuevas, junto con errores nuevos. iTerm2 buscará ahora la compilación nightly más reciente.\n\nUna compilación nightly no puede actualizarse para volver a una compilación final o beta. Para volver, tendrás que descargar una de iterm2.com e instalarla tú mismo."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las compilaciones nightly se crean cada día a partir del código más reciente. Reciben primero las correcciones y funciones nuevas, junto con errores nuevos. iTerm2 buscará ahora la compilación nightly más reciente.\n\nUna compilación nightly no puede actualizarse para volver a una compilación final o beta. Para volver, tendrás que descargar una de iterm2.com e instalarla tú mismo."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las compilaciones nightly se crean cada día a partir del código más reciente. Reciben primero las correcciones y funciones nuevas, junto con errores nuevos. iTerm2 buscará ahora la compilación nightly más reciente.\n\nUna compilación nightly no puede actualizarse para volver a una compilación final o beta. Para volver, tendrás que descargar una de iterm2.com e instalarla tú mismo."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly-versiot tehdään joka päivä uusimmasta koodista. Ne saavat korjaukset ja ominaisuudet ensimmäisinä, samoin uudet virheet. iTerm2 etsii nyt uusimman nightly-version.\n\nNightly-versio ei voi päivittää itseään takaisin julkaisu- tai beetaversioon. Palataksesi sinun on ladattava sellainen sivustolta iterm2.com ja asennettava se itse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les versions nightly sont créées chaque jour à partir du code le plus récent. Elles reçoivent en premier les corrections et les fonctionnalités, ainsi que de nouveaux bogues. iTerm2 va maintenant rechercher la dernière version nightly.\n\nUne version nightly ne peut pas se mettre à jour pour revenir à une version finale ou bêta. Pour revenir, vous devrez en télécharger une sur iterm2.com et l’installer vous-même."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les versions nightly sont créées chaque jour à partir du code le plus récent. Elles reçoivent en premier les corrections et les fonctionnalités, ainsi que de nouveaux bogues. iTerm2 va maintenant rechercher la dernière version nightly.\n\nUne version nightly ne peut pas se mettre à jour pour revenir à une version finale ou bêta. Pour revenir, vous devrez en télécharger une sur iterm2.com et l’installer vous-même."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नाइटली बिल्ड हर दिन सबसे नए कोड से बनाए जाते हैं। इनमें सुधार और सुविधाएँ सबसे पहले आती हैं, साथ ही नए बग भी। iTerm2 अब नवीनतम नाइटली बिल्ड खोजेगा।\n\nनाइटली बिल्ड खुद को वापस रिलीज़ या बीटा बिल्ड पर अपडेट नहीं कर सकता। वापस जाने के लिए, आपको iterm2.com से एक डाउनलोड करके खुद इंस्टॉल करना होगा।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noćna izdanja izrađuju se svaki dan iz najnovijeg koda. Ispravke i značajke dobivaju prva, zajedno s novim greškama. iTerm2 će sada potražiti najnovije noćno izdanje.\n\nNoćno izdanje ne može se samo ažurirati natrag na izdanu ili beta verziju. Za povratak ćete je morati preuzeti s iterm2.com i sami instalirati."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A nightly buildek minden nap a legújabb kódból készülnek. Elsőként kapják meg a javításokat és funkciókat, az új hibákkal együtt. Az iTerm2 most megkeresi a legújabb nightly buildet.\n\nEgy nightly build nem tudja magát visszafrissíteni kiadási vagy béta verzióra. A visszatéréshez le kell töltenie egyet az iterm2.com oldalról, és saját magának kell telepítenie."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build nightly dibuat setiap hari dari kode terbaru. Build ini mendapat perbaikan dan fitur lebih dulu, beserta bug baru. iTerm2 akan mencari build nightly terbaru sekarang.\n\nBuild nightly tidak dapat memperbarui dirinya kembali ke build rilis atau beta. Untuk kembali, Anda harus mengunduhnya dari iterm2.com dan menginstalnya sendiri."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le build notturne vengono create ogni giorno dal codice più recente. Ricevono per prime correzioni e funzionalità, insieme a nuovi bug. iTerm2 cercherà ora la build notturna più recente.\n\nUna build notturna non può aggiornarsi tornando a una build definitiva o beta. Per tornare indietro, dovrai scaricarne una da iterm2.com e installarla manualmente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ナイトリービルドは最新のコードから毎日作成されます。修正や新機能をいち早く受け取れますが、新しいバグも含まれます。iTerm2は今すぐ最新のナイトリービルドを探します。\n\nナイトリービルドからリリース版やベータ版へは自動でアップデートできません。戻すには、iterm2.comからダウンロードして手動でインストールする必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나이틀리 빌드는 최신 코드로 매일 만들어집니다. 수정 사항과 기능을 가장 먼저 받지만 새로운 버그도 함께 들어옵니다. 이제 iTerm2가 최신 나이틀리 빌드를 찾습니다.\n\n나이틀리 빌드는 정식 또는 베타 빌드로 스스로 되돌아가도록 업데이트할 수 없습니다. 돌아가려면 iterm2.com에서 다운로드하여 직접 설치해야 합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Binaan nightly dibuat setiap hari daripada kod terbaharu. Ia menerima pembetulan dan ciri dahulu, bersama pepijat baharu. iTerm2 akan mencari binaan nightly terkini sekarang.\n\nBinaan nightly tidak boleh mengemas kini dirinya kembali kepada binaan keluaran atau beta. Untuk kembali, anda perlu memuat turunnya dari iterm2.com dan memasangnya sendiri."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly-bygg lages hver dag fra den nyeste koden. De får rettelser og funksjoner først, sammen med nye feil. iTerm2 ser nå etter det nyeste nightly-bygget.\n\nEt nightly-bygg kan ikke oppdatere seg selv tilbake til et utgivelses- eller betabygg. For å gå tilbake må du laste ned et fra iterm2.com og installere det selv."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly builds worden elke dag gemaakt van de nieuwste code. Ze krijgen als eerste reparaties en functies, en ook nieuwe bugs. iTerm2 zoekt nu naar de nieuwste nightly build.\n\nEen nightly build kan zichzelf niet terug bijwerken naar een definitieve of bètabuild. Om terug te gaan, download je er een van iterm2.com en installeer je die zelf."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kompilacje nightly powstają codziennie z najnowszego kodu. Otrzymują poprawki i funkcje jako pierwsze, razem z nowymi błędami. iTerm2 wyszuka teraz najnowszą kompilację nightly.\n\nKompilacja nightly nie może sama uaktualnić się z powrotem do wydania stabilnego lub beta. Aby wrócić, trzeba pobrać je z iterm2.com i zainstalować samodzielnie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os builds nightly são criados todos os dias a partir do código mais recente. Eles recebem correções e recursos primeiro, junto com novos bugs. O iTerm2 vai procurar o build nightly mais recente agora.\n\nUm build nightly não pode se atualizar de volta para um build de lançamento ou beta. Para voltar, você precisará baixar um em iterm2.com e instalá-lo por conta própria."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As compilações nightly são criadas todos os dias a partir do código mais recente. Recebem primeiro as correções e funcionalidades, juntamente com novos erros. O iTerm2 vai procurar agora a compilação nightly mais recente.\n\nUma compilação nightly não se pode atualizar de volta para uma compilação de lançamento ou beta. Para voltar, terá de descarregar uma de iterm2.com e instalá-la manualmente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiunile nightly sunt create în fiecare zi din cel mai nou cod. Primesc primele corecturile și funcțiile, împreună cu erori noi. iTerm2 va căuta acum cea mai recentă versiune nightly.\n\nO versiune nightly nu se poate actualiza înapoi la o versiune finală sau beta. Pentru a reveni, va trebui să descărcați una de pe iterm2.com și să o instalați singur."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ночные сборки создаются каждый день из самого нового кода. Исправления и функции появляются в них первыми, вместе с новыми ошибками. iTerm2 сейчас найдет последнюю ночную сборку.\n\nНочная сборка не может сама обновиться обратно до релизной или бета-сборки. Чтобы вернуться, вам нужно будет загрузить ее с iterm2.com и установить вручную."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nočné zostavy vznikajú každý deň z najnovšieho kódu. Opravy a funkcie v nich sú skôr, spolu s novými chybami. iTerm2 teraz vyhľadá najnovšiu nočnú zostavu.\n\nNočná zostava sa nemôže sama aktualizovať späť na vydanú alebo beta zostavu. Ak sa chcete vrátiť, budete si ju musieť stiahnuť z iterm2.com a nainštalovať sami."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nočne različice nastajajo vsak dan iz najnovejše kode. Popravke in funkcije dobijo prve, skupaj z novimi napakami. iTerm2 bo zdaj poiskal najnovejšo nočno različico.\n\nNočna različica se ne more sama posodobiti nazaj na izdano ali beta različico. Za vrnitev jo boste morali prenesti z iterm2.com in sami namestiti."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nattliga versioner skapas varje dag från den senaste koden. De får rättningar och funktioner först, tillsammans med nya buggar. iTerm2 söker nu efter den senaste nattliga versionen.\n\nEn nattlig version kan inte uppdatera sig själv tillbaka till en officiell version eller betaversion. För att gå tillbaka måste du hämta en från iterm2.com och installera den själv."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บิลด์ nightly สร้างขึ้นทุกวันจากโค้ดล่าสุด จะได้รับการแก้ไขและคุณสมบัติก่อนใคร พร้อมกับบั๊กใหม่ๆ iTerm2 จะค้นหาบิลด์ nightly ล่าสุดตอนนี้\n\nบิลด์ nightly ไม่สามารถอัปเดตตัวเองกลับไปเป็นบิลด์จริงหรือบิลด์เบต้าได้ หากต้องการกลับ คุณต้องดาวน์โหลดจาก iterm2.com และติดตั้งเอง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly yapılar her gün en yeni koddan oluşturulur. Düzeltmeleri ve özellikleri ilk onlar alır, yeni hatalarla birlikte. iTerm2 şimdi en son nightly yapıyı arayacak.\n\nNightly bir yapı kendini sürüm veya beta yapısına geri güncelleyemez. Geri dönmek için iterm2.com’dan bir yapı indirip kendiniz yüklemeniz gerekir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нічні збірки створюються щодня з найновішого коду. Виправлення й функції з’являються в них першими, разом із новими помилками. iTerm2 зараз знайде останню нічну збірку.\n\nНічна збірка не може сама оновитися назад до випуску чи бета-збірки. Щоб повернутися, вам доведеться завантажити її з iterm2.com і встановити самостійно."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bản dựng hằng đêm được tạo mỗi ngày từ mã mới nhất. Chúng nhận bản sửa lỗi và tính năng đầu tiên, cùng với lỗi mới. iTerm2 sẽ tìm bản dựng hằng đêm mới nhất ngay bây giờ.\n\nBản dựng hằng đêm không thể tự cập nhật quay lại bản phát hành hoặc bản beta. Để quay lại, bạn cần tải một bản từ iterm2.com và tự cài đặt."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nightly 构建每天根据最新代码生成。它们最先获得修复和新功能，同时也会带来新的错误。iTerm2 现在将查找最新的 nightly 构建。\n\nnightly 构建无法自行更新回正式版或测试版构建。如需返回，你需要从 iterm2.com 下载并自行安装。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nightly 組建每天依據最新程式碼產生。它們最先取得修正與新功能，同時也會帶來新的錯誤。iTerm2 現在會尋找最新的 nightly 組建。\n\nnightly 組建無法自行更新回正式版或 Beta 組建。若要返回，你需要從 iterm2.com 下載並自行安裝。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nightly 构建每天根据最新代码生成。它们最先获得修复和新功能，同时也会带来新的错误。iTerm2 现在将查找最新的 nightly 构建。\n\nnightly 构建无法自行更新回正式版或测试版构建。如需返回，你需要从 iterm2.com 下载并自行安装。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nightly 組建每天依據最新程式碼產生。它們最先取得修正與新功能，同時也會帶來新的錯誤。iTerm2 現在會尋找最新的 nightly 組建。\n\nnightly 組建無法自行更新回正式版或 Beta 組建。若要返回，你需要從 iterm2.com 下載並自行安裝。"
+          }
+        }
+      }
+    },
+    "UpdateTrack.ToNightly.Heading" : {
+      "comment" : "Heading of the dialog that confirms switching to nightly builds",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia a les compilacions nightly?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přejít na noční sestavení?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skift til nightly-builds?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Nightly-Builds wechseln?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μετάβαση σε εκδόσεις nightly;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Switch to Nightly Builds?"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds?"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds?"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds?"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds?"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cambiar a compilaciones nightly?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cambiar a compilaciones nightly?"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Cambiar a compilaciones nightly?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaihda nightly-versioihin?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer aux versions nightly ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer aux versions nightly ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नाइटली बिल्ड पर स्विच करें?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prebaci na noćna izdanja?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Váltás a nightly buildekre?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beralih ke Build Nightly?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passa alle build notturne?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ナイトリービルドに切り替える？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나이틀리 빌드로 전환?"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar kepada Binaan Nightly?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bytt til nightly-bygg?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overschakelen naar nightly builds?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przełącz na kompilacje nightly?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudar para builds nightly?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudar para compilações nightly?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treceți la versiunile nightly?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти на ночные сборки?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prejsť na nočné zostavy?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preklopi na nočne različice?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Byt till nattliga versioner?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับไปใช้บิลด์ nightly?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly Yapılara Geç?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти на нічні збірки?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang bản dựng hằng đêm?"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到 nightly 构建？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換至 nightly 組建？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到 nightly 构建？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換至 nightly 組建？"
+          }
+        }
+      }
+    },
+    "UpdateTrack.ToNightly.OK" : {
+      "comment" : "Button that confirms switching to nightly builds",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvia a les compilacions nightly"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přejít na noční sestavení"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skift til nightly-builds"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu Nightly-Builds wechseln"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μετάβαση σε εκδόσεις nightly"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Switch to Nightly Builds"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Nightly Builds"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a compilaciones nightly"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a compilaciones nightly"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambiar a compilaciones nightly"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vaihda nightly-versioihin"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer aux versions nightly"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer aux versions nightly"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नाइटली बिल्ड पर स्विच करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prebaci na noćna izdanja"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Váltás a nightly buildekre"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beralih ke Build Nightly"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passa alle build notturne"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ナイトリービルドに切り替える"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나이틀리 빌드로 전환"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tukar kepada Binaan Nightly"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bytt til nightly-bygg"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overschakelen naar nightly builds"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przełącz na kompilacje nightly"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudar para builds nightly"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mudar para compilações nightly"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Treceți la versiunile nightly"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти на ночные сборки"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prejsť na nočné zostavy"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preklopi na nočne različice"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Byt till nattliga versioner"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สลับไปใช้บิลด์ nightly"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nightly Yapılara Geç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти на нічні збірки"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang bản dựng hằng đêm"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到 nightly 构建"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換至 nightly 組建"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到 nightly 构建"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換至 nightly 組建"
           }
         }
       }

@@ -354,6 +354,13 @@ run-nobuild: force
 	( sleep 1 && osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $$pid) to true" >/dev/null 2>&1 ) & \
 	wait $$pid
 
+runbeta-nobuild: force
+	"$(BUILD_DIR)/Beta/iTerm2.app/Contents/MacOS/iTerm2" -suite $(SUITE) $(if $(LANGUAGE),-AppleLanguages '($(LANGUAGE))') & \
+	pid=$$!; \
+	trap 'kill $$pid 2>/dev/null' INT TERM; \
+	( sleep 1 && osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $$pid) to true" >/dev/null 2>&1 ) & \
+	wait $$pid
+
 # Erase every setting of this checkout's suite (the main and .private defaults
 # domains for $(SUITE)) and turn back on the two advanced settings a dev build
 # should always have: SetIT2AppPath, so the it2 CLI asks this instance for its

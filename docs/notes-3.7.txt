@@ -29,6 +29,10 @@ New Features:
   can be animated. Programs can add frames,
   compose them, and play the animation or step
   through it, as in kitty.
+- A release or beta build can switch itself to
+  nightly builds: use “Switch to Nightly
+  Builds…” in Settings > General > Software
+  Update in the new Settings window.
 
 Improvements:
 - A workgroup’s “Auto-request review when
