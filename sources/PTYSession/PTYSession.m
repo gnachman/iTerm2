@@ -16423,6 +16423,14 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
         [self requestRedraw];
         return;
     }
+    // A window that is fully covered or on another Space can't show this rect. Partial
+    // invalidations keep arriving there regardless of the update cadence (every cursor move from
+    // -screenCursorDidMoveToLine: lands here), and each one costs a legacy draw or a whole Metal
+    // frame. -windowOcclusionStateDidChange: redraws the whole view when the window is revealed.
+    NSWindow *window = self.view.window;
+    if (window && !(window.occlusionState & NSWindowOcclusionStateVisible)) {
+        return;
+    }
     // Skip -updateWrapperAlphaForMetalEnabled: and
     // -configureIndicatorsHelperWithRightMargin: on the partial-rect path.
     // Both depend only on session-level state (porthole/annotation/nav-shortcut
