@@ -6,7 +6,6 @@
 #import "CapturedOutput.h"
 #import "ColorsMenuItemView.h"
 #import "Coprocess.h"
-#import "DirectoriesPopup.h"
 #import "FutureMethods.h"
 #import "FutureMethods.h"
 #import "ITAddressBookMgr.h"
