@@ -14,6 +14,9 @@ import XCTest
 final class ModifyOtherKeys1MapperTests: XCTestCase, iTermStandardKeyMapperDelegate, iTermModifyOtherKeysMapperDelegate {
     private var mapper: iTermModifyOtherKeysMapper1!
     private var output: VT100Output!
+    // How many times a standard key mapper asked this delegate for its configuration. Only the
+    // standard mapper asks, so this tells which inner mapper handled an event.
+    private var willMapKeyCount = 0
 
     private let ctrl: NSEvent.ModifierFlags = .control
     private let opt: NSEvent.ModifierFlags = .option
@@ -130,6 +133,7 @@ final class ModifyOtherKeys1MapperTests: XCTestCase, iTermStandardKeyMapperDeleg
     // MARK: - iTermStandardKeyMapperDelegate
 
     func standardKeyMapperWillMapKey(_ standardKeyMapper: iTermStandardKeyMapper) {
+        willMapKeyCount += 1
         let configuration = iTermStandardKeyMapperConfiguration()
         configuration.outputFactory = output
         configuration.encoding = String.Encoding.utf8.rawValue
@@ -359,6 +363,23 @@ final class ModifyOtherKeys1MapperTests: XCTestCase, iTermStandardKeyMapperDeleg
         verify("6", ignoringModifiers: "^", modifiers: [ctrl, shift], keyCode: kVK_ANSI_6, expected: ctrlChar("^"))
     }
 
+    // On layouts where the digits are the shifted characters of the number row, control-shift
+    // with a number key gives an event whose character ignoring modifiers is the digit itself.
+    // Control-shift-2 and control-shift-6 are control-@ and control-^, so the standard mapper
+    // handles them; the modifyOtherKeys mapper reports the other digits.
+    func testControlShiftWithDigitAsUnmodifiedCharacter() throws {
+        let two = try event(.keyDown, "2", modifiers: [ctrl, shift], keyCode: kVK_ANSI_2)
+        XCTAssertEqual(standardConfigurationLoads(for: two), 1)
+        let six = try event(.keyDown, "6", modifiers: [ctrl, shift], keyCode: kVK_ANSI_6)
+        XCTAssertEqual(standardConfigurationLoads(for: six), 1)
+        let one = try event(.keyDown, "1", modifiers: [ctrl, shift], keyCode: kVK_ANSI_1)
+        XCTAssertEqual(standardConfigurationLoads(for: one), 0)
+        verify("1", modifiers: [ctrl, shift], keyCode: kVK_ANSI_1, expected: csi("27;6;49~"))
+        let nine = try event(.keyDown, "9", modifiers: [ctrl, shift], keyCode: kVK_ANSI_9)
+        XCTAssertEqual(standardConfigurationLoads(for: nine), 0)
+        verify("9", modifiers: [ctrl, shift], keyCode: kVK_ANSI_9, expected: csi("27;6;57~"))
+    }
+
     func testControlShiftSymbol() {
         verify("\u{1b}", ignoringModifiers: "{", modifiers: [ctrl, shift], keyCode: kVK_ANSI_LeftBracket, expected: ctrlChar("["))
         verify("\u{1d}", ignoringModifiers: "}", modifiers: [ctrl, shift], keyCode: kVK_ANSI_RightBracket, expected: ctrlChar("]"))
@@ -531,5 +552,221 @@ final class ModifyOtherKeys1MapperTests: XCTestCase, iTermStandardKeyMapperDeleg
 
     func testMetaShiftBackspace() {
         verify(del, modifiers: [opt, shift], keyCode: kVK_Delete, expected: escPlus(del))
+    }
+
+    // MARK: - Return and other symbols
+
+    func testReturn() {
+        verify("\r", modifiers: [], keyCode: kVK_Return, expected: "\r")
+        verify("\r", modifiers: ctrl, keyCode: kVK_Return, expected: csi("27;5;13~"))
+        verify("\r", modifiers: shift, keyCode: kVK_Return, expected: csi("27;2;13~"))
+        verify("\r", modifiers: [ctrl, shift], keyCode: kVK_Return, expected: csi("27;6;13~"))
+        verify("\r", modifiers: opt, keyCode: kVK_Return, expected: escPlus("\r"))
+    }
+
+    // Comma, semicolon and equals have no control character, so control reports them as CSI 27.
+    func testControlSymbolWithoutControlEquivalentUsesCSI27() {
+        verify(",", modifiers: ctrl, keyCode: kVK_ANSI_Comma, expected: csi("27;5;44~"))
+        verify(";", modifiers: ctrl, keyCode: kVK_ANSI_Semicolon, expected: csi("27;5;59~"))
+        verify("=", modifiers: ctrl, keyCode: kVK_ANSI_Equal, expected: csi("27;5;61~"))
+    }
+
+    // Control-shift-underscore is the control character 0x1f, so it goes to the standard mapper.
+    func testControlShiftUnderscoreSendsControlCharacter() {
+        verify("\u{1f}", ignoringModifiers: "_", modifiers: [ctrl, shift], keyCode: kVK_ANSI_Minus, expected: ctrlChar("_"))
+    }
+
+    // MARK: - Which inner mapper handles an event
+
+    private func event(_ type: NSEvent.EventType,
+                       _ characters: String,
+                       ignoringModifiers: String? = nil,
+                       modifiers: NSEvent.ModifierFlags,
+                       keyCode: Int) throws -> NSEvent {
+        return try XCTUnwrap(NSEvent.keyEvent(with: type,
+                                location: .zero,
+                                modifierFlags: modifiers,
+                                timestamp: 0,
+                                windowNumber: 0,
+                                context: nil,
+                                characters: characters,
+                                charactersIgnoringModifiers: ignoringModifiers ?? characters,
+                                isARepeat: false,
+                                keyCode: numericCast(keyCode)))
+    }
+
+    // Returns how many times keyMapperSetEvent: made the standard mapper load its configuration,
+    // which is once when the standard mapper handles the event and never when the
+    // modifyOtherKeys mapper does.
+    private func standardConfigurationLoads(for event: NSEvent) -> Int {
+        willMapKeyCount = 0
+        mapper.keyMapperSetEvent(event)
+        return willMapKeyCount
+    }
+
+    func testKeyMapperSetEventPreparesOnlyTheMapperThatHandlesTheEvent() throws {
+        XCTAssertEqual(standardConfigurationLoads(for: try event(.keyDown, "a", modifiers: [], keyCode: kVK_ANSI_A)), 1)
+        XCTAssertEqual(standardConfigurationLoads(for: try event(.keyDown, tab, modifiers: ctrl, keyCode: kVK_Tab)), 0)
+        XCTAssertEqual(standardConfigurationLoads(for: try event(.keyDown, "1", modifiers: ctrl, keyCode: kVK_ANSI_1)), 0)
+    }
+
+    // U+037E GREEK QUESTION MARK is canonically equivalent to a semicolon, so it is classified
+    // as a symbol, which control makes the modifyOtherKeys mapper report.
+    func testControlGreekQuestionMarkIsReportedAsSymbol() throws {
+        let greekQuestionMark = try event(.keyDown, "\u{37e}", modifiers: ctrl, keyCode: kVK_ANSI_Q)
+        XCTAssertEqual(standardConfigurationLoads(for: greekQuestionMark), 0)
+        verify("\u{37e}", modifiers: ctrl, keyCode: kVK_ANSI_Q, expected: csi("27;5;894~"))
+    }
+
+    // A digit on the numeric keypad is never reported by the modifyOtherKeys mapper.
+    func testNumericKeypadDigitGoesToStandardMapper() throws {
+        let keypadOne = try event(.keyDown, "1", modifiers: [ctrl, .numericPad], keyCode: kVK_ANSI_Keypad1)
+        XCTAssertEqual(standardConfigurationLoads(for: keypadOne), 1)
+    }
+
+    // A control key whose event has no characters (a dead key) is handled by the standard mapper.
+    func testControlKeyWithoutCharactersGoesToStandardMapper() throws {
+        let deadKey = try event(.keyDown, "", ignoringModifiers: "", modifiers: ctrl, keyCode: kVK_ANSI_E)
+        XCTAssertEqual(standardConfigurationLoads(for: deadKey), 1)
+    }
+
+    func testKeyUpGoesToStandardMapper() throws {
+        XCTAssertEqual(standardConfigurationLoads(for: try event(.keyUp, tab, modifiers: ctrl, keyCode: kVK_Tab)), 1)
+    }
+
+    // MARK: - Other key mapper entry points
+
+    func testKeyMapperWantsKeyUpIsFalse() {
+        XCTAssertFalse(mapper.keyMapperWantsKeyUp)
+    }
+
+    func testKeyMapperDataForKeyUpIsNil() throws {
+        XCTAssertNil(mapper.keyMapperData(forKeyUp: try event(.keyUp, "a", modifiers: [], keyCode: kVK_ANSI_A)))
+        XCTAssertNil(mapper.keyMapperData(forKeyUp: try event(.keyUp, tab, modifiers: ctrl, keyCode: kVK_Tab)))
+        XCTAssertNil(mapper.keyMapperData(forKeyUp: try event(.keyDown, tab, modifiers: ctrl, keyCode: kVK_Tab)))
+    }
+
+    // The device-dependent bit that says the left option key is down.
+    private let leftOptionDeviceBit = NSEvent.ModifierFlags(rawValue: 0x20)
+
+    func testKeyMapperShouldBypassPreCocoa() throws {
+        // Option as Esc+ makes the standard mapper bypass Cocoa for option-a.
+        let optionA = try event(.keyDown, "\u{e5}", ignoringModifiers: "a",
+                            modifiers: [opt, leftOptionDeviceBit], keyCode: kVK_ANSI_A)
+        // The keyboard handler sets the event first, which loads the standard mapper's
+        // configuration.
+        mapper.keyMapperSetEvent(optionA)
+        XCTAssertTrue(mapper.keyMapperShouldBypassPreCocoa(for: optionA))
+
+        // Control-option-plus typing the control character 0x1d, as a Spanish keyboard does, is
+        // reported by the modifyOtherKeys mapper, which does not bypass Cocoa for a control code.
+        let spanishControlBracket = try event(.keyDown, "\u{1d}", ignoringModifiers: "+",
+                                          modifiers: [ctrl, opt, leftOptionDeviceBit],
+                                          keyCode: kVK_ANSI_RightBracket)
+        mapper.keyMapperSetEvent(spanishControlBracket)
+        XCTAssertFalse(mapper.keyMapperShouldBypassPreCocoa(for: spanishControlBracket))
+    }
+
+    func testKeyMapperWantsKeyEquivalent() throws {
+        XCTAssertTrue(mapper.keyMapperWantsKeyEquivalent(try event(.keyDown, "a", modifiers: [], keyCode: kVK_ANSI_A)))
+        XCTAssertTrue(mapper.keyMapperWantsKeyEquivalent(try event(.keyDown, tab, modifiers: ctrl, keyCode: kVK_Tab)))
+        XCTAssertFalse(mapper.keyMapperWantsKeyEquivalent(try event(.keyDown, "a", modifiers: .command, keyCode: kVK_ANSI_A)))
+        XCTAssertFalse(mapper.keyMapperWantsKeyEquivalent(try event(.keyDown, tab, modifiers: [ctrl, .command], keyCode: kVK_Tab)))
+    }
+
+    func testKeyMapperDictionaryValue() {
+        willMapKeyCount = 0
+        let dictionary = mapper.keyMapperDictionaryValue() as NSDictionary
+        XCTAssertEqual(willMapKeyCount, 1)
+        XCTAssertEqual(Set(dictionary.allKeys.compactMap { $0 as? String }), ["standard", "modifyOther"])
+        let expectedOutput = (output.configDictionary() ?? [:]) as NSDictionary
+        let standard = dictionary["standard"] as? NSDictionary
+        XCTAssertEqual(standard, ["output": expectedOutput,
+                                  "encoding": String.Encoding.utf8.rawValue,
+                                  "leftOptionKey": iTermOptionKeyBehavior.OPT_ESC.rawValue,
+                                  "rightOptionKey": iTermOptionKeyBehavior.OPT_ESC.rawValue,
+                                  "screenlike": false] as NSDictionary)
+        let modifyOther = dictionary["modifyOther"] as? NSDictionary
+        XCTAssertEqual(modifyOther, ["encoding": String.Encoding.utf8.rawValue,
+                                     "leftOptionKeyBehavior": iTermOptionKeyBehavior.OPT_ESC.rawValue,
+                                     "rightOptionKeyBehavior": iTermOptionKeyBehavior.OPT_ESC.rawValue,
+                                     "output": expectedOutput,
+                                     "screenLike": false] as NSDictionary)
+    }
+
+    func testBuckyBitsAreNotHandled() throws {
+        let controlA = try event(.keyDown, "\u{01}", ignoringModifiers: "a", modifiers: ctrl, keyCode: kVK_ANSI_A)
+        XCTAssertFalse(mapper.shouldHandleBuckyBits())
+        XCTAssertNil(mapper.handleKeyDown(withBuckyBits: controlA))
+        XCTAssertNil(mapper.handleKeyUp(withBuckyBits: try event(.keyUp, "\u{01}", ignoringModifiers: "a", modifiers: ctrl, keyCode: kVK_ANSI_A)))
+        let flagsChanged = NSEvent.keyEvent(with: .flagsChanged, location: .zero, modifierFlags: ctrl,
+                                            timestamp: 0, windowNumber: 0, context: nil, characters: "",
+                                            charactersIgnoringModifiers: "", isARepeat: false,
+                                            keyCode: numericCast(kVK_Control))
+        if let flagsChanged {
+            XCTAssertNil(mapper.handleFlagsChanged(withBuckyBits: flagsChanged))
+        }
+        XCTAssertNil(mapper.handleFlagsChanged(withBuckyBits: controlA))
+    }
+
+    func testWouldReportControlReturn() {
+        XCTAssertTrue(mapper.wouldReportControlReturn())
+    }
+
+    func testTransformedTextToInsertIsUnchanged() {
+        XCTAssertEqual(mapper.transformedText(toInsert: "abc"), "abc")
+        XCTAssertEqual(mapper.transformedText(toInsert: "e\u{301}\u{1b}"), "e\u{301}\u{1b}")
+        XCTAssertEqual(mapper.transformedText(toInsert: ""), "")
+    }
+
+    // MARK: - tmux key names
+
+    func testTmuxControlModeKeyNameForModifiedKeys() throws {
+        XCTAssertEqual(mapper.tmuxControlModeKeyName(for: try event(.keyDown, tab, modifiers: ctrl, keyCode: kVK_Tab)), "C-Tab")
+        XCTAssertEqual(mapper.tmuxControlModeKeyName(for: try event(.keyDown, "1", modifiers: ctrl, keyCode: kVK_ANSI_1)), "C-1")
+        XCTAssertEqual(mapper.tmuxControlModeKeyName(for: try event(.keyDown, "\r", modifiers: shift, keyCode: kVK_Return)), "S-Enter")
+    }
+
+    // Keys the standard mapper handles keep the byte path, even when the modifyOtherKeys mapper
+    // could have named them.
+    func testTmuxControlModeKeyNameIsNilForKeysTheStandardMapperHandles() throws {
+        XCTAssertNil(mapper.tmuxControlModeKeyName(for: try event(.keyDown, "a", modifiers: [], keyCode: kVK_ANSI_A)))
+        XCTAssertNil(mapper.tmuxControlModeKeyName(for: try event(.keyDown, "\u{01}", ignoringModifiers: "a", modifiers: ctrl, keyCode: kVK_ANSI_A)))
+        XCTAssertNil(mapper.tmuxControlModeKeyName(for: try event(.keyDown, "2", modifiers: ctrl, keyCode: kVK_ANSI_2)))
+        XCTAssertNil(mapper.tmuxControlModeKeyName(for: try event(.keyUp, tab, modifiers: ctrl, keyCode: kVK_Tab)))
+    }
+
+    // MARK: - How the session creates the mapper
+
+    // The session creates the mapper from its class and sets the delegate with a selector, only
+    // if the mapper responds to it, and asks whether the mapper can name keys for tmux by its
+    // protocol. The class name is also part of the keyboard handler's dictionary value.
+    func testRuntimeIdentity() {
+        XCTAssertEqual(NSStringFromClass(iTermModifyOtherKeysMapper1.self), "iTermModifyOtherKeysMapper1")
+        let mapperClass: AnyClass? = NSClassFromString("iTermModifyOtherKeysMapper1")
+        XCTAssertNotNil(mapperClass)
+        XCTAssertTrue(mapper.conforms(to: iTermKeyMapper.self))
+        XCTAssertTrue(mapper.conforms(to: iTermTmuxControlModeKeyNaming.self))
+        XCTAssertTrue(mapper.responds(to: NSSelectorFromString("setDelegate:")))
+    }
+
+    func testSetDelegateBySelectorReachesBothInnerMappers() {
+        guard let mapperClass = NSClassFromString("iTermModifyOtherKeysMapper1") as? NSObject.Type else {
+            XCTFail("No class named iTermModifyOtherKeysMapper1")
+            return
+        }
+        let created = mapperClass.init()
+        created.perform(NSSelectorFromString("setDelegate:"), with: self)
+        guard let created = created as? iTermModifyOtherKeysMapper1 else {
+            XCTFail("Wrong class")
+            return
+        }
+        mapper = created
+        XCTAssertTrue(mapper.delegate === self)
+        // Control-tab is reported by the modifyOtherKeys mapper, which needs the delegate's output.
+        verify(tab, modifiers: ctrl, keyCode: kVK_Tab, expected: csi("27;5;9~"))
+        // Option-a is reported by the standard mapper as Esc+ only because the delegate says so.
+        verify("a", modifiers: opt, keyCode: kVK_ANSI_A, expected: escPlus("a"))
+        verify("\u{e5}", ignoringModifiers: "a", modifiers: [opt, leftOptionDeviceBit], keyCode: kVK_ANSI_A, expected: escPlus("a"))
     }
 }

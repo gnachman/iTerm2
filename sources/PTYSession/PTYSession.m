@@ -125,7 +125,6 @@
 #import "iTermMetalGlue.h"
 #import "iTermMigrationHelper.h"
 #import "iTermModifyOtherKeysMapper.h"
-#import "iTermModifyOtherKeysMapper1.h"
 #import "iTermMouseCursor.h"
 #import "iTermMultiServerJobManager.h"
 #import "iTermNaggingController.h"

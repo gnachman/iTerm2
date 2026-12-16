@@ -1475,8 +1475,7 @@
 		A6109B632B969B4100D8E4E9 /* graphic_neovim.png in Resources */ = {isa = PBXBuildFile; fileRef = A6109B5F2B969B4000D8E4E9 /* graphic_neovim.png */; };
 		A6109B642B969B4100D8E4E9 /* graphic_neovim@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A6109B602B969B4000D8E4E9 /* graphic_neovim@2x.png */; };
 		A6109B662B969B4100D8E4E9 /* graphic_neovim@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A6109B602B969B4000D8E4E9 /* graphic_neovim@2x.png */; };
-		A6110C3A2526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.h in Headers */ = {isa = PBXBuildFile; fileRef = A6110C382526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.h */; };
-		A6110C3B2526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.m in Sources */ = {isa = PBXBuildFile; fileRef = A6110C392526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.m */; };
+		5A4CD2D6F8D96151A7178D3A /* iTermModifyOtherKeysMapper1.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0C46A03DC90F9CBF9372FE /* iTermModifyOtherKeysMapper1.swift */; };
 		A6121D2F2A04875C005D469C /* ImportExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6121D2E2A04875C005D469C /* ImportExport.swift */; };
 		A61220682E0F469400F48E64 /* show-named-mark-annotations.js in Resources */ = {isa = PBXBuildFile; fileRef = A61220662E0F469400F48E64 /* show-named-mark-annotations.js */; };
 		A61220692E0F469400F48E64 /* show-named-mark-annotations.js in Resources */ = {isa = PBXBuildFile; fileRef = A61220662E0F469400F48E64 /* show-named-mark-annotations.js */; };
@@ -6558,8 +6557,7 @@
 		A61094192A4A213D00AC2268 /* key-light.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "key-light.png"; path = "images/key-light.png"; sourceTree = "<group>"; };
 		A6109B5F2B969B4000D8E4E9 /* graphic_neovim.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = graphic_neovim.png; path = "hyper-tab-icons-plus/png/graphic_neovim.png"; sourceTree = "<group>"; };
 		A6109B602B969B4000D8E4E9 /* graphic_neovim@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "graphic_neovim@2x.png"; path = "hyper-tab-icons-plus/png/graphic_neovim@2x.png"; sourceTree = "<group>"; };
-		A6110C382526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermModifyOtherKeysMapper1.h; sourceTree = "<group>"; };
-		A6110C392526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermModifyOtherKeysMapper1.m; sourceTree = "<group>"; };
+		BC0C46A03DC90F9CBF9372FE /* iTermModifyOtherKeysMapper1.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermModifyOtherKeysMapper1.swift; sourceTree = "<group>"; };
 		A6121D2E2A04875C005D469C /* ImportExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportExport.swift; sourceTree = "<group>"; };
 		A61220662E0F469400F48E64 /* show-named-mark-annotations.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "show-named-mark-annotations.js"; sourceTree = "<group>"; };
 		A612206A2E0F4C2400F48E64 /* get-xpath-at-point.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = "get-xpath-at-point.js"; sourceTree = "<group>"; };
@@ -15533,8 +15531,7 @@
 				A62F8FCF21D9A603008EA71C /* iTermTermkeyKeyMapper.m */,
 				A6FCAF63250D4D6500B89EB0 /* iTermModifyOtherKeysMapper.h */,
 				A6FCAF64250D4D6500B89EB0 /* iTermModifyOtherKeysMapper.m */,
-				A6110C382526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.h */,
-				A6110C392526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.m */,
+				BC0C46A03DC90F9CBF9372FE /* iTermModifyOtherKeysMapper1.swift */,
 				A664AE772C55A6B800A6807A /* iTermModernKeyMapper.swift */,
 			);
 			name = KeyMappers;
@@ -16697,7 +16694,6 @@
 				A605943E2583305E00CACEE6 /* iTermSharedImageStore.h in Headers */,
 				A6971F3320D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.h in Headers */,
 				A61ED2A920E9E92E0035BECD /* iTermStatusBarVariableBaseComponent.h in Headers */,
-				A6110C3A2526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.h in Headers */,
 				A6EC936B24E7868D00EEADEF /* iTermToolSnippets.h in Headers */,
 				A63493F823F2685A0047C31B /* iTermPromise.h in Headers */,
 				A6F718CE2266E71E0053488E /* iTermUserDefaults.h in Headers */,
@@ -19454,7 +19450,7 @@
 				A68BE9412DE4135F002DD513 /* SVGViewController.swift in Sources */,
 				A6DBC9DA286399C6002911BE /* ContentNavigationShortcut.swift in Sources */,
 				A6B152DD29255ED600628436 /* iTermLocaleGuesser.swift in Sources */,
-				A6110C3B2526FFCF00D18F61 /* iTermModifyOtherKeysMapper1.m in Sources */,
+				5A4CD2D6F8D96151A7178D3A /* iTermModifyOtherKeysMapper1.swift in Sources */,
 				BE1AC991870E414BF7D9C7D9 /* NSResponder+iTerm.swift in Sources */,
 				A6AE58962E820FFF00762C1D /* AppSignatureValidator.swift in Sources */,
 				A6AE59092E865A7500762C1D /* ChatToolbar.swift in Sources */,
