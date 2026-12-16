@@ -657,3 +657,6 @@ Bug Fixes:
   Cmd-click on a link in a program that reports
   mouse clicks, such as Claude Code, could open
   the link twice. Fixed.
+- In a window with split panes, changing the
+  font size of a pane and then changing it back
+  no longer leaves the window bigger each time.

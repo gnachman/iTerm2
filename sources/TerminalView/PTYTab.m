@@ -3207,7 +3207,13 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
         ![self sessionIsFloating:session] &&
         ![[self parentWindow] anyFullScreen] &&
         [iTermPreferences boolForKey:kPreferenceKeyAdjustWindowForFontSizeChange]) {
+        // Lock the session whose font changed, as a session-initiated resize does, so the window
+        // fits it and the other panes keep their size. Otherwise a pane that gained a row or column
+        // when the window grew keeps it after the font changes back, and the window ratchets.
+        PTYSession *previouslyLockedSession = lockedSession_;
+        lockedSession_ = session;
         [[self parentWindow] fitWindowToTab:self];
+        lockedSession_ = previouslyLockedSession;
     }
 
     // If the window isn't able to adjust, or adjust enough, make the session
