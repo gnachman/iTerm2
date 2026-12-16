@@ -162,6 +162,53 @@ final class ShellIntegrationLiveHarness: XCTestCase {
                         "[zsh] the theme's prompt was never marked; captured:\n" + Data(output.utf8).escapedForLog)
     }
 
+    /// An automatic install sources the integration from .zshenv, so a theme in .zshrc always
+    /// adds its hook later. The integration's hook is moved last before the first prompt's hooks
+    /// run, so the very first prompt is marked.
+    func testZsh_themeHookFromStartupFiles_firstPromptIsMarked() throws {
+        let output = try runShell(.zsh,
+                                  beforeSourcing: [],
+                                  startupFiles: "theme() { PS1='themed%# ' }; precmd_functions+=(theme)",
+                                  steps: [])
+        // The command line that was typed holds "themed%" too; the prompt comes after the
+        // integration reports its version.
+        guard let loaded = output.range(of: "ShellIntegrationVersion="),
+              let first = output.range(of: "themed%", range: loaded.upperBound..<output.endIndex) else {
+            XCTFail("[zsh] the theme's prompt was never drawn; captured:\n" + Data(output.utf8).escapedForLog)
+            return
+        }
+        XCTAssertNotNil(output[..<first.lowerBound].range(of: "\u{1B}\\]133;A;aid=[^\u{07}]*\u{07}$",
+                                                          options: .regularExpression),
+                        "[zsh] the first prompt was not marked; captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// The precmd function that does that for the first prompt removes itself.
+    func testZsh_firstPromptPrecmdRemovesItself() throws {
+        let output = try runZsh(beforeSourcing: [],
+                                steps: [.command("print PRECMD_IS_${+functions[precmd]}_\n")])
+        XCTAssertTrue(output.contains("PRECMD_IS_0_"),
+                      "[zsh] the integration's precmd was left behind; captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// A precmd that wraps it, as some dotfiles wrap whatever precmd exists, keeps running at
+    /// every prompt.
+    func testZsh_precmdWrappingTheIntegrationsIsKept() throws {
+        let output = try runShell(.zsh,
+                                  beforeSourcing: [],
+                                  startupFiles: "functions[orig_precmd]=$functions[precmd]; precmd() { orig_precmd; print -n WRAP_\"\"PER }",
+                                  steps: [.command("true\n"), .command("true\n")])
+        XCTAssertGreaterThanOrEqual(output.components(separatedBy: "WRAP_PER").count - 1, 3,
+                                    "[zsh] the wrapper stopped running; captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// A precmd function the user already has is left alone and still runs at every prompt.
+    func testZsh_usersPrecmdFunctionIsKept() throws {
+        let output = try runZsh(beforeSourcing: ["precmd() { print -n USER_PRE\"\"CMD }"],
+                                steps: [.command("true\n")])
+        XCTAssertGreaterThanOrEqual(output.components(separatedBy: "USER_PRECMD").count - 1, 3,
+                                    "[zsh] the user's precmd stopped running; captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
     /// A hook added while a prompt is showing (a plugin loaded after the first
     /// prompt, say) is moved ahead of the integration's before the next
     /// prompt, so the prompt after the next command is already marked.
@@ -417,6 +464,16 @@ final class ShellIntegrationLiveHarness: XCTestCase {
     func testZsh_squelchKeyBindings_leavesOptionArrowsUnbound() throws {
         let output = try runShell(.zsh,
                                   beforeSourcing: ["ITERM2_SQUELCH_KEY_BINDINGS=1"],
+                                  steps: [.command("bindkey -M emacs '^[[1;3D'\n")])
+        XCTAssertTrue(output.contains("\"^[[1;3D\" undefined-key"), "[zsh] Option-Left was bound")
+    }
+
+    /// An automatic install sources the integration from .zshenv, so .zshrc sets the variable
+    /// after sourcing. The keys are bound at the first prompt, so it still counts.
+    func testZsh_squelchKeyBindingsFromStartupFiles_leavesOptionArrowsUnbound() throws {
+        let output = try runShell(.zsh,
+                                  beforeSourcing: [],
+                                  startupFiles: "ITERM2_SQUELCH_KEY_BINDINGS=1",
                                   steps: [.command("bindkey -M emacs '^[[1;3D'\n")])
         XCTAssertTrue(output.contains("\"^[[1;3D\" undefined-key"), "[zsh] Option-Left was bound")
     }
@@ -835,9 +892,12 @@ final class ShellIntegrationLiveHarness: XCTestCase {
     /// the integration, performs `steps`, and returns everything the shell
     /// wrote once it has printed a sentinel after the last step. Throws
     /// XCTSkip when the shell or the project root is unavailable.
+    /// `startupFiles` runs right after sourcing, before the first prompt, as the startup files
+    /// do after an automatic install sources the integration from .zshenv.
     private func runShell(_ shell: SupportedShell,
                           environment: [String: String] = [:],
                           beforeSourcing: [String],
+                          startupFiles: String? = nil,
                           steps: [ShellStep]) throws -> String {
         guard let executable = shell.executablePath() else {
             throw XCTSkip("\(shell.rawValue) is not installed on this machine")
@@ -908,7 +968,12 @@ final class ShellIntegrationLiveHarness: XCTestCase {
         }
 
         let sourced = snapshot().count
-        liveShell.send(shell.sourceCommand(integrationPath: integrationPath))
+        var source = shell.sourceCommand(integrationPath: integrationPath)
+        if let startupFiles {
+            // On the same line, so no prompt comes between them.
+            source = String(source.dropLast()) + "; " + startupFiles + "\n"
+        }
+        liveShell.send(source)
         try waitForLineEditor(afterFirst: Data("ShellIntegrationVersion=".utf8),
                               from: sourced,
                               "integration loaded")

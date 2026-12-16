@@ -175,8 +175,9 @@ Improvements:
   bash that comes with macOS, as they do in other
   macOS terminals. Keys you have already bound
   are left alone. To turn this off, set
-  ITERM2_SQUELCH_KEY_BINDINGS before loading
-  Shell Integration.
+  ITERM2_SQUELCH_KEY_BINDINGS in your startup
+  files, before the line that loads Shell
+  Integration if you have one.
 - In zsh, Shell Integration keeps marking your
   prompts when a theme or plugin loaded after it
   rebuilds the prompt each time it is shown.

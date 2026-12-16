@@ -23,8 +23,8 @@
 #                                  prompt from a new one, and the auto composer drops text you
 #                                  haven't sent when the prompt is redrawn.
 #   ITERM2_SQUELCH_KEY_BINDINGS    Don't bind Option-Left and Option-Right to word movement.
-# Set ITERM2_SQUELCH_COMMAND_MARKS and ITERM2_SQUELCH_KEY_BINDINGS before the script is sourced.
-# The others take effect at the next prompt.
+# ITERM2_SQUELCH_KEY_BINDINGS takes effect if set before the first prompt, as in .zshrc. The
+# others take effect at the next prompt.
 
 if [[ -o interactive ]]; then
   # Don't run in IDE terminals. TERM_PROGRAM is set by the local terminal but not
@@ -391,6 +391,12 @@ if [[ -o interactive ]]; then
 
       iterm2_after_cmd_executes "$STATUS"
 
+      # Once, at the first prompt, after the startup files. See iterm2_bind_word_movement.
+      if (( ${+functions[iterm2_bind_word_movement]} )); then
+        [[ -n "${ITERM2_SQUELCH_KEY_BINDINGS-}" ]] || iterm2_bind_word_movement
+        unfunction iterm2_bind_word_movement
+      fi
+
       # Roll the per-command aid AFTER D for the previous command has fired
       # and BEFORE the new prompt is decorated: iterm2_decorate_prompt writes
       # the current aid into PS1 when it adds the A mark.
@@ -424,8 +430,9 @@ if [[ -o interactive ]]; then
     # iterm2_precmd_decorate_prompt and replace the marked prompt with one that has no marks, so
     # move that hook to the end. zsh runs the hooks from a copy of precmd_functions, so a change
     # takes effect at the next prompt; iterm2_preexec calls this too, to catch hooks added while a
-    # prompt was showing. A hook the user removed stays removed. powerlevel10k is left alone: it
-    # keeps its own hook last, depends on that, and marks the prompt for iTerm2 itself.
+    # prompt was showing, and a precmd function does for the first prompt (see below). A hook the
+    # user removed stays removed. powerlevel10k is left alone: it keeps its own hook last, depends
+    # on that, and marks the prompt for iTerm2 itself.
     iterm2_keep_decorate_prompt_last() {
       emulate -L zsh
       local hook=iterm2_precmd_decorate_prompt
@@ -495,7 +502,9 @@ if [[ -o interactive ]]; then
     # iTerm2 sends them as ESC [1;3D and ESC [1;3C, or with modifier 9 instead of 3 when the
     # profile's “Treat ⌥ as Alt for special keys like arrows” setting is off. zsh binds none of
     # these. Bind each one in the emacs and vi keymaps only if it is unbound there, so a binding
-    # of the user's own wins.
+    # of the user's own wins. iterm2_precmd calls this at the first prompt: an automatic install
+    # sources this script from .zshenv, before the startup files that bind keys of their own or
+    # set ITERM2_SQUELCH_KEY_BINDINGS.
     iterm2_bind_word_movement() {
       emulate -L zsh
       local keymap key line
@@ -519,8 +528,26 @@ if [[ -o interactive ]]; then
         fi
       done
     }
-    [[ -n "${ITERM2_SQUELCH_KEY_BINDINGS-}" ]] || iterm2_bind_word_movement
-    unfunction iterm2_bind_word_movement
+
+    # The first prompt's hooks include those the startup files add after this script, such as a
+    # theme's, which an automatic install (sourced from .zshenv) always runs later. zsh calls the
+    # precmd function before it reads precmd_functions, so moving iterm2_precmd_decorate_prompt
+    # last from here marks the first prompt too. Only if there is no precmd function already,
+    # and once: it removes itself, unless something wrapped it in a precmd of its own, which stays.
+    # A precmd function defined later instead replaces it, and then the prompts are marked from
+    # the second one on.
+    if (( ! ${+functions[precmd]} )); then
+      iterm2_first_precmd() {
+        iterm2_keep_decorate_prompt_last
+        if [[ "${functions[precmd]-}" == "$ITERM2_FIRST_PRECMD" ]]; then
+          unfunction precmd
+          unset ITERM2_FIRST_PRECMD
+        fi
+      }
+      precmd() { iterm2_first_precmd }
+      typeset -g ITERM2_FIRST_PRECMD="${functions[precmd]}"
+      typeset +x ITERM2_FIRST_PRECMD
+    fi
 
     [[ -z ${precmd_functions-} ]] && precmd_functions=()
     precmd_functions=($precmd_functions iterm2_precmd iterm2_precmd_decorate_prompt)
@@ -529,7 +556,7 @@ if [[ -o interactive ]]; then
     preexec_functions=($preexec_functions iterm2_preexec)
 
     iterm2_print_state_data
-    printf "\033]1337;ShellIntegrationVersion=27;shell=zsh\007"
+    printf "\033]1337;ShellIntegrationVersion=28;shell=zsh\007"
   fi
 fi
 
