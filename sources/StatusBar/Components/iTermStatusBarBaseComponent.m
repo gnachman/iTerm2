@@ -368,10 +368,18 @@ const double iTermStatusBarBaseComponentDefaultPriority = 5;
 - (void)statusBarTerminalBackgroundColorDidChange {
 }
 
-- (void)statusBarComponentOpenPopoverWithHTML:(NSString *)html ofSize:(NSSize)size {
+- (BOOL)statusBarComponentOpenPopoverWithHTML:(NSString *)html ofSize:(NSSize)size {
+    NSView *view = self.statusBarComponentView;
+    if (!view.window) {
+        // -[NSPopover showRelativeToRect:ofView:preferredEdge:] raises for a view in no window.
+        // That happens when the layout hid the component, its tab is not selected, or the
+        // session is buried.
+        DLog(@"Not opening popover for %@ because its view has no window", self);
+        return NO;
+    }
     WKWebView *webView = [[iTermWebViewFactory sharedInstance] webViewWithDelegate:self];
     if (!webView) {
-        return;
+        return YES;
     }
     [webView loadHTMLString:html baseURL:nil];
     NSPopover *popover = [[NSPopover alloc] init];
@@ -379,7 +387,6 @@ const double iTermStatusBarBaseComponentDefaultPriority = 5;
                                                                                         backupURL:nil];
     popover.contentViewController = viewController;
     popover.contentSize = size;
-    NSView *view = self.statusBarComponentView;
     popover.behavior = NSPopoverBehaviorSemitransient;
     popover.delegate = self;
     NSRectEdge preferredEdge = NSRectEdgeMinY;
@@ -394,6 +401,7 @@ const double iTermStatusBarBaseComponentDefaultPriority = 5;
     [popover showRelativeToRect:view.bounds
                          ofView:view
                   preferredEdge:preferredEdge];
+    return YES;
 }
 
 - (BOOL)statusBarComponentHandlesClicks {

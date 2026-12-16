@@ -395,6 +395,9 @@ typedef GPB_ENUM(ITMStatusBarComponentResponse_Status) {
   ITMStatusBarComponentResponse_Status_SessionNotFound = 1,
   ITMStatusBarComponentResponse_Status_RequestMalformed = 2,
   ITMStatusBarComponentResponse_Status_InvalidIdentifier = 3,
+
+  /** The component is not on screen (hidden by the layout, in an unselected tab, or in a buried session). */
+  ITMStatusBarComponentResponse_Status_NotVisible = 4,
 };
 
 GPBEnumDescriptor *ITMStatusBarComponentResponse_Status_EnumDescriptor(void);

@@ -160,7 +160,8 @@ forInvocation:(NSString *)invocation
 - (nullable NSColor *)statusBarTextColor;
 - (nullable NSColor *)statusBarBackgroundColor;
 
-- (void)statusBarComponentOpenPopoverWithHTML:(NSString *)html ofSize:(NSSize)size;
+// Returns NO without opening a popover if the component's view is in no window.
+- (BOOL)statusBarComponentOpenPopoverWithHTML:(NSString *)html ofSize:(NSSize)size;
 
 - (void)statusBarComponentDidMoveToWindow;
 

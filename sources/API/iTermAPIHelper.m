@@ -4381,9 +4381,9 @@ static BOOL iTermCheckSplitTreesIsomorphic(ITMSplitTreeNode *node1, ITMSplitTree
         completion(response);
         return;
     }
-    [component statusBarComponentOpenPopoverWithHTML:request.html ofSize:NSMakeSize(request.size.width, request.size.height)];
-
-    response.status = ITMStatusBarComponentResponse_Status_Ok;
+    const BOOL opened = [component statusBarComponentOpenPopoverWithHTML:request.html
+                                                                  ofSize:NSMakeSize(request.size.width, request.size.height)];
+    response.status = opened ? ITMStatusBarComponentResponse_Status_Ok : ITMStatusBarComponentResponse_Status_NotVisible;
     completion(response);
     return;
 }

@@ -171,10 +171,11 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 - (NSArray<iTermTuple<NSString *,NSNumber *> *> *)widthStringTuples {
+    // stringVariants is nil for a component with no value yet.
     return [self.stringVariants mapWithBlock:^id(NSString *anObject) {
         CGFloat width = [self widthForString:anObject];
         return [iTermTuple tupleWithObject:anObject andObject:@(width)];
-    }];
+    }] ?: @[];
 }
 
 - (nullable NSString *)stringForWidth:(CGFloat)width {

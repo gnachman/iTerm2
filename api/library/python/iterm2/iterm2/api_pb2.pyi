@@ -996,12 +996,16 @@ class StatusBarComponentResponse(_message.Message):
         SESSION_NOT_FOUND: StatusBarComponentResponse._Status.ValueType  # 1
         REQUEST_MALFORMED: StatusBarComponentResponse._Status.ValueType  # 2
         INVALID_IDENTIFIER: StatusBarComponentResponse._Status.ValueType  # 3
+        NOT_VISIBLE: StatusBarComponentResponse._Status.ValueType  # 4
+        """The component is not on screen (hidden by the layout, in an unselected tab, or in a buried session)."""
 
     class Status(_Status, metaclass=_StatusEnumTypeWrapper): ...
     OK: StatusBarComponentResponse.Status.ValueType  # 0
     SESSION_NOT_FOUND: StatusBarComponentResponse.Status.ValueType  # 1
     REQUEST_MALFORMED: StatusBarComponentResponse.Status.ValueType  # 2
     INVALID_IDENTIFIER: StatusBarComponentResponse.Status.ValueType  # 3
+    NOT_VISIBLE: StatusBarComponentResponse.Status.ValueType  # 4
+    """The component is not on screen (hidden by the layout, in an unselected tab, or in a buried session)."""
 
     STATUS_FIELD_NUMBER: _builtins.int
     status: Global___StatusBarComponentResponse.Status.ValueType
