@@ -13,7 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface iTermStatusBarKnobActionViewController : NSViewController<iTermStatusBarKnobViewController>
 
-@property (nonatomic) NSDictionary *value;
+@property (nonatomic, nullable) NSDictionary *value;
 @property (nonatomic, readonly) ProfileType profileType;
 
 - (instancetype)init NS_UNAVAILABLE;

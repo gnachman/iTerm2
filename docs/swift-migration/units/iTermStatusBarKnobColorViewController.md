@@ -54,14 +54,15 @@ placeholder:placeholder (nil for built-in color knobs, "" for script-provided on
 without a default or saved value), controlOffset, and `value` in -commit. No Swift
 or sources/Settings/ file uses the class. The protocol's six conformers: Action,
 Checkbox, Numeric, Text (Objective-C), the unit, and StatusBarKnobFontViewController
-(Swift), whose witnesses the port's must match: `value() -> Any`,
-`setValue(_ value: Any)`, `setDescription(_ description: String, placeholder _:
+(Swift), whose witnesses the port's must match: `value() -> Any?`,
+`setValue(_ value: Any?)` (since the annotate commit), `setDescription(_ description: String, placeholder _:
 String)`, `controlOffset() -> CGFloat`, `sizeToFit()`, `setHelp(_ url: URL)`.
 
 ## Nil, the nonnull protocol, and values
 -value is `[_well.color dictionaryValue]`: nil for a well with no color and before
 the view loads; -setValue: receives nil (above). The protocol (NS_ASSUME_NONNULL)
-says `(id)value` and `setValue:(id)` are nonnull. A Swift `value() -> Any` cannot
+said `(id)value` and `setValue:(id)` were nonnull until the annotate commit made both
+nullable. A Swift `value() -> Any` cannot
 return nil (nil wrapped reaches Objective-C as NSNull, which -knobValues would save
 into the profile), and a witness `-> Any?` for the nonnull requirement is a Swift
 error: hence the annotate commit below. Before the view loads every outlet is nil
@@ -98,7 +99,7 @@ nothing. CGFloat frame math only: no conversion, no arithmetic table. No pointer
 array or C library call: nothing unsafe remains. Not hot.
 
 ## Preparation, each its own commit before the port
-- annotate, required: iTermStatusBarComponentKnob.h `- (nullable id)value`
+- annotate, done (2026-12-16, its own commit): iTermStatusBarComponentKnob.h `- (nullable id)value`
   (O-default: nil color) and `setValue:(nullable id)` (I1: knob.value is nullable);
   the font controller's witnesses become `-> Any?` and `(_: Any?)` in the same
   commit (`setValue(_: Any)` becomes an error; both tolerate nil already).

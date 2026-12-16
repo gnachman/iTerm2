@@ -21,8 +21,8 @@ typedef NS_ENUM(NSUInteger, iTermStatusBarComponentKnobType) {
 NS_ASSUME_NONNULL_BEGIN
 
 @protocol iTermStatusBarKnobViewController<NSObject>
-- (id)value;
-- (void)setValue:(id)value;
+- (nullable id)value;
+- (void)setValue:(nullable id)value;
 - (void)setDescription:(NSString *)description placeholder:(NSString *)placeholder;
 - (CGFloat)controlOffset;
 - (void)sizeToFit;
