@@ -38,7 +38,7 @@ class SecretServer: NSObject {
         } catch {
             RLog("\(error)")
         }
-        guard let address = iTermSocketAddress(path: socketURL.path) else {
+        guard let address = iTermSocketAddress.socketAddress(withPath: socketURL.path) else {
             throw Exception.badAddress
         }
         unlink(socketURL.path)

@@ -9,7 +9,7 @@
 #import "iTermSocket.h"
 
 #import "DebugLogging.h"
-#import "iTermSocketAddress.h"
+#import "iTerm2SharedARC-Swift.h"
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <poll.h>

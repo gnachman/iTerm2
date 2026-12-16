@@ -187,7 +187,6 @@
 #import "iTermSlider.h"
 #import "iTermSlowOperationGateway.h"
 #import "iTermSocket.h"
-#import "iTermSocketAddress.h"
 #import "iTermStandardKeyMapper.h"
 #import "iTermModifyOtherKeysMapper.h"
 #import "iTermStatusBarContainerView.h"

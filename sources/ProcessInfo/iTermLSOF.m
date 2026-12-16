@@ -12,7 +12,6 @@
 #import "iTermMalloc.h"
 #import "iTermPidInfoClient.h"
 #import "iTermProcessCache.h"
-#import "iTermSocketAddress.h"
 #import "iTermSyntheticConfParser.h"
 #import "NSArray+iTerm.h"
 #import "NSStringITerm.h"

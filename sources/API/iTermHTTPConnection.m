@@ -8,7 +8,6 @@
 
 #import "iTermHTTPConnection.h"
 #import "DebugLogging.h"
-#import "iTermSocketAddress.h"
 #import "iTerm2SharedARC-Swift.h"
 #include <poll.h>
 #include <sys/time.h>

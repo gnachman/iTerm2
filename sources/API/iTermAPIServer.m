@@ -17,7 +17,6 @@
 #import "iTermWebSocketConnection.h"
 #import "iTermWebSocketFrame.h"
 #import "iTermSocket.h"
-#import "iTermSocketAddress.h"
 #import "NSArray+iTerm.h"
 #import "NSFileManager+iTerm.h"
 #import "NSObject+iTerm.h"

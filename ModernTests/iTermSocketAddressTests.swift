@@ -23,12 +23,12 @@ final class iTermSocketAddressTests: XCTestCase {
     // Every address these tests make with the class's two factories is made through one of these
     // two functions, so the factories' spelling appears only here.
     private func makeAddress(path: String) -> iTermSocketAddress? {
-        iTermSocketAddress(path: path)
+        iTermSocketAddress.socketAddress(withPath: path)
     }
 
-    // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+    // SWIFT-MIGRATION-SHIM: -[iTermSocket listenWithBacklog:accept:] passes accept()'s buffer to the sockaddr factory by pointer.
     private func makeAddress(sockaddr: UnsafePointer<Darwin.sockaddr>, length: socklen_t) -> iTermSocketAddress? {
-        iTermSocketAddress(sockaddr: sockaddr, length: length)
+        iTermSocketAddress.socketAddress(withSockaddr: sockaddr, length: length)
     }
 
     // Builds a buffer that starts with a sockaddr_un whose sun_path holds `pathBytes`, followed by
@@ -101,7 +101,7 @@ final class iTermSocketAddressTests: XCTestCase {
     // The bytes a caller of bind() or connect() reads through `sockaddr`.
     private func storedBytes(of address: iTermSocketAddress) -> [UInt8] {
         withExtendedLifetime(address) {
-            // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+            // SWIFT-MIGRATION-SHIM: -[iTermSocket bindToAddress:] passes the sockaddr pointer to bind().
             Array(UnsafeRawBufferPointer(start: address.sockaddr, count: numericCast(address.sockaddrSize)))
         }
     }
@@ -160,16 +160,16 @@ final class iTermSocketAddressTests: XCTestCase {
     // Runs `body` with a heap allocation that holds exactly `bytes`, so that the address sanitizer
     // reports a read of even one byte past them.
     private func withExactAllocation<T>(_ bytes: [UInt8],
-                                        // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+                                        // SWIFT-MIGRATION-SHIM: -[iTermSocket listenWithBacklog:accept:] passes accept()'s buffer to the sockaddr factory by pointer.
                                         _ body: (UnsafeMutablePointer<sockaddr>) throws -> T) rethrows -> T {
-        // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+        // SWIFT-MIGRATION-SHIM: -[iTermSocket listenWithBacklog:accept:] passes accept()'s buffer to the sockaddr factory by pointer.
         let raw = UnsafeMutableRawPointer.allocate(byteCount: bytes.count, alignment: 1)
         defer {
             raw.deallocate()
         }
-        // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+        // SWIFT-MIGRATION-SHIM: -[iTermSocket listenWithBacklog:accept:] passes accept()'s buffer to the sockaddr factory by pointer.
         raw.copyMemory(from: bytes, byteCount: bytes.count)
-        // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+        // SWIFT-MIGRATION-SHIM: -[iTermSocket listenWithBacklog:accept:] passes accept()'s buffer to the sockaddr factory by pointer.
         return try body(raw.assumingMemoryBound(to: sockaddr.self))
     }
 
@@ -179,7 +179,7 @@ final class iTermSocketAddressTests: XCTestCase {
     // begins. Reading even one byte past them crashes the test, with or without the address
     // sanitizer, so a test that uses this proves that nothing past the bytes is read.
     private func withBytesEndingAtAGuardPage<T>(_ bytes: [UInt8],
-                                                // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+                                                // SWIFT-MIGRATION-SHIM: -[iTermSocket listenWithBacklog:accept:] passes accept()'s buffer to the sockaddr factory by pointer.
                                                 _ body: (UnsafeMutablePointer<sockaddr>) throws -> T) throws -> T {
         let pageSize: Int = numericCast(getpagesize())
         guard bytes.count <= pageSize else {
@@ -187,8 +187,7 @@ final class iTermSocketAddressTests: XCTestCase {
             throw GuardPageUnavailable()
         }
         guard let region = mmap(nil, 2 * pageSize, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0),
-              // SWIFT-MIGRATION-SHIM: mmap reports failure with the pointer MAP_FAILED, which is -1.
-              region != UnsafeMutableRawPointer(bitPattern: -1) else {
+              region != MAP_FAILED else {
             XCTFail("mmap failed: \(String(cString: strerror(errno)))")
             throw GuardPageUnavailable()
         }
@@ -200,9 +199,9 @@ final class iTermSocketAddressTests: XCTestCase {
             throw GuardPageUnavailable()
         }
         let start = region + (pageSize - bytes.count)
-        // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+        // SWIFT-MIGRATION-SHIM: -[iTermSocket listenWithBacklog:accept:] passes accept()'s buffer to the sockaddr factory by pointer.
         start.copyMemory(from: bytes, byteCount: bytes.count)
-        // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+        // SWIFT-MIGRATION-SHIM: -[iTermSocket listenWithBacklog:accept:] passes accept()'s buffer to the sockaddr factory by pointer.
         return try body(start.assumingMemoryBound(to: sockaddr.self))
     }
 
@@ -332,7 +331,7 @@ final class iTermSocketAddressTests: XCTestCase {
             return
         }
         withExtendedLifetime(address) {
-            // SWIFT-MIGRATION-SHIM: iTermSocketAddress takes and returns addresses by pointer.
+            // SWIFT-MIGRATION-SHIM: -[iTermSocket bindToAddress:] passes the sockaddr pointer to bind().
             XCTAssertEqual(Array(UnsafeRawBufferPointer(start: pointer, count: numericCast(address.sockaddrSize))),
                            expectedBytes(path: Array("/tmp/stable".utf8)))
         }
