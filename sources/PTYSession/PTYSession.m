@@ -586,6 +586,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     BOOL _timerRunning;
 
     iTermPasswordInputDebouncer *_passwordInputDebouncer;
+    // Refreshes in time for the next frame of a kitty graphics animation.
+    iTermAnimationRefreshScheduler *_kittyAnimationRefreshScheduler;
 
     // Time session was created
     NSDate *_creationDate;
@@ -1126,6 +1128,12 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         _automaticProfileSwitcher = [[iTermAutomaticProfileSwitcher alloc] initWithDelegate:self];
         _cadenceController = [[iTermUpdateCadenceController alloc] init];
         _cadenceController.delegate = self;
+        _kittyAnimationRefreshScheduler = [[iTermAnimationRefreshScheduler alloc] init];
+        // As the cadence timer does, skip the refresh while a warning, modal or sheet is up.
+        __weak iTermUpdateCadenceController *weakCadenceController = _cadenceController;
+        _kittyAnimationRefreshScheduler.refresh = ^{
+            [weakCadenceController maybeUpdateDisplay];
+        };
 
         _keystrokeSubscriptions = [[NSMutableDictionary alloc] init];
         _keyboardFilterSubscriptions = [[NSMutableDictionary alloc] init];
@@ -1431,6 +1439,7 @@ ITERM_WEAKLY_REFERENCEABLE
     [_modeHandler release];
     _passwordInputDebouncer.onRecheck = nil;
     [_passwordInputDebouncer release];
+    [_kittyAnimationRefreshScheduler release];
     [_metalDisabledTokens release];
     [_badgeSwiftyString release];
     [_backgroundImageSwiftyString release];
@@ -12824,14 +12833,34 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     // synchronization applies brings, before the state is copied for the renderers. The legacy
     // renderer repaints only lines that changed, and a recolored image may lie on lines that did
     // not, so then the whole view is repainted.
+    //
+    // kitty graphics animations move on to the frame due now, for the images in view. When the
+    // next frame is due soon the session stays active, as it does for an animated GIF. When it is
+    // due later, one refresh is scheduled for then, so the session can go idle in between.
     __block BOOL kittyColorsChanged = NO;
+    __block BOOL kittyFramesChanged = NO;
+    __block NSTimeInterval secondsUntilNextKittyFrame = INFINITY;
+    const long long firstVisibleLine = _textview.firstVisibleAbsoluteLineNumber;
+    const long long visibleLineCount = _textview.rangeOfVisibleLines.length;
     const VT100SyncResult result = [self syncCheckingTriggers:VT100ScreenTriggerCheckTypePartialLines
                                                 resetOverflow:YES
                                                   afterConfig:^(VT100ScreenMutableState *mutableState) {
         kittyColorsChanged = [mutableState applyPendingKittyIndexedColorChanges];
+        kittyFramesChanged = [mutableState advanceKittyAnimationsWithFirstVisibleLine:firstVisibleLine
+                                                                            lineCount:visibleLineCount
+                                                                secondsUntilNextFrame:&secondsUntilNextKittyFrame];
     }];
-    if (kittyColorsChanged) {
+    if (kittyColorsChanged || kittyFramesChanged) {
         [_textview requestDelegateRedraw];
+    }
+    if (isfinite(secondsUntilNextKittyFrame)) {
+        const iTermUpdateCadenceState cadenceState = [self updateCadenceControllerState];
+        const NSTimeInterval activeInterval = [_cadenceController foregroundIntervalForState:cadenceState];
+        if ([_kittyAnimationRefreshScheduler shouldStayActiveWithSecondsUntilNextFrame:secondsUntilNextKittyFrame
+                                                                          activeWindow:2 * activeInterval
+                                                                           canSchedule:cadenceState.visible]) {
+            [_textview noteAnimationIsRunning];
+        }
     }
     return result;
 }

@@ -58,4 +58,10 @@ typedef struct {
 - (void)didHandleInputWithThroughput:(NSInteger)throughput;
 - (void)didHandleKeystroke;
 
+// The period between updates while a session in `state` is active and visible.
+- (NSTimeInterval)foregroundIntervalForState:(iTermUpdateCadenceState)state;
+
+// Updates the display now, unless a warning, modal window or sheet is showing.
+- (void)maybeUpdateDisplay;
+
 @end

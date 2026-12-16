@@ -149,6 +149,16 @@ NS_ASSUME_NONNULL_BEGIN
 // image must be made again, in which case the whole view must be repainted.
 - (BOOL)applyPendingKittyIndexedColorChanges;
 
+// Called while the threads are joined, before a frame is drawn: running kitty graphics
+// animations whose images are visible move on to the frame due now. `firstLine` is the absolute
+// line at the top of the view and `lineCount` the number of lines it shows. Returns whether an
+// image now shows another frame, in which case the whole view must be repainted. Sets
+// `secondsUntilNextFrame` to how long from now the next frame is due, or INFINITY when none is,
+// so that the view is refreshed again in time to draw it.
+- (BOOL)advanceKittyAnimationsWithFirstVisibleLine:(long long)firstLine
+                                         lineCount:(long long)lineCount
+                             secondsUntilNextFrame:(NSTimeInterval *)secondsUntilNextFrame;
+
 // This is how mutation code schedules work to be done on the main thread later. In particular, this
 // is the only way for it to call delegate methods. It will be performed asynchronously at some
 // later time.

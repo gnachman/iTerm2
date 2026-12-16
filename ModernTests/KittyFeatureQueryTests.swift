@@ -114,14 +114,12 @@ final class KittyFeatureQueryTests: XCTestCase {
                        [[reply("i=1,e=d,d=I,p=2,x=3,y=4,z=-5;OK")]])
     }
 
-    // Every deletion letter but f and F is reported. kitty reports each letter, including
-    // “ESC_Gi=1,e=d,d=f;OKESC\”; iTerm2 has no animation frames, so d=f and d=F are left out.
-    func testDeletionLettersAreReportedExceptAnimationFrames() {
-        let letters = Array("aAiInNpPqQrRxXyYzZcC")
+    // Every deletion letter is reported, as kitty reports each, including
+    // “ESC_Gi=1,e=d,d=f;OKESC\” for the animation frames.
+    func testDeletionLettersAreReported() {
+        let letters = Array("aAiInNpPqQrRxXyYzZcCfF")
         XCTAssertEqual(replies(letters.map { "a=q,i=1,e=d,d=\($0)" }),
                        letters.map { [reply("i=1,e=d,d=\($0);OK")] })
-        XCTAssertEqual(replies(["a=q,i=1,e=d,d=f", "a=q,i=1,e=d,d=F"]),
-                       [[reply("i=1,e=d;OK")], [reply("i=1,e=d;OK")]])
     }
 
     // kitty answers an action letter it does not know without e: “ESC_Gi=31;OKESC\” for e=z and
@@ -131,26 +129,33 @@ final class KittyFeatureQueryTests: XCTestCase {
                        [[reply("i=31;OK")], [reply("i=31;OK")]])
     }
 
-    // iTerm2 has no animation: it refuses a=f and a=c and ignores a=a, so it answers a query
-    // about them as kitty answers an action it does not know. kitty supports them and answers
+    // The animation actions are reported with the keys kitty reports for them. kitty answers
     // “ESC_Gi=1,e=f,t=f,o=z,f=32,s=10,v=20,S=30,O=40,N=1,x=3,y=4,c=9,r=10,z=-3,X=1,Y=8;OKESC\”,
     // “ESC_Gi=1,e=a,s=3,v=4,r=10,c=9,z=-3;OKESC\” and
-    // “ESC_Gi=1,e=c,r=10,c=9,x=3,y=4,w=5,h=6,X=7,Y=8,C=1;OKESC\”.
-    func testAnimationActionsAreReportedAsUnsupported() {
+    // “ESC_Gi=1,e=c,r=10,c=9,x=3,y=4,w=5,h=6,X=7,Y=8,C=1;OKESC\”. N, the usage hint, has no effect
+    // in iTerm2 and is left out.
+    // kitty echoes s for a=a only when it names a state, 3 or less.
+    func testAnimationStateIsReportedOnlyWhenItNamesAState() {
+        XCTAssertEqual(replies(["a=q,i=1,e=a,s=4", "a=q,i=1,e=a,s=3"]),
+                       [[reply("i=1,e=a;OK")], [reply("i=1,e=a,s=3;OK")]])
+    }
+
+    func testAnimationActionsAreReported() {
         XCTAssertEqual(replies(["a=q,i=1,e=f,t=f,o=z,f=32,s=10,v=20,S=30,O=40,N=1,x=3,y=4,c=9,r=10,z=-3,X=1,Y=8,w=5,h=6",
                                 "a=q,i=1,e=a,s=3,v=4,r=10,c=9,z=-3,x=1",
                                 "a=q,i=1,e=c,r=10,c=9,x=3,y=4,w=5,h=6,X=7,Y=8,C=1,z=1"]),
-                       [[reply("i=1;OK")], [reply("i=1;OK")], [reply("i=1;OK")]])
+                       [[reply("i=1,e=f,t=f,o=z,f=32,s=10,v=20,S=30,O=40,x=3,y=4,c=9,r=10,z=-3,X=1,Y=8;OK")],
+                        [reply("i=1,e=a,s=3,v=4,r=10,c=9,z=-3;OK")],
+                        [reply("i=1,e=c,r=10,c=9,x=3,y=4,w=5,h=6,X=7,Y=8,C=1;OK")]])
     }
 
     // The indexed color formats are reported for a transmission, and not for an animation
     // frame. kitty: “ESC_Gi=1,e=t,f=8;OKESC\”, “ESC_Gi=1,e=T,f=16;OKESC\”,
-    // “ESC_Gi=1,e=q,f=8;OKESC\” and, for e=f with f=8, “ESC_Gi=1,e=f;OKESC\”, which iTerm2
-    // answers without e because it has no animation.
+    // “ESC_Gi=1,e=q,f=8;OKESC\” and, for e=f with f=8, “ESC_Gi=1,e=f;OKESC\”.
     func testIndexedFormatsAreReported() {
         XCTAssertEqual(replies(["a=q,i=1,e=t,f=8", "a=q,i=1,e=T,f=16", "a=q,i=1,e=q,f=8", "a=q,i=1,e=f,f=8"]),
                        [[reply("i=1,e=t,f=8;OK")], [reply("i=1,e=T,f=16;OK")], [reply("i=1,e=q,f=8;OK")],
-                        [reply("i=1;OK")]])
+                        [reply("i=1,e=f;OK")]])
     }
 
     // A key whose value is not supported is left out. kitty: “ESC_Gi=1,e=T;OKESC\” for C=2, U=2
@@ -254,15 +259,13 @@ final class KittyFeatureQueryTests: XCTestCase {
     }
 
     // A feature query in the middle of a chunked animation frame leaves the frame in progress, so
-    // its last chunk gets the frame's reply. kitty, which supports animation:
-    // “ESC_Gi=81,e=f,r=1;OKESC\ESC_Gi=80,r=2;OKESC\”. iTerm2 refuses frames, so the frame's reply
-    // is its refusal, still naming frame 2, and the feature query is answered without e.
-    func testFeatureQueryDoesNotDisturbARefusedAnimationFrame() {
+    // its last chunk gets the frame's reply. kitty: “ESC_Gi=81,e=f,r=1;OKESC\ESC_Gi=80,r=2;OKESC\”.
+    func testFeatureQueryDoesNotDisturbAChunkedAnimationFrame() {
         let (controller, delegate) = makeController()
         send(controller, "a=t,i=80,f=24,s=2,v=2,q=2", Self.rgb2x2)
         send(controller, "a=f,i=80,f=32,s=1,v=1,m=1", Data([1, 2]))
         send(controller, "a=q,i=81,e=f,r=1")
         send(controller, "a=f,m=0", Data([3, 4]))
-        XCTAssertEqual(delegate.reports, [reply("i=81;OK"), reply("i=80,r=2;EINVAL:Animation is not supported")])
+        XCTAssertEqual(delegate.reports, [reply("i=81,e=f,r=1;OK"), reply("i=80,r=2;OK")])
     }
 }

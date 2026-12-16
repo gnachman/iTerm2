@@ -178,7 +178,7 @@ final class KittyFeatureTableTests: XCTestCase {
     // key, followed by "=" and the value for a flag or the format.
     private static var claims: [String] {
         var result = [String]()
-        for action in "tTqpd" {
+        for action in "tTqpdfac" {
             for rule in KittyGraphicsFeatures.rules(forAction: action) ?? [] {
                 switch rule {
                 case .flag(let key, let values):
@@ -215,19 +215,11 @@ final class KittyFeatureTableTests: XCTestCase {
     // not supporting it.
     private var omissions: [String: () -> Void] {
         var result = [String: () -> Void]()
-        for key in kittyReportableFor("f") + kittyReportableFor("a") + kittyReportableFor("c") {
-            result[key] = { [unowned self] in self.checkAnimationIsRefused() }
-        }
         for action in "tqT" {
             result["\(action) N"] = { [unowned self] in self.checkUsageHintHasNoEffect(action) }
         }
-        result["d d=f"] = { [unowned self] in self.checkFrameDeletionDoesNothing("f") }
-        result["d d=F"] = { [unowned self] in self.checkFrameDeletionDoesNothing("F") }
+        result["f N"] = { [unowned self] in self.checkFrameUsageHintHasNoEffect() }
         return result
-    }
-
-    private func kittyReportableFor(_ action: Character) -> [String] {
-        return Self.kittyReportable.filter { $0.first == action }
     }
 
     // The table claims nothing kitty would not report, and leaves out exactly the keys listed in
@@ -277,6 +269,19 @@ final class KittyFeatureTableTests: XCTestCase {
         }
         for (key, check) in deletionChecks {
             result["d \(key)"] = { [unowned self] in check(self) }
+        }
+        // The indexed color formats are not claimed for frames.
+        for (key, transmission) in transmissionChecks where key != "f=8" && key != "f=16" {
+            result["f \(key)"] = { [unowned self] in self.checkFrameTransmission(transmission) }
+        }
+        for (key, check) in frameChecks {
+            result["f \(key)"] = { [unowned self] in check(self) }
+        }
+        for (key, check) in controlChecks {
+            result["a \(key)"] = { [unowned self] in check(self) }
+        }
+        for (key, check) in compositionChecks {
+            result["c \(key)"] = { [unowned self] in check(self) }
         }
         return result
     }
@@ -558,6 +563,23 @@ final class KittyFeatureTableTests: XCTestCase {
                 XCTAssertEqual(delegate.reports.first?.hasSuffix(";OK\u{1B}\\"), variant == "n", "d=\(variant) frees the image only when uppercase")
             }
         }
+        result["d=f"] = { test in
+            // d=f deletes a frame and keeps the image, even one with only its root frame.
+            let (controller, delegate) = test.animatedImage()
+            test.send(controller, "a=d,d=f,i=1")
+            XCTAssertEqual(controller.frameCount(imageID: 1), 1)
+            test.send(controller, "a=d,d=f,i=1")
+            XCTAssertTrue(test.imageExists(controller, delegate, 1))
+        }
+        result["d=F"] = { test in
+            // d=F deletes a frame, and frees an image that has only its root frame.
+            let (controller, delegate) = test.animatedImage()
+            test.send(controller, "a=d,d=F,i=1")
+            XCTAssertEqual(controller.frameCount(imageID: 1), 1)
+            XCTAssertTrue(test.imageExists(controller, delegate, 1))
+            test.send(controller, "a=d,d=F,i=1")
+            XCTAssertFalse(test.imageExists(controller, delegate, 1))
+        }
         result["p"] = { test in
             test.checkDeletion("a=d,d=i,i=2,p=3", leaves: ["1/1", "2/2"])
         }
@@ -578,19 +600,6 @@ final class KittyFeatureTableTests: XCTestCase {
 
     // MARK: - Checks of omissions
 
-    // a=f and a=c on an image that exists are refused, and a=a changes nothing that is drawn.
-    private func checkAnimationIsRefused() {
-        let (controller, delegate) = makeController()
-        send(controller, "a=T,i=1,f=32,s=4,v=4,q=2,C=1", Self.white4x4)
-        let before = controller.draws().map(\.destinationFrame)
-        send(controller, "a=f,i=1,f=32,s=4,v=4", Self.white4x4)
-        send(controller, "a=c,i=1,r=1,c=1")
-        send(controller, "a=a,i=1,s=3,v=1")
-        XCTAssertEqual(delegate.reports, [reply("i=1,r=2;EINVAL:Animation is not supported"),
-                                          reply("i=1;EINVAL:Animation is not supported")])
-        XCTAssertEqual(controller.draws().map(\.destinationFrame), before)
-    }
-
     // N=1 loads, displays and keeps an image exactly as no N does.
     private func checkUsageHintHasNoEffect(_ action: Character) {
         for hint in ["", ",N=1"] {
@@ -603,11 +612,259 @@ final class KittyFeatureTableTests: XCTestCase {
         }
     }
 
-    // d=f and d=F leave placements and images alone.
-    private func checkFrameDeletionDoesNothing(_ letter: Character) {
-        let (controller, delegate) = scene()
-        send(controller, "a=d,d=\(letter),i=2")
-        XCTAssertEqual(remaining(controller), ["1/1", "2/2", "2/3"])
-        XCTAssertTrue(imageExists(controller, delegate, 2))
+    // N=1 on a frame loads it exactly as no N does.
+    private func checkFrameUsageHintHasNoEffect() {
+        for hint in ["", ",N=1"] {
+            let (controller, delegate) = animationRoot()
+            send(controller, "a=f,i=1,f=32,s=2,v=2\(hint)", Self.blue)
+            XCTAssertEqual(delegate.reports, [reply("i=1,r=2;OK")], hint)
+            XCTAssertEqual(controller.frameCount(imageID: 1), 2, hint)
+        }
+    }
+
+    // MARK: - Checks of animation
+
+    // The red, green, blue and alpha bytes of the pixel at `x`, `y` (from the top left) of the
+    // one image drawn.
+    private func drawnColor(_ controller: KittyImageController, x: Int, y: Int) -> [Int]? {
+        let draws = controller.draws()
+        guard draws.count == 1,
+              let image = draws.first?.image.images.firstObject as? NSImage,
+              let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              cgImage.bitsPerPixel == 32,
+              let data = cgImage.dataProvider?.data as Data? else {
+            return nil
+        }
+        let offset = y * cgImage.bytesPerRow + x * 4
+        guard data.count >= offset + 4 else {
+            return nil
+        }
+        return (0..<4).map { Int(data[offset + $0]) }
+    }
+
+    // Image 1, a 4x4 white square, placed at the top left, with no frames but its root.
+    private func animationRoot() -> (KittyImageController, Delegate) {
+        let (controller, delegate) = makeController()
+        send(controller, "a=T,i=1,f=32,s=4,v=4,q=2,C=1", Self.white4x4)
+        return (controller, delegate)
+    }
+
+    // Image 1 with a second frame, a 4x4 blue square.
+    private func animatedImage() -> (KittyImageController, Delegate) {
+        let (controller, delegate) = animationRoot()
+        send(controller, "a=f,i=1,f=32,s=4,v=4,q=2", Self.rgba(0, 0, 255, count: 16))
+        XCTAssertEqual(controller.frameCount(imageID: 1), 2)
+        delegate.reports = []
+        return (controller, delegate)
+    }
+
+    // Loads a frame with `keys` and payload into image 1 and makes it the current frame.
+    private func frame(_ keys: String, _ payload: Data, root: Data = KittyFeatureTableTests.white4x4) -> KittyImageController {
+        let (controller, delegate) = makeController()
+        send(controller, "a=T,i=1,f=32,s=4,v=4,q=2,C=1", root)
+        send(controller, "a=f,i=1,\(keys)", payload)
+        XCTAssertEqual(delegate.reports.last?.hasSuffix(";OK\u{1B}\\"), true, "\(keys): \(delegate.reports)")
+        send(controller, "a=a,i=1,c=\(controller.frameCount(imageID: 1))")
+        return controller
+    }
+
+    // Sends the transmission as a frame of a 64x64 image and checks that it loads, with its pixels
+    // at the frame's top left, and that its contrast is refused.
+    private func checkFrameTransmission(_ transmission: Transmission) {
+        let (controller, delegate) = makeController()
+        send(controller, "a=T,i=7,f=32,s=64,v=64,q=2,C=1", Self.rgba(255, 255, 255, count: 64 * 64))
+        send(controller, "a=f,i=7,\(transmission.keys)", transmission.payload(self))
+        XCTAssertEqual(delegate.reports, [reply("i=7,r=2;OK")], transmission.keys)
+        send(controller, "a=a,i=7,c=2")
+        XCTAssertEqual(controller.currentFrameNumber(imageID: 7), 2)
+        if let color = transmission.color {
+            XCTAssertEqual(drawnColor(controller, x: 0, y: 0), color, transmission.keys)
+        }
+
+        delegate.reports = []
+        send(controller, "a=f,i=7,\(transmission.contrastKeys)", transmission.contrastPayload(self))
+        XCTAssertEqual(delegate.reports.count, 1)
+        XCTAssertFalse(delegate.reports.first?.hasSuffix(";OK\u{1B}\\") ?? true,
+                       "\(transmission.contrastKeys) is refused: \(delegate.reports)")
+        XCTAssertEqual(controller.frameCount(imageID: 7), 2)
+    }
+
+    // Runs image 1's animation, placed at the top left, with a clock that the returned closure
+    // moves to the time it is given, in milliseconds, returning the frame then shown.
+    private func run(_ controller: KittyImageController) -> (Int) -> Int {
+        var now: TimeInterval = 0
+        controller.clock = { now }
+        return { milliseconds in
+            now = TimeInterval(milliseconds) / 1000
+            var delay = Double.infinity
+            _ = controller.advanceAnimations(from: 0, to: 100, drawsVirtualPlacements: true, secondsUntilNextFrame: &delay)
+            return controller.currentFrameNumber(imageID: 1)
+        }
+    }
+
+    private static let translucentBlue = Data([0, 0, 255, 128])
+
+    private var frameChecks: [String: (KittyFeatureTableTests) -> Void] {
+        let blue2x2 = Self.blue
+        return [
+            "x": { test in
+                let controller = test.frame("f=32,s=2,v=2,x=2", blue2x2)
+                XCTAssertEqual(test.drawnColor(controller, x: 2, y: 0), [0, 0, 255, 255])
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 0), [0, 0, 0, 0])
+            },
+            "y": { test in
+                let controller = test.frame("f=32,s=2,v=2,y=2", blue2x2)
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 2), [0, 0, 255, 255])
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 0), [0, 0, 0, 0])
+            },
+            "c": { test in
+                // Composed over the root frame, so the rest of the frame is white.
+                let controller = test.frame("f=32,s=2,v=2,c=1", blue2x2)
+                XCTAssertEqual(test.drawnColor(controller, x: 3, y: 3), [255, 255, 255, 255])
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 0), [0, 0, 255, 255])
+            },
+            "r": { test in
+                // r=1 edits the root frame instead of adding a frame.
+                let controller = test.frame("f=32,s=2,v=2,r=1", blue2x2)
+                XCTAssertEqual(controller.frameCount(imageID: 1), 1)
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 0), [0, 0, 255, 255])
+                XCTAssertEqual(test.drawnColor(controller, x: 3, y: 3), [255, 255, 255, 255])
+            },
+            "z": { test in
+                // Frame 2 shows for its gap: 200 ms with z=200, 40 ms without.
+                for (keys, frameAt100) in [("z=200", 2), ("", 1)] {
+                    let (controller, _) = test.animationRoot()
+                    test.send(controller, "a=f,i=1,f=32,s=2,v=2,q=2\(Self.more(keys))", blue2x2)
+                    let advance = test.run(controller)
+                    test.send(controller, "a=a,i=1,r=1,z=50,s=3")
+                    XCTAssertEqual(advance(50), 2, keys)
+                    XCTAssertEqual(advance(100), frameAt100, keys)
+                }
+            },
+            "X": { test in
+                // X=1 replaces the background color under the frame instead of blending over it.
+                let replaced = test.frame("f=32,s=1,v=1,X=1,Y=4278190335", Self.translucentBlue)
+                XCTAssertEqual(test.drawnColor(replaced, x: 0, y: 0), [0, 0, 255, 128])
+                let blended = test.frame("f=32,s=1,v=1,Y=4278190335", Self.translucentBlue)
+                XCTAssertEqual(test.drawnColor(blended, x: 0, y: 0), [126, 0, 128, 255])
+            },
+            "Y": { test in
+                // The background color, 0xff0000ff, fills what the frame does not cover.
+                let controller = test.frame("f=32,s=2,v=2,Y=4278190335", blue2x2)
+                XCTAssertEqual(test.drawnColor(controller, x: 3, y: 3), [255, 0, 0, 255])
+            },
+        ]
+    }
+
+    private var controlChecks: [String: (KittyFeatureTableTests) -> Void] {
+        return [
+            "s": { test in
+                // s=3 runs the animation and s=1 stops it.
+                for (state, frame) in [(3, 2), (1, 1)] {
+                    let (controller, _) = test.animatedImage()
+                    let advance = test.run(controller)
+                    test.send(controller, "a=a,i=1,r=1,z=10,s=\(state)")
+                    XCTAssertEqual(advance(15), frame, "s=\(state)")
+                }
+            },
+            "v": { test in
+                // v=2 plays the frames once and stops on the last; without v they loop.
+                for (loops, frame) in [(",v=2", 2), ("", 1)] {
+                    let (controller, _) = test.animatedImage()
+                    let advance = test.run(controller)
+                    test.send(controller, "a=a,i=1,r=1,z=10,s=3\(loops)")
+                    XCTAssertEqual(advance(15), 2, loops)
+                    XCTAssertEqual(advance(100), frame, loops)
+                }
+            },
+            "r": { test in
+                test.checkGapControl()
+            },
+            "z": { test in
+                test.checkGapControl()
+            },
+            "c": { test in
+                let (controller, _) = test.animatedImage()
+                test.send(controller, "a=a,i=1,c=2")
+                XCTAssertEqual(controller.currentFrameNumber(imageID: 1), 2)
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 0), [0, 0, 255, 255])
+            },
+        ]
+    }
+
+    // r and z set the gap of the frame r names: frame 2 is shown for 500 ms instead of 40.
+    private func checkGapControl() {
+        for (keys, frameAt100) in [(",r=2,z=500", 2), ("", 1)] {
+            let (controller, _) = animatedImage()
+            let advance = run(controller)
+            send(controller, "a=a,i=1,r=1,z=10,s=3\(keys)")
+            XCTAssertEqual(advance(15), 2, keys)
+            XCTAssertEqual(advance(100), frameAt100, keys)
+        }
+    }
+
+    // Composes with `keys` from frame 2 onto the root frame of image 1 and returns the controller.
+    // The root is white and frame 2 is `frame2`, a 4x4 image.
+    private func composition(_ keys: String, frame2: Data) -> (KittyImageController, Delegate) {
+        let (controller, delegate) = animationRoot()
+        send(controller, "a=f,i=1,f=32,s=4,v=4,q=2", frame2)
+        delegate.reports = []
+        send(controller, "a=c,i=1,\(keys)")
+        return (controller, delegate)
+    }
+
+    private var compositionChecks: [String: (KittyFeatureTableTests) -> Void] {
+        let blue = Self.rgba(0, 0, 255, count: 16)
+        // Blue but for a red pixel at the top right.
+        var blueWithRed = blue
+        blueWithRed.replaceSubrange(12..<16, with: [255, 0, 0, 255])
+        let translucent = Data((0..<16).flatMap { _ in [0, 0, 255, 128] as [UInt8] })
+        func sourceAndDestination(_ test: KittyFeatureTableTests) {
+            let (controller, delegate) = test.composition("r=2,c=1", frame2: blue)
+            XCTAssertEqual(delegate.reports, [test.reply("i=1;OK")])
+            XCTAssertEqual(test.drawnColor(controller, x: 3, y: 3), [0, 0, 255, 255])
+            let (_, refused) = test.composition("r=3,c=1", frame2: blue)
+            XCTAssertEqual(refused.reports, [test.reply("i=1;ENOENT:No source frame number 3 exists in image id: 1 ")])
+        }
+        return [
+            "r": sourceAndDestination,
+            "c": sourceAndDestination,
+            "x": { test in
+                let (controller, _) = test.composition("r=2,c=1,x=2,w=2,h=2", frame2: blue)
+                XCTAssertEqual(test.drawnColor(controller, x: 2, y: 0), [0, 0, 255, 255])
+                XCTAssertEqual(test.drawnColor(controller, x: 1, y: 0), [255, 255, 255, 255])
+            },
+            "y": { test in
+                let (controller, _) = test.composition("r=2,c=1,y=2,w=2,h=2", frame2: blue)
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 2), [0, 0, 255, 255])
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 1), [255, 255, 255, 255])
+            },
+            "w": { test in
+                let (controller, _) = test.composition("r=2,c=1,w=1", frame2: blue)
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 3), [0, 0, 255, 255])
+                XCTAssertEqual(test.drawnColor(controller, x: 1, y: 0), [255, 255, 255, 255])
+            },
+            "h": { test in
+                let (controller, _) = test.composition("r=2,c=1,h=1", frame2: blue)
+                XCTAssertEqual(test.drawnColor(controller, x: 3, y: 0), [0, 0, 255, 255])
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 1), [255, 255, 255, 255])
+            },
+            "X": { test in
+                let (controller, _) = test.composition("r=2,c=1,X=3,w=1,h=1", frame2: blueWithRed)
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 0), [255, 0, 0, 255])
+            },
+            "Y": { test in
+                var blueWithRedBelow = blue
+                blueWithRedBelow.replaceSubrange(48..<52, with: [255, 0, 0, 255])
+                let (controller, _) = test.composition("r=2,c=1,Y=3,w=1,h=1", frame2: blueWithRedBelow)
+                XCTAssertEqual(test.drawnColor(controller, x: 0, y: 0), [255, 0, 0, 255])
+            },
+            "C": { test in
+                let (replaced, _) = test.composition("r=2,c=1,C=1", frame2: translucent)
+                XCTAssertEqual(test.drawnColor(replaced, x: 0, y: 0), [0, 0, 255, 128])
+                let (blended, _) = test.composition("r=2,c=1", frame2: translucent)
+                XCTAssertEqual(test.drawnColor(blended, x: 0, y: 0), [126, 126, 255, 255])
+            },
+        ]
     }
 }

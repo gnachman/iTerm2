@@ -10220,6 +10220,36 @@ launchCoprocessWithCommand:(NSString *)command
     return primary || alternate;
 }
 
+// The store of the screen shown draws its placements anywhere in the view. The other store's are
+// drawn only in the shared scrollback above the screen (see -kittyImageDraws), and its virtual
+// placements only in scrollback lines that screen wrote, so its images count as visible only for
+// lines above the screen's top.
+- (BOOL)advanceKittyAnimationsWithFirstVisibleLine:(long long)firstLine
+                                         lineCount:(long long)lineCount
+                             secondsUntilNextFrame:(NSTimeInterval *)secondsUntilNextFrame {
+    const long long end = firstLine + MAX(0, lineCount);
+    NSTimeInterval shownDelay = INFINITY;
+    const BOOL shownChanged = [self.kittyImageController advanceAnimationsFromLine:firstLine
+                                                                            toLine:end
+                                                            drawsVirtualPlacements:YES
+                                                             secondsUntilNextFrame:&shownDelay];
+    NSTimeInterval hiddenDelay = INFINITY;
+    BOOL hiddenChanged = NO;
+    iTermKittyImageController *hiddenStore = self.altGrid != nil ? self.hiddenKittyImageController : nil;
+    if (hiddenStore.hasRunningAnimations) {
+        const long long screenTop = self.kittyScreenTopAbsLine;
+        [hiddenStore catchUpWithScreenTop:screenTop];
+        hiddenChanged = [hiddenStore advanceAnimationsFromLine:firstLine
+                                                        toLine:MIN(end, screenTop)
+                                        drawsVirtualPlacements:NO
+                                         secondsUntilNextFrame:&hiddenDelay];
+    }
+    if (secondsUntilNextFrame) {
+        *secondsUntilNextFrame = MIN(shownDelay, hiddenDelay);
+    }
+    return shownChanged || hiddenChanged;
+}
+
 #pragma mark - iTermPathSnifferDelegate
 
 - (void)pathSniffer:(iTermPathSniffer *)pathSniffer

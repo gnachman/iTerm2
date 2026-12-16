@@ -310,13 +310,8 @@ fileprivate struct KittyGraphicsKeys {
 //
 // Every key listed is one KittyImageController carries out for that action. Keys and values
 // kitty would report that are left out, and why:
-// - The actions f (animation frames), a (animation control) and c (frame composition): iTerm2
-//   has no animation. It refuses a=f and a=c with an error and ignores a=a without a reply, so
-//   a query about any of them is answered as kitty answers an action it does not know, without
-//   e.
-// - N (usage hints) with a=t, a=T and a=q: the key is read but has no effect. kitty uses N=1 to
-//   keep an image out of its disk cache, and iTerm2 has no such cache.
-// - d=f and d=F (delete animation frames): there are no frames to delete, so these do nothing.
+// - N (usage hints) with a=t, a=T, a=q and a=f: the key is read but has no effect. kitty uses
+//   N=1 to keep an image out of its disk cache, and iTerm2 has no such cache.
 enum KittyGraphicsFeatures {
     // How a key of a feature query is checked before it is echoed in the reply.
     enum Rule: Equatable {
@@ -364,9 +359,54 @@ enum KittyGraphicsFeatures {
         .signed("V"),
     ]
 
+    // The keys of an animation frame (a=f). kitty: “ESC_Gi=1,e=f,t=f,o=z,f=32,s=10,v=20,S=30,
+    // O=40,N=1,x=3,y=4,c=9,r=10,z=-3,X=1,Y=8;OKESC\”. The indexed color formats are not reported,
+    // because kitty refuses frames in them.
+    static let frameRules: [Rule] = [
+        .flag("t", values: "dfst"),
+        .flag("o", values: "z"),
+        .format([24, 32, 100]),
+        .unsigned("s", limit: 10000),
+        .unsigned("v", limit: 10000),
+        .unsigned("S"),
+        .unsigned("O"),
+        .unsigned("x"),
+        .unsigned("y"),
+        .unsigned("c"),
+        .unsigned("r"),
+        .signed("z"),
+        .one("X"),
+        .unsigned("Y"),
+    ]
+
+    // The keys of an animation control command (a=a). kitty: “ESC_Gi=1,e=a,s=3,v=4,r=10,c=9,
+    // z=-3;OKESC\”.
+    static let controlRules: [Rule] = [
+        // kitty echoes s only when it names a state.
+        .unsigned("s", limit: 3),
+        .unsigned("v"),
+        .unsigned("r"),
+        .unsigned("c"),
+        .signed("z"),
+    ]
+
+    // The keys of a composition (a=c). kitty: “ESC_Gi=1,e=c,r=10,c=9,x=3,y=4,w=5,h=6,X=7,Y=8,
+    // C=1;OKESC\”.
+    static let compositionRules: [Rule] = [
+        .unsigned("r"),
+        .unsigned("c"),
+        .unsigned("x"),
+        .unsigned("y"),
+        .unsigned("w"),
+        .unsigned("h"),
+        .unsigned("X"),
+        .unsigned("Y"),
+        .one("C"),
+    ]
+
     // The keys of a deletion (a=d).
     static let deletionRules: [Rule] = [
-        .flag("d", values: "aAiInNpPqQrRxXyYzZcC"),
+        .flag("d", values: "aAiInNpPqQrRxXyYzZcCfF"),
         .unsigned("p"),
         .unsigned("x"),
         .unsigned("y"),
@@ -384,6 +424,12 @@ enum KittyGraphicsFeatures {
             return placementRules
         case "d":
             return deletionRules
+        case "f":
+            return frameRules
+        case "a":
+            return controlRules
+        case "c":
+            return compositionRules
         default:
             return nil
         }
@@ -723,6 +769,11 @@ class KittyImageCommand: NSObject {
         // temporary file or shared memory.
         var expectsMoreChunks: Bool
 
+        // The keys that say how the frame's data is sent, read as a transmission's: the format,
+        // the medium, the size (s and v), S, O and the compression. The frame's data is read and
+        // decoded as an image's is.
+        var transmission: ImageTransmission
+
         fileprivate init(_ keys: KittyGraphicsKeys) {
             identifier = keys.i
             number = keys.I
@@ -742,6 +793,7 @@ class KittyImageCommand: NSObject {
             format = keys.f
             compressed = keys.o == UInt8(ascii: "z")
             size = keys.S
+            transmission = ImageTransmission(keys)
         }
     }
 
@@ -815,10 +867,13 @@ class KittyImageCommand: NSObject {
         var x: UInt32  // x
         var y: UInt32  // y
         var z: Int32  // z
+        // The frame number, for d=f and d=F.
+        var r: UInt32  // r
         var q: UInt32
 
         fileprivate init(_ keys: KittyGraphicsKeys) {
             q = keys.q
+            r = keys.r
             // kitty treats a delete with no d key as d=a.
             d = keys.d != 0 ? String(UnicodeScalar(keys.d)) : "a"
             imageId = keys.i

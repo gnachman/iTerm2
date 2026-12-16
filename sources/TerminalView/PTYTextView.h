@@ -850,6 +850,10 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries;
 
 - (BOOL)getAndResetDrawingAnimatedImageFlag;
 
+// Keeps the session's display cadence active until the next refresh, as drawing an animated image
+// does. For animations whose frames advance outside the drawing code.
+- (void)noteAnimationIsRunning;
+
 // A text badge shown in the top right of the window
 - (void)setBadgeLabel:(NSString *)badgeLabel;
 

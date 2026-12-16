@@ -2325,6 +2325,10 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
     return result;
 }
 
+- (void)noteAnimationIsRunning {
+    _drawingHelper.animated = YES;
+}
+
 - (BOOL)hasUnderline {
     return _drawingHelper.underlinedRange.coordRange.start.x >= 0;
 }

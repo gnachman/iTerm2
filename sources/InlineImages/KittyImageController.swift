@@ -70,13 +70,39 @@ class KittyImageController: NSObject {
         // `image` is made again when the palette changes. Every copy of this image shares it, as
         // they share `image`.
         var indexed: IndexedPixels?
-        // The bytes the image holds: its RGBA bitmap and, for an indexed image, its index bytes.
+        // The image's animation frames, once an animation command has given it any. Every copy
+        // of this image shares it, as they share `image`.
+        let animationSlot = AnimationSlot()
+        // The bytes the image holds: its RGBA bitmap and, for an indexed image, its index bytes,
+        // and for an animated image its frames.
         var cost: Int {
             guard let image = image.value else {
                 return 0
             }
-            return Int(image.size.width * image.size.height * 4) * image.images.count + (indexed?.indices.count ?? 0)
+            return Int(image.size.width * image.size.height * 4) * image.images.count +
+                (indexed?.indices.count ?? 0) +
+                (animationSlot.animation?.byteCount ?? 0)
         }
+        // The generation of the image's record in saved state, which changes when the pixels of
+        // its root frame do.
+        var effectiveEncodingGeneration: Int {
+            return animationSlot.rootEncodingGeneration ?? encodingGeneration
+        }
+    }
+
+    // The animation of an image, shared by every copy of the image. Images start without one, and
+    // an animation command (a=f, a=a or a=c) gives the image one made from its pixels. `image`
+    // then shows the animation's current frame.
+    fileprivate final class AnimationSlot {
+        var animation: KittyAnimation?
+        // What animation control commands set while the image had no animation, applied when
+        // the animation is made.
+        var pendingControl: KittyAnimation.ControlKeys?
+        // Identifies the bitmap that `image` holds once it shows a frame other than the one it
+        // was transmitted with, so that a renderer that keeps a texture of it makes a new one.
+        var renditionId: UUID?
+        // Set when the root frame's pixels change, so that saved state is written again.
+        var rootEncodingGeneration: Int?
     }
 
     // The pixels of an image in an indexed color format: one byte per pixel, an index into the
@@ -301,7 +327,9 @@ class KittyImageController: NSObject {
     // Note: decodedData stores already base64-decoded binary data, not the base64 string.
     // This allows senders to base64-encode each chunk independently (which may include
     // padding in non-final chunks) rather than requiring a single base64 stream.
-    private struct Accumulator {
+    // A class, so that appending a chunk to decodedData does not copy the data so far, as it
+    // would while a copy of a struct held it.
+    private final class Accumulator {
         var transmission: KittyImageCommand.ImageTransmission
         var decodedData: Data
         // Whether a query began the transmission or interrupted it with a chunk that has m=1. In
@@ -311,6 +339,21 @@ class KittyImageController: NSObject {
         // Whether the transmission's first chunk was a query, whose image kitty never keeps.
         var startedByQuery: Bool
         var display: KittyImageCommand.ImageDisplay?
+        // What animation control commands sent during the transmission set. As in kitty, they
+        // apply to the image being loaded.
+        var pendingControl: KittyAnimation.ControlKeys?
+
+        init(transmission: KittyImageCommand.ImageTransmission,
+             decodedData: Data,
+             query: Bool,
+             startedByQuery: Bool,
+             display: KittyImageCommand.ImageDisplay?) {
+            self.transmission = transmission
+            self.decodedData = decodedData
+            self.query = query
+            self.startedByQuery = startedByQuery
+            self.display = display
+        }
     }
 
     static let defaultImageCacheBudget = 320 * 1024 * 1024
@@ -338,10 +381,13 @@ class KittyImageController: NSObject {
     // start forgets it. A transmission under its id that succeeds keeps its number and sequence.
     private var unloadedImages = [UInt32: (imageNumber: UInt32, sequence: Int)]()
     private var accumulator: Accumulator?
+    // The pendingControl of the chunked transmission whose last chunk is being loaded, for the
+    // image it makes.
+    private var pendingControlOfTransmission: KittyAnimation.ControlKeys?
     // An animation frame for an image that exists, sent in chunks (a=f with m=1), whose later
-    // chunks have not all arrived. Animation is not supported, so the chunks are discarded, and
-    // the frame is refused when its last chunk arrives, which is when kitty replies to a frame.
-    private var refusedFrameLoad: RefusedFrameLoad?
+    // chunks have not all arrived. The frame is stored when its last chunk arrives, which is when
+    // kitty replies to a frame.
+    private var frameLoad: FrameLoad?
     // refId -> Placement.
     private var placements = [Int: Placement]()
     // The refId the next new placement gets.
@@ -508,8 +554,8 @@ class KittyImageController: NSObject {
             DLog("execute(command:) END - feature query")
             return
         }
-        if continueRefusedFrameLoad(command, decodedPayload: decodedPayload) {
-            DLog("execute(command:) END - the command was a chunk of a refused animation frame")
+        if continueFrameLoad(command, decodedPayload: decodedPayload) {
+            DLog("execute(command:) END - the command was a chunk of an animation frame")
             return
         }
         switch command.category {
@@ -566,7 +612,8 @@ class KittyImageController: NSObject {
         lastIdlessImageKey = nil
         unloadedImages = [:]
         accumulator = nil
-        refusedFrameLoad = nil
+        frameLoad = nil
+        hasRunningAnimations = false
         let hadPlacements = !placements.isEmpty
         removeAllPlacements()
         if hadPlacements {
@@ -1891,12 +1938,10 @@ class KittyImageController: NSObject {
                                              chunk: KittyImageCommand.ImageTransmission,
                                              decodedPayload: Data,
                                              query: Bool) -> String? {
-        var accumulator = accumulator
         if chunk.verbosity != .normal {
             // kitty stores a nonzero q from any chunk, a query's included, in the first chunk's
             // keys, which its later replies are built from.
             accumulator.transmission.verbosity = chunk.verbosity
-            self.accumulator?.transmission.verbosity = chunk.verbosity
         }
         if accumulator.query {
             // kitty frees the image being loaded after any query, so the next chunk refers to an
@@ -1933,10 +1978,10 @@ class KittyImageController: NSObject {
         }
         if chunk.more == .expectMore {
             DLog("continueChunkedTransmission: appending decoded chunk (chunkBytes=\(decodedPayload.count), new total bytes=\(accumulator.decodedData.count + decodedPayload.count))")
-            self.accumulator?.decodedData += decodedPayload
+            accumulator.decodedData += decodedPayload
             if query {
                 // The image being loaded is freed after the query, so the upload cannot finish.
-                self.accumulator?.query = true
+                accumulator.query = true
             }
             return nil
         }
@@ -1949,8 +1994,13 @@ class KittyImageController: NSObject {
         transmission.more = .finalChunk
         // A transmission that a query began never gets here, because the query freed its image
         // and the next chunk was dropped above, so the image is always kept.
+        accumulator.decodedData += decodedPayload
+        pendingControlOfTransmission = accumulator.pendingControl
+        defer {
+            pendingControlOfTransmission = nil
+        }
         let error = loadTransmission(transmission,
-                                     decodedData: accumulator.decodedData + decodedPayload,
+                                     decodedData: accumulator.decodedData,
                                      query: false)
         if query && error == nil {
             // A query finished a transmission that a transmission began. The image is now
@@ -1971,16 +2021,41 @@ class KittyImageController: NSObject {
                                   decodedData: Data,
                                   query: Bool) -> String? {
         DLog("loadTransmission: medium=\(command.medium)")
-        if command.medium != .direct && decodedData.count > Self.maximumMediumNameLength {
-            RLog("loadTransmission: ERROR - the name is \(decodedData.count) bytes")
-            return "EINVAL:Filename too long"
+        switch readMedium(command, decodedData: decodedData) {
+        case .failed(let error):
+            RLog("loadTransmission: ERROR - \(error)")
+            return error
+        case .read(let data):
+            let error = processTransmittedData(command, data: data, query: query)
+            if let error, command.medium == .file, Self.fileMediumAnswersEveryFailureAlike {
+                RLog("loadTransmission: ERROR - \(error)")
+                return Self.fileReadFailedError
+            }
+            return error
+        }
+    }
+
+    private enum DataRead {
+        case read(Data)
+        case failed(String)
+    }
+
+    // The bytes a transmission's data is in: its decoded payload when it is sent directly, and
+    // otherwise what is read from the file, temporary file or shared memory object that the
+    // payload names.
+    private func readMedium(_ command: KittyImageCommand.ImageTransmission, decodedData: Data) -> DataRead {
+        if command.medium == .direct {
+            return .read(decodedData)
+        }
+        if decodedData.count > Self.maximumMediumNameLength {
+            return .failed("EINVAL:Filename too long")
         }
         // A name that is not UTF-8 cannot be read and gets the read failure.
-        let name = command.medium == .direct ? nil : Self.mediumName(decodedData)
+        let name = Self.mediumName(decodedData)
         let read: Data?
         switch command.medium {
         case .direct:
-            return processTransmittedData(command, data: decodedData, query: query)
+            read = decodedData
         case .file:
             read = name.flatMap { readFileMedium(command, name: $0) }
         case .temporaryFile:
@@ -1989,14 +2064,24 @@ class KittyImageController: NSObject {
             read = name.flatMap { readSharedMemoryMedium(command, name: $0) }
         }
         guard let read else {
-            return Self.fileReadFailedError
+            return .failed(Self.fileReadFailedError)
         }
-        let error = processTransmittedData(command, data: read, query: query)
-        if let error, command.medium == .file, Self.fileMediumAnswersEveryFailureAlike {
-            RLog("loadTransmission: ERROR - \(error)")
-            return Self.fileReadFailedError
+        return .read(read)
+    }
+
+    // Inflates the data when the transmission says it is compressed.
+    private func inflatedIfCompressed(_ data: Data, of command: KittyImageCommand.ImageTransmission) -> DataRead {
+        switch command.compression {
+        case .uncompressed:
+            return .read(data)
+        case .zlib:
+            switch inflatePayload(data, of: command) {
+            case .inflated(let inflated):
+                return .read(inflated)
+            case .failed(let error):
+                return .failed(error)
+            }
         }
-        return error
     }
 
     // kitty's longest name of a file, temporary file or shared memory object, in decoded bytes.
@@ -2030,17 +2115,12 @@ class KittyImageController: NSObject {
                                         query: Bool) -> String? {
         DLog("processTransmittedData BEGIN - id=\(command.identifier) (0x\(String(command.identifier, radix: 16))) format=\(command.format) compression=\(command.compression) dataLength=\(compressedOrRaw.count)")
         let data: Data
-        switch command.compression {
-        case .zlib:
-            switch inflatePayload(compressedOrRaw, of: command) {
-            case .inflated(let inflated):
-                data = inflated
-            case .failed(let error):
-                DLog("processTransmittedData: ERROR - \(error)")
-                return error
-            }
-        case .uncompressed:
-            data = compressedOrRaw
+        switch inflatedIfCompressed(compressedOrRaw, of: command) {
+        case .read(let inflated):
+            data = inflated
+        case .failed(let error):
+            DLog("processTransmittedData: ERROR - \(error)")
+            return error
         }
         DLog("processTransmittedData: \(data.count) bytes after inflating")
         let result = handle(command: command, data: data, query: query)
@@ -2650,6 +2730,7 @@ class KittyImageController: NSObject {
                 candidateKey != key && placementCount(ofImageWithUniqueId: candidate.uniqueId) == 0
             }
         }
+        image.animationSlot.pendingControl = pendingControlOfTransmission
         if handleEvictions(storeImage(image, key: key)) {
             placementsChangedByTransmission = true
         }
@@ -3713,33 +3794,37 @@ class KittyImageController: NSObject {
         delegate?.kittyImageControllerReport(message: message)
     }
 
-    // Animation is not implemented. These three commands are checked as kitty checks them before
-    // it changes an image's frames, so a program gets kitty's reply when it names no image, names
-    // both an id and a number, or names an image that does not exist. For an image that exists,
-    // kitty replies to a frame (a=f) and to a composition (a=c), and a program may wait for that
-    // reply, so both are refused with this error, under kitty's rules for whether to reply.
-    private static let animationNotSupportedError = "EINVAL:Animation is not supported"
-
     // kitty's replies to a frame (a=f) for an image in an indexed color format, or a frame in
     // such a format, and to a composition (a=c) for such an image.
     private static let indexedAnimationNotSupportedError = "EINVAL:Animation is not supported for indexed color images"
     private static let indexedCompositionNotSupportedError = "EINVAL:Composition is not supported for indexed color images"
 
-    // The keys of the first chunk of a refused chunked animation frame that its reply may use.
-    // frameNumber is the resolved frame number (see resolvedFrameNumber(_:)).
-    private struct RefusedFrameLoad {
-        var identifier: UInt32
-        var number: UInt32
-        var frameNumber: UInt32
-        var q: UInt32
-        var placement: UInt32
+    // A chunked animation frame (a=f with m=1, sending its data directly) whose later chunks have
+    // not all arrived. A class, so that appending a chunk to data does not copy the data so far.
+    private final class FrameLoad {
+        // The frame's first chunk, whose keys describe the frame.
+        let command: KittyImageCommand.AnimationFrameLoading
+        // The frame number the first chunk resolved to (see resolvedFrameNumber(_:imageSequence:)).
+        let frameNumber: UInt32
         // The sequence of the image the frame is for (see Image.sequence), which identifies it
         // while it exists, with or without data.
-        var imageSequence: Int
-        // The bytes of data the frame's chunks have sent so far, and the most they may send
-        // (see frameDataCapacity(_:)).
-        var received: Int
-        var capacity: Int
+        let imageSequence: Int
+        // The decoded data of the chunks so far, and the most they may send (see
+        // frameDataCapacity(_:)).
+        var data: Data
+        let capacity: Int
+
+        init(command: KittyImageCommand.AnimationFrameLoading,
+             frameNumber: UInt32,
+             imageSequence: Int,
+             data: Data,
+             capacity: Int) {
+            self.command = command
+            self.frameNumber = frameNumber
+            self.imageSequence = imageSequence
+            self.data = data
+            self.capacity = capacity
+        }
     }
 
     // The q key that a transmission's verbosity came from.
@@ -3781,15 +3866,37 @@ class KittyImageController: NSObject {
         default:
             return maximumDataSize
         }
-        return Int(command.s) * Int(command.v) * bytesPerPixel + (command.compressed ? 1024 : 10)
+        // As for an image, no more than maximumDataSize.
+        return min(maximumDataSize, Int(command.s) * Int(command.v) * bytesPerPixel + (command.compressed ? 1024 : 10))
     }
 
-    // The frame number kitty writes in its reply to a frame for an image that exists. Before it
-    // replies, kitty replaces an r= of 0, or one greater than the number a new frame would get,
-    // with the number a new frame would get. Frames are never stored here, so every image has
-    // only its root frame, frame 1, and a new frame would be frame 2.
-    private static func resolvedFrameNumber(_ r: UInt32) -> UInt32 {
-        return r == 1 ? 1 : 2
+    // The key of the stored image with the given sequence, or nil when it has none, as when a
+    // retransmission left it without data or it has left the store.
+    private func storedImageKey(withSequence sequence: Int) -> UInt64? {
+        return _images.first { $0.1.sequence == sequence }?.0
+    }
+
+    // The key of the stored image that an animation command names by its id or, when the id is
+    // 0, by its number, or nil when it has none.
+    private func storedImageKey(identifier: UInt32, number: UInt32) -> UInt64? {
+        if identifier != 0 {
+            let key = UInt64(identifier)
+            return _images.peek(key) != nil ? key : nil
+        }
+        if case .stored(let key) = newestImage(withNumber: number) {
+            return key
+        }
+        return nil
+    }
+
+    // The frame number that kitty writes in its reply to a frame (a=f) with r=`r` for the image
+    // with the given sequence: r when it names a frame the image has, and otherwise, r=0
+    // included, the number a new frame would get. An image with no animation has only its root
+    // frame, frame 1, as does an image left without data by a retransmission.
+    private func resolvedFrameNumber(_ r: UInt32, imageSequence: Int) -> UInt32 {
+        let frameCount = storedImageKey(withSequence: imageSequence)
+            .flatMap { _images.peek($0)?.animationSlot.animation?.frameCount } ?? 1
+        return KittyAnimation.resolvedFrameNumber(r, frameCount: frameCount)
     }
 
     // `decodedPayload` is the command's payload decoded as KittyBase64.decodedPrefix decodes it.
@@ -3823,6 +3930,7 @@ class KittyImageController: NSObject {
                              q: command.q)
             return
         }
+        let imageSequence = sequenceOfNamedImage(identifier: command.identifier, number: command.number)
         // kitty checks the frame's size and format, and then the data of each chunk, as the load
         // goes, so these errors come at the chunk where kitty finds them and end the load.
         let startError = Self.frameLoadStartError(command)
@@ -3833,31 +3941,300 @@ class KittyImageController: NSObject {
                              identifier: command.identifier,
                              imageNumber: command.number,
                              placement: command.placement,
-                             frameNumber: Self.resolvedFrameNumber(command.r),
+                             frameNumber: resolvedFrameNumber(command.r, imageSequence: imageSequence),
                              q: command.q)
             return
         }
         if command.expectsMoreChunks {
             // kitty replies to a frame only once its last chunk has arrived.
-            DLog("executeLoadAnimationFrame: animation is not supported; the refusal waits for the frame's last chunk")
-            refusedFrameLoad = RefusedFrameLoad(identifier: command.identifier,
-                                                number: command.number,
-                                                frameNumber: Self.resolvedFrameNumber(command.r),
-                                                q: command.q,
-                                                placement: command.placement,
-                                                imageSequence: sequenceOfNamedImage(identifier: command.identifier,
-                                                                                    number: command.number),
-                                                received: decodedPayload.count,
-                                                capacity: capacity)
+            DLog("executeLoadAnimationFrame: the frame's data comes in chunks")
+            frameLoad = FrameLoad(command: command,
+                                  frameNumber: resolvedFrameNumber(command.r, imageSequence: imageSequence),
+                                  imageSequence: imageSequence,
+                                  data: decodedPayload,
+                                  capacity: capacity)
             return
         }
-        RLog("executeLoadAnimationFrame: animation is not supported")
-        respondToDisplay(error: Self.animationNotSupportedError,
+        let (error, frameNumber) = loadFrame(command,
+                                             r: command.r,
+                                             decodedData: decodedPayload,
+                                             imageSequence: imageSequence)
+        respondToDisplay(error: error,
                          identifier: command.identifier,
                          imageNumber: command.number,
                          placement: command.placement,
-                         frameNumber: Self.resolvedFrameNumber(command.r),
+                         frameNumber: frameNumber,
                          q: command.q)
+    }
+
+    // Reads, decodes and stores a frame whose first chunk is `command`, as kitty's
+    // handle_animation_frame_load_command does once the frame's data has all arrived. `r` is
+    // the frame number to resolve, and `decodedData` the decoded payload: the frame's data when it
+    // is sent directly, and otherwise the name of what to read. Returns kitty's error, or nil when
+    // the frame was stored, and the frame number for the reply.
+    private func loadFrame(_ command: KittyImageCommand.AnimationFrameLoading,
+                           r: UInt32,
+                           decodedData: Data,
+                           imageSequence: Int) -> (error: String?, frameNumber: UInt32) {
+        let frameNumber = resolvedFrameNumber(r, imageSequence: imageSequence)
+        let data: Data
+        switch readMedium(command.transmission, decodedData: decodedData) {
+        case .failed(let error):
+            RLog("loadFrame: ERROR - \(error)")
+            return (error, frameNumber)
+        case .read(let read):
+            data = read
+        }
+        let error = storeFrame(command, data: data, frameNumber: frameNumber, imageSequence: imageSequence)
+        if let error {
+            RLog("loadFrame: ERROR - \(error)")
+            if command.transmission.medium == .file && Self.fileMediumAnswersEveryFailureAlike {
+                // As for an image, a program learns nothing about a file it named beyond whether
+                // it could be used.
+                return (Self.fileReadFailedError, frameNumber)
+            }
+        }
+        return (error, frameNumber)
+    }
+
+    // Inflates and decodes a frame's data and stores the frame as frame `frameNumber` of the
+    // image. Returns kitty's error, or nil when the frame was stored.
+    private func storeFrame(_ command: KittyImageCommand.AnimationFrameLoading,
+                            data compressedOrRaw: Data,
+                            frameNumber: UInt32,
+                            imageSequence: Int) -> String? {
+        let data: Data
+        switch inflatedIfCompressed(compressedOrRaw, of: command.transmission) {
+        case .failed(let error):
+            return error
+        case .read(let inflated):
+            data = inflated
+        }
+        let transmitted: KittyAnimation.TransmittedFrame
+        switch decodeFrame(command.transmission, data: data) {
+        case .failed(let error):
+            return error
+        case .read(let frame):
+            transmitted = frame
+        }
+        guard let key = storedImageKey(withSequence: imageSequence),
+              let stored = _images.peek(key),
+              let size = pixelSize(of: stored) else {
+            // A retransmission left the image without data, so, as in kitty, it has no size.
+            return "EINVAL:Frame width \(transmitted.width) larger than image width: 0"
+        }
+        if transmitted.width > size.width {
+            return "EINVAL:Frame width \(transmitted.width) larger than image width: \(size.width)"
+        }
+        if transmitted.height > size.height {
+            return "EINVAL:Frame height \(transmitted.height) larger than image height: \(size.height)"
+        }
+        let animation: KittyAnimation
+        switch self.animation(of: stored) {
+        case .found(let found):
+            animation = found
+        case .noData:
+            return "EINVAL:Frame width \(transmitted.width) larger than image width: 0"
+        case .noRoom:
+            // The messages kitty gives when its cache cannot take a new frame or an edited one.
+            return frameNumber == 1 ? "ENOSPC:Failed to cache data for image frame" : "ENOSPC:Cache size exceeded cannot add new frames"
+        }
+        let keys = KittyAnimation.FrameKeys(x: command.x,
+                                            y: command.y,
+                                            gap: command.z,
+                                            blendMode: command.blendMode,
+                                            backgroundColor: command.Y,
+                                            baseFrameNumber: command.c)
+        switch animation.load(transmitted,
+                              frameNumber: frameNumber,
+                              keys: keys,
+                              byteLimit: frameByteLimit(of: stored),
+                              now: clock()) {
+        case .failed(let error):
+            return error
+        case .loaded(let change):
+            attach(animation, to: stored)
+            DLog("storeFrame: stored frame \(frameNumber) of \(animation.frameCount)")
+            animationDidChange(stored, key: key, change: change)
+            return nil
+        }
+    }
+
+    private enum FrameRead {
+        case read(KittyAnimation.TransmittedFrame)
+        case failed(String)
+    }
+
+    // Decodes a frame's data, after inflating, to RGBA as kitty's process_image_data does.
+    private func decodeFrame(_ transmission: KittyImageCommand.ImageTransmission, data: Data) -> FrameRead {
+        let width = Int(transmission.width)
+        let height = Int(transmission.height)
+        switch transmission.format {
+        case .raw24, .raw32:
+            let bytesPerPixel = transmission.format.rawBytesPerPixel ?? 4
+            let needed = width * height * bytesPerPixel
+            if data.count < needed {
+                if transmission.medium != .direct {
+                    // As for an image, how much a file or shared memory object held is not told
+                    // to the program, which may not be allowed to learn it.
+                    return .failed(Self.fileReadFailedError)
+                }
+                return .failed("ENODATA:Insufficient image data \(data.count) < \(needed)")
+            }
+            let isOpaque = bytesPerPixel == 3
+            let pixels = isOpaque ? dataByAddingAlphaTo3bppData(Data(data.prefix(needed)), 0xff) : Data(data.prefix(needed))
+            return .read(KittyAnimation.TransmittedFrame(pixels: pixels, width: width, height: height, isOpaque: isOpaque))
+        case .png:
+            let pngData: Data
+            switch Self.pngCheck(data) {
+            case .refused(let error):
+                return .failed(error)
+            case .readable(let end):
+                pngData = end.map { Self.png(data, endingAt: $0) } ?? data
+            }
+            guard let decoded = iTermImage(compressedData: pngData),
+                  let nsimage = decoded.images.firstObject as? NSImage,
+                  let cgImage = nsimage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+                return .failed(Self.undecodableImageError)
+            }
+            // Pixels are composed with the image's as they are, as kitty does, so they are read
+            // in the color space of the PNG.
+            guard let pixels = KittyBitmapPixels.rgba(of: cgImage, colorSpace: KittyBitmapPixels.colorSpace(of: cgImage)) else {
+                return .failed(Self.undecodableImageError)
+            }
+            return .read(KittyAnimation.TransmittedFrame(pixels: pixels,
+                                                         width: cgImage.width,
+                                                         height: cgImage.height,
+                                                         isOpaque: false))
+        case .indexed8, .indexed16, .unknown:
+            // Refused before the data is read.
+            return .failed("EINVAL:Unknown image format: \(Self.formatNumber(transmission.format))")
+        }
+    }
+
+    private static func formatNumber(_ format: KittyImageCommand.ImageTransmission.Format) -> UInt32 {
+        switch format {
+        case .raw24: 24
+        case .raw32: 32
+        case .png: 100
+        case .indexed8: 8
+        case .indexed16: 16
+        case .unknown(let value): value
+        }
+    }
+
+    // The most bytes the image's frames may hold. The frames count against the budget the images
+    // share, so that a change to them never takes the image over all of it, which would evict
+    // the image itself.
+    private func frameByteLimit(of image: Image) -> Int {
+        return _images.maximumSize - (image.cost - (image.animationSlot.animation?.byteCount ?? 0))
+    }
+
+    private enum AnimationLookup {
+        // The image's animation, or a new one that is not attached to the image yet: a command
+        // attaches it with attach(_:to:) only once it succeeds, so one that fails leaves the image
+        // and the store as they were.
+        case found(KittyAnimation)
+        // The image has no pixels that can be read.
+        case noData
+        // A copy of the image's pixels would take it over the budget the images share.
+        case noRoom
+    }
+
+    // The image's animation, or a new one made from its pixels when it has none.
+    private func animation(of image: Image) -> AnimationLookup {
+        if let existing = image.animationSlot.animation {
+            return .found(existing)
+        }
+        guard let bitmap = image.image.value,
+              let nsimage = bitmap.images.firstObject as? NSImage,
+              let cgImage = nsimage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+            return .noData
+        }
+        if image.cost + cgImage.width * cgImage.height * 4 + KittyAnimation.frameOverhead > _images.maximumSize {
+            RLog("animation(of:): ERROR - no room for a copy of image \(image.metadata.identifier)'s pixels")
+            return .noRoom
+        }
+        let colorSpace = KittyBitmapPixels.colorSpace(of: cgImage)
+        guard let pixels = KittyBitmapPixels.rgba(of: cgImage, colorSpace: colorSpace) else {
+            return .noData
+        }
+        // As in kitty, only an image sent as RGB without alpha (f=24) is opaque.
+        let isOpaque = if case .raw24 = image.metadata.format { true } else { false }
+        let animation = KittyAnimation(rootPixels: pixels,
+                                       width: cgImage.width,
+                                       height: cgImage.height,
+                                       isOpaque: isOpaque,
+                                       colorSpace: colorSpace)
+        if let pending = image.animationSlot.pendingControl {
+            _ = animation.control(pending, now: clock())
+        }
+        DLog("animation(of:): made an animation for image \(image.metadata.identifier)")
+        return .found(animation)
+    }
+
+    // Attaches an animation from animation(of:) to the image, after a command that changed it
+    // succeeded. animationDidChange then stores the image with the cost of its frames.
+    private func attach(_ animation: KittyAnimation, to image: Image) {
+        if image.animationSlot.animation == nil {
+            image.animationSlot.animation = animation
+            image.animationSlot.pendingControl = nil
+        }
+    }
+
+    // The image's size in pixels, which its frames may not exceed, or nil when it has no pixels.
+    private func pixelSize(of image: Image) -> (width: Int, height: Int)? {
+        if let animation = image.animationSlot.animation {
+            return (animation.width, animation.height)
+        }
+        return image.image.value.map { (Int($0.size.width), Int($0.size.height)) }
+    }
+
+    // Called after an animation command changed the frames or the state of the animation of the
+    // image stored under `key`: shows the current frame when it may have changed, marks the
+    // saved record stale when the root frame did, and stores the image again with its new cost.
+    private func animationDidChange(_ image: Image, key: UInt64, change: KittyAnimation.Change) {
+        if change.rootFrameChanged {
+            image.animationSlot.rootEncodingGeneration = iTermGenerationNext()
+        }
+        if change.currentFrameChanged {
+            showCurrentFrame(of: image)
+        }
+        if _images.cost(forKey: key) != image.cost {
+            // The frames' bytes count against the budget, so the store evicts the images used
+            // least recently when they take it over.
+            if handleEvictions(storeImage(image, key: key)) {
+                delegate?.kittyImageControllerPlacementsDidChange()
+            }
+        }
+        if image.animationSlot.animation?.runs == true {
+            hasRunningAnimations = true
+        }
+        if change.currentFrameChanged || hasRunningAnimations {
+            // A frame is drawn, and with it advanceAnimations runs.
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+    }
+
+    // Makes the image's bitmap show its animation's current frame. Every copy of the image shares
+    // the bitmap, so the stored image and its placements all show it. The draws are built again,
+    // with a new texture identifier, so renderers draw the new bitmap.
+    private func showCurrentFrame(of image: Image) {
+        guard let animation = image.animationSlot.animation,
+              let canvas = animation.currentFrameCanvas(),
+              let bitmap = self.image(data: canvas.pixels,
+                                      bpp: 4,
+                                      width: UInt(animation.width),
+                                      height: UInt(animation.height),
+                                      colorSpace: animation.colorSpace) else {
+            // As in kitty, a frame whose base frame is gone cannot be drawn, and the image goes
+            // on showing the last frame it showed.
+            DLog("showCurrentFrame: the current frame of image \(image.metadata.identifier) cannot be composed")
+            return
+        }
+        image.image.value = bitmap
+        image.animationSlot.renditionId = UUID()
+        cachedDraws = nil
     }
 
     // Handles a frame chunk (a=f with m=1, sending its data directly) that arrives during a
@@ -3903,30 +4280,33 @@ class KittyImageController: NSObject {
         }
         let limit = min(maximumDataSize, Self.directDataCapacity(first) ?? Int.max)
         if accumulator.decodedData.count + decodedPayload.count > limit {
-            refuse(Self.chunkedDataTooLargeError, firstFrameNumber: Self.resolvedFrameNumber(first.frameNumber))
+            // The image being loaded has only its root frame, so a new frame would be frame 2.
+            refuse(Self.chunkedDataTooLargeError,
+                   firstFrameNumber: KittyAnimation.resolvedFrameNumber(first.frameNumber, frameCount: 1))
             return
         }
         DLog("continueChunkedTransmission(withFrameChunk:): adding \(decodedPayload.count) bytes to the chunked transmission")
-        self.accumulator?.decodedData += decodedPayload
+        accumulator.decodedData += decodedPayload
     }
 
-    // Handles a command that arrives while a refused chunked animation frame is being sent, and
-    // returns whether it was the frame's next chunk. As in kitty, the next chunk is any command
-    // that sends its data directly and either has no a key (which iTerm2 parses as a=t) or is
-    // a=f, whatever image it names; its data is discarded, but a chunk that would take the
+    // Handles a command that arrives while a chunked animation frame is being sent, and returns
+    // whether it was the frame's next chunk. As in kitty, the next chunk is any command that
+    // sends its data directly and either has no a key (which iTerm2 parses as a=t) or is a=f,
+    // whatever image it names; its data is added to the frame's, but a chunk that would take the
     // frame's data past what kitty accepts (see frameDataCapacity(_:)) is refused at once with
-    // "EFBIG:Too much data", which ends the frame. An animation control command (a=a) acts, in
-    // kitty, on the image being loaded, whatever image it names, without a reply, so it is
-    // ignored here, unless it names both an image id and an image number. A transmission that
-    // is not one of these
-    // abandons the frame without a reply. For a=T and a=q sending data directly, kitty would
-    // instead add the command to the frame in progress. For data from a file, a temporary file or
-    // shared memory, kitty also abandons the frame; when such a command has no a key, kitty then
-    // loads it as a new frame of the abandoned frame's image, while here it is handled as a
-    // transmission. A command that names both an image id and an image number, and any other
-    // command, leaves the frame in progress.
-    private func continueRefusedFrameLoad(_ command: KittyImageCommand, decodedPayload: Data) -> Bool {
-        guard let pending = refusedFrameLoad else {
+    // "EFBIG:Too much data", which ends the frame. The frame is stored when its last chunk
+    // arrives. A chunk with no a key would, in kitty, load the frame's data as the image's root
+    // frame instead; here it is a frame chunk like one with a=f. An animation control command
+    // (a=a) acts, in kitty, on the image being loaded, whatever image it names, without a reply,
+    // and so it does here, unless it names both an image id and an image number. A transmission
+    // that is not one of these abandons the frame without a reply. For a=T and a=q sending data
+    // directly, kitty would instead add the command to the frame in progress. For data from a
+    // file, a temporary file or shared memory, kitty also abandons the frame; when such a command
+    // has no a key, kitty then loads it as a new frame of the abandoned frame's image, while here
+    // it is handled as a transmission. A command that names both an image id and an image
+    // number, and any other command, leaves the frame in progress.
+    private func continueFrameLoad(_ command: KittyImageCommand, decodedPayload: Data) -> Bool {
+        guard let pending = frameLoad else {
             return false
         }
         // isFrameCommand says whether the chunk is an a=f command, as opposed to a transmission.
@@ -3942,19 +4322,24 @@ class KittyImageController: NSObject {
             // kitty answers a command that names both an image id and an image number before
             // anything else, and that leaves the frame in progress.
             if transmission.identifier == 0 || transmission.imageNumber == 0 {
-                DLog("continueRefusedFrameLoad: a transmission abandons the refused animation frame")
-                refusedFrameLoad = nil
+                DLog("continueFrameLoad: a transmission abandons the animation frame")
+                frameLoad = nil
             }
             return false
         case .animationFrameLoading(let frame):
             if frame.identifier == 0 || frame.number == 0 {
-                DLog("continueRefusedFrameLoad: a transmission abandons the refused animation frame")
-                refusedFrameLoad = nil
+                DLog("continueFrameLoad: a transmission abandons the animation frame")
+                frameLoad = nil
             }
             return false
         case .animationControl(let control):
             if control.identifier == 0 || control.number == 0 {
-                DLog("continueRefusedFrameLoad: ignoring an animation control command during the refused animation frame")
+                DLog("continueFrameLoad: an animation control command acts on the image whose frame is loading")
+                if let key = storedImageKey(withSequence: pending.imageSequence),
+                   let image = _images.peek(key),
+                   image.indexed == nil {
+                    controlAnimation(control, image: image, key: key)
+                }
                 return true
             }
             return false
@@ -3963,10 +4348,10 @@ class KittyImageController: NSObject {
         }
         if chunk.identifier != 0 && chunk.number != 0 {
             // kitty refuses a command that names both an image id and an image number before it
-            // looks for a load in progress, so the refused frame stays in progress and this
-            // command is not counted as one of its chunks. The reply is built from the command as
-            // it came, so it names the frame number (r=) only for an a=f command.
-            RLog("continueRefusedFrameLoad: ERROR - both i and I specified")
+            // looks for a load in progress, so the frame stays in progress and this command is
+            // not counted as one of its chunks. The reply is built from the command as it came,
+            // so it names the frame number (r=) only for an a=f command.
+            RLog("continueFrameLoad: ERROR - both i and I specified")
             respondToDisplay(error: Self.bothIdAndNumberError,
                              identifier: chunk.identifier,
                              imageNumber: chunk.number,
@@ -3979,21 +4364,21 @@ class KittyImageController: NSObject {
             // An explicit a=t goes, in kitty, to the image loader rather than the frame loader.
             // It finds the image gone, ends the frame and replies with the first chunk's keys
             // and the chunk's quiet level when nonzero.
-            RLog("continueRefusedFrameLoad: ERROR - an a=t chunk for a frame whose image no longer exists")
-            refusedFrameLoad = nil
+            RLog("continueFrameLoad: ERROR - an a=t chunk for a frame whose image no longer exists")
+            frameLoad = nil
             respondToDisplay(error: "EILSEQ:More payload loading refers to non-existent image",
-                             identifier: pending.identifier,
-                             imageNumber: pending.number,
-                             placement: pending.placement,
+                             identifier: pending.command.identifier,
+                             imageNumber: pending.command.number,
+                             placement: pending.command.placement,
                              frameNumber: pending.frameNumber,
-                             q: chunk.q != 0 ? chunk.q : pending.q)
+                             q: chunk.q != 0 ? chunk.q : pending.command.q)
             return true
         }
         if !imageExists(withSequence: pending.imageSequence) {
             // kitty looks up the image being loaded at each chunk. Once the image is gone, each
             // chunk is refused as naming an image that does not exist, with the chunk's own keys,
             // so a chunk that names no image gets no reply, and the frame stays in progress.
-            RLog("continueRefusedFrameLoad: ERROR - the image the frame is for no longer exists")
+            RLog("continueFrameLoad: ERROR - the image the frame is for no longer exists")
             respondToDisplay(error: "ENOENT:Animation command refers to non-existent image with id: \(chunk.identifier) and number: \(chunk.number)",
                              identifier: chunk.identifier,
                              imageNumber: chunk.number,
@@ -4002,25 +4387,39 @@ class KittyImageController: NSObject {
                              q: chunk.q)
             return true
         }
-        let received = pending.received + decodedPayload.count
-        let tooMuchData = received > pending.capacity
+        let tooMuchData = pending.data.count + decodedPayload.count > pending.capacity
         if chunk.more && !tooMuchData {
-            DLog("continueRefusedFrameLoad: discarding a chunk of the refused animation frame")
-            refusedFrameLoad?.received = received
+            DLog("continueFrameLoad: adding \(decodedPayload.count) bytes to the animation frame")
+            pending.data += decodedPayload
             return true
         }
-        refusedFrameLoad = nil
-        // As in kitty, the reply names the last chunk's image id or number, and its frame number
-        // and quiet level when nonzero, and otherwise those of the first chunk, whose frame number
-        // is the resolved one. The placement id is always the last chunk's.
+        frameLoad = nil
+        // As in kitty, the reply names the last chunk's image id or number, and its quiet level
+        // when nonzero, and otherwise those of the first chunk. The frame goes to the frame the
+        // first chunk's r= resolved to, resolved again in case frames came or went since. The
+        // reply names the last chunk's r= as it was given when it has one, and otherwise the
+        // frame the data went to. The placement id is always the last chunk's.
         let namesAnImage = chunk.identifier != 0 || chunk.number != 0
-        RLog("continueRefusedFrameLoad: \(tooMuchData ? "too much data" : "animation is not supported")")
-        respondToDisplay(error: tooMuchData ? Self.chunkedDataTooLargeError : Self.animationNotSupportedError,
-                         identifier: namesAnImage ? chunk.identifier : pending.identifier,
-                         imageNumber: namesAnImage ? chunk.number : pending.number,
+        let error: String?
+        let loadedFrameNumber: UInt32
+        if tooMuchData {
+            RLog("continueFrameLoad: ERROR - too much data")
+            error = Self.chunkedDataTooLargeError
+            loadedFrameNumber = pending.frameNumber
+        } else {
+            pending.data += decodedPayload
+            (error, loadedFrameNumber) = loadFrame(pending.command,
+                                                   r: pending.frameNumber,
+                                                   decodedData: pending.data,
+                                                   imageSequence: pending.imageSequence)
+        }
+        let frameNumber = chunk.frameNumber != 0 ? chunk.frameNumber : loadedFrameNumber
+        respondToDisplay(error: error,
+                         identifier: namesAnImage ? chunk.identifier : pending.command.identifier,
+                         imageNumber: namesAnImage ? chunk.number : pending.command.number,
                          placement: chunk.placement,
-                         frameNumber: chunk.frameNumber != 0 ? chunk.frameNumber : pending.frameNumber,
-                         q: chunk.q != 0 ? chunk.q : pending.q)
+                         frameNumber: frameNumber,
+                         q: chunk.q != 0 ? chunk.q : pending.command.q)
         return true
     }
 
@@ -4033,22 +4432,90 @@ class KittyImageController: NSObject {
                                            q: command.q) else {
             return
         }
-        let indexed = namedImageIsIndexed(identifier: command.identifier, number: command.number)
-        RLog("executeComposeAnimationFrame: animation is not supported")
-        respondToDisplay(error: indexed ? Self.indexedCompositionNotSupportedError : Self.animationNotSupportedError,
-                         identifier: command.identifier,
-                         imageNumber: command.number,
-                         placement: command.placement,
-                         q: command.q)
+        func reply(_ error: String?) {
+            respondToDisplay(error: error,
+                             identifier: command.identifier,
+                             imageNumber: command.number,
+                             placement: command.placement,
+                             q: command.q)
+        }
+        if namedImageIsIndexed(identifier: command.identifier, number: command.number) {
+            RLog("executeComposeAnimationFrame: composition is not supported for indexed color images")
+            reply(Self.indexedCompositionNotSupportedError)
+            return
+        }
+        let key = storedImageKey(identifier: command.identifier, number: command.number)
+        let image = key.flatMap { _images.peek($0) }
+        if image?.animationSlot.animation == nil {
+            let imageId = image?.metadata.identifier ?? unloadedImageIdentifier(identifier: command.identifier,
+                                                                                 number: command.number)
+            // The image has only its root frame, so a composition naming another frame fails
+            // without making a copy of the image's pixels. kitty's messages end with a newline,
+            // which a reply carries as a space.
+            if command.r != 1 {
+                RLog("executeComposeAnimationFrame: ERROR - no source frame \(command.r)")
+                reply("ENOENT:No source frame number \(command.r) exists in image id: \(imageId)\n")
+                return
+            }
+            if command.c != 1 {
+                RLog("executeComposeAnimationFrame: ERROR - no destination frame \(command.c)")
+                reply("ENOENT:No destination frame number \(command.c) exists in image id: \(imageId)\n")
+                return
+            }
+        }
+        // A retransmission may have left the image without data. kitty finds its root frame but
+        // no pixels for it.
+        let noDataError = "EINVAL:Failed to get data for src frame: 0"
+        guard let key, let image else {
+            RLog("executeComposeAnimationFrame: ERROR - the image has no data")
+            reply(noDataError)
+            return
+        }
+        let animation: KittyAnimation
+        switch self.animation(of: image) {
+        case .found(let found):
+            animation = found
+        case .noData:
+            RLog("executeComposeAnimationFrame: ERROR - the image has no data")
+            reply(noDataError)
+            return
+        case .noRoom:
+            reply("ENOSPC:Failed to store image data in cache")
+            return
+        }
+        let keys = KittyAnimation.CompositionKeys(sourceFrameNumber: command.r,
+                                                  destinationFrameNumber: command.c,
+                                                  destinationX: command.x,
+                                                  destinationY: command.y,
+                                                  sourceX: command.X,
+                                                  sourceY: command.Y,
+                                                  width: command.w,
+                                                  height: command.h,
+                                                  composeMode: command.composeMode)
+        switch animation.compose(keys,
+                                 imageId: image.metadata.identifier,
+                                 byteLimit: frameByteLimit(of: image),
+                                 now: clock()) {
+        case .failed(let error):
+            RLog("executeComposeAnimationFrame: ERROR - \(error)")
+            // kitty ends these messages with a newline, which a reply carries as a space.
+            reply(error.hasPrefix("ENOENT:") ? error + "\n" : error)
+        case .composed(let change):
+            attach(animation, to: image)
+            animationDidChange(image, key: key, change: change)
+            reply(nil)
+        }
     }
 
     func executeControlAnimation(_ command: KittyImageCommand.AnimationControl) {
         if let accumulator, command.identifier == 0 || command.number == 0 {
             // kitty applies an animation control command that arrives during a chunked
             // transmission to the image being loaded, whatever image the command names, and
-            // sends no reply. When a query has freed that image, kitty refuses the command as
-            // naming an image that does not exist. A command that names both an image id and an
-            // image number is refused before any of this, below.
+            // sends no reply. That image has only its root frame, so what the command sets is
+            // kept for the image the transmission makes. When a query has freed
+            // that image, kitty refuses the command as naming an image that does not exist. A
+            // command that names both an image id and an image number is refused before any of
+            // this, below.
             if accumulator.query {
                 RLog("executeControlAnimation: ERROR - the image being loaded was freed by a query")
                 respondToDisplay(error: "ENOENT:Animation command refers to non-existent image with id: \(command.identifier) and number: \(command.number)",
@@ -4058,7 +4525,8 @@ class KittyImageController: NSObject {
                                  frameNumber: command.r,
                                  q: command.q)
             }
-            DLog("executeControlAnimation: animation is not supported")
+            DLog("executeControlAnimation: an animation control command applies to the image being transmitted")
+            accumulator.pendingControl = KittyAnimation.combined(accumulator.pendingControl, KittyAnimation.ControlKeys(command))
             return
         }
         // kitty sends no reply to an animation control command that names an existing image.
@@ -4069,7 +4537,208 @@ class KittyImageController: NSObject {
                                            q: command.q) else {
             return
         }
-        DLog("executeControlAnimation: animation is not supported")
+        guard let key = storedImageKey(identifier: command.identifier, number: command.number),
+              let image = _images.peek(key) else {
+            DLog("executeControlAnimation: the image has no data")
+            return
+        }
+        guard image.indexed == nil else {
+            // An indexed image can have no frames but its root, and its bitmap is remade when
+            // the palette changes, so it gets no animation.
+            DLog("executeControlAnimation: ignoring an animation control command for an indexed color image")
+            return
+        }
+        controlAnimation(command, image: image, key: key)
+    }
+
+    private func controlAnimation(_ command: KittyImageCommand.AnimationControl, image: Image, key: UInt64) {
+        let keys = KittyAnimation.ControlKeys(command)
+        guard let animation = image.animationSlot.animation else {
+            // The image has only its root frame, so nothing changes that is drawn. What the
+            // command sets is kept for when frames arrive, without a copy of the pixels.
+            DLog("controlAnimation: remembering the command for image \(image.metadata.identifier), which has no frames")
+            image.animationSlot.pendingControl = KittyAnimation.combined(image.animationSlot.pendingControl, keys)
+            return
+        }
+        let change = animation.control(keys, now: clock())
+        DLog("controlAnimation: image \(image.metadata.identifier) state=\(animation.state) current=\(animation.currentFrameIndex + 1)/\(animation.frameCount)")
+        animationDidChange(image, key: key, change: change)
+    }
+
+    // Deletes an animation frame of the image a delete command (d=f or d=F) names, as kitty's
+    // handle_delete_frame_command does. The r key gives the frame number: 0 means the root frame
+    // and a number past the last frame means the last frame. For an image with no frames but its
+    // root, d=f does nothing and d=F frees the image with its placements.
+    private func deleteAnimationFrame(_ command: KittyImageCommand.DeleteImage) {
+        guard command.imageId != 0 || command.I != 0 else {
+            DLog("deleteAnimationFrame: a delete frame command with neither an image id nor an image number")
+            return
+        }
+        let freesImage = command.d == "F"
+        guard let key = storedImageKey(identifier: command.imageId, number: command.I),
+              let image = _images.peek(key) else {
+            if freesImage {
+                // An image left without data by a retransmission has only its root frame.
+                if command.imageId != 0 {
+                    unloadedImages.removeValue(forKey: command.imageId)
+                } else if case .unloaded(let identifier) = newestImage(withNumber: command.I) {
+                    unloadedImages.removeValue(forKey: identifier)
+                }
+            }
+            return
+        }
+        guard let animation = image.animationSlot.animation else {
+            freeImageWithOnlyItsRootFrame(image, key: key, freesImage: freesImage)
+            return
+        }
+        switch animation.deleteFrame(command.r, byteLimit: frameByteLimit(of: image), now: clock()) {
+        case .onlyRootFrame:
+            freeImageWithOnlyItsRootFrame(image, key: key, freesImage: freesImage)
+        case .refused:
+            RLog("deleteAnimationFrame: ERROR - the frames composed over frame \(command.r) could not be kept")
+        case .deleted(let change):
+            animationDidChange(image, key: key, change: change)
+        }
+    }
+
+    // d=F frees an image that has only its root frame, with its placements; d=f leaves it.
+    private func freeImageWithOnlyItsRootFrame(_ image: Image, key: UInt64, freesImage: Bool) {
+        guard freesImage else {
+            return
+        }
+        DLog("deleteAnimationFrame: freeing image \(image.metadata.identifier), which has only its root frame")
+        let removedPlacements = removePlacements(ofImageWithUniqueId: image.uniqueId)
+        deleteImage(forKey: key)
+        if removedPlacements {
+            delegate?.kittyImageControllerPlacementsDidChange()
+        }
+    }
+
+    // MARK: - Running animations
+
+    // Whether any image's animation may be running, so that advanceAnimations has work to do.
+    // Set when a command starts an animation or changes a running one, and cleared by
+    // advanceAnimations when it finds none running.
+    @objc private(set) var hasRunningAnimations = false
+
+    // The time on a clock that never goes back, in seconds. Tests replace it.
+    var clock: () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }
+
+    // Called before a frame is drawn. Moves each running animation whose image is drawn to the
+    // frame due now, as kitty's scan_active_animations does. As kitty does, only an image with a
+    // placement that will be drawn moves on: one whose rows include a line from absolute line
+    // `first` up to but not including `end`, or, with `drawsVirtualPlacements`, any virtual
+    // placement or placement relative to one, since their placeholders may be anywhere. Returns
+    // whether an image now shows another frame. `secondsUntilNextFrame` is set to how long from
+    // now the next frame is due without any command, or infinity when none is, so the caller can
+    // refresh again in time to show it.
+    @objc(advanceAnimationsFromLine:toLine:drawsVirtualPlacements:secondsUntilNextFrame:)
+    func advanceAnimations(from first: Int64,
+                           to end: Int64,
+                           drawsVirtualPlacements: Bool,
+                           secondsUntilNextFrame: UnsafeMutablePointer<Double>) -> Bool {
+        secondsUntilNextFrame.pointee = .infinity
+        guard hasRunningAnimations else {
+            return false
+        }
+        var drawn = Set<UUID>()
+        if let cellSize = usableCellSize {
+            let top = CGFloat(first) * cellSize.height
+            let bottom = CGFloat(end) * cellSize.height
+            for draw in draws() {
+                if draw.virtual || draw.anchorRefId != 0 {
+                    if drawsVirtualPlacements {
+                        drawn.insert(draw.imageUniqueID)
+                    }
+                } else if draw.destinationFrame.maxY > top && draw.destinationFrame.minY < bottom {
+                    drawn.insert(draw.imageUniqueID)
+                }
+            }
+        }
+        let now = clock()
+        var running = false
+        var changed = false
+        for (_, image) in _images {
+            guard let animation = image.animationSlot.animation, animation.runs else {
+                continue
+            }
+            running = true
+            animation.isDrawn = drawn.contains(image.uniqueId)
+            let advance = animation.advance(now: now)
+            if advance.changed {
+                showCurrentFrame(of: image)
+                changed = true
+            }
+            if let nextFrameAt = advance.nextFrameAt {
+                secondsUntilNextFrame.pointee = min(secondsUntilNextFrame.pointee,
+                                                    max(0, nextFrameAt - now))
+            }
+        }
+        hasRunningAnimations = running
+        return changed
+    }
+
+    // The 1-based number of the frame that the image with the given id shows, or 0 when there is
+    // no such image. Used by tests.
+    func currentFrameNumber(imageID: UInt32) -> Int {
+        guard let image = _images.peek(UInt64(imageID)) else {
+            return 0
+        }
+        return (image.animationSlot.animation?.currentFrameIndex ?? 0) + 1
+    }
+
+    // The number of frames of the image with the given id, its root frame included, or 0 when
+    // there is no such image. Used by tests.
+    func frameCount(imageID: UInt32) -> Int {
+        guard let image = _images.peek(UInt64(imageID)) else {
+            return 0
+        }
+        return image.animationSlot.animation?.frameCount ?? 1
+    }
+
+    // The bytes the image with the given id counts for against the budget, or nil when there is
+    // no such image. Used by tests.
+    func storedCost(imageID: UInt32) -> Int? {
+        return _images.cost(forKey: UInt64(imageID))
+    }
+
+    // The bitmap the image with the given id shows, or nil when there is no such image. Used by
+    // tests.
+    func bitmap(imageID: UInt32) -> iTermImage? {
+        return _images.peek(UInt64(imageID))?.image.value
+    }
+
+    // The bitmap of the root frame of the image with the given id, as it is saved. Used by tests.
+    func rootBitmap(imageID: UInt32) -> iTermImage? {
+        return _images.peek(UInt64(imageID)).flatMap { bitmapForSaving($0) }
+    }
+
+    // The pixels to save for an image: its root frame's. An animated image may show another frame,
+    // and animations are not saved.
+    private func bitmapForSaving(_ image: Image) -> iTermImage? {
+        guard let animation = image.animationSlot.animation else {
+            return image.image.value
+        }
+        guard let canvas = animation.rootFrameCanvas() else {
+            return nil
+        }
+        return self.image(data: canvas.pixels,
+                          bpp: 4,
+                          width: UInt(animation.width),
+                          height: UInt(animation.height),
+                          colorSpace: animation.colorSpace)
+    }
+
+    // The id of the image without data that a command names by id, or else by number. kitty gives
+    // an image sent with only a number an id, which its errors name.
+    private func unloadedImageIdentifier(identifier: UInt32, number: UInt32) -> UInt32 {
+        if identifier != 0 {
+            return identifier
+        }
+        if case .unloaded(let unloaded) = newestImage(withNumber: number) {
+            return unloaded
+        }
+        return 0
     }
 
     // Whether the image that an animation command names by id, or else by number, is in an
@@ -4158,11 +4827,11 @@ class KittyImageController: NSObject {
             DLog("executeDeleteImage: abandoning the chunked transmission in progress")
             accumulator = nil
         }
-        if refusedFrameLoad != nil {
+        if frameLoad != nil {
             // kitty abandons a chunked animation frame in progress in the same way, without a
             // reply.
             DLog("executeDeleteImage: abandoning the chunked animation frame in progress")
-            refusedFrameLoad = nil
+            frameLoad = nil
         }
         DLog("executeDeleteImage: d='\(command.d)' imageId=\(command.imageId) placementId=\(command.placementId) current placements=\(placements.count)")
         let count = placements.count
@@ -4238,9 +4907,7 @@ class KittyImageController: NSObject {
             }
 
         case "f", "F":
-            // Delete animation frames.
-            // TODO
-            break
+            deleteAnimationFrame(command)
 
         case "p", "P":
             // Delete all placements that intersect a specific cell, the cell is specified using the x and y keys
@@ -4649,10 +5316,10 @@ extension KittyImageController {
             // Runs only when the record's generation differs from the saved one, so the pixels
             // are serialized once per image.
             return imageEncoder.encodeDictionary(withKey: RestorationKey.imageWrapper,
-                                                 generation: image.encodingGeneration) { recordEncoder in
+                                                 generation: image.effectiveEncodingGeneration) { recordEncoder in
                 imageRecordSerializationCount += 1
                 guard imageSerializationFailsForTesting?(image.metadata.identifier) != true,
-                      let record = Self.restorableRecord(of: image) else {
+                      let record = Self.restorableRecord(of: image, bitmap: bitmapForSaving(image)) else {
                     RLog("Kitty image \(image.metadata.identifier) could not be serialized. It will not be saved.")
                     unserializableImageIds.insert(image.persistentId)
                     return false
@@ -4822,12 +5489,14 @@ extension KittyImageController {
 
     // MARK: Images
 
-    private static func restorableRecord(of image: Image) -> [String: Any]? {
+    // `bitmap` is the image's pixels to save (see bitmapForSaving(_:)). Only the root frame of an
+    // animated image is saved, so it is restored without its animation.
+    private static func restorableRecord(of image: Image, bitmap: iTermImage?) -> [String: Any]? {
         var record: [String: Any] = [
             RestorationKey.persistentId: image.persistentId,
             // The delta encoder doesn't give a record's generation back, so it is kept in the
             // record to be adopted when the image is restored.
-            RestorationKey.generation: image.encodingGeneration,
+            RestorationKey.generation: image.effectiveEncodingGeneration,
             RestorationKey.identifier: NSNumber(value: image.metadata.identifier),
             RestorationKey.imageNumber: NSNumber(value: image.metadata.imageNumber),
         ]
@@ -4843,7 +5512,7 @@ extension KittyImageController {
             record[RestorationKey.indicesHaveAlpha] = indexed.hasAlpha
             return record
         }
-        guard let bitmap = image.image.value,
+        guard let bitmap,
               let bitmapRecord = Self.restorableRecord(of: bitmap) else {
             return nil
         }
@@ -4852,7 +5521,7 @@ extension KittyImageController {
     }
 
     // The first frame's pixels as premultiplied RGBA in the image's own color space, compressed.
-    // Animation is not supported, so only the first frame is drawn.
+    // A bitmap decoded from an animated PNG is drawn by its first frame only.
     private static func restorableRecord(of bitmap: iTermImage) -> [String: Any]? {
         guard let nsimage = bitmap.images.firstObject as? NSImage,
               let cgImage = nsimage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
@@ -5177,7 +5846,8 @@ class iTermKittyImageDraw: NSObject {
     @objc var imageUniqueID: UUID
     // Identifies the bitmap in `image`. It is the image's unique id, except for an image in an
     // indexed color format, whose bitmap is made again with a new identifier when the palette
-    // changes. A renderer that keeps a texture of the bitmap keys it by this.
+    // changes, and an animated image, whose bitmap is made again with a new identifier each time
+    // another frame is shown. A renderer that keeps a texture of the bitmap keys it by this.
     @objc let textureIdentifier: UUID
     // The refId of the placement this draws, which identifies it among the draws.
     @objc let refId: Int
@@ -5205,7 +5875,9 @@ class iTermKittyImageDraw: NSObject {
         self.refId = placement.refId
         self.anchorRefId = anchorRefId
         self.imageUniqueID = placement.image.uniqueId
-        self.textureIdentifier = placement.image.indexed?.renditionId ?? placement.image.uniqueId
+        self.textureIdentifier = placement.image.indexed?.renditionId ??
+            placement.image.animationSlot.renditionId ??
+            placement.image.uniqueId
         self.virtual = placement.virtual
         self.placementID = placement.placementId
         self.imageID = placement.image.metadata.identifier
@@ -5769,5 +6441,15 @@ final class KittyLineSet: NSObject {
         }
         let inRanges = low < ranges.count && ranges[low].contains(line)
         return inRanges != inverted
+    }
+}
+
+private extension KittyAnimation.ControlKeys {
+    init(_ command: KittyImageCommand.AnimationControl) {
+        self.init(state: command.animationState,
+                  frameNumber: command.r,
+                  gap: command.z,
+                  currentFrameNumber: command.c,
+                  loops: command.v)
     }
 }

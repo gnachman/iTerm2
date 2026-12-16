@@ -450,7 +450,7 @@ final class KittyIndexedColorTests: XCTestCase {
     // before it works out the frame number, so r= appears only when the command gave it, and a
     // chunked frame is answered at its first chunk; its later chunks get no reply and the image
     // is unharmed. A composition for an indexed image gets its own text. Every reply below is
-    // kitty's, byte for byte; a frame for an RGB image keeps iTerm2's usual refusal.
+    // kitty's, byte for byte; a frame for an RGB image is loaded.
     func testAnimationIsRefused() {
         let rgb = Data([1, 2, 3])
         let animation = "EINVAL:Animation is not supported for indexed color images"
@@ -487,7 +487,7 @@ final class KittyIndexedColorTests: XCTestCase {
                         [reply(",I=9;" + composition)],
                         [reply("i=63;" + composition)],
                         [],
-                        [reply("i=71,r=2;EINVAL:Animation is not supported")]])
+                        [reply("i=71,r=2;OK")]])
     }
 
     // MARK: - The session's palette
