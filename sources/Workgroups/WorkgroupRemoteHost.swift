@@ -177,10 +177,12 @@ final class WorkgroupRemoteHost: NSObject {
     }
 
     /// What the local session runs for `plan`: it2ssh (or ssh) with the first hop's arguments,
-    /// through the login shell, as an SSH profile would.
-    func localCommand(for plan: LaunchPlan) -> String {
+    /// through the login shell, as an SSH profile would. With `loadShellIntegration`, it2ssh
+    /// loads Shell Integration on each host it reaches; a peer, which runs a command, goes without.
+    func localCommand(for plan: LaunchPlan, loadShellIntegration: Bool) -> String {
         let profile: [AnyHashable: Any] = [KEY_CUSTOM_COMMAND: kProfilePreferenceCommandTypeSSHValue,
-                                           KEY_SSH_CONFIG: sshConfig ?? [:]]
+                                           KEY_SSH_CONFIG: sshConfig ?? [:],
+                                           KEY_LOAD_SHELL_INTEGRATION_AUTOMATICALLY: loadShellIntegration]
         return ITAddressBookMgr.command(byWrappingCommandLine: plan.firstHopArguments, forProfile: profile)
     }
 

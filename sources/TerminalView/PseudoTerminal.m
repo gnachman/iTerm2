@@ -14453,6 +14453,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                  targetSession:targetSession
                        command:nil
                    environment:nil
+                     directory:nil
                     completion:completion
                          ready:ready];
 }
@@ -14463,6 +14464,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                targetSession:(PTYSession *)targetSession
                      command:(NSString *)command
                  environment:(NSDictionary<NSString *, NSString *> *)environment
+                   directory:(NSString *)directory
                   completion:(void (^)(PTYSession *, BOOL ok))completion
                        ready:(void (^)(PTYSession *, BOOL ok))ready {
     if (_layoutLocked) {
@@ -14522,6 +14524,22 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
     }
     targetSession = [[self tabForSession:targetSession] splitTargetForSession:targetSession] ?: targetSession;
     PTYSession *currentSession = [self currentSession];
+    if (directory) {
+        PTYSession *session = [self splitVertically:isVertical
+                                             before:before
+                                            profile:theBookmark
+                                      targetSession:targetSession
+                                            command:command
+                                        environment:environment
+                                             oldCWD:directory
+                                     forceUseOldCWD:YES
+                                        parentScope:currentSession.variablesScope
+                                         completion:ready];
+        if (completion) {
+            completion(session, YES);
+        }
+        return;
+    }
     if (currentSession) {
         [currentSession asyncInitialDirectoryForNewSessionBasedOnCurrentDirectoryWithSSHIdentity:theBookmark.sshIdentity
                                                                                        completion:^(NSString *oldCWD) {
@@ -14533,6 +14551,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                                                 command:command
                                             environment:environment
                                                  oldCWD:oldCWD
+                                         forceUseOldCWD:NO
                                             parentScope:currentSession.variablesScope
                                              completion:ready];
             if (completion) {
@@ -14550,6 +14569,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                                         command:command
                                     environment:environment
                                          oldCWD:nil
+                                 forceUseOldCWD:NO
                                      parentScope:nil
                                      completion:ready];
     if (completion) {
@@ -14564,6 +14584,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                         command:(NSString *)command
                     environment:(NSDictionary<NSString *, NSString *> *)environment
                          oldCWD:(NSString *)oldCWD
+                 forceUseOldCWD:(BOOL)forceUseOldCWD
                     parentScope:(iTermVariableScope *)parentScope
                      completion:(void (^)(PTYSession *, BOOL))completion {
     if ([targetSession isTmuxClient]) {
@@ -14632,7 +14653,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                                                     environment:environment ?: @{}
                                                     customShell:[ITAddressBookMgr customShellForProfile:theBookmark]
                                                          oldCWD:oldCWD
-                                                 forceUseOldCWD:NO
+                                                 forceUseOldCWD:forceUseOldCWD
                                                         command:command
                                                          isUTF8:nil
                                                   substitutions:nil
@@ -18896,14 +18917,32 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
                          tabIndex:(NSNumber *)tabIndex
                    didMakeSession:(void (^)(PTYSession *session))didMakeSession
                        completion:(void (^)(PTYSession *, BOOL ok))completion {
+    [self asyncCreateTabWithProfile:profile
+                        withCommand:command
+                        environment:environment
+                          directory:nil
+                           tabIndex:tabIndex
+                     didMakeSession:didMakeSession
+                         completion:completion];
+}
+
+- (void)asyncCreateTabWithProfile:(Profile *)profile
+                      withCommand:(NSString *)command
+                      environment:(NSDictionary *)environment
+                        directory:(NSString *)directory
+                         tabIndex:(NSNumber *)tabIndex
+                   didMakeSession:(void (^)(PTYSession *session))didMakeSession
+                       completion:(void (^)(PTYSession *, BOOL ok))completion {
     PTYSession *currentSession = [self sessionForDirectoryRecycling];
-    if (!currentSession) {
+    if (directory || !currentSession) {
+        // Either the directory is known or there is no session to take it from.
         PTYSession *newSession = [self createTabWithProfile:profile
                                                 withCommand:command
                                                 environment:environment
                                                    tabIndex:tabIndex
-                                          previousDirectory:nil
-                                                     parent:nil
+                                          previousDirectory:directory
+                                             forceDirectory:directory != nil
+                                                     parent:currentSession
                                                  completion:completion];
         if (didMakeSession) {
             didMakeSession(newSession);
@@ -18937,6 +18976,26 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
                          environment:(NSDictionary *)environment
                             tabIndex:(NSNumber *)tabIndex
                    previousDirectory:(NSString *)previousDirectory
+                              parent:(PTYSession *)parent
+                          completion:(void (^)(PTYSession *, BOOL ok))completion {
+    return [self createTabWithProfile:profile
+                          withCommand:command
+                          environment:environment
+                             tabIndex:tabIndex
+                    previousDirectory:previousDirectory
+                       forceDirectory:NO
+                               parent:parent
+                           completion:completion];
+}
+
+// With forceDirectory, the session starts in previousDirectory whatever its profile's directory
+// setting, this once: the profile itself is not changed.
+- (PTYSession *)createTabWithProfile:(Profile *)profile
+                         withCommand:(NSString *)command
+                         environment:(NSDictionary *)environment
+                            tabIndex:(NSNumber *)tabIndex
+                   previousDirectory:(NSString *)previousDirectory
+                      forceDirectory:(BOOL)forceDirectory
                               parent:(PTYSession *)parent
                           completion:(void (^)(PTYSession *, BOOL ok))completion {
     iTermObjectType objectType;
@@ -18980,7 +19039,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
                                                     environment:environment
                                                     customShell:[ITAddressBookMgr customShellForProfile:profile]
                                                          oldCWD:previousDirectory
-                                                 forceUseOldCWD:NO
+                                                 forceUseOldCWD:forceDirectory
                                                         command:nil
                                                          isUTF8:nil
                                                   substitutions:nil

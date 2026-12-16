@@ -125,7 +125,8 @@ class CloneSessionBuiltInFunction: NSObject {
         // Where `it2 clone` ran and where the session is must agree, or the state would go to a
         // shell on a different host from the one it describes. A workgroup peer running as a pane of its
         // leader's connection has no connection of its own, but is on its leader's host.
-        let host = WorkgroupRemoteHost.forLeader(session) ?? session.workgroupRemoteHost
+        let ownHost = WorkgroupRemoteHost.forLeader(session)
+        let host = ownHost ?? session.workgroupRemoteHost
         if remote != (host != nil) {
             completion(nil, error(remote
                                   ? "This session’s SSH connection isn’t ready, so it2 clone can’t reach its host."
@@ -140,7 +141,11 @@ class CloneSessionBuiltInFunction: NSObject {
             // variable goes to the shell at the end of the chain of hops.
             let remotePlan = host.launchPlan(remoteCommand: "", directory: directory.isEmpty ? nil : directory)
             plan = remotePlan
-            command = host.localCommand(for: remotePlan)
+            // Shell Integration loads the state, so the new connection loads it as this one did.
+            // A workgroup peer's connection goes without it because the peer runs a program, which
+            // says nothing about what the user wants for a shell.
+            let loadShellIntegration = ownHost == nil ? true : (session.hostConductor?.shouldInjectShellIntegration ?? true)
+            command = host.localCommand(for: remotePlan, loadShellIntegration: loadShellIntegration)
             environment = [:]
         } else {
             plan = nil
@@ -160,6 +165,17 @@ class CloneSessionBuiltInFunction: NSObject {
             launch.sessionDidLaunch(newSession)
             completion(newSession.guid, nil)
         }
+        // A local session starts in the directory, so a shell without Shell Integration gets
+        // that much, and Shell Integration's cd changes nothing: chpwd hooks stay quiet. It's
+        // passed for this launch only, like Duplicate Session's (issue 12981): in the profile it
+        // would carry over to panes made from the clone and go stale. Over SSH the last hop
+        // starts there instead. A directory that's gone is left to the profile, or the shell would
+        // start wherever the session server is.
+        var isDirectory: ObjCBool = false
+        let startingDirectory: String? = (plan == nil &&
+                                          !directory.isEmpty &&
+                                          FileManager.default.fileExists(atPath: directory, isDirectory: &isDirectory) &&
+                                          isDirectory.boolValue) ? directory : nil
         let profile = launch.profile
         switch placement {
         case .vertical, .horizontal:
@@ -169,6 +185,7 @@ class CloneSessionBuiltInFunction: NSObject {
                                                   targetSession: session,
                                                   command: command,
                                                   environment: environment,
+                                                  directory: startingDirectory,
                                                   completion: { newSession, ok in
                 didMakeSession(ok ? newSession : nil)
             },
@@ -181,6 +198,7 @@ class CloneSessionBuiltInFunction: NSObject {
                 term.asyncCreateTab(withProfile: profile,
                                     withCommand: command,
                                     environment: environment,
+                                    directory: startingDirectory,
                                     tabIndex: nil,
                                     didMakeSession: { newSession in
                     called = true

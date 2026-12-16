@@ -478,13 +478,16 @@ deferringExpansion:(BOOL)deferExpansion;
                        ready:(void (^)(PTYSession *newSession, BOOL ok))ready;
 
 // Like the above, but the new session runs `command` (nil for its profile's) with `environment`
-// added to the environment it would otherwise get. Neither applies to a tmux pane.
+// added to the environment it would otherwise get, and starts in `directory` if it isn't nil,
+// whatever the profile's directory setting, without changing the profile. None of them applies
+// to a tmux pane.
 - (void)asyncSplitVertically:(BOOL)isVertical
                       before:(BOOL)before
                      profile:(Profile *)theBookmark
                targetSession:(PTYSession *)targetSession
                      command:(NSString *)command
                  environment:(NSDictionary<NSString *, NSString *> *)environment
+                   directory:(NSString *)directory
                   completion:(void (^)(PTYSession *, BOOL ok))completion
                        ready:(void (^)(PTYSession *newSession, BOOL ok))ready;
 
@@ -499,6 +502,16 @@ deferringExpansion:(BOOL)deferExpansion;
 - (void)asyncCreateTabWithProfile:(Profile *)profile
                       withCommand:(NSString *)command
                       environment:(NSDictionary *)environment
+                         tabIndex:(NSNumber *)tabIndex
+                   didMakeSession:(void (^)(PTYSession *session))didMakeSession
+                       completion:(void (^)(PTYSession *newSession, BOOL ok))completion;
+
+// Like the above, but the session starts in `directory` if it isn't nil, whatever the profile's
+// directory setting, without changing the profile.
+- (void)asyncCreateTabWithProfile:(Profile *)profile
+                      withCommand:(NSString *)command
+                      environment:(NSDictionary *)environment
+                        directory:(NSString *)directory
                          tabIndex:(NSNumber *)tabIndex
                    didMakeSession:(void (^)(PTYSession *session))didMakeSession
                        completion:(void (^)(PTYSession *newSession, BOOL ok))completion;

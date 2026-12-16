@@ -2341,7 +2341,8 @@ extension PTYSession {
         DLog("Workgroup peer \(guid) launches on its leader's host in \(plan.jumps.last?.initialDirectory ?? "(no directory: the host's default)")")
         setPendingJumpsForNextLaunch(plan.jumps.map { SSHReconnectionInfoObjC($0) })
         RLog("PTYSession[\(guid)]: workgroup peer runs on its leader's host")
-        let launch = remote.localCommand(for: plan)
+        // A peer runs a program, not a shell, so it needs no Shell Integration.
+        let launch = remote.localCommand(for: plan, loadShellIntegration: false)
         swiftState.framerPaneLaunch = (launch, shellCommand)
         return launch
     }

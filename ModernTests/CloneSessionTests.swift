@@ -27,6 +27,17 @@ final class CloneSessionTests: XCTestCase {
         XCTAssertEqual(remembered as? [String: String], ["A": "1"])
     }
 
+    // A remote clone's shell loads the state through Shell Integration, so its connection must
+    // not turn Shell Integration off, as a workgroup peer's does.
+    func testRemoteConnectionCanLoadShellIntegration() {
+        let host = WorkgroupRemoteHost(hops: [SSHReconnectionInfo(sshargs: "host", initialDirectory: nil, boolargs: "")],
+                                       directory: "/srv",
+                                       sshConfig: SSHConfiguration().dictionaryValue)
+        let plan = host.launchPlan(remoteCommand: "")
+        XCTAssertTrue(host.localCommand(for: plan, loadShellIntegration: false).contains("--no-shell-integration"))
+        XCTAssertFalse(host.localCommand(for: plan, loadShellIntegration: true).contains("--no-shell-integration"))
+    }
+
     func testSetenvFailureDescriptionLeavesOutTheState() {
         let command = Conductor.Command.setenv(key: key, value: "secret")
         XCTAssertFalse(command.failureDescription.contains("secret"))
