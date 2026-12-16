@@ -646,3 +646,10 @@ Bug Fixes:
   after launch, and hang if quit in the
   meantime, when its saved state held many links
   printed by version 3.4 or earlier. Fixed.
+- With the Claude Code integration, a session
+  that had published an artifact kept showing
+  background tasks running after it finished,
+  so it never showed done. Connections Claude
+  Code keeps open to wait for events, such as
+  comments on an artifact, no longer count as
+  background tasks. Issue 13158.
