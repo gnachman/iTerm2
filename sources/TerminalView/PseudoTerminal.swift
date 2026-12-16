@@ -9,6 +9,33 @@ import ColorPicker
 
 @objc
 extension PseudoTerminal {
+    // A floating hotkey window may cover the Dock, but AppKit's usual constraint keeps windows out
+    // of it: a floating Left or Right of Screen window ended above a bottom Dock, and moved down when
+    // a drag recomputed its height percentage from the trimmed height. A floating window of any type
+    // is kept in the screen's visibleFrame plus the Dock instead, the area
+    // -screenFrameForEdgeSpanningWindows: lays edge windows out in. The top edge stays where AppKit
+    // puts it, which reaches the top of the screen when the menu bar hides automatically. This runs
+    // often, as during a live resize, so it doesn't call -screenFrameForEdgeSpanningWindows:, which
+    // asks the window server whether the menu bar is showing and logs. Every other window gets
+    // AppKit's constraint.
+    //
+    // AppKit passes no screen when it orders a window in. Given none, it still trims the window to
+    // its own screen's visibleFrame (seen on macOS 27), so this does the same.
+    @objc(constrainFrame:toScreen:appKitConstraint:)
+    func constrainFrame(_ frame: NSRect,
+                        toScreen screen: NSScreen?,
+                        appKitConstraint: () -> NSRect) -> NSRect {
+        guard isFloatingHotKeyWindow(),
+              !anyFullScreen(),
+              let screen = screen ?? window?.screen,
+              let constrained = WindowSizeLimit.constrainedFrame(
+                frame,
+                toArea: screen.visibleFrame.union(screen.frameExceptMenuBar())) else {
+            return appKitConstraint()
+        }
+        return constrained
+    }
+
     // The largest size this window may be fitted to: all displays together, widened to cover
     // whatever the window's own screen lets this window use. See WindowSizeLimit.
     @objc var maxWindowSize: NSSize {

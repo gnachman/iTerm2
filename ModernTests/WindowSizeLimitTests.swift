@@ -75,4 +75,66 @@ final class WindowSizeLimitTests: XCTestCase {
                                                ownScreenUsableFrames: [.zero, .zero])
         XCTAssertEqual(size, .zero)
     }
+
+    // A floating Left of Screen window that spans the full height it is allowed, Dock included,
+    // keeps that height.
+    func testConstrainingKeepsFrameThatFitsTheArea() {
+        let area = NSRect(x: 0, y: 0, width: 1736, height: 1089)
+        let frame = NSRect(x: 0, y: 0, width: 694, height: 1089)
+        XCTAssertEqual(WindowSizeLimit.constrainedFrame(frame, toArea: area), frame)
+    }
+
+    func testConstrainingMovesTopEdgeDownIntoTheArea() {
+        let area = NSRect(x: 0, y: 0, width: 1736, height: 1089)
+        let frame = NSRect(x: 100, y: 600, width: 500, height: 600)
+        XCTAssertEqual(WindowSizeLimit.constrainedFrame(frame, toArea: area),
+                       NSRect(x: 100, y: 489, width: 500, height: 600))
+    }
+
+    func testConstrainingShortensFrameTallerThanTheArea() {
+        let area = NSRect(x: 0, y: 0, width: 1736, height: 1089)
+        let frame = NSRect(x: 100, y: -50, width: 500, height: 1200)
+        XCTAssertEqual(WindowSizeLimit.constrainedFrame(frame, toArea: area),
+                       NSRect(x: 100, y: 0, width: 500, height: 1089))
+    }
+
+    // Only the top edge is kept in the area: a frame may hang off the bottom or sides.
+    func testConstrainingLeavesOtherEdgesAlone() {
+        let area = NSRect(x: 0, y: 0, width: 1736, height: 1089)
+        let frame = NSRect(x: -200, y: -300, width: 500, height: 600)
+        XCTAssertEqual(WindowSizeLimit.constrainedFrame(frame, toArea: area), frame)
+    }
+
+    // A display whose bottom edge is not at y=0, such as one above the main display.
+    func testConstrainingUsesTheAreasOrigin() {
+        let area = NSRect(x: 0, y: 1133, width: 1736, height: 1089)
+        let frame = NSRect(x: 0, y: 1500, width: 694, height: 1000)
+        XCTAssertEqual(WindowSizeLimit.constrainedFrame(frame, toArea: area),
+                       NSRect(x: 0, y: 1222, width: 694, height: 1000))
+        let tall = NSRect(x: 0, y: 1100, width: 694, height: 1200)
+        XCTAssertEqual(WindowSizeLimit.constrainedFrame(tall, toArea: area),
+                       NSRect(x: 0, y: 1133, width: 694, height: 1089))
+    }
+
+    // A frame entirely above the area, as one laid out for a taller display might be, is brought
+    // down into it rather than left to AppKit, which would trim it to the area above the Dock.
+    func testConstrainingBringsDownFrameAboveTheArea() {
+        let area = NSRect(x: 0, y: 0, width: 1736, height: 1089)
+        let frame = NSRect(x: 0, y: 1200, width: 694, height: 1089)
+        XCTAssertEqual(WindowSizeLimit.constrainedFrame(frame, toArea: area),
+                       NSRect(x: 0, y: 0, width: 694, height: 1089))
+    }
+
+    // A frame beside the area, as after its display goes away, is left to AppKit, which can bring
+    // it back onto a display.
+    func testConstrainingLeavesFrameBesideTheAreaToAppKit() {
+        let area = NSRect(x: 0, y: 0, width: 1736, height: 1089)
+        let frame = NSRect(x: 1800, y: 100, width: 500, height: 600)
+        XCTAssertNil(WindowSizeLimit.constrainedFrame(frame, toArea: area))
+    }
+
+    func testConstrainingToEmptyAreaIsLeftToAppKit() {
+        let frame = NSRect(x: 100, y: 600, width: 500, height: 600)
+        XCTAssertNil(WindowSizeLimit.constrainedFrame(frame, toArea: .zero))
+    }
 }

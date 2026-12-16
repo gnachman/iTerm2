@@ -2654,6 +2654,12 @@ ITERM_WEAKLY_REFERENCEABLE
     return !([profileHotKey rollingIn] || [profileHotKey rollingOut]);
 }
 
+- (NSRect)terminalWindowConstrainFrame:(NSRect)frame
+                              toScreen:(NSScreen *)screen
+                      appKitConstraint:(NSRect (^ NS_NOESCAPE)(void))appKitConstraint {
+    return [self constrainFrame:frame toScreen:screen appKitConstraint:appKitConstraint];
+}
+
 - (NSColor *)terminalWindowDecorationBackgroundColor {
     iTermPreferencesTabStyle preferredStyle = [iTermPreferences intForKey:kPreferenceKeyTabStyle];
     if (self.shouldUseMinimalStyle) {
@@ -6411,6 +6417,8 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 // stays below the hidden menu bar, because macOS pushes a full-height window down there (issue
 // 9978). A top-of-screen window still goes all the way up there, because its top edge comes from
 // -visibleFrameForScreen: (issue 7044). The difference is deliberate.
+// -constrainFrame:toScreen:appKitConstraint: keeps floating windows in an area that contains this
+// one, worked out without asking the window server. Change the two together.
 - (NSRect)screenFrameForEdgeSpanningWindows:(NSScreen *)screen {
     RLog(@"Begin");
     if ([[[iTermHotKeyController sharedInstance] profileHotKeyForWindowController:self] floats]) {

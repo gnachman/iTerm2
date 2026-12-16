@@ -59,6 +59,11 @@ extern const NSTimeInterval iTermWindowTitleChangeMinimumInterval;
 
 // Should the window's frame be constrainted to its present screen?
 - (BOOL)terminalWindowShouldConstrainFrameToScreen;
+// Constrains the window's frame to a screen, which may be nil. appKitConstraint gives AppKit's usual
+// constraint.
+- (NSRect)terminalWindowConstrainFrame:(NSRect)frame
+                              toScreen:(NSScreen *)screen
+                      appKitConstraint:(NSRect (^ NS_NOESCAPE)(void))appKitConstraint;
 - (NSColor *)terminalWindowDecorationBackgroundColor;
 - (NSColor *)terminalWindowDecorationTextColorForBackgroundColor:(NSColor *)backgroundColor;
 - (id<PSMTabStyle>)terminalWindowTabStyle;

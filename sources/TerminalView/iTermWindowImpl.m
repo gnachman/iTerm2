@@ -522,11 +522,14 @@ ITERM_WEAKLY_REFERENCEABLE
 }
 
 - (NSRect)constrainFrameRect:(NSRect)frameRect toScreen:(nullable NSScreen *)screen {
-    if ([self.ptyDelegate terminalWindowShouldConstrainFrameToScreen]) {
-        return [super constrainFrameRect:frameRect toScreen:screen];
-    } else {
+    if (![self.ptyDelegate terminalWindowShouldConstrainFrameToScreen]) {
         return frameRect;
     }
+    return [self.ptyDelegate terminalWindowConstrainFrame:frameRect
+                                                 toScreen:screen
+                                         appKitConstraint:^NSRect{
+        return [super constrainFrameRect:frameRect toScreen:screen];
+    }];
 }
 
 - (BOOL)makeFirstResponder:(nullable NSResponder *)responder {

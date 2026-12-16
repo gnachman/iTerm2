@@ -621,3 +621,8 @@ Bug Fixes:
   set with “defaults write”. Such a snippet is
   now skipped, and an import reports the file
   as malformed.
+- A floating hotkey window can now cover a Dock
+  at the bottom of the screen. One attached to
+  the left or right edge of the screen reaches
+  the bottom of the screen, and no longer moves
+  down after you resize it.
