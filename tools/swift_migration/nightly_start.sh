@@ -469,11 +469,38 @@
 #              write the session files, print the exact commands, and start
 #              and change nothing. The lock is not taken. If the clone does
 #              not exist, say so and print the command that makes it.
+#              A check that would stop a real run ("a real run would exit
+#              N", "would not start") does not stop the dry run, so that one
+#              pass lists every problem. The last line (after the log's date
+#              and pid prefix) ends with the verdict, one of
+#                dry run: verdict: a real run would start
+#                dry run: verdict: a real run would NOT start (exit N): <the
+#                  first reason>[; K more reason(s) ... listed above]
+#                  [; the dry run itself stopped with exit S]
+#              where N is the status a real run would exit with (15 when the
+#              launchd job is not loaded, so that no run would happen at
+#              all). Judge a dry run by that line and its exit status, never
+#              by the lines before it: 0 only when a real run would start, 13
+#              when it would not, and the status S of a check that stops the
+#              dry run too (a bad NIGHTLY_ variable, 64; a failed setup step,
+#              7; a signal, 2), with the verdict still last. Every condition
+#              counts, the start window and the usage ceiling included: a dry
+#              run by day says "outside the start window" unless it sets
+#              NIGHTLY_NOW=<date>T00:00:00 to judge the coming night (the
+#              usage ceiling is then the one for that time). A dry run only
+#              also asks launchd whether the job is loaded. It does not fetch,
+#              so it compares the rule files with the upstream commit that
+#              nightly_clone.sh status reads now when the clone has it, and
+#              otherwise with the mirror as last fetched, and says so. An
+#              unknown command-line option exits 64 before anything is
+#              logged. "Would start" means only that the session would be
+#              launched; a conflict in the refresh's rebase, and anything that
+#              changes before midnight, cannot be foreseen.
 #
 # Exit status:
 #   0  the session ran and exited 0, or reported done with nightly_done.sh
 #      and was stopped at once (logged "session reported done"), or
-#      --dry-run finished
+#      --dry-run found that a real run would start
 #   The closing checks after the session (step 12) never change the exit
 #   status: a night whose checks failed, did not finish or did not run exits
 #   with its session's status, and the log and the result file say why.
@@ -497,6 +524,10 @@
 #   11 the session was waiting at the workspace trust dialog and was stopped
 #   12 the clone's layout or configuration is not what setup made
 #      (nightly_clone.sh check); nothing started
+#   13 --dry-run only, never a real run: a real run would not start; the
+#      verdict, the last line, says why (see --dry-run above)
+#   15 never an exit status: the status a dry run's verdict names when the
+#      launchd job is not loaded, so that no real run would happen at all
 #   14 the session made no progress after starting (a dialog?) and was
 #      stopped
 #   64 bad option, or NIGHTLY_ONE_UNIT_DATE is not empty and not a date
@@ -527,6 +558,8 @@
 #   NIGHTLY_CLOSING_TOOL        replaces the clone's closing_checks.py, for tests only
 #   NIGHTLY_REFRESH_SECONDS     time bound on the refresh, killed after it (default 1200)
 #   NIGHTLY_CLONE_TOOL          replaces nightly_clone.sh, for tests only
+#   NIGHTLY_LAUNCHD_PROBE       replaces the dry run's launchctl print of the job, for tests only;
+#                               a program that exits 0 when the job is loaded
 #   NIGHTLY_MODEL               the session's model (default opus)
 #   NIGHTLY_PROMPT              replaces the orchestrator prompt (for a test)
 #   NIGHTLY_ONE_UNIT_DATE       YYYY-MM-DD: on that local date only, an "at least one unit" night
@@ -561,7 +594,9 @@
 # __ONE_UNIT_DATE__ left in is malformed and refused, exit 64. Reinstalling
 # an agent already loaded: launchctl bootout it first, then bootstrap.)
 #   plutil -lint ~/Library/LaunchAgents/com.googlecode.iterm2.swift-migration-nightly.plist
-#   tools/swift_migration/nightly_start.sh --dry-run    # with NIGHTLY_CLONE=<clone> if not the default
+#   NIGHTLY_NOW=<date of the coming midnight>T00:00:00 tools/swift_migration/nightly_start.sh --dry-run
+#       # with NIGHTLY_CLONE=<clone> if not the default; the night is ready only
+#       # when it exits 0 and its last line ends with "dry run: verdict: a real run would start"
 #   launchctl bootstrap gui/$(id -u) \
 #     ~/Library/LaunchAgents/com.googlecode.iterm2.swift-migration-nightly.plist
 #   launchctl print gui/$(id -u)/com.googlecode.iterm2.swift-migration-nightly
@@ -732,34 +767,103 @@ private_dir_problem() {
   fi
 }
 
-# The run directory lives in $NIGHTLY_ROOT, outside the clone; without a
-# clone it is not made, and the log goes to stdout only.
-RUN_DIR=
+# The log goes to stdout and, once the run directory exists, to
+# nightly_start.log in it. STOP_REASON keeps the last logged line that says
+# why the run stops, for the dry run's verdict below.
 LOG=/dev/null
-if [ -d "$CLONE" ]; then
-  if inside "$NIGHTLY_ROOT" "$CLONE"; then
-    echo "nightly_start: setup failed: NIGHTLY_ROOT $NIGHTLY_ROOT must be outside the clone $CLONE, which the session can write"
-    exit 7
-  fi
-  PROBLEM=$(private_dir_problem "$NIGHTLY_ROOT")
-  if [ -n "$PROBLEM" ]; then
-    echo "nightly_start: setup failed: $PROBLEM"
-    exit 7
-  fi
-  RUN_DIR="$NIGHTLY_ROOT/$NOW_DATE/run-$(date +%H%M%S)-$$"
-  if ! mkdir -p "$RUN_DIR"; then
-    echo "nightly_start: cannot create $RUN_DIR" >&2
-    exit 7
-  fi
-  LOG="$RUN_DIR/nightly_start.log"
-fi
-
+STOP_REASON=
 log() {
   local line
   line="$(date '+%Y-%m-%d %H:%M:%S') nightly_start[$$]: $*"
   echo "$line"
   echo "$line" >> "$LOG"
+  case "$*" in
+    'not starting: '*) STOP_REASON=${*#not starting: } ;;
+    'setup failed: '*|'bad option: '*) STOP_REASON=$* ;;
+  esac
 }
+
+# The dry run's verdict. A dry run goes on past a check that would stop a
+# real run, so that one pass lists every problem; would_refuse records each
+# such check, with the status a real run would exit with ($1) and why ($2).
+# The dry run's last line is the verdict, which names the first of them (the
+# one a real run would stop at) and counts the rest, and it exits 0 only
+# when there are none, DRY_RUN_REFUSED otherwise. A check that stops the dry
+# run itself (a bad option, a failed setup step, a signal) keeps its own
+# status, and cleanup still logs the verdict last, adding that status when
+# other reasons came first (DRY_RUN_STOPPED).
+DRY_RUN_REFUSED=13
+REFUSAL_STATUSES=()
+REFUSAL_REASONS=()
+VERDICT_GIVEN=0
+DRY_RUN_STOPPED=
+would_refuse() {
+  REFUSAL_STATUSES+=("$1")
+  REFUSAL_REASONS+=("$2")
+}
+dry_run_verdict() {
+  local others=$((${#REFUSAL_STATUSES[@]} - 1)) more=
+  VERDICT_GIVEN=1
+  if [ "$others" -lt 0 ]; then
+    log "dry run: verdict: a real run would start"
+    return
+  fi
+  case "$others" in
+    0) ;;
+    1) more='; 1 more reason is listed above' ;;
+    *) more="; $others more reasons are listed above" ;;
+  esac
+  log "dry run: verdict: a real run would NOT start (exit ${REFUSAL_STATUSES[0]}): ${REFUSAL_REASONS[0]}$more$DRY_RUN_STOPPED"
+}
+# The end of a dry run that went through every check.
+finish_dry_run() {
+  dry_run_verdict
+  [ "${#REFUSAL_STATUSES[@]}" = 0 ] && exit 0
+  exit "$DRY_RUN_REFUSED"
+}
+
+LOCK_OWNED=0
+CAFFEINATE_PID=
+CHILD_PID=
+cleanup() {
+  local status=$?
+  if [ -n "$CAFFEINATE_PID" ]; then
+    kill "$CAFFEINATE_PID" 2>/dev/null
+    wait "$CAFFEINATE_PID" 2>/dev/null
+  fi
+  if [ "$LOCK_OWNED" = 1 ]; then
+    rm -f "$LOCK_DIR/pid"
+    rmdir "$LOCK_DIR" 2>/dev/null
+  fi
+  if [ "$DRY_RUN" = 1 ] && [ "$VERDICT_GIVEN" = 0 ] && [ "$status" != 0 ]; then
+    [ "${#REFUSAL_STATUSES[@]}" = 0 ] ||
+      DRY_RUN_STOPPED="; the dry run itself stopped with exit $status"
+    would_refuse "$status" "${STOP_REASON:-see the lines above}"
+    dry_run_verdict
+  fi
+}
+trap cleanup EXIT
+
+# The run directory lives in $NIGHTLY_ROOT, outside the clone; without a
+# clone it is not made, and the log goes to stdout only.
+RUN_DIR=
+if [ -d "$CLONE" ]; then
+  if inside "$NIGHTLY_ROOT" "$CLONE"; then
+    log "setup failed: NIGHTLY_ROOT $NIGHTLY_ROOT must be outside the clone $CLONE, which the session can write"
+    exit 7
+  fi
+  PROBLEM=$(private_dir_problem "$NIGHTLY_ROOT")
+  if [ -n "$PROBLEM" ]; then
+    log "setup failed: $PROBLEM"
+    exit 7
+  fi
+  RUN_DIR="$NIGHTLY_ROOT/$NOW_DATE/run-$(date +%H%M%S)-$$"
+  if ! mkdir -p "$RUN_DIR"; then
+    log "setup failed: cannot create $RUN_DIR"
+    exit 7
+  fi
+  LOG="$RUN_DIR/nightly_start.log"
+fi
 
 # Quote one argument for display so that the printed command can be pasted
 # into a shell.
@@ -770,21 +874,6 @@ shell_quote() {
     *) printf '%s' "$1" ;;
   esac
 }
-
-LOCK_OWNED=0
-CAFFEINATE_PID=
-CHILD_PID=
-cleanup() {
-  if [ -n "$CAFFEINATE_PID" ]; then
-    kill "$CAFFEINATE_PID" 2>/dev/null
-    wait "$CAFFEINATE_PID" 2>/dev/null
-  fi
-  if [ "$LOCK_OWNED" = 1 ]; then
-    rm -f "$LOCK_DIR/pid"
-    rmdir "$LOCK_DIR" 2>/dev/null
-  fi
-}
-trap cleanup EXIT
 
 GOT_SIGNAL=0
 # While the closing checks run (step 12), a signal is meant for the runner
@@ -905,12 +994,31 @@ log "python for these tools: $PYTHON; PATH=$PATH"
 if [ $((10#$NOW_HOUR)) -ge $((10#$LATEST_START_HOUR)) ]; then
   if [ "$DRY_RUN" = 1 ]; then
     log "window: outside (local hour $NOW_HOUR, latest start hour $LATEST_START_HOUR); a real run would exit 6"
+    would_refuse 6 "local hour $NOW_HOUR is outside the start window (before $LATEST_START_HOUR:00); to judge a coming night by day, set NIGHTLY_NOW=<date>T00:00:00"
   else
     log "not starting: local hour $NOW_HOUR is outside the start window (before $LATEST_START_HOUR:00); probably a missed midnight run after wake"
     exit 6
   fi
 else
   log "window: inside (local hour $NOW_HOUR)"
+fi
+
+# A dry run only: nothing runs at midnight unless the launchd agent is
+# loaded. NIGHTLY_LAUNCHD_PROBE replaces the question to launchd, for tests
+# only; it exits 0 when the job is loaded.
+LAUNCHD_LABEL=com.googlecode.iterm2.swift-migration-nightly
+if [ "$DRY_RUN" = 1 ]; then
+  if [ -n "${NIGHTLY_LAUNCHD_PROBE:-}" ]; then
+    "$NIGHTLY_LAUNCHD_PROBE" >/dev/null 2>&1
+  else
+    launchctl print "gui/$(id -u)/$LAUNCHD_LABEL" >/dev/null 2>&1
+  fi
+  if [ $? = 0 ]; then
+    log "launchd: the job $LAUNCHD_LABEL is loaded"
+  else
+    log "launchd: the job $LAUNCHD_LABEL is not loaded (launchctl print gui/$(id -u)/$LAUNCHD_LABEL); nothing would run at midnight"
+    would_refuse 15 "the launchd job is not loaded; nothing would run at midnight"
+  fi
 fi
 
 # The owner's repositories are recorded before the session and compared
@@ -937,6 +1045,7 @@ if [ ! -f "$CONF" ]; then
   fi
   if [ "$DRY_RUN" = 1 ]; then
     log "clone: $why; a real run would exit 8"
+    would_refuse 8 "$why"
     log "dry run: the owner must first make the clone, by hand, with:"
     log "  $SETUP_COMMAND"
     log "  then accept Claude Code's workspace trust dialog in it once: cd $(shell_quote "$CLONE") && claude (then /exit)"
@@ -945,7 +1054,7 @@ if [ ! -f "$CONF" ]; then
     log "  create the lanes directory $LANES (mode 0700) and release lanes a dead session left held (lane_clone.py release --stale);"
     log "  check $CLONE/.claude/agents/; start claude --model $MODEL --permission-mode auto --add-dir $LANES in tmux session $SESSION on $SOCKET"
     log "  under deadline_run.py (hard limit the earlier of ${MAX_SECONDS}s and $STOP_AT); attach with: $(shell_quote "$TMUX_BIN") -S $(shell_quote "$SOCKET") attach -t $SESSION"
-    exit 0
+    finish_dry_run
   fi
   log "not starting: preflight: $why; make it first, by hand, with: $SETUP_COMMAND"
   exit 8
@@ -962,6 +1071,7 @@ case "$CHECK_RC" in
   10)
     if [ "$DRY_RUN" = 1 ]; then
       log "preflight: the clone's layout or configuration is not what setup made; a real run would exit 12"
+      would_refuse 12 "the clone's layout or configuration is not what setup made"
     else
       log "not starting: preflight: the clone's layout or configuration is not what setup made (see above); look at what changed, then fix it by hand"
       exit 12
@@ -969,6 +1079,7 @@ case "$CHECK_RC" in
   *)
     if [ "$DRY_RUN" = 1 ]; then
       log "preflight: nightly_clone.sh check exited $CHECK_RC; a real run would exit 8"
+      would_refuse 8 "preflight: nightly_clone.sh check exited $CHECK_RC"
     else
       log "not starting: preflight: nightly_clone.sh check exited $CHECK_RC"
       exit 8
@@ -995,15 +1106,16 @@ upstream_master() { g --git-dir="$MIRROR" rev-parse -q --verify "refs/heads/$BRA
 
 # Every file under the clone's top-level .claude/ (untracked or ignored
 # included), and a top-level CLAUDE.local.md, that origin/master $1
-# does not track. .claude/worktrees/ is exempt: Claude Code keeps its own
-# agent worktrees there.
+# does not track, read from git directory $2 (default the mirror).
+# .claude/worktrees/ is exempt: Claude Code keeps its own agent worktrees
+# there.
 untracked_rule_files() {
-  local o=$1 f rel
+  local o=$1 gitdir=${2:-$MIRROR} f rel
   { [ -e "$CLONE/CLAUDE.local.md" ] && echo "$CLONE/CLAUDE.local.md"
     [ -d "$CLONE/.claude" ] && find "$CLONE/.claude" -path "$CLONE/.claude/worktrees" -prune -o ! -type d -print 2>/dev/null; } | sort |
   while IFS= read -r f; do
     rel=${f#"$CLONE"/}
-    if [ -z "$o" ] || [ -z "$(g --git-dir="$MIRROR" ls-tree --name-only "$o" -- "$rel" 2>/dev/null)" ]; then
+    if [ -z "$o" ] || [ -z "$(g --git-dir="$gitdir" ls-tree --name-only "$o" -- "$rel" 2>/dev/null)" ]; then
       echo "$rel"
     fi
   done
@@ -1052,9 +1164,11 @@ PROBLEM=
 if [ "$CHECK_RC" = 0 ]; then
   PROBLEM=$(preflight_problem)
 fi
+PREFLIGHT_PROBLEM=$PROBLEM
 if [ -n "$PROBLEM" ]; then
   if [ "$DRY_RUN" = 1 ]; then
     log "preflight: $PROBLEM; a real run would exit 8"
+    would_refuse 8 "preflight: $PROBLEM"
   else
     log "not starting: preflight: $PROBLEM"
     exit 8
@@ -1198,8 +1312,10 @@ take_lock() {
 if [ "$DRY_RUN" = 1 ]; then
   STATE=$(lock_state)
   case "$STATE" in
-    held*) log "lock: held by pid ${STATE#held }; a real run would exit 3" ;;
-    young) log "lock: being created by another run; a real run would exit 3" ;;
+    held*) log "lock: held by pid ${STATE#held }; a real run would exit 3"
+           would_refuse 3 "another orchestrator holds the lock (pid ${STATE#held })" ;;
+    young) log "lock: being created by another run; a real run would exit 3"
+           would_refuse 3 "the lock is being created by another run" ;;
     *) log "lock: $STATE" ;;
   esac
 else
@@ -1211,6 +1327,7 @@ stop_if_signalled lock
 if "$TMUX_BIN" -S "$SOCKET" list-sessions >/dev/null 2>&1; then
   if [ "$DRY_RUN" = 1 ]; then
     log "socket: a tmux server is listening on $SOCKET; a real run would exit 10"
+    would_refuse 10 "a tmux server is already listening on $SOCKET"
   else
     log "not starting: a tmux server is already listening on $SOCKET (look with: $ATTACH)"
     exit 10
@@ -1231,6 +1348,7 @@ else
     log "lanes: $LANES (the session may edit there: --add-dir)"
   elif [ "$DRY_RUN" = 1 ]; then
     log "lanes: the lanes directory: $PROBLEM; a real run would exit 7"
+    would_refuse 7 "the lanes directory: $PROBLEM"
   else
     log "setup failed: the lanes directory: $PROBLEM"
     exit 7
@@ -1279,6 +1397,7 @@ case "$USAGE_RC" in
       fi
     elif [ "$DRY_RUN" = 1 ]; then
       log "would not start: at or over the ceiling (a real run would exit 1)"
+      would_refuse 1 "weekly usage is at or over tonight's ceiling"
     else
       log "not starting: weekly usage is at or over tonight's ceiling"
       exit 1
@@ -1286,6 +1405,7 @@ case "$USAGE_RC" in
   *)
     if [ "$DRY_RUN" = 1 ]; then
       log "would not start: usage could not be determined (a real run would exit 2)"
+      would_refuse 2 "usage could not be determined (usage_check exit $USAGE_RC)"
     else
       log "not starting: usage could not be determined (usage_check exit $USAGE_RC)"
       exit 2
@@ -1328,18 +1448,62 @@ if [ "$DRY_RUN" != 1 ]; then
     10) log "not starting: the clone's layout or configuration is not what setup made"; exit 12 ;;
     *) log "setup failed: the refresh failed (nightly_clone.sh exit $REFRESH_RC)"; exit 7 ;;
   esac
+elif [ "$CHECK_RC" = 0 ] && [ -z "$PREFLIGHT_PROBLEM" ]; then
+  # nightly_clone.sh status says when the refresh would refuse or fail; its
+  # own failure is counted as the refresh's would be. A rebase conflict
+  # cannot be foreseen: status only says what the refresh would try. When
+  # the layout check or the preflight has already refused the clone, the
+  # refresh would refuse for the same reason, which is not counted twice.
+  case "$REFRESH_RC" in
+    0) ;;
+    9) would_refuse 9 "the refresh would refuse: the clone's commits cannot be rebased onto origin/$BRANCH, or the upstream was force-pushed" ;;
+    8) would_refuse 8 "the refresh would refuse: the clone is not in a state to refresh" ;;
+    10) would_refuse 12 "the refresh would refuse: the clone's layout or configuration is not what setup made" ;;
+    *) would_refuse 7 "the refresh would fail: its status check exited $REFRESH_RC" ;;
+  esac
+  while IFS= read -r line; do
+    case "$line" in
+      'nightly_clone: refresh would refuse: '*) would_refuse 8 "${line#nightly_clone: }" ;;
+      'nightly_clone: refresh would fail: '*) would_refuse 7 "${line#nightly_clone: }" ;;
+    esac
+  done <<< "$REFRESH_OUT"
 fi
 
 # Rule files the clone would carry into the session that are not upstream
 # (origin/master, as the refresh just fetched it into the mirror).
 OWNER_MASTER=$(upstream_master)
+# A dry run does not fetch, so the mirror may be behind the upstream: after
+# the owner has pushed the clone's rule changes, comparing with the mirror
+# would refuse a night that a real run, which fetches first, starts. It
+# compares instead with the upstream commit that nightly_clone.sh status
+# just read, when the clone has that commit (it is read there by its hash);
+# otherwise with the mirror, and its reason says so.
+RULE_BASE=$OWNER_MASTER
+RULE_GITDIR=$MIRROR
+RULE_BASIS=
+if [ "$DRY_RUN" = 1 ]; then
+  LIVE_UPSTREAM=$(printf '%s\n' "$REFRESH_OUT" |
+    sed -n "s/^nightly_clone: upstream [^ ]*: $BRANCH at \([0-9a-f]\{40,64\}\)\$/\1/p" | head -n 1)
+  if [ -n "$LIVE_UPSTREAM" ] && [ "$LIVE_UPSTREAM" != "$OWNER_MASTER" ]; then
+    if gc cat-file -e "$LIVE_UPSTREAM^{commit}" 2>/dev/null; then
+      RULE_BASE=$LIVE_UPSTREAM
+      RULE_GITDIR="$CLONE/.git"
+      log "preflight: rule files compared with origin/$BRANCH as the upstream has it now ($LIVE_UPSTREAM), as a real run would after its refresh"
+    else
+      RULE_BASIS=" (compared with origin/$BRANCH as the mirror last fetched it; the upstream now has $LIVE_UPSTREAM, which a real run would fetch first)"
+    fi
+  elif [ -z "$LIVE_UPSTREAM" ]; then
+    RULE_BASIS=" (compared with origin/$BRANCH as the mirror last fetched it; the upstream could not be read now)"
+  fi
+fi
 if [ "$CHECK_RC" = 0 ]; then
-  RULES=$(rule_changes "$OWNER_MASTER"; untracked_rule_files "$OWNER_MASTER" | sed 's/^/not tracked upstream: /')
+  RULES=$(rule_changes "$RULE_BASE"; untracked_rule_files "$RULE_BASE" "$RULE_GITDIR" | sed 's/^/not tracked upstream: /')
   if [ -n "$RULES" ]; then
     log "preflight: the clone's $BRANCH changes files that carry rules into a session, which are not upstream (origin/$BRANCH) yet:"
     while IFS= read -r line; do log "  $line"; done <<< "$RULES"
     if [ "$DRY_RUN" = 1 ]; then
       log "preflight: a real run would exit 8"
+      would_refuse 8 "the clone's $BRANCH changes files that carry rules into a session, which are not upstream (origin/$BRANCH) yet$RULE_BASIS"
     else
       log "not starting: preflight: remove the files listed as not tracked upstream (rm them in $CLONE), and take and push the commits that change rule files (or drop them with nightly_clone.sh reset)"
       exit 8
@@ -1767,6 +1931,7 @@ if [ "$DRY_RUN" = 1 ]; then
     log "owner check: $(printf '%s\n' "$OWNER_TEXT" | wc -l | tr -d ' ') lines of refs, config and hook checksums read from the owner's repositories (a real run compares them after the session)"
   else
     log "owner check: cannot read the owner's refs (a real run would exit 7): $OWNER_TEXT"
+    would_refuse 7 "cannot read the owner's refs"
   fi
   log "dry run: the session settings would be:"
   cat "$RUN_DIR/session-settings.json"
@@ -1785,7 +1950,8 @@ if [ "$DRY_RUN" = 1 ]; then
     log "dry run: after the session the closing checks would not run: $CLOSING_TOOL does not exist"
   fi
   where_things_are
-  exit 0
+  stop_if_signalled "dry run"
+  finish_dry_run
 fi
 
 if [ "${NIGHTLY_CAFFEINATE:-1}" != 0 ] && [ -x /usr/bin/caffeinate ]; then

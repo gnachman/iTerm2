@@ -1202,6 +1202,18 @@ Before you finish, confirm: `git status` is clean, the tree builds, every
 unit you touched has an accurate entry in `claims.md` or none, and
 everything needing the owner is in [owner-queue.md](owner-queue.md).
 
+When a day session leaves the night ready, or tells the owner that it is,
+it checks with `NIGHTLY_NOW=<date of the coming midnight>T00:00:00
+tools/swift_migration/nightly_start.sh --dry-run` (with `NIGHTLY_CLONE`
+when the clone is not the default) and judges the result by its last line
+and its exit status only: ready means exit 0 and a last line that ends
+with `dry run: verdict: a real run would start`. Any other ending, exit
+13 with `dry run: verdict: a real run would NOT start (exit N): ...` among
+them, means the night will not start, for the reason it names and the
+further ones listed above it. Ready means only that the session would be
+launched; what the dry run cannot see is listed in
+[workflow.md §4](workflow.md), “Judging a dry run”.
+
 ## 8. The night's report
 
 Write it to `tmp/swift-migration-night-<date>.md`. It is not committed. Its

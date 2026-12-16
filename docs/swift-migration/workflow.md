@@ -424,6 +424,34 @@ nights have run, treat the mechanism as unproven.
   about 150 seconds. The headers of the three scripts say what each checks, how
   the session's permissions are restricted, and what a misbehaving session
   could still do. Nothing is installed.
+- *Judging a dry run.* `nightly_start.sh --dry-run` runs the checks a
+  real night runs at its start, in this shell's environment and against
+  the clone and usage as they are now, and goes on past one that would
+  stop a real run, so that one pass lists every problem. It also asks
+  launchd whether the nightly job is loaded. Its last line, after the
+  log's date and pid prefix, ends with the verdict, `dry run: verdict: a
+  real run would start` or `dry run: verdict: a real run would NOT start
+  (exit N): <the first reason>`, with the number of further reasons, and
+  it exits 0 only in the first case: 13 when a real run would not start,
+  or the status of a check that stops the dry run too (a bad `NIGHTLY_`
+  variable 64, a failed setup step 7), still with the verdict last. The
+  night is ready only when the dry run exits 0 and its last line ends
+  with the start verdict; judge it by those two, never by the lines
+  before them or by a filtered view of them. Run it by day with
+  `NIGHTLY_NOW=<date of the coming midnight>T00:00:00`, since without it
+  the start window itself is a refusal. “Would start” means only that the
+  session would be launched. The dry run cannot see the launchd plist's
+  own environment (`PATH`, `PYTHON`, `NIGHTLY_ONE_UNIT_DATE`,
+  `NIGHTLY_CLONE`); whether the owner is logged in and the Mac awake at
+  midnight; usage between now and midnight; a rebase conflict, a
+  force-push or a failed fetch in the refresh; rule or agent-definition
+  changes that arrive with the refresh; changes to the clone, the lock,
+  the socket or the lanes made after it; or failures after the start (the
+  trust dialog, a stall, a session that does not start). On 2026-12-15 two dry runs logged
+  “a real run would exit 8” (the clone's master changed an agent
+  definition that was not upstream) and still exited 0; the night was
+  judged ready on the exit status and a filtered view, and the real run
+  refused at midnight.
 - *Build lanes.* The nightly orchestrator uses build lanes as the daytime
   one does ([orchestration.md §3](orchestration.md); decisions.md,
   2026-11-20). The nightly clone's lanes live in `<clone>.lanes/`, beside

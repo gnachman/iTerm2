@@ -442,6 +442,9 @@ class NightlyBase(unittest.TestCase):
             'NIGHTLY_INTERRUPT_WAIT': '1',
             'NIGHTLY_NOW': now,
             'NIGHTLY_CAFFEINATE': '0',
+            # A dry run asks launchd whether the nightly job is loaded; the
+            # tests never depend on this Mac's launchd.
+            'NIGHTLY_LAUNCHD_PROBE': '/usr/bin/true',
             'NIGHTLY_TEST_ALLOW_FILE_UPSTREAM': '1',
             'STUB_DIR': self.stub_dir,
             'STUB_USAGE': self.usage,
@@ -1562,8 +1565,8 @@ class NightlyStartTest(NightlyBase):
         git(self.repo, 'config', 'core.fsmonitor', canary)
         self.assertRefused('core.fsmonitor', code=12)
         proc = self.run_script(['--dry-run'])
-        self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertIn('a real run would exit 12', proc.stdout)
+        self.assertDryRunRefuses(proc, 12, 'layout or configuration')
         self.assertFalse(os.path.exists(self.marker))
 
     def test_config_written_by_the_session_never_runs_after_it(self):
@@ -1690,7 +1693,7 @@ class NightlyStartTest(NightlyBase):
     def test_dry_run_without_a_clone_says_so_and_what_it_would_do(self):
         gone = os.path.join(self.tmp, 'no-clone-here')
         proc = self.run_script(['--dry-run'], NIGHTLY_CLONE=gone)
-        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertDryRunRefuses(proc, 8, 'does not exist')
         self.assertIn('the nightly clone %s does not exist' % gone, proc.stdout)
         self.assertIn('nightly_clone.sh setup --clone %s' % gone, proc.stdout)
         self.assertIn('trust', proc.stdout)
@@ -1813,8 +1816,8 @@ class NightlyStartTest(NightlyBase):
     def test_dry_run_reports_a_socket_in_use(self):
         self.start_squatter()
         proc = self.run_script(['--dry-run'])
-        self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertIn('a real run would exit 10', proc.stdout)
+        self.assertDryRunRefuses(proc, 10, 'tmux server')
 
     def test_socket_path_too_long(self):
         long_dir = os.path.join(self.tmp, 'x' * 60, 'y' * 30)
@@ -2022,15 +2025,197 @@ class NightlyStartTest(NightlyBase):
         holder = self.start_holder('fake_nightly_start.sh')
         self.make_lock(holder.pid)
         proc = self.run_script(['--dry-run'], now='2026-11-15T01:00')
-        self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertIn('lock: held by pid %d' % holder.pid, proc.stdout)
         self.assertIn('would not start: at or over the ceiling', proc.stdout)
+        # Both are counted; the verdict names the first a real run meets.
+        self.assertDryRunRefuses(proc, 3, 'the lock', others=1)
         self.assertFalse(self.session_started())
         self.assertTrue(os.path.isdir(self.lock_dir()))
 
     def test_bad_option(self):
         proc = self.run_script(['--bogus'])
         self.assertEqual(proc.returncode, 64, proc.stdout)
+
+    # The dry run's verdict (2026-12-16): a dry run used to log "a real run
+    # would exit N" and still exit 0, and a night was lost when that was
+    # taken for a pass. Its last line is now the verdict, and it exits 0
+    # only when a real run would start, DRY_RUN_REFUSED when a real run
+    # would not.
+
+    DRY_RUN_REFUSED = 13
+
+    def dry_run_last_line(self, proc):
+        return proc.stdout.rstrip('\n').split('\n')[-1]
+
+    def assertDryRunStarts(self, proc):
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertTrue(self.dry_run_last_line(proc).endswith(
+            'dry run: verdict: a real run would start'), proc.stdout)
+        self.assertEqual(proc.stdout.count('dry run: verdict:'), 1, proc.stdout)
+
+    def assertDryRunRefuses(self, proc, code, why, others=0, status=None,
+                            stopped=None):
+        """The dry run ended with the refusal verdict naming code and why
+        (and the number of further reasons, and the status with which the
+        dry run itself stopped, if it did after other reasons), and exited
+        with status, by default DRY_RUN_REFUSED."""
+        self.assertEqual(proc.returncode,
+                         self.DRY_RUN_REFUSED if status is None else status,
+                         proc.stdout)
+        last = self.dry_run_last_line(proc)
+        self.assertIn('dry run: verdict: a real run would NOT start (exit %d): '
+                      % code, last, proc.stdout)
+        self.assertIn(why, last, proc.stdout)
+        tail = ''
+        if stopped is not None:
+            tail = '; the dry run itself stopped with exit %d' % stopped
+        else:
+            self.assertNotIn('the dry run itself stopped', last, proc.stdout)
+        if others == 0:
+            self.assertNotIn('more reason', last, proc.stdout)
+            if tail:
+                self.assertTrue(last.endswith(tail), last)
+        elif others == 1:
+            self.assertTrue(last.endswith('; 1 more reason is listed above' + tail),
+                            last)
+        else:
+            self.assertTrue(last.endswith('; %d more reasons are listed above%s'
+                                          % (others, tail)), last)
+        self.assertEqual(proc.stdout.count('dry run: verdict:'), 1, proc.stdout)
+
+    def test_dry_run_verdict_start(self):
+        self.assertDryRunStarts(self.run_script(['--dry-run']))
+
+    def test_dry_run_verdict_rule_change_not_upstream(self):
+        # The case of 2026-12-15: the clone's master changed an agent
+        # definition that was not upstream; two dry runs exited 0 and the
+        # real run refused with exit 8.
+        with open(os.path.join(self.repo, '.claude', 'agents',
+                               'migration-author.md'), 'a') as fh:
+            fh.write('\nanother rule\n')
+        git(self.repo, 'commit', '-q', '-am', 'night edits the author')
+        proc = self.run_script(['--dry-run'])
+        self.assertIn('.claude/agents/migration-author.md', proc.stdout)
+        self.assertDryRunRefuses(proc, 8, 'rule')
+        self.assertFalse(self.session_started())
+
+    def test_dry_run_verdict_untracked_rule_file(self):
+        path = os.path.join(self.repo, '.claude', 'settings.local.json')
+        with open(path, 'w') as fh:
+            fh.write('{}\n')
+        self.assertDryRunRefuses(self.run_script(['--dry-run']), 8, 'rule')
+
+    def test_dry_run_verdict_outside_the_window(self):
+        # A dry run by day without NIGHTLY_NOW counts the window too; the
+        # rest is still checked and listed.
+        proc = self.run_script(['--dry-run'], now='2026-11-19T09:00')
+        self.assertIn('window: outside', proc.stdout)
+        self.assertIn('dry run: the command would be', proc.stdout)
+        self.assertDryRunRefuses(proc, 6, 'start window')
+
+    def test_dry_run_verdict_preflight(self):
+        git(self.repo, 'checkout', '-q', '--detach')
+        self.assertDryRunRefuses(self.run_script(['--dry-run']), 8, 'HEAD is detached')
+
+    def test_dry_run_verdict_usage_unknown(self):
+        self.set_usage('something else entirely\n')
+        self.assertDryRunRefuses(self.run_script(['--dry-run']), 2, 'usage')
+
+    def test_dry_run_verdict_lanes_directory_not_private(self):
+        os.mkdir(self.lanes)
+        os.chmod(self.lanes, 0o777)
+        self.assertDryRunRefuses(self.run_script(['--dry-run']), 7, 'lanes')
+
+    def test_dry_run_verdict_refresh_would_fail_or_refuse(self):
+        for body, code in (
+                ('echo "nightly_clone: refresh would fail: error: broken"', 7),
+                ('echo "nightly_clone: refresh would refuse: a rebase is in progress"', 8),
+                ('exit 9', 9)):
+            with self.subTest(code=code):
+                tool = self.stand_in_clone_tool(body)
+                proc = self.run_script(['--dry-run'], NIGHTLY_CLONE_TOOL=tool)
+                self.assertDryRunRefuses(proc, code, 'refresh')
+
+    def test_dry_run_verdict_one_unit_night_over_the_ceiling_starts(self):
+        proc = self.run_script(['--dry-run'], now=self.SUNDAY,
+                               NIGHTLY_ONE_UNIT_DATE='2026-11-15')
+        self.assertDryRunStarts(proc)
+
+    def test_dry_run_verdict_after_a_check_that_stops_the_dry_run_too(self):
+        # A bad option stops the dry run where it stops a real run, with
+        # the real run's status; the verdict is still the last line.
+        proc = self.run_script(['--dry-run'], NIGHTLY_MAX_AUTHORS='9')
+        self.assertDryRunRefuses(proc, 64, 'NIGHTLY_MAX_AUTHORS', status=64)
+        # So does a failed setup step after earlier refusals, and the
+        # verdict names the first, which a real run meets first. The
+        # deleted file is also an uncommitted change, which the refresh
+        # would refuse.
+        os.remove(os.path.join(self.repo, '.claude', 'agents',
+                               'migration-reviewer.md'))
+        proc = self.run_script(['--dry-run'], now='2026-11-19T09:00')
+        self.assertIn('refresh would refuse: the clone has uncommitted changes',
+                      proc.stdout)
+        self.assertIn('agent definitions', proc.stdout)
+        self.assertDryRunRefuses(proc, 6, 'start window', others=2, status=7,
+                                 stopped=7)
+
+    def owner_takes_the_clone_and_pushes(self):
+        git(self.owner, 'fetch', '-q', self.repo, 'master')
+        git(self.owner, 'merge', '-q', '--ff-only', 'FETCH_HEAD')
+        self.push_owner()
+
+    def test_dry_run_verdict_after_the_owner_pushed_the_rule_change(self):
+        # The remedy for 2026-12-15: the owner takes the night's rule
+        # change and pushes it. Only a real run's refresh updates the
+        # mirror, so the dry run compares with the upstream as it is now,
+        # as a real run would after its refresh. Both a changed and an
+        # added file under .claude/ (the second is also checked as a file
+        # the upstream does not track).
+        agents = os.path.join(self.repo, '.claude', 'agents')
+        with open(os.path.join(agents, 'migration-author.md'), 'a') as fh:
+            fh.write('\nanother rule\n')
+        with open(os.path.join(agents, 'helper.md'), 'w') as fh:
+            fh.write('a new agent\n')
+        git(self.repo, 'add', '-A', '.claude')
+        git(self.repo, 'commit', '-q', '-m', 'night edits the agents')
+        self.owner_takes_the_clone_and_pushes()
+        dry = self.run_script(['--dry-run'])
+        self.assertDryRunStarts(dry)
+        real = self.run_script()
+        self.assertEqual(real.returncode, 0, real.stdout)
+        self.assertTrue(self.session_started())
+
+    def test_dry_run_verdict_against_a_mirror_behind_says_so(self):
+        # The upstream moved on with a commit the clone and the mirror do
+        # not have yet, so the rule check can only use the mirror as last
+        # fetched, and the reason says so.
+        with open(os.path.join(self.repo, '.claude', 'agents',
+                               'migration-author.md'), 'a') as fh:
+            fh.write('\nanother rule\n')
+        git(self.repo, 'commit', '-q', '-am', 'night edits the author')
+        self.owner_commit('day.txt')
+        proc = self.run_script(['--dry-run'])
+        self.assertDryRunRefuses(proc, 8, 'as the mirror last fetched it')
+
+    def test_dry_run_verdict_launchd_job_not_loaded(self):
+        proc = self.run_script(['--dry-run'],
+                               NIGHTLY_LAUNCHD_PROBE='/usr/bin/false')
+        self.assertDryRunRefuses(proc, 15, 'the launchd job is not loaded')
+
+    def test_real_run_never_asks_launchd(self):
+        marker = os.path.join(self.tmp, 'probe-ran')
+        probe = os.path.join(self.stub_dir, 'probe.sh')
+        with open(probe, 'w') as fh:
+            fh.write('#!/bin/sh\ntouch %s\nexit 1\n' % marker)
+        os.chmod(probe, 0o755)
+        proc = self.run_script(NIGHTLY_LAUNCHD_PROBE=probe)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertFalse(os.path.exists(marker))
+
+    def test_dry_run_verdict_setup_failure_before_the_log(self):
+        proc = self.run_script(['--dry-run'],
+                               NIGHTLY_ROOT=os.path.join(self.repo, 'tmp', 'n'))
+        self.assertDryRunRefuses(proc, 7, 'outside the clone', status=7)
 
     # An "at least one unit" night (NIGHTLY_ONE_UNIT_DATE): on that local
     # date only, the weekly ceiling does not stop the start; at or over the
@@ -2126,9 +2311,9 @@ class NightlyStartTest(NightlyBase):
         self.set_usage('something else entirely\n')
         proc = self.run_script(['--dry-run'], now=self.SUNDAY,
                                NIGHTLY_ONE_UNIT_DATE='2026-11-15')
-        self.assertEqual(proc.returncode, 0, proc.stdout)
         self.assertIn('would not start: usage could not be determined',
                       proc.stdout)
+        self.assertDryRunRefuses(proc, 2, 'usage')
 
     def test_one_unit_date_on_another_night_has_no_effect(self):
         proc = self.run_script(now=self.SUNDAY,
