@@ -198,6 +198,15 @@ NS_DESIGNATED_INITIALIZER;
 - (void)mouseDown:(NSEvent *)event superCaller:(void (^)(void))superCaller;
 - (BOOL)mouseDownImpl:(NSEvent *)event;
 - (void)mouseUp:(NSEvent *)event;
+
+// Whether an undragged click ending with these modifiers and click count opens the link under it.
+// firstMouse means the click also brought the window forward.
++ (BOOL)clickWillFollowLinkWithModifierFlags:(NSEventModifierFlags)flags
+                                  clickCount:(NSInteger)clickCount
+                                  firstMouse:(BOOL)firstMouse;
+
+// Whether the click this mouse down begins will open the link under it, if not dragged.
+- (BOOL)mouseDownWillFollowLink:(NSEvent *)event;
 - (void)mouseDragged:(NSEvent *)event;
 
 #pragma mark - Right mouse

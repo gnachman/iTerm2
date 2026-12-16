@@ -51,6 +51,13 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
 @interface PTYMouseHandler()<iTermAltScreenMouseScrollInferrerDelegate, iTermSwipeTrackerDelegate>
 @end
 
+// Whether Cmd counts for a click. A first-mouse click ignores it unless Cmd-click is set to
+// always invoke semantic history.
+static BOOL PTYMouseHandlerCmdCountsForClick(NSEventModifierFlags flags, BOOL firstMouse) {
+    return (flags & NSEventModifierFlagCommand) != 0 &&
+        (!firstMouse || [iTermAdvancedSettingsModel cmdClickWhenInactiveInvokesSemanticHistory]);
+}
+
 @implementation PTYMouseHandler {
     // The most recent mouse-down was a "first mouse" (activated the window).
     BOOL _mouseDownWasFirstMouse;
@@ -188,7 +195,7 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
     }
     NSEvent *const unreportedFocusClick = _unreportedFocusClick;
     _unreportedFocusClick = nil;
-    _mouseDownWasFirstMouse = ([event eventNumber] == _firstMouseEventNumber) || ![NSApp keyWindow];
+    _mouseDownWasFirstMouse = [self isFirstMouse:event];
     _mouseDownWasFirstResponder = [self.mouseDelegate mouseHandlerViewIsFirstResponder:self];
     _lastMouseDownOnSelectedText = NO;  // This may get updated to YES later.
     const BOOL altPressed = ([event it_modifierFlags] & NSEventModifierFlagOption) != 0;
@@ -536,10 +543,7 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
         return performedAction ? iTermClickSideEffectsPerformBoundAction : iTermClickSideEffectsNone;
     }
     const BOOL cmdActuallyPressed = (([event it_modifierFlags] & NSEventModifierFlagCommand) != 0);
-    // Make an exception to the first-mouse rule when cmd-click is set to always invoke
-    // semantic history.
-    const BOOL cmdPressed = cmdActuallyPressed && (!_mouseDownWasFirstMouse ||
-                                                   [iTermAdvancedSettingsModel cmdClickWhenInactiveInvokesSemanticHistory]);
+    const BOOL cmdPressed = PTYMouseHandlerCmdCountsForClick([event it_modifierFlags], _mouseDownWasFirstMouse);
     if (_mouseDown == NO) {
         DLog(@"Returning from mouseUp because the mouse was never down.");
         if (self.selection.live) {
@@ -564,9 +568,10 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
                                  !mouseDragged &&
                                  ([event it_modifierFlags] & NSEventModifierFlagShift));
     const BOOL cmdClickOpensURLs = [iTermPreferences boolForKey:kPreferenceKeyCmdClickOpensURLs];
-    BOOL willFollowLink = (isUnshiftedSingleClick &&
-                           cmdPressed &&
-                           cmdClickOpensURLs);
+    const BOOL willFollowLink = (!mouseDragged &&
+                                 [PTYMouseHandler clickWillFollowLinkWithModifierFlags:[event it_modifierFlags]
+                                                                            clickCount:[event clickCount]
+                                                                            firstMouse:_mouseDownWasFirstMouse]);
     const BOOL willTrySmartSelectionAction = (isUnshiftedSingleClick &&
                                               cmdPressed &&
                                               !cmdClickOpensURLs);
@@ -1294,6 +1299,28 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
 
 - (void)pressureChangeWithEvent:(NSEvent *)event {
     [pointer_ pressureChangeWithEvent:event];
+}
+
+- (BOOL)isFirstMouse:(NSEvent *)event {
+    return ([event eventNumber] == _firstMouseEventNumber) || ![NSApp keyWindow];
+}
+
++ (BOOL)clickWillFollowLinkWithModifierFlags:(NSEventModifierFlags)flags
+                                  clickCount:(NSInteger)clickCount
+                                  firstMouse:(BOOL)firstMouse {
+    return (clickCount < 2 &&
+            !(flags & NSEventModifierFlagShift) &&
+            PTYMouseHandlerCmdCountsForClick(flags, firstMouse) &&
+            [iTermPreferences boolForKey:kPreferenceKeyCmdClickOpensURLs]);
+}
+
+- (BOOL)mouseDownWillFollowLink:(NSEvent *)event {
+    if (event.type != NSEventTypeLeftMouseDown) {
+        return NO;
+    }
+    return [PTYMouseHandler clickWillFollowLinkWithModifierFlags:[event it_modifierFlags]
+                                                      clickCount:[event clickCount]
+                                                      firstMouse:[self isFirstMouse:event]];
 }
 
 - (BOOL)acceptsFirstMouse:(NSEvent *)theEvent {

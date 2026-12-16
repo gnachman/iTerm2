@@ -202,6 +202,7 @@ final class PTYTextViewQuickLookHoverImmediateCueTests: XCTestCase {
     override func tearDown() {
         // Cancels the pending open's timer.
         textView.webQuickLook.controller?.deactivated()
+        textView.webQuickLook.popover = nil
         textView = nil
         screen = nil
         session = nil
@@ -464,6 +465,65 @@ final class PTYTextViewQuickLookHoverImmediateCueTests: XCTestCase {
         XCTAssertNil(textView.webQuickLook.cueURL)
     }
 
+    private let cuedLinkRange = VT100GridAbsWindowedRangeMake(VT100GridAbsCoordRangeMake(3, 0, 7, 0), 0, 20)
+
+    // Cues the link, presses the mouse on it, and checks that the cue is gone and whether its
+    // underline stayed.
+    private func pressOnTheCuedLink(followsLink: Bool,
+                                    whileAnotherPreviewIsOpen: Bool = false,
+                                    keepsUnderline: Bool,
+                                    file: StaticString = #filePath,
+                                    line: UInt = #line) {
+        feed("ab " + hyperlink("https://example.com/x", "link"))
+        cueHyperlinkThroughTheCoordinator(5, 0)
+        XCTAssertTrue(VT100GridAbsWindowedRangeEquals(textView.drawingHelper.underlinedRange, cuedLinkRange),
+                      "precondition: underline is \(VT100GridAbsWindowedRangeDescription(textView.drawingHelper.underlinedRange))",
+                      file: file,
+                      line: line)
+        if whileAnotherPreviewIsOpen {
+            // A hover preview of some other link. The controller didn't open it, so to it the cue
+            // is a pending one.
+            textView.webQuickLook.popover = NSPopover()
+            textView.webQuickLook.popoverOpenedByHover = true
+        }
+
+        textView.webQuickLook.mouseDown(followsLink: followsLink)
+
+        XCTAssertNil(textView.webQuickLook.cueURL, "a click drops the pending cue", file: file, line: line)
+        let underline = textView.drawingHelper.underlinedRange
+        if keepsUnderline {
+            XCTAssertTrue(VT100GridAbsWindowedRangeEquals(underline, cuedLinkRange),
+                          "underline is \(VT100GridAbsWindowedRangeDescription(underline))",
+                          file: file,
+                          line: line)
+        } else {
+            XCTAssertFalse(textView.hasUnderline,
+                           "underline is \(VT100GridAbsWindowedRangeDescription(underline))",
+                           file: file,
+                           line: line)
+        }
+    }
+
+    // A click that opens the cued link. The cue's underline is also the Cmd-hover underline, and
+    // PTYMouseHandler reports no click on an underlined link to a program with mouse reporting on.
+    // Without the underline the click is reported, the program (Claude Code, for one) opens the
+    // link too, and the link opens twice.
+    func testMouseDownFollowingTheCuedLinkKeepsTheUnderline() {
+        pressOnTheCuedLink(followsLink: true, keepsUnderline: true)
+    }
+
+    // The same while a hover preview of another link is open: the cue isn't that preview's, so the
+    // click still drops it, and must still leave the underline.
+    func testMouseDownFollowingTheCuedLinkKeepsTheUnderlineWhileAnotherPreviewIsOpen() {
+        pressOnTheCuedLink(followsLink: true, whileAnotherPreviewIsOpen: true, keepsUnderline: true)
+    }
+
+    // Any other click on the cued link goes to a program with mouse reporting on like any other
+    // click, so the cue's underline must not hold it back.
+    func testOtherMouseDownOnTheCuedLinkRemovesTheUnderline() {
+        pressOnTheCuedLink(followsLink: false, keepsUnderline: false)
+    }
+
     func testPlainTextIsNotALinkByDefault() {
         feed("see https://example.com/y here")
 
@@ -510,5 +570,60 @@ final class PTYTextViewQuickLookHoverImmediateCueTests: XCTestCase {
         XCTAssertTrue(rects.first?.contains(point(3, 0)) ?? false)
         XCTAssertFalse(rects.first?.contains(point(5, 0)) ?? true)
         XCTAssertNotNil(lookUp(6, 0, plainText: true), "a definite answer even with plain text included")
+    }
+}
+
+// Which clicks PTYMouseHandler opens the link under. The hover cue keeps its underline for exactly
+// these, so the mouse down and the mouse up must agree.
+final class PTYMouseHandlerClickFollowsLinkTests: XCTestCase {
+    private var savedCmdClickOpensURLs: Any?
+
+    override func setUp() {
+        super.setUp()
+        // The raw stored value, so tearDown can remove the key rather than leave one behind.
+        savedCmdClickOpensURLs = iTermUserDefaults.userDefaults().object(forKey: kPreferenceKeyCmdClickOpensURLs)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyCmdClickOpensURLs)
+    }
+
+    override func tearDown() {
+        iTermPreferences.setObject(savedCmdClickOpensURLs, forKey: kPreferenceKeyCmdClickOpensURLs)
+        super.tearDown()
+    }
+
+    private func follows(_ flags: NSEvent.ModifierFlags, clickCount: Int = 1, firstMouse: Bool = false) -> Bool {
+        return PTYMouseHandler.clickWillFollowLink(with: flags,
+                                                   clickCount: clickCount,
+                                                   firstMouse: firstMouse)
+    }
+
+    func testCommandClickFollowsTheLink() {
+        XCTAssertTrue(follows(.command))
+    }
+
+    // Cmd-Option-click opens the link in the background.
+    func testCommandOptionClickFollowsTheLink() {
+        XCTAssertTrue(follows([.command, .option]))
+    }
+
+    func testPlainClickDoesNotFollowTheLink() {
+        XCTAssertFalse(follows([]))
+    }
+
+    func testCommandShiftClickDoesNotFollowTheLink() {
+        XCTAssertFalse(follows([.command, .shift]))
+    }
+
+    func testCommandDoubleClickDoesNotFollowTheLink() {
+        XCTAssertFalse(follows(.command, clickCount: 2))
+    }
+
+    func testCommandClickDoesNotFollowTheLinkWhenCmdClickDoesNotOpenURLs() {
+        iTermPreferences.setBool(false, forKey: kPreferenceKeyCmdClickOpensURLs)
+        XCTAssertFalse(follows(.command))
+    }
+
+    func testFirstMouseCommandClickFollowsTheLinkOnlyIfSetToInNonKeyWindows() {
+        XCTAssertEqual(follows(.command, firstMouse: true),
+                       iTermAdvancedSettingsModel.cmdClickWhenInactiveInvokesSemanticHistory())
     }
 }

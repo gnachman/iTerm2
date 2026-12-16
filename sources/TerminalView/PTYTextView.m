@@ -1229,7 +1229,7 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
 }
 
 - (void)mouseDown:(NSEvent *)event {
-    [_webQuickLook mouseDown];
+    [_webQuickLook mouseDownFollowingLink:[_mouseHandler mouseDownWillFollowLink:event]];
     [_selectCommandTimer invalidate];
     [_selectCommandTimer release];
     _selectCommandTimer = nil;
@@ -1356,7 +1356,7 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
 }
 
 - (void)rightMouseDown:(NSEvent *)event {
-    [_webQuickLook mouseDown];
+    [_webQuickLook mouseDownFollowingLink:NO];
     [_mouseHandler rightMouseDown:event
                       superCaller:^{ [super rightMouseDown:event]; }];
 }
@@ -1371,7 +1371,7 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
 }
 
 - (void)otherMouseDown:(NSEvent *)event {
-    [_webQuickLook mouseDown];
+    [_webQuickLook mouseDownFollowingLink:NO];
     [_mouseHandler otherMouseDown:event];
 }
 
