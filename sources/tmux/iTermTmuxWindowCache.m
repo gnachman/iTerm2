@@ -303,6 +303,10 @@ NSString *const iTermTmuxWindowCacheDidChange = @"iTermTmuxWindowCacheDidChange"
 }
 
 - (iTermTmuxCacheClient *)clientNamed:(NSString *)name {
+    if (!name) {
+        // The controller does not know its client name yet. No client matches.
+        return nil;
+    }
     for (iTermTmuxCacheClient *client in _clients) {
         if ([client.identifier isEqualToString:name]) {
             return client;

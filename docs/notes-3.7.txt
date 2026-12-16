@@ -753,3 +753,8 @@ Bug Fixes:
   copies of one of its sessions were made before
   it started (such as Code Review before you
   send its prompt). Fixed.
+- After reattaching to tmux with “tmux -CC”, the
+  last pane of a window with four or more panes
+  could put the cursor in its top left corner,
+  so typing overwrote the top of the pane.
+  Issue 13300.

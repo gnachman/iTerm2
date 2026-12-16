@@ -251,6 +251,10 @@ NSString *const kTmuxWindowOpenerWindowOptionStyleValueFullScreen = @"FullScreen
     // If the pane isn't paused, this does nothing.
     // If we are unpausing the pane at the user's behest, this is obviously important.
     // The tricky case: if we got unpaused before accepting notifications, this unpauses the pane.
+    // Its response calls -requestDidComplete, so count it. Otherwise the window opens before the
+    // last panes' replies arrive and those panes get no state (issue 13300).
+    ++pendingRequests_;
+    DLog(@"Increment pending requests to %d", pendingRequests_);
     NSString *command = [NSString stringWithFormat:@"refresh-client -A '%%%@:continue'", wp];
     return [gateway_ dictionaryForCommand:command
                            responseTarget:self
@@ -604,7 +608,7 @@ static int OctalValue(const char *bytes) {
         if (!term) {
             RLog(@"Creating a new term with guid %@", self.windowGUID);
             term = [[iTermController sharedInstance] openTmuxIntegrationWindowUsingProfile:self.profile
-                                                                          perWindowSetting:self.perWindowSettings[self.windowGUID]
+                                                                          perWindowSetting:self.windowGUID ? self.perWindowSettings[self.windowGUID] : nil
                                                                             tmuxController:self.controller];
             if (self.newWindowBlock) {
                 self.newWindowBlock(term.terminalGuid);
