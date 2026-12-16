@@ -334,6 +334,7 @@ iTermPercentage iTermPercentageFromProfile(Profile *profile, iTermWindowType win
 
         // Make sure there is at least one bookmark.
         if ([[ProfileModel sharedInstance] numberOfBookmarks] == 0) {
+            [ITAddressBookMgr logNoProfilesLoadedFromValue:newBookmarks];
             NSMutableDictionary *aDict = [[NSMutableDictionary alloc] init];
             [ITAddressBookMgr setDefaultsInBookmark:aDict];
             [[ProfileModel sharedInstance] addBookmark:aDict];
