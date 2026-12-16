@@ -18,6 +18,8 @@ enum AgentHookDetail {
     ///
     /// excludingID drops the entry whose id matches: a SubagentStop payload
     /// still lists the agent that just stopped as "running".
+    ///
+    /// Websocket monitors are not counted (see isWebsocketMonitor).
     static func backgroundTaskCount(_ json: [String: Any], excludingID: String? = nil) -> Int? {
         guard let value = json["background_tasks"] else {
             return nil
@@ -30,6 +32,9 @@ enum AgentHookDetail {
             return array.filter { element in
                 guard let dict = element as? [String: Any] else { return true }
                 if let excludingID, let id = dict["id"] as? String, id == excludingID {
+                    return false
+                }
+                if isWebsocketMonitor(dict) {
                     return false
                 }
                 if let taskStatus = (dict["status"] as? String)?.lowercased(),
@@ -45,6 +50,40 @@ enum AgentHookDetail {
         default:
             return nil
         }
+    }
+
+    /// Whether a background_tasks entry is a websocket monitor: a connection that waits for a
+    /// server to push events. Claude Code opens these by itself for an artifact the session
+    /// published, attached or was asked to watch (one for comments and one for presence), and
+    /// they stay "running" for the life of the session, never sending a completion that would
+    /// take them off the list. Counting them would pin the tab at background for good. The only
+    /// other source is the Monitor tool's websocket option, which is likewise the session
+    /// waiting for outside events rather than doing work. An event on either starts an ordinary
+    /// turn, whose Stop reports the session again.
+    ///
+    /// Verified against Claude Code 2.1.337. It marks its own watches "ambient" internally but
+    /// leaves that flag out of hook payloads, so these are recognized by two marks that do not
+    /// depend on wording, and both must hold:
+    ///   • Shape: type "monitor" with no command (a Bash monitor has one) and no server or tool
+    ///     (an MCP monitor has both).
+    ///   • ID: Claude Code builds a task ID from a one-letter prefix for its kind and eight
+    ///     characters from 0-9a-z, and the prefix for a websocket monitor is "s".
+    /// If a later Claude Code changes either, the entry is counted again, as it was before.
+    private static func isWebsocketMonitor(_ entry: [String: Any]) -> Bool {
+        guard entry["type"] as? String == "monitor",
+              entry["command"] == nil, entry["server"] == nil, entry["tool"] == nil,
+              let id = entry["id"] as? String else {
+            return false
+        }
+        return isTaskID(id, prefix: UInt8(ascii: "s"))
+    }
+
+    /// Whether id has the form Claude Code gives a task of the kind whose letter is prefix.
+    private static func isTaskID(_ id: String, prefix: UInt8) -> Bool {
+        let bytes = Array(id.utf8)
+        return bytes.count == 9 && bytes[0] == prefix &&
+            bytes.dropFirst().allSatisfy { (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) ||
+                (UInt8(ascii: "a")...UInt8(ascii: "z")).contains($0) }
     }
 
     /// Detail line shown while the prompt is idle but background work continues.

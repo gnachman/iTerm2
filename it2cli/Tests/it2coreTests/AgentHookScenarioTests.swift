@@ -881,6 +881,47 @@ final class AgentHookScenarioTests: XCTestCase {
         ])
     }
 
+    // Claude Code lists the watches it opens on an artifact the session published as running
+    // websocket monitors for the rest of the session (issue 13158), and a websocket watch from
+    // the Monitor tool looks the same. They are the session waiting for outside events, not
+    // work, so a turn that leaves only them ends done.
+    func testClaudeWebsocketMonitorsAreNotBackgroundWork() throws {
+        try run("claude: websocket monitors are not background work", [
+            .hook("claude/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN, Self.EXPIRES)]),
+            .hook("claude/Stop-websocket-monitors", [Self.setStatus(Self.DONE, Self.detail("PUBLISHED"), ["--background-tasks=0"],
+                                                                    Self.TURN_CLOSED)]),
+            .expectStatus("done"),
+            .expectBackgroundTasks(0),
+            .hook("claude/Notification-idle", [Self.getStatus()]),
+            .expectStatus("done"),
+        ])
+    }
+
+    // Only an entry with both marks of a websocket monitor is left out. Still counted: a running
+    // shell, a Bash monitor and an MCP monitor; a monitor with no extra fields whose ID is not a
+    // websocket monitor's, or is not one Claude Code makes; and, each failing only the shape
+    // check, a Bash monitor, an MCP monitor and a subagent with websocket-style IDs.
+    func testClaudeWebsocketMonitorsLeaveOtherWorkCounted() throws {
+        try run("claude: websocket monitors leave other work counted", [
+            .hook("claude/Stop-websocket-monitors-and-work", [Self.setStatus(Self.BACKGROUND, Self.detail("8 background tasks running"),
+                                                                             ["--background-tasks=8"], Self.TURN_CLOSED)]),
+            .expectStatus("background"),
+            .expectBackgroundTasks(8),
+        ])
+    }
+
+    func testClaudeTheLastAgentFinishingNextToWebsocketMonitorsLeavesNothingCounted() throws {
+        try run("claude: the last agent finishing next to websocket monitors leaves nothing counted", [
+            .hook("claude/Stop-bg1", [Self.setStatus(Self.BACKGROUND, Self.detail("1 background task running"),
+                                                     ["--background-tasks=1"], Self.TURN_CLOSED)]),
+            .hook("claude/SubagentStop-websocket-monitors", [Self.setStatus(["--background-tasks=0"])]),
+            .expectBackgroundTasks(0),
+            .hook("claude/Notification-idle", [Self.getStatus(), Self.setStatus(Self.DONE, Self.detail(""), Self.TURN_CLOSED,
+                                                                                 Self.IF_TURN_CLOSED)]),
+            .expectStatus("done"),
+        ])
+    }
+
     func testClaudeOneOfTwoAgentsFinishesMidTurn() throws {
         try run("claude: one of two agents finishes mid-turn", [
             .hook("claude/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN, Self.EXPIRES)]),
