@@ -1072,7 +1072,7 @@ static os_log_t PSMTabDragLog(void) {
         return;
     }
     [self removeAllPlaceholdersFromTabBar:source];
-    [source removeAllTabGroupChipCells];
+    [source removeTabGroupChipCellsKeepingOrder];
     NSMutableArray *cells = [source cells];
     if (_draggingSelection) {
         // Each selected tab goes back to its own index. They are ascending, so
@@ -1257,8 +1257,8 @@ static os_log_t PSMTabDragLog(void) {
     // The chips were reinserted only so they'd stay visible mid-drag. Strip
     // them so all the index math below runs in the pure tab/placeholder world it
     // was written for; -finishDrag re-derives chips from the settled tab order.
-    [[self sourceTabBar] removeAllTabGroupChipCells];
-    [[self destinationTabBar] removeAllTabGroupChipCells];
+    [[self sourceTabBar] removeTabGroupChipCellsKeepingOrder];
+    [[self destinationTabBar] removeTabGroupChipCellsKeepingOrder];
 
     // Move cell.
     int destinationIndex = [[[self destinationTabBar] cells] indexOfObject:[self targetCell]];
@@ -1584,7 +1584,7 @@ static os_log_t PSMTabDragLog(void) {
         // index. -finishDrag re-derives chips afterward. The drop slots go too,
         // or the index would count them.
         [self removeAllPlaceholdersFromTabBar:[self sourceTabBar]];
-        [[self sourceTabBar] removeAllTabGroupChipCells];
+        [[self sourceTabBar] removeTabGroupChipCellsKeepingOrder];
         // Clamp in case tabs closed during the drag.
         NSMutableArray *cells = [[self sourceTabBar] cells];
         const NSUInteger index = MIN((NSUInteger)MAX(0, [self draggedCellIndex]), cells.count);
@@ -1949,7 +1949,8 @@ static os_log_t PSMTabDragLog(void) {
 // How far the pointer must move across the tab bar (Y for horizontal bars, X for
 // vertical) before the drag leaves its rails. A drag that can lock to its source
 // bar gets a generous allowance so a sloppy reorder doesn't tear the tab off or
-// drop it into a pane.
+// drop it into a pane. Such a drag also gets this allowance past its window's
+// edges along the bar.
 - (CGFloat)dragThreshold {
     if ([[self sourceTabBar] orientation] == PSMTabBarHorizontalOrientation) {
         return _dragCanLockToSourceTabBar ? 40.0 : 20.0;
@@ -1965,16 +1966,29 @@ static os_log_t PSMTabDragLog(void) {
     }
     const NSPoint windowOrigin = NSMakePoint(mouseLocation.x - _dragTabOffset.width,
                                              mouseLocation.y - _dragTabOffset.height);
+    PSMTabBarControl *source = [self sourceTabBar];
+    // A source bar with no window (its window closed mid-drag) gives a zero frame,
+    // so the drag almost always unlocks, which is all it can sensibly do.
+    const NSRect windowFrame = source.window.frame;
+    const CGFloat threshold = [self dragThreshold];
     CGFloat deviation;
-    if ([[self sourceTabBar] orientation] == PSMTabBarHorizontalOrientation) {
+    CGFloat pastWindowEdge;
+    if ([source orientation] == PSMTabBarHorizontalOrientation) {
         deviation = fabs(windowOrigin.y - _initialDragWindowOrigin.y);
+        pastWindowEdge = _dragCanLockToSourceTabBar ? MAX(NSMinX(windowFrame) - mouseLocation.x, mouseLocation.x - NSMaxX(windowFrame)) : 0;
     } else {
         deviation = fabs(windowOrigin.x - _initialDragWindowOrigin.x);
+        pastWindowEdge = _dragCanLockToSourceTabBar ? MAX(NSMinY(windowFrame) - mouseLocation.y, mouseLocation.y - NSMaxY(windowFrame)) : 0;
     }
-    if (deviation <= [self dragThreshold]) {
+    // The bar ends at its window's edges, so a drag that goes well past them along
+    // the bar is not a reorder either. Otherwise a tab dragged straight off the end
+    // of a vertical bar toward a window above or below could never leave. The same
+    // allowance as across the bar keeps a small overshoot a reorder. A drag that
+    // can't lock has nothing to free, so this leaves it alone.
+    if (deviation <= threshold && pastWindowEdge <= threshold) {
         return;
     }
-    DLog(@"Tab drag exceeded its threshold with deviation %f", deviation);
+    DLog(@"Tab drag exceeded its threshold with deviation %f, %f past the window edge", deviation, pastWindowEdge);
     _dragThresholdExceeded = YES;
     [self replayDeferredSourceTabBarExit];
 }
@@ -4155,7 +4169,10 @@ holdsOwnSlotOfTabGroup:(NSString *)gid {
     // so the placeholder stride (2*i) and every cell<->tab index below
     // aren't thrown off by non-tab cells. Chips are re-derived in
     // -finishDrag. (Cross-window add/remove re-derives via the reconciler.)
-    [control removeAllTabGroupChipCells];
+    // A bar shown in a display order (sorted) stays in it: putting its cells
+    // in tab view order would show the tabs in another order for the length
+    // of the drag, with a section heading for each run.
+    [control removeTabGroupChipCellsKeepingOrder];
     // Snapshot every real cell's width so the drag animation can shrink tabs
     // proportionally (and restore them) when an expanding drop slot needs room
     // in a full bar; see -calculateDragAnimationForTabBar:.

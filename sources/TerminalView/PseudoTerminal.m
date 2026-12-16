@@ -2062,7 +2062,7 @@ ITERM_WEAKLY_REFERENCEABLE
             return [weakSelf tabBarOrderLiveTabsForTabs:[weakSelf tabsInTabBar]] ?: @[];
         };
         _tabBarOrder.pointerIsHolding = ^BOOL{
-            return weakSelf.contentView.tabBarControl.pointerIsHoldingTabs;
+            return [weakSelf tabBarOrderIsHeld];
         };
         _tabBarOrder.isActive = ^BOOL{
             return [weakSelf tabBarIsSorted] && !weakSelf.window.isMiniaturized;
@@ -2179,6 +2179,15 @@ ITERM_WEAKLY_REFERENCEABLE
     }];
 }
 
+// Whether tabs keep the places they were last shown in. A tab drag holds
+// them wherever the pointer is: a bar it has been over holds the drag's drop
+// slots, and re-sorting it would move them. Changes apply when the drag ends
+// (-draggingDidBeginOrEnd:).
+- (BOOL)tabBarOrderIsHeld {
+    return (_contentView.tabBarControl.pointerIsHoldingTabs ||
+            [[PSMTabDragAssistant sharedDragAssistant] isDragging]);
+}
+
 // The order for these tabs. Without `store`, as for Next Tab or Move Tab, go
 // by what the bar shows: the snapshot holds what was last applied, and a
 // change the bar hasn't shown yet waits for a poll to notice it. With
@@ -2190,7 +2199,7 @@ ITERM_WEAKLY_REFERENCEABLE
     const BOOL useSnapshot = (!store ||
                               controller.isHoldingBack ||
                               controller.isHoldingForSelection ||
-                              _contentView.tabBarControl.pointerIsHoldingTabs);
+                              [self tabBarOrderIsHeld]);
     return [controller resultForTabs:[self tabBarOrderLiveTabsForTabs:tabs]
                          useSnapshot:useSnapshot
                                store:store];
@@ -2594,7 +2603,8 @@ ITERM_WEAKLY_REFERENCEABLE
 // PSMTabBarControlDelegate. Groups are shown differently during a search, so
 // where a dragged one would land is unclear.
 - (BOOL)tabView:(NSTabView *)aTabView shouldDragTabGroup:(NSString *)groupID {
-    return !_layoutLocked && ![self isSearchingTabBar] && ![self tabBarIsSorted];
+    // A bar with sections has no group chips to drag, only section headings.
+    return !_layoutLocked && ![self isSearchingTabBar] && ![self tabBarHidesTabGroups];
 }
 
 - (void)tabAddSwiftyStringsToGraph:(iTermSwiftyStringGraph *)graph {
@@ -8907,14 +8917,9 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     if (_layoutLocked) {
         return NO;
     }
-    if ([self tabBarIsSorted]) {
-        // The bar's order isn't the window's, so where a tab was dragged to
-        // would mean nothing.
-        return NO;
-    }
-    // During a search a tab can be dragged out, to another window or a new
-    // one, but not dropped back in this bar (-tabView:shouldDropTabViewItem:...),
-    // where it snaps back.
+    // During a search, or with the bar sorted, a tab can be dragged out, to
+    // another window or a new one, but not dropped back in this bar
+    // (-tabView:shouldDropTabViewItem:...), where it snaps back.
     return YES;
 }
 
@@ -8963,9 +8968,12 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     // (-didDonateTab:toWindowController:joiningGroupWithID:).
     id destination = aTabBarControl.delegate;
     if ([destination isKindOfClass:[PseudoTerminal class]] &&
-        [(PseudoTerminal *)destination tabBarIsSorted]) {
-        // Where it lands among tabs shown out of the window's order is
-        // unclear.
+        [(PseudoTerminal *)destination tabBarIsSorted] &&
+        [[aTabBarControl tabView] indexOfTabViewItem:tabViewItem] != NSNotFound) {
+        // The bar shows tabs out of the window's order, so a tab can't be
+        // reordered in it; it snaps back. Tabs from another window are
+        // welcome: the bar shows them in their sections, and in the window
+        // they go last (-didDonateTab:toWindowController:joiningGroupWithID:).
         return NO;
     }
     if ([destination isKindOfClass:[PseudoTerminal class]] &&
@@ -9168,6 +9176,21 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     if ([self isSearchingTabBar] || [dest isSearchingTabBar]) {
         return;
     }
+    if ([dest tabBarIsSorted]) {
+        if (dest == self) {
+            // Can't be reordered among tabs shown out of the window's order.
+            return;
+        }
+        // It goes last, as a single tab does
+        // (-didDonateTab:toWindowController:joiningGroupWithID:), and with
+        // its parent's tabs if it nests in a group the bar shows. With
+        // sections, what it was dropped inside is a section, not a group to
+        // nest under.
+        anchor = nil;
+        if ([dest tabBarHidesTabGroups]) {
+            parentGroupID = nil;
+        }
+    }
     if (dest == self) {
         // Dropped inside a top-level group (possibly its current parent), the
         // group becomes that group's sub-group. A sub-group dropped outside
@@ -9347,6 +9370,22 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     [self tabsDidReorder];
 }
 
+// Moves `tab` to the end of the window's order, or as near it as pinning
+// allows, in one move.
+- (void)moveTabToEndOfWindowOrder:(PTYTab *)tab {
+    NSMutableArray<PTYTab *> *order = [[self.tabs mutableCopy] autorelease];
+    const NSUInteger from = [order indexOfObject:tab];
+    if (from == NSNotFound) {
+        return;
+    }
+    [order removeObjectAtIndex:from];
+    [order addObject:tab];
+    const NSUInteger to = [[self canonicalTabOrderFor:order] indexOfObject:tab];
+    if (to != from) {
+        [_contentView.tabBarControl moveTabAtIndex:from toIndex:to];
+    }
+}
+
 - (void)didDonateTab:(PTYTab *)aTab
     toWindowController:(PseudoTerminal *)term
     joiningGroupWithID:(NSString *)groupID {
@@ -9366,6 +9405,14 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     // leaves its group behind, and a one-tab group's sole member dissolves its
     // group). Only whole-group (chip) drags move a group between windows.
     [term resolveDroppedTabGroupMembership:aTab insideGroupWithID:groupID];
+    if (term != self && [term tabBarIsSorted]) {
+        // Where it was dropped among tabs shown out of the window's order
+        // means nothing in the window, so it goes last, as a new tab would,
+        // or last in the group it joined. The bar shows it in its section or
+        // group. After its group is resolved, so that a group it left can't
+        // hold it back and one it joined can take it.
+        [term moveTabToEndOfWindowOrder:aTab];
+    }
     // Dropped into a searching bar, it might not match; end the search so
     // the user sees where it landed.
     [term endTabBarSearchForArrivingTab];
@@ -11876,8 +11923,16 @@ deferringExpansion:(BOOL)deferExpansion {
     // including a one-tab group that has no between-members gap). Outside every
     // bracket, fall back to the order-only rule, which handles leaving a group,
     // reordering within one, and keeping a lone one-tab group.
-    if (insideGroup.length > 0) {
+    if ([self tabBarHidesTabGroups]) {
+        // The bar shows sections, not groups, so the tab landed in none. The
+        // group it would land inside is a section's heading.
+        resolved = nil;
+    } else if (insideGroup.length > 0) {
         resolved = insideGroup;
+    } else if ([self tabBarIsSorted]) {
+        // Outside every group the bar shows. Where it is in the window's
+        // order means nothing here, so the order-only rule doesn't apply.
+        resolved = nil;
     } else if ([self isSearchingTabBar]) {
         // Outside every group the bar shows. The order-only rule would read
         // groups the search hides, so the tab could join one the user can't

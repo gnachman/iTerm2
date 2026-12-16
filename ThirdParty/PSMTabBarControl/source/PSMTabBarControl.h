@@ -651,6 +651,11 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // chips when a drag begins so its placeholder/index math runs in a pure
 // tab-cell world, and re-normalizes when the drag ends.
 - (void)removeAllTabGroupChipCells;
+// Strip all chip cells but leave the tab cells in the order they're shown,
+// which differs from tab view order when a display order is set. A drag
+// uses this: its slots and the indexes it records are positions in the bar
+// as shown, and -normalizeTabGroupChipCells re-derives the chips afterwards.
+- (void)removeTabGroupChipCellsKeepingOrder;
 - (void)normalizeTabGroupChipCells;
 - (void)update;
 - (void)updateWithoutAnimation;

@@ -455,7 +455,9 @@ extension PseudoTerminal {
     /// A drag that starts on a selected tab takes the whole selection only if
     /// the drop handlers below could move it. During a search hidden tabs
     /// could split a group, so the drag moves just the pressed tab, which can
-    /// leave a searched window. A locked or sorted window can't start a drag.
+    /// leave a searched window. A locked window can't start a drag. Tabs
+    /// dragged from a sorted bar can go to another window but snap back in
+    /// their own (-tabView:shouldDropTabViewItem:inTabBar:moveSourceWindow:).
     @objc(tabView:shouldDragTabViewItems:fromTabBar:)
     func tabView(_ tabView: NSTabView,
                  shouldDragTabViewItems items: [NSTabViewItem],
@@ -463,7 +465,6 @@ extension PseudoTerminal {
         let tabs = tabsForTabViewItems(items) ?? []
         return (!layoutLocked &&
                 !isSearchingTabBar() &&
-                !tabBarIsSorted() &&
                 tabs.count >= 2 &&
                 !tabs.contains(where: { $0.isPinned }))
     }
@@ -484,7 +485,11 @@ extension PseudoTerminal {
     /// `groupID`, they all join it, as a single tab dropped there would.
     /// Otherwise a tab keeps its group only if the whole group moves, as for
     /// Move N Tabs to New Window. The tab on show stays on show if it moved,
-    /// and in another window the first moved tab is shown otherwise.
+    /// and in another window the first moved tab is shown otherwise. A sorted
+    /// bar shows tabs out of the window's order, so tabs dropped in another
+    /// window's sorted bar go last there (or last in the group they join),
+    /// and tabs dropped in their own sorted bar stay put. A bar with sections
+    /// shows no groups, so tabs dropped there join none.
     @objc(tabView:dropTabViewItems:inTabBar:beforeTabViewItem:joiningGroupWithID:)
     func tabView(_ tabView: NSTabView,
                  dropTabViewItems items: [NSTabViewItem],
@@ -495,9 +500,11 @@ extension PseudoTerminal {
               let dest = terminal(forTabBar: destTabBar),
               !dest.layoutLocked,
               !isSearchingTabBar(), !dest.isSearchingTabBar(),
-              !tabBarIsSorted(), !dest.tabBarIsSorted() else {
+              !(dest === self && tabBarIsSorted()) else {
             return
         }
+        let anchor = dest.tabBarIsSorted() ? nil : anchor
+        let groupID = dest.tabBarHidesTabGroups() ? nil : groupID
         let allTabs = self.tabs() ?? []
         let indexes = windowIndexes(of: tabsForTabViewItems(items)).sorted()
         let moving = indexes.map { allTabs[$0] }

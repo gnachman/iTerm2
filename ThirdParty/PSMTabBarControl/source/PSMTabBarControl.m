@@ -594,25 +594,36 @@ static const NSTimeInterval PSMTabBarSpringLoadingDelay = 0.6;
         ILog(@"Skip sanity check during drag from callsite %@", callsite);
         return;
     }
-    // Compare only tab cells to the tab view; chip cells are not tabs.
-    NSMutableArray<PSMTabBarCell *> *tabCells = [NSMutableArray array];
-    for (PSMTabBarCell *cell in self.cells) {
-        if (![cell isTabGroupChip]) {
-            [tabCells addObject:cell];
-        }
-    }
-    if (self.tabView.tabViewItems.count != tabCells.count) {
-        [self sanityCheckFailedWithCallsite:callsite reason:@"count mismatch"];
+    NSString *reason = [self sanityCheckFailureReason];
+    if (reason) {
+        [self sanityCheckFailedWithCallsite:callsite reason:reason];
     } else {
-        for (NSInteger i = 0; i < tabCells.count; i++) {
-            NSTabViewItem *tabViewItem = self.tabView.tabViewItems[i];
-            PSMTabBarCell *cell = tabCells[i];
-            if (cell.representedObject != tabViewItem) {
-                [self sanityCheckFailedWithCallsite:callsite reason:@"cells[i].representedObject != tabView.tabViewItems[i].representedObject"];
-            }
-        }
         DLog(@"Sanity check passed. cells=%@. tabView.tabViewITems=%@", self.cells, self.tabView.tabViewItems);
     }
+}
+
+- (nullable NSString *)sanityCheckFailureReason {
+    // Compare only tab cells to the tab view; chip cells are not tabs. Cells
+    // shown in a display order are compared in tab view order.
+    NSArray<PSMTabBarCell *> *tabCells = _cellsAreInDisplayOrder ? [self tabCells:_cells sortedBy:_tabView.tabViewItems] : nil;
+    if (!tabCells) {
+        NSMutableArray<PSMTabBarCell *> *cells = [NSMutableArray array];
+        for (PSMTabBarCell *cell in self.cells) {
+            if (![cell isTabGroupChip]) {
+                [cells addObject:cell];
+            }
+        }
+        tabCells = cells;
+    }
+    if (self.tabView.tabViewItems.count != tabCells.count) {
+        return @"count mismatch";
+    }
+    for (NSInteger i = 0; i < tabCells.count; i++) {
+        if (tabCells[i].representedObject != self.tabView.tabViewItems[i]) {
+            return @"cells[i].representedObject != tabView.tabViewItems[i].representedObject";
+        }
+    }
+    return nil;
 }
 
 #pragma mark -
@@ -5936,18 +5947,22 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     // go through cells, remove any whose representedObjects are not in [tabView tabViewItems]
     NSMutableArray *cellsToRemove = [NSMutableArray array];
     for (PSMTabBarCell *cell in _cells) {
-        if (![tabItems containsObject:[cell representedObject]]) {
+        // A drag's drop slots have no tab. They go too: a tab dropped from
+        // another window is added to the tab view while they're in the bar.
+        NSTabViewItem *item = [cell representedObject];
+        if (!item || ![tabItems containsObject:item]) {
             [cellsToRemove addObject:cell];
         }
     }
     for (PSMTabBarCell *cell in cellsToRemove) {
-        if ([[self delegate] respondsToSelector:@selector(tabView:didCloseTabViewItem:)]) {
-            [[self delegate] tabView:aTabView didCloseTabViewItem:[cell representedObject]];
-        }
-        // A tab that leaves (closed, or moved to another window) leaves the
-        // multiple selection too, so it is not selected if it comes back.
-        if ([cell representedObject]) {
-            [_multiSelection removeItem:[cell representedObject]];
+        NSTabViewItem *item = [cell representedObject];
+        if (item) {
+            if ([[self delegate] respondsToSelector:@selector(tabView:didCloseTabViewItem:)]) {
+                [[self delegate] tabView:aTabView didCloseTabViewItem:item];
+            }
+            // A tab that leaves (closed, or moved to another window) leaves the
+            // multiple selection too, so it is not selected if it comes back.
+            [_multiSelection removeItem:item];
         }
 
         [self removeTabForCell:cell];
@@ -6832,17 +6847,23 @@ static NSRect PSMRunUnionRect(NSRect a, NSRect b) {
     }
 }
 
-// Remove every chip cell from _cells (leaving only tab cells), used before
-// tab<->cell index reconciliation runs. That needs cell index == tab index,
-// so tab cells go back to tab view order too.
-// -normalizeTabGroupChipCells puts them back in display order.
-- (void)removeAllTabGroupChipCells {
+// Remove every chip cell from _cells, leaving the tab cells in the order
+// they're shown.
+- (void)removeTabGroupChipCellsKeepingOrder {
     NSIndexSet *chipIndexes = [_cells indexesOfObjectsPassingTest:^BOOL(PSMTabBarCell *cell, NSUInteger idx, BOOL *stop) {
         return [cell isTabGroupChip];
     }];
     if (chipIndexes.count > 0) {
         [_cells removeObjectsAtIndexes:chipIndexes];
     }
+}
+
+// Remove every chip cell from _cells (leaving only tab cells), used before
+// tab<->cell index reconciliation runs. That needs cell index == tab index,
+// so tab cells go back to tab view order too.
+// -normalizeTabGroupChipCells puts them back in display order.
+- (void)removeAllTabGroupChipCells {
+    [self removeTabGroupChipCellsKeepingOrder];
     if (_cellsAreInDisplayOrder) {
         [_cells setArray:[self tabCells:_cells sortedBy:_tabView.tabViewItems]];
         _cellsAreInDisplayOrder = NO;

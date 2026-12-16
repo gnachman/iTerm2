@@ -110,6 +110,18 @@ Improvements:
   Previous Tab follow the order shown. The
   window’s own tab order doesn’t change. The
   grouping menu’s Tab Groups item is now None.
+- When a vertical tab bar is grouped by Status
+  or Directory, or sorted, tabs can now be
+  dragged to another window or out to a new
+  one, and tabs or tab groups from another
+  window can be dropped in it. A tab dropped in
+  such a bar goes last in the window’s own
+  order. Dropped inside a tab group the bar
+  shows, it joins that group.
+- A tab dragged straight up or down out of a
+  window with a vertical tab bar now leaves
+  the bar, so it can reach a window above or
+  below. Before, it only reordered in its bar.
 
 Bug Fixes:
 - A key binding on a dead key (such as ⌘` on a

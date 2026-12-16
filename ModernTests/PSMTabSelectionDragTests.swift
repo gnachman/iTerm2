@@ -620,4 +620,131 @@ final class PSMTabSelectionDragTests: XCTestCase {
 
         XCTAssertTrue(delegate.dropAnchor === items[2], "anchor was \(delegate.dropAnchor?.label ?? "the end")")
     }
+
+    // MARK: - A sorted bar
+
+    /// Show the tabs out of the tab view's order, under two section headings,
+    /// as a vertical bar sorted by status does.
+    private let sortedOrder = [4, 2, 0, 3, 1]
+
+    private func sort(_ bar: PSMTabBarControl, _ barItems: [NSTabViewItem]) {
+        bar.displayOrder = sortedOrder.map { barItems[$0] }
+        let sections: [Int: String] = [4: "S1", 2: "S1", 0: "S2", 3: "S2", 1: "S2"]
+        bar.setTabGroupIdentifiers(barItems.indices.map { sections[$0]! as Any }, for: barItems)
+        bar.updateWithoutAnimation()
+    }
+
+    private func labels(_ bar: PSMTabBarControl) -> [String] {
+        return bar.cells().compactMap { $0 as? PSMTabBarCell }.compactMap { cell -> String? in
+            if cell.isTabGroupChip {
+                return "[\(cell.tabGroupIdentifier ?? "?")]"
+            }
+            if cell.isPlaceholder {
+                return nil
+            }
+            return (cell.representedObject as? NSTabViewItem)?.label
+        }
+    }
+
+    func testDraggingATabKeepsASortedBarInItsOrder() {
+        sort(control, items)
+        XCTAssertEqual(labels(control), ["[S1]", "Tab 4", "Tab 2", "[S2]", "Tab 0", "Tab 3", "Tab 1"], "precondition")
+        startDrag(on: items[0])
+        XCTAssertTrue(assistant.isDragging(), "precondition")
+        XCTAssertEqual(labels(control), ["[S1]", "Tab 4", "Tab 2", "[S2]", "Tab 3", "Tab 1"])
+    }
+
+    // A bar sorted with no grouping shows real tab groups, whose headings can
+    // be dragged. Here the sections stand in for them.
+    func testDraggingAGroupKeepsASortedBarInItsOrder() {
+        sort(control, items)
+        let shown = ["[S1]", "Tab 4", "Tab 2", "[S2]", "Tab 0", "Tab 3", "Tab 1"]
+        XCTAssertEqual(labels(control), shown, "precondition")
+        let cells = control.cells().compactMap { $0 as? PSMTabBarCell }
+        guard let chip = cells.first(where: { $0.isTabGroupChip && $0.tabGroupIdentifier == "S1" }) else {
+            XCTFail("no heading")
+            return
+        }
+        let members = cells.filter { !$0.isTabGroupChip && $0.tabGroupIdentifier == "S1" }
+        assistant.startDraggingGroup(withChip: chip,
+                                     members: members,
+                                     fromTabBar: control,
+                                     withMouseDownEvent: event(.leftMouseDown, at: control.convert(NSPoint(x: chip.frame.midX, y: chip.frame.midY), to: nil)))
+        XCTAssertTrue(assistant.isDragging(), "precondition")
+        XCTAssertEqual(labels(control).filter { !$0.hasPrefix("[") }, ["Tab 0", "Tab 3", "Tab 1"],
+                       "the tabs left behind stay in the order shown")
+
+        // Released where nothing takes it, it goes back.
+        assistant.draggedImageEnded(at: NSPoint(x: -5000, y: -5000), operation: [])
+        XCTAssertFalse(assistant.isDragging())
+        XCTAssertEqual(labels(control), shown)
+    }
+
+    func testATabDraggedOverASortedBarKeepsItInItsOrder() {
+        let otherTabView = NSTabView(frame: NSRect(x: 0, y: 0, width: 1000, height: 300))
+        otherTabView.tabViewType = .noTabsNoBorder
+        let other = PSMTabBarControl(frame: NSRect(x: 0, y: 300, width: 1000, height: 24))
+        other.tabView = otherTabView
+        otherTabView.delegate = other
+        let otherDelegate = RecordingTabBarDelegate()
+        other.delegate = otherDelegate
+        window.contentView?.addSubview(otherTabView)
+        window.contentView?.addSubview(other)
+        var otherItems = [NSTabViewItem]()
+        for i in 0..<5 {
+            let item = NSTabViewItem(identifier: "other \(i)" as NSString)
+            item.label = "Other \(i)"
+            item.view = NSView()
+            otherTabView.addTabViewItem(item)
+            otherItems.append(item)
+        }
+        sort(other, otherItems)
+        let expected = ["[S1]", "Other 4", "Other 2", "[S2]", "Other 0", "Other 3", "Other 1"]
+        XCTAssertEqual(labels(other), expected, "precondition")
+        startDrag(on: items[1])
+        assistant.draggingEnteredTabBar(other, at: NSPoint(x: 10, y: 10))
+        XCTAssertEqual(labels(other), expected)
+    }
+
+    // A sorted bar shows its cells out of tab view order on purpose.
+    func testASortedBarPassesItsSanityCheck() {
+        sort(control, items)
+        XCTAssertNil(control.sanityCheckFailureReason())
+    }
+
+    // A tab dropped in a sorted bar from another bar lands in that bar's tab
+    // view, wherever its slot was, and the bar stays in its order with one
+    // heading per section.
+    func testATabDroppedInASortedBarFromAnotherBarLandsThere() {
+        let otherTabView = NSTabView(frame: NSRect(x: 0, y: 0, width: 1000, height: 300))
+        otherTabView.tabViewType = .noTabsNoBorder
+        let other = PSMTabBarControl(frame: NSRect(x: 0, y: 300, width: 1000, height: 24))
+        other.tabView = otherTabView
+        otherTabView.delegate = other
+        let otherDelegate = RecordingTabBarDelegate()
+        other.delegate = otherDelegate
+        window.contentView?.addSubview(otherTabView)
+        window.contentView?.addSubview(other)
+        var otherItems = [NSTabViewItem]()
+        for i in 0..<5 {
+            let item = NSTabViewItem(identifier: "other \(i)" as NSString)
+            item.label = "Other \(i)"
+            item.view = NSView()
+            otherTabView.addTabViewItem(item)
+            otherItems.append(item)
+        }
+        sort(other, otherItems)
+        startDrag(on: items[1])
+        assistant.draggingEnteredTabBar(other, at: NSPoint(x: 10, y: 10))
+        assistant.performDragOperation(nil)
+
+        XCTAssertFalse(assistant.isDragging())
+        XCTAssertTrue(otherTabView.tabViewItems.contains { $0 === items[1] })
+        XCTAssertFalse(tabView.tabViewItems.contains { $0 === items[1] })
+        // Its window would list it in the order and resort; here it isn't
+        // listed, so it follows the listed tabs.
+        XCTAssertEqual(labels(other), ["[S1]", "Other 4", "Other 2", "[S2]", "Other 0", "Other 3", "Other 1", "Tab 1"])
+        XCTAssertNil(other.sanityCheckFailureReason())
+        XCTAssertNil(control.sanityCheckFailureReason())
+    }
 }

@@ -15,6 +15,7 @@ final class TabBarOrderWindowTests: XCTestCase {
     private var savedShowStatus = false
     private var savedPriorities = [StatusPriorityEntry]()
     private var fixture: TerminalWindowTestFixture!
+    private var otherFixture: TerminalWindowTestFixture?
 
     override func setUp() {
         super.setUp()
@@ -38,6 +39,8 @@ final class TabBarOrderWindowTests: XCTestCase {
         for session in fixture.terminal.allSessions() ?? [] {
             session.clearTabStatus()
         }
+        otherFixture?.close()
+        otherFixture = nil
         fixture.close()
         fixture = nil
         iTermPreferences.setInt(savedTabPosition, forKey: kPreferenceKeyTabPosition)
@@ -245,6 +248,25 @@ final class TabBarOrderWindowTests: XCTestCase {
         XCTAssertEqual(try shown(tabs), ["[No Status]", "0", "1", "2", "3"],
                        "the selections still hold it")
         try orderController.releaseSelectionHold()
+        XCTAssertEqual(try shown(tabs), ["[Waiting]", "2", "[No Status]", "0", "1", "3"])
+    }
+
+    // A tab dragged out of the bar, or out of another window's, leaves the
+    // pointer elsewhere, but the bar still holds the drag's slots, so
+    // nothing moves until the drag ends.
+    func testNothingMovesDuringATabDrag() throws {
+        let tabs = try makeTabs(4)
+        try pick(.status)
+        let assistant = try XCTUnwrap(PSMTabDragAssistant.shared())
+        assistant.setIsDragging(true)
+        defer { assistant.setIsDragging(false) }
+        setStatus("Waiting", on: tabs[2])
+        XCTAssertEqual(try shown(tabs), ["[No Status]", "0", "1", "2", "3"], "waits for the drag")
+        fixture.terminal.updateTabColors()
+        XCTAssertEqual(try shown(tabs), ["[No Status]", "0", "1", "2", "3"])
+
+        assistant.setIsDragging(false)
+        NotificationCenter.default.post(name: NSNotification.Name.PSMTabDragDidEnd, object: nil)
         XCTAssertEqual(try shown(tabs), ["[Waiting]", "2", "[No Status]", "0", "1", "3"])
     }
 
@@ -717,14 +739,175 @@ final class TabBarOrderWindowTests: XCTestCase {
         XCTAssertFalse(tabs[2].isPinned)
     }
 
-    func testTabsCantBeDraggedInASortedBar() throws {
+    // A tab can leave a sorted bar for another window, as it can leave a
+    // searched one, but not be reordered in it: where it was dropped among
+    // tabs shown out of the window's order would mean nothing.
+    func testATabCanBeDraggedOutOfASortedBarButNotWithinIt() throws {
         let tabs = try makeTabs(2)
         let bar = try tabBar
         let delegate = try XCTUnwrap(bar.delegate)
-        XCTAssertEqual(delegate.tabView?(fixture.terminal.tabView(), shouldDrag: tabs[0].tabViewItem, fromTabBar: bar), true,
-                       "precondition")
         try pick(.status)
-        XCTAssertEqual(delegate.tabView?(fixture.terminal.tabView(), shouldDrag: tabs[0].tabViewItem, fromTabBar: bar), false)
+        XCTAssertTrue(fixture.terminal.tabBarIsSorted(), "precondition")
+        XCTAssertEqual(delegate.tabView?(fixture.terminal.tabView(), shouldDrag: tabs[0].tabViewItem, fromTabBar: bar), true)
+        XCTAssertEqual(delegate.tabView?(fixture.terminal.tabView(), shouldDrop: tabs[0].tabViewItem, inTabBar: bar, moveSourceWindow: nil), false)
+    }
+
+    func testSelectedTabsCanBeDraggedTogetherOutOfASortedBar() throws {
+        let tabs = try makeTabs(3)
+        try pick(.status)
+        XCTAssertTrue(fixture.terminal.tabView(fixture.terminal.tabView(),
+                                               shouldDragTabViewItems: tabs[1...].compactMap(\.tabViewItem),
+                                               fromTabBar: try tabBar))
+    }
+
+    // MARK: - Dropping in a sorted bar
+
+    /// Another window with a vertical bar, sorted by status, holding
+    /// `count` tabs.
+    /// With `groups`, the bar has no grouping but sorts by name, so it shows
+    /// the window's tab groups; `groups` gives each tab's group.
+    private func makeSortedWindow(tabs count: Int = 2,
+                                  groups: [String?]? = nil) throws -> (TerminalWindowTestFixture, [PTYTab]) {
+        let other = TerminalWindowTestFixture()
+        otherFixture = other
+        for _ in 1..<count {
+            _ = other.addTab()
+        }
+        other.terminal.tabBarControl()?.pointerIsHoldingTabsForTesting = NSNumber(value: false)
+        let controller = try XCTUnwrap(other.terminal.tabBarSearchController)
+        if let groups {
+            for (tab, group) in zip(other.terminal.tabs() ?? [], groups) {
+                tab.tabGroupID = group
+            }
+            other.terminal.updateTabColors()
+            let menu = try XCTUnwrap(controller.sortMenu)
+            menu.performActionForItem(at: menu.indexOfItem(withTag: TabBarSortMode.name.rawValue))
+            XCTAssertFalse(other.terminal.tabBarHidesTabGroups(), "precondition")
+        } else {
+            let menu = try XCTUnwrap(controller.orderMenu)
+            menu.performActionForItem(at: menu.indexOfItem(withTag: TabBarOrderMode.status.rawValue))
+        }
+        XCTAssertTrue(other.terminal.tabBarIsSorted(), "precondition")
+        return (other, other.terminal.tabs() ?? [])
+    }
+
+    /// The section heading a tab bar shows first, which the drag would
+    /// report as the group a tab dropped under it joins.
+    private func firstSection(in bar: PSMTabBarControl) throws -> String {
+        let cells = bar.cells() as? [PSMTabBarCell] ?? []
+        return try XCTUnwrap(cells.first(where: \.isTabGroupChip)?.tabGroupIdentifier)
+    }
+
+    func testATabFromAnotherWindowCanBeDroppedInASortedBar() throws {
+        let tabs = try makeTabs(2)
+        let (other, _) = try makeSortedWindow()
+        let otherBar = try XCTUnwrap(other.terminal.tabBarControl())
+        XCTAssertTrue(fixture.terminal.tabView(fixture.terminal.tabView(),
+                                               shouldDrop: tabs[0].tabViewItem,
+                                               inTabBar: otherBar,
+                                               moveSourceWindow: nil))
+    }
+
+    // The bar shows it in its section, wherever it was dropped, so in the
+    // window it goes last, as a new tab would. Its group isn't in that
+    // window, and a section heading isn't a group to join.
+    func testATabDroppedInASortedBarGoesLastAndJoinsNoGroup() throws {
+        let tabs = try makeTabs(3)
+        tabs[1].tabGroupID = "G"
+        tabs[2].tabGroupID = "G"
+        fixture.terminal.updateTabColors()
+        let (other, otherTabs) = try makeSortedWindow()
+        let otherBar = try XCTUnwrap(other.terminal.tabBarControl())
+        let section = try firstSection(in: otherBar)
+        // What the drag assistant does before telling the source's delegate:
+        // the tab moves to the slot it was dropped in, here the first.
+        let item = try XCTUnwrap(tabs[1].tabViewItem)
+        fixture.terminal.tabView().removeTabViewItem(item)
+        other.terminal.insert(tabs[1], at: 0)
+        fixture.terminal.tabView(fixture.terminal.tabView(),
+                                 didDrop: item,
+                                 inTabBar: otherBar,
+                                 joiningGroupWithID: section)
+
+        XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual(otherTabs + [tabs[1]], by: ===))
+        XCTAssertNil(tabs[1].tabGroupID)
+        XCTAssertTrue(other.terminal.tabBarIsSorted(), "still sorted")
+        XCTAssertTrue((fixture.terminal.tabs() ?? []).elementsEqual([tabs[0], tabs[2]], by: ===))
+        XCTAssertEqual(tabs[2].tabGroupID, "G")
+    }
+
+    func testSelectedTabsDroppedInASortedBarGoLastAndJoinNoGroup() throws {
+        let tabs = try makeTabs(4)
+        try pick(.status)
+        let (other, otherTabs) = try makeSortedWindow()
+        let otherBar = try XCTUnwrap(other.terminal.tabBarControl())
+        fixture.terminal.tabView().selectTabViewItem(tabs[0].tabViewItem)
+        fixture.terminal.tabView(fixture.terminal.tabView(),
+                                 dropTabViewItems: [tabs[1], tabs[3]].compactMap(\.tabViewItem),
+                                 inTabBar: otherBar,
+                                 beforeTabViewItem: otherTabs[0].tabViewItem,
+                                 joiningGroupWithID: try firstSection(in: otherBar))
+
+        XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual(otherTabs + [tabs[1], tabs[3]], by: ===))
+        XCTAssertNil(tabs[1].tabGroupID)
+        XCTAssertNil(tabs[3].tabGroupID)
+        XCTAssertTrue((fixture.terminal.tabs() ?? []).elementsEqual([tabs[0], tabs[2]], by: ===))
+    }
+
+    // As in any bar, tabs keep their group when the whole group moves.
+    func testSelectedTabsThatAreAWholeGroupKeepItInASortedBar() throws {
+        let tabs = try makeTabs(4)
+        tabs[1].tabGroupID = "G"
+        tabs[3].tabGroupID = "G"
+        fixture.terminal.tabsDidReorder()
+        fixture.terminal.updateTabColors()
+        let (other, otherTabs) = try makeSortedWindow()
+        let otherBar = try XCTUnwrap(other.terminal.tabBarControl())
+        fixture.terminal.tabView().selectTabViewItem(tabs[0].tabViewItem)
+        let group = (fixture.terminal.tabs() ?? []).filter { $0.tabGroupID == "G" }
+        fixture.terminal.tabView(fixture.terminal.tabView(),
+                                 dropTabViewItems: group.compactMap(\.tabViewItem),
+                                 inTabBar: otherBar,
+                                 beforeTabViewItem: otherTabs[0].tabViewItem,
+                                 joiningGroupWithID: try firstSection(in: otherBar))
+
+        XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual(otherTabs + group, by: ===))
+        XCTAssertEqual(tabs[1].tabGroupID, "G")
+        XCTAssertEqual(tabs[3].tabGroupID, "G")
+    }
+
+    // A group dragged by its heading goes last, whole, and is never put
+    // inside a section, which isn't a group.
+    func testAGroupDroppedInASortedBarGoesLastAndKeepsItsGroup() throws {
+        let tabs = try makeTabs(4)
+        tabs[1].tabGroupID = "G"
+        tabs[2].tabGroupID = "G"
+        fixture.terminal.updateTabColors()
+        let (other, otherTabs) = try makeSortedWindow()
+        let otherBar = try XCTUnwrap(other.terminal.tabBarControl())
+        fixture.terminal.tabView(fixture.terminal.tabView(),
+                                 dropGroupWithID: "G",
+                                 members: [tabs[1], tabs[2]].compactMap(\.tabViewItem),
+                                 inTabBar: otherBar,
+                                 before: otherTabs[0].tabViewItem,
+                                 parentGroupID: try firstSection(in: otherBar))
+
+        XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual(otherTabs + [tabs[1], tabs[2]], by: ===))
+        XCTAssertEqual(tabs[1].tabGroupID, "G")
+        XCTAssertEqual(tabs[2].tabGroupID, "G")
+        XCTAssertNil(tabs[1].nestedTabGroupParentID)
+        XCTAssertTrue((fixture.terminal.tabs() ?? []).elementsEqual([tabs[0], tabs[3]], by: ===))
+    }
+
+    func testSelectedTabsDroppedInTheirOwnSortedBarStayPut() throws {
+        let tabs = try makeTabs(4)
+        try pick(.status)
+        fixture.terminal.tabView(fixture.terminal.tabView(),
+                                 dropTabViewItems: [tabs[1], tabs[3]].compactMap(\.tabViewItem),
+                                 inTabBar: try tabBar,
+                                 beforeTabViewItem: tabs[0].tabViewItem,
+                                 joiningGroupWithID: nil)
+        XCTAssertEqual(try windowOrder(tabs), [0, 1, 2, 3])
     }
 
     // MARK: - Saving
@@ -1018,14 +1201,115 @@ extension TabBarOrderWindowTests {
         XCTAssertTrue(tabs[2].isPinned)
     }
 
-    // The bar's order isn't the window's, so a drop position would mean
-    // nothing.
-    func testWithNoGroupingAndASortTabsCantBeDragged() throws {
+    // As with sections, a tab can leave for another window but not be
+    // reordered: the bar's order isn't the window's, so a drop position would
+    // mean nothing.
+    func testWithNoGroupingAndASortATabCanBeDraggedOutButNotWithinIt() throws {
         let tabs = try makeTabs(2)
         let bar = try tabBar
         let delegate = try XCTUnwrap(bar.delegate)
         try pickSort(.name)
-        XCTAssertEqual(delegate.tabView?(fixture.terminal.tabView(), shouldDrag: tabs[0].tabViewItem, fromTabBar: bar), false)
+        XCTAssertEqual(delegate.tabView?(fixture.terminal.tabView(), shouldDrag: tabs[0].tabViewItem, fromTabBar: bar), true)
+        XCTAssertEqual(delegate.tabView?(fixture.terminal.tabView(), shouldDrop: tabs[0].tabViewItem, inTabBar: bar, moveSourceWindow: nil), false)
+    }
+
+    // The bar shows groups, so a group can be dragged out by its heading.
+    func testWithNoGroupingAndASortAGroupCanBeDraggedOut() throws {
+        let tabs = try makeTabs(3)
+        tabs[1].tabGroupID = "G"
+        tabs[2].tabGroupID = "G"
+        fixture.terminal.updateTabColors()
+        try pickSort(.name)
+        XCTAssertTrue(fixture.terminal.tabView(fixture.terminal.tabView(), shouldDragTabGroup: "G"))
+    }
+
+    func testWithNoGroupingAndASortAGroupDroppedInItsOwnBarStaysPut() throws {
+        let tabs = try makeTabs(4)
+        tabs[1].tabGroupID = "G"
+        tabs[2].tabGroupID = "G"
+        fixture.terminal.updateTabColors()
+        try pickSort(.name)
+        fixture.terminal.tabView(fixture.terminal.tabView(),
+                                 dropGroupWithID: "G",
+                                 members: [tabs[1], tabs[2]].compactMap(\.tabViewItem),
+                                 inTabBar: try tabBar,
+                                 before: nil,
+                                 parentGroupID: nil)
+        XCTAssertEqual(try windowOrder(tabs), [0, 1, 2, 3])
+    }
+
+    // A group the bar shows is a group to join, wherever the bar shows it.
+    func testATabDroppedInsideAGroupOfASortedBarWithNoGroupingJoinsIt() throws {
+        let tabs = try makeTabs(2)
+        let (other, otherTabs) = try makeSortedWindow(tabs: 3, groups: ["H", "H", nil])
+        let otherBar = try XCTUnwrap(other.terminal.tabBarControl())
+        let item = try XCTUnwrap(tabs[1].tabViewItem)
+        fixture.terminal.tabView().removeTabViewItem(item)
+        other.terminal.insert(tabs[1], at: 3)
+        fixture.terminal.tabView(fixture.terminal.tabView(),
+                                 didDrop: item,
+                                 inTabBar: otherBar,
+                                 joiningGroupWithID: "H")
+
+        XCTAssertEqual(tabs[1].tabGroupID, "H")
+        XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual([otherTabs[0], otherTabs[1], tabs[1], otherTabs[2]], by: ===),
+                      "with its group's other tabs")
+    }
+
+    func testATabDroppedOutsideTheGroupsOfASortedBarWithNoGroupingJoinsNone() throws {
+        let tabs = try makeTabs(2)
+        tabs[1].tabGroupID = "G"
+        fixture.terminal.updateTabColors()
+        let (other, otherTabs) = try makeSortedWindow(tabs: 3, groups: ["H", "H", nil])
+        let otherBar = try XCTUnwrap(other.terminal.tabBarControl())
+        let item = try XCTUnwrap(tabs[1].tabViewItem)
+        fixture.terminal.tabView().removeTabViewItem(item)
+        other.terminal.insert(tabs[1], at: 1)
+        fixture.terminal.tabView(fixture.terminal.tabView(),
+                                 didDrop: item,
+                                 inTabBar: otherBar,
+                                 joiningGroupWithID: nil)
+
+        XCTAssertNil(tabs[1].tabGroupID)
+        XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual(otherTabs + [tabs[1]], by: ===), "last")
+    }
+
+    func testSelectedTabsDroppedInsideAGroupOfASortedBarWithNoGroupingJoinIt() throws {
+        let tabs = try makeTabs(4)
+        let (other, otherTabs) = try makeSortedWindow(tabs: 3, groups: ["H", "H", nil])
+        let otherBar = try XCTUnwrap(other.terminal.tabBarControl())
+        fixture.terminal.tabView().selectTabViewItem(tabs[0].tabViewItem)
+        fixture.terminal.tabView(fixture.terminal.tabView(),
+                                 dropTabViewItems: [tabs[1], tabs[3]].compactMap(\.tabViewItem),
+                                 inTabBar: otherBar,
+                                 beforeTabViewItem: otherTabs[2].tabViewItem,
+                                 joiningGroupWithID: "H")
+
+        XCTAssertEqual(tabs[1].tabGroupID, "H")
+        XCTAssertEqual(tabs[3].tabGroupID, "H")
+        XCTAssertTrue((other.terminal.tabs() ?? []).elementsEqual([otherTabs[0], otherTabs[1], tabs[1], tabs[3], otherTabs[2]], by: ===),
+                      "with their group's other tabs")
+    }
+
+    func testAGroupDroppedInsideAGroupOfASortedBarWithNoGroupingNestsInIt() throws {
+        let tabs = try makeTabs(4)
+        tabs[1].tabGroupID = "G"
+        tabs[2].tabGroupID = "G"
+        fixture.terminal.updateTabColors()
+        let (other, otherTabs) = try makeSortedWindow(tabs: 3, groups: ["H", "H", nil])
+        let otherBar = try XCTUnwrap(other.terminal.tabBarControl())
+        fixture.terminal.tabView(fixture.terminal.tabView(),
+                                 dropGroupWithID: "G",
+                                 members: [tabs[1], tabs[2]].compactMap(\.tabViewItem),
+                                 inTabBar: otherBar,
+                                 before: otherTabs[2].tabViewItem,
+                                 parentGroupID: "H")
+
+        XCTAssertEqual(tabs[1].tabGroupID, "G")
+        XCTAssertEqual(tabs[2].tabGroupID, "G")
+        XCTAssertEqual(tabs[1].nestedTabGroupParentID, "H")
+        XCTAssertEqual(tabs[2].nestedTabGroupParentID, "H")
+        XCTAssertTrue((fixture.terminal.tabs() ?? []).elementsEqual([tabs[0], tabs[3]], by: ===))
     }
 
     // Next Tab Group steps over a whole group, in the order the bar shows.
