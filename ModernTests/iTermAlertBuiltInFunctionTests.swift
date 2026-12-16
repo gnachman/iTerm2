@@ -400,6 +400,41 @@ final class iTermAlertBuiltInFunctionTests: XCTestCase {
         XCTAssertEqual(Set(error.userInfo.keys), [NSLocalizedDescriptionKey])
     }
 
+    // A script can send any JSON value as a combo box item, for example port numbers. Only
+    // strings can be items, so a number fails the call with an error before any alert is shown,
+    // instead of stopping the app.
+    func testPolyModalRejectsAComboBoxItemThatIsNotAString() throws {
+        register(try polyClass)
+        var parameters = polyParameters()
+        parameters["comboboxItems"] = ["8080", 8081]
+        parameters["comboboxDefault"] = "8080"
+        let outcome = try callBlock("iterm2.get_poly_modal_alert", parameters)
+        XCTAssertEqual(outcome.called, 1)
+        XCTAssertNil(outcome.result)
+        let error = try XCTUnwrap(outcome.error as NSError?)
+        XCTAssertEqual(error.domain, "iTermPolyModalAlertError")
+        XCTAssertEqual(error.code, 2)
+        XCTAssertEqual(Set(error.userInfo.keys), [NSLocalizedDescriptionKey])
+    }
+
+    // A checkbox default must be a number or a string holding one. A null, a list or a dictionary
+    // fails the call with an error before any alert is shown, instead of stopping the app.
+    func testPolyModalRejectsACheckboxDefaultThatIsNotANumberOrString() throws {
+        register(try polyClass)
+        let badDefaults: [Any] = [NSNull(), [1], ["on": 1]]
+        for badDefault in badDefaults {
+            let outcome = try callBlock("iterm2.get_poly_modal_alert",
+                                        polyParameters(checkboxes: ["A", "B"],
+                                                       checkboxDefaults: [1, badDefault]))
+            XCTAssertEqual(outcome.called, 1, "\(badDefault)")
+            XCTAssertNil(outcome.result, "\(badDefault)")
+            let error = try XCTUnwrap(outcome.error as NSError?, "\(badDefault)")
+            XCTAssertEqual(error.domain, "iTermPolyModalAlertError", "\(badDefault)")
+            XCTAssertEqual(error.code, 3, "\(badDefault)")
+            XCTAssertEqual(Set(error.userInfo.keys), [NSLocalizedDescriptionKey], "\(badDefault)")
+        }
+    }
+
     func testStackRectangle() throws {
         let cls = try polyClass
         func rect(combo: [Any], checks: [Any], textField: [Any], width: NSNumber) -> NSRect? {

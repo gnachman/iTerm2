@@ -675,3 +675,8 @@ Bug Fixes:
   opens a popover for a status bar component
   that isn’t on screen, such as one in a tab
   that isn’t selected. Issue 13295.
+- iTerm2 no longer crashes when a Python script
+  shows a PolyModalAlert with a combo box item
+  that isn’t a string, or a checkbox default
+  that isn’t a number, such as None. The script
+  gets an error instead.

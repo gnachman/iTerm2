@@ -275,6 +275,14 @@ class iTermGetPolyModalAlertBuiltInFunction: NSObject, iTermBuiltInFunctionProto
                                   windowID: String?,
                                   completion: @escaping iTermBuiltInFunctionCompletionBlock) {
         it_betaAssert(Thread.isMainThread, "iterm2.get_poly_modal_alert shows an NSAlert, which AppKit allows only on the main thread")
+        // A script can put any JSON value in the arrays, so elements that the controls cannot use
+        // fail the call here, before anything is built or shown.
+        if let error = inputError(checkboxes: checkboxes,
+                                  checkboxDefaults: checkboxDefaults,
+                                  comboboxItems: comboboxItems) {
+            completion(nil, error)
+            return
+        }
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = subtitle
@@ -288,16 +296,6 @@ class iTermGetPolyModalAlertBuiltInFunction: NSObject, iTermBuiltInFunctionProto
                     defaultItem: comboboxDefault,
                     stackViews: stackViews,
                     polyModalItems: polyModalItems)
-        if checkboxes.count != checkboxDefaults.count {
-            let errorMessage = String(localized: "PolyModalAlert.CheckboxDefaultsMismatch",
-                                      defaultValue: "Number of checkboxes does not match number of defaults",
-                                      comment: "Error when the checkboxes and checkboxDefaults arrays have different lengths")
-            let error = NSError(domain: "iTermPolyModalAlertError",
-                                code: 1,
-                                userInfo: [NSLocalizedDescriptionKey: errorMessage])
-            completion(nil, error)
-            return
-        }
         addAccessory(to: alert,
                      buttons: buttons,
                      checkboxes: checkboxes,
@@ -316,8 +314,40 @@ class iTermGetPolyModalAlertBuiltInFunction: NSObject, iTermBuiltInFunctionProto
         completion(polyModalCompletion(polyModalItems, tag: responseTag), nil)
     }
 
+    // The error for arguments that cannot make a poly-modal alert, or nil when they can. Code 1:
+    // the checkboxes and their defaults differ in number. Code 2: a combo box item is not a
+    // string. Code 3: a checkbox default is neither a number nor a string.
+    private class func inputError(checkboxes: [Any],
+                                  checkboxDefaults: [Any],
+                                  comboboxItems: [Any]) -> NSError? {
+        let code: Int
+        let errorMessage: String
+        if !comboboxItems.allSatisfy({ $0 is NSString }) {
+            code = 2
+            errorMessage = String(localized: "PolyModalAlert.ComboBoxItemNotString",
+                                  defaultValue: "Every combo box item must be a string",
+                                  comment: "Error when a script gives a poly-modal alert a combo box item that is not a string, such as a number")
+        } else if checkboxes.count != checkboxDefaults.count {
+            code = 1
+            errorMessage = String(localized: "PolyModalAlert.CheckboxDefaultsMismatch",
+                                  defaultValue: "Number of checkboxes does not match number of defaults",
+                                  comment: "Error when the checkboxes and checkboxDefaults arrays have different lengths")
+        } else if !checkboxDefaults.allSatisfy({ integerValue(of: $0) != nil }) {
+            code = 3
+            errorMessage = String(localized: "PolyModalAlert.CheckboxDefaultNotNumber",
+                                  defaultValue: "Every checkbox default must be a number",
+                                  comment: "Error when a script gives a poly-modal alert a checkbox default that is not a number, such as None or a list")
+        } else {
+            return nil
+        }
+        return NSError(domain: "iTermPolyModalAlertError",
+                       code: code,
+                       userInfo: [NSLocalizedDescriptionKey: errorMessage])
+    }
+
     // Adds a combo box holding `comboboxItems` to `stackViews`, with `comboboxDefault` selected if
-    // it is among them. Does nothing when there are no items.
+    // it is among them. Does nothing when there are no items. Every item must be a string, which
+    // showPolyModalAlert checks before it calls this.
     @objc(addComboBoxWithItems:defaultItem:stackViews:polyModalItems:)
     class func addComboBox(items comboboxItems: [Any],
                            defaultItem comboboxDefault: String,
@@ -364,7 +394,12 @@ class iTermGetPolyModalAlertBuiltInFunction: NSObject, iTermBuiltInFunctionProto
                 // An NSButton given a title that is not a string shows an empty title, so such an
                 // element gets the empty string.
                 currentCheckbox.title = checkboxTitle as? String ?? ""
-                currentCheckbox.state = NSControl.StateValue(rawValue: integerValue(of: checkboxDefaults[index]))
+                // showPolyModalAlert checks that every default has an integer value before it
+                // calls this.
+                guard let defaultState = integerValue(of: checkboxDefaults[index]) else {
+                    it_fatalError("A checkbox default of get_poly_modal_alert is a \(type(of: checkboxDefaults[index])), which has no integer value")
+                }
+                currentCheckbox.state = NSControl.StateValue(rawValue: defaultState)
                 checkboxViews.append(currentCheckbox)
                 stackViews.add(currentCheckbox)
             }
@@ -403,18 +438,18 @@ class iTermGetPolyModalAlertBuiltInFunction: NSObject, iTermBuiltInFunctionProto
         }
     }
 
-    // The integer value of a checkbox default: a number, or a string holding one. Anything else
-    // has no integer value, and a script that passes one stops the app here. NSString's
-    // integerValue reads a leading number and ignores what follows, as the Objective-C did;
-    // Int(String) would give nil for such a string.
-    private class func integerValue(of checkboxDefault: Any) -> Int {
+    // The integer value of a checkbox default: a number, or a string holding one. Anything else,
+    // such as a null, a list or a dictionary, has no integer value and gives nil. NSString's
+    // integerValue reads a leading number and ignores what follows, and gives 0 for a string that
+    // does not start with one; Int(String) would give nil for such a string.
+    private class func integerValue(of checkboxDefault: Any) -> Int? {
         switch checkboxDefault {
         case let number as NSNumber:
             return number.intValue
         case let string as NSString:
             return string.integerValue
         default:
-            it_fatalError("A checkbox default of get_poly_modal_alert is a \(type(of: checkboxDefault)), which has no integer value")
+            return nil
         }
     }
 }
