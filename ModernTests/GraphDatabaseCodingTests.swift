@@ -212,6 +212,29 @@ final class GraphDatabaseCodingTests: XCTestCase {
         XCTAssertEqual(try nodeRows().map(\.pod), [[:], [:], [:], otherPOD as NSDictionary])
     }
 
+    func testDropsURLStoreValuesOnlyOnFirstOpen() throws {
+        _ = openGraphDatabase()
+        closeGraphDatabase()
+
+        let laterPOD: [String: Any] = ["written": "after the migration"]
+        do {
+            let raw = iTermSqliteDatabaseImpl(url: databaseURL, lockName: nil)
+            XCTAssertTrue(raw.lock())
+            XCTAssertTrue(raw.open())
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["", "", 0, Data()])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["app", "", 1, Data()])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["kURLStoreRestorableStateKey", "", 2, try serialize(laterPOD)])
+            raw.close()
+        }
+
+        _ = openGraphDatabase()
+
+        XCTAssertEqual(try nodeRows().map(\.pod), [[:], [:], laterPOD as NSDictionary])
+    }
+
     // MARK: - Incremental saves
 
     func testFirstSaveInsertsEveryNode() throws {
