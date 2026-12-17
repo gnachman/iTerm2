@@ -934,6 +934,12 @@ function __iterm2_load_clone_state() {
     deactivate
   fi
   unset VIRTUAL_ENV VIRTUAL_ENV_PROMPT _OLD_VIRTUAL_PATH _OLD_VIRTUAL_PYTHONHOME _OLD_VIRTUAL_PS1
+  # Exporting a variable the startup files made read-only fails, which under set -e would end an
+  # interactive shell, even with || after it.
+  local __iterm2_errexit=""
+  case $- in
+    *e*) __iterm2_errexit=1; set +e ;;
+  esac
   for (( __iterm2_i = 1; __iterm2_i < ${#__iterm2_entries[@]}; __iterm2_i++ )); do
     __iterm2_entry="${__iterm2_entries[__iterm2_i]}"
     __iterm2_name="${__iterm2_entry%%=*}"
@@ -954,6 +960,7 @@ function __iterm2_load_clone_state() {
     esac
     export "$__iterm2_name=${__iterm2_entry#*=}" 2>/dev/null
   done
+  [[ -z "$__iterm2_errexit" ]] || set -e
   # The other shell's own name for its directory, through symbolic links, if it's still it.
   if [[ -n "$__iterm2_pwd" && "$__iterm2_pwd" -ef "$__iterm2_directory" ]]; then
     __iterm2_directory="$__iterm2_pwd"

@@ -618,6 +618,78 @@ final class ShellIntegrationLiveHarness: XCTestCase {
                        "[tcsh] the startup venv's prompt stayed; captured:\n" + Data(output.utf8).escapedForLog)
     }
 
+    /// A variable the startup files made read-only keeps their value, and under set -e the shell
+    /// carries on: hardened systems make TMOUT read-only and export it.
+    func testBash_cloneState_readOnlyVariableUnderErrexit() throws {
+        let (real, _) = try makeCloneDirectories()
+        let state = cloneState(directory: real, variables: [("CLONE_RO", "cloned"),
+                                                            ("CLONE_TEST", "cloned")])
+        let output = try runShell(.bash,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: ["set -e; readonly CLONE_RO=mine"],
+                                  steps: [.keys(Self.printValues("$CLONE_RO|$CLONE_TEST", shell: .bash))])
+        XCTAssertEqual(Self.printedValues(in: output), "mine|cloned",
+                       "[bash] captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// tcsh loads the state through a temporary file. When mktemp can't make one where TMPDIR
+    /// says, as GNU's can't when TMPDIR is missing or read-only, it goes in /tmp. (macOS's mktemp
+    /// doesn't use TMPDIR, so one that acts like GNU's stands in for it.)
+    func testTcsh_cloneState_TMPDIRThatCantHoldAFile() throws {
+        let (real, _) = try makeCloneDirectories()
+        let bin = (real as NSString).appendingPathComponent("bin")
+        try FileManager.default.createDirectory(atPath: bin, withIntermediateDirectories: false)
+        let mktemp = (bin as NSString).appendingPathComponent("mktemp")
+        try """
+            #!/bin/sh
+            [ $# -gt 0 ] || { echo "mktemp: failed to create file via template" >&2; exit 1; }
+            exec /usr/bin/mktemp "$@"
+
+            """.write(toFile: mktemp, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: mktemp)
+        let state = cloneState(directory: real, variables: [("CLONE_TEST", "cloned")])
+        let output = try runShell(.tcsh,
+                                  environment: ["ITERM2_CLONE_STATE": state,
+                                                "PATH": bin + ":/usr/bin:/bin:/usr/sbin:/sbin"],
+                                  beforeSourcing: [],
+                                  steps: [.keys(Self.printValuesWithSh("$PWD|$CLONE_TEST", shell: .tcsh))])
+        XCTAssertEqual(Self.printedValues(in: output), real + "|cloned",
+                       "[tcsh] captured:\n" + Data(output.utf8).escapedForLog)
+        XCTAssertFalse(output.contains("mktemp:"), "[tcsh] captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// nushell takes a name in any case, so a variable called path would replace PATH. One that
+    /// names a variable nushell already has, in another case, is left out.
+    func testNu_cloneState_nameOfAnotherVariableInAnotherCaseIsLeftOut() throws {
+        let (real, _) = try makeCloneDirectories()
+        let state = cloneState(directory: real, variables: [("CLONE_TEST", "cloned"),
+                                                            ("path", "/nonexistent")])
+        let output = try runShell(.nu,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: [],
+                                  startupFiles: "print ([('NU' + 'CHECK'), ($env.PATH | describe), ('/nonexistent' in $env.PATH), $env.CLONE_TEST] | str join '|')",
+                                  steps: [])
+        XCTAssertTrue(output.contains("NUCHECK|list<string>|false|cloned"),
+                      "[nu] captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// Names are read byte by byte, so a letter outside ASCII doesn't pass for one in A to Z, as
+    /// it does for macOS's sh in a UTF-8 locale.
+    func testNu_cloneState_nameWithALetterOutsideASCIIIsLeftOut() throws {
+        let (real, _) = try makeCloneDirectories()
+        let state = cloneState(directory: real, variables: [("CLONE_\u{e9}", "x"),
+                                                            ("CLONE_TEST", "cloned")])
+        let output = try runShell(.nu,
+                                  environment: ["ITERM2_CLONE_STATE": state,
+                                                "LANG": "en_US.UTF-8",
+                                                "LC_ALL": "en_US.UTF-8"],
+                                  beforeSourcing: [],
+                                  startupFiles: "print ([('NU' + 'CHECK'), ('CLONE_\u{e9}' in $env), $env.CLONE_TEST] | str join '|')",
+                                  steps: [])
+        XCTAssertTrue(output.contains("NUCHECK|false|cloned"),
+                      "[nu] captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
     private static func fakeActivateCsh(_ venv: String) -> String {
         return """
             alias deactivate 'setenv PATH "$_OLD_VIRTUAL_PATH:q"; unset _OLD_VIRTUAL_PATH; set prompt="$_OLD_VIRTUAL_PROMPT:q"; unset _OLD_VIRTUAL_PROMPT; unsetenv VIRTUAL_ENV; unalias deactivate'
@@ -1067,7 +1139,10 @@ final class ShellIntegrationLiveHarness: XCTestCase {
                                            ("RUN_TEST", ran),
                                            ("EMPTY_TEST", ""),
                                            ("TERM_SESSION_ID", "from-clone"),
-                                           ("PATH", "/custom/bin:/usr/bin:/bin")])
+                                           ("PATH", "/custom/bin:/usr/bin:/bin"),
+                                           // Last, as on Linux, where _ comes after every other
+                                           // name: one that isn't taken.
+                                           ("_", "/usr/bin/env")])
         let hex = Data(awkward.utf8).map { String(format: "%02x", $0) }.joined()
         let values = "$PWD|$(printf %s \"$CLONE_TEST\" | od -An -tx1 | tr -d \" \\n\")|${#RUN_TEST}|${EMPTY_TEST-unset}|${ITERM2_CLONE_STATE-unset}|$PATH"
         let output = try runShell(shell,
