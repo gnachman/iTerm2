@@ -81,14 +81,12 @@ enum ProfileKeyMappingSettings {
             }
             return iTermKeystrokeFormatter.string(for: keystroke) + "\t" + action.displayName
         }
-        guard let accessory = iTermScrollingDisclosableView(frame: .zero,
-                                                            prompt: String(localized: "Settings.Profiles.Keys.ShowIncompatibleBindings",
-                                                                           defaultValue: "Show incompatible key bindings",
-                                                                           comment: "Disclosure that shows the key bindings that conflict with CSI u"),
-                                                            message: descriptions.joined(separator: "\n"),
-                                                            maximumHeight: 150) else {
-            return
-        }
+        let accessory = iTermScrollingDisclosableView(frame: .zero,
+                                                      prompt: String(localized: "Settings.Profiles.Keys.ShowIncompatibleBindings",
+                                                                     defaultValue: "Show incompatible key bindings",
+                                                                     comment: "Disclosure that shows the key bindings that conflict with CSI u"),
+                                                      message: descriptions.joined(separator: "\n"),
+                                                      maximumHeight: 150)
         let paragraph = NSMutableParagraphStyle()
         paragraph.tabStops = [NSTextTab(textAlignment: .left, location: 100)]
         if let storage = accessory.textView.textStorage {
