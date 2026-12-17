@@ -42,8 +42,7 @@ unsynchronized instance state and reevaluates on `dispatch_get_main_queue()` (iT
 | every other method | main | the call sites above; the superclass's init, setter and main-queue joiner |
 Every entry found is on main and the superclass's state requires it: the port adds `it_betaAssert(Thread.isMainThread)`
 to the setter, evaluate...withScope: and expressionEvaluator(using:), not the getters, which only read. Tests run on main.
-## Ownership: makers hold instances strongly; the superclass holds scope, refs and observer; the unit holds only the
-placeholder's copied `_string`, and its observer block captures nothing.
+## Ownership: makers hold instances; the superclass holds the scope, refs and observer; the unit holds only the placeholder's `_string`, and the placeholder's observer block captures nothing.
 ## nil and init order
 - **Placeholder init order (the port's main trap).** `-[iTermGenericEvaluator initWithString:...]` calls
   `-reevaluateIfNeeded` (.m 56), which builds evaluators through `-expressionEvaluatorUsingScope:` and so reads the
@@ -53,17 +52,19 @@ placeholder's copied `_string`, and its observer block captures nothing.
   with a nil scope during init: a result that is no longer nil, and for `\(f())` an error line in the script console
   (iTermGenericEvaluator.m 222-235). The port keeps `string: String?` nil until after `super.init` and passes it through
   an internal non-`@objc` hook, `interpolatedStringForEvaluation: String?` (base: `swiftyString`; placeholder:
-  `string`), to `initWithInterpolatedString:scope:`, whose parameter is nullable. The placeholder's `swiftyString`
-  getter returns `string ?? ""` (no caller reads it during init).
+  `string == nil ? nil : swiftyString`), to `initWithInterpolatedString:scope:`, whose parameter is nullable. The
+  placeholder's `swiftyString` getter returns `string ?? ""`. Today the nil crosses that getter's nonnull return (.m 95,
+  reported by the nullability run), so the two placeholder tests land with the port (orchestrator, 2026-12-16).
+- Once a placeholder's swiftyString is set, the queued reevaluation evaluates the original `_string` with a nil scope,
+  so its result is no longer nil, contrary to the header's "always empty". Ported as is; not filed (no visible effect).
 - `stringToEvaluate` is never nil from a real caller: every maker passes a non-nil string (checked at each site
   above; the inherited source-path init and -sourceDidChange use `?: @""`), so reading it as Swift `String` is exact.
 - `[NSString castFrom:self.evaluationResult]`: results are an NSString or nil for every interpolated string (literal
   parts give a string expression, interpolations are joined, iTermExpressionEvaluator.m 377, 398); `as? String`.
 - The completion's `missing` is nil for literals, nil strings and errors (iTermExpressionEvaluator.m 290-299), though
-  iTermGenericEvaluator.h declares it nonnull; through a Swift override nil would arrive as an empty set (harmless to
-  every caller, but a change). Commit (a) annotates it.
-## Integers: none, so no arithmetic table. Assertions: main thread (above). Unannotated dependencies: none.
-## Runtime verification: tests reach everything; the placeholder is made directly, as the setup UI makes it.
+  iTermGenericEvaluator.h declares it nonnull; through a Swift override nil would arrive as an empty set (harmless,
+  but a change). Commit (a) annotates it.
+## Integers: none (no arithmetic table). Assertions: main thread. Unannotated dependencies: none. Runtime: tests reach all.
 ## Commit order
 (a) `annotate`. iTermGenericEvaluator.h: the evaluate completion's `missing` becomes `_Nullable` (what
 -missingValues and the subclass header already say). iTermSwiftyString.h: the redeclared evaluate's `result` becomes
@@ -72,20 +73,19 @@ placeholder's copied `_string`, and its observer block captures nothing.
 differently named method with the selector fails as a selector conflict). Flagged Swift sites take `value as? String`:
 CodeReviewPrompt.swift 355, SwiftyStringWithBackreferencesEvaluator.swift 37-43, 66-74; the test LateReadEvaluator
 (SwiftyStringTextFieldRenameTests.swift 186) takes `Set<String>?`. No behavior change.
-(b) `test`, ModernTests/iTermSwiftyStringTests.swift, Swift against the `@objc` interface, after (a) so it compiles
-unchanged against the port. Each test with a named mutation of the Objective-C:
-- swiftyString get and set route through stringToEvaluate (mutation: an empty setter body).
-- The base evaluates `a\(x)b` with x defined to `a1b` synchronously at init; an undefined `\(bogus)` gives "" with
-  the advanced setting at its default (mutation: the base calls the strict initializer).
-- Annotating renders `[undef: bogus]` (mutation: annotateUndefinedVariables:NO); Strict gives a nil evaluatedString and
-  an error to the observer, and `\(bogus?)` gives "" (mutation: the base initializer).
-- ExpressionObserver evaluates `x` as an expression to the NSNumber, not the string "x" (mutation: interpolated).
-- evaluate...withScope: of a literal completes synchronously with "abc", nil error, nil missing (mutation: drop the call
-  to super, so the completion never runs, which the test detects without waiting).
-- Placeholder: swiftyString is the given string, stringToEvaluate is "", evaluationResult and evaluatedString are nil
-  after init (mutation: the getter returns `_string ?: @"x"`, which init then evaluates to "x"); setting swiftyString
-  changes stringToEvaluate only (mutation: the getter returns stringToEvaluate).
-- The inherited source-path initializer copies the source variable and writes the result to the destination path.
+(b) `test`, ModernTests/iTermSwiftyStringTests.swift (13 tests), Swift against the `@objc` interface; the evaluate
+completion is passed as `(Any?, Error?, Set<String>?)`, so it compiles before and after (a) and against the port.
+- swiftyString get and set route through stringToEvaluate; a set format reevaluates (subtitle path) (M1: empty setter).
+- The base evaluates `a\(x)b` synchronously at init and reevaluates after x changes, telling the observer (badge, title,
+  tab content and other per-variable-change paths) (M3: evaluatedString returns stringToEvaluate); an undefined `\(bogus)`
+  gives "" with the advanced setting at its default (M2: the base calls the strict initializer).
+- evaluate...withScope: of a literal completes synchronously with "abc", nil error, nil missing (M8: drop the call to
+  super); it uses the given scope, as Trigger.m's per-match path does through SwiftyStringWithBackreferencesEvaluator,
+  which has its own test (M8: no call to super; M9: the base passes a nil scope). Source-path init (auto name) writes and follows (M9).
+- Annotating renders `[undef: bogus]` (M4: annotate NO); Strict: nil result, error to the observer (M5: base initializer),
+  `\(bogus?)` gives "" (M6: expression initializer); ExpressionObserver: `x` is the NSNumber (M7: interpolated).
+  The port adds the placeholder tests: swiftyString as given, stringToEvaluate "", nil result after init (M10: getter
+  `_string ?: @"x"`); its setter changes only stringToEvaluate (M11). Evidence: the main checkout's tmp/swiftystring-tests/.
 (c) `port`, sources/Language/iTermSwiftyString.swift, one file, five `@objc(Name)` classes; delete the .h and .m with
 pbxproj_swap.py; drop bridging header line 201. Replace `#import "iTermSwiftyString.h"` with iTerm2SharedARC-Swift.h in
 Trigger.m 11 (already imports it at 20: delete), PTYSession.m, PTYTab.m, PseudoTerminal.m (all three already import it:
