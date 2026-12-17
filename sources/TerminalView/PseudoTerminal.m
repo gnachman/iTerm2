@@ -7048,12 +7048,11 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
             snapWidth = NO;
         }
     }
-    const iTermWindowType windowType = self.windowType;
-    if ([iTermFrameCanonicalizer exemptsFromSnapping:windowType percentage:_percentage liveResize:liveResize_ vertical:NO]) {
-        snapWidth = NO;
-    }
-    if ([iTermFrameCanonicalizer exemptsFromSnapping:windowType percentage:_percentage liveResize:liveResize_ vertical:YES]) {
-        snapHeight = NO;
+    // Snapping lands the user's drag on whole cells. Any other resize, such as AppKit trimming a
+    // frame we fitted to the tab to the screen, keeps its size: a window with split panes or one
+    // sized as a percentage of the screen is no multiple of the active pane's cells.
+    if (!liveResize_) {
+        snapWidth = snapHeight = NO;
     }
 
     // There's an advanced preference to turn off snapping globally.
