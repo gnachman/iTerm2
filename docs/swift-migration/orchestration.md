@@ -430,7 +430,9 @@ produces a commit goes through this sequence.
 8. **When a review has no blocking findings**, run the gate
    ([README.md §5](README.md)). You run it, not a subagent,
    in the full-suite lane ("Build lanes" below), each of its commands
-   (the build, the targeted tests, `whole_suite.sh`) in the build queue
+   (the build, the targeted tests, `whole_suite.sh` where
+   [README.md §5](README.md), step 3, calls for it: not on the trivial
+   path or a full-path step commit) in the build queue
    ("Heavy jobs and the machine" below); the targeted tests run with
    `-nullability`, the whole suite is the nullability run, and
    `gate_lints.py` lints the change ([README.md §5](README.md), steps 2
@@ -590,7 +592,7 @@ of every kind and path, ports and bug fixes alike. The tool is
   finding fails the gate); and one
   whole suite through `whole_suite.sh` (with the nullability
   sanitizer) when any unit of the batch would get one alone ([README.md §5](README.md), step 3), so a batch of trivial
-  units runs none. The gate's other steps (`dossier_cap.py`, new files
+  units and full-path step commits runs none. The gate's other steps (`dossier_cap.py`, new files
   added) apply to each unit as they would alone. When all of it passed,
   `batch_gate.py passed --lane <the gate lane>` records the verdict for
   exactly this assembly.
@@ -896,7 +898,9 @@ heavy job is a whole-suite run, any suite run under a sanitizer, a full or
   of 600000 ms, which returns the command's own exit status with the
   last 40 lines of its log when it has ended, or exit 86 and a line saying
   it is still running (and whether it still waits for the queue) after
-  540 seconds; then the same wait is run again. A time limit on a job goes
+  170 seconds, under the 180 seconds after which a subagent's Bash tool
+  moves a command to the background whatever its timeout (decisions.md,
+  2026-12-17); then the same wait is run again. A time limit on a job goes
   inside the queued command, never around `build_queue.py wait`, whose
   time includes the wait for the queue (decisions.md, 2026-12-14).
   `build_queue.py stop JOB`
@@ -1359,7 +1363,8 @@ Then, in any order that respects dependencies:
       budget: 300 s with two test workers (the owner, 2026-11-23: “Let it
       go for 300 seconds”), replacing the 77 s measured with xcodebuild's
       own worker count ([test-tiers.md §1](test-tiers.md)). The gate
-      runs the plain whole suite on light and full commits, not the fast
+      runs the plain whole suite on light commits and full units' port
+      commits, not the fast
       tier ([README.md §5](README.md), step 3), and once more among the
       closing checks, as the combined run ([lifecycle.md §5](lifecycle.md)).
 - [x] Nil-lock assertions added to the existing Objective-C

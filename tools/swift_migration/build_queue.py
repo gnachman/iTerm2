@@ -51,18 +51,19 @@ How an agent runs a build or a test (the only form agents use):
       waits for the queue, runs the command
       with its output in the log, and records the command's exit status.
   build_queue.py wait JOB
-      waits in the foreground until the job ends or 540 seconds pass
-      (--seconds N). When the job has ended it prints the log's last 40
+      waits in the foreground until the job ends or WAIT_SECONDS (170)
+      pass (--seconds N). When the job has ended it prints the log's last 40
       lines and the line `build_queue: job JOB finished with exit status
       S`, and exits with S, the command's own status. When it has not, it
       prints `build_queue: job JOB is still running ...`, saying whether it
       is still waiting for the queue, and exits 86: run the same wait
       again. No script in tools/ exits 86, so the status alone tells a
-      job still running from a command that ended. An agent's Bash tool
-      allows at most 600 seconds and moves a command still running then
-      to the background, where its end arrives only as a notification
-      that a waiting agent may never see; a wait always returns before
-      that.
+      job still running from a command that ended. A subagent's Bash tool
+      moves a command still running after 180 seconds to the background,
+      whatever timeout it was given (119 times on the run of 2026-12-16),
+      where its end arrives only as a notification that a waiting agent
+      may never see; a wait returns before that. A session's own Bash
+      tool allows 600 seconds, so the orchestrator may pass --seconds 540.
   build_queue.py stop JOB
       stops a job, whether it still waits for the queue or runs its
       command: SIGTERM to the job, which passes it to the command; after
@@ -227,6 +228,9 @@ STALE_SECONDS = 120
 # Not used as an exit status by any script in tools/ (checked by search),
 # so a wait's status alone says the job is still running.
 EXIT_STILL_RUNNING = 86
+# How long `wait` waits by default: under the 180 seconds after which a
+# subagent's Bash tool moves a foreground command to the background.
+WAIT_SECONDS = 170
 EXIT_USAGE = 2
 # The command's time to end after a signal before it is killed. The longest
 # grace of anything run in the queue is suite_guard.py's: it gives its own
@@ -972,7 +976,7 @@ def main(argv):
     if verb == 'wait':
         parser = argparse.ArgumentParser(prog='build_queue.py wait')
         parser.add_argument('job')
-        parser.add_argument('--seconds', type=float, default=540)
+        parser.add_argument('--seconds', type=float, default=WAIT_SECONDS)
         args = parser.parse_args(argv[1:])
         if args.seconds < 0:
             print('error: --seconds must be at least 0', file=sys.stderr)

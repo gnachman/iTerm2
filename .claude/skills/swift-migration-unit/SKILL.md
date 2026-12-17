@@ -270,9 +270,13 @@ without it.
 ## 4. Full path (`lifecycle.md` §1)
 
 Each step that commits goes through `orchestration.md` §3: record the step,
-lane, author, fresh reviewer, findings, the gate (with the whole
-suite through `whole_suite.sh`, except on a `dossier` commit, and
-alone or in a batch: below, "Batch gate"), commit (with `batch_gate.py
+lane, author, fresh reviewer, findings, the gate (the build, the
+targeted tests with `-nullability` and `gate_lints.py`, plus the whole
+suite through `whole_suite.sh` on `port` commits only, not on step
+commits, the owner, 2026-12-17; alone or in a batch: below, "Batch
+gate"; when a gate's whole suite fails because of an earlier step
+commit of any unit, that step gets a new commit of its unit fixing it,
+`README.md` §5 step 3), commit (with `batch_gate.py
 land`, as a batch or a batch of one, never by pathspec), release. Give every author and reviewer `README.md` in full,
 `traps.md`, `bugs.md`, the dossier and the lane instructions, plus:
 

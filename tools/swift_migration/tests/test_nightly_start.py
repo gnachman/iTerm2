@@ -852,6 +852,16 @@ class NightlyStartTest(NightlyBase):
         self.assertNotIn('No unit runs a whole suite', prompt)
         self.assertIn('README.md section 5, step 3', prompt)
         self.assertIn('the trivial path runs none', prompt)
+        # The owner, 2026-12-17: a full-path step commit is gated without
+        # a whole suite; the unit's port commit runs it.
+        self.assertNotIn('Light and full code commits pass the whole suite', prompt)
+        self.assertIn('A light unit\'s commit, a full unit\'s port commits, and fix, tool and improve commits '
+                      'that change app or test code pass the whole suite', prompt)
+        self.assertIn('When a gate\'s whole suite fails on a test the commit under gate does not cause (it fails '
+                      'on the tree without that commit, and the starting baseline passed it), the step commit '
+                      'that broke it, of whichever unit, is fixed by a new commit of its unit', prompt)
+        self.assertIn('nor do a full unit\'s step commits (test, annotate, arc, undynamic, extract, decxx, '
+                      'explicit), gated by the build, the targeted tests with -nullability and the lints', prompt)
         self.assertIn('whole suites serialize through the whole-suite lock', prompt)
         self.assertIn('at most four at once', prompt)
 
@@ -878,7 +888,7 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('tools/swift_migration/build_queue.py start -- COMMAND, which returns at once', prompt)
         self.assertIn('tools/swift_migration/build_queue.py wait JOB with a Bash timeout of 600000 ms', prompt)
         self.assertIn("returns the command's own exit status", prompt)
-        self.assertIn('exits 86 saying the job is still running after 540 seconds', prompt)
+        self.assertIn('exits 86 saying the job is still running after 170 seconds', prompt)
         self.assertIn('runtime_snapshot.sh take the queue themselves', prompt)
         self.assertNotIn('420', prompt)
         self.assertIn('run only a plain build (tools/build.sh) and the unit\'s tests with the nullability '

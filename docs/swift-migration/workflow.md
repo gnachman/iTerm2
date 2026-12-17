@@ -235,7 +235,7 @@ by seven. If the reset time changes, the table follows it.
 
 **Closing checks after the session.** The whole suites (the combined run,
 which is also the plain whole suite again after those in the gates of light
-and full commits, and the thread run), the `x86_64` build, the database
+commits and full units' port commits, and the thread run), the `x86_64` build, the database
 refresh and the lints run once over everything that landed
 ([lifecycle.md §5](lifecycle.md)); the durations are there. They give the
 only thread sanitizer verdict; the gates give the nullability verdict

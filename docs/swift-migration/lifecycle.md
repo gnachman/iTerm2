@@ -83,7 +83,8 @@ code it covers, with all of the unit's mutations in one build behind a
 switch read at run time (§3, the light path's mutation bullet).
 
 **Step 4. Objective-C preparation**, each in its own commit and each passing
-the gate:
+the gate, which for these step commits, as for `test`, has no whole suite
+([README.md §5](README.md), step 3):
 
 - `annotate`: nullability for the unit's own header and for the members of
   other headers that the unit uses ([nullability.md](nullability.md)).
@@ -583,7 +584,8 @@ owner decided on 2026-11-24 that the sanitizer suites, the `x86_64` build
 and the lints run once per session over everything that landed, and that
 light and full units' commits also pass the whole suite
 ([README.md §5](README.md), step 3; “Bring it back for light and full”),
-which since 2026-12-15 runs with the nullability sanitizer; the
+which since 2026-12-15 runs with the nullability sanitizer, and since
+2026-12-17 on a full unit's `port` commits only, not its step commits; the
 combined run below is then the whole suite once more over everything,
 with the address sanitizer too, covering the trivial units.
 
@@ -746,7 +748,9 @@ and the next run of the runner runs the check again.
 
 **Until they pass, the units are pending.** Between a commit and the
 closing checks the tree is gated only by the build, the unit's targeted
-tests and, off the trivial path, the whole suite. A unit or fix committed
+tests and, on a light unit's commit, a full unit's `port` commits and
+`fix`, `tool` and `improve` commits that change app or test code, the
+whole suite. A unit or fix committed
 in a session is *landed, closing checks pending* in `claims.md` and in the
 session's report until the checks have passed over it (the owner,
 2026-12-13, approving the proposal that units stay marked pending until

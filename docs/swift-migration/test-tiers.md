@@ -331,7 +331,9 @@ are under one second: enforcing the ceiling run by run would fail the gate at
 random. Should the ceiling be judged on the median of several runs, or should
 those tests be fixed first and the ceiling then enforced per run?
 
-The gate runs the plain whole suite on light and full code commits
+The gate runs the plain whole suite on light units' commits, full
+units' `port` commits and `tool`, `fix` and `improve` commits that change
+code
 ([README.md §5](README.md), step 3), and it runs once more per session
 among the closing checks.
 

@@ -12,9 +12,9 @@ A unit takes one of three paths ([lifecycle.md §3](lifecycle.md)), which
 dossier, one commit holding tests and port, one review), the light path (a
 short dossier, one commit holding tests and port, one review), or the full path
 of [lifecycle.md §1](lifecycle.md). Every unit's tests run with the
-nullability sanitizer and its gate runs the lints on the change; light and
-full units also pass the whole suite, with the nullability sanitizer,
-before their code commits (§5, since 2026-12-15). The other sanitizer
+nullability sanitizer and its gate runs the lints on the change; a light
+unit's commit and a full unit's `port` commit also pass the whole suite,
+with the nullability sanitizer (§5, step 3). The other sanitizer
 suites (one combined run, which also has the address sanitizer and is one
 more whole suite, and the thread run), the `x86_64` build and the lints
 over every port commit run once per session, over everything that landed
@@ -388,13 +388,23 @@ another (the owner, 2026-12-11; [orchestration.md §3](orchestration.md),
    baseline as the closing checks do and sharing its build with the
    targeted `-nullability` runs; it has no address sanitizer, which the
    closing checks' combined run keeps. It runs under the whole-suite lock (a stall is exit 124;
-   [orchestration.md §3](orchestration.md)): on every full-path commit
-   but a `dossier` commit, on the light path's commit, and on `tool`,
-   `fix` and `improve` commits that change app or test code (a commit
-   that changes only scripts or documents is gated by its own tests:
-   the migration's reading, 2026-11-24); never on the trivial path (the
-   owner, 2026-11-24: “Bring it back for light and full”). Whole suites
-   serialize through the lock, so each such commit waits its turn.
+   [orchestration.md §3](orchestration.md)): on a full-path unit's `port`
+   commits, on the light path's commit, and on `tool`, `fix` and
+   `improve` commits that change app or test code (a commit that changes
+   only scripts or documents is gated by its own tests: the migration's
+   reading, 2026-11-24); never on the trivial path (the owner,
+   2026-11-24: “Bring it back for light and full”), and never on a
+   full-path step commit (`dossier`, `test`, `annotate`, `arc`,
+   `undynamic`, `extract`, `decxx`, `explicit`), whose gate is steps 1,
+   2 and 4 (the owner, 2026-12-17, decisions.md): a step that breaks a
+   test outside its unit is caught by the next whole suite of any gate
+   or the closing checks' combined run. When a gate's whole suite fails on a
+   test the commit under gate does not cause (it fails on the tree
+   without that commit, and the starting baseline passed it), the step
+   commit that broke it, of whichever unit, is fixed by a new commit of
+   its unit, gated with the whole suite, as for a closing check failure
+   ([lifecycle.md §5](lifecycle.md)), and the gate is run again. Whole suites serialize through the lock, so each
+   such commit waits its turn.
 4. The lints pass on the Swift the commit adds or changes:
    `tools/swift_migration/gate_lints.py --message <message>` (one
    `--message` per unit of a batch), run after step 2 in the same
@@ -572,7 +582,7 @@ steps, the migration's existing rules add only this:
   test for what was missed, with the same author and then a new reviewer.
   Trivial findings (wording, a comment) are fixed without another round.
   The round cap and parking of [workflow.md §2](workflow.md) apply.
-- **The gate** is the one every commit that changes app code has (above):
+- **The gate** is the one a `fix` commit has (above, steps 1 to 4):
   the build with no new warning, the bug's tests with `-nullability`,
   the whole suite with `-nullability` and the lints. The thread suite and the Intel
   build stay with the closing checks.

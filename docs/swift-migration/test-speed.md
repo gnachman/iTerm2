@@ -74,8 +74,9 @@ measures time.
      runs it. The gate runs the whole suite instead
      ([README.md §5](README.md), step 3); the fast tier is for an
      author's own checks.
-   - *Full suite.* Everything. Run in the gate of light and full code
-     commits, and once per session among the closing checks
+   - *Full suite.* Everything. Run in the gate of light units' commits,
+     full units' `port` commits and `tool`, `fix` and `improve` commits
+     that change code, and once per session among the closing checks
      ([lifecycle.md §5](lifecycle.md)), as the combined run (the test
      plan's address sanitizer with the nullability and integer checks)
      and under the thread sanitizer, and before any push.
@@ -136,7 +137,8 @@ measures time.
   replacing the 77 s measured on 2026-11-22 with xcodebuild's own worker
   count, which two workers could not meet
   ([test-tiers.md §1](test-tiers.md)). The gate runs the plain whole
-  suite, not the fast tier, on light and full code commits
+  suite, not the fast tier, on light units' commits, full units'
+  `port` commits and `tool`, `fix` and `improve` commits that change code
   ([README.md §5](README.md), step 3); the fast tier is for an author's
   own checks, and `fast_tests.sh --enforce-budget` fails a run
   that goes over (without the option the time is only printed).

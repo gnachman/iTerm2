@@ -2778,6 +2778,32 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   to the background, so authors loop on `build_queue.py wait --seconds
   170` instead.
 - **Found:** 2026-12-16, by the author of the knob color port.
+- **Fixed:** 2026-12-17: `build_queue.py wait` waits 170 seconds by
+  default (`WAIT_SECONDS`). On the run of 2026-12-16 the harness moved
+  119 subagent waits to the background at 180 seconds although each had
+  a Bash timeout of 600000 ms; authors then ended their turns to wait,
+  were made to hand back, and stopped three queued jobs unrun
+  (20261216-1413, -1540, -1607).
+
+## A gate stopped to be assembled again loses its place in the build queue, noted 2026-12-17
+
+- **Where:** `build_queue.py start`, used for the gate's commands
+  (orchestration.md §3, "Gating reviewed units in batches").
+- **What:** when a reviewed unit's review ends while a gate's job still
+  waits for the queue, the orchestrator stops that job and starts the
+  gate again for the larger batch; the new job takes a ticket behind
+  every job queued meanwhile. On 2026-12-16 this happened five times
+  (jobs 20261216-1336, -1353, -1715, -1912, -2022; only the first had
+  started, for 2 minutes), and once the orchestrator judged that the
+  restart "keeps about the same position", which it does not.
+- **Meanwhile:** before stopping a queued gate to enlarge it, weigh the
+  jobs queued behind it: they all go ahead of the new gate.
+- **Possible fix:** `build_queue.py start --in-place-of JOB`, which stops
+  JOB while it still waits and gives the new job JOB's ticket number
+  (tickets are ordered by number, then pid, so the new ticket sorts where
+  the old one was); refused when JOB already runs its command.
+- **Found:** 2026-12-17, from the build queue's job records of the night
+  of 2026-12-16.
 
 ## `test_nightly_start.py` fails from 08:53 to 09:00 local time, noted 2026-12-17
 

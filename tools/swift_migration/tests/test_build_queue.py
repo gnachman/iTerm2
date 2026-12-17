@@ -320,6 +320,23 @@ class BuildQueueTests(unittest.TestCase):
         self.assertEqual(status, 0, out)
         self.assertIn('has already ended', out)
 
+    def test_wait_returns_before_a_subagent_s_bash_tool_moves_it_to_the_background(self):
+        # On the run of 2026-12-16 every subagent's foreground command was
+        # moved to the background after 180 seconds, whatever its Bash
+        # timeout (119 times), so a 540 second wait never returned in the
+        # foreground: authors ended their turns to wait, were made to hand
+        # back, and stopped the jobs they had queued.
+        seen = []
+        original = build_queue.wait
+        build_queue.wait = lambda job, seconds: seen.append(seconds) or 0
+        try:
+            self.assertEqual(build_queue.main(['wait', 'some-job']), 0)
+        finally:
+            build_queue.wait = original
+        self.assertEqual(seen, [build_queue.WAIT_SECONDS])
+        self.assertLess(build_queue.WAIT_SECONDS, 180)
+        self.assertGreaterEqual(build_queue.WAIT_SECONDS, 120)
+
     def test_wait_for_an_unknown_job_is_a_usage_error(self):
         status, out = self.run_queue('wait', 'no-such-job')
         self.assertEqual(status, build_queue.EXIT_USAGE, out)

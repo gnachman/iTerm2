@@ -114,8 +114,9 @@ pastes this into the brief with LANE replaced by the printed path:
   suite); then
   `cd LANE && tools/swift_migration/build_queue.py wait JOB`, with a Bash
   timeout of 600000 ms, returns the command's exit status and the last
-  40 lines of its log, or exits 86 saying it is still running after 540
-  seconds, when you run the same wait again. Never end your turn to wait
+  40 lines of its log, or exits 86 saying it is still running after 170
+  seconds (a subagent's Bash tool moves a command to the background after
+  180 seconds), when you run the same wait again. Never end your turn to wait
   for a notification. End a job you no longer want, queued or running,
   with `cd LANE && tools/swift_migration/build_queue.py stop JOB`. Run
   the unit's tests with `-nullability` as above (the run must end in
