@@ -14,7 +14,8 @@ final class PreferencesSearchTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        engine = iTermPreferencesSearchEngine()
+        // Fixed, so the tests don’t depend on the language of the machine running them.
+        engine = iTermPreferencesSearchEngine(stemming: true)
     }
 
     override func tearDown() {
@@ -373,7 +374,7 @@ final class PreferencesSearchTests: XCTestCase {
             for _ in 0..<offset {
                 _ = document("unused", identifier: "unused")
             }
-            engine = iTermPreferencesSearchEngine()
+            engine = iTermPreferencesSearchEngine(stemming: true)
             let shared = (0..<5).map { _ in document("Zebra", identifier: "shared") }
             let other = document("Zebra crossing", identifier: "other")
             let indexed = shared + [other]
@@ -398,7 +399,7 @@ final class PreferencesSearchTests: XCTestCase {
             for _ in 0..<offset {
                 _ = document("unused", identifier: "unused")
             }
-            engine = iTermPreferencesSearchEngine()
+            engine = iTermPreferencesSearchEngine(stemming: true)
             let indexed = (0..<5).map { _ in document("Zebra", identifier: "shared") }
                 + [document("Zebra crossing", identifier: "other")]
             let reference = NSMutableDictionary()
@@ -429,7 +430,7 @@ final class PreferencesSearchTests: XCTestCase {
         let precomposed = "\u{304C}"
         let decomposed = "\u{304B}\u{3099}"
         for precomposedFirst in [true, false] {
-            engine = iTermPreferencesSearchEngine()
+            engine = iTermPreferencesSearchEngine(stemming: true)
             let pre = document(precomposed, identifier: "pre")
             let dec = document(decomposed, identifier: "dec")
             if precomposedFirst {
@@ -457,17 +458,59 @@ final class PreferencesSearchTests: XCTestCase {
         XCTAssertEqual(identifiersInOrder(syllable), ["syllable"])
         XCTAssertEqual(identifiersInOrder(jamo), [])
 
-        engine = iTermPreferencesSearchEngine()
+        engine = iTermPreferencesSearchEngine(stemming: true)
         index(document(jamo, identifier: "jamo"))
         XCTAssertEqual(identifiersInOrder(initial), ["jamo"])
         XCTAssertEqual(identifiersInOrder(syllable), [])
         XCTAssertEqual(identifiersInOrder(jamo), ["jamo"])
 
-        engine = iTermPreferencesSearchEngine()
+        engine = iTermPreferencesSearchEngine(stemming: true)
         index(document(syllable, identifier: "syllable"),
               document(jamo, identifier: "jamo"))
         XCTAssertEqual(identifiersInOrder(initial), [])
         XCTAssertEqual(identifiersInOrder(syllable), ["syllable"])
         XCTAssertEqual(identifiersInOrder(jamo), ["jamo"])
+    }
+
+    // MARK: - Stemming
+
+    // “running” isn’t a prefix of “run”; only its stem finds the document.
+    func testStemmingFindsInflectedWords() {
+        engine = iTermPreferencesSearchEngine(stemming: true)
+        index(document("run", identifier: "id1"))
+
+        XCTAssertEqual(identifiersMatching("running"), ["id1"])
+    }
+
+    func testWithoutStemmingOnlyPrefixesMatch() {
+        engine = iTermPreferencesSearchEngine(stemming: false)
+        index(document("run", identifier: "id1"),
+              document("running", identifier: "id2"))
+
+        XCTAssertEqual(identifiersMatching("running"), ["id2"])
+        XCTAssertEqual(identifiersMatching("run"), ["id1", "id2"])
+    }
+
+    // Porter cuts the Italian “parte” to “part”, which as a prefix finds “partizione”.
+    func testTurningOffStemmingDropsMatchesFromOverStemming() {
+        engine = iTermPreferencesSearchEngine(stemming: true)
+        index(document("Parte superiore", identifier: "id1"),
+              document("Partizione", identifier: "id2"))
+        XCTAssertEqual(identifiersMatching("parte"), ["id1", "id2"])
+
+        engine = iTermPreferencesSearchEngine(stemming: false)
+        index(document("Parte superiore", identifier: "id1"),
+              document("Partizione", identifier: "id2"))
+        XCTAssertEqual(identifiersMatching("parte"), ["id1"])
+    }
+
+    func testStemmingOnlyForEnglishLocalizations() {
+        for localization in ["en", "en-GB", "en-AU", "en_US"] {
+            XCTAssertTrue(PreferencesSearchStemming.usesStemming(forLocalization: localization), localization)
+        }
+        for localization in ["de", "fr-CA", "es-419", "pt-BR", "ja", "zh-Hans", "yue-Hans"] {
+            XCTAssertFalse(PreferencesSearchStemming.usesStemming(forLocalization: localization), localization)
+        }
+        XCTAssertFalse(PreferencesSearchStemming.usesStemming(forLocalization: nil))
     }
 }

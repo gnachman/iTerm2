@@ -29,13 +29,15 @@ final class SettingsSearchIndexTests: XCTestCase {
             word.replacingOccurrences(of: "’", with: "'")
         }
 
-        /// The words a query can find a new document by (it matches a word or its stem).
+        /// The words a query can find a new document by (it matches a word, or its stem when
+        /// search stems the app’s language).
         private func words(of document: iTermPreferencesSearchDocument) -> (words: Set<String>, stems: Set<String>) {
             if let cached = new[ObjectIdentifier(document)] {
                 return cached
             }
             let words = Set(document.allKeywords.map(Self.normalized))
-            let result = (words, Set(words.map { ($0 as NSString).it_stem }))
+            let stems = PreferencesSearchStemming.usesStemmingForCurrentLocalization ? Set(words.map { ($0 as NSString).it_stem }) : []
+            let result = (words, stems)
             new[ObjectIdentifier(document)] = result
             return result
         }

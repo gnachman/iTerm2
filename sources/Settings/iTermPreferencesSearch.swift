@@ -246,7 +246,19 @@ class iTermPreferencesSearchEngine: NSObject {
     // dictionary's order, which NSMutableDictionary keeps the same in every launch.
     private let docs = NSMutableDictionary()
 
-    @objc override init() {
+    /// Whether to index stems and stem queries. The stemmer knows only English (see
+    /// PreferencesSearchStemming).
+    private let stemming: Bool
+
+    /// Stems only when the app's strings are in English.
+    @objc override convenience init() {
+        self.init(stemming: PreferencesSearchStemming.usesStemmingForCurrentLocalization)
+    }
+
+    /// With stemming off, query words match only the prefixes of indexed words.
+    @objc(initWithStemming:)
+    init(stemming: Bool) {
+        self.stemming = stemming
         super.init()
     }
 
@@ -281,8 +293,10 @@ class iTermPreferencesSearchEngine: NSObject {
         for case let keyword as String in NSSet(array: document.allKeywords) {
             addToken(keyword, inDocument: document, toIndex: keywordIndex)
         }
-        for case let stem as String in NSSet(array: document.allStems()) {
-            addToken(stem, inDocument: document, toIndex: stemIndex)
+        if stemming {
+            for case let stem as String in NSSet(array: document.allStems()) {
+                addToken(stem, inDocument: document, toIndex: stemIndex)
+            }
         }
         docs[document.docid] = document
     }
@@ -329,7 +343,8 @@ class iTermPreferencesSearchEngine: NSObject {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines) as NSString
         let tuple = trimmedQuery.queryBySplittingLiteralPhrases()
         let rawTokens = trimmedQuery.it_normalizedTokens()
-        let stemmedTokens = rawTokens.map { ($0 as NSString).it_stem }
+        // Without stemming the stem index is empty, so there is no need to stem the query.
+        let stemmedTokens = stemming ? rawTokens.map { ($0 as NSString).it_stem } : rawTokens
 
         let keywordCursors = cursors(forQueryTokens: rawTokens, searchIndex: keywordIndex, prefixMatch: true)
         let stemCursors = cursors(forQueryTokens: stemmedTokens, searchIndex: stemIndex, prefixMatch: true)

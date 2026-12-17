@@ -689,3 +689,7 @@ Bug Fixes:
   Python script registered with HTML format now
   runs the script’s click handler, or shows the
   component’s error if it has one.
+- When iTerm2 was in a language other than
+  English, searching Settings could find
+  unrelated settings, because it shortened
+  words as though they were English. Fixed.
