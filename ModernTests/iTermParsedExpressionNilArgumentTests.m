@@ -2,9 +2,9 @@
 //  iTermParsedExpressionNilArgumentTests.m
 //  ModernTests
 //
-//  Characterization tests for the iTermParsedExpression cases that Swift
-//  cannot reach through the current header: nil passed where the header
-//  promises an object, and a mutable string passed to a placeholder's path.
+//  Characterization tests for the iTermParsedExpression cases that are
+//  easiest to state in Objective-C: nil passed to the initializers, and a
+//  mutable string passed to a placeholder's path.
 //  The classes are found by name and their methods are declared here, so that
 //  this file does not depend on which header or language provides them.
 //

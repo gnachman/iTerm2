@@ -57,7 +57,7 @@ typedef NS_ENUM(NSUInteger, iTermParsedExpressionType) {
 @property (nonatomic, strong, readonly) NSArray *arrayOfValues;
 @property (nonatomic, strong, readonly) NSString *string;
 @property (nonatomic, strong, readonly) iTermSubexpression *subexpression;
-@property (nonatomic, strong, readonly) iTermIndirectValue *indirectValue;
+@property (nonatomic, strong, readonly, nullable) iTermIndirectValue *indirectValue;
 @property (nonatomic, strong, readonly) NSError *error;
 @property (nonatomic, strong, readonly) iTermScriptFunctionCall *functionCall;
 @property (nonatomic, strong, readonly) NSArray<iTermScriptFunctionCall *> *functionCalls;
@@ -65,19 +65,19 @@ typedef NS_ENUM(NSUInteger, iTermParsedExpressionType) {
 @property (nonatomic, strong, readonly) id<iTermExpressionParserPlaceholder> placeholder;
 
 // This is always equal to the only set property above (or nil if none is set)
-@property (nonatomic, strong, readonly) id object;
+@property (nonatomic, strong, readonly, nullable) id object;
 
 @property (nonatomic, readonly) BOOL optional;
 
 - (instancetype)initWithString:(nullable NSString *)string;
 - (instancetype)initWithFunctionCall:(iTermScriptFunctionCall *)functionCall;
 - (instancetype)initWithFunctionCalls:(NSArray<iTermScriptFunctionCall *> *)functionCalls;
-- (instancetype)initWithErrorCode:(int)code reason:(NSString *)localizedDescription;
+- (instancetype)initWithErrorCode:(int)code reason:(nullable NSString *)localizedDescription;
 // Object may be NSString, NSNumber, or NSArray. If it is not, an error will be created with the
 // given reason.
 - (instancetype)initWithObject:(nullable id)object errorReason:(NSString *)errorReason;
 - (instancetype)initWithIndirectValue:(iTermIndirectValue *)indirectValue;
-- (instancetype)initWithOptionalObject:(id)object;
+- (instancetype)initWithOptionalObject:(nullable id)object;
 - (instancetype)initWithSubexpression:(iTermSubexpression *)subexpression;
 - (instancetype)initWithError:(NSError *)error;
 - (instancetype)initWithInterpolatedStringParts:(NSArray<iTermParsedExpression *> *)parts;

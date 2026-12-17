@@ -7,8 +7,9 @@
 //  expression: a type, the object that the type describes, an optional flag,
 //  and, for an expression built from a variable's value, the error to report
 //  if the value turns out to be missing. The tests use only the Objective-C
-//  visible interface. Calls that pass nil where the header promises an object
-//  are in iTermParsedExpressionNilArgumentTests.m.
+//  visible interface. Calls that pass nil to the initializers, and a mutable
+//  string passed to a placeholder's path, are in
+//  iTermParsedExpressionNilArgumentTests.m.
 //
 
 import XCTest
@@ -30,9 +31,9 @@ final class iTermParsedExpressionTests: XCTestCase {
 
     // MARK: - Helpers
 
-    // Reads the stored object by key-value coding. The header promises that
-    // `object` is never nil, but it is nil for a Nil expression, and reading it
-    // this way gives an optional without relying on that promise.
+    // Reads the stored object by key-value coding. `object` is nil for a Nil
+    // expression. Key-value coding returns the stored instance itself, so the
+    // identity checks below compare the very object that was passed in.
     private func storedObject(_ expression: iTermParsedExpression) -> AnyObject? {
         return expression.value(forKey: "object") as AnyObject?
     }
