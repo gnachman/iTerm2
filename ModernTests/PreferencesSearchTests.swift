@@ -513,4 +513,48 @@ final class PreferencesSearchTests: XCTestCase {
         }
         XCTAssertFalse(PreferencesSearchStemming.usesStemming(forLocalization: nil))
     }
+
+    // MARK: - Normalization
+    // Users type without the letters their keyboard lacks, so these must match the plain form.
+
+    func testEszettMatchesDoubleS() {
+        index(document("Größe", identifier: "id1"))
+        XCTAssertEqual(identifiersMatching("grosse"), ["id1"])
+    }
+
+    func testLatinLettersWithoutDecompositionsMatchTheirPlainForms() {
+        index(document("Włącz", identifier: "pl"),
+              document("Cài đặt", identifier: "vi"),
+              document("Ayarları", identifier: "tr"),
+              document("Øvrige", identifier: "nb"),
+              document("Lærred", identifier: "da"))
+        XCTAssertEqual(identifiersMatching("wlacz"), ["pl"])
+        XCTAssertEqual(identifiersMatching("cai dat"), ["vi"])
+        XCTAssertEqual(identifiersMatching("ayarlari"), ["tr"])
+        XCTAssertEqual(identifiersMatching("ovrige"), ["nb"])
+        XCTAssertEqual(identifiersMatching("laerred"), ["da"])
+    }
+
+    func testStraightApostropheMatchesCurlyOne() {
+        index(document("Don’t ask again", identifier: "id1"))
+        XCTAssertEqual(identifiersMatching("don't"), ["id1"])
+    }
+
+    func testFullWidthAndHalfWidthFormsMatch() {
+        index(document("Font", identifier: "latin"),
+              document("フォント", identifier: "katakana"))
+        XCTAssertEqual(identifiersMatching("ｆｏｎｔ"), ["latin"])
+        XCTAssertEqual(identifiersMatching("ﾌｫﾝﾄ"), ["katakana"])
+    }
+
+    func testNormalizationLeavesOtherScriptsInTheirScript() {
+        XCTAssertEqual(("Настройки" as NSString).it_normalized(), "настроики")
+        XCTAssertEqual(("Ρυθμίσεις" as NSString).it_normalized(), "ρυθμισεισ")
+        XCTAssertEqual(("フォント" as NSString).it_normalized(), "フォント")
+        XCTAssertEqual(("字体大小" as NSString).it_normalized(), "字体大小")
+    }
+
+    func testFinalSigmaMatchesSigma() {
+        XCTAssertEqual(("σοφός" as NSString).it_normalized(), ("ΣΟΦΌΣ" as NSString).it_normalized())
+    }
 }

@@ -23,19 +23,13 @@ final class SettingsSearchIndexTests: XCTestCase {
         private var new = [ObjectIdentifier: (words: Set<String>, stems: Set<String>)]()
         private var classic = [ObjectIdentifier: [(word: String, stem: String)]]()
 
-        /// Straight and curly apostrophes are the same here: the new window's strings use
-        /// curly ones.
-        private static func normalized(_ word: String) -> String {
-            word.replacingOccurrences(of: "’", with: "'")
-        }
-
         /// The words a query can find a new document by (it matches a word, or its stem when
         /// search stems the app’s language).
         private func words(of document: iTermPreferencesSearchDocument) -> (words: Set<String>, stems: Set<String>) {
             if let cached = new[ObjectIdentifier(document)] {
                 return cached
             }
-            let words = Set(document.allKeywords.map(Self.normalized))
+            let words = Set(document.allKeywords)
             let stems = PreferencesSearchStemming.usesStemmingForCurrentLocalization ? Set(words.map { ($0 as NSString).it_stem }) : []
             let result = (words, stems)
             new[ObjectIdentifier(document)] = result
@@ -52,7 +46,7 @@ final class SettingsSearchIndexTests: XCTestCase {
             let phrases = (document.keywordPhrases + [document.displayName]).filter { phrase in
                 !ignored.contains { phrase.contains($0.fragment) }
             }
-            let words = Set(phrases.flatMap { ($0 as NSString).it_normalizedTokens() }.map(Self.normalized))
+            let words = Set(phrases.flatMap { ($0 as NSString).it_normalizedTokens() })
             let result = words.sorted().map { ($0, ($0 as NSString).it_stem) }
             classic[ObjectIdentifier(document)] = result
             return result

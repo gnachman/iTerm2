@@ -2690,13 +2690,7 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
 }
 
 - (NSString *)it_normalized {
-    static NSLocale *usEnglish;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        usEnglish = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US"];
-    });
-    return [[self lowercaseString] stringByFoldingWithOptions:NSDiacriticInsensitiveSearch
-                                                       locale:usEnglish];
+    return [iTermPreferencesSearchNormalization normalizedString:self];
 }
 
 - (NSArray<NSString *> *)it_normalizedTokens {

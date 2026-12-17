@@ -138,6 +138,11 @@ Improvements:
   model. It drops GPT-5, GPT-5 mini, GPT-5
   nano, o3, o3-pro, and Claude Sonnet 4.5,
   which their vendors have retired.
+- Searching Settings finds words typed without
+  letters your keyboard lacks: “grosse” finds
+  “Größe”, “wlacz” finds “Włącz”, and “don't”
+  finds “Don’t”. Full-width and half-width
+  letters match too.
 
 Bug Fixes:
 - A key binding on a dead key (such as ⌘` on a
