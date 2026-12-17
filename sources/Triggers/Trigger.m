@@ -8,7 +8,6 @@
 #import "Trigger.h"
 #import "DebugLogging.h"
 #import "iTermExpressionParser.h"
-#import "iTermSwiftyString.h"
 #import "iTermVariableScope.h"
 #import "iTermWarning.h"
 #import "NSArray+iTerm.h"

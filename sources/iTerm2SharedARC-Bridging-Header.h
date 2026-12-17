@@ -198,7 +198,6 @@
 #import "iTermStatusBarVariableBaseComponent.h"
 #import "iTermStoplightHotbox.h"
 #import "iTermSwiftHelpers.h"
-#import "iTermSwiftyString.h"
 #import "iTermTTYState.h"
 #import "iTermTaskQueue.h"
 #import "iTermTemporaryDoubleBufferedGridController.h"

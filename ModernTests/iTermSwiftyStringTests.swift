@@ -3,7 +3,8 @@
 //  iTerm2 ModernTests
 //
 //  Characterization tests for iTermSwiftyString and the evaluators declared beside it:
-//  iTermAnnotatingSwiftyString, iTermStrictSwiftyString and iTermExpressionObserver. They use
+//  iTermAnnotatingSwiftyString, iTermStrictSwiftyString, iTermExpressionObserver and
+//  iTermSwiftyStringPlaceholder. They use
 //  only the Objective-C interface, so they run unchanged against any reimplementation of these
 //  classes.
 //
@@ -294,5 +295,24 @@ final class iTermSwiftyStringTests: XCTestCase, iTermObject {
                                                     sideEffectsAllowed: false,
                                                     observer: nil))
         XCTAssertEqual(observer.evaluationResult as? NSNumber, NSNumber(value: 3))
+    }
+
+    // MARK: - iTermSwiftyStringPlaceholder
+
+    // The placeholder evaluates while its superclass initializes, before it has stored its string,
+    // so it evaluates nothing.
+    func test_placeholderStoresItsStringAndEvaluatesNothing() {
+        let placeholder = keep(iTermSwiftyStringPlaceholder(string: #"x\(y)"#))
+        XCTAssertEqual(placeholder.swiftyString, #"x\(y)"#)
+        XCTAssertEqual(placeholder.stringToEvaluate, "")
+        XCTAssertNil(placeholder.evaluationResult)
+        XCTAssertNil(placeholder.evaluatedString)
+    }
+
+    func test_settingAPlaceholdersSwiftyStringChangesOnlyStringToEvaluate() {
+        let placeholder = keep(iTermSwiftyStringPlaceholder(string: "original"))
+        placeholder.swiftyString = "replacement"
+        XCTAssertEqual(placeholder.stringToEvaluate, "replacement")
+        XCTAssertEqual(placeholder.swiftyString, "original")
     }
 }

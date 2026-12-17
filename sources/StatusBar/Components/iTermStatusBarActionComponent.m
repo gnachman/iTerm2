@@ -8,7 +8,7 @@
 #import "iTermStatusBarActionComponent.h"
 #import "iTermActionsModel.h"
 #import "iTermScriptHistory.h"
-#import "iTermSwiftyString.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "NSArray+iTerm.h"
 #import "NSDictionary+iTerm.h"
 #import "NSImage+iTerm.h"

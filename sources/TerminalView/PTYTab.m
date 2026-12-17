@@ -17,7 +17,6 @@
 #import "iTermPresentationController.h"
 #import "iTermPromptOnCloseReason.h"
 #import "iTermProfilePreferences.h"
-#import "iTermSwiftyString.h"
 #import "iTermSwiftyStringGraph.h"
 #import "iTermUserDefaults.h"
 #import "iTermVariableReference.h"

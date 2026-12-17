@@ -7,7 +7,6 @@
 
 #import <Foundation/Foundation.h>
 #import "iTermStatusBarTextComponent.h"
-#import "iTermSwiftyString.h"
 
 NS_ASSUME_NONNULL_BEGIN
 

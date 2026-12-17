@@ -8,7 +8,7 @@
 #import "iTermSwiftyStringGraph.h"
 
 #import "iTermDirectedGraph.h"
-#import "iTermSwiftyString.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermVariableReference.h"
 #import "iTermVariableScope.h"
 #import "NSArray+iTerm.h"
