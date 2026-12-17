@@ -24,11 +24,12 @@ final class PreferencesSearchTests: XCTestCase {
 
     private func document(_ displayName: String,
                           identifier: String,
-                          keywordPhrases: [String] = []) -> iTermPreferencesSearchDocument {
+                          keywordPhrases: [String] = [],
+                          profileTypes: ProfileType = .all) -> iTermPreferencesSearchDocument {
         return iTermPreferencesSearchDocument(displayName: displayName,
                                               identifier: identifier,
                                               keywordPhrases: keywordPhrases,
-                                              profileTypes: .all)
+                                              profileTypes: profileTypes)
     }
 
     private func index(_ documents: iTermPreferencesSearchDocument...) {
@@ -43,6 +44,12 @@ final class PreferencesSearchTests: XCTestCase {
 
     private func identifiersMatching(_ query: String) -> Set<String> {
         return Set(matches(query).map { $0.identifier })
+    }
+
+    private func identifiersInOrder(_ query: String,
+                                    allowedProfileTypes: ProfileType = .all) -> [String] {
+        return engine.documents(matchingQuery: query,
+                                allowedProfileTypes: allowedProfileTypes).map { $0.identifier }
     }
 
     func testDocumentTokenization() {
@@ -100,5 +107,314 @@ final class PreferencesSearchTests: XCTestCase {
 
         XCTAssertEqual(engine.document(withKey: "id2"), doc2)
         XCTAssertNil(engine.document(withKey: "id3"))
+    }
+
+    // MARK: - Documents
+
+    func testFactoryKeepsTheValuesItIsGiven() {
+        let doc = document("Display Name",
+                           identifier: "the-identifier",
+                           keywordPhrases: ["one two", "three"],
+                           profileTypes: .terminal)
+
+        XCTAssertEqual(doc.displayName, "Display Name")
+        XCTAssertEqual(doc.identifier, "the-identifier")
+        XCTAssertEqual(doc.keywordPhrases, ["one two", "three"])
+        XCTAssertEqual(doc.profileTypes, .terminal)
+        XCTAssertEqual(doc.queryIndependentScore, 0)
+
+        doc.queryIndependentScore = -1
+        XCTAssertEqual(doc.queryIndependentScore, -1)
+        doc.ownerIdentifier = "owner"
+        XCTAssertEqual(doc.ownerIdentifier, "owner")
+    }
+
+    // Every document takes the next value of one process-wide counter, so documents made one
+    // after another have consecutive docids whatever other tests made before.
+    func testDocidsAreConsecutive() {
+        let first = document("a", identifier: "a")
+        let second = document("a", identifier: "a")
+        let third = document("b", identifier: "b")
+
+        XCTAssertEqual(second.docid.intValue, first.docid.intValue + 1)
+        XCTAssertEqual(third.docid.intValue, second.docid.intValue + 1)
+        XCTAssertEqual(String(cString: first.docid.objCType), "q")
+    }
+
+    // Two documents are equal only when they are the same document: equality and the hash
+    // depend on the docid alone, not on the text.
+    func testEqualityAndHashUseOnlyTheDocid() {
+        let doc = document("Same", identifier: "same", keywordPhrases: ["words"])
+        let twin = document("Same", identifier: "same", keywordPhrases: ["words"])
+
+        XCTAssertTrue(doc.isEqual(doc))
+        XCTAssertFalse(doc.isEqual(twin))
+        XCTAssertFalse(doc.isEqual(nil))
+        XCTAssertFalse(doc.isEqual("same"))
+        XCTAssertFalse(doc.isEqual(doc.docid))
+        XCTAssertEqual(doc.hash, doc.docid.hash)
+        XCTAssertEqual(NSSet(array: [doc, twin, doc]).count, 2)
+    }
+
+    func testCopyReturnsTheSameDocument() {
+        let doc = document("Copied", identifier: "copied")
+
+        XCTAssertTrue((doc.copy() as AnyObject) === doc)
+    }
+
+    // -compare: is in no header, so it is reached the way a sort by selector reaches it. It orders
+    // documents by docid, which here is the opposite of their display names' order.
+    func testCompareOrdersByDocid() {
+        let first = document("c", identifier: "c")
+        let second = document("b", identifier: "b")
+        let third = document("a", identifier: "a")
+
+        let sorted = ([third, first, second] as NSArray).sortedArray(using: NSSelectorFromString("compare:"))
+
+        XCTAssertEqual(sorted.compactMap { ($0 as? iTermPreferencesSearchDocument)?.identifier },
+                       ["c", "b", "a"])
+    }
+
+    func testDescription() {
+        let doc = document("Shown Name", identifier: "shown-identifier")
+        let address = String(UInt(bitPattern: ObjectIdentifier(doc)), radix: 16)
+
+        XCTAssertEqual(doc.description,
+                       "<iTermPreferencesSearchDocument: 0x\(address) docid=\(doc.docid) identifier=shown-identifier displayName=Shown Name>")
+    }
+
+    // The keywords are the lowercased, diacritic-folded words of each keyword phrase in order,
+    // then those of the display name, with repeated words kept.
+    func testAllKeywordsListsPhraseWordsThenDisplayNameWords() {
+        let doc = document("\u{00C9}diter Color",
+                           identifier: "id",
+                           keywordPhrases: ["Color Space", "\u{00C9}diter"])
+
+        XCTAssertEqual(doc.allKeywords, ["color", "space", "editer", "editer", "color"])
+    }
+
+    // MARK: - Queries
+
+    // "runs" is not a prefix of "running", but its stem "run" is a prefix of the stem of
+    // "running", so the document is found through the stem index.
+    func testQueryMatchesThroughStems() {
+        index(document("Running", identifier: "run"),
+              document("Rugby", identifier: "rug"))
+
+        XCTAssertEqual(identifiersInOrder("runs"), ["run"])
+        XCTAssertEqual(identifiersInOrder("runn"), ["run"])
+        XCTAssertEqual(identifiersInOrder("ru"), ["rug", "run"])
+    }
+
+    // Words in straight double quotes must also appear in that order, next to each other and
+    // whole, within one phrase of a document: its display name or one of its keyword phrases.
+    func testQuotedPhrasesMustAppearContiguouslyInOnePhrase() {
+        index(document("Blue Green", identifier: "a"),
+              document("Green Blue", identifier: "b"),
+              document("Other", identifier: "c", keywordPhrases: ["blue sky green"]))
+
+        XCTAssertEqual(identifiersInOrder("blue green"), ["a", "b", "c"])
+        XCTAssertEqual(identifiersInOrder("\"blue green\""), ["a"])
+        XCTAssertEqual(identifiersInOrder("\"BLUE Green\""), ["a"])
+        XCTAssertEqual(identifiersInOrder("\"green blue\""), ["b"])
+        XCTAssertEqual(identifiersInOrder("\"blue gr\""), [])
+        XCTAssertEqual(identifiersInOrder("\"sky green\""), ["c"])
+        XCTAssertEqual(identifiersInOrder("blue \"sky\""), ["c"])
+        XCTAssertEqual(identifiersInOrder("\"blue\" \"green\""), ["a", "b", "c"])
+        XCTAssertEqual(identifiersInOrder(" blue \n"), ["a", "b", "c"])
+    }
+
+    // A document for browser profiles only is indexed only when browser profiles are allowed,
+    // which depends on whether the browser plugin is installed on this computer, so the expected
+    // results are computed from the same answer the engine gets.
+    func testResultsAreFilteredByProfileType() {
+        let browserIndexed = iTermBrowserGateway.browserAllowed(checkIfNo: false)
+        index(document("Alpha term", identifier: "term", profileTypes: .terminal),
+              document("Alpha both", identifier: "both", profileTypes: .all),
+              document("Alpha browser", identifier: "browser", profileTypes: .browser))
+
+        XCTAssertEqual(identifiersInOrder("alpha", allowedProfileTypes: .all),
+                       browserIndexed ? ["both", "browser", "term"] : ["both", "term"])
+        XCTAssertEqual(identifiersInOrder("alpha", allowedProfileTypes: .terminal),
+                       ["both", "term"])
+        XCTAssertEqual(identifiersInOrder("alpha", allowedProfileTypes: .browser),
+                       browserIndexed ? ["both", "browser"] : ["both"])
+        XCTAssertEqual(identifiersInOrder("alpha", allowedProfileTypes: ProfileType(rawValue: 0)),
+                       [])
+    }
+
+    func testBrowserOnlyDocumentIsIndexedOnlyWhenBrowserProfilesAreAllowed() {
+        let browserIndexed = iTermBrowserGateway.browserAllowed(checkIfNo: false)
+        let browserOnly = document("Web page", identifier: "browser-only", profileTypes: .browser)
+        let both = document("Web page too", identifier: "both", profileTypes: .all)
+        index(browserOnly, both)
+
+        XCTAssertEqual(engine.document(withKey: "browser-only"), browserIndexed ? browserOnly : nil)
+        XCTAssertEqual(engine.document(withKey: "both"), both)
+    }
+
+    // Results are ordered by score, highest first, and then by display name, ignoring case.
+    func testResultsAreOrderedByScoreThenDisplayNameIgnoringCase() {
+        let scores: [(String, Double)] = [("Banana", 0), ("apple", 0), ("gamma", 1), ("Delta", -1), ("cherry", 0)]
+        for (name, score) in scores {
+            let doc = document(name, identifier: name, keywordPhrases: ["shared"])
+            doc.queryIndependentScore = score
+            engine.addDocument(toIndex: doc)
+        }
+
+        XCTAssertEqual(identifiersInOrder("shared"), ["gamma", "apple", "Banana", "cherry", "Delta"])
+    }
+
+    // MARK: - Documents that share an identifier
+
+    // NSMutableSet.union(_:) takes a Swift Set in Swift, and converting the argument to a Swift
+    // Set changes the order in which its members are added, which changes the receiver's
+    // enumeration order. Sending -unionSet: keeps the order the engine's own union gives.
+    private func union(_ set: NSMutableSet, with other: NSSet) {
+        _ = set.perform(NSSelectorFromString("unionSet:"), with: other)
+    }
+
+    // The docids of one index entry, built as the engine builds them: a set made with the first
+    // document's docid, to which each later document's docid is added in indexing order.
+    private func entryDocids(_ documents: [iTermPreferencesSearchDocument]) -> NSMutableSet {
+        let set = NSMutableSet(object: documents[0].docid)
+        for document in documents.dropFirst() {
+            set.add(document.docid)
+        }
+        return set
+    }
+
+    // The document the engine is expected to return for a one-word query that is a prefix of
+    // exactly one keyword and one stem, both of which every document in `indexed` has. The
+    // engine unions each matching entry's docids into an empty set for the keyword and again
+    // for the stem, unions those two into another empty set, copies that set, and keeps the
+    // first docid of each identifier in the copy's order. An NSSet's order depends on its
+    // members and on the history of its capacity, so the expectation is computed by the same
+    // set operations rather than written down.
+    private func expectedDocument(identifier: String,
+                                  indexed: [iTermPreferencesSearchDocument]) -> iTermPreferencesSearchDocument? {
+        let keywordDocids = NSMutableSet()
+        union(keywordDocids, with: entryDocids(indexed))
+        let stemDocids = NSMutableSet()
+        union(stemDocids, with: entryDocids(indexed))
+        let combined = NSMutableSet()
+        union(combined, with: keywordDocids)
+        union(combined, with: stemDocids)
+        guard let common = combined.mutableCopy() as? NSMutableSet else {
+            return nil
+        }
+        for case let docid as NSNumber in common.allObjects {
+            if let doc = indexed.first(where: { $0.docid == docid }), doc.identifier == identifier {
+                return doc
+            }
+        }
+        return nil
+    }
+
+    // Several documents can share an identifier (every advanced setting's document does). A
+    // query returns one of them, the first in the order of an NSSet of docids. Docids come from a
+    // process-wide counter, so the test makes and discards a different number of documents
+    // before each round to see the choice at many docid values.
+    func testDocumentsSharingAnIdentifierGiveOneResult() {
+        for offset in 0..<64 {
+            for _ in 0..<offset {
+                _ = document("unused", identifier: "unused")
+            }
+            engine = iTermPreferencesSearchEngine()
+            let shared = (0..<5).map { _ in document("Zebra", identifier: "shared") }
+            let other = document("Zebra crossing", identifier: "other")
+            let indexed = shared + [other]
+            for doc in indexed {
+                engine.addDocument(toIndex: doc)
+            }
+
+            let results = matches("zebra")
+            let expected = expectedDocument(identifier: "shared", indexed: indexed)
+
+            XCTAssertEqual(results.count, 2, "offset \(offset)")
+            XCTAssertEqual(results.first?.docid, expected?.docid, "offset \(offset)")
+            XCTAssertEqual(results.last, other, "offset \(offset)")
+        }
+    }
+
+    // -documentWithKey: returns the first document with the identifier in the order of an
+    // NSMutableDictionary keyed by docid and filled in indexing order, computed here by filling
+    // such a dictionary the same way.
+    func testDocumentWithKeyAmongDocumentsSharingAnIdentifier() {
+        for offset in 0..<64 {
+            for _ in 0..<offset {
+                _ = document("unused", identifier: "unused")
+            }
+            engine = iTermPreferencesSearchEngine()
+            let indexed = (0..<5).map { _ in document("Zebra", identifier: "shared") }
+                + [document("Zebra crossing", identifier: "other")]
+            let reference = NSMutableDictionary()
+            for doc in indexed {
+                engine.addDocument(toIndex: doc)
+                reference.setObject(doc, forKey: doc.docid)
+            }
+            var expected: iTermPreferencesSearchDocument?
+            for (_, value) in reference {
+                if let doc = value as? iTermPreferencesSearchDocument, doc.identifier == "shared" {
+                    expected = doc
+                    break
+                }
+            }
+
+            XCTAssertNotNil(expected, "offset \(offset)")
+            XCTAssertEqual(engine.document(withKey: "shared")?.docid, expected?.docid, "offset \(offset)")
+        }
+    }
+
+    // MARK: - Canonically equivalent text
+
+    // "が" can be written as one code point (U+304C) or as "か" followed by a combining mark
+    // (U+304B U+3099). The index orders keywords with -[NSString compare:], which calls the two
+    // forms equal, but matches a query with a literal prefix test, so each form finds only
+    // itself, whichever was indexed first.
+    func testCanonicallyEquivalentFormsMatchOnlyThemselves() {
+        let precomposed = "\u{304C}"
+        let decomposed = "\u{304B}\u{3099}"
+        for precomposedFirst in [true, false] {
+            engine = iTermPreferencesSearchEngine()
+            let pre = document(precomposed, identifier: "pre")
+            let dec = document(decomposed, identifier: "dec")
+            if precomposedFirst {
+                index(pre, dec)
+            } else {
+                index(dec, pre)
+            }
+
+            XCTAssertEqual(identifiersInOrder(precomposed), ["pre"], "precomposed first: \(precomposedFirst)")
+            XCTAssertEqual(identifiersInOrder(decomposed), ["dec"], "precomposed first: \(precomposedFirst)")
+        }
+    }
+
+    // The Hangul syllable "한" (U+D55C) is canonically equivalent to its three jamo
+    // (U+1112 U+1161 U+11AB). The jamo "ᄒ" (U+1112) is a literal prefix of the jamo form only.
+    // When the syllable was indexed first it sorts before the equal jamo form, and the search for
+    // "ᄒ" starts at the syllable, which does not have the prefix, so nothing is found.
+    func testHangulSyllableAndJamo() {
+        let syllable = "\u{D55C}"
+        let jamo = "\u{1112}\u{1161}\u{11AB}"
+        let initial = "\u{1112}"
+
+        index(document(syllable, identifier: "syllable"))
+        XCTAssertEqual(identifiersInOrder(initial), [])
+        XCTAssertEqual(identifiersInOrder(syllable), ["syllable"])
+        XCTAssertEqual(identifiersInOrder(jamo), [])
+
+        engine = iTermPreferencesSearchEngine()
+        index(document(jamo, identifier: "jamo"))
+        XCTAssertEqual(identifiersInOrder(initial), ["jamo"])
+        XCTAssertEqual(identifiersInOrder(syllable), [])
+        XCTAssertEqual(identifiersInOrder(jamo), ["jamo"])
+
+        engine = iTermPreferencesSearchEngine()
+        index(document(syllable, identifier: "syllable"),
+              document(jamo, identifier: "jamo"))
+        XCTAssertEqual(identifiersInOrder(initial), [])
+        XCTAssertEqual(identifiersInOrder(syllable), ["syllable"])
+        XCTAssertEqual(identifiersInOrder(jamo), ["jamo"])
     }
 }

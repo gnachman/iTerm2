@@ -362,9 +362,20 @@ panel's documents). The classic panel's results window and reveal flow change on
 No temporary change to the app or QA is planned.
 
 ## Snapshot
-Owed. `runtime_snapshot.sh` of the five classes was queued at 16:07 and was still waiting behind six
-other lanes' jobs when this dossier was handed back, so it was stopped unrun. It is to be taken
-before the test commit (through the build queue). Expected after the port, for the comparison:
-`-init` trapping stubs on Document, Keyword, IndexEntry and Cursor, a trapping `-initWithKeyword:`
-on IndexEntry, Swift ivar names, and possibly `C` (copy) on Swift String and Array properties, which
-are strong today (`displayName`, `identifier`, `keywordPhrases`, `ownerIdentifier`).
+Taken from the unchanged Objective-C before the test commit (`runtime_snapshot.sh`, 131 lines, Development ASan
+build; lane-4 tmp/prefsearch-tests/snapshot-before.txt, not committed). Expected after the port, for the comparison:
+`-init` trapping stubs on Document, Keyword, IndexEntry and Cursor, a trapping `-initWithKeyword:` on IndexEntry,
+Swift ivar names, and possibly `C` (copy) on Swift String and Array properties, which are strong today
+(`displayName`, `identifier`, `keywordPhrases`, `ownerIdentifier`).
+
+## Tests (test commit)
+16 tests added to PreferencesSearchTests.swift, as planned above. The duplicate-identifier tests build their
+expectation with the engine's own set and dictionary operations (sending `-unionSet:`, since Swift's `union(_:)`
+bridges to a Swift Set) at 64 docid offsets; the choice varies with the offset. Mutations of the .m, each test seen
+failing under one: M01 `firstObject` to `lastObject` in -intersectCursorDocIDs:; M02 -documentWithKey: walks the keys
+in reverse; M03 each word's stem cursor left out of its union; M04 phrase check always true; M05 profile filter always true;
+M06 browser check inverted; M07 score ascending; M08 `compare:` for the name; M09 anchored (canonical) prefix test;
+M10 literal `compare:` in Keyword; M11 default score 0.5; M12 docids step by 2; M13 equality by identifier; M14 hash
+plus 1; M15 copy makes a new document; M16 Document -compare: by name; M17 description says `id=`; M18 display name's
+words first. Run in six groups, each mutation aimed at different tests (M10 aims at the Hangul test; M09 fails it too): B1 (M01 M09 M11 M17), B2 (M02 M10 M12 M18), B3 (M03 M13 M07),
+B4 (M04 M14 M08), B5 (M05 M15 M16), B6 (M06). Script and logs: lane-4 tmp/prefsearch-tests/.
