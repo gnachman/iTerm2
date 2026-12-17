@@ -245,8 +245,8 @@ typedef NS_ENUM(NSUInteger, iTermLaunchExperienceChoice) {
             }].secondObject stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
         };
         NSString *versionString = getHeader(@"version");
-        const NSDecimalNumber *version = [NSDecimalNumber decimalNumberWithString:versionString];
-        if (!version || [version isEqual:[NSDecimalNumber notANumber]] || !versionString || [version compare:minimumModuleVersion] != NSOrderedAscending) {
+        const NSDecimalNumber *version = versionString ? [NSDecimalNumber decimalNumberWithString:versionString] : nil;
+        if (!version || [version isEqual:[NSDecimalNumber notANumber]] || [version compare:minimumModuleVersion] != NSOrderedAscending) {
             // Not installed or new enough.
             [iTermUserDefaults setLastSystemPythonVersionRequirement:minimumModuleVersionString];
             return;
