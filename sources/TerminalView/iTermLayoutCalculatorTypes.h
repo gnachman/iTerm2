@@ -26,6 +26,12 @@ typedef struct {
     CGFloat toolbeltWidth;
     BOOL shouldShowToolbelt;
 
+    /// The left toolbelt holds the tools assigned to the left side. It shares
+    /// the left column with the tab bar, below the tabs.
+    BOOL shouldShowLeftToolbelt;
+    /// Fraction (0.1-0.9) of the left column's height given to the left toolbelt.
+    CGFloat leftToolbeltFraction;
+
     /// Status bar
     CGFloat statusBarHeight;
     BOOL hasStatusBar;

@@ -269,6 +269,13 @@ class iTermLayoutCalculator: NSObject {
             height: inputs.contentViewHeight - outputs.decorationHeightBottom - outputs.decorationHeightTop
         )
 
+        if leftToolbeltIsVisible(with: inputs) {
+            // The left toolbelt takes the bottom of the left column; the tab bar keeps the rest.
+            let toolbeltHeight = leftToolbeltFrame(with: inputs).height
+            outputs.tabBarFrame.origin.y += toolbeltHeight
+            outputs.tabBarFrame.size.height -= toolbeltHeight
+        }
+
         var widthAdjustment: CGFloat = 0
         var xOffset: CGFloat = 0
         if inputs.tabBarFlashing.boolValue {
@@ -449,6 +456,49 @@ class iTermLayoutCalculator: NSObject {
         }
 
         return toolbeltFrame
+    }
+
+    // MARK: - Left Toolbelt
+
+    /// Whether this window has room for a left toolbelt: a visible left tab bar
+    /// that is neither on loan nor flashing. This ignores whether any tools are
+    /// assigned to it, so it decides where left-assigned tools go.
+    @objc(leftToolbeltCanShowWithInputs:)
+    class func leftToolbeltCanShow(with inputs: iTermLayoutInputs) -> Bool {
+        return (inputs.tabPosition == kLayoutTabPositionLeft &&
+                inputs.tabBarVisible.boolValue &&
+                !inputs.tabBarOnLoan.boolValue &&
+                !inputs.tabBarFlashing.boolValue)
+    }
+
+    /// Whether the left toolbelt is visible below the left tab bar.
+    @objc(leftToolbeltIsVisibleWithInputs:)
+    class func leftToolbeltIsVisible(with inputs: iTermLayoutInputs) -> Bool {
+        return inputs.shouldShowLeftToolbelt.boolValue && leftToolbeltCanShow(with: inputs)
+    }
+
+    /// Height of the column shared by the left tab bar and the left toolbelt.
+    @objc(leftColumnHeightWithInputs:)
+    class func leftColumnHeight(with inputs: iTermLayoutInputs) -> CGFloat {
+        // Same column as the left tab bar: below the notch and division view.
+        var columnTop = inputs.notchInset
+        if inputs.divisionViewVisible.boolValue {
+            columnTop += inputs.divisionViewHeight
+        }
+        return max(0, inputs.contentViewHeight - columnTop)
+    }
+
+    /// Frame of the left toolbelt, or zero when it is not visible.
+    @objc(leftToolbeltFrameWithInputs:)
+    class func leftToolbeltFrame(with inputs: iTermLayoutInputs) -> CGRect {
+        if !leftToolbeltIsVisible(with: inputs) {
+            return .zero
+        }
+        let fraction = min(0.9, max(0.1, inputs.leftToolbeltFraction))
+        return CGRect(x: 0,
+                      y: 0,
+                      width: inputs.leftTabBarWidth,
+                      height: floor(leftColumnHeight(with: inputs) * fraction))
     }
 
     // MARK: - Status Bar Layout
