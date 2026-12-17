@@ -49,22 +49,6 @@ final class PTYSessionSelectedCommandSearchTests: XCTestCase {
         return textview.findOnPageHelper
     }
 
-    /// Sets preferences for the rest of the test, restoring them afterward.
-    private func setPreferences(_ values: [String: Any]) {
-        let ud = iTermUserDefaults.userDefaults()
-        for (key, value) in values {
-            let saved = ud.object(forKey: key)
-            addTeardownBlock {
-                if let saved {
-                    ud.set(saved, forKey: key)
-                } else {
-                    ud.removeObject(forKey: key)
-                }
-            }
-            ud.set(value, forKey: key)
-        }
-    }
-
     private func spin(until condition: () -> Bool) -> Bool {
         let deadline = Date(timeIntervalSinceNow: 15)
         while !condition() && Date() < deadline {
