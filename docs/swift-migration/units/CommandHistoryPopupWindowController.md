@@ -23,13 +23,12 @@ file holds both. Evidence (qualify, census, warning survey): tmp/chp-dossier/ in
     13896, 13912, 13976, 13983.
   - iTermStatusBarLargeComposerViewController.m 10 (import), 102 (ivar), 312 and 330 (`initForAutoComplete:NO`,
     `popWithDelegate:`, `expand:YES`, `loadCommands:`), 481, 776, 817.
-  - ModernTests: PopupDateColumnWidthTests.m (an Objective-C SUBCLASS), CommandHistoryAutocompleteStale
-    PrefixTests.m (category `(Testing)` declaring `-insertableString`), iTermClearViewTests.swift 156 (nib).
+  - ModernTests (as of the test step): PopupDateColumnWidthTests.swift (a subclass), CommandHistoryPopup
+    WindowControllerTests.swift, CommandHistoryAutocompleteStalePrefixTests.m, iTermClearViewTests.swift 156.
 
 ## API and runtime (runtime_snapshot.sh, Development arm64 with ASan)
-Not taken: the job (build queue 20261216-144935-86560-0) waited about 25 minutes behind other lanes
-and was stopped at hand-back. Owed to the test step, before any test, as the port's before snapshot of
-both classes. Expected from the source:
+Taken in the test step before any change to the classes: LANE tmp/chp-tests/snapshot-before.txt (lane-1,
+2026-12-16). It matches the list below; `-tableView:...` and `-doCommandBySelector:` are also overrides.
 - CommandHistoryPopupEntry (objc, superclass PopupEntry): ivars `_command`, `_date`; properties
   `command` (copy, nonatomic) and `date` (retain, nonatomic); methods `-command`, `-setCommand:`,
   `-date`, `-setDate:`, `-dealloc`.
@@ -79,22 +78,20 @@ Everything adds direct ivar access, declarations after statements, property synt
   `convertIndex:`, `reloadData:`, `closePopupWindow`, `passKeyEventToDelegateForSelector:string:` and
   `delegate` (`assign`); of PopupDelegate, `popupTypedCommand`, `popupInsertText:popup:`, `popupPreview:`,
   `popupKeyDown:`.
-- Subclass: ModernTests/PopupDateColumnWidthTests.m 15, `PopupDateColumnWidthTestPopup`, overrides
-  `numberOfRowsInTableView:` and `tableView:objectValueForTableColumn:row:`. Objective-C cannot
-  subclass a Swift class (interop.md), so the test step moves that test to Swift (with
-  `@testable import`, so the port's class must not be `final` and those two methods stay overridable).
-- Category: `CommandHistoryPopupWindowController (Testing)` in
-  CommandHistoryAutocompleteStalePrefixTests.m 34, declaring the private `-insertableString`. The port
-  keeps `@objc func insertableString() -> String?`.
+- Subclass: `PopupDateColumnWidthTestPopup`, moved to Swift by the test step (PopupDateColumnWidthTests
+  .swift), overrides `numberOfRows(in:)` and `tableView(_:objectValueFor:row:)` and reads `_tableView`
+  by KVC: the port's class must not be `final` and those two methods stay overridable.
+- CommandHistoryAutocompleteStalePrefixTests.m now declares the class locally (initForAutoComplete:,
+  loadCommands:..., the private `-insertableString`). The port keeps `@objc func insertableString() -> String?`.
 - No protocol is declared; the data source and delegate methods come through the superclass.
 
 ## Shared with DirectoriesPopup (ported in the owner's checkout; do not touch it)
 - No file of either unit is shared (own .h, .m, xib and string catalog). Both subclass
   iTermPopupWindowController and use PopupEntry, PopupModel, PopupWindow and
   iTermKeyboardNavigatableTableView, which stay in Objective-C; neither port changes them.
-- Both ports need the same three headers in sources/iTerm2SharedARC-Bridging-Header.h, none there
-  today: iTermPopupWindowController.h, PopupEntry.h, PopupModel.h. Whichever lands second must not add
-  them again. Every object property in them names its ownership (`assign`, `copy`), so the trap
+- Both ports need iTermPopupWindowController.h, PopupEntry.h, PopupModel.h in the bridging header.
+  The test commit added CommandHistoryPopup.h (bringing the first two) and PopupModel.h; the port
+  replaces CommandHistoryPopup.h with the first two. Whichever lands second must not add them again. Every object property in them names its ownership (`assign`, `copy`), so the trap
   “A header put in the bridging header is also compiled without ARC” does not fire.
 - Both are compiled in iTerm2Shared, so both need the ARC-target move first (traps.md, “A non-ARC file
   cannot take a Swift replacement in its own target”). Their project-file entries are adjacent
@@ -144,11 +141,9 @@ has only those three main-thread callers and no other route. The AppKit-called o
   `-doCommandBySelector:` calls super. Port: `NSApp.currentEvent?.type == .keyDown`.
 - The sort (.m 90) meets nil dates only for string entries, which no caller in the app passes.
 - The else branch (.m 81) treats any object that is neither a command use nor a string as an
-  iTermCommandHistoryEntryMO and only sends it `-command` and `-timeOfLastUse`. The stale-prefix test
-  passes a plain NSObject stand-in (CommandHistoryStalePrefixEntryStandIn). A Swift `as!` cast would
-  trap on it; the port must reach those two properties without a class check (for example by
-  `value(forKey:)`, which raises as the Objective-C does for an object without them), or the test step
-  replaces the stand-in with a real entry. The orchestrator chooses; the port then says which.
+  iTermCommandHistoryEntryMO and only sends it `-command` and `-timeOfLastUse`. The test step replaced
+  the stale-prefix test's NSObject stand-in with a real entry from an in-memory store, so the port may
+  cast to iTermCommandHistoryEntryMO.
 
 ## Integers and floating point
 - .m 69: `NSUInteger` length into `int _partialCommandLength`. A typed command is far below 2^31 UTF-16
@@ -183,19 +178,20 @@ CommandHistoryPopup.h (lifecycle.md step 3).
 above); the rest as the step proves.
 (c) `arc`: `pbxproj_swap.py --m sources/Popups/CommandHistoryPopup.m --from-target iTerm2Shared
 --to-target iTerm2SharedARC`, removing the `release`, `autorelease` and `[super dealloc]` calls.
-(d) `port`, whole file, into sources/Popups/CommandHistoryPopup.swift; add the three superclass
-headers to the bridging header unless DirectoriesPopup's port already has.
+(d) `port`, whole file, into sources/Popups/CommandHistoryPopup.swift; in the bridging header replace
+CommandHistoryPopup.h with iTermPopupWindowController.h and PopupEntry.h unless DirectoriesPopup has.
 No `undynamic`, `decxx` or `explicit` commit (nothing dynamic, no C++, the hits above die with the file).
 
 ## Runtime verification
 Tests reach construction with the real nib, `-footerString` (the footer label after load),
 `-commandsForHost:...` against the shared history (empty in the test host), `-loadCommands:...`, the
 table data source, `-insertableString`, and `-rowSelected:` and `-previewCurrentRow` with a recording
-delegate. The key-down branches of `moveLeft:`, `moveRight:` and `-doCommandBySelector:` need
-`NSApp.currentEvent` to be a key-down; if sending a synthesized key-down through
-`-[NSApplication sendEvent:]` to the popup reaches them in the test host, a test covers them,
-otherwise a temporary change to the app, as lifecycle.md step 5 says. VM QA only if the orchestrator
-wants the auto command history seen.
+delegate. The key-down branches of `moveLeft:`, `moveRight:`, `-doCommandBySelector:` and the modifier
+checks of `-rowSelected:` are tested: a test posts a synthesized event and takes it off the queue with
+`nextEventMatchingMask:` (event tracking mode) undispatched, which makes it `NSApp.currentEvent`.
+Not tested: `-commandsForHost:...` (it reads the shared history) and `-previewCurrentRow` with no row
+selected (its guard cannot be broken without a crash). The Swift tests send the private
+`insertableString` and `footerString` by selector. VM QA only if the orchestrator wants it.
 
 ## For the test step
 - Entry: `command` copies (a mutable string mutated after setting does not change it); `date` kept.

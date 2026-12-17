@@ -17,7 +17,11 @@
 #import <XCTest/XCTest.h>
 #import <AppKit/AppKit.h>
 
-#import "CommandHistoryPopup.h"
+#import <CoreData/CoreData.h>
+
+#import "iTermCommandHistoryEntryMO+Additions.h"
+#import "iTermPopupWindowController.h"
+#import "iTermShellHistoryController.h"
 #import "PTYSession.h"
 #import "ProfileModel.h"
 #import "VT100Screen.h"
@@ -31,18 +35,14 @@
 - (instancetype)initWithFrame:(NSRect)frame;
 @end
 
-@interface CommandHistoryPopupWindowController (Testing)
+// Declared here rather than imported, so that these tests build whichever
+// language implements the popup. -insertableString is private to the popup.
+@interface CommandHistoryPopupWindowController : iTermPopupWindowController
+- (instancetype)initForAutoComplete:(BOOL)autocomplete;
+- (void)loadCommands:(NSArray *)commands
+      partialCommand:(NSString *)partialCommand
+ sortChronologically:(BOOL)sortChronologically;
 - (NSString *)insertableString;
-@end
-
-// Stands in for iTermCommandHistoryEntryMO, which the popup reads through
-// -command and -timeOfLastUse only. Avoids standing up a Core Data store.
-@interface CommandHistoryStalePrefixEntryStandIn : NSObject
-@property(nonatomic, copy) NSString *command;
-@property(nonatomic, strong) NSNumber *timeOfLastUse;
-@end
-
-@implementation CommandHistoryStalePrefixEntryStandIn
 @end
 
 static NSString *const kHistoricalCommand = @"aws sso login --profile=athena-dev";
@@ -54,6 +54,9 @@ static NSString *const kHistoricalCommand = @"aws sso login --profile=athena-dev
     PTYSession *_session;
     iTermHeadlessWindowController *_parent;
     CommandHistoryPopupWindowController *_popup;
+    // Holds the history entries the popup loads. A managed object's values
+    // are only safe to read while its context exists.
+    NSManagedObjectContext *_historyContext;
 }
 
 - (void)setUp {
@@ -84,6 +87,7 @@ static NSString *const kHistoricalCommand = @"aws sso login --profile=athena-dev
     _popup = nil;
     _session = nil;
     _parent = nil;
+    _historyContext = nil;
     [super tearDown];
 }
 
@@ -204,10 +208,35 @@ static NSString *const kHistoricalCommand = @"aws sso login --profile=athena-dev
     return [NSString stringWithFormat:@"\e[90m%@\e[0m\e[%@D", suffix, @(suffix.length)];
 }
 
+// An empty in-memory store with the app's shell history model, so the
+// entries are the same class the history controller returns.
+- (NSManagedObjectContext *)makeHistoryContext {
+    NSURL *modelURL = [[NSBundle bundleForClass:[iTermShellHistoryController class]] URLForResource:@"Model"
+                                                                                       withExtension:@"momd"];
+    XCTAssertNotNil(modelURL);
+    NSManagedObjectModel *model = [[NSManagedObjectModel alloc] initWithContentsOfURL:modelURL];
+    XCTAssertNotNil(model);
+    NSPersistentStoreCoordinator *coordinator =
+        [[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel:model];
+    NSError *error = nil;
+    XCTAssertNotNil([coordinator addPersistentStoreWithType:NSInMemoryStoreType
+                                              configuration:nil
+                                                        URL:nil
+                                                    options:nil
+                                                      error:&error], @"%@", error);
+    NSManagedObjectContext *context =
+        [[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType];
+    context.persistentStoreCoordinator = coordinator;
+    return context;
+}
+
 // What the session does when the popup opens or the command changes and the
 // session is eligible: load entries matching what is typed.
 - (void)loadPopup {
-    CommandHistoryStalePrefixEntryStandIn *entry = [[CommandHistoryStalePrefixEntryStandIn alloc] init];
+    if (!_historyContext) {
+        _historyContext = [self makeHistoryContext];
+    }
+    iTermCommandHistoryEntryMO *entry = [iTermCommandHistoryEntryMO commandHistoryEntryInContext:_historyContext];
     entry.command = kHistoricalCommand;
     entry.timeOfLastUse = @0;
     [_popup loadCommands:@[ entry ]
