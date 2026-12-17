@@ -2462,6 +2462,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             break;
 
         case ANSI_RIS:
+            [_delegate terminalWillResetForControlSequence];
             [self resetForReason:VT100TerminalResetReasonControlSequence];
             break;
         case VT100CSI_SM:

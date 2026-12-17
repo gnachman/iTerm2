@@ -1,0 +1,374 @@
+//
+//  TmuxScrolledLinesTests.swift
+//  ModernTests
+//
+//  When a tmux pane grows taller, tmux brings back from history only the lines that scrolled
+//  off since the screen was last cleared, and leaves the rest of the new rows blank. A tmux
+//  integration pane has to do the same, or its cursor ends up on a different row than tmux's
+//  (issue 13300).
+//
+
+import XCTest
+@testable import iTerm2SharedARC
+
+final class TmuxScrolledLinesTests: XCTestCase {
+    private static let width: Int32 = 10
+    private static let height: Int32 = 4
+
+    private var session = FakeSession()
+
+    private func makeScreen(tmux: Bool = true,
+                            clearScrollbackAllowed: Bool = true,
+                            height: Int32 = TmuxScrolledLinesTests.height,
+                            saveToScrollbackInAlternateScreen: Bool = true) -> VT100Screen {
+        session = FakeSession()
+        session.configuration.saveToScrollbackInAlternateScreen = saveToScrollbackInAlternateScreen
+        session.configuration.unicodeVersion = 9
+        session.configuration.maxScrollbackLines = 1000
+        session.configuration.isTmuxClient = tmux
+        session.configuration.clearScrollbackAllowed = clearScrollbackAllowed
+        session.configuration.isDirty = true
+        let screen = VT100Screen()
+        session.screen = screen
+        screen.delegate = session
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            mutableState.terminalEnabled = true
+            mutableState.terminal?.termType = "xterm"
+            mutableState.terminal?.encoding = String.Encoding.utf8.rawValue
+            screen.destructivelySetScreenWidth(Self.width,
+                                               height: height,
+                                               mutableState: mutableState)
+        })
+        return screen
+    }
+
+    private func feed(_ screen: VT100Screen, _ string: String) {
+        screen.inject(Data(string.utf8))
+        screen.waitForQueuedTokensForTesting()
+    }
+
+    private func resize(_ screen: VT100Screen, width: Int32 = TmuxScrolledLinesTests.width, height: Int32) {
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            mutableState.setSize(VT100GridSizeMake(width, height), delegate: screen.delegate!)
+        })
+    }
+
+    private func rows(_ screen: VT100Screen) -> [String] {
+        return screen.compactLineDump().components(separatedBy: "\n").map {
+            $0.replacingOccurrences(of: ".", with: "")
+        }
+    }
+
+    // Prints 1 through 8, so 1 through 4 scroll into history and 5 through 8 are on the screen.
+    private func fillWithHistory(_ screen: VT100Screen) {
+        feed(screen, (1...8).map(String.init).joined(separator: "\r\n"))
+    }
+
+    // MARK: - Screen
+
+    func testGrowAfterClearBringsBackOnlyLinesScrolledSinceTheClear() {
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[H\u{1b}[2J")
+        // a scrolls off; it's the only line that did since the clear.
+        feed(screen, "a\r\nb\r\nc\r\nd\r\ne")
+        resize(screen, height: 8)
+        XCTAssertEqual(rows(screen), ["a", "b", "c", "d", "e", "", "", ""])
+        XCTAssertEqual(screen.cursorY(), 5)
+        XCTAssertEqual(screen.cursorX(), 2)
+    }
+
+    func testGrowRightAfterClearBringsBackNothing() {
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[H\u{1b}[2Jx")
+        resize(screen, height: 8)
+        XCTAssertEqual(rows(screen), ["x", "", "", "", "", "", "", ""])
+        XCTAssertEqual(screen.cursorY(), 1)
+    }
+
+    func testClearAtTopLeftWithED0AlsoResets() {
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[H\u{1b}[Jx")
+        resize(screen, height: 8)
+        XCTAssertEqual(rows(screen), ["x", "", "", "", "", "", "", ""])
+    }
+
+    func testClearingAnEmptyScreenDoesNotReset() {
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[H\u{1b}[2J")
+        // One line scrolls off, then the screen is cleared while empty.
+        feed(screen, "a\r\nb\r\nc\r\nd\r\n\u{1b}[2K\u{1b}[A\u{1b}[2K\u{1b}[A\u{1b}[2K\u{1b}[A\u{1b}[2K")
+        feed(screen, "\u{1b}[H\u{1b}[2Jx")
+        resize(screen, height: 8)
+        XCTAssertEqual(rows(screen), ["a", "x", "", "", "", "", "", ""])
+    }
+
+    func testShrinkThenGrowAfterClearRestoresTheScreen() {
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[H\u{1b}[2J")
+        feed(screen, "a\r\nb\r\nc\r\nd")
+        resize(screen, height: 2)
+        resize(screen, height: 4)
+        XCTAssertEqual(rows(screen), ["a", "b", "c", "d"])
+        XCTAssertEqual(screen.cursorY(), 4)
+    }
+
+    func testClearingHistoryResets() {
+        // With clearing not allowed, iTerm2 keeps its history, but tmux has cleared its own.
+        let screen = makeScreen(clearScrollbackAllowed: false)
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[3J")
+        feed(screen, "\r\n9\r\n10")
+        resize(screen, height: 8)
+        XCTAssertEqual(rows(screen), ["5", "6", "7", "8", "9", "10", "", ""])
+        XCTAssertEqual(screen.cursorY(), 6)
+    }
+
+    func testGrowWithoutClearBringsBackAllTheHistoryThatFits() {
+        // Without a clear, the count is unknown, so nothing is limited.
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        resize(screen, height: 8)
+        XCTAssertEqual(rows(screen), ["1", "2", "3", "4", "5", "6", "7", "8"])
+        XCTAssertEqual(screen.cursorY(), 8)
+    }
+
+    func testScrollOnClearOffDoesNotReset() {
+        let screen = makeScreen(clearScrollbackAllowed: false)
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            mutableState.setTmux([
+                kStateDictCursorX: 0,
+                kStateDictCursorY: 0,
+                kStateDictScrollRegionUpper: 0,
+                kStateDictScrollRegionLower: Self.height - 1,
+                kStateDictScrollOnClear: "0"
+            ])
+        })
+        fillWithHistory(screen)
+        // Make the count known: 0 after clearing history, then 4 more lines scroll off.
+        feed(screen, "\u{1b}[3J\r\n9\r\n10\r\n11\r\n12")
+        feed(screen, "\u{1b}[H\u{1b}[2Jx")
+        resize(screen, height: 8)
+        // tmux erased the screen in place, so 4 lines still come back. tmux's are 5 through 8.
+        // iTerm2 moved the erased screen into history, so its last 4 history lines are the
+        // erased ones, but the cursor lands on the same row as in tmux.
+        XCTAssertEqual(rows(screen), ["9", "10", "11", "12", "x", "", "", ""])
+        XCTAssertEqual(screen.cursorY(), 5)
+    }
+
+    func testWideningAfterClearKeepsTheBottomOfTheScreenInPlace() {
+        // tmux keeps its content at the bottom of the screen when rewrapping, so a line that joins
+        // up makes room for a history line at the top, whatever the count is.
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[H\u{1b}[2J")
+        feed(screen, "aaaaaaaaaaaa\r\n$")
+        resize(screen, width: 20, height: 4)
+        XCTAssertEqual(rows(screen), ["8", "aaaaaaaaaaaa", "$", ""])
+        XCTAssertEqual(screen.cursorY(), 3)
+    }
+
+    func testScrollingInTheAlternateScreenIsNotCounted() {
+        // iTerm2 saves lines that scroll off the alternate screen, but tmux has no history there.
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[H\u{1b}[2Jx")
+        feed(screen, "\u{1b}[?1049h" + (1...20).map(String.init).joined(separator: "\r\n"))
+        feed(screen, "\u{1b}[?1049l")
+        resize(screen, height: 8)
+        XCTAssertEqual(rows(screen), ["x", "", "", "", "", "", "", ""])
+        XCTAssertEqual(screen.cursorY(), 1)
+    }
+
+    func testTmuxHistoryClearedResetsAStaleCount() {
+        // The screen's top falls when scrollback is cleared, so the count must start over from
+        // there rather than wait for the screen top to pass where it was.
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[H\u{1b}[2J")
+        feed(screen, "a\r\nb\r\nc\r\nd\r\ne\r\nf\r\ng\r\nh")
+        // What PTYSession's Clear Scrollback does to the screen of a tmux pane.
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            mutableState.clearScrollbackBuffer()
+            mutableState.tmuxHistoryCleared()
+        })
+        feed(screen, "\r\ni\r\nj")
+        resize(screen, height: 8)
+        XCTAssertEqual(rows(screen), ["e", "f", "g", "h", "i", "j", "", ""])
+        XCTAssertEqual(screen.cursorY(), 6)
+    }
+
+    func testShrinkDeletesBlankRowsBelowTheCursorInsteadOfPullingHistory() {
+        // With the count unknown (nothing was cleared), tmux deletes rows below the cursor when
+        // shrinking and brings nothing back from history.
+        let screen = makeScreen(height: 8)
+        feed(screen, (1...20).map(String.init).joined(separator: "\r\n"))
+        // Erase from the third row down, leaving 13 and 14 above the cursor.
+        feed(screen, "\u{1b}[3;1H\u{1b}[Jz")
+        resize(screen, height: 7)
+        XCTAssertEqual(rows(screen), ["13", "14", "z", "", "", "", ""])
+        XCTAssertEqual(screen.cursorY(), 3)
+    }
+
+    func testRISResetsLikeAClear() {
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[H\u{1b}[2J")
+        feed(screen, "a\r\nb\r\nc\r\nd\r\ne\r\nf")
+        feed(screen, "\u{1b}cx")
+        resize(screen, height: 8)
+        XCTAssertEqual(rows(screen), ["x", "", "", "", "", "", "", ""])
+        XCTAssertEqual(screen.cursorY(), 1)
+    }
+
+    func testNonTmuxPaneIsUnaffected() {
+        let screen = makeScreen(tmux: false)
+        fillWithHistory(screen)
+        feed(screen, "\u{1b}[H\u{1b}[2J")
+        feed(screen, "a\r\nb\r\nc\r\nd\r\ne")
+        resize(screen, height: 8)
+        XCTAssertEqual(rows(screen).last, "e")
+        XCTAssertEqual(screen.cursorY(), 8)
+    }
+
+    // MARK: - Tracker
+
+    private typealias Row = TmuxScrolledLinesTracker.Row
+
+    private func resize(_ tracker: TmuxScrolledLinesTracker,
+                        screenTop: Int64,
+                        from old: (Int32, Int32),
+                        to new: (Int32, Int32),
+                        cursorY: Int32,
+                        rows: [Row]) -> Int64 {
+        let historyRows = Int32(rows.count) - old.1
+        return tracker.resize(screenTop: screenTop,
+                              fromWidth: old.0,
+                              height: old.1,
+                              toWidth: new.0,
+                              height: new.1,
+                              cursorY: cursorY,
+                              historyRows: historyRows,
+                              historyRowsAtNewWidth: historyRows,
+                              row: { i, used, wrapped in
+            guard Int(i) < rows.count else {
+                return false
+            }
+            used.pointee = Int32(rows[Int(i)].used)
+            wrapped.pointee = ObjCBool(rows[Int(i)].wrapped)
+            return true
+        })
+    }
+
+    private func plainRows(_ n: Int) -> [Row] {
+        return Array(repeating: Row(used: 2, wrapped: false), count: n)
+    }
+
+    func testTrackerUnknownCountLimitsNothing() {
+        let tracker = TmuxScrolledLinesTracker()
+        XCTAssertEqual(resize(tracker, screenTop: 10, from: (80, 4), to: (80, 8), cursorY: 3,
+                              rows: plainRows(14)), -1)
+    }
+
+    func testTrackerCountsScrollingOnlyAtOneWidth() {
+        let tracker = TmuxScrolledLinesTracker()
+        tracker.historyCleared(screenTop: 10, width: 80)
+        tracker.catchUp(screenTop: 13, width: 80)
+        XCTAssertEqual(tracker.count, 3)
+        // A width change outside a resize adds nothing.
+        tracker.catchUp(screenTop: 20, width: 40)
+        XCTAssertEqual(tracker.count, 3)
+        tracker.forget()
+        XCTAssertNil(tracker.count)
+    }
+
+    func testTrackerGrowPullsAtMostTheCount() {
+        let tracker = TmuxScrolledLinesTracker()
+        tracker.historyCleared(screenTop: 10, width: 80)
+        // 2 lines scroll off.
+        XCTAssertEqual(resize(tracker, screenTop: 12, from: (80, 4), to: (80, 8), cursorY: 3,
+                              rows: plainRows(16)), 2)
+        XCTAssertEqual(tracker.count, 0)
+    }
+
+    func testTrackerShrinkDeletesRowsBelowTheCursorFirst() {
+        let tracker = TmuxScrolledLinesTracker()
+        tracker.historyCleared(screenTop: 10, width: 80)
+        // Shrinking by 5 with 2 rows below the cursor pushes 3 rows into history.
+        XCTAssertEqual(resize(tracker, screenTop: 10, from: (80, 10), to: (80, 5), cursorY: 7,
+                              rows: plainRows(20)), 0)
+        XCTAssertEqual(tracker.count, 3)
+    }
+
+    func testTrackerScrollOnClear() {
+        let tracker = TmuxScrolledLinesTracker()
+        tracker.historyCleared(screenTop: 0, width: 80)
+        tracker.catchUp(screenTop: 5, width: 80)
+        tracker.setScrollOnClear(fromFormatValue: "0")
+        tracker.screenCleared(hadContent: true, screenTopBefore: 6, screenTopAfter: 30, width: 80)
+        XCTAssertEqual(tracker.count, 6)
+        tracker.setScrollOnClear(fromFormatValue: "")
+        tracker.screenCleared(hadContent: false, screenTopBefore: 31, screenTopAfter: 31, width: 80)
+        XCTAssertEqual(tracker.count, 7)
+        tracker.screenCleared(hadContent: true, screenTopBefore: 31, screenTopAfter: 35, width: 80)
+        tracker.catchUp(screenTop: 36, width: 80)
+        XCTAssertEqual(tracker.count, 1)
+    }
+
+    // From tmux 3.8: the oldest line of history is a 104 column command wrapped at 59 columns.
+    // Narrowing to 48 columns splits its first row, which is row 0, so a count of 0 becomes 1.
+    func testReflowSplittingTheFirstRowAddsToTheCount() {
+        let rows = [Row(used: 59, wrapped: true), Row(used: 45, wrapped: false)] + plainRows(30)
+        XCTAssertEqual(TmuxScrolledLinesTracker.countAfterReflow(0, width: 48, row: {
+            $0 < rows.count ? rows[$0] : nil
+        }), 1)
+    }
+
+    func testReflowJoiningRowsLowersTheCount() {
+        // Rows 0 and 1 join at 80 columns. A count of 3 drops by the 1 row consumed.
+        let rows = [Row(used: 40, wrapped: true), Row(used: 10, wrapped: false)] + plainRows(30)
+        XCTAssertEqual(TmuxScrolledLinesTracker.countAfterReflow(3, width: 80, row: {
+            $0 < rows.count ? rows[$0] : nil
+        }), 2)
+    }
+
+    func testLargeCountSkipsTheWalkButIsLimitedToHistory() {
+        let tracker = TmuxScrolledLinesTracker()
+        tracker.historyCleared(screenTop: 0, width: 80)
+        tracker.catchUp(screenTop: 5000, width: 80)
+        var rowsRead = 0
+        _ = tracker.resize(screenTop: 5000, fromWidth: 80, height: 4, toWidth: 40, height: 4,
+                           cursorY: 3, historyRows: 5000, historyRowsAtNewWidth: 3000,
+                           row: { _, used, wrapped in
+            rowsRead += 1
+            used.pointee = 2
+            wrapped.pointee = false
+            return true
+        })
+        XCTAssertEqual(rowsRead, 0)
+        XCTAssertEqual(tracker.count, 3000)
+    }
+
+    func testSplitsThatKeepRaisingTheCountStopAtTheLimit() {
+        // Every row is wider than the new width, so each split raises the count past the next row.
+        var rowsRead = 0
+        let limit = TmuxScrolledLinesTracker.reflowWalkLimit
+        let count = TmuxScrolledLinesTracker.countAfterReflow(5, width: 80, row: { i in
+            rowsRead += 1
+            return i < 200_000 ? Row(used: 150, wrapped: false) : nil
+        })
+        XCTAssertGreaterThan(count, limit)
+        XCTAssertLessThanOrEqual(rowsRead, limit + 2)
+    }
+
+    func testReflowOfRowsPastTheCountChangesNothing() {
+        let rows = plainRows(5) + [Row(used: 100, wrapped: false)] + plainRows(30)
+        XCTAssertEqual(TmuxScrolledLinesTracker.countAfterReflow(2, width: 48, row: {
+            $0 < rows.count ? rows[$0] : nil
+        }), 2)
+    }
+}

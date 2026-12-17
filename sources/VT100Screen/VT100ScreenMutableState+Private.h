@@ -114,6 +114,9 @@ iTermTriggerScopeProvider> {
     // prompt. Cleared whenever the setting is seen on, so a later off-episode
     // can warn again.
     BOOL _queuedOSC7DisabledWarning;
+    // YES from when the program sends RIS until the reset clears the screen. tmux clears its
+    // screen for RIS but not for resets iTerm2 starts itself.
+    BOOL _resetIsForControlSequence;
 }
 
 @property (atomic) BOOL hadCommand;

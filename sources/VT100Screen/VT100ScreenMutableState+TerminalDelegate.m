@@ -910,7 +910,15 @@ typedef struct {
 
 - (void)terminalEraseInDisplayBeforeCursor:(BOOL)before afterCursor:(BOOL)after {
     DLog(@"begin before=%@ after=%@", @(before), @(after));
-    [self eraseInDisplayBeforeCursor:before afterCursor:after decProtect:NO];
+    const BOOL clearsScreen = after && (before || (self.currentGrid.cursorX == 0 &&
+                                                   self.currentGrid.cursorY == 0));
+    if (clearsScreen) {
+        [self performTmuxScreenClear:^{
+            [self eraseInDisplayBeforeCursor:before afterCursor:after decProtect:NO];
+        }];
+    } else {
+        [self eraseInDisplayBeforeCursor:before afterCursor:after decProtect:NO];
+    }
 }
 
 - (void)terminalEraseLineBeforeCursor:(BOOL)before afterCursor:(BOOL)after {
@@ -936,6 +944,10 @@ typedef struct {
 - (void)terminalBackIndex {
     DLog(@"begin");
     [self backIndex];
+}
+
+- (void)terminalWillResetForControlSequence {
+    _resetIsForControlSequence = YES;
 }
 
 - (void)terminalResetPreservingPrompt:(BOOL)preservePrompt modifyContent:(BOOL)modifyContent {
@@ -2146,12 +2158,14 @@ typedef struct {
             DLog(@"begin side-effect");
             [delegate screenAskAboutClearingScrollback];
         } name:@"clear scrollback buffer"];
+        [self tmuxHistoryCleared];
         return;
     }
     if (!iTermKittyImageController.clearingScrollbackKeepsOnScreenPlacements) {
         [self.kittyImageController clearPlacementsOnScreenOnly:NO screenTop:self.kittyScreenTopAbsLine];
     }
     [self clearScrollbackBuffer];
+    [self tmuxHistoryCleared];
     [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
         DLog(@"begin side-effect");
         [delegate screenDidClearScrollbackWithPermission];

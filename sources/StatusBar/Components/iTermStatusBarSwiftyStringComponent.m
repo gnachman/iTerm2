@@ -70,7 +70,7 @@ NSString *const iTermStatusBarSwiftyStringComponentExpressionKey = @"expression"
     return YES;
 }
 
-- (void)setStringValue:(NSString *)value {
+- (void)setStringValue:(nullable NSString *)value {
     _value = [value copy];
     [self updateTextFieldIfNeeded];
 }
@@ -118,16 +118,16 @@ NSString *const iTermStatusBarSwiftyStringComponentExpressionKey = @"expression"
         _swiftyString = [[iTermAnnotatingSwiftyString alloc] initWithString:expression
                                                                      scope:self.scope
                                                         sideEffectsAllowed:false
-                                                                  observer:^NSString *(NSString * _Nonnull newValue, NSError *error) {
+                                                                  observer:^NSString *(NSString * _Nullable newValue, NSError *error) {
                                                              return [weakSelf didEvaluateExpression:expression withResult:newValue error:error];
                                                          }];
         self.stringValue = _swiftyString.evaluatedString;
     }
 }
 
-- (NSString *)didEvaluateExpression:(NSString *)expression
-                         withResult:(NSString *)newValue
-                              error:(NSError *)error {
+- (nullable NSString *)didEvaluateExpression:(NSString *)expression
+                                  withResult:(nullable NSString *)newValue
+                                       error:(nullable NSError *)error {
     static NSString *ladybug = @"🐞";
     if (error != nil) {
         NSString *message = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"StatusBarSwiftyString.EvaluationErrorFormat", nil, [NSBundle mainBundle], @"Error while evaluating “%1$@”:\n%2$@", @"Error message when an interpolated string fails to evaluate; first placeholder is the expression, second is the error"), expression, error.localizedDescription];

@@ -205,16 +205,12 @@ NSString *const iTermTmuxWindowCacheDidChange = @"iTermTmuxWindowCacheDidChange"
     NSArray *params = notification.object;
     const int wid = [params[0] intValue];
     TmuxController *controller = params[1];
-    iTermTmuxCacheWindow *window = [self windowInClient:[self clientNamed:controller.clientName]
-                                                 number:wid];
-    iTermTmuxCacheSession *session = [self sessionInClient:[self clientNamed:controller.clientName]
-                                                withWindow:window];
-    if (![controller windowIsHidden:wid]) {
-        // The window may not be in the cache. -removeObject: is declared nonnull and does
-        // nothing with nil.
-        if (window) {
-            [session.mutableWindows removeObject:window];
-        }
+    iTermTmuxCacheClient *client = [self clientNamed:controller.clientName];
+    iTermTmuxCacheWindow *window = [self windowInClient:client number:wid];
+    // The window may not be in the cache, as when the client has no name yet.
+    if (window && ![controller windowIsHidden:wid]) {
+        iTermTmuxCacheSession *session = [self sessionInClient:client withWindow:window];
+        [session.mutableWindows removeObject:window];
     }
     [self invalidate];
 }

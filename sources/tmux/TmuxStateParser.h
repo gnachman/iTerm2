@@ -28,6 +28,7 @@ extern NSString *kStateDictMouseUTF8Mode;
 extern NSString *kStateDictMouseSGRMode;  // tmux 3.1+
 extern NSString *kStateDictBracketedPasteMode;  // Requires tmux patch (not yet in any release)
 extern NSString *kStateDictPaneKeyMode;  // tmux 3.5+; parsed by TmuxPaneKeyMode.swift
+extern NSString *kStateDictScrollOnClear;  // tmux 3.3+; 1 or 0
 
 @interface TmuxStateParser : NSObject
 

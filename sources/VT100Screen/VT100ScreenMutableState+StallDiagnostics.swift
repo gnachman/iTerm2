@@ -10,6 +10,6 @@ extension VT100ScreenMutableState {
     // condition tokenExecutorShouldQueueTokens checks, plus which session this is.
     @objc(tokenExecutorStallDiagnostics)
     func tokenExecutorStallDiagnostics() -> String {
-        return "session=\(config.sessionGuid) terminalEnabled=\(terminalEnabled) taskPaused=\(taskPaused) copyMode=\(copyMode) shortcutNavigationMode=\(shortcutNavigationMode) exited=\(exited)"
+        return "session=\(config?.sessionGuid ?? "nil") terminalEnabled=\(terminalEnabled) taskPaused=\(taskPaused) copyMode=\(copyMode) shortcutNavigationMode=\(shortcutNavigationMode) exited=\(exited)"
     }
 }

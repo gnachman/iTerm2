@@ -260,7 +260,7 @@ extern NSString *const kScreenStateOpenAidStackKey;
 @property (nonatomic, readwrite) BOOL shouldExpectPromptMarks;
 @property (nonatomic, readwrite) BOOL hasSeenPromptMark;
 @property (nonatomic, readwrite) BOOL shouldExpectWorkingDirectoryUpdates;
-@property (nonatomic, copy, readwrite) id<VT100ScreenConfiguration> config;
+@property (nullable, nonatomic, copy, readwrite) id<VT100ScreenConfiguration> config;
 @property (nullable, nonatomic, strong, readwrite) NSArray<iTermTuple<NSString *, NSString *> *> *exfiltratedEnvironment;
 @property (nonatomic, readwrite, copy) NSMutableDictionary<NSString *, NSNumber *> *blockStartAbsLine;
 @property (nonatomic, readwrite) NSInteger blocksGeneration;

@@ -170,6 +170,7 @@ static BOOL sOSC7DisabledWarningShown;
         _uniqueIdentifier = [[NSUUID UUID] UUIDString];
         _bottommostFoldAbsLine = -1;
         _restoredCursorAbsLine = -1;
+        _tmuxScrolledLines = [[iTermTmuxScrolledLinesTracker alloc] init];
         // The base class's initForMutationOnQueue: already set a fresh
         // _rcGuid (main-thread pool). Don't touch it here; the override of
         // -rcGuid below returns _uniqueIdentifier so the mutation-thread
@@ -2400,17 +2401,26 @@ void VT100ScreenEraseCell(screen_char_t *sct,
         // is hidden its placements are first moved to where its rows are now.
         [_alternateKittyImageController catchUpWithScreenTop:self.kittyScreenTopAbsLine];
         [_alternateKittyImageController clearPlacementsOnScreenOnly:YES screenTop:self.kittyScreenTopAbsLine];
-        [self eraseKittyPlacementsOnScreenAround:^{
-            if (preservePrompt) {
-                [self clearAndResetScreenSavingLines:linesToSave];
-            } else {
-                [self incrementOverflowBy:[self.currentGrid resetWithLineBuffer:self.linebuffer
-                                                            unlimitedScrollback:self.unlimitedScrollback
-                                                             preserveCursorLine:NO
-                                                          additionalLinesToSave:0]];
-            }
-        }];
+        void (^reset)(void) = ^{
+            [self eraseKittyPlacementsOnScreenAround:^{
+                if (preservePrompt) {
+                    [self clearAndResetScreenSavingLines:linesToSave];
+                } else {
+                    [self incrementOverflowBy:[self.currentGrid resetWithLineBuffer:self.linebuffer
+                                                                unlimitedScrollback:self.unlimitedScrollback
+                                                                 preserveCursorLine:NO
+                                                              additionalLinesToSave:0]];
+                }
+            }];
+        };
+        if (_resetIsForControlSequence) {
+            // tmux clears the screen for RIS as it does for ED 2.
+            [self performTmuxScreenClear:reset];
+        } else {
+            reset();
+        }
     }
+    _resetIsForControlSequence = NO;
 
     // Use a joined side effect to force any pending side effects (including those possibly added by
     // clearTriggerLine above) to execute.
@@ -3042,6 +3052,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     if (self.currentGrid == self.altGrid) {
         return;
     }
+    [self tmuxAlternateScreenWillShow];
     const VT100TerminalKeyReportingFlags oldKeyReportingFlags = self.terminalKeyReportingFlags;
     if (!self.altGrid) {
         self.altGrid = [[VT100Grid alloc] initWithSize:self.primaryGrid.size delegate:self];
@@ -3084,6 +3095,7 @@ void VT100ScreenEraseCell(screen_char_t *sct,
     [_alternateKittyImageController screenWasHiddenWithScreenTop:self.kittyScreenTopAbsLine];
     [_primaryKittyImageController screenWasShownWithScreenTop:self.kittyScreenTopAbsLine];
     self.currentGrid = self.primaryGrid;
+    [self tmuxPrimaryScreenDidShow];
     [self invalidateCommandStartCoordWithoutSideEffects];
     [self swapOnscreenIntervalTreeObjects];
     // The swap restored the primary buffer's on-screen folds into the live interval tree.
@@ -8572,6 +8584,8 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     // line buffer, grab each wrapped line and trim spaces from it, and then append those modified
     // line (excluding empty ones at the end) to the real line buffer.
     [self clearBufferWithoutTriggersSavingPrompt:YES];
+    // tmux doesn't say how many of these lines scrolled off since the screen was last cleared.
+    [self.tmuxScrolledLines forget];
     LineBuffer *temp = [[LineBuffer alloc] init];
     temp.mayHaveDoubleWidthCharacter = YES;
     self.linebuffer.mayHaveDoubleWidthCharacter = YES;
@@ -8837,6 +8851,10 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     // in the pane has asked for keys to be encoded. Older tmux versions return an
     // empty string, which we leave alone.
     [self applyTmuxPaneKeyMode:[NSString castFrom:state[kStateDictPaneKeyMode]]];
+
+    // scroll-on-clear is a tmux 3.3+ option. Older versions return an empty string and behave as
+    // though it were on.
+    [self.tmuxScrolledLines setScrollOnClearFromFormatValue:[NSString castFrom:state[kStateDictScrollOnClear]]];
 
     // These arrived before the pane had a session and change state the snapshot above can't
     // restore, like user variables. Execute them after the cursor is restored so anything they
@@ -10063,7 +10081,7 @@ launchCoprocessWithCommand:(NSString *)command
 }
 
 - (long long)kittyScreenTopAbsLine {
-    return self.numberOfScrollbackLines + self.totalScrollbackOverflow;
+    return self.screenTopAbsLine;
 }
 
 - (void)eraseKittyPlacementsOnScreenAround:(void (^NS_NOESCAPE)(void))eraseScreen {

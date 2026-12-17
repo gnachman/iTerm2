@@ -1446,12 +1446,35 @@ static void SwapInt(int *a, int *b) {
                                                                  newSize:newSize];
     }
 
+    // In a tmux pane, tmux decides how many history lines come back onto the screen. See
+    // iTermTmuxScrolledLinesTracker. With the alternate screen showing, the count is forgotten
+    // and nothing is limited.
+    const BOOL followsTmuxResize = self.config.isTmuxClient && !wasShowingAltScreen;
+    long long tmuxPulledRows = -1;
+    const int primaryCursorY = self.primaryGrid.cursor.y;
+    if (followsTmuxResize) {
+        tmuxPulledRows = [self tmuxRowsToRestoreFromHistoryResizingFrom:oldSize to:newSize];
+    } else if (self.config.isTmuxClient) {
+        [self.tmuxScrolledLines forget];
+    }
+
     // Append primary grid to line buffer.
-    [self appendScreen:self.primaryGrid
-          toScrollback:self.linebuffer
-        withUsedHeight:[self.primaryGrid numberOfLinesUsed]
-             newHeight:newSize.height];
+    const int appendedLines = [self appendScreen:self.primaryGrid
+                                    toScrollback:self.linebuffer
+                                  withUsedHeight:[self.primaryGrid numberOfLinesUsed]
+                                       newHeight:newSize.height];
     DLog(@"History after appending screen to scrollback:\n%@", [self.linebuffer debugString]);
+
+    int maxLinesToRestore = INT_MAX;
+    if (followsTmuxResize) {
+        maxLinesToRestore = [VT100ScreenMutableState tmuxMaxLinesToRestoreResizingFrom:oldSize
+                                                                                    to:newSize
+                                                                            pulledRows:tmuxPulledRows
+                                                                         appendedLines:appendedLines
+                                                                               cursorY:primaryCursorY];
+        DLog(@"tmux pane pulls %@ rows from history, so restore at most %@ lines",
+             @(tmuxPulledRows), @(maxLinesToRestore));
+    }
 
     VT100GridCoordRange convertedRangeOfVisibleLines;
     const BOOL rangeOfVisibleLinesConvertedCorrectly = [self convertRange:previouslyVisibleLines
@@ -1592,9 +1615,15 @@ static void SwapInt(int *a, int *b) {
         }
     }
     // Restore the screen contents that were pushed onto the linebuffer.
-    [self.currentGrid restoreScreenFromLineBuffer:wasShowingAltScreen ? altScreenLineBuffer : self.linebuffer
+    LineBuffer *lineBufferToRestoreFrom = wasShowingAltScreen ? altScreenLineBuffer : self.linebuffer;
+    [self.currentGrid restoreScreenFromLineBuffer:lineBufferToRestoreFrom
                                   withDefaultChar:[self.currentGrid defaultChar]
-                                maxLinesToRestore:[wasShowingAltScreen ? altScreenLineBuffer : self.linebuffer numLinesWithWidth:self.currentGrid.size.width]];
+                                maxLinesToRestore:MIN(maxLinesToRestore,
+                                                      [lineBufferToRestoreFrom numLinesWithWidth:self.currentGrid.size.width])];
+    if (followsTmuxResize) {
+        [self.tmuxScrolledLines finishResizeWithScreenTop:self.screenTopAbsLine
+                                                    width:newSize.width];
+    }
     DLog(@"After restoring screen from line buffer:\n%@", [self compactLineDumpWithHistoryAndContinuationMarksAndLineNumbers]);
 
     if (wasShowingAltScreen) {

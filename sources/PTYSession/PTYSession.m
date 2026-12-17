@@ -8076,6 +8076,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         [mutableState clearBufferWithoutTriggersSavingPrompt:YES];
         if (self.isTmuxClient) {
             [_tmuxController clearHistoryForWindowPane:self.tmuxPane];
+            [mutableState tmuxHistoryCleared];
         }
         if ([iTermAdvancedSettingsModel jiggleTTYSizeOnClearBuffer]) {
             [self jiggle];
@@ -8093,6 +8094,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     _modeHandler.mode = iTermSessionModeDefault;
     [_screen performBlockWithJoinedThreads:^(VT100Terminal *terminal, VT100ScreenMutableState *mutableState, id<VT100ScreenDelegate> delegate) {
         [mutableState clearScrollbackBuffer];
+        [mutableState tmuxHistoryCleared];
     }];
     if (self.isTmuxClient) {
         [_tmuxController clearHistoryForWindowPane:self.tmuxPane];

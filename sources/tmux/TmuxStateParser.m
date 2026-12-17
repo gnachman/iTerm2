@@ -44,6 +44,8 @@ NSString *kStateDictMouseUTF8Mode = @"mouse_utf8_flag";
 NSString *kStateDictMouseSGRMode = @"mouse_sgr_flag";  // tmux 3.1+
 NSString *kStateDictBracketedPasteMode = @"bracket_paste_flag";  // Requires tmux patch (not yet in any release)
 NSString *kStateDictPaneKeyMode = @"pane_key_mode";  // tmux 3.5+; reports per-pane modifyOtherKeys state
+// A pane option, not a format variable. tmux formats look up options by name.
+NSString *kStateDictScrollOnClear = @"scroll-on-clear";  // tmux 3.3+
 
 @interface NSString (TmuxStateParser)
 - (NSArray *)it_intlistValue;
@@ -93,7 +95,8 @@ NSString *kStateDictPaneKeyMode = @"pane_key_mode";  // tmux 3.5+; reports per-p
                          kStateDictKCursorMode, kStateDictKKeypadMode, kStateDictWrapMode,
                          kStateDictMouseStandardMode, kStateDictMouseButtonMode,
                          kStateDictMouseAnyMode, kStateDictMouseUTF8Mode, kStateDictMouseSGRMode,
-                         kStateDictBracketedPasteMode, kStateDictPaneKeyMode ];
+                         kStateDictBracketedPasteMode, kStateDictPaneKeyMode,
+                         kStateDictScrollOnClear ];
     for (NSString *value in theModes) {
         [format appendFormat:@"%@=#{%@}", value, value];
         if (value != [theModes lastObject]) {

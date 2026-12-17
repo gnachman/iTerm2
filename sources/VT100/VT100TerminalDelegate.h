@@ -189,6 +189,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 // Clear the screen, preserving the cursor's line.
 - (void)terminalResetPreservingPrompt:(BOOL)preservePrompt modifyContent:(BOOL)modifyContent;
+// The program sent RIS (ESC c). Called before the reset, which may finish later.
+- (void)terminalWillResetForControlSequence;
 - (void)terminalDidReset;  // Called on all types of reset.
 // Changes the cursor type.
 - (void)terminalSetCursorType:(ITermCursorType)cursorType;

@@ -1267,6 +1267,7 @@
 		14616FF34FF283465B828031 /* repl_banner-nb.txt in Resources */ = {isa = PBXBuildFile; fileRef = CDF934C494BAD6FF1BD76C28 /* repl_banner-nb.txt */; };
 		63EFFFE511163DBEAF85FE65 /* repl_banner-da.txt in Resources */ = {isa = PBXBuildFile; fileRef = 38D839CA7530C040AC101600 /* repl_banner-da.txt */; };
 		3FBA8E06F48A4E3B256CCABA /* repl_banner-sv.txt in Resources */ = {isa = PBXBuildFile; fileRef = 53D827AD2B7CD7BB9BCDCACA /* repl_banner-sv.txt */; };
+		3FBB720181E7F074FEF2DE80 /* VT100ScreenMutableState+TmuxScrolledLines.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57DB7387E4C50C727C7A7BD7 /* VT100ScreenMutableState+TmuxScrolledLines.swift */; };
 		DC5583C79FE518A9E1DE97DC /* repl_banner-nl.txt in Resources */ = {isa = PBXBuildFile; fileRef = 87210F4B2BE94BF603CFE172 /* repl_banner-nl.txt */; };
 		9C5EF877A91BD339866A092E /* repl_banner-tr.txt in Resources */ = {isa = PBXBuildFile; fileRef = 349F14A036B697A98BF7DE19 /* repl_banner-tr.txt */; };
 		92A29632EF0D9D0E455E2AA6 /* UserVariableAssignment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 467CB6090319516B1F45E9FD /* UserVariableAssignment.swift */; };
@@ -4851,6 +4852,7 @@
 		E23AD13BC2AF859FAC3A4570 /* WindowSpaceRestorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB22AD43668A143EC6C2F9A2 /* WindowSpaceRestorer.swift */; };
 		E2B1FD5F0D073D35419F56E5 /* AITips.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA966C5CD4CF86BE2B3D1349 /* AITips.swift */; };
 		E2DFAD8D76A3655948CB3F37 /* iTermModalSheetRunner.m in Sources */ = {isa = PBXBuildFile; fileRef = E9B6267AF6FAE7F906B1DBF9 /* iTermModalSheetRunner.m */; };
+		E2F6654F4B1D37DAD946B95C /* TmuxScrolledLinesTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FD16FD03F5A2A3653FC41E8 /* TmuxScrolledLinesTracker.swift */; };
 		E3F691502939DF2E874D7DD1 /* IT2.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92FC80BA122066E3610BEA16 /* IT2.swift */; };
 		E42AFCD2191DB57A5A504F23 /* AIProviderPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDC183FBA34E8F9843DD6AA6 /* AIProviderPreset.swift */; };
 		E4BF4BC18C3054F2AD6145DC /* iTermWorkgroupSessionMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0071478CE7978AC6B38C5DF7 /* iTermWorkgroupSessionMode.swift */; };
@@ -6139,6 +6141,7 @@
 		55709E18A1109F8DFD044E17 /* CompanionPairingController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionPairingController.swift; sourceTree = "<group>"; };
 		56A6EB2D80B5480AB619AD95 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/CommandHistoryPopup.xib; sourceTree = "<group>"; };
 		5712612D22BB7E97FB0EFCBE /* TmuxWorkgroupAttacher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TmuxWorkgroupAttacher.swift; sourceTree = "<group>"; };
+		57DB7387E4C50C727C7A7BD7 /* VT100ScreenMutableState+TmuxScrolledLines.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "VT100ScreenMutableState+TmuxScrolledLines.swift"; sourceTree = "<group>"; };
 		57EF08786C9D79C55CDAC970 /* iTermCharacterSets.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = iTermCharacterSets.m; sourceTree = "<group>"; };
 		5818AC79B53F51E350E05682 /* KittyDnDChunker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KittyDnDChunker.swift; sourceTree = "<group>"; };
 		581A5EEA45904BD841D277FA /* VT100ScreenState+RCDataSource.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "VT100ScreenState+RCDataSource.h"; sourceTree = "<group>"; };
@@ -6167,6 +6170,7 @@
 		5F37768B62D771300093874E /* NotifyCommand.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = NotifyCommand.swift; path = it2cli/Sources/it2core/Commands/NotifyCommand.swift; sourceTree = "<group>"; };
 		5F544D6F2B98C16911CCFCC2 /* CompanionWireVectors.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CompanionWireVectors.swift; path = Companion/CompanionCore/Tests/CompanionProtocolTests/CompanionWireVectors.swift; sourceTree = SOURCE_ROOT; };
 		5F9B9ACC23F039FE895F36ED /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/ProfilesWindow.xcstrings; sourceTree = "<group>"; };
+		5FD16FD03F5A2A3653FC41E8 /* TmuxScrolledLinesTracker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TmuxScrolledLinesTracker.swift; sourceTree = "<group>"; };
 		5FDD9EA5DA3BD3298CBEDAE2 /* Conductor+Flow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "Conductor+Flow.swift"; sourceTree = "<group>"; };
 		600E88BA7D49CF011CD3A82A /* TaskInputQueue.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TaskInputQueue.swift; sourceTree = "<group>"; };
 		60884ED8C599CCA130F47597 /* iTermGitStringMaker.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = iTermGitStringMaker.m; sourceTree = "<group>"; };
@@ -11062,6 +11066,7 @@
 				FF3EE5A220B8DDF023D149BC /* VT100ScreenMutableState+StallDiagnostics.swift */,
 				6FBC0507D004459A0B9BF680 /* VT100Screen+CommandTranscript.swift */,
 				4CDD7892031D48F43CBF7093 /* VT100ScreenMutableState+Composer.swift */,
+				57DB7387E4C50C727C7A7BD7 /* VT100ScreenMutableState+TmuxScrolledLines.swift */,
 			);
 			path = VT100Screen;
 			sourceTree = "<group>";
@@ -12553,6 +12558,7 @@
 				C7704D62527A59B3B373DCB3 /* iTermTmuxTabGroups.swift */,
 				CEB54287693BC734DFD389C9 /* iTermTmuxResizeOscillationGuard.swift */,
 				4D27BBD03DC3BECC565825C3 /* TmuxTitleFormat.swift */,
+				5FD16FD03F5A2A3653FC41E8 /* TmuxScrolledLinesTracker.swift */,
 			);
 			path = tmux;
 			sourceTree = "<group>";
@@ -21124,6 +21130,8 @@
 				25F4FE757E9AF723C484BE45 /* PTYTextView+AdvancedCopy.swift in Sources */,
 				D7E965D5561D2A4E3F7C5C36 /* VT100ScreenMutableState+Composer.swift in Sources */,
 				73EF82A99B29E83F3A52869B /* JobsPanelController.swift in Sources */,
+				E2F6654F4B1D37DAD946B95C /* TmuxScrolledLinesTracker.swift in Sources */,
+				3FBB720181E7F074FEF2DE80 /* VT100ScreenMutableState+TmuxScrolledLines.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

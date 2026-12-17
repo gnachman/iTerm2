@@ -758,3 +758,8 @@ Bug Fixes:
   could put the cursor in its top left corner,
   so typing overwrote the top of the pane.
   Issue 13300.
+- In a tmux integration window, making a pane
+  taller after it had been cleared could bring
+  back lines that tmux kept in its history, so
+  the cursor was on a different row than in
+  tmux. Issue 13300.

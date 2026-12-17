@@ -23,6 +23,7 @@
 @protocol iTermOrderedToken;
 @class iTermTokenExecutor;
 @class TmuxHistory;
+@class iTermTmuxScrolledLinesTracker;
 @class iTermEventuallyConsistentIntervalTree;
 @class iTermResilientCoordinate;
 @class iTermResilientCoordinateRange;
@@ -62,6 +63,9 @@ NS_ASSUME_NONNULL_BEGIN
 // of one of those is stale and is dropped (see PTYSession).
 @property (nonatomic) NSInteger progressGeneration;
 @property (nullable, nonatomic, strong) VT100InlineImageHelper *inlineImageHelper;
+// In a tmux pane, follows tmux's count of lines scrolled into history since the last clear, which
+// limits how many lines a resize brings back from history.
+@property (nonatomic, readonly) iTermTmuxScrolledLinesTracker *tmuxScrolledLines;
 // Codes of the inline images that may have a cell in history. History never changes, so such an
 // image can't have been drawn over and must not be released while its mark lives. It may hold
 // codes no longer in history (a line popped back onto the screen), which only keeps an image
@@ -110,7 +114,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (iTermEventuallyConsistentIntervalTree *)mutableIntervalTree;
 - (iTermEventuallyConsistentIntervalTree *)mutableSavedIntervalTree;
-- (void)setConfig:(VT100MutableScreenConfiguration *)config;
+- (void)setConfig:(nullable VT100MutableScreenConfiguration *)config;
 
 // Specific to the mutable state. Not related to PTYSession's guid.
 @property (nonatomic, readonly) NSString *uniqueIdentifier;
