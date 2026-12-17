@@ -904,7 +904,8 @@ extension SettingsNode {
     /// A slider whose number shows as a percentage of its value (1.25 as 125), as one in 0…1 does.
     func showsPercentage(_ value: Bool = true) -> Self { with { $0.showsPercentage = value } }
 
-    /// No divider between this note and the row above it, which it's about.
+    /// No divider between this row and the row above it, which it goes with (a note, or a text
+    /// field that a checkbox above turns on).
     func attachedToPreviousRow(_ value: Bool = true) -> Self { with { $0.attachedToPreviousRow = value } }
 
     /// A button whose action can't be undone, shown with a red title.
@@ -1330,10 +1331,10 @@ extension SettingsNode {
         }
         if attachedToPreviousRow {
             switch kind {
-            case .label, .custom, .popup(_, _, _, .radioButtons):
+            case .label, .custom, .popup(_, _, _, .radioButtons), .textField:
                 break
             default:
-                problems.append("\(name): attachedToPreviousRow on something other than a label, custom view or radio buttons")
+                problems.append("\(name): attachedToPreviousRow on something other than a label, custom view, radio buttons or text field")
             }
         }
         if sliderLabels != nil {

@@ -164,6 +164,7 @@ final class AppearanceGeneralPage: SettingsPage {
                                        placeholder: LocalizedStringResource("Settings.Appearance.General.MenuBarIconText",
                                                                             defaultValue: "Interpolated string to show in menu bar (global scope)",
                                                                             comment: "Placeholder of the text shown beside iTerm2's menu bar icon"))
+                                .attachedToPreviousRow()
                                 .enabled(when: forced || .setting(.showMenuBarItem, .isOn))
                                 .independent()
                                 .onBuild { [weak self] view, _ in

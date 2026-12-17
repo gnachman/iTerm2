@@ -157,6 +157,7 @@ final class ProfilesWindowPage: SettingsPage {
                                placeholder: LocalizedStringResource("Settings.Profiles.Window.WindowTitlePlaceholder",
                                                                     defaultValue: "Window Title (Interpolated String)",
                                                                     comment: "Placeholder of the custom window title, which can include variables"))
+                        .attachedToPreviousRow()
                         .onBuild { [weak self] view, _ in
                             self?.completeTitle(in: view,
                                                 context: .window,
@@ -200,6 +201,7 @@ final class ProfilesWindowPage: SettingsPage {
                                placeholder: LocalizedStringResource("Settings.Profiles.Window.TabTitlePlaceholder",
                                                                     defaultValue: "Tab Title (Interpolated String)",
                                                                     comment: "Placeholder of the custom tab title, which can include variables"))
+                        .attachedToPreviousRow()
                         .onBuild { [weak self] view, _ in
                             self?.completeTitle(in: view,
                                                 context: .tab,
