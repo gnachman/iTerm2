@@ -7,7 +7,6 @@
 
 #import "iTermStatusBarLargeComposerViewController.h"
 
-#import "CommandHistoryPopup.h"
 #import "NSArray+iTerm.h"
 #import "NSDate+iTerm.h"
 #import "NSDictionary+iTerm.h"

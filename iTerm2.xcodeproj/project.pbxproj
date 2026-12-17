@@ -416,7 +416,6 @@
 		1D6ED92E19AEA20D005A7799 /* iTermRule.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8CE03B195A143100FE1BEE /* iTermRule.h */; };
 		1D6ED92F19AEA20D005A7799 /* TmuxDashboardController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DD4CE7E14A51C0D00ED182E /* TmuxDashboardController.h */; };
 		1D6ED93019AEA20D005A7799 /* PopupEntry.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A310D186E2EDA007F550F /* PopupEntry.h */; };
-		1D6ED93119AEA20D005A7799 /* CommandHistoryPopup.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DC13AC118864E2200034DAE /* CommandHistoryPopup.h */; };
 		1D6ED93219AEA20D005A7799 /* TmuxSessionsTable.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DA9AEE814A51CA000BEB37B /* TmuxSessionsTable.h */; };
 		1D6ED93319AEA20D005A7799 /* TmuxControllerRegistry.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D0B613614A7BC1200C57C33 /* TmuxControllerRegistry.h */; };
 		1D6ED93419AEA20D005A7799 /* TmuxWindowsTable.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D0B613A14A7C76500C57C33 /* TmuxWindowsTable.h */; };
@@ -619,7 +618,6 @@
 		1DBBA5E01B3CB0590026E3B6 /* restore-arrangement.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DBBA5DC1B3CB0590026E3B6 /* restore-arrangement.png */; };
 		1DBBA5E11B3CB0590026E3B6 /* restore-arrangement@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DBBA5DD1B3CB0590026E3B6 /* restore-arrangement@2x.png */; };
 		1DBBA5E31B3CB0590026E3B6 /* restore-arrangement@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DBBA5DD1B3CB0590026E3B6 /* restore-arrangement@2x.png */; };
-		1DC13AC318864E2200034DAE /* CommandHistoryPopup.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DC13AC118864E2200034DAE /* CommandHistoryPopup.h */; };
 		1DC2A1CC1949165D005769D5 /* Maximized.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DC2A1CA1949165D005769D5 /* Maximized.png */; };
 		1DC2A1CE1949165D005769D5 /* Maximized@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DC2A1CB1949165D005769D5 /* Maximized@2x.png */; };
 		1DC2AF5119521CFF005769D5 /* QuestionMarkSign.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DC2AF4F19521CFF005769D5 /* QuestionMarkSign.png */; };
@@ -3548,7 +3546,7 @@
 		A6C763581B45C52B00E3C992 /* iTermOpenQuicklyView.m in Sources */ = {isa = PBXBuildFile; fileRef = A69B45B2197345C700F5444D /* iTermOpenQuicklyView.m */; };
 		5CD157BBED45C63D06496B86 /* iTermOpenQuicklyWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9AC1081508F1431A61700E7 /* iTermOpenQuicklyWindow.swift */; };
 		A6C7635B1B45C52B00E3C992 /* Autocomplete.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DE214E0128212EE004E3ADF /* Autocomplete.m */; };
-		A6C7635C1B45C52B00E3C992 /* CommandHistoryPopup.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DC13AC218864E2200034DAE /* CommandHistoryPopup.m */; };
+		CC24FA8C3BAAC35AAD831262 /* CommandHistoryPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD7482B730F8AB56ECCFAE04 /* CommandHistoryPopup.swift */; };
 		A6C7635D1B45C52B00E3C992 /* DirectoriesPopup.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D03D41E191419080049EB8F /* DirectoriesPopup.m */; };
 		A6C7635F1B45C52B00E3C992 /* iTermPopupWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DD736401283C2FA009B7829 /* iTermPopupWindowController.m */; };
 		A6C763601B45C52B00E3C992 /* PopupEntry.m in Sources */ = {isa = PBXBuildFile; fileRef = A68A310E186E2EDA007F550F /* PopupEntry.m */; };
@@ -5631,8 +5629,7 @@
 		1DBB4B361901F12400832B09 /* ProfilesSessionPreferencesViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ProfilesSessionPreferencesViewController.m; sourceTree = "<group>"; tabWidth = 4; };
 		1DBBA5DC1B3CB0590026E3B6 /* restore-arrangement.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "restore-arrangement.png"; path = "images/restore-arrangement.png"; sourceTree = "<group>"; };
 		1DBBA5DD1B3CB0590026E3B6 /* restore-arrangement@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "restore-arrangement@2x.png"; path = "images/restore-arrangement@2x.png"; sourceTree = "<group>"; };
-		1DC13AC118864E2200034DAE /* CommandHistoryPopup.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = CommandHistoryPopup.h; sourceTree = "<group>"; tabWidth = 4; };
-		1DC13AC218864E2200034DAE /* CommandHistoryPopup.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = CommandHistoryPopup.m; sourceTree = "<group>"; tabWidth = 4; };
+		FD7482B730F8AB56ECCFAE04 /* CommandHistoryPopup.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CommandHistoryPopup.swift; sourceTree = "<group>"; };
 		1DC2A1CA1949165D005769D5 /* Maximized.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = Maximized.png; path = images/Maximized.png; sourceTree = "<group>"; };
 		1DC2A1CB1949165D005769D5 /* Maximized@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "Maximized@2x.png"; path = "images/Maximized@2x.png"; sourceTree = "<group>"; };
 		1DC2AF4F19521CFF005769D5 /* QuestionMarkSign.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = QuestionMarkSign.png; path = images/QuestionMarkSign.png; sourceTree = "<group>"; };
@@ -12012,8 +12009,7 @@
 				1DA7D8962927416CADB498FD /* Autocomplete.xib */,
 				1DE214DF128212EE004E3ADF /* Autocomplete.h */,
 				1DE214E0128212EE004E3ADF /* Autocomplete.m */,
-				1DC13AC118864E2200034DAE /* CommandHistoryPopup.h */,
-				1DC13AC218864E2200034DAE /* CommandHistoryPopup.m */,
+				FD7482B730F8AB56ECCFAE04 /* CommandHistoryPopup.swift */,
 				1D03D41D191419080049EB8F /* DirectoriesPopup.h */,
 				1D03D41E191419080049EB8F /* DirectoriesPopup.m */,
 				1DD7363F1283C2FA009B7829 /* iTermPopupWindowController.h */,
@@ -15969,7 +15965,6 @@
 				1D6ED92E19AEA20D005A7799 /* iTermRule.h in Headers */,
 				1D6ED92F19AEA20D005A7799 /* TmuxDashboardController.h in Headers */,
 				1D6ED93019AEA20D005A7799 /* PopupEntry.h in Headers */,
-				1D6ED93119AEA20D005A7799 /* CommandHistoryPopup.h in Headers */,
 				A61ABBBC1AE5F38C004656C2 /* NSDictionary+Profile.h in Headers */,
 				1D6ED93219AEA20D005A7799 /* TmuxSessionsTable.h in Headers */,
 				1D6ED93319AEA20D005A7799 /* TmuxControllerRegistry.h in Headers */,
@@ -16291,7 +16286,6 @@
 				1D4BAFEC1BFE77E4004FF52B /* iTermPrintAccessoryViewController.h in Headers */,
 				1DD4CE8014A51C0D00ED182E /* TmuxDashboardController.h in Headers */,
 				A68A310F186E2EDA007F550F /* PopupEntry.h in Headers */,
-				1DC13AC318864E2200034DAE /* CommandHistoryPopup.h in Headers */,
 				1D0318281A42563A00932107 /* iTermImageWell.h in Headers */,
 				53E282D222EAA02F007CBA30 /* iTermMultiServerProtocol.h in Headers */,
 				1DA9AEEA14A51CA000BEB37B /* TmuxSessionsTable.h in Headers */,
@@ -21099,7 +21093,7 @@
 				4C9AF13128CF184D9A1C0FFD /* ITAddressBookMgr+Diagnostics.swift in Sources */,
 				DAB0116B1E05E707DDF7D2E3 /* iTermGraphDatabase+Migrations.swift in Sources */,
 				3FACDBAAF06BE6CF50A95909 /* PTYTab+TitleNotification.swift in Sources */,
-				A6C7635C1B45C52B00E3C992 /* CommandHistoryPopup.m in Sources */,
+				CC24FA8C3BAAC35AAD831262 /* CommandHistoryPopup.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

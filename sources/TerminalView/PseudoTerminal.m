@@ -5,7 +5,6 @@
 
 #import "CapturedOutput.h"
 #import "ColorsMenuItemView.h"
-#import "CommandHistoryPopup.h"
 #import "Coprocess.h"
 #import "DirectoriesPopup.h"
 #import "FutureMethods.h"

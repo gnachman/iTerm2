@@ -391,5 +391,6 @@
 #import "iTermTermkeyKeyMapper.h"
 #import "iTermThreadSafety.h"
 #import "iTermUpdateCadenceController.h"
-#import "CommandHistoryPopup.h"
+#import "iTermPopupWindowController.h"
+#import "PopupEntry.h"
 #import "PopupModel.h"
