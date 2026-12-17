@@ -161,6 +161,13 @@ environment, so that a whole-suite script it runs (whole_suite.sh run as
 `suite_guard.py lock -- tools/swift_migration/whole_suite.sh`, say) finds
 the lock held for it and does not wait for its own parent.
 
+A whole-suite run inside a shared build queue job is refused: when
+SWIFT_MIGRATION_BUILD_QUEUE_SHARED is 1 (build_queue.py sets it for the
+command of a job started with --shared, which other jobs may run beside),
+run --lock, lock and hold print an error and exit 2 without taking the
+lock or running anything, since a whole suite must have the build queue
+to itself.
+
 lock runs COMMAND under the lock with its stdio inherited (no watchdog),
 for a command that has its own stall watchdog (whole_suite.sh used it
 around tools/run_tests.expect until 2026-12-15; it now runs
@@ -201,7 +208,8 @@ cleanup short.
 Exit status: run and lock, COMMAND's status (128 + N if a signal N ended
 it), 124 for a stall, 75 when --no-wait finds the lock held; status, 0
 free, 1 held; wait, 0 ended (or no such process), 3 still running; 2 for a
-usage error (wait: also a pid that cannot be watched).
+usage error (wait: also a pid that cannot be watched; run --lock, lock
+and hold: also a whole suite inside a shared build queue job).
 """
 
 import argparse
@@ -234,6 +242,8 @@ EXIT_STALLED = 124
 
 LOCK_ENV = 'SWIFT_MIGRATION_SUITE_LOCK'
 HELD_ENV = 'SWIFT_MIGRATION_SUITE_LOCK_HELD'
+# build_queue.py's SHARED_ENV: 1 in the command of a shared build queue job.
+BUILD_QUEUE_SHARED_ENV = 'SWIFT_MIGRATION_BUILD_QUEUE_SHARED'
 DEFAULT_LOCK = os.path.join(os.path.expanduser('~'), 'Library', 'Caches',
                             'com.googlecode.iterm2.swift-migration', 'whole-suite.lock')
 
@@ -312,7 +322,13 @@ class SuiteLock:
 
     def acquire(self, label, command, wait=True):
         """True when held (or held by an ancestor); False only when wait is
-        false and another run holds it."""
+        false and another run holds it. Exits 2 inside a shared build
+        queue job."""
+        if os.environ.get(BUILD_QUEUE_SHARED_ENV) == '1':
+            say('error: a whole-suite run cannot run inside a build queue job started with '
+                '--shared, which other jobs may run beside; start it with build_queue.py start '
+                'without --shared. Nothing was run.')
+            sys.exit(EXIT_USAGE)
         if self.held_by_ancestor():
             self.nested = True
             say('the whole-suite lock is already held for this run by pid %s; not taken again'

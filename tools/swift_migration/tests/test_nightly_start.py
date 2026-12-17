@@ -29,6 +29,7 @@ fifth night after the Saturday noon reset: the ceiling is 5/7 = 71.4%.
 """
 
 import json
+import datetime
 import os
 import plistlib
 import shutil
@@ -867,6 +868,13 @@ class NightlyStartTest(NightlyBase):
         prompt = self.session_args()[-1]
         self.assertIn('runs in the build queue, tools/swift_migration/build_queue.py, one at a time', prompt)
         self.assertIn("the gate's build, targeted tests and whole suite each take it", prompt)
+        # Approved by the owner on 2026-12-16: authors' and reviewers'
+        # builds and targeted tests in their own lanes run two at a time at
+        # night; the rest runs alone.
+        self.assertIn('authors and reviewers start their builds and targeted test runs in their own lanes '
+                      'with build_queue.py start --shared, and at night two such jobs run at once', prompt)
+        self.assertIn("everything else, your gate's commands included, is started without --shared", prompt)
+        self.assertIn('each with build_queue.py start --shared and build_queue.py wait in the foreground', prompt)
         self.assertIn('tools/swift_migration/build_queue.py start -- COMMAND, which returns at once', prompt)
         self.assertIn('tools/swift_migration/build_queue.py wait JOB with a Bash timeout of 600000 ms', prompt)
         self.assertIn("returns the command's own exit status", prompt)
@@ -901,15 +909,17 @@ class NightlyStartTest(NightlyBase):
     def test_prompt_tells_authors_to_compile_their_mutations_into_one_build(self):
         # Six authors share one build queue, so each author's mutations
         # should cost one queued build, not one each: lifecycle.md section
-        # 3 allows all of a unit's mutations behind a runtime switch with
-        # one driver (decisions.md, 2026-12-14). A time limit wrapped
-        # around build_queue.py wait would end the wait, not the job.
+        # 3 requires all of a unit's mutations behind a runtime switch with
+        # one driver (decisions.md, 2026-12-14 and 2026-12-17). A
+        # time limit wrapped around build_queue.py wait would end the wait,
+        # not the job.
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
         self.assertIn('Tell each author to run its mutations in one build behind a scratch runtime switch, '
-                      'with one driver run that covers every mutation, as lifecycle.md section 3 allows, '
-                      'to queue its jobs early, and to put any time limit inside the queued command and '
+                      'with one driver run that covers every mutation, as lifecycle.md section 3 requires '
+                      '(only a mutation that cannot be switched at run time, a declaration change, gets a build '
+                      'of its own), to queue its jobs early, and to put any time limit inside the queued command and '
                       'never around build_queue.py wait.', prompt)
 
     def test_prompt_gates_units_waiting_behind_a_running_gate_as_one_batch(self):
@@ -1163,7 +1173,7 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('change no file the build or the classification reads in that checkout', prompt)
         self.assertIn('the x86_64 build, then tools/swift_migration/codedb/refresh.sh', prompt)
         self.assertNotIn('classify after the database update', prompt)
-        self.assertIn("every author's build runs in it, one at a time", prompt)
+        self.assertIn("every author's build runs in it, at most two at once", prompt)
         self.assertIn('the baseline (whole_suite.sh --no-build-queue) run outside the build queue', prompt)
         self.assertIn('a unit for which it prints reserved (docs/swift-migration/reserved.md) is not ported at all', prompt)
 
@@ -1213,8 +1223,28 @@ class NightlyStartTest(NightlyBase):
              'start nothing new, stop or abandon background jobs that have not finished, commit what '
              "passed, write the night's report, release lanes, then stop.")
 
+    @staticmethod
+    def stop_at_well_ahead_of_the_real_clock():
+        """An HH:MM for NIGHTLY_STOP_AT whose next occurrence on the real
+        clock is at least two hours away. The supervisor runs on the real
+        clock, so with the default 09:00 its clean stop (the hard limit
+        less 45 minutes) is already past from 08:15 to 09:00 every day and
+        no nudge is planned. Each candidate is after the 09:00 that
+        NIGHTLY_NOW plus eight hours gives, so the prompt's times do not
+        change, and the candidates are more than two hours apart, so one
+        of them is always far enough ahead."""
+        now = datetime.datetime.now()
+        for text in ('12:00', '18:00', '23:00'):
+            hour, minute = map(int, text.split(':'))
+            at = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+            if at <= now:
+                at += datetime.timedelta(days=1)
+            if at - now >= datetime.timedelta(hours=2):
+                return text
+        raise AssertionError('no stop time is two hours ahead')
+
     def test_prompt_says_how_to_wait_and_names_the_nudge(self):
-        proc = self.run_script()
+        proc = self.run_script(NIGHTLY_STOP_AT=self.stop_at_well_ahead_of_the_real_clock())
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
         self.assertIn('Never wait on a background job without a bound.', prompt)
@@ -2438,7 +2468,7 @@ class NightlyStartTest(NightlyBase):
         self.assertIn("Tonight's number of authors at once, three, " + self.OVERRIDE_MARK +
                       ' (NIGHTLY_MAX_AUTHORS) and overrides the four stated in orchestration.md, lifecycle.md and the'
                       ' swift-migration-unit skill', prompt)
-        self.assertIn('builds and tests still run one at a time through the build queue', prompt)
+        self.assertIn('builds and tests still run through the build queue, at most two at once', prompt)
         self.assertIn('lane_clone.py create --count 6 once (three authors, two reviewers', prompt)
         self.assertIn('a batch at the gate still holds at most four units', prompt)
         # The override is one sentence.

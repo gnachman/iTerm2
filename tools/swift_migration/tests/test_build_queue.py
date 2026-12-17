@@ -35,7 +35,7 @@ if TOOLS not in sys.path:
 import build_queue  # noqa: E402
 
 # Sets its TERM trap first, so that a test that sees the started file can
-# rely on the trap; records its arguments and the queue variable it was
+# rely on the trap; records its arguments and the queue variables it was
 # given; then, with STUB_HOLD set, waits for $STUB_DIR/release, or for
 # $STUB_DIR to be removed, so that a command orphaned by a killed queue
 # process ends with the test; prints a line and exits with $STUB_STATUS.
@@ -44,6 +44,7 @@ STUB = '''#!/bin/sh
 trap 'touch "$STUB_DIR/terminated.$STUB_NAME"; [ -n "${STUB_IGNORE_TERM:-}" ] || exit 143' TERM
 printf '%s\\n' "$@" >> "$STUB_DIR/args.$STUB_NAME"
 printf '%s' "${SWIFT_MIGRATION_BUILD_QUEUE_HELD:-}" > "$STUB_DIR/held.$STUB_NAME"
+printf '%s' "${SWIFT_MIGRATION_BUILD_QUEUE_SHARED:-}" > "$STUB_DIR/shared.$STUB_NAME"
 touch "$STUB_DIR/started.$STUB_NAME"
 if [ -n "${STUB_HOLD:-}" ]; then
   while [ ! -e "$STUB_DIR/release" ] && [ -d "$STUB_DIR" ]; do sleep 0.05; done
@@ -85,6 +86,9 @@ class BuildQueueTests(unittest.TestCase):
         self.lock = os.path.join(self.tmp, 'lanes', 'build-queue.lock')
         self.env = dict(os.environ)
         self.env.pop(build_queue.HELD_ENV, None)
+        # By day unless a test says otherwise, and never inside a shared job.
+        self.env.pop(build_queue.NIGHTLY_ENV, None)
+        self.env.pop(build_queue.SHARED_ENV, None)
         self.env.update({build_queue.LOCK_ENV: self.lock, 'STUB_DIR': self.tmp,
                          'STUB_NAME': 'one'})
         self.procs = []
@@ -109,19 +113,23 @@ class BuildQueueTests(unittest.TestCase):
             return f.read()
 
     def run_queue(self, *args, **env):
+        """Runs the script to its end; _cwd, if given, is the directory it
+        runs in, and the other keywords are added to its environment."""
+        cwd = env.pop('_cwd', None)
         e = dict(self.env)
         e.update(env)
-        p = subprocess.run([sys.executable, '-B', SCRIPT] + list(args), env=e,
+        p = subprocess.run([sys.executable, '-B', SCRIPT] + list(args), env=e, cwd=cwd,
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                            universal_newlines=True, timeout=120)
         return p.returncode, p.stdout
 
     def start_queue(self, out_name, *args, **env):
+        cwd = env.pop('_cwd', None)
         e = dict(self.env)
         e.update(env)
         out = open(self.path(out_name), 'w')
         self.addCleanup(out.close)
-        p = subprocess.Popen([sys.executable, '-B', SCRIPT] + list(args), env=e,
+        p = subprocess.Popen([sys.executable, '-B', SCRIPT] + list(args), env=e, cwd=cwd,
                              stdout=out, stderr=subprocess.STDOUT)
         self.procs.append(p)
         return p
@@ -177,6 +185,11 @@ class BuildQueueTests(unittest.TestCase):
         self.assertEqual(status, 0, out)
         match = re.search(r'(?m)^build_queue: job (\S+) started \(log: (.*)\)$', out)
         self.assertIsNotNone(match, out)
+        # A job still waiting when a test fails would otherwise outlive the
+        # test: once it takes the queue it makes the lock's directory, and
+        # so the stub's directory, again, and its stub then never ends.
+        # Cleanups run last first, so this runs before the directory goes.
+        self.addCleanup(self.run_queue, 'stop', match.group(1))
         return match.group(1), match.group(2)
 
     def test_start_returns_at_once_and_wait_gives_the_commands_status(self):
@@ -375,11 +388,11 @@ class BuildQueueTests(unittest.TestCase):
         return (read_or_none(self.path('order')) or '').split()
 
     def test_waiters_get_the_queue_in_the_order_they_arrived(self):
-        # The first waiter is a job that, unfairly, would try again only
-        # after an hour; the two after it try every 0.05 seconds. Whoever
-        # tries first after the release would therefore never be the first
-        # waiter, so a queue that is not first come, first served fails
-        # here every time, whatever the machine's speed.
+        # The first waiter is a job asked to poll once an hour, which the
+        # queue caps at once a second; the two after it try every 0.05
+        # seconds. Whoever tries first after the release would therefore
+        # almost never be the first waiter, so a queue that is not first
+        # come, first served fails here nearly every time.
         release = self.hold_lock_here()
         status, out = self.run_queue('start', '--poll', '3600', '--', *self.RECORD_ORDER)
         self.assertEqual(status, 0, out)
@@ -550,6 +563,199 @@ class BuildQueueTests(unittest.TestCase):
         self.assertRegex(waiters[0], r'^waiting 1: pid [0-9]+ for [0-9]+m[0-9]{2}s: the second build$')
         self.assertRegex(waiters[1], r'^waiting 2: pid [0-9]+ for [0-9]+m[0-9]{2}s: %s an argument$'
                          % re.escape(self.stub))
+
+    # --- Shared jobs ---------------------------------------------------------
+
+    def lane(self, name):
+        """A directory outside any git repository, standing for a lane: a
+        job started in it belongs to that directory's checkout."""
+        directory = os.path.join(self.tmp, 'lane-' + name)
+        os.makedirs(directory, exist_ok=True)
+        return directory
+
+    def start_shared_holder(self, name, lane=None):
+        """A shared job, started in its own lane unless lane is given, whose
+        command keeps its place until the release file exists; returns its
+        id once the command has started."""
+        job, _log = self.start_job('--shared', '--', self.stub, STUB_HOLD='1', STUB_NAME=name,
+                                   _cwd=self.lane(lane or name))
+        self.assertTrue(wait_for(lambda: os.path.exists(self.path('started.' + name))),
+                        self.run_queue('wait', job, '--seconds', '0')[1])
+        return job
+
+    def by_night(self):
+        self.env[build_queue.NIGHTLY_ENV] = '1'
+
+    def test_two_shared_jobs_run_together_at_night(self):
+        self.by_night()
+        first = self.start_shared_holder('a')
+        # The second starts while the first still runs.
+        second = self.start_shared_holder('b')
+        self.assertEqual(self.read('shared.a'), '1')
+        self.assertTrue(self.read('held.b').endswith(':' + self.lock))
+        status, out = self.run_queue('status')
+        self.assertEqual(status, 0, out)
+        for job in (first, second):
+            runner = int(self.read(os.path.join('lanes', 'build-queue-jobs', job, 'pid')).split()[0])
+            self.assertIn('held (shared) by pid %d' % runner, out)
+        self.assertIn('shared jobs run 2 at a time (by night', out)
+        open(self.path('release'), 'w').close()
+        self.assertEqual(self.run_queue('wait', first)[0], 0)
+        self.assertEqual(self.run_queue('wait', second)[0], 0)
+        self.assertEqual(self.run_queue('status')[0], 1)
+
+    def test_a_third_shared_job_waits_at_the_limit_of_two(self):
+        self.by_night()
+        self.start_shared_holder('a')
+        self.start_shared_holder('b')
+        third = self.start_queue('c.out', '--shared', '--poll', '0.05', '--', self.stub,
+                                 STUB_NAME='c', _cwd=self.lane('c'))
+        self.assertTrue(self.waiting('c.out'))
+        self.assertIn('(shared)', self.read('c.out'))
+        self.assertFalse(os.path.exists(self.path('started.c')))
+        out = self.run_queue('status')[1]
+        self.assertRegex(out, r'(?m)^waiting 1: pid %d for [0-9]+m[0-9]{2}s \(shared\): ' % third.pid)
+        open(self.path('release'), 'w').close()
+        self.assertEqual(third.wait(timeout=60), 0, self.read('c.out'))
+        self.assertTrue(os.path.exists(self.path('started.c')))
+
+    def test_an_exclusive_job_waits_for_the_shared_ones(self):
+        self.by_night()
+        self.start_shared_holder('a')
+        self.start_shared_holder('b')
+        exclusive = self.start_queue('e.out', '--poll', '0.05', '--', self.stub, STUB_NAME='e',
+                                     _cwd=self.lane('e'))
+        self.assertTrue(self.waiting('e.out'))
+        self.assertIn('(shared)', self.read('e.out'))
+        self.assertFalse(os.path.exists(self.path('started.e')))
+        open(self.path('release'), 'w').close()
+        self.assertEqual(exclusive.wait(timeout=60), 0, self.read('e.out'))
+        self.assertTrue(os.path.exists(self.path('started.e')))
+
+    def test_a_shared_job_does_not_pass_a_waiting_exclusive_one(self):
+        # One shared job runs, so a second shared place is free. An
+        # exclusive job waits for the running one; a shared job that comes
+        # after it must wait behind it, although it could run at once. A
+        # queue that let it pass would run it before the release, so it
+        # would come first in the order file every time.
+        self.by_night()
+        self.start_shared_holder('a')
+        exclusive = self.start_queue('e.out', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                     STUB_NAME='e', _cwd=self.lane('e'))
+        self.assertTrue(self.waiting('e.out'))
+        shared = self.start_queue('s.out', '--shared', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                  STUB_NAME='s', _cwd=self.lane('s'))
+        self.assertTrue(wait_for(lambda: 'waiting for the build queue' in self.read('s.out')
+                                 or 's' in self.order()))
+        open(self.path('release'), 'w').close()
+        self.assertEqual(exclusive.wait(timeout=60), 0, self.read('e.out'))
+        self.assertEqual(shared.wait(timeout=60), 0, self.read('s.out'))
+        self.assertEqual(self.order(), ['e', 's'])
+
+    def test_start_is_exclusive_by_default(self):
+        # At night, with one shared job running and a shared place free, a
+        # job started without --shared still waits, and its command is not
+        # told that it is shared even when the caller's environment says so.
+        self.by_night()
+        self.start_shared_holder('a')
+        job, _log = self.start_job('--', self.stub, STUB_NAME='two', _cwd=self.lane('two'),
+                                   **{build_queue.SHARED_ENV: '1'})
+        self.assertTrue(wait_for(lambda: 'waiting for the build queue' in self.run_queue(
+            'wait', job, '--seconds', '0')[1]))
+        self.assertFalse(os.path.exists(self.path('started.two')))
+        open(self.path('release'), 'w').close()
+        status, out = self.run_queue('wait', job)
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.read('shared.two'), '')
+
+    def test_by_day_shared_jobs_run_one_at_a_time(self):
+        self.start_shared_holder('a')
+        second = self.start_queue('b.out', '--shared', '--poll', '0.05', '--', self.stub,
+                                  STUB_NAME='b', _cwd=self.lane('b'))
+        self.assertTrue(self.waiting('b.out'))
+        self.assertFalse(os.path.exists(self.path('started.b')))
+        self.assertIn('shared jobs run 1 at a time (by day)', self.run_queue('status')[1])
+        open(self.path('release'), 'w').close()
+        self.assertEqual(second.wait(timeout=60), 0, self.read('b.out'))
+        self.assertTrue(os.path.exists(self.path('started.b')))
+
+    def test_two_shared_jobs_of_one_checkout_do_not_run_together(self):
+        # They would build into the same products.
+        self.by_night()
+        self.start_shared_holder('a')
+        second = self.start_queue('b.out', '--shared', '--poll', '0.05', '--', self.stub,
+                                  STUB_NAME='b', _cwd=self.lane('a'))
+        self.assertTrue(self.waiting('b.out'))
+        self.assertIn('another shared job of the same checkout', self.read('b.out'))
+        self.assertFalse(os.path.exists(self.path('started.b')))
+        open(self.path('release'), 'w').close()
+        self.assertEqual(second.wait(timeout=60), 0, self.read('b.out'))
+        self.assertTrue(os.path.exists(self.path('started.b')))
+
+    def test_another_lanes_shared_job_passes_one_waiting_for_its_own_lane(self):
+        # Lane a builds; its test run, queued at once, waits for that build.
+        # A build of lane c, queued after it, takes the free second place
+        # instead of waiting behind a job that cannot run yet. A queue that
+        # kept it in line would start it only after the release, so it
+        # would come after lane a's test run in the order file every time.
+        self.by_night()
+        self.start_shared_holder('a')
+        same_lane = self.start_queue('b.out', '--shared', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                     STUB_NAME='b', _cwd=self.lane('a'))
+        self.assertTrue(self.waiting('b.out'))
+        other_lane = self.start_queue('c.out', '--shared', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                      STUB_NAME='c', _cwd=self.lane('c'))
+        self.assertTrue(wait_for(lambda: 'c' in self.order() or 'b' in self.order()))
+        open(self.path('release'), 'w').close()
+        self.assertEqual(same_lane.wait(timeout=60), 0, self.read('b.out'))
+        self.assertEqual(other_lane.wait(timeout=60), 0, self.read('c.out'))
+        self.assertEqual(self.order(), ['c', 'b'])
+
+    def test_a_shared_job_does_not_pass_an_exclusive_one_behind_a_lane_blocked_job(self):
+        # Lane a builds and its test run waits for it; an exclusive job
+        # queues next, then a build of lane c. Lane c's build may pass lane
+        # a's test run but not the exclusive job, which would otherwise
+        # wait for as long as shared jobs keep arriving. After the release
+        # the line runs in order: lane a's test run, the exclusive job,
+        # then lane c. A queue that let lane c pass the exclusive job would
+        # run it before the release, so it would come first.
+        self.by_night()
+        self.start_shared_holder('a')
+        same_lane = self.start_queue('b.out', '--shared', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                     STUB_NAME='b', _cwd=self.lane('a'))
+        self.assertTrue(self.waiting('b.out'))
+        exclusive = self.start_queue('e.out', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                     STUB_NAME='e', _cwd=self.lane('e'))
+        self.assertTrue(self.waiting('e.out'))
+        other_lane = self.start_queue('c.out', '--shared', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                      STUB_NAME='c', _cwd=self.lane('c'))
+        self.assertTrue(wait_for(lambda: 'waiting for the build queue' in self.read('c.out')
+                                 or 'c' in self.order()))
+        open(self.path('release'), 'w').close()
+        for p, out in ((same_lane, 'b.out'), (exclusive, 'e.out'), (other_lane, 'c.out')):
+            self.assertEqual(p.wait(timeout=60), 0, self.read(out))
+        self.assertEqual(self.order(), ['b', 'e', 'c'])
+
+    def test_a_shared_job_does_not_pass_one_whose_lane_is_idle(self):
+        # An exclusive holder keeps both shared waiters out. The waiter of
+        # lane t has nothing of its own lane running, so lane w's waiter,
+        # behind it, must count it. Lane t's waiter holds its lane's lock
+        # for an instant each time it tries, so lane w may now and then see
+        # it as blocked by its own lane; the test therefore waits until
+        # lane w has said that it waits behind lane t, which a queue that
+        # ignored the lane's lock would never say.
+        self.by_night()
+        release = self.hold_lock_here()
+        first = self.start_queue('t.out', '--shared', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                 STUB_NAME='t', _cwd=self.lane('t'))
+        self.assertTrue(self.waiting('t.out'))
+        second = self.start_queue('w.out', '--shared', '--poll', '0.05', '--', *self.RECORD_ORDER,
+                                  STUB_NAME='w', _cwd=self.lane('w'))
+        self.assertTrue(wait_for(lambda: 'behind 1 earlier waiter(s)' in self.read('w.out')),
+                        self.read('w.out'))
+        release()
+        self.assertEqual(first.wait(timeout=60), 0, self.read('t.out'))
+        self.assertEqual(second.wait(timeout=60), 0, self.read('w.out'))
 
 
 class TakeTests(unittest.TestCase):

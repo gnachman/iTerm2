@@ -2366,6 +2366,11 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   12:03 still waited at 13:05 while later ones got the lock in minutes.
   A fix that gives each waiter a ticket and lets only the oldest live one
   try the lock is in review.
+- **Since then:** the first limit is gone: waiters take tickets and only
+  the oldest live one tries, so the queue is first come, first served
+  (with one exception since 2026-12-17: a shared job may pass another
+  lane's shared job that waits only for a job of its own lane). The
+  second limit still holds.
 - **Found:** by the reviewer of the change that added the queue, 2026-12-10.
 
 ## Build queue jobs that never recorded a status are kept forever, noted 2026-12-10
@@ -2773,6 +2778,24 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   to the background, so authors loop on `build_queue.py wait --seconds
   170` instead.
 - **Found:** 2026-12-16, by the author of the knob color port.
+
+## `test_nightly_start.py` fails from 08:53 to 09:00 local time, noted 2026-12-17
+
+- **Where:** `tools/swift_migration/tests/test_nightly_start.py`, every
+  test that starts a session (64 tests, one error, on 2026-12-17).
+- **What:** the tests fake the start time with `NIGHTLY_NOW`, but the
+  live supervisor (`deadline_run.py`) computes its hard limit from the
+  real clock and the default `NIGHTLY_STOP_AT` of 09:00. Run between the
+  stop sequence's start (about 08:53:30) and 09:00, the session is
+  stopped at once and `nightly_start.sh` exits 5 ("session stopped at the
+  time limit"). The nudge test had a wider window, 08:15 to 09:00, and
+  now sets a stop time well ahead of the real clock.
+- **Meanwhile:** run the module outside that window.
+- **Possible fix:** give the live supervisor the same fake clock as the
+  rest of the script under `NIGHTLY_NOW`, or have the test harness set a
+  `NIGHTLY_STOP_AT` far from the real clock for every test that does not
+  test the stop time itself.
+- **Found:** 2026-12-17, by the author of the shared build queue change.
 
 - translation-rules.md (the rule that says to call `intValue` as the Objective-C did) does not say that Swift's `NSNumber.intValue` is Objective-C's `integerValue`; the Swift form of Objective-C's truncating `-intValue` is `int32Value`. The iTermMultiServerMessage dossier's first plan used `intValue` for a descriptor, which does not compile against `close(_: Int32)` and keeps 2^31 where the Objective-C guard rejected it. Found 2026-12-17; the rule could name `int32Value`.
 

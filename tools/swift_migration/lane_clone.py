@@ -104,11 +104,14 @@ pastes this into the brief with LANE replaced by the printed path:
   `cd LANE &&` and give every file path as LANE/... . Read the process
   documents (CLAUDE.md, docs/swift-migration/) from the main checkout. The
   build lane is yours, and every build or test run in it goes through
-  the checkout's build queue, which runs one at a time across the lanes,
+  the checkout's build queue, which runs jobs in turn across the lanes,
   as two foreground commands:
-  `cd LANE && tools/swift_migration/build_queue.py start -- tools/build.sh`
-  (or `-- tools/run_tests.expect -nullability <tests>`, no -parallel)
-  returns at once with a job id; then
+  `cd LANE && tools/swift_migration/build_queue.py start --shared -- tools/build.sh`
+  (or `-- tools/run_tests.expect -nullability <tests>`, no -parallel, or
+  a script under LANE/tmp/ that runs only such builds and tests in
+  LANE) returns at once with a job id; --shared lets it run beside
+  another lane's job at night, and is for nothing else (never a whole
+  suite); then
   `cd LANE && tools/swift_migration/build_queue.py wait JOB`, with a Bash
   timeout of 600000 ms, returns the command's exit status and the last
   40 lines of its log, or exits 86 saying it is still running after 540

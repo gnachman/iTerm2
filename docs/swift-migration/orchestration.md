@@ -197,8 +197,8 @@ Do these every time a session begins, before anything else.
 
    Reviewers of trivial units read the author's lane meanwhile. Items 1
    and 5 do not go through the build queue (section 3, "Heavy jobs and
-   the machine"), and authors' builds do, one at a time, so at most three
-   builds run at once while they run. Everything named here lives inside the
+   the machine"), and authors' builds do, at most two at a time at night
+   (shared jobs), so at most four builds run at once while they run. Everything named here lives inside the
    clone and is ignored by git: the code database and its inputs in
    `<clone>/tmp/codedb/` (the compile command fragments in
    `cdb-fragments/`, `compile_commands.jsonl`, the database
@@ -709,7 +709,8 @@ the manual.
   above), since `--apply-staged` takes whole files and would bring the
   other unit's hunks in a shared file.
 - At most four author lanes are held at once at night (the night's number
-  of authors), and their builds run one at a time in the build queue.
+  of authors), and their builds run in the build queue, at most two at
+  once.
   Reviewers' lanes come on top of the four: the night prompt has the
   orchestrator create the night's number of lanes plus three (two for
   reviewers that build, one for the gate), and when `acquire` finds no
@@ -868,15 +869,29 @@ heavy job is a whole-suite run, any suite run under a sanitizer, a full or
   the cause (the hangs were per host, and memory pressure was normal);
   one suite at a time bounds the memory in use and makes a failure
   attributable to one run.
-- *The build queue: one build or test run at a time per checkout, by day
+- *The build queue: builds and test runs in turn per checkout, by day
   and by night* (the owner, 2026-12-10; decisions.md). Every build and
   test run that an author, a reviewer or you start in your checkout or its
   lanes goes through `tools/swift_migration/build_queue.py` (its header is
   the manual): one lock in your checkout's lanes directory, so the nightly
   clone's queue and the owner's checkout's do not block each other. On the
   night of 2026-12-09 three authors' builds and the gate ran together,
-  with load averages of 88 to 177. A build or test is always run as two
-  foreground commands: `build_queue.py start -- COMMAND`, which returns at
+  with load averages of 88 to 177. A job is exclusive, running alone,
+  unless it is started with `--shared`, which authors and reviewers use
+  for builds and targeted test runs in their own lanes (and scripts that
+  run only those, such as a mutation driver) and nothing else; shared
+  jobs run two at a time at night (`SWIFT_MIGRATION_NIGHTLY=1`) and one
+  at a time by day, two of one lane never together, and an exclusive
+  job waits for running shared ones while nothing queued behind it
+  passes it, except that a shared job passes another lane's shared job
+  that waits only for a job of its own lane (decisions.md, 2026-12-17:
+  approved by the owner on 2026-12-16, after authors' jobs of the night
+  of 2026-12-16 waited up to an hour; the lanes share no build state, and
+  the migration's suite scripts, through `suite_guard.py`, refuse to run
+  a whole suite inside a shared job; a bare `tools/run_tests.expect`
+  whole run is not refused and must never be started shared). A build or
+  test is always run as two foreground commands: `build_queue.py start
+  [--shared] -- COMMAND`, with `--shared` exactly as above, which returns at
   once with a job id, then `build_queue.py wait JOB` with a Bash timeout
   of 600000 ms, which returns the command's own exit status with the
   last 40 lines of its log when it has ended, or exit 86 and a line saying
@@ -1076,7 +1091,7 @@ Give it:
   only a plain build (`tools/build.sh`) and the unit's tests with the
   nullability sanitizer (`tools/run_tests.expect -nullability <tests>`,
   ending in `Verdict: PASS`), plus the mutation runs and snapshots
-  its path calls for, each started with `build_queue.py start --` and
+  its path calls for, each started with `build_queue.py start --shared --` and
   waited for with `build_queue.py wait JOB` in the foreground, repeated
   while it exits 86, never by ending its turn to wait for a notification
   (section 3, "Heavy jobs and the machine"); a job it must end, a

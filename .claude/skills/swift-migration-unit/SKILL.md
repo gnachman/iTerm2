@@ -135,11 +135,16 @@ run only a plain build and the unit's tests with `-nullability`
 PASS`), then `gate_lints.py --message <message>` before they hand back,
 and after a small edit rerun only what it touches. Every
 build and test, theirs and your gate's, is run as
-`tools/swift_migration/build_queue.py start -- COMMAND`, then
+`tools/swift_migration/build_queue.py start [--shared] -- COMMAND`
+(`--shared` for authors' and reviewers' lane builds and targeted tests,
+below; never for your gate), then
 `build_queue.py wait JOB` in the foreground, repeated while it exits 86
 (still running); the wait returns the command's own status
 (`orchestration.md` §3, "Heavy jobs and the machine", and §4; the owner,
-2026-12-10).
+2026-12-10). Authors and reviewers start their builds and targeted test
+runs in their own lanes with `start --shared`, which at night lets two
+run at once; everything else, the gate's commands included, is started
+without it.
 
 1. **Lane.** `lane_clone.py acquire --purpose "<unit> author"`.
 2. **Author** (agent `migration-author`), kind `port`. Give it: `README.md`
@@ -148,9 +153,11 @@ build and test, theirs and your gate's, is run as
    §9; `traps.md`; `bugs.md`; the `qualify_unit.py` output; the lane instructions. No
    dossier. It writes the tests (one per reflective entry, through the
    system's door), sees them pass against the Objective-C, breaks each
-   method's body once and sees every test fail in one rebuild (break a
-   body by returning a wrong value, never by crashing, and check that each
-   test's failure is its own method's wrong result), snapshots,
+   method's body once behind a scratch switch read at run time and sees
+   every test fail in one build, running the tests per break without
+   rebuilding (break a body by returning a wrong value, never by
+   crashing, and check that each test's failure is its own method's wrong
+   result; `lifecycle.md` §3), snapshots,
    ports, runs `pbxproj_swap.py`, snapshots again, and returns one change
    with the unit notes for the commit message and the exact
    `pbxproj_swap.py` command it ran; nothing more (about 15 to
@@ -416,8 +423,8 @@ released and no process of yours running.
 - Never touch a submodule, another checkout, `CLAUDE.md`, a settings file
   or `tools/add_file_to_xcodeproj.rb`. Subagents never commit.
 - One author lane per unit at a time; at most four unit authors at once,
-  and only at night, their builds and test runs one at a time through
-  `build_queue.py`.
+  and only at night, their builds and test runs through `build_queue.py`
+  with `start --shared`, at most two at once.
 - Check every running author and reviewer at least once an hour for
   actual progress (files changing in its lane since its marker
   `tmp/agent-check-<lane>`, touched at launch and at each check; its

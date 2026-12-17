@@ -1,26 +1,54 @@
 #!/usr/bin/env python3
-"""Run one build or test command at a time per checkout: the build queue.
+"""Run builds and test commands in turn per checkout: the build queue.
 
 Part of the Objective-C to Swift migration tooling (docs/swift-migration/
 orchestration.md section 3, "Heavy jobs and the machine"). macOS only.
 
 Usage:
-  build_queue.py start [--label TEXT] -- COMMAND [ARG...]
+  build_queue.py start [--shared] [--label TEXT] -- COMMAND [ARG...]
   build_queue.py wait JOB [--seconds N]
   build_queue.py stop JOB
-  build_queue.py [--label TEXT] -- COMMAND [ARG...]
+  build_queue.py [--shared] [--label TEXT] -- COMMAND [ARG...]
   build_queue.py status
   build_queue.py lock-path
 
-Only one command holding the queue runs at a time in a checkout and its
-lanes. The owner, 2026-12-10, after the night of 2026-12-09, when three
-authors and the gate built at once and the load average reached 88 to 177.
+A job is exclusive unless started with --shared. An exclusive job runs
+alone in a checkout and its lanes: the owner, 2026-12-10, after the night
+of 2026-12-09, when three authors and the gate built at once and the load
+average reached 88 to 177. A shared job may run beside other shared jobs,
+up to a limit: 2 when SWIFT_MIGRATION_NIGHTLY is 1 (set by nightly_start.sh
+for the night session and everything it starts), otherwise 1, so by day
+--shared changes nothing (the constants SHARED_LIMIT_BY_NIGHT and
+SHARED_LIMIT_BY_DAY are the one place this is set; proposed by the
+orchestrator and approved by the owner on 2026-12-16, after jobs of the
+night of 2026-12-16 waited up to an hour; decisions.md, 2026-12-17). Two shared
+jobs of one checkout (one lane) never run together, because they would
+build into the same products; the checkout is the working tree of the
+directory the job was started in.
+
+--shared is only for a job that builds or tests in its own lane and
+nowhere else: tools/build.sh, a targeted tools/run_tests.expect run (with
+-nullability), runtime_snapshot.sh, or a script that runs only those (a
+mutation run). Each lane has its own Build/ and Xcode DerivedData folder
+(named by the project's path), and its sanitizer builds under its own
+tmp/, and test hosts keep their state in a folder of their own per
+process (iTermTestHostIsolation), so two lanes' jobs share no build
+state; Xcode's module cache, shared by every project, is made for builds
+that run at once. Everything else stays exclusive, the default: a whole
+suite, the gate's commands, a closing check, a database refresh, an
+x86_64 build. The command of a shared job gets
+SWIFT_MIGRATION_BUILD_QUEUE_SHARED=1 in its environment, and the
+migration's suite scripts, which take the whole-suite lock through
+suite_guard.py, refuse to run a whole suite under it. A bare
+tools/run_tests.expect run with no test names takes no such lock and is
+not refused, so it must never be started shared.
 
 How an agent runs a build or a test (the only form agents use):
 
-  build_queue.py start -- tools/build.sh
+  build_queue.py start --shared -- tools/build.sh
       starts a job in the background and returns at once, printing its
-      JOB id and log file. The job waits for the queue, runs the command
+      JOB id and log file (--shared only as described above). The job
+      waits for the queue, runs the command
       with its output in the log, and records the command's exit status.
   build_queue.py wait JOB
       waits in the foreground until the job ends or 540 seconds pass
@@ -72,11 +100,18 @@ SWIFT_MIGRATION_BUILD_QUEUE_LOCK names another lock file (the tests use
 it); the jobs directory is then beside that file.
 
 The lock is flock(2) on that file, so a holder that died, even by SIGKILL,
-holds nothing: the kernel releases the lock when the process ends. The
-file records the holder (pid, directory, command, label, start time) for
-the messages of those who wait. The command does not inherit the lock:
+holds nothing: the kernel releases the lock when the process ends. An
+exclusive job holds it exclusively and records itself (pid, directory,
+command, label, start time) in it, for the messages of those who wait and
+for status. A shared job holds it shared, which only an exclusive holder
+refuses, together with an exclusive flock on one of the places
+build-queue.lock.shared-1 to -N beside it (N the limit), in which it
+records itself, and on its checkout's file in build-queue-checkouts/.
+The command does not inherit the lock:
 if the process holding it is killed with SIGKILL, the lock is free again
-while the command may still be running.
+while the command may still be running. The same holds for a shared job's
+place and its checkout's lock: once its runner is killed, another job of
+the same lane may start while the orphaned command still builds there.
 
 First come, first served. The lock decides who holds the queue; the line
 decides who tries for it. A waiter takes a ticket on arrival: a file in
@@ -86,8 +121,15 @@ under a flock on that directory, so two arrivals in the same instant are
 still ordered and no clock is involved. The ticket records the waiter's
 pid with the process's start time, its command and label, and when it
 arrived. A waiter tries for the lock only when no older ticket belongs to
-a live process, and removes its ticket when it gets the lock or stops
-waiting. A ticket counts as live only while its pid names a process with
+a live process (so a shared job queued behind a waiting exclusive one
+waits for it even while a shared place is free, and the exclusive one
+cannot starve), and removes its ticket when it gets the lock or stops
+waiting. The one exception: a shared waiter does not count an older
+shared ticket of another checkout whose checkout lock is held, since that
+job waits only for a job of its own lane and a place would otherwise
+stay empty (an author's test run queued behind its own build must not
+hold back another lane's build). It never passes an exclusive ticket, and
+the passed ticket is passed only while its lane's job runs. A ticket counts as live only while its pid names a process with
 the recorded start time, so the ticket of a waiter that died (SIGKILL
 included) holds nothing, even when its pid has been reused, and is
 removed by the next waiter that looks. Every waiter looks at the line
@@ -114,9 +156,11 @@ released when it has ended. SWIFT_MIGRATION_BUILD_QUEUE_GRACE changes the
 120 (the tests use it); a value that is not a whole number of seconds is
 ignored with a warning.
 
-status prints the holder and exits 0, or prints `free` and exits 1;
-either way it then lists the waiters in the order they will get the
-queue, each with how long it has waited and its label or command.
+status prints each holder, marking the shared ones, and exits 0, or
+prints `free` and exits 1; either way it then says how many shared jobs
+run at a time and lists the waiters in the order they will get the
+queue, each with how long it has waited, whether it is shared, and its
+label or command.
 lock-path prints the path of this checkout's lock (build_queue_take.sh
 uses it to tell whether a held queue is this checkout's).
 
@@ -133,6 +177,7 @@ while waiting; 2 for a usage error.
 import argparse
 import errno
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -151,9 +196,25 @@ import deadline_run as dr  # noqa: E402
 
 LOCK_ENV = 'SWIFT_MIGRATION_BUILD_QUEUE_LOCK'
 HELD_ENV = 'SWIFT_MIGRATION_BUILD_QUEUE_HELD'
+# Set to 1 for the command of a shared job, and removed for the command of
+# an exclusive one, so that a whole-suite run inside a shared job can
+# refuse to start (suite_guard.py).
+SHARED_ENV = 'SWIFT_MIGRATION_BUILD_QUEUE_SHARED'
+# nightly_start.sh sets this to 1 for the unattended night session and
+# everything it starts; nightly_done.sh reads it the same way.
+NIGHTLY_ENV = 'SWIFT_MIGRATION_NIGHTLY'
+# The most shared jobs that run at once: the one setting of the queue's
+# concurrency. By day the owner uses the machine and the rule is one heavy
+# job at a time (orchestration.md section 3), so shared jobs run one at a
+# time then. At night, authors' builds and targeted test runs in their own
+# lanes run two at a time (approved by the owner on 2026-12-16, after jobs
+# of the night of 2026-12-16 waited up to an hour behind each other).
+SHARED_LIMIT_BY_NIGHT = 2
+SHARED_LIMIT_BY_DAY = 1
 LOCK_NAME = 'build-queue.lock'
 JOBS_NAME = 'build-queue-jobs'
 TICKETS_NAME = 'build-queue-tickets'
+CHECKOUTS_NAME = 'build-queue-checkouts'
 TICKET_NAME = re.compile(r'^[0-9]+-[0-9]+$')
 # A ticket being written by write_atomically; the group is the writer's pid.
 TICKET_TEMPORARY_NAME = re.compile(r'^[0-9]+-[0-9]+\.([0-9]+)\.tmp$')
@@ -221,6 +282,46 @@ def jobs_dir(path):
     return os.path.join(os.path.dirname(path), JOBS_NAME)
 
 
+def shared_limit():
+    return SHARED_LIMIT_BY_NIGHT if os.environ.get(NIGHTLY_ENV) == '1' else SHARED_LIMIT_BY_DAY
+
+
+def slot_path(path, number):
+    """A shared holder's place: an flock on this file, held with a shared
+    flock on the queue's lock."""
+    return '%s.shared-%d' % (path, number)
+
+
+def slot_paths(path):
+    """Every shared holder's place present beside the lock, whatever limit
+    made it."""
+    directory, base = os.path.split(path)
+    pattern = re.compile(r'^%s\.shared-([0-9]+)$' % re.escape(base))
+    try:
+        names = os.listdir(directory)
+    except OSError:
+        return []
+    numbers = sorted(int(m.group(1)) for m in map(pattern.match, names) if m)
+    return [slot_path(path, n) for n in numbers]
+
+
+def checkout_of(directory):
+    """The top of the working tree that directory is in (a lane, or the
+    orchestrator's checkout), or directory itself outside any."""
+    proc = subprocess.run(['git', '-C', directory, 'rev-parse', '--show-toplevel'],
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True)
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return os.path.realpath(directory)
+    return os.path.realpath(proc.stdout.strip())
+
+
+def checkout_lock_path(path, checkout):
+    """The lock that keeps two shared jobs of one checkout apart, because
+    they would build into the same build products."""
+    name = hashlib.sha1(checkout.encode()).hexdigest()[:16] + '.lock'
+    return os.path.join(os.path.dirname(path), CHECKOUTS_NAME, name)
+
+
 def process_start(pid):
     info = dr.proc_info(pid) if pid else None
     if info is None or info.status == dr.SZOMB:
@@ -280,7 +381,42 @@ def tickets_dir(path):
     return os.path.join(os.path.dirname(path), TICKETS_NAME)
 
 
-def take_ticket(path, command, label, interval):
+def is_locked(path, mode):
+    """True when another holder's flock keeps this process from taking
+    path's lock in mode (fcntl.LOCK_SH or LOCK_EX); false when path does
+    not exist."""
+    try:
+        fd = os.open(path, os.O_RDONLY)
+    except OSError:
+        return False
+    try:
+        fcntl.flock(fd, mode | fcntl.LOCK_NB)
+    except OSError:
+        return True
+    finally:
+        os.close(fd)
+    return False
+
+
+def holders(path):
+    """(shared, record) for each holder of the queue: the shared holders,
+    found by their places, and the exclusive holder, whose flock on the
+    lock itself refuses even a shared one. A record is None when the
+    holder wrote none (a copy of this script from before shared jobs
+    writes its record in the lock file, which is read for an exclusive
+    holder)."""
+    found = [(True, read_holder(slot)) for slot in slot_paths(path) if is_locked(slot, fcntl.LOCK_EX)]
+    if is_locked(path, fcntl.LOCK_SH):
+        found.append((False, read_holder(path)))
+    return found
+
+
+def describe_holders(path):
+    return '; '.join('%s%s' % (describe(record, path), ' (shared)' if shared else '')
+                     for shared, record in holders(path)) or 'a holder that has just ended'
+
+
+def take_ticket(path, command, label, interval, shared, checkout):
     """The path of a new ticket, younger than every ticket present."""
     directory = tickets_dir(path)
     os.makedirs(directory, mode=0o700, exist_ok=True)
@@ -293,7 +429,8 @@ def take_ticket(path, command, label, interval):
         ticket = os.path.join(directory, '%012d-%d' % (max(numbers, default=0) + 1, os.getpid()))
         write_atomically(ticket, json.dumps({
             'pid': os.getpid(), 'start': process_start(os.getpid()), 'arrived': time.time(),
-            'command': command, 'label': label, 'poll': interval}) + '\n')
+            'command': command, 'label': label, 'poll': interval, 'shared': shared,
+            'checkout': checkout}) + '\n')
         return ticket
     finally:
         os.close(directory_fd)
@@ -340,17 +477,115 @@ def live_tickets(path):
     return live
 
 
-def acquire(path, poll, command, label):
-    """An open file descriptor holding the lock, after waiting as long as
-    it takes for it and for every waiter that arrived earlier."""
+class Hold:
+    """The flocks a holder of the queue keeps: for an exclusive holder, an
+    exclusive flock on the lock; for a shared holder, its checkout's lock,
+    a place and a shared flock on the lock. The holder's record is written
+    in record_fd, the lock for an exclusive holder and the place for a
+    shared one."""
+
+    def __init__(self):
+        self.fds = []
+        self.record_fd = None
+
+    def take(self, path, mode):
+        """True when path's flock is taken in mode without waiting."""
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, mode | fcntl.LOCK_NB)
+        except OSError as e:
+            os.close(fd)
+            if e.errno not in (errno.EWOULDBLOCK, errno.EAGAIN):
+                raise
+            return False
+        self.fds.append(fd)
+        return True
+
+    def release(self):
+        # The record is emptied while still held, so that a later holder's
+        # record is never erased. The flocks are released in the order they
+        # were taken, the checkout's lock first: while the place is still
+        # held, the next waiter of the same lane already counts as free to
+        # run, so a shared job of another lane cannot pass it and take the
+        # place this job leaves.
+        try:
+            if self.record_fd is not None:
+                os.ftruncate(self.record_fd, 0)
+        finally:
+            for fd in self.fds:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                finally:
+                    os.close(fd)
+            self.fds = []
+            self.record_fd = None
+
+
+def try_take(path, shared, checkout):
+    """(Hold, None) when the queue is taken now, or (None, why not).
+
+    An exclusive holder takes an exclusive flock on the lock, which no
+    other holder of either kind can share. A shared holder takes, without
+    waiting for any of them: the lock of its checkout (two shared jobs of
+    one checkout would build into the same products), a free place among
+    the first shared_limit() places, and a shared flock on the lock, which
+    only an exclusive holder refuses. An exclusive holder therefore runs
+    alone, and at most shared_limit() shared holders run together."""
+    hold = Hold()
+    try:
+        if not shared:
+            if hold.take(path, fcntl.LOCK_EX):
+                hold.record_fd = hold.fds[-1]
+                return hold, None
+            return None, 'held by %s' % describe_holders(path)
+        checkout_lock = checkout_lock_path(path, checkout)
+        os.makedirs(os.path.dirname(checkout_lock), mode=0o700, exist_ok=True)
+        if not hold.take(checkout_lock, fcntl.LOCK_EX):
+            hold.release()
+            return None, 'another shared job of the same checkout (%s) is running' % checkout
+        for number in range(1, shared_limit() + 1):
+            if hold.take(slot_path(path, number), fcntl.LOCK_EX):
+                hold.record_fd = hold.fds[-1]
+                break
+        else:
+            hold.release()
+            return None, 'held by %s' % describe_holders(path)
+        if hold.take(path, fcntl.LOCK_SH):
+            return hold, None
+        hold.release()
+        return None, 'held by %s' % describe_holders(path)
+    except BaseException:
+        hold.release()
+        raise
+
+
+def blocked_by_its_own_lane(path, record, checkout):
+    """True for the ticket of a shared job of a checkout other than
+    checkout whose checkout lock is held: that job cannot run until the
+    shared job of its own lane that holds the lock ends, so a shared job of
+    another lane may pass it instead of leaving a place empty. It keeps its
+    place: once its lane's job ends, nobody passes it again. An exclusive
+    ticket is never passed, so that no shared job overtakes one."""
+    other = record.get('checkout')
+    return (bool(record.get('shared')) and isinstance(other, str) and other != checkout
+            and is_locked(checkout_lock_path(path, other), fcntl.LOCK_EX))
+
+
+def acquire(path, poll, command, label, shared=False):
+    """A Hold on the queue, after waiting as long as it takes for it and
+    for every waiter that arrived earlier. Only the head of the line tries,
+    so a shared job behind a waiting exclusive one waits for it even when
+    a shared place is free. The one exception: a shared waiter passes the
+    shared waiters of other lanes that wait only for a job of their own
+    lane (blocked_by_its_own_lane)."""
     os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
-    fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+    checkout = checkout_of(os.getcwd()) if shared else None
     began = time.monotonic()
     shown = None
     ticket = None
     interval = min(poll, LOOK_SECONDS)
     try:
-        ticket = take_ticket(path, command, label, interval)
+        ticket = take_ticket(path, command, label, interval, shared, checkout)
         mine = os.path.basename(ticket)
         while True:
             # The refresh shows that this waiter is not suspended. A waiter
@@ -360,21 +595,19 @@ def acquire(path, poll, command, label):
                 os.utime(ticket)
             except OSError:
                 pass
-            ahead = [n for n, _record, suspended in live_tickets(path) if n < mine and not suspended]
+            ahead = [n for n, record, suspended in live_tickets(path)
+                     if n < mine and not suspended
+                     and not (shared and blocked_by_its_own_lane(path, record, checkout))]
             if not ahead:
-                try:
-                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                hold, why_not = try_take(path, shared, checkout)
+                if hold is not None:
                     if shown is not None:
                         say('got the build queue after %d seconds' % (time.monotonic() - began))
-                    return fd
-                except OSError as e:
-                    if e.errno not in (errno.EWOULDBLOCK, errno.EAGAIN):
-                        os.close(fd)
-                        raise
+                    return hold
             if ahead:
                 message = 'behind %d earlier waiter(s)' % len(ahead)
             else:
-                message = 'held by %s' % describe(read_holder(path), path)
+                message = why_not
             if message != shown:
                 say('waiting for the build queue (%s), %s' % (path, message))
                 shown = message
@@ -387,21 +620,11 @@ def acquire(path, poll, command, label):
                 pass
 
 
-def record_holder(fd, command, label):
+def record_holder(hold, command, label, shared):
     record = {'pid': os.getpid(), 'cwd': os.getcwd(), 'command': command, 'label': label,
-              'started': time.strftime('%Y-%m-%d %H:%M:%S %Z')}
-    os.ftruncate(fd, 0)
-    os.pwrite(fd, (json.dumps(record) + '\n').encode(), 0)
-
-
-def release(fd):
-    # Emptied while still held, so that a later holder's record is never
-    # erased.
-    try:
-        os.ftruncate(fd, 0)
-        fcntl.flock(fd, fcntl.LOCK_UN)
-    finally:
-        os.close(fd)
+              'shared': shared, 'started': time.strftime('%Y-%m-%d %H:%M:%S %Z')}
+    os.ftruncate(hold.record_fd, 0)
+    os.pwrite(hold.record_fd, (json.dumps(record) + '\n').encode(), 0)
 
 
 class Forwarder:
@@ -464,9 +687,10 @@ class Interrupted(Exception):
     pass
 
 
-def run_in_queue(command, label, poll, on_held=None):
+def run_in_queue(command, label, poll, on_held=None, shared=False):
     """Waits for the queue, runs command holding it, and returns its exit
-    status; on_held is called once the queue is held."""
+    status; on_held is called once the queue is held. With shared, the
+    command may run beside other shared commands (try_take)."""
     path = lock_path()
     if held_by_ancestor(path):
         say('the build queue is already held for this run by pid %s; running at once'
@@ -492,26 +716,30 @@ def run_in_queue(command, label, poll, on_held=None):
 
     for signum in Forwarder.SIGNALS:
         signal.signal(signum, stop_waiting)
-    fd = None
+    hold = None
     try:
-        fd = acquire(path, poll, command, label)
+        hold = acquire(path, poll, command, label, shared)
         # From here on a signal is passed to the command instead of
         # stopping the wait.
         forwarder = Forwarder()
     except Interrupted:
-        if fd is not None:
-            release(fd)
+        if hold is not None:
+            hold.release()
         say('interrupted while waiting for the build queue; nothing was run')
         return 128 + interrupted[0]
     try:
-        record_holder(fd, command, label)
+        record_holder(hold, command, label, shared)
         if on_held:
             on_held()
         env = dict(os.environ)
         env[HELD_ENV] = '%d:%s' % (os.getpid(), path)
+        if shared:
+            env[SHARED_ENV] = '1'
+        else:
+            env.pop(SHARED_ENV, None)
         return forwarder.run(command, env)
     finally:
-        release(fd)
+        hold.release()
 
 
 def strip_separator(command):
@@ -541,7 +769,7 @@ def remove_old_jobs(directory):
             shutil.rmtree(job, ignore_errors=True)
 
 
-def start(command, label, poll):
+def start(command, label, poll, shared):
     directory = jobs_dir(lock_path())
     os.makedirs(directory, mode=0o700, exist_ok=True)
     remove_old_jobs(directory)
@@ -559,7 +787,7 @@ def start(command, label, poll):
     with open(log, 'w') as out, open(os.devnull) as devnull:
         runner = subprocess.Popen(
             [sys.executable, '-B', os.path.abspath(__file__), '_job', '--job', job,
-             '--label', label, '--poll', str(poll), '--'] + command,
+             '--label', label, '--poll', str(poll)] + (['--shared'] if shared else []) + ['--'] + command,
             stdin=devnull, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
     write_atomically(os.path.join(job, 'pid'), '%d %s\n' % (runner.pid, process_start(runner.pid)))
     say('job %s started (log: %s)' % (job_id, log))
@@ -567,13 +795,13 @@ def start(command, label, poll):
     return 0
 
 
-def run_job(job, command, label, poll):
+def run_job(job, command, label, poll, shared):
     """The background half of start: writes the job's state and, when the
     command ends, its exit status."""
     state = os.path.join(job, 'state')
     write_atomically(state, 'waiting for the build queue\n')
-    say('command: %s' % ' '.join(command))
-    status = run_in_queue(command, label, poll,
+    say('command: %s%s' % (' '.join(command), ' (shared)' if shared else ''))
+    status = run_in_queue(command, label, poll, shared=shared,
                           on_held=lambda: write_atomically(state, 'running the command\n'))
     say('the command exited with status %d' % status)
     write_atomically(os.path.join(job, 'status'), '%d\n' % status)
@@ -690,35 +918,24 @@ def stop(job_arg):
     return 0
 
 
-def holder_status(path):
-    try:
-        fd = os.open(path, os.O_RDONLY)
-    except OSError:
-        print('free (%s)' % path)
-        return 1
-    try:
-        try:
-            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
-        except OSError:
-            print('held by %s' % describe(read_holder(path), path))
-            return 0
-        fcntl.flock(fd, fcntl.LOCK_UN)
-        print('free (%s)' % path)
-        return 1
-    finally:
-        os.close(fd)
-
-
 def status():
     path = lock_path()
-    result = holder_status(path)
+    found = holders(path)
+    for shared, record in found:
+        print('held%s by %s' % (' (shared)' if shared else '', describe(record, path)))
+    if not found:
+        print('free (%s)' % path)
+    print('shared jobs run %d at a time (%s)' % (
+        shared_limit(), 'by night: %s=1' % NIGHTLY_ENV if os.environ.get(NIGHTLY_ENV) == '1'
+        else 'by day'))
     for place, (_name, record, suspended) in enumerate(live_tickets(path), 1):
         waited = max(0, int(time.time() - (record.get('arrived') or time.time())))
-        print('waiting %d: pid %d for %dm%02ds%s: %s' % (
+        print('waiting %d: pid %d for %dm%02ds%s%s: %s' % (
             place, record['pid'], waited // 60, waited % 60,
+            ' (shared)' if record.get('shared') else '',
             ' (suspended, skipped)' if suspended else '',
             record.get('label') or ' '.join(record.get('command') or [])))
-    return result
+    return 0 if found else 1
 
 
 def command_parser(prog, job=False):
@@ -728,6 +945,9 @@ def command_parser(prog, job=False):
     parser.add_argument('--label', default='', help='what to call this run in messages')
     parser.add_argument('--poll', type=float, default=LOOK_SECONDS,
                         help='seconds between looks at the line, at most %d' % LOOK_SECONDS)
+    parser.add_argument('--shared', action='store_true',
+                        help='a build or targeted test run in its own lane, which may run beside '
+                             'other shared jobs (see the header)')
     if not job and prog == 'build_queue.py':
         parser.add_argument('--no-pid-line', action='store_true',
                             help='do not print the pid first (build_queue_take.sh prints its own)')
@@ -769,12 +989,12 @@ def main(argv):
         print('error: --poll must be above 0', file=sys.stderr)
         return EXIT_USAGE
     if verb == 'start':
-        return start(command, args.label, args.poll)
+        return start(command, args.label, args.poll, args.shared)
     if verb == '_job':
-        return run_job(args.job, command, args.label, args.poll)
+        return run_job(args.job, command, args.label, args.poll, args.shared)
     if not args.no_pid_line:
         say('pid %d' % os.getpid())
-    return run_in_queue(command, args.label, args.poll)
+    return run_in_queue(command, args.label, args.poll, shared=args.shared)
 
 
 if __name__ == '__main__':

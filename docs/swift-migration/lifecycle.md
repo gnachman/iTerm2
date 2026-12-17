@@ -78,7 +78,9 @@ never imports the unit's header: the port deletes the header, and
 `ModernTests` cannot import `iTerm2SharedARC-Swift.h`. Cover
 normal behavior, the nil-argument cases found in the dossier, boundary integer
 values, and round trips of stored state. Tests must be deterministic and must
-not depend on timing.
+not depend on timing. Each test is seen failing under a mutation of the
+code it covers, with all of the unit's mutations in one build behind a
+switch read at run time (§3, the light path's mutation bullet).
 
 **Step 4. Objective-C preparation**, each in its own commit and each passing
 the gate:
@@ -410,10 +412,11 @@ is called (learned 2026-11-27 from `bugs/`'s AppleScript dictionary bug).
    entry going through the door the system uses (key-value coding, a
    selector built from a string, an object specifier), runs them against
    the Objective-C and sees them pass, then breaks each method's body
-   once by hand, rebuilds once and sees every test fail in that one run,
-   and reverts (one broken body per method, not one rebuild per test or
-   per kind of breakage; methods that call each other may need a run
-   each; no mutation script). A body is broken by returning a wrong
+   once by hand behind a scratch switch read at run time (the light
+   path's mutation bullet, below), builds once, sees every test fail with
+   the breaks switched on, in one run or, for methods that call each
+   other, one run per break, without rebuilding, and reverts (one broken
+   body per method, not one build per test or per kind of breakage). A body is broken by returning a wrong
    value, never by crashing, and each test's failure is checked to be its
    own method's wrong result. It takes the runtime
    snapshot of each class (`runtime_snapshot.sh`), ports, runs the same
@@ -521,14 +524,21 @@ qualified on a stale database can cost a session.
   (§5) cover them, and lint every port commit again after the database
   refresh.
 - Mutation to prove each test can fail covers the behaviors the dossier
-  lists, by script, not exhaustively. On any path, all of a unit's
-  mutations may be compiled into one build behind a scratch runtime
-  switch, with a scratch driver that runs every test under each mutation
-  and records which fail and with what message. The run counts when every
-  test passes with the switch off in the same build, each mutation returns
-  a wrong value and cannot crash, and the log shows each test failing for
-  its own method's mutation; the switch and the driver are gone before
-  hand-back (decisions.md, 2026-12-14).
+  lists, by script, not exhaustively. On every path, all of a unit's
+  mutations are compiled into one build behind a scratch switch read at
+  run time (for example an environment variable naming the active
+  mutation, set as `TEST_RUNNER_<NAME>` so that xcodebuild passes it to
+  the test host), and the tests are then run once per mutation without
+  rebuilding, by a scratch driver in one build queue job that records
+  which fail and with what message; only a mutation that cannot be
+  switched at run time (a change to a declaration) gets a build of its
+  own (decisions.md, 2026-12-14 and 2026-12-17: approved by the owner on
+  2026-12-16, after one build of about 3 minutes per mutation kept the
+  build queue full on the night of 2026-12-16). The run counts when every test passes with the switch
+  off in the same build, each mutation returns a wrong value and cannot
+  crash, and the log shows each test failing for its own method's
+  mutation; the switch and the driver are never staged and are gone
+  before hand-back.
 
 **The project file.** `tools/swift_migration/pbxproj_swap.py` replaces a
 `.m` and `.h` with a `.swift` and refuses anything it cannot match exactly.
