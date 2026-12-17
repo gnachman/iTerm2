@@ -680,3 +680,7 @@ Bug Fixes:
   that isn’t a string, or a checkbox default
   that isn’t a number, such as None. The script
   gets an error instead.
+- Clicking a status bar component that a
+  Python script registered with HTML format now
+  runs the script’s click handler, or shows the
+  component’s error if it has one.
