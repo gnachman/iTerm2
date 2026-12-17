@@ -100,7 +100,6 @@
 #import "iTermComposerManager.h"
 #import "iTermController.h"
 #import "iTermCopyModeHandler.h"
-#import "iTermDisclosableView.h"
 #import "iTermEchoProbe.h"
 #import "iTermExpect.h"
 #import "iTermExpressionEvaluator.h"

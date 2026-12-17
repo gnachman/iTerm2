@@ -5,7 +5,6 @@
 #import "NSObject+iTerm.h"
 #import "NSStringITerm.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermDisclosableView.h"
 #import "iTermUserDefaults.h"
 #import "iTerm2SharedARC-Swift.h"
 

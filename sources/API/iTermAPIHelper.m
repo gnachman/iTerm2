@@ -38,7 +38,6 @@
 #import "iTermColorPresets.h"
 #import "iTermController.h"
 #import "iTermExpressionParser.h"
-#import "iTermDisclosableView.h"
 #import "iTermKeyMappings.h"
 #import "iTermLSOF.h"
 #import "iTermMalloc.h"

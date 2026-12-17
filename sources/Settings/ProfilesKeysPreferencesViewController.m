@@ -11,7 +11,6 @@
 #import "DebugLogging.h"
 #import "ITAddressBookMgr.h"
 #import "iTermApplication.h"
-#import "iTermDisclosableView.h"
 #import "iTermHotKeyController.h"
 #import "iTermHotkeyPreferencesWindowController.h"
 #import "iTermKeyMappingViewController.h"

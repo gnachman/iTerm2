@@ -2,7 +2,7 @@
 //  iTermDisclosableViewTests.swift
 //  ModernTests
 //
-//  Characterization tests for the views in iTermDisclosableView.h.
+//  Characterization tests for the views in iTermDisclosableView.swift.
 //
 //  iTermDisclosableView is an alert accessory made of a disclosure triangle,
 //  a prompt beside it, and a message in a text view below them that is hidden
