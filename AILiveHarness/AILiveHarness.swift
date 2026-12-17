@@ -805,8 +805,8 @@ final class AILiveHarness: XCTestCase {
         let volatile: () -> String? = {
             "<context>Unrelated per-turn state: the terminal is idle.</context>"
         }
-        let turn1 = "Remember this: my secret codeword is \(codeword). Reply with just: OK"
-        let turn2 = "What is my secret codeword? Reply with just the word."
+        let turn1 = "Remember this: my project tag is \(codeword). Reply with just: OK"
+        let turn2 = "What is my project tag? Reply with just the tag."
 
         throttle(forVendor: vendor)
         let first = try AILiveDriver.run(
