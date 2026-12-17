@@ -74,10 +74,13 @@ func parseModifiers(_ list: String) -> CGEventFlags {
     var flags: CGEventFlags = []
     for modifier in list.split(separator: ",") {
         switch modifier {
-        case "cmd": flags.insert(.maskCommand)
-        case "shift": flags.insert(.maskShift)
-        case "opt": flags.insert(.maskAlternate)
-        case "ctrl": flags.insert(.maskControl)
+        // A real keyboard also sets the bit for the left or right key, which apps read to tell
+        // the two apart (iTerm2's Left and Right Option settings, for one). These are the left
+        // keys' bits from IOLLEvent.h.
+        case "cmd": flags.formUnion([.maskCommand, CGEventFlags(rawValue: 0x08)])
+        case "shift": flags.formUnion([.maskShift, CGEventFlags(rawValue: 0x02)])
+        case "opt": flags.formUnion([.maskAlternate, CGEventFlags(rawValue: 0x20)])
+        case "ctrl": flags.formUnion([.maskControl, CGEventFlags(rawValue: 0x01)])
         default:
             print("unknown modifier \(modifier)")
             exit(2)
@@ -101,19 +104,24 @@ func glide(to p: CGPoint, steps: Int, type: CGEventType) {
 // carries modifier flags leaves the system's modifier state set afterwards, so every later event
 // created without explicit flags (e.g. by CGEventCreateKeyboardEvent elsewhere) gets them too.
 func postKey(_ code: CGKeyCode, flags: CGEventFlags) {
-    let modifiers: [(CGEventFlags, CGKeyCode)] = [
-        (.maskCommand, 55), (.maskShift, 56), (.maskAlternate, 58), (.maskControl, 59)]
+    // Each flag, its left key's device bit (see parseModifiers), and its key code. A caller may
+    // pass the flag without the bit, so it's matched on the flag and the bit is added here.
+    let modifiers: [(CGEventFlags, CGEventFlags, CGKeyCode)] = [
+        (.maskCommand, CGEventFlags(rawValue: 0x08), 55),
+        (.maskShift, CGEventFlags(rawValue: 0x02), 56),
+        (.maskAlternate, CGEventFlags(rawValue: 0x20), 58),
+        (.maskControl, CGEventFlags(rawValue: 0x01), 59)]
     let held = modifiers.filter { flags.contains($0.0) }
     var current: CGEventFlags = []
-    for (flag, key) in held {
-        current.insert(flag)
+    for (flag, device, key) in held {
+        current.formUnion([flag, device])
         let e = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: true)!
         e.flags = current
         e.post(tap: .cghidEventTap)
     }
-    postKeyEvents(code, flags: flags)
-    for (flag, key) in held.reversed() {
-        current.remove(flag)
+    postKeyEvents(code, flags: flags.union(current))
+    for (flag, device, key) in held.reversed() {
+        current.subtract([flag, device])
         let e = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: false)!
         e.flags = current
         e.post(tap: .cghidEventTap)
