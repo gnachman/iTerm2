@@ -294,12 +294,17 @@
     return round(midY - height / 2.0);
 }
 
+// How far a progress bar fades into its tab below its solid band.
+static const CGFloat PSMTabBarProgressBarFadeHeight = 6;
+
+// The solid band runs along the cell's top edge and the rest fades into the
+// cell, so the bar reads as part of this tab rather than its neighbor's.
 - (NSRect)progressBarRectForTabCell:(PSMTabBarCell *)cell {
     NSRect cellFrame = [cell frame];
     return NSMakeRect(cellFrame.origin.x,
                       cellFrame.origin.y,
                       cellFrame.size.width,
-                      PSMTabBarProgressBarHeight);
+                      MIN(NSHeight(cellFrame), PSMTabBarProgressBarHeight + PSMTabBarProgressBarFadeHeight));
 }
 
 - (NSRect)adjustedCellRect:(NSRect)rect generic:(NSRect)generic {

@@ -362,11 +362,14 @@ typedef NS_ENUM(NSInteger, iTermTabBarFlashState) {
 - (void)configureCustomProgressBarView:(NSView *)view forTabCell:(PSMTabBarCell *)cell {
     iTermProgressBarView *progressBar = (iTermProgressBarView *)view;
     // The gradient fills the view's full height before the clip-path mask is
-    // applied. For the flush bar styles the view is PSMTabBarProgressBarHeight
-    // tall; for the Tahoe ring it's the outset pill height, so the gradient
+    // applied. For the flush bar styles the view is the solid band plus the
+    // fade below it; for the Tahoe ring it's the outset pill height, so the gradient
     // fills the ring before the mask carves out its center.
     progressBar.heightValue = MAX(PSMTabBarProgressBarHeight, NSHeight(view.frame));
-    progressBar.transparent = [self.style respondsToSelector:@selector(progressBarClipPathForTabCell:)];
+    const BOOL clipped = [self.style respondsToSelector:@selector(progressBarClipPathForTabCell:)];
+    progressBar.transparent = clipped;
+    // A flat bar is taller than its solid band; the rest fades into the tab.
+    progressBar.fadeLength = clipped ? 0 : MAX(0, NSHeight(view.frame) - PSMTabBarProgressBarHeight);
     progressBar.darkMode = self.style.useLightControls;
     progressBar.colorScheme = [self tabProgressBarColorSchemeForCell:cell];
     progressBar.state = (VT100ScreenProgress)cell.progress;

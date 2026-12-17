@@ -93,6 +93,18 @@ class iTermProgressBarView: NSView {
             stateDidChange(oldValue: oldValue)
         }
     }
+    // How much of the bar's height, at its bottom, fades out, or 0 for a flat
+    // bar. A thin line on the border between two tabs doesn't say which tab it
+    // belongs to; one that fades into a tab does. A faded bar has no
+    // background, since the fade would otherwise smear it over the tab.
+    @objc var fadeLength: CGFloat = 0 {
+        didSet {
+            if fadeLength != oldValue {
+                updateBackgroundColor()
+                layer?.setNeedsLayout()
+            }
+        }
+    }
 
     private enum Success {
         case success
@@ -140,6 +152,10 @@ class iTermProgressBarView: NSView {
                                                                          dark: darkMode))
     }()
     private var indeterminateAnimationWidth: CGFloat = 0
+    // Holds the layer for the current mode. The fade masks this rather than
+    // the view's layer, whose mask the tab bar uses for clipping.
+    private let contentLayer = CALayer()
+    private lazy var fadeMaskLayer = CAGradientLayer()
     // indeterminateContainer or rotatingRainbowContainer while in .indeterminate.
     private var installedIndeterminateLayer: CALayer?
     private lazy var rotatingRainbowLayer: CAGradientLayer = {
@@ -162,6 +178,7 @@ class iTermProgressBarView: NSView {
         wantsLayer = true
         layer?.delegate = self
         layer?.backgroundColor = backgroundColor(dark: darkMode)
+        layer?.addSublayer(contentLayer)
     }
 
     required init?(coder: NSCoder) {
@@ -233,7 +250,7 @@ private extension iTermProgressBarView {
     }
 
     private func backgroundColor(dark: Bool) -> CGColor {
-        if transparent {
+        if transparent || fadeLength > 0 {
             return .clear
         }
         if let profileBackgroundColor {
@@ -455,20 +472,20 @@ private extension iTermProgressBarView {
             removeLayer(for: oldValue)
         case .error:
             removeLayer(for: oldValue)
-            layer?.addSublayer(errorLayer)
+            contentLayer.addSublayer(errorLayer)
             startErrorPulseAnimation()
         case .indeterminate:
             removeLayer(for: oldValue)
             installIndeterminateLayer()
         case .pausedIndeterminate:
             removeLayer(for: oldValue)
-            layer?.addSublayer(pausedLayer)
+            contentLayer.addSublayer(pausedLayer)
         case let .determinate(success: success, percentage: percentage):
             if case .determinate = oldValue {
                 setDeterminate(success: success, percentage: percentage, animated: true)
             } else {
                 removeLayer(for: oldValue)
-                layer?.addSublayer(determinateLayer)
+                contentLayer.addSublayer(determinateLayer)
                 setDeterminate(success: success, percentage: percentage, animated: false)
             }
         }
@@ -640,7 +657,7 @@ extension iTermProgressBarView {
         }
         detachIndeterminateLayer()
         installedIndeterminateLayer = desired
-        layer?.addSublayer(desired)
+        contentLayer.addSublayer(desired)
         layer?.setNeedsLayout()
     }
 
@@ -817,6 +834,33 @@ extension iTermProgressBarView {
     }
 }
 
+// MARK: - Fade
+
+private extension iTermProgressBarView {
+    // Opaque down to the top of the fade, then a step to half strength that
+    // fades to clear at the bottom. The step keeps the edge crisp.
+    func updateFadeMask() {
+        let height = contentLayer.bounds.height
+        guard fadeLength > 0, height > 0 else {
+            contentLayer.mask = nil
+            return
+        }
+        let solidFraction = NSNumber(value: Double(max(0, height - fadeLength) / height))
+        let opaque = NSColor.black.cgColor
+        fadeMaskLayer.colors = [opaque,
+                                opaque,
+                                NSColor.black.withAlphaComponent(0.5).cgColor,
+                                NSColor.clear.cgColor]
+        fadeMaskLayer.locations = [0, solidFraction, solidFraction, 1]
+        // Unit space puts y=0 at the bottom unless an ancestor flips geometry.
+        let topY: CGFloat = contentLayer.contentsAreFlipped() ? 0 : 1
+        fadeMaskLayer.startPoint = CGPoint(x: 0.5, y: topY)
+        fadeMaskLayer.endPoint = CGPoint(x: 0.5, y: 1 - topY)
+        fadeMaskLayer.frame = contentLayer.bounds
+        contentLayer.mask = fadeMaskLayer
+    }
+}
+
 // MARK: - CALayerDelegate
 
 extension iTermProgressBarView: CALayerDelegate {
@@ -827,6 +871,8 @@ extension iTermProgressBarView: CALayerDelegate {
         let width = layer.bounds.width
         let height = desiredHeight
         let size = CGSize(width: width, height: height)
+        contentLayer.frame = layer.bounds
+        updateFadeMask()
         switch mode {
         case .error:
             errorLayer.frame = CGRect(x: 0, y: 0, width: width, height: height)
