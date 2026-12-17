@@ -878,6 +878,7 @@
 		531E71F022290BA000915960 /* iTermExpressionEvaluator.h in Headers */ = {isa = PBXBuildFile; fileRef = 531E71EE22290BA000915960 /* iTermExpressionEvaluator.h */; };
 		531E71F122290BA000915960 /* iTermExpressionEvaluator.m in Sources */ = {isa = PBXBuildFile; fileRef = 531E71EF22290BA000915960 /* iTermExpressionEvaluator.m */; };
 		531E71F42229A54500915960 /* iTermParsedExpression.h in Headers */ = {isa = PBXBuildFile; fileRef = 531E71F22229A54500915960 /* iTermParsedExpression.h */; };
+		563CB536C18391E72D2FD180 /* iTermParsedExpressionType.h in Headers */ = {isa = PBXBuildFile; fileRef = F6DC12F8ABC2E997E68903A2 /* iTermParsedExpressionType.h */; };
 		531E71F52229A54500915960 /* iTermParsedExpression.m in Sources */ = {isa = PBXBuildFile; fileRef = 531E71F32229A54500915960 /* iTermParsedExpression.m */; };
 		531E71F72229A69C00915960 /* iTermExpressionParser+Private.h in Headers */ = {isa = PBXBuildFile; fileRef = 531E71F62229A69C00915960 /* iTermExpressionParser+Private.h */; };
 		532755852387821C00C50732 /* iTermProcessMonitor.h in Headers */ = {isa = PBXBuildFile; fileRef = 532755832387821C00C50732 /* iTermProcessMonitor.h */; };
@@ -5970,6 +5971,7 @@
 		531E71EE22290BA000915960 /* iTermExpressionEvaluator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermExpressionEvaluator.h; sourceTree = "<group>"; };
 		531E71EF22290BA000915960 /* iTermExpressionEvaluator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermExpressionEvaluator.m; sourceTree = "<group>"; };
 		531E71F22229A54500915960 /* iTermParsedExpression.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermParsedExpression.h; sourceTree = "<group>"; };
+		F6DC12F8ABC2E997E68903A2 /* iTermParsedExpressionType.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermParsedExpressionType.h; sourceTree = "<group>"; };
 		531E71F32229A54500915960 /* iTermParsedExpression.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermParsedExpression.m; sourceTree = "<group>"; };
 		531E71F62229A69C00915960 /* iTermExpressionParser+Private.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "iTermExpressionParser+Private.h"; sourceTree = "<group>"; };
 		531F3F9FB14C3EA734F70D35 /* AILiveHarness.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AILiveHarness.swift; sourceTree = "<group>"; };
@@ -11475,6 +11477,7 @@
 				A6481657228FE6B1008E7E0C /* iTermObject.m */,
 				AF73E7832C84F926A6CE54CA /* iTermOptionalPathRecognizer.swift */,
 				531E71F22229A54500915960 /* iTermParsedExpression.h */,
+				F6DC12F8ABC2E997E68903A2 /* iTermParsedExpressionType.h */,
 				531E71F32229A54500915960 /* iTermParsedExpression.m */,
 				535EA4F920D0E90A00FC81E0 /* iTermParsedExpression+Tests.h */,
 				7A1E980767B2EC76603C04F1 /* iTermQuotedRecognizer.swift */,
@@ -16584,6 +16587,7 @@
 				A6A64E552508A9E10040490B /* iTermSnippetsMenuController.h in Headers */,
 				A6481654228FD511008E7E0C /* iTermVariablesIndex.h in Headers */,
 				531E71F42229A54500915960 /* iTermParsedExpression.h in Headers */,
+				563CB536C18391E72D2FD180 /* iTermParsedExpressionType.h in Headers */,
 				A629F5AA23AFF5EC00C2F16B /* iTermShellIntegrationDownloadAndRunViewController.h in Headers */,
 				A6E2CC0B24E0950600CBD957 /* iTermStatusBarSparklinesComponent.h in Headers */,
 				A68BE8B42DE1430F002DD513 /* PorterStemmer.h in Headers */,

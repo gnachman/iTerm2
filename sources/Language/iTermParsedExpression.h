@@ -6,6 +6,7 @@
 //
 
 #import <Foundation/Foundation.h>
+#import "iTermParsedExpressionType.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -14,31 +15,6 @@ NS_ASSUME_NONNULL_BEGIN
 @class iTermVariableScope;
 @class iTermVariableReference;
 @class iTermSubexpression;
-
-typedef NS_ENUM(NSUInteger, iTermParsedExpressionType) {
-    iTermParsedExpressionTypeNil,
-    iTermParsedExpressionTypeArrayOfExpressions,
-    iTermParsedExpressionTypeArrayOfValues,
-    iTermParsedExpressionTypeString,  // This only occurs inside interpolated string parts arrays.
-    iTermParsedExpressionTypeSubexpression,
-    iTermParsedExpressionTypeFunctionCall,
-    iTermParsedExpressionTypeError,
-    iTermParsedExpressionTypeInterpolatedString,
-    iTermParsedExpressionTypeReference,
-    iTermParsedExpressionTypeIndirectValue,
-
-    // These two are only produced if you request an AST from the expression parser
-    iTermParsedExpressionTypeVariableReference,
-    iTermParsedExpressionTypeArrayLookup,
-    iTermParsedExpressionTypeFunctionCalls,
-
-    // Note: When adding new types, also update the Python function iterm2_encode().
-};
-
-@protocol iTermExpressionParserPlaceholder<NSObject>
-@property (nonatomic, readonly, copy) NSString *path;
-- (iTermParsedExpressionType)expressionType;
-@end
 
 @interface iTermExpressionParserArrayDereferencePlaceholder : NSObject<iTermExpressionParserPlaceholder>
 @property (nonatomic, readonly) iTermSubexpression *indexExpression;
