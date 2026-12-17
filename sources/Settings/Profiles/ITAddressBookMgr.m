@@ -941,8 +941,8 @@ iTermPercentage iTermPercentageFromProfile(Profile *profile, iTermWindowType win
         // "Load shell integration automatically" decides for it.
         const BOOL loadShellIntegration = [iTermProfilePreferences boolForKey:KEY_LOAD_SHELL_INTEGRATION_AUTOMATICALLY
                                                                      inProfile:bookmark];
-        NSString *wrappedCommand = [NSString stringWithFormat:@"'%@' %@%@",
-                                    iTermPathToSSH(),
+        NSString *wrappedCommand = [NSString stringWithFormat:@"%@ %@%@",
+                                    [self programWordForLoginShell:iTermPathToSSH()],
                                     loadShellIntegration ? @"" : @"--no-shell-integration ",
                                     command];
         // Run it2ssh through the user's login shell so dotfiles

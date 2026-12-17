@@ -938,6 +938,7 @@ function __iterm2_load_clone_state() {
     __iterm2_entry="${__iterm2_entries[__iterm2_i]}"
     __iterm2_name="${__iterm2_entry%%=*}"
     [[ "$__iterm2_entry" == *=* ]] || continue
+    # zsh.in and clone-state.sh leave out the same names: keep the three lists in step.
     case "$__iterm2_name" in
       ''|[0-9]*|*[!A-Za-z0-9_]*) continue ;;
       PWD) __iterm2_pwd="${__iterm2_entry#*=}"; continue ;;

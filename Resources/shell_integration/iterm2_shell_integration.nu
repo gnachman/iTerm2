@@ -293,7 +293,60 @@ if $iterm2_active {
         )
     )
     iterm2 report-state $iterm2_machine_id
-    iterm2 osc "1337;ShellIntegrationVersion=2;shell=nu"
+    iterm2 osc "1337;ShellIntegrationVersion=3;shell=nu"
+}
+
+# `it2 clone` opened this shell to pick up where another left off.
+# ITERM2_CLONE_STATE holds the other shell's directory and exported
+# variables; clone-state.sh, carried here in base64, reads it. It's taken
+# out of the environment, so nothing started later gets it, and loaded
+# now: an automatic install loads this after config.nu, and a manual one
+# is usually at its end, so the startup files don't override it. One
+# load-env takes them all, so if nushell refuses one, it takes none rather
+# than half; clone-state.sh leaves out the ones it is known to refuse.
+# A Python virtual environment's variables and PATH come along, but it
+# isn't activated again: that takes `overlay use`, which needs a path
+# known when this file is parsed.
+if $iterm2_active and ("ITERM2_CLONE_STATE" in $env) {
+    let iterm2_clone_state = $env.ITERM2_CLONE_STATE
+    hide-env ITERM2_CLONE_STATE
+    # complete, because a failed command here would end this file, and the
+    # user's config after it, without a word. Output that isn't UTF-8 comes
+    # as binary, which no variable can hold, so it's taken as nothing.
+    let iterm2_result = (try {
+        "IyBSZWFkcyB0aGUgc3RhdGUgYGl0MiBjbG9uZWAgc2VuZHMgdG8gYSBuZXcgc2hlbGwsIGZvciB0aGUgc2hlbGxzIHdob3NlIG93biBzeW50YXggY2FuJ3QgdGFrZSBpdAojIGFwYXJ0IChmaXNoLCBudXNoZWxsLCB4b25zaCBhbmQgdGNzaCkuIFRoZWlyIHNjcmlwdHMgY2FycnkgdGhpcyBmaWxlIGluIGJhc2U2NCBhbmQgcnVuIGl0IHdpdGgKIyBzaCAtcywgc28gdGhlIHJ1bGVzIGZvciB3aGljaCB2YXJpYWJsZXMgdG8gdGFrZSBsaXZlIGluIG9uZSBwbGFjZTsgenNoIGFuZCBiYXNoIGRvIHRoZSBzYW1lIGluCiMgdGhlaXIgb3duIHN5bnRheC4KIwojIFVzYWdlOiBzaCAtcyAtLSBGT1JNQVQgU1RBVEUKIwojIFNUQVRFIGlzIElURVJNMl9DTE9ORV9TVEFURTogc2luZ2xlLXF1b3RlZCBzaGVsbCB3b3JkcyBpbiBiYXNlNjQgKHdpdGggLSBhbmQgXyBmb3IgKyBhbmQgLywKIyB1bnBhZGRlZCksIHRoZSBvdGhlciBzaGVsbCdzIGRpcmVjdG9yeSBhbmQgdGhlbiBOQU1FPVZBTFVFIGZvciBlYWNoIG9mIGl0cyBleHBvcnRlZCB2YXJpYWJsZXMuCiMgRk9STUFUIHNheXMgaG93IHRvIHByaW50IHdoYXQgdG8gdGFrZToKIyAgIG51bCAgIHRoZSBkaXJlY3RvcnksIHRoZW4gZWFjaCBuYW1lIGFuZCBpdHMgdmFsdWUsIGVhY2ggZm9sbG93ZWQgYnkgYSBOVUwgYnl0ZQojICAgdGNzaCAgYSBzZXRlbnYgY29tbWFuZCBmb3IgZWFjaCB2YXJpYWJsZSwgdGhlbiBvbmUgc2V0dGluZyBfaXRlcm0yX2Nsb25lX2RpcmVjdG9yeQojIFRoZSBkaXJlY3RvcnkgaXMgdGhlIG90aGVyIHNoZWxsJ3Mgb3duIG5hbWUgZm9yIGl0LCB0aHJvdWdoIHN5bWJvbGljIGxpbmtzLCBpZiBpdCdzIHN0aWxsIGl0LgojIFZhcmlhYmxlcyB0aGF0IGJlbG9uZyB0byBhIHNlc3Npb24sIGEgY29ubmVjdGlvbiwgYSB0ZXJtaW5hbCBvciBhIHNoZWxsIGFyZW4ndCB0YWtlbi4KIyBFeGl0cyBub256ZXJvLCBwcmludGluZyBub3RoaW5nLCBpZiBTVEFURSBjYW4ndCBiZSByZWFkLgoKZm9ybWF0PSQxCmVuY29kZWQ9JChwcmludGYgJyVzJyAiJDIiIHwgdHIgLS0gJy1fJyAnKy8nKQpjYXNlICRlbmNvZGVkIGluCiAgJyd8KlshQS1aYS16MC05Ky9dKikgZXhpdCAxIDs7CmVzYWMKd2hpbGUgWyAkKCggJHsjZW5jb2RlZH0gJSA0ICkpIC1uZSAwIF07IGRvIGVuY29kZWQ9IiRlbmNvZGVkPSI7IGRvbmUKZGVjb2RlZD0kKHByaW50ZiAnJXMnICIkZW5jb2RlZCIgfCBiYXNlNjQgLWQgMj4vZGV2L251bGwpIHx8IGV4aXQgMQojIE9ubHkgcXVvdGVkIHdvcmRzLCB3aGljaCBpVGVybTIgd3JvdGUsIHNvIGV2YWwganVzdCBzcGxpdHMgdGhlbS4KZXZhbCAic2V0IC0tICRkZWNvZGVkIiAyPi9kZXYvbnVsbCB8fCBleGl0IDEKWyAkIyAtZ3QgMCBdIHx8IGV4aXQgMQpkaXJlY3Rvcnk9JDEKc2hpZnQKCiMgV2hldGhlciBOQU1FPVZBTFVFIGluICQxIGlzIHRvIGJlIHRha2VuOyBzZXRzIG5hbWUgYW5kIHZhbHVlLgp0YWtlKCkgewogIGNhc2UgJDEgaW4KICAgICo9KikgOzsKICAgICopIHJldHVybiAxIDs7CiAgZXNhYwogIG5hbWU9JHsxJSU9Kn0KICB2YWx1ZT0kezEjKj19CiAgIyBUaGUgc2FtZSBhcyB6c2guaW4gYW5kIGJhc2guMSBsZWF2ZSBvdXQsIHBsdXMgZmlzaCdzLCBudXNoZWxsJ3MgYW5kIHhvbnNoJ3Mgb3duOiBrZWVwIHRoZQogICMgdGhyZWUgbGlzdHMgaW4gc3RlcC4KICBjYXNlICRuYW1lIGluCiAgICAnJ3xbMC05XSp8KlshQS1aYS16MC05X10qKSByZXR1cm4gMSA7OwogICAgUFdEfF98T0xEUFdEfFNITFZMfFRFUk18VEVSTV9QUk9HUkFNfFRFUk1fUFJPR1JBTV9WRVJTSU9OfFRFUk1fRkVBVFVSRVN8VEVSTV9TRVNTSU9OX0lEKSByZXR1cm4gMSA7OwogICAgQ09MT1JURVJNfExDX1RFUk1JTkFMfExDX1RFUk1JTkFMX1ZFUlNJT058Q09MVU1OU3xMSU5FU3xXSU5ET1dJRHxHUEdfVFRZKSByZXR1cm4gMSA7OwogICAgVE1VWHxUTVVYX1BBTkV8U1RZfFdJTkRPV3xaRUxMSUp8WkVMTElKXyp8WERHX1NFU1NJT05fSUQpIHJldHVybiAxIDs7CiAgICBTU0hfQ09OTkVDVElPTnxTU0hfQ0xJRU5UfFNTSF9UVFl8U1NIX0FVVEhfU09DS3xTU0hfQUdFTlRfUElEfERJU1BMQVkpIHJldHVybiAxIDs7CiAgICBQUzF8UFMyfFBTM3xQUzR8UFJPTVBUfFBST01QVF9DT01NQU5EfFZJUlRVQUxfRU5WX1BST01QVHxfT0xEX1ZJUlRVQUxfKnxfT0xEX0ZJU0hfUFJPTVBUX09WRVJSSURFKSByZXR1cm4gMSA7OwogICAgQkFTSHxCQVNIXyp8QkFTSE9QVFN8U0hFTExPUFRTfEVVSUR8VUlEfFBQSUR8SE9TVE5BTUV8SE9TVFRZUEV8TUFDSFRZUEV8T1NUWVBFKSByZXR1cm4gMSA7OwogICAgRklTSF9WRVJTSU9OfE5VX1ZFUlNJT058WE9OU0gqfENVUlJFTlRfRklMRXxGSUxFX1BXRHxMQVNUX0VYSVRfQ09ERXxDTURfRFVSQVRJT05fTVMpIHJldHVybiAxIDs7CiAgICBJVDJfKnxJVEVSTV8qKSByZXR1cm4gMSA7OwogICAgSVRFUk0yX1NRVUVMQ0hfKikgOzsKICAgIElURVJNMl8qKSByZXR1cm4gMSA7OwogIGVzYWMKICByZXR1cm4gMAp9Cgpmb3IgZW50cnkgaW4gIiRAIjsgZG8KICBjYXNlICRlbnRyeSBpbgogICAgUFdEPSopCiAgICAgIGlmIFsgIiR7ZW50cnkjUFdEPX0iIC1lZiAiJGRpcmVjdG9yeSIgXTsgdGhlbgogICAgICAgIGRpcmVjdG9yeT0ke2VudHJ5I1BXRD19CiAgICAgIGZpCiAgICAgIDs7CiAgZXNhYwpkb25lCgojIFNldHMgcmVwbHkgdG8gJDEgYXMgYSBzaW5nbGUtcXVvdGVkIHRjc2ggd29yZC4gdGNzaCBleHBhbmRzIGhpc3RvcnkgZXZlbiBpbiBzaW5nbGUgcXVvdGVzLCBhbmQKIyBhIG5ld2xpbmUgaW4gdGhlbSBuZWVkcyBhIGJhY2tzbGFzaC4gT25lIHNlZCBwYXNzIGRvZXMgYWxsIHRocmVlLCBzbyBhIGxvbmcgdmFsdWUgd2l0aCBtYW55IG9mCiMgdGhlbSBkb2Vzbid0IHRha2UgbG9uZzsgbW9zdCB2YWx1ZXMgaGF2ZSBub25lLiBUaGUgeCBrZWVwcyB0aGUgdmFsdWUncyB0cmFpbGluZyBuZXdsaW5lcyBmcm9tCiMgY29tbWFuZCBzdWJzdGl0dXRpb24sIGFuZCB0aGUgbmV3bGluZSBwcmludGYgYWRkcyBpcyB0YWtlbiBiYWNrIG9mZi4KdGNzaF9xdW90ZSgpIHsKICBjYXNlICQxIGluCiAgICAqW1wnIV0qfCoiCiIqKQogICAgICByZXBseT0kKHByaW50ZiAnJXNcbicgIiQxIiB8IExDX0FMTD1DIHNlZCAtZSAicy8nLydcXFxcJycvZyIgLWUgJ3MvIS9cXCEvZycgLWUgJyQhcy8kL1xcLyc7IHByaW50ZiB4KQogICAgICByZXBseT0ke3JlcGx5JXh9CiAgICAgIHJlcGx5PSR7cmVwbHklIgoifQogICAgICA7OwogICAgKikgcmVwbHk9JDEgOzsKICBlc2FjCiAgcmVwbHk9IickcmVwbHknIgp9CgpjYXNlICRmb3JtYXQgaW4KICBudWwpCiAgICBwcmludGYgJyVzXDAnICIkZGlyZWN0b3J5IgogICAgZm9yIGVudHJ5IGluICIkQCI7IGRvCiAgICAgIHRha2UgIiRlbnRyeSIgJiYgcHJpbnRmICclc1wwJXNcMCcgIiRuYW1lIiAiJHZhbHVlIgogICAgZG9uZQogICAgOzsKICB0Y3NoKQogICAgZm9yIGVudHJ5IGluICIkQCI7IGRvCiAgICAgIGlmIHRha2UgIiRlbnRyeSI7IHRoZW4KICAgICAgICB0Y3NoX3F1b3RlICIkdmFsdWUiCiAgICAgICAgcHJpbnRmICdzZXRlbnYgJXMgJXNcbicgIiRuYW1lIiAiJHJlcGx5IgogICAgICBmaQogICAgZG9uZQogICAgdGNzaF9xdW90ZSAiJGRpcmVjdG9yeSIKICAgIHByaW50ZiAnc2V0IF9pdGVybTJfY2xvbmVfZGlyZWN0b3J5ID0gJXNcbicgIiRyZXBseSIKICAgIDs7CiAgKikKICAgIGV4aXQgMQogICAgOzsKZXNhYwo=" | ^base64 -d | ^/bin/sh -s -- nul $iterm2_clone_state | complete
+    } catch {
+        { exit_code: 1, stdout: "" }
+    })
+    let iterm2_fields = if $iterm2_result.exit_code == 0 and ($iterm2_result.stdout | describe) == "string" {
+        $iterm2_result.stdout | split row (char nul)
+    } else {
+        [""]
+    }
+    # The directory, the names and values, and the empty string after the
+    # last NUL.
+    let iterm2_entries = ($iterm2_fields | skip 1 | drop 1)
+    # nushell takes these names in any case, and refuses them or takes them
+    # for its own settings, so they're left out here, in any case.
+    let iterm2_own = [config env_conversions pwd file_pwd current_file]
+    let iterm2_variables = (0..<(($iterm2_entries | length) // 2) | reduce -f {} {|i, acc|
+        let name = ($iterm2_entries | get ($i * 2))
+        if ($name | str downcase) in $iterm2_own {
+            $acc
+        } else {
+            $acc | upsert $name ($iterm2_entries | get ($i * 2 + 1))
+        }
+    })
+    let iterm2_variables = if "PATH" in $iterm2_variables {
+        $iterm2_variables | upsert PATH ($iterm2_variables.PATH | split row (char esep))
+    } else {
+        $iterm2_variables
+    }
+    try { load-env $iterm2_variables }
+    let iterm2_directory = ($iterm2_fields | first)
+    if $iterm2_directory != "" and ($iterm2_directory | path exists) {
+        cd $iterm2_directory
+    }
 }
 
 # Put iTerm2's uploaded it2 first on PATH, as the other shells' integration

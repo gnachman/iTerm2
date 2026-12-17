@@ -446,6 +446,190 @@ final class ShellIntegrationLiveHarness: XCTestCase {
         try assertCloneStateControlCharactersSurvive(.bash)
     }
 
+    /// fish, nushell, xonsh and tcsh load ITERM2_CLONE_STATE through clone-state.sh, with the
+    /// same rules as zsh and bash: the other shell's directory by its own name for it, its
+    /// variables, values taken as they are, never run, and not one that belongs to a session.
+    /// fish loads it at the first prompt, after startup files an automatic install runs later, so
+    /// it wins over them. xonsh loads it once the rc files have run, which here, sourced at a
+    /// prompt, is right away, so there are no startup files to win over.
+    func testFish_cloneState_isLoaded() throws {
+        try assertCloneStateLoadsThroughHelper(.fish, startupFiles: "set -gx CLONE_TEST startup")
+    }
+
+    /// An automatic install sources the fish script at the first prompt, after config.fish, so it
+    /// loads the state right away: by then, a handler for the first prompt would wait for the
+    /// second.
+    func testFish_cloneState_isLoadedRightAwayWhenLoadedAutomatically() throws {
+        let (real, _) = try makeCloneDirectories()
+        let state = cloneState(directory: real, variables: [("CLONE_TEST", "cloned")])
+        let output = try runShell(.fish,
+                                  environment: ["ITERM2_CLONE_STATE": state,
+                                                "IT2_FISH_XDG_DATA_DIRS": "/nonexistent"],
+                                  beforeSourcing: [],
+                                  startupFiles: Self.printValuesWithSh("$PWD|$CLONE_TEST", shell: .fish).trimmingCharacters(in: .newlines),
+                                  steps: [])
+        XCTAssertEqual(Self.printedValues(in: output), real + "|cloned",
+                       "[fish] captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// With automatic loading on and a manual install in config.fish too, config.fish sources the
+    /// script while the loader is still waiting for the first prompt, so it waits as well:
+    /// otherwise the rest of config.fish would override the clone.
+    func testFish_cloneState_winsOverConfigWhenAlsoLoadedAutomatically() throws {
+        let (real, _) = try makeCloneDirectories()
+        let state = cloneState(directory: real, variables: [("CLONE_TEST", "cloned")])
+        let output = try runShell(.fish,
+                                  environment: ["ITERM2_CLONE_STATE": state,
+                                                "IT2_FISH_XDG_DATA_DIRS": "/nonexistent"],
+                                  // The loader's handler, not yet run. It's no handler here: the harness's
+                                  // own prompts would run it before the script is sourced.
+                                  beforeSourcing: ["function __it2_schedule; end"],
+                                  startupFiles: "set -gx CLONE_TEST startup; cd /",
+                                  steps: [.keys(Self.printValuesWithSh("$PWD|$CLONE_TEST", shell: .fish))])
+        XCTAssertEqual(Self.printedValues(in: output), real + "|cloned",
+                       "[fish] captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    func testNu_cloneState_isLoaded() throws {
+        try assertCloneStateLoadsThroughHelper(.nu)
+    }
+
+    func testXonsh_cloneState_isLoaded() throws {
+        try assertCloneStateLoadsThroughHelper(.xonsh)
+    }
+
+    func testTcsh_cloneState_isLoaded() throws {
+        try assertCloneStateLoadsThroughHelper(.tcsh)
+    }
+
+    /// nushell's names for its own settings are taken in any case, so a variable called Config
+    /// would replace its configuration, hooks included. It's left out, and the rest comes along.
+    func testNu_cloneState_leavesOutNushellsOwnNamesInAnyCase() throws {
+        let (real, _) = try makeCloneDirectories()
+        let state = cloneState(directory: real, variables: [("Config", "x"),
+                                                            ("Env_Conversions", "x"),
+                                                            ("CLONE_TEST", "cloned")])
+        let output = try runShell(.nu,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: [],
+                                  startupFiles: "print ([('NU' + 'CHECK'), ($env.config | describe | str substring 0..<6), ($env.ENV_CONVERSIONS? | describe), $env.CLONE_TEST] | str join '|')",
+                                  steps: [])
+        XCTAssertTrue(output.contains("NUCHECK|record|"), "[nu] captured:\n" + Data(output.utf8).escapedForLog)
+        XCTAssertFalse(output.contains("NUCHECK|record|string"), "[nu] captured:\n" + Data(output.utf8).escapedForLog)
+        XCTAssertTrue(output.contains("|cloned"), "[nu] captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// A state nushell can't take leaves the rest of Shell Integration, and what comes after it,
+    /// to load as usual: one the helper can't read, and one with a value that isn't UTF-8.
+    func testNu_cloneState_unreadableStateIsIgnored() throws {
+        try assertNuIgnoresCloneState("not base64!")
+    }
+
+    func testNu_cloneState_valueThatIsNotUTF8IsIgnored() throws {
+        let (real, _) = try makeCloneDirectories()
+        var words = Data("'\(real)' 'CLONE_TEST=".utf8)
+        words.append(contentsOf: [0xff, 0xfe])
+        words.append(contentsOf: Data("'".utf8))
+        let state = words.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        try assertNuIgnoresCloneState(state)
+    }
+
+    private func assertNuIgnoresCloneState(_ state: String,
+                                           file: StaticString = #filePath,
+                                           line: UInt = #line) throws {
+        let output = try runShell(.nu,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: [],
+                                  startupFiles: "print ('AFTER_' + 'SOURCE')",
+                                  steps: [])
+        XCTAssertTrue(output.contains("AFTER_SOURCE"),
+                      "[nu] captured:\n" + Data(output.utf8).escapedForLog, file: file, line: line)
+    }
+
+    /// Any character can be in a directory's name, a newline included.
+    func testTcsh_cloneState_directoryWithANewline() throws {
+        let (real, _) = try makeCloneDirectories()
+        let directory = (real as NSString).appendingPathComponent("new\nline")
+        try FileManager.default.createDirectory(atPath: directory, withIntermediateDirectories: false)
+        let state = cloneState(directory: directory, variables: [("CLONE_TEST", "cloned")])
+        let hex = Data(directory.utf8).map { String(format: "%02x", $0) }.joined()
+        let values = "$(pwd | od -An -tx1 | tr -d \" \\n\")|$CLONE_TEST"
+        let output = try runShell(.tcsh,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: [],
+                                  steps: [.keys(Self.printValuesWithSh(values, shell: .tcsh))])
+        // pwd prints a newline after the directory.
+        XCTAssertEqual(Self.printedValues(in: output), hex + "0a|cloned",
+                       "[tcsh] captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    /// A Python virtual environment is activated again with the shell's own activate script, so
+    /// deactivate works, and in tcsh brings back a marked prompt.
+    func testFish_cloneState_virtualEnvironmentIsActivatedAgain() throws {
+        let output = try assertCloneStateActivatesVirtualEnvironment(.fish, script: "activate.fish", contents: { venv in
+            """
+            function deactivate
+                # A real one restores the prompt it saved, which a clone has none of.
+                if test -n "$_OLD_FISH_PROMPT_OVERRIDE"; and not functions -q _old_fish_prompt
+                    echo STALE_PROMPT_""OVERRIDE
+                end
+                set -e _OLD_FISH_PROMPT_OVERRIDE
+                functions -e _old_fish_prompt
+                if set -q _OLD_VIRTUAL_PATH
+                    set -gx PATH $_OLD_VIRTUAL_PATH
+                    set -e _OLD_VIRTUAL_PATH
+                end
+                set -e VIRTUAL_ENV
+                if test "$argv[1]" != nondestructive
+                    functions -e deactivate
+                end
+            end
+            deactivate nondestructive
+            set -gx VIRTUAL_ENV '\(venv)'
+            set -gx _OLD_VIRTUAL_PATH $PATH
+            set -gx PATH "$VIRTUAL_ENV/bin" $PATH
+            function _old_fish_prompt
+            end
+            set -gx _OLD_FISH_PROMPT_OVERRIDE "$VIRTUAL_ENV"
+
+            """
+        }, staleVariables: [("_OLD_FISH_PROMPT_OVERRIDE", "/old/venv")])
+        XCTAssertFalse(output.contains("STALE_PROMPT_OVERRIDE"),
+                       "[fish] the venv saw the other shell's prompt override; captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    func testTcsh_cloneState_virtualEnvironmentIsActivatedAgain() throws {
+        try assertCloneStateActivatesVirtualEnvironment(.tcsh, script: "activate.csh", contents: Self.fakeActivateCsh)
+    }
+
+    /// A virtual environment the startup files activated is deactivated first, so its prompt
+    /// doesn't stay in front of the cloned one's, where deactivate would bring it back.
+    func testTcsh_cloneState_startupVirtualEnvironmentIsDeactivated() throws {
+        let output = try assertCloneStateActivatesVirtualEnvironment(.tcsh,
+                                                                     script: "activate.csh",
+                                                                     contents: Self.fakeActivateCsh,
+                                                                     activatedAtStartup: true)
+        XCTAssertFalse(output.contains("Command not found"),
+                       "[tcsh] captured:\n" + Data(output.utf8).escapedForLog)
+        XCTAssertFalse(output.contains("(venv) (venv)"),
+                       "[tcsh] the startup venv's prompt stayed; captured:\n" + Data(output.utf8).escapedForLog)
+    }
+
+    private static func fakeActivateCsh(_ venv: String) -> String {
+        return """
+            alias deactivate 'setenv PATH "$_OLD_VIRTUAL_PATH:q"; unset _OLD_VIRTUAL_PATH; set prompt="$_OLD_VIRTUAL_PROMPT:q"; unset _OLD_VIRTUAL_PROMPT; unsetenv VIRTUAL_ENV; unalias deactivate'
+            setenv VIRTUAL_ENV '\(venv)'
+            set _OLD_VIRTUAL_PATH="$PATH:q"
+            setenv PATH "$VIRTUAL_ENV:q/bin:$PATH:q"
+            set _OLD_VIRTUAL_PROMPT="$prompt:q"
+            set prompt = "(venv) $prompt:q"
+
+            """
+    }
+
     // MARK: Opt-outs
 
     /// ITERM2_SQUELCH_COMMAND_MARKS turns off OSC 133;C and D, for a theme that
@@ -476,6 +660,22 @@ final class ShellIntegrationLiveHarness: XCTestCase {
                                   startupFiles: "ITERM2_SQUELCH_KEY_BINDINGS=1",
                                   steps: [.command("bindkey -M emacs '^[[1;3D'\n")])
         XCTAssertTrue(output.contains("\"^[[1;3D\" undefined-key"), "[zsh] Option-Left was bound")
+    }
+
+    func testTcsh_optionArrows_moveByWord() throws {
+        try assertOptionArrowsMoveByWord(.tcsh, beforeSourcing: [])
+    }
+
+    func testTcsh_optionArrows_userBindingWins() throws {
+        try assertUserOptionArrowBindingWins(.tcsh, beforeSourcing: ["bindkey '^[[1;3D' beginning-of-line"])
+    }
+
+    func testTcsh_squelchKeyBindings_leavesOptionArrowsUnbound() throws {
+        let output = try runShell(.tcsh,
+                                  beforeSourcing: ["setenv ITERM2_SQUELCH_KEY_BINDINGS 1"],
+                                  steps: [.command("bindkey '^[[1;3D'; bindkey -a '^[[1;9C'\n")])
+        XCTAssertEqual(output.components(separatedBy: "Unbound extended key").count - 1, 2,
+                       "[tcsh] captured:\n" + Data(output.utf8).escapedForLog)
     }
 
     func testBash_squelchKeyBindings_leavesOptionArrowsUnbound() throws {
@@ -837,6 +1037,99 @@ final class ShellIntegrationLiveHarness: XCTestCase {
                        "[\(shell.rawValue)] a value was run", file: file, line: line)
     }
 
+    /// A command any shell can run that prints, in [[ ]], what /bin/sh sees of `values`. It's
+    /// single-quoted, which fish, nushell and tcsh take as it is, and xonsh does as a raw string.
+    private static func printValuesWithSh(_ values: String, shell: SupportedShell) -> String {
+        let prefix = shell == .xonsh ? "r" : ""
+        return "/bin/sh -c \(prefix)'printf \"[\"\"[%s]\"\"]\\n\" \"\(values)\"'\n"
+    }
+
+    /// ~/.iterm2/bin and a colon if Shell Integration puts it first on PATH here.
+    private static var it2BinPathPrefix: String {
+        let home = ProcessInfo.processInfo.environment["HOME"] ?? NSHomeDirectory()
+        let it2Bin = (home as NSString).appendingPathComponent(".iterm2/bin")
+        return FileManager.default.fileExists(atPath: it2Bin) ? it2Bin + ":" : ""
+    }
+
+    private func assertCloneStateLoadsThroughHelper(_ shell: SupportedShell,
+                                                    startupFiles: String? = nil,
+                                                    file: StaticString = #filePath,
+                                                    line: UInt = #line) throws {
+        let (real, linked) = try makeCloneDirectories()
+        let marker = (linked as NSString).appendingPathComponent("ran")
+        let ran = "$(touch '\(marker)')`touch '\(marker)'`"
+        // Every character a shell might take for syntax: quotes, history, backslashes, a newline,
+        // control characters, and more than ASCII.
+        let awkward = "a b'c\"d=e!f\\g\nh\\\ni\u{1}\u{7f}ü$x"
+        let state = cloneState(directory: real,
+                               variables: [("PWD", linked),
+                                           ("CLONE_TEST", awkward),
+                                           ("RUN_TEST", ran),
+                                           ("EMPTY_TEST", ""),
+                                           ("TERM_SESSION_ID", "from-clone"),
+                                           ("PATH", "/custom/bin:/usr/bin:/bin")])
+        let hex = Data(awkward.utf8).map { String(format: "%02x", $0) }.joined()
+        let values = "$PWD|$(printf %s \"$CLONE_TEST\" | od -An -tx1 | tr -d \" \\n\")|${#RUN_TEST}|${EMPTY_TEST-unset}|${ITERM2_CLONE_STATE-unset}|$PATH"
+        let output = try runShell(shell,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: [],
+                                  startupFiles: startupFiles,
+                                  steps: [.keys(Self.printValuesWithSh(values, shell: shell))])
+        XCTAssertFalse(output.contains("from-clone"), "[\(shell.rawValue)] TERM_SESSION_ID was taken",
+                       file: file, line: line)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: marker),
+                       "[\(shell.rawValue)] a value was run", file: file, line: line)
+        XCTAssertEqual(Self.printedValues(in: output),
+                       "\(linked)|\(hex)|\(ran.count)||unset|\(Self.it2BinPathPrefix)/custom/bin:/usr/bin:/bin",
+                       "[\(shell.rawValue)] captured:\n" + Data(output.utf8).escapedForLog,
+                       file: file, line: line)
+    }
+
+    /// Returns what the shell wrote.
+    @discardableResult
+    private func assertCloneStateActivatesVirtualEnvironment(_ shell: SupportedShell,
+                                                            script: String,
+                                                            contents: (String) -> String,
+                                                            staleVariables: [(String, String)] = [],
+                                                            activatedAtStartup: Bool = false,
+                                                            file: StaticString = #filePath,
+                                                            line: UInt = #line) throws -> String {
+        let (real, linked) = try makeCloneDirectories()
+        let venv = (linked as NSString).appendingPathComponent("venv")
+        try FileManager.default.createDirectory(atPath: venv + "/bin", withIntermediateDirectories: true)
+        try contents(venv).write(toFile: venv + "/bin/" + script, atomically: true, encoding: .utf8)
+        // Another venv, activated before Shell Integration loads, as startup files would.
+        var beforeSourcing = [String]()
+        if activatedAtStartup {
+            let startupVenv = (linked as NSString).appendingPathComponent("startup-venv")
+            try FileManager.default.createDirectory(atPath: startupVenv + "/bin", withIntermediateDirectories: true)
+            try contents(startupVenv).write(toFile: startupVenv + "/bin/" + script, atomically: true, encoding: .utf8)
+            beforeSourcing = ["source '\(startupVenv)/bin/\(script)'"]
+        }
+        let state = cloneState(directory: real,
+                               variables: [("VIRTUAL_ENV", venv),
+                                           ("PATH", venv + "/bin:/custom/bin:/usr/bin:/bin")] + staleVariables)
+        // .command waits for the next prompt's marks, so the prompt deactivate brings back must
+        // be marked.
+        let output = try runShell(shell,
+                                  environment: ["ITERM2_CLONE_STATE": state],
+                                  beforeSourcing: beforeSourcing,
+                                  steps: [.command(Self.printValuesWithSh("$VIRTUAL_ENV|$PATH", shell: shell)),
+                                          .command("deactivate\n"),
+                                          .command("true\n"),
+                                          .keys(Self.printValuesWithSh("${VIRTUAL_ENV-none}|$PATH", shell: shell)
+                                                    .replacingOccurrences(of: "[\"\"[", with: "{\"\"{")
+                                                    .replacingOccurrences(of: "]\"\"]", with: "}\"\"}"))])
+        XCTAssertEqual(Self.printedValues(in: output),
+                       "\(venv)|\(Self.it2BinPathPrefix)\(venv)/bin:/custom/bin:/usr/bin:/bin",
+                       "[\(shell.rawValue)] captured:\n" + Data(output.utf8).escapedForLog,
+                       file: file, line: line)
+        XCTAssertTrue(output.contains("{{none|/custom/bin:/usr/bin:/bin}}"),
+                      "[\(shell.rawValue)] deactivate didn't work; captured:\n" + Data(output.utf8).escapedForLog,
+                      file: file, line: line)
+        return output
+    }
+
     private func assertSquelchCommandMarksStopsCAndD(_ shell: SupportedShell,
                                                      file: StaticString = #filePath,
                                                      line: UInt = #line) throws {
@@ -995,9 +1288,14 @@ final class ShellIntegrationLiveHarness: XCTestCase {
                 }
             }
         }
-        liveShell.send("echo \"DONE_\"\"SENTINEL\"\n")
-        try liveShell.waitUntil("sentinel", timeout: 8.0) {
-            snapshot().contains(asciiString: "DONE_SENTINEL")
+        liveShell.send(shell.sentinelCommand)
+        do {
+            try liveShell.waitUntil("sentinel", timeout: 8.0) {
+                snapshot().contains(asciiString: "DONE_SENTINEL")
+            }
+        } catch {
+            print("[\(shell.rawValue)] \(error); captured:\n" + snapshot().escapedForLog)
+            throw error
         }
         return String(decoding: snapshot(), as: UTF8.self)
     }
@@ -1076,6 +1374,18 @@ final class ShellIntegrationLiveHarness: XCTestCase {
         }
 
         var testCommand: String { "echo iterm2_shell_test_token\n" }
+
+        /// Prints DONE_SENTINEL, which the command line it's typed on doesn't contain.
+        var sentinelCommand: String {
+            switch self {
+            case .nu:
+                return "echo (\"DONE_\" + \"SENTINEL\")\n"
+            case .xonsh:
+                return "echo @(\"DONE_\" + \"SENTINEL\")\n"
+            case .zsh, .bash, .fish, .tcsh:
+                return "echo \"DONE_\"\"SENTINEL\"\n"
+            }
+        }
 
         // Written after a command's D once the line editor is reading the next
         // line. zle enables bracketed paste each time it starts reading. fish

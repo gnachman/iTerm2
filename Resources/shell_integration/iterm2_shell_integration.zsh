@@ -323,6 +323,7 @@ if [[ -o interactive ]]; then
       for __iterm2_entry in "${(@)__iterm2_entries[2,-1]}"; do
         __iterm2_name="${__iterm2_entry%%=*}"
         [[ "$__iterm2_entry" == *=* && "$__iterm2_name" =~ '^[A-Za-z_][A-Za-z0-9_]*$' ]] || continue
+        # bash.1 and clone-state.sh leave out the same names: keep the three lists in step.
         case "$__iterm2_name" in
           (PWD) __iterm2_pwd="${__iterm2_entry#*=}"; continue ;;
           (_|OLDPWD|SHLVL|TERM|TERM_PROGRAM|TERM_PROGRAM_VERSION|TERM_FEATURES|TERM_SESSION_ID) continue ;;

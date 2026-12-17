@@ -56,7 +56,10 @@ New Features:
   have moved into this menu.
 - it2 clone opens a tab, window, or pane in your
   shell’s directory, environment, and Python
-  venv, on the same host. Needs zsh or bash.
+  venv, on the same host. Works in zsh, bash,
+  fish, tcsh, nushell, and xonsh. In nushell and
+  xonsh the venv’s variables and PATH come along,
+  but its prompt and deactivate command don’t.
 
 Improvements:
 - A workgroup’s “Auto-request review when
@@ -171,10 +174,10 @@ Improvements:
   to read it. The window stays above its
   terminal window and moves and hides with it.
 - With Shell Integration installed, Option-Left
-  and Option-Right move by word in zsh and in the
-  bash that comes with macOS, as they do in other
-  macOS terminals. Keys you have already bound
-  are left alone. To turn this off, set
+  and Option-Right move by word in zsh, tcsh, and
+  the bash that comes with macOS, as they do in
+  other macOS terminals. Keys you have already
+  bound are left alone. To turn this off, set
   ITERM2_SQUELCH_KEY_BINDINGS in your startup
   files, before the line that loads Shell
   Integration if you have one.
@@ -200,6 +203,9 @@ Bug Fixes:
   selecting the command. Fixed.
 - A key binding on a dead key (such as ⌘` on a
   French keyboard) did nothing. Fixed.
+- SSH profiles that use SSH Integration failed
+  to connect when your login shell was nushell
+  or xonsh. Fixed.
 - All sessions could end at once after iTerm2
   had been quit and reopened many times, or when
   many sessions were open. Fixed.

@@ -4907,6 +4907,7 @@
 		F591A4498CAE20BD9C1C36C7 /* MonitorCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68BF1DCEF74D6DEC0A2552F2 /* MonitorCommand.swift */; };
 		F639888C586AAEB1D3D93A3F /* iTermWeakObserverList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A292340C410A896E03ADEC3 /* iTermWeakObserverList.swift */; };
 		F78000635F0F403D1D5ECEA3 /* PreferencesSearchNormalization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 420CBDBBD322E032FB9FE514 /* PreferencesSearchNormalization.swift */; };
+		F704B650CA73D969CE042E3D /* ITAddressBookMgr+LoginShellCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1474CDE2191870E44C8D1606 /* ITAddressBookMgr+LoginShellCommand.swift */; };
 		F7B6A2BA2F377F07E264AFEA /* AIPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69D0C84B795B233D10C1FD5A /* AIPages.swift */; };
 		F7C626F9C65F19A1BEE800DA /* iTermWordExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BF1E9C79C30008CC546F987 /* iTermWordExtractor.swift */; };
 		F81F042365701BE191505DF5 /* CompanionSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A99A211B9CCCCDFA3692A5C4 /* CompanionSession.swift */; };
@@ -5374,6 +5375,7 @@
 		13AB400068B4F33B1B469F7F /* iTermMachineIdentity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermMachineIdentity.swift; sourceTree = "<group>"; };
 		13C5AE44EEA24B945DE0A064 /* iTermLargeContentObject.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = iTermLargeContentObject.h; sourceTree = "<group>"; };
 		146BBD0E10929F0430D5C814 /* MarkdownPortholeStyler.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarkdownPortholeStyler.swift; sourceTree = "<group>"; };
+		1474CDE2191870E44C8D1606 /* ITAddressBookMgr+LoginShellCommand.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "ITAddressBookMgr+LoginShellCommand.swift"; sourceTree = "<group>"; };
 		148411BF36E0AD043E6CA1CD /* decdwl_decdhl_normalized.txt */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; path = decdwl_decdhl_normalized.txt; sourceTree = "<group>"; };
 		19317CDE66831BE212DC6199 /* iTermAPICreateTabFocusDeferral.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermAPICreateTabFocusDeferral.swift; sourceTree = "<group>"; };
 		1539EBAEEF538ABD2004044A /* AIChatToolCallRepair.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AIChatToolCallRepair.swift; sourceTree = "<group>"; };
@@ -13612,6 +13614,7 @@
 				5CC35235EAF065B558260A90 /* ProfileListCellView.swift */,
 				FC79AE7053F19D7D8C79023D /* DynamicProfileOrder.swift */,
 				BCD4399DB2FF5980B0395366 /* ITAddressBookMgr+Diagnostics.swift */,
+				1474CDE2191870E44C8D1606 /* ITAddressBookMgr+LoginShellCommand.swift */,
 			);
 			path = Profiles;
 			sourceTree = "<group>";
@@ -21140,6 +21143,7 @@
 				E2F6654F4B1D37DAD946B95C /* TmuxScrolledLinesTracker.swift in Sources */,
 				3FBB720181E7F074FEF2DE80 /* VT100ScreenMutableState+TmuxScrolledLines.swift in Sources */,
 				C911BF359FBE2E03B5607441 /* CloneSessionBuiltInFunction.swift in Sources */,
+				F704B650CA73D969CE042E3D /* ITAddressBookMgr+LoginShellCommand.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

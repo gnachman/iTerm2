@@ -38,6 +38,76 @@ if ( ! ($?iterm2_shell_integration_installed)) then
 
       set iterm2_shell_integration_installed="yes"
 
+      # `it2 clone` opened this shell to pick up where another left off. ITERM2_CLONE_STATE holds
+      # the other shell's directory and exported variables. It's taken out of the environment, so
+      # nothing started later gets it, and loaded now, where Shell Integration is sourced (usually
+      # at the end of .tcshrc), so the startup files don't override it. clone-state.sh, carried
+      # here in base64, turns it into setenv commands in a file, which is sourced. A Python
+      # virtual environment is activated again, so deactivate and its prompt work, once the
+      # prompt is marked below: as one activated at a prompt would be, so that its deactivate
+      # brings back the marked prompt.
+      if ( $?ITERM2_CLONE_STATE ) then
+        set _iterm2_clone_state = "$ITERM2_CLONE_STATE"
+        unsetenv ITERM2_CLONE_STATE
+        # mktemp finds TMPDIR itself: in the backquotes tcsh would read a $ in it again.
+        set _iterm2_clone_file = "`mktemp`"
+        if ( "$_iterm2_clone_file" != "" ) then
+          printf '%s' 'IyBSZWFkcyB0aGUgc3RhdGUgYGl0MiBjbG9uZWAgc2VuZHMgdG8gYSBuZXcgc2hlbGwsIGZvciB0aGUgc2hlbGxzIHdob3NlIG93biBzeW50YXggY2FuJ3QgdGFrZSBpdAojIGFwYXJ0IChmaXNoLCBudXNoZWxsLCB4b25zaCBhbmQgdGNzaCkuIFRoZWlyIHNjcmlwdHMgY2FycnkgdGhpcyBmaWxlIGluIGJhc2U2NCBhbmQgcnVuIGl0IHdpdGgKIyBzaCAtcywgc28gdGhlIHJ1bGVzIGZvciB3aGljaCB2YXJpYWJsZXMgdG8gdGFrZSBsaXZlIGluIG9uZSBwbGFjZTsgenNoIGFuZCBiYXNoIGRvIHRoZSBzYW1lIGluCiMgdGhlaXIgb3duIHN5bnRheC4KIwojIFVzYWdlOiBzaCAtcyAtLSBGT1JNQVQgU1RBVEUKIwojIFNUQVRFIGlzIElURVJNMl9DTE9ORV9TVEFURTogc2luZ2xlLXF1b3RlZCBzaGVsbCB3b3JkcyBpbiBiYXNlNjQgKHdpdGggLSBhbmQgXyBmb3IgKyBhbmQgLywKIyB1bnBhZGRlZCksIHRoZSBvdGhlciBzaGVsbCdzIGRpcmVjdG9yeSBhbmQgdGhlbiBOQU1FPVZBTFVFIGZvciBlYWNoIG9mIGl0cyBleHBvcnRlZCB2YXJpYWJsZXMuCiMgRk9STUFUIHNheXMgaG93IHRvIHByaW50IHdoYXQgdG8gdGFrZToKIyAgIG51bCAgIHRoZSBkaXJlY3RvcnksIHRoZW4gZWFjaCBuYW1lIGFuZCBpdHMgdmFsdWUsIGVhY2ggZm9sbG93ZWQgYnkgYSBOVUwgYnl0ZQojICAgdGNzaCAgYSBzZXRlbnYgY29tbWFuZCBmb3IgZWFjaCB2YXJpYWJsZSwgdGhlbiBvbmUgc2V0dGluZyBfaXRlcm0yX2Nsb25lX2RpcmVjdG9yeQojIFRoZSBkaXJlY3RvcnkgaXMgdGhlIG90aGVyIHNoZWxsJ3Mgb3duIG5hbWUgZm9yIGl0LCB0aHJvdWdoIHN5bWJvbGljIGxpbmtzLCBpZiBpdCdzIHN0aWxsIGl0LgojIFZhcmlhYmxlcyB0aGF0IGJlbG9uZyB0byBhIHNlc3Npb24sIGEgY29ubmVjdGlvbiwgYSB0ZXJtaW5hbCBvciBhIHNoZWxsIGFyZW4ndCB0YWtlbi4KIyBFeGl0cyBub256ZXJvLCBwcmludGluZyBub3RoaW5nLCBpZiBTVEFURSBjYW4ndCBiZSByZWFkLgoKZm9ybWF0PSQxCmVuY29kZWQ9JChwcmludGYgJyVzJyAiJDIiIHwgdHIgLS0gJy1fJyAnKy8nKQpjYXNlICRlbmNvZGVkIGluCiAgJyd8KlshQS1aYS16MC05Ky9dKikgZXhpdCAxIDs7CmVzYWMKd2hpbGUgWyAkKCggJHsjZW5jb2RlZH0gJSA0ICkpIC1uZSAwIF07IGRvIGVuY29kZWQ9IiRlbmNvZGVkPSI7IGRvbmUKZGVjb2RlZD0kKHByaW50ZiAnJXMnICIkZW5jb2RlZCIgfCBiYXNlNjQgLWQgMj4vZGV2L251bGwpIHx8IGV4aXQgMQojIE9ubHkgcXVvdGVkIHdvcmRzLCB3aGljaCBpVGVybTIgd3JvdGUsIHNvIGV2YWwganVzdCBzcGxpdHMgdGhlbS4KZXZhbCAic2V0IC0tICRkZWNvZGVkIiAyPi9kZXYvbnVsbCB8fCBleGl0IDEKWyAkIyAtZ3QgMCBdIHx8IGV4aXQgMQpkaXJlY3Rvcnk9JDEKc2hpZnQKCiMgV2hldGhlciBOQU1FPVZBTFVFIGluICQxIGlzIHRvIGJlIHRha2VuOyBzZXRzIG5hbWUgYW5kIHZhbHVlLgp0YWtlKCkgewogIGNhc2UgJDEgaW4KICAgICo9KikgOzsKICAgICopIHJldHVybiAxIDs7CiAgZXNhYwogIG5hbWU9JHsxJSU9Kn0KICB2YWx1ZT0kezEjKj19CiAgIyBUaGUgc2FtZSBhcyB6c2guaW4gYW5kIGJhc2guMSBsZWF2ZSBvdXQsIHBsdXMgZmlzaCdzLCBudXNoZWxsJ3MgYW5kIHhvbnNoJ3Mgb3duOiBrZWVwIHRoZQogICMgdGhyZWUgbGlzdHMgaW4gc3RlcC4KICBjYXNlICRuYW1lIGluCiAgICAnJ3xbMC05XSp8KlshQS1aYS16MC05X10qKSByZXR1cm4gMSA7OwogICAgUFdEfF98T0xEUFdEfFNITFZMfFRFUk18VEVSTV9QUk9HUkFNfFRFUk1fUFJPR1JBTV9WRVJTSU9OfFRFUk1fRkVBVFVSRVN8VEVSTV9TRVNTSU9OX0lEKSByZXR1cm4gMSA7OwogICAgQ09MT1JURVJNfExDX1RFUk1JTkFMfExDX1RFUk1JTkFMX1ZFUlNJT058Q09MVU1OU3xMSU5FU3xXSU5ET1dJRHxHUEdfVFRZKSByZXR1cm4gMSA7OwogICAgVE1VWHxUTVVYX1BBTkV8U1RZfFdJTkRPV3xaRUxMSUp8WkVMTElKXyp8WERHX1NFU1NJT05fSUQpIHJldHVybiAxIDs7CiAgICBTU0hfQ09OTkVDVElPTnxTU0hfQ0xJRU5UfFNTSF9UVFl8U1NIX0FVVEhfU09DS3xTU0hfQUdFTlRfUElEfERJU1BMQVkpIHJldHVybiAxIDs7CiAgICBQUzF8UFMyfFBTM3xQUzR8UFJPTVBUfFBST01QVF9DT01NQU5EfFZJUlRVQUxfRU5WX1BST01QVHxfT0xEX1ZJUlRVQUxfKnxfT0xEX0ZJU0hfUFJPTVBUX09WRVJSSURFKSByZXR1cm4gMSA7OwogICAgQkFTSHxCQVNIXyp8QkFTSE9QVFN8U0hFTExPUFRTfEVVSUR8VUlEfFBQSUR8SE9TVE5BTUV8SE9TVFRZUEV8TUFDSFRZUEV8T1NUWVBFKSByZXR1cm4gMSA7OwogICAgRklTSF9WRVJTSU9OfE5VX1ZFUlNJT058WE9OU0gqfENVUlJFTlRfRklMRXxGSUxFX1BXRHxMQVNUX0VYSVRfQ09ERXxDTURfRFVSQVRJT05fTVMpIHJldHVybiAxIDs7CiAgICBJVDJfKnxJVEVSTV8qKSByZXR1cm4gMSA7OwogICAgSVRFUk0yX1NRVUVMQ0hfKikgOzsKICAgIElURVJNMl8qKSByZXR1cm4gMSA7OwogIGVzYWMKICByZXR1cm4gMAp9Cgpmb3IgZW50cnkgaW4gIiRAIjsgZG8KICBjYXNlICRlbnRyeSBpbgogICAgUFdEPSopCiAgICAgIGlmIFsgIiR7ZW50cnkjUFdEPX0iIC1lZiAiJGRpcmVjdG9yeSIgXTsgdGhlbgogICAgICAgIGRpcmVjdG9yeT0ke2VudHJ5I1BXRD19CiAgICAgIGZpCiAgICAgIDs7CiAgZXNhYwpkb25lCgojIFNldHMgcmVwbHkgdG8gJDEgYXMgYSBzaW5nbGUtcXVvdGVkIHRjc2ggd29yZC4gdGNzaCBleHBhbmRzIGhpc3RvcnkgZXZlbiBpbiBzaW5nbGUgcXVvdGVzLCBhbmQKIyBhIG5ld2xpbmUgaW4gdGhlbSBuZWVkcyBhIGJhY2tzbGFzaC4gT25lIHNlZCBwYXNzIGRvZXMgYWxsIHRocmVlLCBzbyBhIGxvbmcgdmFsdWUgd2l0aCBtYW55IG9mCiMgdGhlbSBkb2Vzbid0IHRha2UgbG9uZzsgbW9zdCB2YWx1ZXMgaGF2ZSBub25lLiBUaGUgeCBrZWVwcyB0aGUgdmFsdWUncyB0cmFpbGluZyBuZXdsaW5lcyBmcm9tCiMgY29tbWFuZCBzdWJzdGl0dXRpb24sIGFuZCB0aGUgbmV3bGluZSBwcmludGYgYWRkcyBpcyB0YWtlbiBiYWNrIG9mZi4KdGNzaF9xdW90ZSgpIHsKICBjYXNlICQxIGluCiAgICAqW1wnIV0qfCoiCiIqKQogICAgICByZXBseT0kKHByaW50ZiAnJXNcbicgIiQxIiB8IExDX0FMTD1DIHNlZCAtZSAicy8nLydcXFxcJycvZyIgLWUgJ3MvIS9cXCEvZycgLWUgJyQhcy8kL1xcLyc7IHByaW50ZiB4KQogICAgICByZXBseT0ke3JlcGx5JXh9CiAgICAgIHJlcGx5PSR7cmVwbHklIgoifQogICAgICA7OwogICAgKikgcmVwbHk9JDEgOzsKICBlc2FjCiAgcmVwbHk9IickcmVwbHknIgp9CgpjYXNlICRmb3JtYXQgaW4KICBudWwpCiAgICBwcmludGYgJyVzXDAnICIkZGlyZWN0b3J5IgogICAgZm9yIGVudHJ5IGluICIkQCI7IGRvCiAgICAgIHRha2UgIiRlbnRyeSIgJiYgcHJpbnRmICclc1wwJXNcMCcgIiRuYW1lIiAiJHZhbHVlIgogICAgZG9uZQogICAgOzsKICB0Y3NoKQogICAgZm9yIGVudHJ5IGluICIkQCI7IGRvCiAgICAgIGlmIHRha2UgIiRlbnRyeSI7IHRoZW4KICAgICAgICB0Y3NoX3F1b3RlICIkdmFsdWUiCiAgICAgICAgcHJpbnRmICdzZXRlbnYgJXMgJXNcbicgIiRuYW1lIiAiJHJlcGx5IgogICAgICBmaQogICAgZG9uZQogICAgdGNzaF9xdW90ZSAiJGRpcmVjdG9yeSIKICAgIHByaW50ZiAnc2V0IF9pdGVybTJfY2xvbmVfZGlyZWN0b3J5ID0gJXNcbicgIiRyZXBseSIKICAgIDs7CiAgKikKICAgIGV4aXQgMQogICAgOzsKZXNhYwo=' | base64 -d | /bin/sh -s -- tcsh "$_iterm2_clone_state" >! "$_iterm2_clone_file"
+          if ( ! -z "$_iterm2_clone_file" ) then
+            # A virtual environment the startup files activated would otherwise come back over
+            # the cloned PATH.
+            # The then form, because tcsh doesn't expand an alias in a one-line if.
+            if ( $?VIRTUAL_ENV ) then
+              if ( "`alias deactivate`" != "" ) then
+                deactivate
+              endif
+            endif
+            unsetenv VIRTUAL_ENV VIRTUAL_ENV_PROMPT
+            unset _OLD_VIRTUAL_PATH _OLD_VIRTUAL_PROMPT
+            source "$_iterm2_clone_file"
+            # Values go in with :q, as "$x" fails on a newline.
+            if ( $_iterm2_clone_directory:q != "" ) cd $_iterm2_clone_directory:q >& /dev/null
+            if ( $?VIRTUAL_ENV ) then
+              if ( -r $VIRTUAL_ENV:q/bin/activate.csh ) then
+                set _iterm2_clone_venv = $VIRTUAL_ENV:q
+                set _iterm2_rest = ( )
+                foreach _iterm2_dir ( $path:q )
+                  if ( $_iterm2_dir:q != $_iterm2_clone_venv:q/bin ) set _iterm2_rest = ( $_iterm2_rest:q $_iterm2_dir:q )
+                end
+                set path = ( $_iterm2_rest:q )
+                unsetenv VIRTUAL_ENV
+                unset _iterm2_rest _iterm2_dir
+              endif
+            endif
+            unset _iterm2_clone_directory
+          endif
+          rm -f "$_iterm2_clone_file"
+        endif
+        unset _iterm2_clone_state _iterm2_clone_file
+      endif
+
+      # Make Option-Left and Option-Right move by word, as they do in other macOS terminals. iTerm2
+      # sends them as Alt-arrows (modifier 3), or with modifier 9 when Option isn't treated as Alt.
+      # A key already bound is left alone, so a binding of your own wins if it comes first. Set
+      # ITERM2_SQUELCH_KEY_BINDINGS before this script is sourced to bind nothing. A later
+      # `bindkey -e` or `bindkey -v` clears them, as it does every arrow key's binding. One command
+      # substitution asks about all eight keys, a line each, to start one process rather than eight;
+      # the keys are written out because a ; in a variable would end the command in backquotes.
+      if ( ! $?ITERM2_SQUELCH_KEY_BINDINGS ) then
+        set _iterm2_bound = ( "`bindkey '^[[1;3D'; bindkey '^[[1;9D'; bindkey '^[[1;3C'; bindkey '^[[1;9C'; bindkey -a '^[[1;3D'; bindkey -a '^[[1;9D'; bindkey -a '^[[1;3C'; bindkey -a '^[[1;9C'`" )
+        if ( $#_iterm2_bound == 8 ) then
+          if ( "$_iterm2_bound[1]" =~ Unbound* ) bindkey '^[[1;3D' backward-word
+          if ( "$_iterm2_bound[2]" =~ Unbound* ) bindkey '^[[1;9D' backward-word
+          if ( "$_iterm2_bound[3]" =~ Unbound* ) bindkey '^[[1;3C' forward-word
+          if ( "$_iterm2_bound[4]" =~ Unbound* ) bindkey '^[[1;9C' forward-word
+          if ( "$_iterm2_bound[5]" =~ Unbound* ) bindkey -a '^[[1;3D' backward-word
+          if ( "$_iterm2_bound[6]" =~ Unbound* ) bindkey -a '^[[1;9D' backward-word
+          if ( "$_iterm2_bound[7]" =~ Unbound* ) bindkey -a '^[[1;3C' forward-word
+          if ( "$_iterm2_bound[8]" =~ Unbound* ) bindkey -a '^[[1;9C' forward-word
+        endif
+        unset _iterm2_bound
+      endif
+
       # OSC 133 aid: per-SHELL identifier the receiver uses to target a
       # specific mark for D-by-aid (and cascade-close when an outer
       # command like ssh dies before its inner remote shell's D arrives).
@@ -93,7 +163,7 @@ if ( ! ($?iterm2_shell_integration_installed)) then
       # hostname fallback).
       if ( ! ($?_iterm2_machine_id) ) then
           if ( `uname` == Darwin ) then
-              set _iterm2_bsid = `sysctl -n kern.bootsessionuuid`
+              set _iterm2_bsid = `/usr/sbin/sysctl -n kern.bootsessionuuid`
               set _iterm2_machine_id = "0:"
               if ( "$_iterm2_bsid" != "" ) then
                   set _iterm2_hmac = `printf "%s" "$_iterm2_bsid" | /usr/bin/openssl dgst -sha256 -hmac "iterm2-osc7-machine-id" | awk '{print $NF}'`
@@ -136,7 +206,7 @@ if ( ! ($?iterm2_shell_integration_installed)) then
       endif
 
       # Define aliases for printing the shell integration version this script is written against
-      alias _iterm2_shell_integration_version 'printf "\033]1337;ShellIntegrationVersion=13;shell=tcsh\007"'
+      alias _iterm2_shell_integration_version 'printf "\033]1337;ShellIntegrationVersion=14;shell=tcsh\007"'
 
       # Define aliases for defining the boundary between a command prompt and the
       # output of a command started from that prompt. $_iterm2_current_aid is
@@ -233,6 +303,13 @@ if ( ! ($?iterm2_shell_integration_installed)) then
 
       # Turn globbing back on.
       unset noglob
+
+      # The virtual environment of the shell `it2 clone` copied. See where _iterm2_clone_venv is
+      # set.
+      if ( $?_iterm2_clone_venv ) then
+        source $_iterm2_clone_venv:q/bin/activate.csh
+        unset _iterm2_clone_venv
+      endif
     endif
   endif
 endif
