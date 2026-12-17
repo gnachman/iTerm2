@@ -3753,14 +3753,18 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
                                                                    saveProgram:NO
                                                                   pendingJumps:pendingJumps];
     NSDictionary *options = forceOldCWD ? @{ PTYSessionArrangementOptionsForceOldCWD: @YES } : nil;
-    [self openTabWithArrangement:tabArrangement
-                           // Localization unneeded
-                           named:@"Unnamed arrangement"
-                 hasFlexibleView:NO
-                         viewMap:nil
-                      sessionMap:nil
-              partialAttachments:nil
-                         options:options];
+    PTYTab *tab = [self openTabWithArrangement:tabArrangement
+                                         // Localization unneeded
+                                         named:@"Unnamed arrangement"
+                               hasFlexibleView:NO
+                                       viewMap:nil
+                                    sessionMap:nil
+                            partialAttachments:nil
+                                       options:options];
+    PTYSession *duplicate = tab.activeSession;
+    if (duplicate) {
+        [[iTermCloneHint shared] sessionWasDuplicatedFrom:session to:duplicate];
+    }
 }
 
 - (void)restartSessionWithConfirmation:(PTYSession *)aSession {
@@ -14640,6 +14644,10 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
             addingSession:newSession
             targetSession:targetSession
              performSetup:YES];
+    // it2 clone's own split brings the state already.
+    if (!environment[iTermCloneSessionBuiltInFunction.environmentVariable]) {
+        [[iTermCloneHint shared] paneWasSplitFrom:targetSession into:newSession vertically:isVertical];
+    }
 
     __weak __typeof(self) weakSelf = self;
     iTermSessionAttachOrLaunchRequest *launchRequest =

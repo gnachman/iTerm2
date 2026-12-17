@@ -437561,6 +437561,1326 @@
         }
       }
     },
+    "CloneHint.AfterDuplicate" : {
+      "comment" : "Hint shown after Session > Duplicate Session. it2 clone is a command, not translated. Markdown: the backticks mark code.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Duplicate Session doesn’t bring a shell’s exported variables or Python virtual environment. To copy those too, run `it2 clone` in the session you want to copy."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplica la sessió” no porta les variables exportades ni l’entorn virtual de Python de l’intèrpret d’ordres. Per copiar-los també, executa `it2 clone` a la sessió que vulguis copiar."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Duplikovat relaci“ nepřenese exportované proměnné shellu ani virtuální prostředí Pythonu. Chcete-li zkopírovat i je, spusťte `it2 clone` v relaci, kterou chcete zkopírovat."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Dubler session” tager ikke shellens eksporterede variabler eller Python-virtuelle miljø med. Kør `it2 clone` i den session, du vil kopiere, for også at få dem med."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Sitzung duplizieren“ übernimmt weder die exportierten Variablen der Shell noch ihre virtuelle Python-Umgebung. Um auch diese zu kopieren, führen Sie `it2 clone` in der Sitzung aus, die Sie kopieren möchten."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η «Δημιουργία διπλότυπου συνεδρίας» δεν μεταφέρει τις εξαγόμενες μεταβλητές του κελύφους ούτε το εικονικό περιβάλλον Python. Για να τα αντιγράψετε κι αυτά, εκτελέστε `it2 clone` στη συνεδρία που θέλετε να αντιγράψετε."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session doesn’t bring a shell’s exported variables or Python virtual environment. To copy those too, run `it2 clone` in the session you want to copy."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session doesn’t bring a shell’s exported variables or Python virtual environment. To copy those too, run `it2 clone` in the session you want to copy."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session doesn’t bring a shell’s exported variables or Python virtual environment. To copy those too, run `it2 clone` in the session you want to copy."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session doesn’t bring a shell’s exported variables or Python virtual environment. To copy those too, run `it2 clone` in the session you want to copy."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session doesn’t bring a shell’s exported variables or Python virtual environment. To copy those too, run `it2 clone` in the session you want to copy."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplicar sesión” no trae las variables exportadas ni el entorno virtual de Python del shell. Para copiarlos también, ejecuta `it2 clone` en la sesión que quieras copiar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplicar sesión” no trae las variables exportadas ni el entorno virtual de Python del shell. Para copiarlos también, ejecuta `it2 clone` en la sesión que quieras copiar."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplicar sesión” no trae las variables exportadas ni el entorno virtual de Python del shell. Para copiarlos también, ejecuta `it2 clone` en la sesión que quieras copiar."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Monista istunto” ei tuo mukanaan komentotulkin vietyjä muuttujia eikä Pythonin virtuaaliympäristöä. Jos haluat kopioida nekin, suorita `it2 clone` istunnossa, jonka haluat kopioida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Dupliquer la session » n’emporte ni les variables exportées du shell ni son environnement virtuel Python. Pour les copier aussi, exécutez `it2 clone` dans la session à copier."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Dupliquer la session » n’emporte ni les variables exportées du shell ni son environnement virtuel Python. Pour les copier aussi, exécutez `it2 clone` dans la session à copier."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“सत्र की नक़ल बनाएँ” शेल के एक्सपोर्ट किए गए वेरिएबल या Python वर्चुअल एनवायरनमेंट साथ नहीं लाता। उन्हें भी कॉपी करने के लिए, जिस सत्र की कॉपी चाहिए उसमें `it2 clone` चलाएँ।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Dupliciraj sesiju” ne prenosi izvezene varijable ljuske ni virtualno okruženje Pythona. Da biste kopirali i njih, pokrenite `it2 clone` u sesiji koju želite kopirati."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A „Munkamenet megkettőzése” nem viszi át a shell exportált változóit és Python virtuális környezetét. Ha ezeket is másolni szeretné, futtassa az `it2 clone` parancsot a másolandó munkamenetben."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplikatkan Sesi” tidak membawa variabel yang diekspor maupun lingkungan virtual Python dari shell. Untuk ikut menyalinnya, jalankan `it2 clone` di sesi yang ingin Anda salin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplica sessione” non porta con sé le variabili esportate né l’ambiente virtuale Python della shell. Per copiare anche quelli, esegui `it2 clone` nella sessione che vuoi copiare."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「セッションを複製」では、シェルでエクスポートした変数やPythonの仮想環境は引き継がれません。それらもコピーするには、コピーしたいセッションで`it2 clone`を実行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘세션 복제’는 셸에서 내보낸 변수나 Python 가상 환경을 가져오지 않습니다. 이것들도 복사하려면 복사하려는 세션에서 `it2 clone`을 실행하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplikasi Sesi” tidak membawa pemboleh ubah yang dieksport atau persekitaran maya Python cangkerang. Untuk menyalinnya juga, jalankan `it2 clone` dalam sesi yang anda mahu salin."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Dupliser økt» tar ikke med skallets eksporterte variabler eller virtuelle Python-miljø. Kjør `it2 clone` i økten du vil kopiere, for å få med dem også."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘Dupliceer sessie’ neemt de geëxporteerde variabelen en de virtuele Python-omgeving van de shell niet mee. Voer `it2 clone` uit in de sessie die je wilt kopiëren om die ook mee te nemen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Duplikuj sesję” nie przenosi wyeksportowanych zmiennych powłoki ani środowiska wirtualnego Pythona. Aby skopiować również je, uruchom `it2 clone` w sesji, którą chcesz skopiować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplicar sessão” não traz as variáveis exportadas nem o ambiente virtual Python do shell. Para copiá-los também, execute `it2 clone` na sessão que você quer copiar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplicar sessão” não traz as variáveis exportadas nem o ambiente virtual Python do shell. Para os copiar também, execute `it2 clone` na sessão que pretende copiar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Duplicați sesiunea” nu preia variabilele exportate ale shellului și nici mediul virtual Python. Pentru a le copia și pe acestea, rulați `it2 clone` în sesiunea pe care doriți să o copiați."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Дублировать сеанс» не переносит экспортированные переменные оболочки и виртуальное окружение Python. Чтобы скопировать и их, выполните `it2 clone` в сеансе, который хотите скопировать."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Duplikovať reláciu“ neprenesie exportované premenné shellu ani virtuálne prostredie Pythonu. Ak ich chcete skopírovať tiež, spustite `it2 clone` v relácii, ktorú chcete skopírovať."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "»Podvoji sejo« ne prenese izvoženih spremenljivk lupine niti navideznega okolja Python. Če želite kopirati tudi te, zaženite `it2 clone` v seji, ki jo želite kopirati."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Duplicera session” tar inte med skalets exporterade variabler eller virtuella Python-miljö. Kör `it2 clone` i sessionen du vill kopiera för att få med dem också."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“ทำสำเนาเซสชั่น” ไม่ได้นำตัวแปรที่ export ไว้หรือสภาพแวดล้อมเสมือนของ Python ของเชลล์มาด้วย หากต้องการคัดลอกสิ่งเหล่านั้นด้วย ให้เรียกใช้ `it2 clone` ในเซสชั่นที่ต้องการคัดลอก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Oturumu Çoğalt”, kabuğun dışa aktarılan değişkenlerini ve Python sanal ortamını getirmez. Bunları da kopyalamak için kopyalamak istediğiniz oturumda `it2 clone` komutunu çalıştırın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Дублювати сеанс» не переносить експортовані змінні командного процесора та віртуальне середовище Python. Щоб скопіювати й їх, виконайте `it2 clone` у сеансі, який хочете скопіювати."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Tạo bản sao phiên” không mang theo các biến đã export hay môi trường ảo Python của shell. Để sao chép cả những thứ đó, hãy chạy `it2 clone` trong phiên bạn muốn sao chép."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“复制会话”唔会带埋shell导出咗嘅变量同Python虚拟环境。想连埋呢啲都复制，就喺你想复制嘅会话入面运行`it2 clone`。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「製作工作階段副本」不會帶上 shell 匯出的變數和 Python 虛擬環境。如要一併複製，請在你想複製的工作階段中執行 `it2 clone`。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“拷贝会话”不会带上shell导出的变量和Python虚拟环境。如需一并复制，请在要复制的会话中运行`it2 clone`。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「複製工作階段」不會帶上 shell 匯出的變數和 Python 虛擬環境。如要一併複製，請在你想複製的工作階段中執行 `it2 clone`。"
+          }
+        }
+      }
+    },
+    "CloneHint.AfterSplit" : {
+      "comment" : "Hint shown when someone splits a pane and then goes to the other pane’s directory or activates its Python virtual environment by hand. %@ is a command such as “it2 clone --split-vertical”, not translated. Markdown: the backticks mark code.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Next time, run `%@` in the pane you want to copy. It opens a pane in the same directory, with the same exported variables and Python virtual environment."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La propera vegada, executa `%@` a la subfinestra que vulguis copiar. Obre una subfinestra al mateix directori, amb les mateixes variables exportades i el mateix entorn virtual de Python."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Příště spusťte `%@` v podokně, které chcete zkopírovat. Otevře podokno ve stejném adresáři se stejnými exportovanými proměnnými a virtuálním prostředím Pythonu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Næste gang skal du køre `%@` i den rude, du vil kopiere. Den åbner en rude i samme mappe med de samme eksporterede variabler og det samme Python-virtuelle miljø."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Führen Sie nächstes Mal `%@` in dem Bereich aus, den Sie kopieren möchten. Es öffnet einen Bereich im selben Verzeichnis, mit denselben exportierten Variablen und derselben virtuellen Python-Umgebung."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Την επόμενη φορά, εκτελέστε `%@` στο πλαίσιο που θέλετε να αντιγράψετε. Ανοίγει ένα πλαίσιο στον ίδιο κατάλογο, με τις ίδιες εξαγόμενες μεταβλητές και το ίδιο εικονικό περιβάλλον Python."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next time, run `%@` in the pane you want to copy. It opens a pane in the same directory, with the same exported variables and Python virtual environment."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next time, run `%@` in the pane you want to copy. It opens a pane in the same directory, with the same exported variables and Python virtual environment."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next time, run `%@` in the pane you want to copy. It opens a pane in the same directory, with the same exported variables and Python virtual environment."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next time, run `%@` in the pane you want to copy. It opens a pane in the same directory, with the same exported variables and Python virtual environment."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next time, run `%@` in the pane you want to copy. It opens a pane in the same directory, with the same exported variables and Python virtual environment."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La próxima vez, ejecuta `%@` en el panel que quieras copiar. Abre un panel en el mismo directorio, con las mismas variables exportadas y el mismo entorno virtual de Python."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La próxima vez, ejecuta `%@` en el panel que quieras copiar. Abre un panel en el mismo directorio, con las mismas variables exportadas y el mismo entorno virtual de Python."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La próxima vez, ejecuta `%@` en el panel que quieras copiar. Abre un panel en el mismo directorio, con las mismas variables exportadas y el mismo entorno virtual de Python."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suorita ensi kerralla `%@` paneelissa, jonka haluat kopioida. Se avaa paneelin samassa hakemistossa samoilla viedyillä muuttujilla ja samalla Pythonin virtuaaliympäristöllä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prochaine fois, exécutez `%@` dans le volet à copier. Cela ouvre un volet dans le même répertoire, avec les mêmes variables exportées et le même environnement virtuel Python."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prochaine fois, exécutez `%@` dans le volet à copier. Cela ouvre un volet dans le même répertoire, avec les mêmes variables exportées et le même environnement virtuel Python."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगली बार, जिस पेन की कॉपी चाहिए उसमें `%@` चलाएँ। यह उसी डायरेक्टरी में, उन्हीं एक्सपोर्ट किए गए वेरिएबल और उसी Python वर्चुअल एनवायरनमेंट के साथ एक पेन खोलता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sljedeći put pokrenite `%@` u oknu koje želite kopirati. Otvara okno u istom direktoriju, s istim izvezenim varijablama i istim virtualnim okruženjem Pythona."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legközelebb futtassa a(z) `%@` parancsot a másolandó panelen. Ez ugyanabban a könyvtárban nyit panelt, ugyanazokkal az exportált változókkal és ugyanazzal a Python virtuális környezettel."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lain kali, jalankan `%@` di panel yang ingin Anda salin. Perintah ini membuka panel di direktori yang sama, dengan variabel yang diekspor dan lingkungan virtual Python yang sama."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prossima volta, esegui `%@` nel riquadro che vuoi copiare. Apre un riquadro nella stessa directory, con le stesse variabili esportate e lo stesso ambiente virtuale Python."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次回は、コピーしたいペインで`%@`を実行してください。同じディレクトリで、同じエクスポート済みの変数とPythonの仮想環境を持つペインが開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음에는 복사하려는 패널에서 `%@`을(를) 실행하십시오. 같은 디렉토리에서 같은 내보낸 변수와 Python 가상 환경을 가진 패널이 열립니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lain kali, jalankan `%@` dalam anak tetingkap yang anda mahu salin. Ia membuka anak tetingkap dalam direktori yang sama, dengan pemboleh ubah dieksport dan persekitaran maya Python yang sama."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neste gang kan du kjøre `%@` i ruten du vil kopiere. Den åpner en rute i samme mappe, med de samme eksporterte variablene og det samme virtuelle Python-miljøet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer de volgende keer `%@` uit in het paneel dat je wilt kopiëren. Dat opent een paneel in dezelfde map, met dezelfde geëxporteerde variabelen en dezelfde virtuele Python-omgeving."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Następnym razem uruchom `%@` w panelu, który chcesz skopiować. Otwiera on panel w tym samym katalogu, z tymi samymi wyeksportowanymi zmiennymi i tym samym środowiskiem wirtualnym Pythona."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da próxima vez, execute `%@` no painel que você quer copiar. Ele abre um painel no mesmo diretório, com as mesmas variáveis exportadas e o mesmo ambiente virtual Python."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da próxima vez, execute `%@` no painel que pretende copiar. Abre um painel no mesmo diretório, com as mesmas variáveis exportadas e o mesmo ambiente virtual Python."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data viitoare, rulați `%@` în panoul pe care doriți să îl copiați. Deschide un panou în același director, cu aceleași variabile exportate și același mediu virtual Python."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В следующий раз выполните `%@` в панели, которую хотите скопировать. Откроется панель в том же каталоге, с теми же экспортированными переменными и тем же виртуальным окружением Python."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nabudúce spustite `%@` v paneli, ktorý chcete skopírovať. Otvorí panel v rovnakom adresári s rovnakými exportovanými premennými a rovnakým virtuálnym prostredím Pythonu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naslednjič zaženite `%@` v podoknu, ki ga želite kopirati. Odpre podokno v isti mapi, z enakimi izvoženimi spremenljivkami in enakim navideznim okoljem Python."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nästa gång kan du köra `%@` i panelen du vill kopiera. Den öppnar en panel i samma katalog, med samma exporterade variabler och samma virtuella Python-miljö."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ครั้งหน้า ให้เรียกใช้ `%@` ในบานหน้าต่างที่ต้องการคัดลอก คำสั่งนี้จะเปิดบานหน้าต่างในไดเรกทอรีเดียวกัน พร้อมตัวแปรที่ export ไว้และสภาพแวดล้อมเสมือนของ Python ชุดเดียวกัน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir dahaki sefere, kopyalamak istediğiniz bölmede `%@` komutunu çalıştırın. Aynı dizinde, aynı dışa aktarılan değişkenlerle ve aynı Python sanal ortamıyla bir bölme açar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Наступного разу виконайте `%@` у панелі, яку хочете скопіювати. Відкриється панель у тому самому каталозі, з тими самими експортованими змінними й тим самим віртуальним середовищем Python."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lần sau, hãy chạy `%@` trong khung bạn muốn sao chép. Lệnh này mở một khung trong cùng thư mục, với cùng các biến đã export và cùng môi trường ảo Python."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次喺你想复制嘅窗格入面运行`%@`。佢会喺同一个目录开一个窗格，带住同样嘅导出变量同Python虚拟环境。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次請在你想複製的窗格中執行 `%@`。它會在同一個目錄開啟窗格，並帶有相同的匯出變數和 Python 虛擬環境。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次请在要复制的窗格中运行`%@`。它会在同一目录打开一个窗格，带有相同的导出变量和Python虚拟环境。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次請在你想複製的窗格中執行 `%@`。它會在同一個目錄開啟窗格，並帶有相同的匯出變數和 Python 虛擬環境。"
+          }
+        }
+      }
+    },
+    "CloneHint.CopyCommand" : {
+      "comment" : "Button in the it2 clone hint that copies the command to the clipboard",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copy Command"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia l’ordre"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zkopírovat příkaz"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopier kommando"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Befehl kopieren"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αντιγραφή εντολής"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Command"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Command"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Command"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Command"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Command"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar comando"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar comando"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar comando"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopioi komento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier la commande"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier la commande"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कमांड कॉपी करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiraj naredbu"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parancs másolása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salin Perintah"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia comando"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンドをコピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "명령 복사"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salin Perintah"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopier kommando"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer commando"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiuj polecenie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar comando"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiar comando"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiați comanda"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопировать команду"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopírovať príkaz"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiraj ukaz"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiera kommando"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คัดลอกคำสั่ง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Komutu Kopyala"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скопіювати команду"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sao chép lệnh"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝命令"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製指令"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝命令"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝指令"
+          }
+        }
+      }
+    },
+    "CloneHint.DontShowAgain" : {
+      "comment" : "Button in the it2 clone hint that turns it off for good",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Don’t Show Again"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ho tornis a mostrar"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znovu nezobrazovat"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis ikke igen"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr anzeigen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Να μην εμφανιστεί ξανά"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't Show Again"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't Show Again"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't Show Again"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't Show Again"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't Show Again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No volver a mostrar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No volver a mostrar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No volver a mostrar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Älä näytä uudelleen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne plus afficher"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne plus afficher"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर से न दिखाएँ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nemoj više prikazivati"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne jelenjen meg újra"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan Tampilkan Lagi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non mostrare più"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後表示しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 표시 안 함"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan Tunjukkan Lagi"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke vis igjen"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon niet meer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie pokazuj ponownie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não mostrar novamente"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não voltar a mostrar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu mai afișați"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Больше не показывать"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Už nezobrazovať"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne prikaži znova"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visa inte igen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ต้องแสดงอีก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir Daha Gösterme"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Більше не показувати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không hiển thị lại"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再显示"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再顯示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再显示"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不再顯示"
+          }
+        }
+      }
+    },
+    "CloneHint.LearnMore" : {
+      "comment" : "Button in the it2 clone hint that opens its documentation",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Learn More"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Més informació"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Další informace"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Læs mere"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr erfahren"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μάθετε περισσότερα"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn More"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn More"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn More"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn More"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn More"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más información"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más información"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más información"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisätietoja"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En savoir plus"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En savoir plus"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अधिक जानें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saznajte više"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bővebben"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lebih Lanjut"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ulteriori informazioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細情報"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "더 알아보기"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ketahui Lebih Lanjut"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finn ut mer"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meer informatie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Więcej informacji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saiba mais"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saiba mais"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aflați mai multe"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подробнее"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viac informácií"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Več o tem"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läs mer"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เรียนรู้เพิ่มเติม"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha Fazla Bilgi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Докладніше"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm hiểu thêm"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进一步了解"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進一步了解"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "了解更多"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進一步了解"
+          }
+        }
+      }
+    },
     "Cockpit.AddCommandStatus" : {
       "comment" : "Cockpit status prompting the user to type a command after the @mention",
       "extractionState" : "extracted_with_value",
@@ -1770970,6 +1772290,534 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "側邊標籤頁"
+          }
+        }
+      }
+    },
+    "Tip.0144.Body" : {
+      "comment" : "Tip of the day body, id 0144. it2 clone and the options starting with -- are commands, not translated.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Executa “it2 clone” per obrir una pestanya nova al mateix directori, amb les mateixes variables exportades i el mateix entorn virtual de Python, fins i tot en un amfitrió connectat amb la integració SSH. Afegeix --window, --split-vertical o --split-horizontal per posar-la en un altre lloc."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spuštěním „it2 clone“ otevřete nový panel ve stejném adresáři se stejnými exportovanými proměnnými a virtuálním prostředím Pythonu, a to i na hostiteli připojeném přes integraci SSH. Přidáním --window, --split-vertical nebo --split-horizontal ho umístíte jinam."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kør “it2 clone” for at åbne en ny fane i samme mappe med de samme eksporterede variabler og det samme Python-virtuelle miljø, også på en vært, du har forbindelse til via SSH-integration. Tilføj --window, --split-vertical eller --split-horizontal for at placere den et andet sted."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Führen Sie „it2 clone“ aus, um einen neuen Tab im selben Verzeichnis zu öffnen, mit denselben exportierten Variablen und derselben virtuellen Python-Umgebung, auch auf einem Host, der über die SSH-Integration erreicht wurde. Mit --window, --split-vertical oder --split-horizontal platzieren Sie ihn an anderer Stelle."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εκτελέστε «it2 clone» για να ανοίξετε μια νέα καρτέλα στον ίδιο κατάλογο, με τις ίδιες εξαγόμενες μεταβλητές και το ίδιο εικονικό περιβάλλον Python, ακόμη και σε κεντρικό υπολογιστή που συνδέεται μέσω της ενσωμάτωσης SSH. Προσθέστε --window, --split-vertical ή --split-horizontal για να την τοποθετήσετε αλλού."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecuta “it2 clone” para abrir una pestaña nueva en el mismo directorio, con las mismas variables exportadas y el mismo entorno virtual de Python, incluso en un host conectado mediante la integración SSH. Añade --window, --split-vertical o --split-horizontal para colocarla en otro lugar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecuta “it2 clone” para abrir una pestaña nueva en el mismo directorio, con las mismas variables exportadas y el mismo entorno virtual de Python, incluso en un host conectado mediante la integración SSH. Añade --window, --split-vertical o --split-horizontal para colocarla en otro lugar."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ejecuta “it2 clone” para abrir una pestaña nueva en el mismo directorio, con las mismas variables exportadas y el mismo entorno virtual de Python, incluso en un host conectado mediante la integración SSH. Añade --window, --split-vertical o --split-horizontal para colocarla en otro lugar."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suorita ”it2 clone” avataksesi uuden välilehden samassa hakemistossa samoilla viedyillä muuttujilla ja samalla Pythonin virtuaaliympäristöllä, myös SSH-integraation kautta yhdistetyllä palvelimella. Lisää --window, --split-vertical tai --split-horizontal sijoittaaksesi sen muualle."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécutez « it2 clone » pour ouvrir un nouvel onglet dans le même répertoire, avec les mêmes variables exportées et le même environnement virtuel Python, même sur un hôte joint par l’intégration SSH. Ajoutez --window, --split-vertical ou --split-horizontal pour le placer ailleurs."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécutez « it2 clone » pour ouvrir un nouvel onglet dans le même répertoire, avec les mêmes variables exportées et le même environnement virtuel Python, même sur un hôte joint par l’intégration SSH. Ajoutez --window, --split-vertical ou --split-horizontal pour le placer ailleurs."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उसी डायरेक्टरी में, उन्हीं एक्सपोर्ट किए गए वेरिएबल और उसी Python वर्चुअल एनवायरनमेंट के साथ नया टैब खोलने के लिए “it2 clone” चलाएँ, SSH इंटीग्रेशन से जुड़े होस्ट पर भी। इसे कहीं और रखने के लिए --window, --split-vertical या --split-horizontal जोड़ें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokrenite „it2 clone” da biste otvorili novu karticu u istom direktoriju, s istim izvezenim varijablama i istim virtualnim okruženjem Pythona, čak i na računalu povezanom putem SSH integracije. Dodajte --window, --split-vertical ili --split-horizontal da biste je smjestili drugdje."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az „it2 clone” paranccsal új lapot nyithat ugyanabban a könyvtárban, ugyanazokkal az exportált változókkal és ugyanazzal a Python virtuális környezettel, akár SSH-integrációval elért gépen is. A --window, --split-vertical vagy --split-horizontal kapcsolóval máshová helyezheti."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jalankan “it2 clone” untuk membuka tab baru di direktori yang sama, dengan variabel yang diekspor dan lingkungan virtual Python yang sama, bahkan di host yang dijangkau melalui Integrasi SSH. Tambahkan --window, --split-vertical, atau --split-horizontal untuk menempatkannya di tempat lain."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esegui “it2 clone” per aprire un nuovo pannello nella stessa directory, con le stesse variabili esportate e lo stesso ambiente virtuale Python, anche su un host raggiunto tramite l’integrazione SSH. Aggiungi --window, --split-vertical o --split-horizontal per posizionarlo altrove."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「it2 clone」を実行すると、同じディレクトリで、同じエクスポート済みの変数とPythonの仮想環境を持つ新しいタブが開きます。SSH統合で接続したホストでも使えます。--window、--split-vertical、--split-horizontalを付けると別の場所に開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘it2 clone’을 실행하면 같은 디렉토리에서 같은 내보낸 변수와 Python 가상 환경을 가진 새 탭이 열립니다. SSH 통합으로 연결한 호스트에서도 사용할 수 있습니다. 다른 위치에 열려면 --window, --split-vertical 또는 --split-horizontal을 추가하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jalankan “it2 clone” untuk membuka tab baharu dalam direktori yang sama, dengan pemboleh ubah dieksport dan persekitaran maya Python yang sama, walaupun pada hos yang dicapai melalui Integrasi SSH. Tambah --window, --split-vertical atau --split-horizontal untuk meletakkannya di tempat lain."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kjør «it2 clone» for å åpne en ny fane i samme mappe, med de samme eksporterte variablene og det samme virtuelle Python-miljøet, også på en vert du har koblet til med SSH-integrering. Legg til --window, --split-vertical eller --split-horizontal for å plassere den et annet sted."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voer ‘it2 clone’ uit om een nieuw tabblad te openen in dezelfde map, met dezelfde geëxporteerde variabelen en dezelfde virtuele Python-omgeving, zelfs op een host die je via SSH-integratie bereikt. Voeg --window, --split-vertical of --split-horizontal toe om het ergens anders te plaatsen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uruchom „it2 clone”, aby otworzyć nową kartę w tym samym katalogu, z tymi samymi wyeksportowanymi zmiennymi i tym samym środowiskiem wirtualnym Pythona, nawet na hoście połączonym przez integrację SSH. Dodaj --window, --split-vertical lub --split-horizontal, aby umieścić ją gdzie indziej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Execute “it2 clone” para abrir uma nova aba no mesmo diretório, com as mesmas variáveis exportadas e o mesmo ambiente virtual Python, mesmo em um host acessado pela Integração SSH. Adicione --window, --split-vertical ou --split-horizontal para colocá-la em outro lugar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Execute “it2 clone” para abrir um novo separador no mesmo diretório, com as mesmas variáveis exportadas e o mesmo ambiente virtual Python, mesmo num anfitrião acedido através da Integração SSH. Adicione --window, --split-vertical ou --split-horizontal para o colocar noutro local."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rulați „it2 clone” pentru a deschide o filă nouă în același director, cu aceleași variabile exportate și același mediu virtual Python, chiar și pe o gazdă accesată prin integrarea SSH. Adăugați --window, --split-vertical sau --split-horizontal pentru a o plasa în altă parte."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выполните «it2 clone», чтобы открыть новую вкладку в том же каталоге, с теми же экспортированными переменными и тем же виртуальным окружением Python, даже на хосте, подключённом через интеграцию SSH. Добавьте --window, --split-vertical или --split-horizontal, чтобы открыть её в другом месте."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spustením „it2 clone“ otvoríte nový tab v rovnakom adresári s rovnakými exportovanými premennými a rovnakým virtuálnym prostredím Pythonu, a to aj na hostiteľovi pripojenom cez integráciu SSH. Pridaním --window, --split-vertical alebo --split-horizontal ho umiestnite inam."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaženite »it2 clone«, da odprete nov zavihek v isti mapi, z enakimi izvoženimi spremenljivkami in enakim navideznim okoljem Python, tudi na gostitelju, dosegljivem prek integracije SSH. Dodajte --window, --split-vertical ali --split-horizontal, da ga postavite drugam."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kör ”it2 clone” för att öppna en ny flik i samma katalog, med samma exporterade variabler och samma virtuella Python-miljö, även på en värd du nått via SSH-integrering. Lägg till --window, --split-vertical eller --split-horizontal för att placera den någon annanstans."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เรียกใช้ “it2 clone” เพื่อเปิดแถบใหม่ในไดเรกทอรีเดียวกัน พร้อมตัวแปรที่ export ไว้และสภาพแวดล้อมเสมือนของ Python ชุดเดียวกัน แม้บนโฮสต์ที่เชื่อมต่อผ่านการผสานรวม SSH เพิ่ม --window, --split-vertical หรือ --split-horizontal เพื่อเปิดไว้ที่อื่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı dizinde, aynı dışa aktarılan değişkenlerle ve aynı Python sanal ortamıyla yeni bir sekme açmak için “it2 clone” komutunu çalıştırın; SSH Entegrasyonu ile bağlanılan bir ana bilgisayarda bile. Başka bir yere yerleştirmek için --window, --split-vertical veya --split-horizontal ekleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виконайте «it2 clone», щоб відкрити нову вкладку в тому самому каталозі, з тими самими експортованими змінними й тим самим віртуальним середовищем Python, навіть на хості, підключеному через інтеграцію SSH. Додайте --window, --split-vertical або --split-horizontal, щоб розмістити її деінде."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chạy “it2 clone” để mở một tab mới trong cùng thư mục, với cùng các biến đã export và cùng môi trường ảo Python, kể cả trên máy chủ kết nối qua Tích hợp SSH. Thêm --window, --split-vertical hoặc --split-horizontal để đặt nó ở chỗ khác."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行“it2 clone”就可以喺同一个目录开一个新标签页，带住同样嘅导出变量同Python虚拟环境，就算系通过SSH集成连接嘅主机都得。加上--window、--split-vertical或者--split-horizontal就可以放喺其他位置。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "執行「it2 clone」即可在同一個目錄開啟新分頁，並帶有相同的匯出變數和 Python 虛擬環境，即使在透過 SSH 整合連線的主機上也可以。加上 --window、--split-vertical 或 --split-horizontal 即可放在其他位置。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行“it2 clone”即可在同一目录打开新标签页，带有相同的导出变量和Python虚拟环境，即使在通过SSH集成连接的主机上也可以。添加--window、--split-vertical或--split-horizontal可将其放在其他位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "執行「it2 clone」即可在同一個目錄開啟新標籤頁，並帶有相同的匯出變數和 Python 虛擬環境，即使在透過 SSH 整合連線的主機上也可以。加上 --window、--split-vertical 或 --split-horizontal 即可放在其他位置。"
+          }
+        }
+      }
+    },
+    "Tip.0144.Title" : {
+      "comment" : "Tip of the day title, id 0144",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clone a Shell"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clona un intèrpret d’ordres"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klonování shellu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klon en shell"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Shell klonen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κλωνοποίηση κελύφους"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone a Shell"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone a Shell"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone a Shell"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone a Shell"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone a Shell"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar un shell"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar un shell"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar un shell"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kloonaa komentotulkki"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloner un shell"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloner un shell"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शेल की क्लोन बनाएँ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kloniranje ljuske"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell klónozása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengkloning Shell"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonare una shell"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シェルを複製"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셸 복제하기"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klon Cangkerang"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klon et skall"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een shell klonen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klonowanie powłoki"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar um shell"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar um shell"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonarea unui shell"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клонирование оболочки"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klonovanie shellu"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kloniranje lupine"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klona ett skal"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โคลนเชลล์"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir Kabuğu Klonlayın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клонування командного процесора"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhân bản shell"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制shell"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製 shell"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆shell"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製 shell"
           }
         }
       }

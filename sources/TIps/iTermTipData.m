@@ -519,6 +519,10 @@ NSString *const kTipSettingsPathReferenceKey = @"settingsPathReference";
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0143.BodyIn", nil, [NSBundle mainBundle], @"Tabs can go on the left or right side of the window, which leaves room for long titles. Change it in “%@”.", @"Tip of the day body, id 0143. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
                         kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceTabBarLocation) },
 
+            @"0144": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0144.Title", nil, [NSBundle mainBundle], @"Clone a Shell", @"Tip of the day title, id 0144"),
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0144.Body", nil, [NSBundle mainBundle], @"Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else.", @"Tip of the day body, id 0144. it2 clone and the options starting with -- are commands, not translated."),
+                        kTipUrlKey: @"https://iterm2.com/documentation-utilities.html#it2-clone" },
+
 // IMPORTANT: When updating this, also update it2tip
             };
 }

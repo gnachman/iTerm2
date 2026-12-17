@@ -60,6 +60,9 @@ New Features:
   fish, tcsh, nushell, and xonsh. In nushell and
   xonsh the venv’s variables and PATH come along,
   but its prompt and deactivate command don’t.
+  iTerm2 suggests it once after Duplicate
+  Session, or after a split when you then go to
+  the other pane’s directory or venv by hand.
 
 Improvements:
 - A workgroup’s “Auto-request review when

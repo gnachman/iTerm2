@@ -4683,6 +4683,7 @@
 		B62EABE8326E6BBA6BCB1BCB /* iTermBellSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96672AB6772261AAC628CBA6 /* iTermBellSound.swift */; };
 		B661B16FF0C20DC268588314 /* iTermMacOS13RequirementNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED1A9F00EB0A2E18AD334E88 /* iTermMacOS13RequirementNotice.swift */; };
 		B6F107C3AFA77C36642979FC /* CompanionPushRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A955B14FF6B89D29018C2AEA /* CompanionPushRegistry.swift */; };
+		B77DF2B842A7D95F55623EDB /* CloneHint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6222A82DA55C5AA4878343C0 /* CloneHint.swift */; };
 		B7CCF9DB53324385520BEA88 /* iTermValueAnimation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C62271A692704C38AB76426 /* iTermValueAnimation.swift */; };
 		B7D24BCC35360983559E530C /* iTermSuppressedAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DB0124F2AA65D7F51AD4A32 /* iTermSuppressedAlerts.swift */; };
 		B80BB2D6C74CAD9750556804 /* AILiveLlamaToolCallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63E84D570B65467F50B49267 /* AILiveLlamaToolCallTests.swift */; };
@@ -6186,6 +6187,7 @@
 		618C4DEE2422C91AD54236D8 /* HandleAgentHookCommand.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HandleAgentHookCommand.swift; path = it2cli/Sources/it2core/Commands/HandleAgentHookCommand.swift; sourceTree = "<group>"; };
 		61DE2C181D86B1F93619B375 /* iTermSessionNameBuiltInFunction.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermSessionNameBuiltInFunction.swift; sourceTree = "<group>"; };
 		620FD9A95A9347502629BCC7 /* TmuxWorkgroupState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TmuxWorkgroupState.swift; sourceTree = "<group>"; };
+		6222A82DA55C5AA4878343C0 /* CloneHint.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CloneHint.swift; sourceTree = "<group>"; };
 		624A286C1FB9434CBDBA79CC /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermOnboardingWindowController.xib; sourceTree = "<group>"; };
 		625C956DD832F4FD0D8F9715 /* PrivateIPChecker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PrivateIPChecker.swift; sourceTree = "<group>"; };
 		6286876164FDF4B2B76D5079 /* TmuxDividerMover.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TmuxDividerMover.swift; sourceTree = "<group>"; };
@@ -10978,6 +10980,7 @@
 				13AB400068B4F33B1B469F7F /* iTermMachineIdentity.swift */,
 				7101E0036E99D7815E0E3D37 /* iTermRemoteIt2.swift */,
 				230D3C594C279967BC55DBA4 /* iTermBundledIt2.swift */,
+				6222A82DA55C5AA4878343C0 /* CloneHint.swift */,
 			);
 			path = ShellIntegration;
 			sourceTree = "<group>";
@@ -21144,6 +21147,7 @@
 				3FBB720181E7F074FEF2DE80 /* VT100ScreenMutableState+TmuxScrolledLines.swift in Sources */,
 				C911BF359FBE2E03B5607441 /* CloneSessionBuiltInFunction.swift in Sources */,
 				F704B650CA73D969CE042E3D /* ITAddressBookMgr+LoginShellCommand.swift in Sources */,
+				B77DF2B842A7D95F55623EDB /* CloneHint.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

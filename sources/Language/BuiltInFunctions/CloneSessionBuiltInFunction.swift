@@ -157,6 +157,7 @@ class CloneSessionBuiltInFunction: NSObject {
                 completion(nil, error("iTerm2 couldn’t open the new session."))
                 return
             }
+            CloneHint.shared.cloneWasUsed()
             if let plan {
                 // Its connection starts after this returns, so this is in time for the hook.
                 newSession.setPendingJumpsForNextLaunch(plan.jumps.map { SSHReconnectionInfoObjC($0) },

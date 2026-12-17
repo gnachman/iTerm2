@@ -4394,6 +4394,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 // "restart", which is done by first calling revive and then replaceTerminatedShellWithNewInstance.
 - (void)terminate {
     RLog(@"terminate called from %@", [NSThread callStackSymbols]);
+    [[iTermCloneHint shared] sessionWillTerminate:self];
     [self cancelRemoteCommandBecauseSessionEnded];
     // tmuxMode is cleared below, before observers are notified.
     const BOOL wasTmuxClient = (self.tmuxMode == TMUX_CLIENT);
@@ -20746,6 +20747,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
                                commandLine:self.variablesScope.commandLine];
     [self.variablesScope setValue:newPath forVariableNamed:iTermVariableKeySessionPath];
     [_directoryTracker screenDidChangeCurrentDirectory];
+    [[iTermCloneHint shared] directoryDidChangeTo:newPath inSession:self];
 }
 
 - (void)screenPollLocalDirectoryOnly {
@@ -21113,6 +21115,9 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
                                                         withMark:mark];
         [_commands addObject:trimmedCommand];
         [self trimCommandsIfNeeded];
+        // ~ is only known on this Mac.
+        NSString *home = (host == nil || host.isLocalhost) ? NSHomeDirectory() : nil;
+        [[iTermCloneHint shared] commandDidStart:trimmedCommand inSession:self directory:directory home:home];
     }
     self.lastCommand = command;
     if (paused) {
