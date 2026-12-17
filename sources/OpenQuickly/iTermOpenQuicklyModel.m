@@ -10,7 +10,6 @@
 #import "iTermExpressionParser.h"
 #import "iTermGitPollWorker.h"
 #import "iTermHotKeyController.h"
-#import "iTermOpenQuicklyCommands.h"
 #import "iTermOpenQuicklyItem.h"
 #import "iTermProfileHotKey.h"
 #import "iTermScriptFunctionCall.h"
