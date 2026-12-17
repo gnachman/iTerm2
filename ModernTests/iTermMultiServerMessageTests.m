@@ -23,8 +23,8 @@ NS_ASSUME_NONNULL_BEGIN
 // language the class is written in or on its header.
 @protocol iTermMultiServerMessageTestInterface <NSObject>
 @property (nonatomic, readonly) NSData *data;
-@property (nonatomic, readonly) NSNumber *fileDescriptor;
-- (instancetype)initWithData:(NSData *)data fileDescriptor:(NSNumber *)fileDescriptor;
+@property (nonatomic, readonly, nullable) NSNumber *fileDescriptor;
+- (instancetype)initWithData:(NSData *)data fileDescriptor:(nullable NSNumber *)fileDescriptor;
 @end
 
 typedef id<iTermMultiServerMessageTestInterface> iTermMultiServerMessageTestObject;
@@ -60,7 +60,7 @@ typedef id<iTermMultiServerMessageTestInterface> iTermMultiServerMessageTestObje
 
 #pragma mark - Helpers
 
-- (iTermMultiServerMessageTestObject)newMessageWithData:(NSData *)data fileDescriptor:(NSNumber *)fileDescriptor {
+- (iTermMultiServerMessageTestObject)newMessageWithData:(NSData *)data fileDescriptor:(nullable NSNumber *)fileDescriptor {
     Class theClass = NSClassFromString(@"iTermMultiServerMessage");
     XCTAssertNotNil(theClass);
     return [(iTermMultiServerMessageTestObject)[theClass alloc] initWithData:data fileDescriptor:fileDescriptor];
@@ -80,7 +80,7 @@ typedef id<iTermMultiServerMessageTestInterface> iTermMultiServerMessageTestObje
 
 // Makes a message holding the pipe's read end, lets `body` use it, and drops it inside an autorelease pool, then
 // checks that the message was deallocated.
-- (void)useMessageWithFileDescriptor:(NSNumber *)fileDescriptor
+- (void)useMessageWithFileDescriptor:(nullable NSNumber *)fileDescriptor
                                 body:(void (^)(iTermMultiServerMessageTestObject message))body {
     __weak iTermMultiServerMessageTestObject weakMessage = nil;
     @autoreleasepool {
@@ -160,6 +160,22 @@ typedef id<iTermMultiServerMessageTestInterface> iTermMultiServerMessageTestObje
 - (void)testNegativeNumberClosesNothing {
     _closeReadEndInTearDown = YES;
     [self useMessageWithFileDescriptor:@(-1) body:^(iTermMultiServerMessageTestObject message) {}];
+    XCTAssertTrue([self readEndIsOpen]);
+}
+
+// Most messages arrive without a descriptor, and then the message holds nil and closes nothing when it is
+// deallocated. Closing fd 0, which is what a nil number's intValue would name, is not observed here.
+- (void)testNilDescriptorClosesNothing {
+    _closeReadEndInTearDown = YES;
+    [self useMessageWithFileDescriptor:nil body:^(iTermMultiServerMessageTestObject message) {}];
+    XCTAssertTrue([self readEndIsOpen]);
+}
+
+- (void)testNilDescriptorIsReturnedAsNil {
+    _closeReadEndInTearDown = YES;
+    [self useMessageWithFileDescriptor:nil body:^(iTermMultiServerMessageTestObject message) {
+        XCTAssertNil(message.fileDescriptor);
+    }];
     XCTAssertTrue([self readEndIsOpen]);
 }
 
