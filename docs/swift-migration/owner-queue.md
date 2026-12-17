@@ -209,6 +209,28 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
+### Q53. A thread report outside the baseline in the closing checks of the night of 2026-12-16 (2026-12-17)
+
+- **Added:** 2026-12-17, by the day's orchestrator.
+- **What:** the thread run reported one data race, once, in
+  `TabBarOrderWindowTests.testASectionHeadingShowsTheFullPathAsItsToolTip`:
+  the main thread read `iTermProcessInfo.parent` (walking a foreground
+  job's ancestors from `-[PTYSession setCurrentForegroundJobProcessInfo:]`)
+  and the process cache's queue later released the last reference to the
+  same object and freed it (`-[iTermProcessMonitor setProcessInfo:]`). No
+  test failed. The other closing checks passed.
+- **The orchestrator's reading:** not from the night's commits (none
+  touches the file, and the thread run of 2026-12-15 passed) and probably
+  benign: the read ended before the free, which reference counting orders
+  and the sanitizer does not see. Not yet confirmed by reading the code end
+  to end.
+- **What is needed:** nothing now. Say so if you want it fixed in the code
+  or accepted in the thread baseline; by the rule (decisions.md, 2026-12-10)
+  nothing is added to the baseline meanwhile.
+- **Blocked:** the night's units stay *landed, closing checks pending*
+  until a thread run passes.
+- **Meanwhile:** the next closing checks run the thread run again.
+
 ### Q52. Look for interference between two shell-integration installer test classes? (2026-12-14)
 
 - **Added:** 2026-12-14, by the day's orchestrator.
@@ -1640,6 +1662,36 @@ Units set aside after four review rounds without converging, or waiting on
 something above. Each entry names the unit, the step it reached, the
 outstanding findings with the author's position on each, and where the saved
 patch is.
+
+### `iTermStatusBarAttributedTextComponent`: the dossier (2026-12-16, night)
+
+- **Step reached:** the dossier (full path, step 2), after five review
+  rounds; the fifth ran past the cap because rounds 3 and 4 found only
+  narrow gaps in the planned annotate. Round 5 found a wrong claim about
+  real code, so the loop is not converging (workflow.md §2).
+- **Outstanding (round 5, blocking):**
+  1. The dossier says no nullability-sanitizer report is expected from the
+     planned tests, but .m 249 sends `isEqualToAttributedString:` a nil
+     `_attributedStringUsedForLayout` on the first update (the SDK
+     parameter is nonnull), so two planned tests would abort the
+     `-nullability` run. The reviewer suggests a behavior-keeping guard
+     in a commit of its own (nullability.md §7).
+  2. The sweep says the `textField` parameter of `-shouldUpdateValue:inField:`
+     and `-setValueInField:compressed:` is always the view, but the status
+     bar setup screen updates the Git component before its view exists
+     (iTermStatusBarSetupElement.m 33, Git .m 98, .m 246 to 235), as does
+     `statusBarSetConfiguration:` (iTermStatusBarBaseComponent.m 307).
+- **The author's position:** not asked after round 5; the author accepted
+  every earlier finding as stated.
+- **The orchestrator's reading:** each round found nil flows the last
+  missed, because the class's nil behavior is shaped by its two
+  Objective-C subclasses and the setup screen. The next attempt should
+  start from the subclass units (iTermStatusBarGitComponent, then the RPC
+  file) or port the three together as interop.md allows, rather than
+  extend this dossier.
+- **Saved:** `tmp/parked/iTermStatusBarAttributedTextComponent-dossier-r5.patch`
+  in the nightly clone, with its message, all five reviews and the
+  evidence (`tmp/parked/dossier-attrtext/`, `tmp/parked/dossier-attrtext-probe/`).
 
 ## Rule changes proposed
 

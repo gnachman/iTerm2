@@ -1493,7 +1493,7 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   `iTermDirectoryTree`, all checked on 2026-11-27.
 - `-[iTermSocketUnixDomainAddress isLoopback]` and `-port` have no
   caller. `-[iTermSocketAddress isEqualToSockAddr:]` and its override had
-  none either; their deletion is reviewed and at the gate (2026-12-14).
+  none either; they were deleted in dd67bf462.
 - **Found:** 2026-12-11, porting `iTermSocketUnixDomainAddress`.
 - The instance variable `_socketAddress` in `iTermLSOF.m` is never read
   or written, a leftover of code deleted in 2020.
@@ -2663,3 +2663,117 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Meanwhile:** nothing; it is not in `bugs/` until a run or a closer
   reading shows a user can reach it.
 - **Found:** 2026-12-15, by the author of the evaluator nullability change.
+
+## `tmp/classify.txt` can print light for a unit that `qualify_unit.py` puts on the full path, noted 2026-12-17
+
+- **Where:** the classification behind `tmp/classify.txt` and
+  `tools/swift_migration/qualify_unit.py`.
+- **What:** `classify.txt` (written 2026-12-16 15:49) prints `light` for
+  the multi-class file `iTermOpenQuicklyCommands.m`, while
+  `qualify_unit.py iTermOpenQuicklyCommand` on 2026-12-17 printed full,
+  with FAIL 7 and T4 (not ARC). A multi-class file is one unit, so a FAIL
+  in any of its classes puts the whole file on the full path; the same
+  gap was seen on 2026-12-16 with a multi-class status bar file.
+- **Meanwhile:** never brief a unit from `classify.txt` alone; run
+  `qualify_unit.py` first, as orchestration.md §2 says.
+- **Found:** 2026-12-17, by the author of the `iTermOpenQuicklyCommand`
+  unit, after the orchestrator had briefed it as light.
+
+## `qualify_unit.py` condition 7 fails on the word “arrangement” in a selector, noted 2026-12-17
+
+- **Where:** `tools/swift_migration/qualify_unit.py`, condition 7 (“It
+  stores nothing in user defaults, a profile, an arrangement or a file”).
+- **What:** it printed `7 FAIL: defines -supportsOpenArrangement: (an
+  arrangement)` for `iTermOpenQuicklyCommand`, whose classes store
+  nothing; the evidence is a text match on the selector's name. A FAIL is
+  never overridden, so the unit takes the full path (it does anyway for
+  T4).
+- **Meanwhile:** the dossier records the FAIL and why it is a false
+  positive; the path stays full.
+- **Found:** 2026-12-17, by the author of the `iTermOpenQuicklyCommand`
+  unit.
+
+## `pbxproj_swap.py` cannot remove a header-only file reference, noted 2026-12-17
+
+- **Where:** `tools/swift_migration/pbxproj_swap.py`.
+- **What:** the companion of the entry above on adding a header-only
+  file: a port that deletes a header with no implementation file
+  (`iTermParsedExpression+Tests.h`, a file reference and a group child,
+  no build file) has no mode to remove it, so the port removed the two
+  lines by hand and was saved with `batch_gate.py save --project-hunks`.
+- **Seen:** 948f593c3 (port of `iTermParsedExpression`).
+- **Found:** 2026-12-17, by its author.
+
+## `batch_gate.py save --swap` cannot read a patch with this clone's diff prefixes, noted 2026-12-17
+
+- **Where:** `tools/swift_migration/batch_gate.py`, the swap check.
+- **What:** `git diff --cached` in a checkout with `diff.mnemonicPrefix`
+  writes `c/` and `i/` prefixes; the swap check then counts no
+  project-file lines and reports that the swap does not match.
+- **Meanwhile:** regenerate the patch with `git diff --cached
+  --src-prefix=a/ --dst-prefix=b/`.
+- **Found:** 2026-12-16, by the orchestrator of the nightly run.
+
+## `gate_lints.py` on a batch lints every staged Swift file with the message's kind, noted 2026-12-16
+
+- **Where:** `tools/swift_migration/gate_lints.py`, run in a gate lane
+  holding several units.
+- **What:** with a `kind=port` message, another unit's added test file
+  is linted as port code (two `integer-init-nonliteral` findings in the
+  `iTermParsedExpression` tests, gated with the knob color port).
+- **Meanwhile:** lint each unit with only its own paths staged (`git
+  restore --staged` the others, lint, `git add` them back).
+- **Found:** 2026-12-16, by the orchestrator of the nightly run.
+
+## A lane's stale build leaves `gate_lints.py` NOT CHECKED for a file that needs a header new at HEAD, noted 2026-12-17
+
+- **Where:** `tools/swift_migration/swift_ast_lints.py` as run by
+  `gate_lints.py` in a reviewer's lane.
+- **What:** a lane acquired after a commit that added a header
+  (`iTermParsedExpressionType.h`, 33da946fa) compiles staged Swift with
+  the main checkout's header maps, which do not know the new header; the
+  run ends `Gate lints: NOT CHECKED (1 file(s))`, with a warning that the
+  lane's build is older than the staged file.
+- **Seen:** the reviews of the `iTermDisclosableView`,
+  `iTermParsedExpression` and `iTermPreferencesSearch` ports.
+- **Meanwhile:** the gate's fresh build reruns the lints per unit before
+  landing; each of the three passed there.
+- **Found:** 2026-12-17, by those reviewers.
+
+## `closing_checks.py` does not check an `annotate` commit's import diff, noted 2026-12-16
+
+- **Where:** `tools/swift_migration/closing_checks.py`.
+- **What:** `swift_interface.py check --sections import` runs from the
+  parent of the oldest `kind=port` commit, so an `annotate` commit's own
+  import changes are checked only as part of the port's diff. From a
+  lane, `swift_interface.py` cannot run at all (the main checkout's
+  capture predates new Swift files), so annotate authors compared
+  interfaces with `xcrun swift-synthesize-interface` instead.
+- **Owed tonight:** the import diffs of the annotates 3592f2aa4,
+  92100e26c, 5fa26d72a, 22f1a08b2 and bb0e20eeb (claims.md lists each
+  expected change).
+- **Found:** 2026-12-16, by the reviewer of the `iTermSwiftyString`
+  annotate.
+
+## The runtime snapshot comparison does not tell an inherited initializer from a trapping stub, noted 2026-12-16
+
+- **Where:** `tools/swift_migration/compare_runtime_snapshots.sh`.
+- **What:** it lists each initializer under CHECK AGAINST THE SOURCE,
+  whether the port inherits a real one (CommandHistoryPopup,
+  `iTermParsedExpression`) or gets a trapping stub (`iTermDisclosableView`),
+  so every port answers by reading. traps.md: an initializer that is
+  `NS_UNAVAILABLE` in the superclass gets no stub.
+- **Found:** 2026-12-16, by the orchestrator of the nightly run.
+
+## Agents cannot keep a foreground wait longer than about 180 seconds, noted 2026-12-16
+
+- **Where:** the agent harness, against lane_clone.py's documented
+  `build_queue.py wait` loop.
+- **What:** a foreground `wait` longer than about 180 seconds is moved
+  to the background, so authors loop on `build_queue.py wait --seconds
+  170` instead.
+- **Found:** 2026-12-16, by the author of the knob color port.
+
+- translation-rules.md (the rule that says to call `intValue` as the Objective-C did) does not say that Swift's `NSNumber.intValue` is Objective-C's `integerValue`; the Swift form of Objective-C's truncating `-intValue` is `int32Value`. The iTermMultiServerMessage dossier's first plan used `intValue` for a descriptor, which does not compile against `close(_: Int32)` and keeps 2^31 where the Objective-C guard rejected it. Found 2026-12-17; the rule could name `int32Value`.
+
+- `BidiCopyLogicalRangeTests.testVisualFullLineSweepCopiesLogicalSentence` failed once in a parallel whole-suite run on 2026-12-17 (job 20261217-053929-24535-0, a gate for a change to iTermMultiServerMessage.h and its tests only) and passed in two serial runs of its class right after (job 20261217-055610-33821-0). The parallel log does not name the assertion. A flaky test outside the migration; it held a gate for one more whole-suite run.
