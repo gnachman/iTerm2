@@ -1,0 +1,4818 @@
+[
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "unsupported" : {
+
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.unsupported"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "hello" : {
+          "minimumPeer" : 11,
+          "revision" : 17
+        }
+      },
+      "requestID" : 1
+    },
+    "name" : "client.hello"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "listChatsAndSessions" : {
+
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.listChatsAndSessions"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "createChat" : {
+          "mode" : {
+            "orchestrator" : {
+
+            }
+          },
+          "title" : "New"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.createChat.orchestrator"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "createChat" : {
+          "mode" : {
+            "session" : {
+              "guid" : "s1"
+            }
+          },
+          "title" : "New"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.createChat.session"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "deleteChat" : {
+          "chatID" : "chat-1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.deleteChat"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "deleteMessages" : {
+          "chatID" : "chat-1",
+          "messageIDs" : [
+            "11111111-2222-3333-4444-555555555555",
+            "A1B2C3D4-E5F6-4711-8899-AABBCCDDEEFF"
+          ]
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.deleteMessages"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "setChatMuted" : {
+          "chatID" : "chat-1",
+          "muted" : true
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.setChatMuted"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "subscribe" : {
+          "chatID" : "chat-1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.subscribe"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "unsubscribe" : {
+          "chatID" : "chat-1"
+        }
+      }
+    },
+    "name" : "client.unsubscribe"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "publish" : {
+          "message" : {
+            "agentReasoning" : "because",
+            "author" : "user",
+            "chatID" : "chat-1",
+            "configuration" : {
+              "hostedWebSearchEnabled" : true,
+              "model" : "gpt-x",
+              "reasoningEffort" : "high",
+              "serviceTier" : "default",
+              "shouldThink" : true,
+              "vectorStoreIDs" : [
+                "vs_1",
+                "vs_2"
+              ]
+            },
+            "content" : {
+              "plainText" : {
+                "_0" : "Hello “world”",
+                "context" : "ctx"
+              }
+            },
+            "firstBlobRef" : "blob-1",
+            "inResponseTo" : "resp-0",
+            "responseID" : "resp-1",
+            "sentDate" : 1700000123000,
+            "uniqueID" : "A1B2C3D4-E5F6-4711-8899-AABBCCDDEEFF"
+          },
+          "partial" : false,
+          "toChatID" : "chat-1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.publish"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "publish" : {
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "plainText" : {
+                "_0" : "hi"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : true,
+          "toChatID" : "chat-1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.publish.text"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "selectSessionResponse" : {
+          "chatID" : "chat-1",
+          "originalMessage" : {
+            "agentReasoning" : "because",
+            "author" : "user",
+            "chatID" : "chat-1",
+            "configuration" : {
+              "hostedWebSearchEnabled" : true,
+              "model" : "gpt-x",
+              "reasoningEffort" : "high",
+              "serviceTier" : "default",
+              "shouldThink" : true,
+              "vectorStoreIDs" : [
+                "vs_1",
+                "vs_2"
+              ]
+            },
+            "content" : {
+              "plainText" : {
+                "_0" : "Hello “world”",
+                "context" : "ctx"
+              }
+            },
+            "firstBlobRef" : "blob-1",
+            "inResponseTo" : "resp-0",
+            "responseID" : "resp-1",
+            "sentDate" : 1700000123000,
+            "uniqueID" : "A1B2C3D4-E5F6-4711-8899-AABBCCDDEEFF"
+          },
+          "sessionGuid" : "s1",
+          "terminal" : true
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.selectSessionResponse"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "selectSessionResponse" : {
+          "chatID" : "chat-1",
+          "originalMessage" : {
+            "agentReasoning" : "because",
+            "author" : "user",
+            "chatID" : "chat-1",
+            "configuration" : {
+              "hostedWebSearchEnabled" : true,
+              "model" : "gpt-x",
+              "reasoningEffort" : "high",
+              "serviceTier" : "default",
+              "shouldThink" : true,
+              "vectorStoreIDs" : [
+                "vs_1",
+                "vs_2"
+              ]
+            },
+            "content" : {
+              "plainText" : {
+                "_0" : "Hello “world”",
+                "context" : "ctx"
+              }
+            },
+            "firstBlobRef" : "blob-1",
+            "inResponseTo" : "resp-0",
+            "responseID" : "resp-1",
+            "sentDate" : 1700000123000,
+            "uniqueID" : "A1B2C3D4-E5F6-4711-8899-AABBCCDDEEFF"
+          },
+          "terminal" : false
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.selectSessionResponse.decline"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "remoteCommandDecision" : {
+          "chatID" : "chat-1",
+          "decision" : "allowAlways",
+          "messageUniqueID" : "11111111-2222-3333-4444-555555555555"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.remoteCommandDecision"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "linkSession" : {
+          "chatID" : "chat-1",
+          "sessionGuid" : "s1",
+          "terminal" : true
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.linkSession"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "resolveMentions" : {
+          "identifiers" : [
+            "s1",
+            "session:abc",
+            "wg-1"
+          ]
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.resolveMentions"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "fetchSessionScreenInfo" : {
+          "sessionGuid" : "s1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.fetchSessionScreenInfo"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "fetchSessionContent" : {
+          "firstLine" : 10,
+          "lineCount" : 20,
+          "sessionGuid" : "s1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.fetchSessionContent"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "fetchHistoryTile" : {
+          "firstAbsLine" : 9000000000,
+          "generationId" : 3,
+          "lineCount" : 64,
+          "streamID" : 4000000000
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.fetchHistoryTile"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "fetchWorkgroupInfo" : {
+          "workgroupID" : "wg-1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.fetchWorkgroupInfo"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "fetchSessionTree" : {
+
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.fetchSessionTree"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "pushStatus" : {
+          "authorization" : "authorized",
+          "relaySecret" : "CQgH",
+          "sandbox" : true,
+          "token" : "AAEC+vv8/f7/"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.pushStatus"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "pushStatus" : {
+          "authorization" : "denied",
+          "sandbox" : false
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.pushStatus.denied"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "notificationPermissionResponse" : {
+          "authorization" : "notDetermined",
+          "requestID" : 18000000000000000000
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.notificationPermissionResponse"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "ping" : {
+
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.ping"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "relayRoomSecret" : {
+          "_0" : "AAEC+vv8/f7/"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.relayRoomSecret"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "messagesSince" : {
+          "collapseToken" : "abcdef",
+          "limit" : 5,
+          "nonce" : "n1",
+          "seq" : 12
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.messagesSince"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "messagesSince" : {
+          "collapseToken" : "abcdef",
+          "limit" : 5,
+          "seq" : 0
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.messagesSince.noNonce"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "syncSince" : {
+          "alertSeq" : 4,
+          "limit" : 50,
+          "messageSeq" : 3,
+          "nonce" : "n2"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.syncSince"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "unpairing" : {
+
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.unpairing"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "startSessionStream" : {
+          "params" : {
+            "maxBitrate" : 2000000,
+            "maxFrameRate" : 30,
+            "maxMediaFrameVersion" : 2,
+            "supportedCodecs" : [
+              "hevc",
+              "h264"
+            ]
+          },
+          "sessionGuid" : "s1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.startSessionStream"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "startSessionStream" : {
+          "params" : {
+            "maxFrameRate" : 12.5,
+            "supportedCodecs" : [
+              "h264"
+            ]
+          },
+          "sessionGuid" : "s1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.startSessionStream.minimal"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "stopSessionStream" : {
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.stopSessionStream"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "requestKeyframe" : {
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.requestKeyframe"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "updateStreamParams" : {
+          "params" : {
+            "maxBitrate" : 2000000,
+            "maxFrameRate" : 30,
+            "maxMediaFrameVersion" : 2,
+            "supportedCodecs" : [
+              "hevc",
+              "h264"
+            ]
+          },
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.updateStreamParams"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "streamAck" : {
+          "lastPTSMilliseconds" : 123456789012,
+          "queueDepth" : 2,
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.streamAck"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "reportScrollWheel" : {
+          "lines" : 3,
+          "streamID" : 5,
+          "up" : true
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.reportScrollWheel"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "selectionGesture" : {
+          "mode" : "smart",
+          "phase" : "begin",
+          "point" : {
+            "absLine" : 100,
+            "column" : 7
+          },
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.selectionGesture"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "clearSelection" : {
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.clearSelection"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "copySelection" : {
+          "sessionGuid" : "s1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.copySelection"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "selectAllInStream" : {
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.selectAllInStream"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "pasteText" : {
+          "sessionGuid" : "s1",
+          "text" : "echo ‘hi’\n"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.pasteText"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "sendKey" : {
+          "event" : {
+            "key" : {
+              "text" : {
+                "_0" : "a"
+              }
+            },
+            "modifiers" : {
+              "control" : false,
+              "leftOption" : false,
+              "rightOption" : false,
+              "shift" : false
+            }
+          },
+          "sessionGuid" : "s1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.sendKey.text"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "sendKey" : {
+          "event" : {
+            "key" : {
+              "special" : {
+                "_0" : "pageDown"
+              }
+            },
+            "modifiers" : {
+              "control" : true,
+              "leftOption" : true,
+              "rightOption" : false,
+              "shift" : false
+            }
+          },
+          "sessionGuid" : "s1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.sendKey.special"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "resizeSession" : {
+          "columns" : 80,
+          "rows" : 24,
+          "sessionGuid" : "s1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.resizeSession"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "fetchAutoProvideConsent" : {
+          "sessionGuid" : "s1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.fetchAutoProvideConsent"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "grantAutoProvideConsent" : {
+          "chatID" : "chat-1"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.grantAutoProvideConsent"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "answerModalAlert" : {
+          "alertID" : "alert-1",
+          "buttonIndex" : 1,
+          "inputs" : {
+            "name" : "Bob"
+          },
+          "suppress" : true
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.answerModalAlert"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "answerModalAlert" : {
+          "alertID" : "alert-1",
+          "buttonIndex" : 0,
+          "suppress" : false
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.answerModalAlert.noInputs"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "browserTap" : {
+          "streamID" : 5,
+          "x" : 10.5,
+          "y" : 20
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.browserTap"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "browserScroll" : {
+          "deltaX" : -3.25,
+          "deltaY" : 4,
+          "streamID" : 5,
+          "x" : 1,
+          "y" : 2
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.browserScroll"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "browserGoBack" : {
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.browserGoBack"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "browserGoForward" : {
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.browserGoForward"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "browserReload" : {
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.browserReload"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "browserStopLoading" : {
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.browserStopLoading"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "browserLoad" : {
+          "streamID" : 5,
+          "text" : "iterm2.com"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.browserLoad"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "answerLaunchPrompt" : {
+          "buttonID" : "b1",
+          "promptID" : "p1",
+          "streamID" : 5,
+          "text" : "review this"
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.answerLaunchPrompt"
+  },
+  {
+    "direction" : "client",
+    "json" : {
+      "payload" : {
+        "answerLaunchPrompt" : {
+          "buttonID" : "b2",
+          "promptID" : "p1",
+          "streamID" : 5
+        }
+      },
+      "requestID" : 7
+    },
+    "name" : "client.answerLaunchPrompt.noText"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "unsupported" : {
+
+        }
+      },
+      "requestID" : 3
+    },
+    "name" : "host.unsupported"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "hello" : {
+          "aiAvailable" : false,
+          "macStatus" : {
+            "mainBlocked" : true,
+            "modalAlerts" : [
+              {
+                "body" : "A job is running.",
+                "buttons" : [
+                  {
+                    "isCancel" : false,
+                    "isDestructive" : true,
+                    "offered" : true,
+                    "rememberable" : true,
+                    "title" : "OK"
+                  },
+                  {
+                    "isCancel" : true,
+                    "isDestructive" : false,
+                    "offered" : false,
+                    "rememberable" : false,
+                    "title" : "Cancel"
+                  }
+                ],
+                "hasAccessory" : true,
+                "heading" : "Close window?",
+                "id" : "alert-1",
+                "inputs" : [
+                  {
+                    "id" : "name",
+                    "kind" : "text",
+                    "label" : "Name",
+                    "value" : "x"
+                  },
+                  {
+                    "id" : "count",
+                    "kind" : "integer",
+                    "maximum" : 10,
+                    "minimum" : 1,
+                    "value" : "3"
+                  }
+                ],
+                "isAppModal" : false,
+                "sessionGuids" : [
+                  "s1"
+                ],
+                "suppressionDefault" : true,
+                "suppressionLabel" : "Don’t ask again"
+              }
+            ]
+          },
+          "minimumPeer" : 11,
+          "revision" : 17,
+          "wantsNotificationPermission" : true
+        }
+      },
+      "requestID" : 1
+    },
+    "name" : "host.hello"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "hello" : {
+          "minimumPeer" : 11,
+          "revision" : 12
+        }
+      },
+      "requestID" : 1
+    },
+    "name" : "host.hello.minimal"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "chatsAndSessions" : {
+          "chats" : [
+            {
+              "chat" : {
+                "blobProtocol" : 1,
+                "browserSessionGuid" : "browser-1",
+                "claimedScopes" : [
+                  "session:abc",
+                  "wg-1"
+                ],
+                "creationDate" : 1700000000250,
+                "icon" : "AAEC+vv8/f7/",
+                "id" : "chat-1",
+                "lastModifiedDate" : 1700000123000,
+                "modelName" : "model",
+                "modelVendor" : 2,
+                "orchestrationEnabled" : true,
+                "permissions" : "perm",
+                "terminalSessionGuid" : "term-1",
+                "title" : "Build",
+                "vectorStore" : "vs",
+                "watchers" : [
+                  {
+                    "condition" : "done",
+                    "fireDate" : 1700000123000,
+                    "mode" : "timer",
+                    "note" : "n",
+                    "notifyUser" : true,
+                    "registeredAt" : 1700000000250,
+                    "roleID" : "r1",
+                    "roleName" : "Coder",
+                    "screenReadConsented" : false,
+                    "sessionGUID" : "s1",
+                    "targetState" : "idle",
+                    "tmuxPane" : {
+                      "pane" : 3,
+                      "tmuxSessionGUID" : "tmux-1"
+                    },
+                    "watcherID" : "w1",
+                    "workgroupID" : "wg1",
+                    "workgroupName" : "Team"
+                  }
+                ]
+              },
+              "muted" : true,
+              "snippet" : "Last"
+            },
+            {
+              "chat" : {
+                "claimedScopes" : [
+
+                ],
+                "creationDate" : 1700000000250,
+                "id" : "chat-2",
+                "lastModifiedDate" : 1700000000250,
+                "orchestrationEnabled" : false,
+                "permissions" : "",
+                "title" : "Plain",
+                "watchers" : [
+
+                ]
+              }
+            }
+          ],
+          "sessions" : [
+            {
+              "guid" : "s1",
+              "isBrowser" : false,
+              "name" : "zsh",
+              "subtitle" : "~/src"
+            },
+            {
+              "guid" : "s2",
+              "isBrowser" : true,
+              "name" : "zsh",
+              "subtitle" : "~/src"
+            }
+          ]
+        }
+      },
+      "requestID" : 2
+    },
+    "name" : "host.chatsAndSessions"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "chatCreated" : {
+          "entry" : {
+            "chat" : {
+              "claimedScopes" : [
+
+              ],
+              "creationDate" : 1700000000250,
+              "id" : "chat-2",
+              "lastModifiedDate" : 1700000000250,
+              "orchestrationEnabled" : false,
+              "permissions" : "",
+              "title" : "Plain",
+              "watchers" : [
+
+              ]
+            },
+            "muted" : false
+          }
+        }
+      },
+      "requestID" : 2
+    },
+    "name" : "host.chatCreated"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "history" : {
+          "chatID" : "chat-1",
+          "maxSeq" : 77,
+          "messages" : [
+            {
+              "agentReasoning" : "because",
+              "author" : "user",
+              "chatID" : "chat-1",
+              "configuration" : {
+                "hostedWebSearchEnabled" : true,
+                "model" : "gpt-x",
+                "reasoningEffort" : "high",
+                "serviceTier" : "default",
+                "shouldThink" : true,
+                "vectorStoreIDs" : [
+                  "vs_1",
+                  "vs_2"
+                ]
+              },
+              "content" : {
+                "plainText" : {
+                  "_0" : "Hello “world”",
+                  "context" : "ctx"
+                }
+              },
+              "firstBlobRef" : "blob-1",
+              "inResponseTo" : "resp-0",
+              "responseID" : "resp-1",
+              "sentDate" : 1700000123000,
+              "uniqueID" : "A1B2C3D4-E5F6-4711-8899-AABBCCDDEEFF"
+            },
+            {
+              "author" : "agent",
+              "chatID" : "chat-1",
+              "content" : {
+                "markdown" : {
+                  "_0" : "# Title"
+                }
+              },
+              "sentDate" : 1700000000250,
+              "uniqueID" : "11111111-2222-3333-4444-555555555555"
+            }
+          ]
+        }
+      },
+      "requestID" : 4
+    },
+    "name" : "host.history"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "agentReasoning" : "because",
+            "author" : "user",
+            "chatID" : "chat-1",
+            "configuration" : {
+              "hostedWebSearchEnabled" : true,
+              "model" : "gpt-x",
+              "reasoningEffort" : "high",
+              "serviceTier" : "default",
+              "shouldThink" : true,
+              "vectorStoreIDs" : [
+                "vs_1",
+                "vs_2"
+              ]
+            },
+            "content" : {
+              "plainText" : {
+                "_0" : "Hello “world”",
+                "context" : "ctx"
+              }
+            },
+            "firstBlobRef" : "blob-1",
+            "inResponseTo" : "resp-0",
+            "responseID" : "resp-1",
+            "sentDate" : 1700000123000,
+            "uniqueID" : "A1B2C3D4-E5F6-4711-8899-AABBCCDDEEFF"
+          },
+          "partial" : true
+        }
+      }
+    },
+    "name" : "host.delivery"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "messagesRemoved" : {
+          "chatID" : "chat-1",
+          "messageIDs" : [
+            "11111111-2222-3333-4444-555555555555"
+          ]
+        }
+      }
+    },
+    "name" : "host.messagesRemoved"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "typingStatus" : {
+          "chatID" : "chat-1",
+          "isTyping" : true,
+          "participant" : "agent"
+        }
+      }
+    },
+    "name" : "host.typingStatus"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "turnLifecycle" : {
+          "chatID" : "chat-1",
+          "event" : "started"
+        }
+      }
+    },
+    "name" : "host.turnLifecycle.started"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "turnLifecycle" : {
+          "chatID" : "chat-1",
+          "event" : "ended"
+        }
+      }
+    },
+    "name" : "host.turnLifecycle.ended"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "mentionsResolved" : {
+          "_0" : [
+            {
+              "displayName" : "zsh",
+              "identifier" : "s1",
+              "sessionGuid" : "s1"
+            },
+            {
+              "displayName" : "Team",
+              "identifier" : "wg-1",
+              "sessionGuid" : "s2",
+              "workgroupID" : "wg-1"
+            },
+            {
+              "identifier" : "gone"
+            }
+          ]
+        }
+      },
+      "requestID" : 5
+    },
+    "name" : "host.mentionsResolved"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "sessionScreenInfo" : {
+          "_0" : {
+            "columns" : 80,
+            "guid" : "s1",
+            "lineCount" : 1000,
+            "lineHeight" : 17,
+            "name" : "zsh",
+            "scale" : 2,
+            "width" : 642.5
+          }
+        }
+      },
+      "requestID" : 6
+    },
+    "name" : "host.sessionScreenInfo"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "sessionContent" : {
+          "_0" : {
+            "firstLine" : 10,
+            "guid" : "s1",
+            "lineCount" : 20,
+            "pngData" : "AAEC+vv8/f7/"
+          }
+        }
+      },
+      "requestID" : 6
+    },
+    "name" : "host.sessionContent"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "historyTile" : {
+          "_0" : {
+            "firstAbsLine" : 9000000000,
+            "generationId" : 3,
+            "lineCount" : 64,
+            "pngData" : "AAEC+vv8/f7/",
+            "rowLayouts" : [
+              {
+                "absLine" : 9000000000,
+                "edges" : [
+                  0,
+                  0.5,
+                  1.75,
+                  3
+                ]
+              }
+            ],
+            "streamID" : 4000000000,
+            "windowFirstAbsLine" : 8999999000,
+            "windowLineCount" : 5000
+          }
+        }
+      },
+      "requestID" : 6
+    },
+    "name" : "host.historyTile"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "historyTile" : {
+          "_0" : {
+            "firstAbsLine" : 0,
+            "generationId" : 1,
+            "lineCount" : 0,
+            "pngData" : "",
+            "streamID" : 1,
+            "windowFirstAbsLine" : 0,
+            "windowLineCount" : 0
+          }
+        }
+      },
+      "requestID" : 6
+    },
+    "name" : "host.historyTile.noLayouts"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "workgroupInfo" : {
+          "_0" : {
+            "members" : [
+              {
+                "detailText" : "compiling",
+                "roleName" : "Coder",
+                "sessionGuid" : "s1",
+                "sessionName" : "zsh",
+                "state" : "working",
+                "statusText" : "busy"
+              },
+              {
+                "roleName" : "Review",
+                "state" : "unknown"
+              }
+            ],
+            "name" : "Team",
+            "workgroupID" : "wg-1"
+          }
+        }
+      },
+      "requestID" : 6
+    },
+    "name" : "host.workgroupInfo"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "sessionTree" : {
+          "_0" : {
+            "windows" : [
+              {
+                "tabs" : [
+                  {
+                    "panes" : [
+                      {
+                        "peers" : [
+
+                        ],
+                        "session" : {
+                          "guid" : "s1",
+                          "isBrowser" : false,
+                          "name" : "zsh",
+                          "subtitle" : "~/src"
+                        }
+                      },
+                      {
+                        "peers" : [
+                          {
+                            "roleName" : "Code Review",
+                            "session" : {
+                              "guid" : "s3",
+                              "isBrowser" : false,
+                              "name" : "zsh",
+                              "subtitle" : "~/src"
+                            }
+                          }
+                        ],
+                        "session" : {
+                          "guid" : "s2",
+                          "isBrowser" : false,
+                          "name" : "zsh",
+                          "subtitle" : "~/src"
+                        }
+                      }
+                    ],
+                    "title" : "Tab 1"
+                  }
+                ],
+                "title" : "Window 1"
+              }
+            ]
+          }
+        }
+      },
+      "requestID" : 6
+    },
+    "name" : "host.sessionTree"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "pong" : {
+
+        }
+      },
+      "requestID" : 9
+    },
+    "name" : "host.pong"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "relayRoomSecretStored" : {
+
+        }
+      },
+      "requestID" : 9
+    },
+    "name" : "host.relayRoomSecretStored"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "chatListChanged" : {
+          "chats" : [
+            {
+              "chat" : {
+                "blobProtocol" : 1,
+                "browserSessionGuid" : "browser-1",
+                "claimedScopes" : [
+                  "session:abc",
+                  "wg-1"
+                ],
+                "creationDate" : 1700000000250,
+                "icon" : "AAEC+vv8/f7/",
+                "id" : "chat-1",
+                "lastModifiedDate" : 1700000123000,
+                "modelName" : "model",
+                "modelVendor" : 2,
+                "orchestrationEnabled" : true,
+                "permissions" : "perm",
+                "terminalSessionGuid" : "term-1",
+                "title" : "Build",
+                "vectorStore" : "vs",
+                "watchers" : [
+                  {
+                    "condition" : "done",
+                    "fireDate" : 1700000123000,
+                    "mode" : "timer",
+                    "note" : "n",
+                    "notifyUser" : true,
+                    "registeredAt" : 1700000000250,
+                    "roleID" : "r1",
+                    "roleName" : "Coder",
+                    "screenReadConsented" : false,
+                    "sessionGUID" : "s1",
+                    "targetState" : "idle",
+                    "tmuxPane" : {
+                      "pane" : 3,
+                      "tmuxSessionGUID" : "tmux-1"
+                    },
+                    "watcherID" : "w1",
+                    "workgroupID" : "wg1",
+                    "workgroupName" : "Team"
+                  }
+                ]
+              },
+              "snippet" : "s"
+            }
+          ]
+        }
+      }
+    },
+    "name" : "host.chatListChanged"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "requestNotificationPermission" : {
+          "requestID" : 18000000000000000000
+        }
+      }
+    },
+    "name" : "host.requestNotificationPermission"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "unpaired" : {
+
+        }
+      }
+    },
+    "name" : "host.unpaired"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "messagesSince" : {
+          "chatName" : "Build",
+          "maxSeq" : 12,
+          "previews" : [
+            {
+              "author" : "agent",
+              "body" : "Done",
+              "uniqueID" : "11111111-2222-3333-4444-555555555555"
+            },
+            {
+              "author" : "user",
+              "body" : "Thanks",
+              "uniqueID" : "A1B2C3D4-E5F6-4711-8899-AABBCCDDEEFF"
+            }
+          ],
+          "reset" : false,
+          "truncated" : true
+        }
+      },
+      "requestID" : 10
+    },
+    "name" : "host.messagesSince"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "syncSince" : {
+          "alertReset" : true,
+          "items" : [
+            {
+              "message" : {
+                "author" : "agent",
+                "body" : "Done",
+                "chatID" : "chat-1",
+                "chatName" : "Build",
+                "seq" : 5,
+                "uniqueID" : "11111111-2222-3333-4444-555555555555"
+              }
+            },
+            {
+              "alert" : {
+                "alertID" : "A1B2C3D4-E5F6-4711-8899-AABBCCDDEEFF",
+                "body" : "Bell",
+                "seq" : 6,
+                "threadKey" : "s1",
+                "title" : "Mark Set"
+              }
+            },
+            {
+
+            }
+          ],
+          "maxAlertSeq" : 6,
+          "maxMessageSeq" : 5,
+          "messageReset" : false,
+          "truncated" : false
+        }
+      },
+      "requestID" : 11
+    },
+    "name" : "host.syncSince"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "error" : {
+          "_0" : {
+            "code" : "aiUnavailable",
+            "message" : "AI is off"
+          }
+        }
+      },
+      "requestID" : 12
+    },
+    "name" : "host.error"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "error" : {
+          "_0" : {
+            "code" : "unknownChat",
+            "message" : "No such chat"
+          }
+        }
+      }
+    },
+    "name" : "host.error.unknownChat"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "streamStarted" : {
+          "_0" : {
+            "codec" : "hevc",
+            "streamID" : 5
+          }
+        }
+      },
+      "requestID" : 13
+    },
+    "name" : "host.streamStarted"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "streamConfig" : {
+          "_0" : {
+            "altScreen" : true,
+            "canResize" : true,
+            "cellGeometry" : {
+              "cellHeight" : 34.5,
+              "cellWidth" : 16,
+              "leftMargin" : 0,
+              "topMargin" : 0
+            },
+            "codecExtradata" : "AAEC+vv8/f7/",
+            "columns" : 120,
+            "firstAbsLine" : 9000000000,
+            "generationId" : 2,
+            "isBrowser" : true,
+            "pixelHeight" : 1080,
+            "pixelWidth" : 1920,
+            "rows" : 40,
+            "scale" : 2,
+            "scrollWheelReporting" : true,
+            "streamID" : 5,
+            "totalLines" : 300
+          }
+        }
+      }
+    },
+    "name" : "host.streamConfig"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "streamConfig" : {
+          "_0" : {
+            "altScreen" : false,
+            "codecExtradata" : "AQ==",
+            "columns" : 10,
+            "firstAbsLine" : 0,
+            "generationId" : 1,
+            "isBrowser" : false,
+            "pixelHeight" : 50,
+            "pixelWidth" : 100,
+            "rows" : 5,
+            "scale" : 1.5,
+            "scrollWheelReporting" : false,
+            "streamID" : 5,
+            "totalLines" : 0
+          }
+        }
+      }
+    },
+    "name" : "host.streamConfig.minimal"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "streamEnded" : {
+          "reason" : "dataLimitReached",
+          "streamID" : 5
+        }
+      }
+    },
+    "name" : "host.streamEnded"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "streamExtent" : {
+          "firstAbsLine" : 100,
+          "streamID" : 5,
+          "totalLines" : 200
+        }
+      }
+    },
+    "name" : "host.streamExtent"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "selectionText" : {
+          "text" : "selected"
+        }
+      },
+      "requestID" : 14
+    },
+    "name" : "host.selectionText"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "selectionRange" : {
+          "range" : {
+            "end" : {
+              "absLine" : 3,
+              "column" : 4
+            },
+            "start" : {
+              "absLine" : 1,
+              "column" : 2
+            }
+          },
+          "streamID" : 5
+        }
+      }
+    },
+    "name" : "host.selectionRange"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "selectionRange" : {
+          "streamID" : 5
+        }
+      }
+    },
+    "name" : "host.selectionRange.none"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "autoProvideConsent" : {
+          "satisfied" : true
+        }
+      },
+      "requestID" : 15
+    },
+    "name" : "host.autoProvideConsent"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "aiAvailabilityChanged" : {
+          "available" : false
+        }
+      }
+    },
+    "name" : "host.aiAvailabilityChanged"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "macStatusChanged" : {
+          "status" : {
+            "mainBlocked" : false,
+            "modalAlerts" : [
+              {
+                "body" : "A job is running.",
+                "buttons" : [
+                  {
+                    "isCancel" : false,
+                    "isDestructive" : true,
+                    "offered" : true,
+                    "rememberable" : true,
+                    "title" : "OK"
+                  },
+                  {
+                    "isCancel" : true,
+                    "isDestructive" : false,
+                    "offered" : false,
+                    "rememberable" : false,
+                    "title" : "Cancel"
+                  }
+                ],
+                "hasAccessory" : true,
+                "heading" : "Close window?",
+                "id" : "alert-1",
+                "inputs" : [
+                  {
+                    "id" : "name",
+                    "kind" : "text",
+                    "label" : "Name",
+                    "value" : "x"
+                  },
+                  {
+                    "id" : "count",
+                    "kind" : "integer",
+                    "maximum" : 10,
+                    "minimum" : 1,
+                    "value" : "3"
+                  }
+                ],
+                "isAppModal" : false,
+                "sessionGuids" : [
+                  "s1"
+                ],
+                "suppressionDefault" : true,
+                "suppressionLabel" : "Don’t ask again"
+              },
+              {
+                "body" : "",
+                "buttons" : [
+
+                ],
+                "hasAccessory" : false,
+                "heading" : "",
+                "id" : "alert-2",
+                "inputs" : [
+
+                ],
+                "isAppModal" : true,
+                "sessionGuids" : [
+
+                ],
+                "suppressionDefault" : false
+              }
+            ]
+          }
+        }
+      }
+    },
+    "name" : "host.macStatusChanged"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "modalAlertAnswerRejected" : {
+          "alertID" : "alert-1"
+        }
+      }
+    },
+    "name" : "host.modalAlertAnswerRejected"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "browserEditingChanged" : {
+          "editing" : true,
+          "streamID" : 5
+        }
+      }
+    },
+    "name" : "host.browserEditingChanged"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "browserNavigationChanged" : {
+          "state" : {
+            "canGoBack" : true,
+            "canGoForward" : false,
+            "isLoading" : true,
+            "title" : "iTerm2",
+            "url" : "https://iterm2.com/"
+          },
+          "streamID" : 5
+        }
+      }
+    },
+    "name" : "host.browserNavigationChanged"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "launchPromptChanged" : {
+          "prompt" : {
+            "body" : "Waiting for a prompt",
+            "buttons" : [
+              {
+                "id" : "b1",
+                "isCancel" : false,
+                "isDefault" : true,
+                "title" : "Start"
+              },
+              {
+                "id" : "b2",
+                "isCancel" : true,
+                "isDefault" : false,
+                "title" : "Cancel"
+              }
+            ],
+            "id" : "p1",
+            "savedTexts" : [
+              {
+                "name" : "Default",
+                "text" : "Review the diff"
+              }
+            ],
+            "text" : "draft",
+            "textLabel" : "Prompt",
+            "title" : "Code Review"
+          },
+          "streamID" : 5
+        }
+      }
+    },
+    "name" : "host.launchPromptChanged"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "launchPromptChanged" : {
+          "streamID" : 5
+        }
+      }
+    },
+    "name" : "host.launchPromptChanged.none"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "streamRowLayouts" : {
+          "streamID" : 5,
+          "update" : {
+            "cleared" : [
+              101,
+              102
+            ],
+            "firstAbsLine" : 100,
+            "lineCount" : 40,
+            "reset" : true,
+            "rows" : [
+              {
+                "absLine" : 9000000000,
+                "edges" : [
+                  0,
+                  0.5,
+                  1.75,
+                  3
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    "name" : "host.streamRowLayouts"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "plainText" : {
+                "_0" : "Hello",
+                "context" : "extra"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.plainText"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "plainText" : {
+                "_0" : "Hello"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.plainText.noContext"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "markdown" : {
+                "_0" : "**bold** and `code`"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.markdown"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "explanationRequest" : {
+                "request" : {
+                  "_boxedUserInfo" : "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCFET0NUWVBFIHBsaXN0IFBVQkxJQyAiLS8vQXBwbGUvL0RURCBQTElTVCAxLjAvL0VOIiAiaHR0cDovL3d3dy5hcHBsZS5jb20vRFREcy9Qcm9wZXJ0eUxpc3QtMS4wLmR0ZCI+CjxwbGlzdCB2ZXJzaW9uPSIxLjAiPgo8ZGljdD4KCTxrZXk+a2V5PC9rZXk+Cgk8c3RyaW5nPnZhbHVlPC9zdHJpbmc+CjwvZGljdD4KPC9wbGlzdD4K",
+                  "command" : "make",
+                  "context" : {
+                    "baseOffset" : 42,
+                    "sessionID" : "s1"
+                  },
+                  "originalString" : {
+                    "gridCoords" : {
+                      "coords" : [
+                        {
+                          "x" : 0,
+                          "y" : 4
+                        },
+                        {
+                          "x" : 1,
+                          "y" : 4
+                        }
+                      ]
+                    },
+                    "string" : "error: text file busy"
+                  },
+                  "question" : "Why?",
+                  "subjectMatter" : "build output",
+                  "truncated" : true,
+                  "url" : "https://example.com/build?id=1"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.explanationRequest"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "explanationResponse" : {
+                "_0" : {
+                  "annotations" : [
+                    {
+                      "annotatedText" : "text",
+                      "line" : 0,
+                      "note" : "The file is in use",
+                      "utf16Length" : 4,
+                      "utf16OffsetInLine" : 7
+                    }
+                  ],
+                  "mainResponse" : "It is busy.",
+                  "rawResponse" : "<raw>",
+                  "request" : {
+                    "_boxedUserInfo" : "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCFET0NUWVBFIHBsaXN0IFBVQkxJQyAiLS8vQXBwbGUvL0RURCBQTElTVCAxLjAvL0VOIiAiaHR0cDovL3d3dy5hcHBsZS5jb20vRFREcy9Qcm9wZXJ0eUxpc3QtMS4wLmR0ZCI+CjxwbGlzdCB2ZXJzaW9uPSIxLjAiPgo8ZGljdD4KCTxrZXk+a2V5PC9rZXk+Cgk8c3RyaW5nPnZhbHVlPC9zdHJpbmc+CjwvZGljdD4KPC9wbGlzdD4K",
+                    "command" : "make",
+                    "context" : {
+                      "baseOffset" : 42,
+                      "sessionID" : "s1"
+                    },
+                    "originalString" : {
+                      "gridCoords" : {
+                        "coords" : [
+                          {
+                            "x" : 0,
+                            "y" : 4
+                          },
+                          {
+                            "x" : 1,
+                            "y" : 4
+                          }
+                        ]
+                      },
+                      "string" : "error: text file busy"
+                    },
+                    "question" : "Why?",
+                    "subjectMatter" : "build output",
+                    "truncated" : true,
+                    "url" : "https://example.com/build?id=1"
+                  },
+                  "unparsed" : "rest"
+                },
+                "_1" : {
+                  "annotations" : [
+                    {
+                      "annotatedText" : "text",
+                      "line" : 0,
+                      "note" : "The file is in use",
+                      "utf16Length" : 4,
+                      "utf16OffsetInLine" : 7
+                    }
+                  ],
+                  "final" : false,
+                  "mainResponse" : "partial",
+                  "messageID" : "00000000-0000-4000-8000-000000000003"
+                },
+                "markdown" : "It is busy."
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.explanationResponse"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "explanationResponse" : {
+                "_0" : {
+                  "annotations" : [
+                    {
+                      "annotatedText" : "text",
+                      "line" : 0,
+                      "note" : "The file is in use",
+                      "utf16Length" : 4,
+                      "utf16OffsetInLine" : 7
+                    }
+                  ],
+                  "mainResponse" : "It is busy.",
+                  "rawResponse" : "<raw>",
+                  "request" : {
+                    "_boxedUserInfo" : "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPCFET0NUWVBFIHBsaXN0IFBVQkxJQyAiLS8vQXBwbGUvL0RURCBQTElTVCAxLjAvL0VOIiAiaHR0cDovL3d3dy5hcHBsZS5jb20vRFREcy9Qcm9wZXJ0eUxpc3QtMS4wLmR0ZCI+CjxwbGlzdCB2ZXJzaW9uPSIxLjAiPgo8ZGljdD4KCTxrZXk+a2V5PC9rZXk+Cgk8c3RyaW5nPnZhbHVlPC9zdHJpbmc+CjwvZGljdD4KPC9wbGlzdD4K",
+                    "command" : "make",
+                    "context" : {
+                      "baseOffset" : 42,
+                      "sessionID" : "s1"
+                    },
+                    "originalString" : {
+                      "gridCoords" : {
+                        "coords" : [
+                          {
+                            "x" : 0,
+                            "y" : 4
+                          },
+                          {
+                            "x" : 1,
+                            "y" : 4
+                          }
+                        ]
+                      },
+                      "string" : "error: text file busy"
+                    },
+                    "question" : "Why?",
+                    "subjectMatter" : "build output",
+                    "truncated" : true,
+                    "url" : "https://example.com/build?id=1"
+                  },
+                  "unparsed" : "rest"
+                },
+                "markdown" : ""
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.explanationResponse.noUpdate"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "executeCommand" : {
+                      "_0" : {
+                        "command" : "ls -la"
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "functionCall" : {
+                        "_0" : {
+                          "arguments" : "{\"command\":\"ls\"}",
+                          "id" : "call_1",
+                          "name" : "execute_command",
+                          "thoughtSignature" : "sig"
+                        },
+                        "id" : {
+                          "callID" : "call_1",
+                          "itemID" : "item_1"
+                        }
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : true
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommandRequest.classic"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "argsJSON" : "{\"text\":\"hi\"}",
+                  "kind" : "external",
+                  "llmMessage" : {
+                    "body" : {
+                      "functionCall" : {
+                        "_0" : {
+                          "arguments" : "{\"command\":\"ls\"}",
+                          "id" : "call_1",
+                          "name" : "execute_command",
+                          "thoughtSignature" : "sig"
+                        }
+                      }
+                    },
+                    "role" : "assistant"
+                  },
+                  "markdownDescription" : "Send *hi*",
+                  "name" : "send_text"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommandRequest.external"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "watcherEvent" : {
+                "_0" : {
+                  "detail" : "Coder is idle",
+                  "pushed" : true,
+                  "reason" : "stateReached",
+                  "roleID" : "r1",
+                  "roleName" : "Coder",
+                  "screenLastChanged" : "< 1 min ago",
+                  "stateReached" : "idle",
+                  "timestamp" : 1700000000250,
+                  "watcherID" : "w1",
+                  "workgroupID" : "wg-1",
+                  "workgroupName" : "Team"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.watcherEvent"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "watcherEvent" : {
+                "_0" : {
+                  "detail" : "Gave up",
+                  "reason" : "watchTimedOut",
+                  "roleID" : "r1",
+                  "roleName" : "Coder",
+                  "stateReached" : "",
+                  "timestamp" : 1700000123000,
+                  "watcherID" : "w2",
+                  "workgroupID" : "wg-1",
+                  "workgroupName" : "Team"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.watcherEvent.minimal"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandResponse" : {
+                "_0" : {
+                  "success" : "total 0"
+                },
+                "_1" : "11111111-2222-3333-4444-555555555555",
+                "_2" : "execute_command",
+                "_3" : {
+                  "callID" : "call_1",
+                  "itemID" : "item_1"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommandResponse.success"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandResponse" : {
+                "_0" : {
+                  "failure" : {
+                    "message" : "Too big",
+                    "type" : 1
+                  }
+                },
+                "_1" : "A1B2C3D4-E5F6-4711-8899-AABBCCDDEEFF",
+                "_2" : "get_screen_contents"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommandResponse.failure"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "selectSessionRequest" : {
+                "_0" : {
+                  "agentReasoning" : "because",
+                  "author" : "user",
+                  "chatID" : "chat-1",
+                  "configuration" : {
+                    "hostedWebSearchEnabled" : true,
+                    "model" : "gpt-x",
+                    "reasoningEffort" : "high",
+                    "serviceTier" : "default",
+                    "shouldThink" : true,
+                    "vectorStoreIDs" : [
+                      "vs_1",
+                      "vs_2"
+                    ]
+                  },
+                  "content" : {
+                    "plainText" : {
+                      "_0" : "Hello “world”",
+                      "context" : "ctx"
+                    }
+                  },
+                  "firstBlobRef" : "blob-1",
+                  "inResponseTo" : "resp-0",
+                  "responseID" : "resp-1",
+                  "sentDate" : 1700000123000,
+                  "uniqueID" : "A1B2C3D4-E5F6-4711-8899-AABBCCDDEEFF"
+                },
+                "terminal" : true
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.selectSessionRequest"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "pickingSession" : {
+
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.pickingSession"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "executingCommand" : {
+                      "_0" : {
+                        "content" : {
+                          "getScreenContents" : {
+                            "_0" : {
+                              "lines" : 25
+                            }
+                          }
+                        },
+                        "llmMessage" : {
+                          "body" : {
+                            "functionCall" : {
+                              "_0" : {
+                                "arguments" : "{\"command\":\"ls\"}",
+                                "id" : "call_1",
+                                "name" : "execute_command",
+                                "thoughtSignature" : "sig"
+                              },
+                              "id" : {
+                                "callID" : "call_1",
+                                "itemID" : "item_1"
+                              }
+                            }
+                          },
+                          "role" : "assistant"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.executingCommand"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "notice" : {
+                      "_0" : "Heads up"
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.notice"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "streamingChanged" : {
+                      "_0" : "stoppedAutomatically"
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.streamingChanged"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "offerLink" : {
+                      "guid" : "s1",
+                      "name" : "zsh",
+                      "terminal" : true
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.offerLink"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "offerLink" : {
+                      "guid" : "b1",
+                      "terminal" : false
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.offerLink.noName"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "offerOrchestration" : {
+
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.offerOrchestration"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "permissions" : {
+                      "guid" : "s1",
+                      "terminal" : true
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.permissions"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "workgroupPermissionRequest" : {
+                      "requestID" : "req-1",
+                      "summary" : "Send text",
+                      "workgroupID" : "wg-1",
+                      "workgroupName" : "Team"
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.workgroupPermissionRequest"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "enableOrchestrationRequest" : {
+                      "requestID" : "req-2"
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.enableOrchestrationRequest"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "clientLocal" : {
+                "_0" : {
+                  "action" : {
+                    "orchestrationPermissionGranted" : {
+                      "name" : "zsh",
+                      "scope" : "session:s1"
+                    }
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.clientLocal.orchestrationPermissionGranted"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "renameChat" : {
+                "_0" : "New title"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.renameChat"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "append" : {
+                "string" : "chunk",
+                "uuid" : "11111111-2222-3333-4444-555555555555"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.append"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "appendAttachment" : {
+                "attachment" : {
+                  "id" : "file_1",
+                  "inline" : false,
+                  "type" : {
+                    "file" : {
+                      "_0" : {
+                        "content" : "AAEC+vv8/f7/",
+                        "localPath" : "/tmp/notes.txt",
+                        "mimeType" : "text/plain",
+                        "name" : "notes.txt"
+                      }
+                    }
+                  }
+                },
+                "uuid" : "11111111-2222-3333-4444-555555555555"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.appendAttachment"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "commit" : {
+                "_0" : "11111111-2222-3333-4444-555555555555"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.commit"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "userCommand" : {
+                "_0" : {
+                  "stop" : {
+
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.userCommand.stop"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "userCommand" : {
+                "_0" : {
+                  "workgroupPermissionResponse" : {
+                    "approved" : true,
+                    "requestID" : "req-1"
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.userCommand.workgroupPermissionResponse"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "userCommand" : {
+                "_0" : {
+                  "enableOrchestrationResponse" : {
+                    "approved" : false,
+                    "requestID" : "req-2"
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.userCommand.enableOrchestrationResponse"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "userCommand" : {
+                "_0" : {
+                  "revokeOrchestrationPermission" : {
+                    "scope" : "wg-1"
+                  }
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.userCommand.revokeOrchestrationPermission"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "user",
+            "chatID" : "chat-1",
+            "content" : {
+              "setPermissions" : {
+                "_0" : [
+                  "Write to the File System"
+                ]
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.setPermissions"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "vectorStoreCreated" : {
+                "id" : "vs_1"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.vectorStoreCreated"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "terminalCommand" : {
+                "_0" : {
+                  "command" : "false",
+                  "directory" : "/tmp",
+                  "exitCode" : 1,
+                  "hostname" : "mac",
+                  "output" : "",
+                  "url" : "file://mac/tmp",
+                  "username" : "george"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.terminalCommand"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "terminalCommand" : {
+                "_0" : {
+                  "aborted" : true,
+                  "command" : "sleep 100",
+                  "exitCode" : 0,
+                  "output" : "^C",
+                  "url" : "file:///tmp"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.terminalCommand.aborted"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "multipart" : {
+                "_0" : [
+                  {
+                    "plainText" : {
+                      "_0" : "plain"
+                    }
+                  },
+                  {
+                    "markdown" : {
+                      "_0" : "*md*"
+                    }
+                  },
+                  {
+                    "attachment" : {
+                      "_0" : {
+                        "id" : "ci_1",
+                        "inline" : true,
+                        "type" : {
+                          "code" : {
+                            "_0" : "print(1)"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "attachment" : {
+                      "_0" : {
+                        "id" : "status_1",
+                        "inline" : true,
+                        "type" : {
+                          "statusUpdate" : {
+                            "_0" : {
+                              "multipart" : {
+                                "_0" : [
+                                  {
+                                    "webSearchStarted" : {
+
+                                    }
+                                  },
+                                  {
+                                    "webSearchFinished" : {
+                                      "_0" : "kotlin"
+                                    }
+                                  },
+                                  {
+                                    "webSearchFinished" : {
+
+                                    }
+                                  },
+                                  {
+                                    "codeInterpreterStarted" : {
+
+                                    }
+                                  },
+                                  {
+                                    "codeInterpreterFinished" : {
+
+                                    }
+                                  },
+                                  {
+                                    "reasoningSummaryUpdate" : {
+                                      "_0" : "thinking"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "attachment" : {
+                      "_0" : {
+                        "id" : "file_1",
+                        "inline" : false,
+                        "type" : {
+                          "file" : {
+                            "_0" : {
+                              "content" : "AAEC+vv8/f7/",
+                              "localPath" : "/tmp/notes.txt",
+                              "mimeType" : "text/plain",
+                              "name" : "notes.txt"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "attachment" : {
+                      "_0" : {
+                        "id" : "f2",
+                        "inline" : false,
+                        "type" : {
+                          "fileID" : {
+                            "id" : "file-abc",
+                            "name" : "report.pdf"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "context" : {
+                      "_0" : "user context"
+                    }
+                  }
+                ],
+                "vectorStoreID" : "vs_1"
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.multipart"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "multipart" : {
+                "_0" : [
+
+                ]
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.multipart.noVectorStore"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "unsupported" : {
+
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.unsupported"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "isAtPrompt" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.isAtPrompt"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "executeCommand" : {
+                      "_0" : {
+                        "command" : ""
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.executeCommand"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getLastExitStatus" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getLastExitStatus"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getCommandHistory" : {
+                      "_0" : {
+                        "limit" : 100
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getCommandHistory"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getLastCommand" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getLastCommand"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getCommandBeforeCursor" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getCommandBeforeCursor"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "searchCommandHistory" : {
+                      "_0" : {
+                        "query" : ""
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.searchCommandHistory"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getCommandOutput" : {
+                      "_0" : {
+                        "id" : ""
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getCommandOutput"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getScreenContents" : {
+                      "_0" : {
+                        "lines" : 0
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getScreenContents"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getTerminalSize" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getTerminalSize"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getShellType" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getShellType"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "detectSSHSession" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.detectSSHSession"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getRemoteHostname" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getRemoteHostname"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getUserIdentity" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getUserIdentity"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getCurrentDirectory" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getCurrentDirectory"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "setClipboard" : {
+                      "_0" : {
+                        "text" : ""
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.setClipboard"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "insertTextAtCursor" : {
+                      "_0" : {
+                        "text" : ""
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.insertTextAtCursor"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "deleteCurrentLine" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.deleteCurrentLine"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getManPage" : {
+                      "_0" : {
+                        "cmd" : ""
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getManPage"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "createFile" : {
+                      "_0" : {
+                        "content" : "",
+                        "filename" : ""
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.createFile"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "searchBrowser" : {
+                      "_0" : {
+                        "query" : ""
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.searchBrowser"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "loadURL" : {
+                      "_0" : {
+                        "url" : ""
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.loadURL"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "webSearch" : {
+                      "_0" : {
+                        "query" : ""
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.webSearch"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "getURL" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.getURL"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "readWebPage" : {
+                      "_0" : {
+                        "numberOfLines" : 0,
+                        "startingLineNumber" : 0
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.readWebPage"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "content" : {
+                    "restartSession" : {
+                      "_0" : {
+
+                      }
+                    }
+                  },
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    },
+                    "role" : "assistant"
+                  }
+                },
+                "safe" : false
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.remoteCommand.restartSession"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "argsJSON" : "{}",
+                  "kind" : "external",
+                  "llmMessage" : {
+                    "body" : {
+                      "uninitialized" : {
+
+                      }
+                    }
+                  },
+                  "markdownDescription" : "Tool",
+                  "name" : "tool"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.llmBody.uninitialized"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "argsJSON" : "{}",
+                  "kind" : "external",
+                  "llmMessage" : {
+                    "body" : {
+                      "text" : {
+                        "_0" : "hello"
+                      }
+                    },
+                    "reasoningContent" : "r",
+                    "reasoningItems" : [
+                      {
+                        "encryptedContent" : "enc",
+                        "id" : "rs_1",
+                        "summary" : [
+                          "one",
+                          "two"
+                        ]
+                      },
+                      {
+                        "id" : "rs_2"
+                      }
+                    ],
+                    "role" : "user"
+                  },
+                  "markdownDescription" : "Tool",
+                  "name" : "tool"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.llmBody.text"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "argsJSON" : "{}",
+                  "kind" : "external",
+                  "llmMessage" : {
+                    "body" : {
+                      "functionCall" : {
+                        "_0" : {
+
+                        }
+                      }
+                    },
+                    "role" : "assistant"
+                  },
+                  "markdownDescription" : "Tool",
+                  "name" : "tool"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.llmBody.functionCall.streaming"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "argsJSON" : "{}",
+                  "kind" : "external",
+                  "llmMessage" : {
+                    "body" : {
+                      "functionOutput" : {
+                        "id" : {
+                          "callID" : "call_1",
+                          "itemID" : "item_1"
+                        },
+                        "name" : "fn",
+                        "output" : "out"
+                      }
+                    },
+                    "role" : "function"
+                  },
+                  "markdownDescription" : "Tool",
+                  "name" : "tool"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.llmBody.functionOutput"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "argsJSON" : "{}",
+                  "kind" : "external",
+                  "llmMessage" : {
+                    "body" : {
+                      "functionOutput" : {
+                        "name" : "fn",
+                        "output" : "out"
+                      }
+                    },
+                    "role" : "system"
+                  },
+                  "markdownDescription" : "Tool",
+                  "name" : "tool"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.llmBody.functionOutput.noID"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "argsJSON" : "{}",
+                  "kind" : "external",
+                  "llmMessage" : {
+                    "body" : {
+                      "attachment" : {
+                        "_0" : {
+                          "id" : "file_1",
+                          "inline" : false,
+                          "type" : {
+                            "file" : {
+                              "_0" : {
+                                "content" : "AAEC+vv8/f7/",
+                                "localPath" : "/tmp/notes.txt",
+                                "mimeType" : "text/plain",
+                                "name" : "notes.txt"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "role" : "assistant"
+                  },
+                  "markdownDescription" : "Tool",
+                  "name" : "tool"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.llmBody.attachment"
+  },
+  {
+    "direction" : "host",
+    "json" : {
+      "payload" : {
+        "delivery" : {
+          "chatID" : "chat-1",
+          "message" : {
+            "author" : "agent",
+            "chatID" : "chat-1",
+            "content" : {
+              "remoteCommandRequest" : {
+                "_0" : {
+                  "argsJSON" : "{}",
+                  "kind" : "external",
+                  "llmMessage" : {
+                    "body" : {
+                      "multipart" : {
+                        "_0" : [
+                          {
+                            "text" : {
+                              "_0" : "a"
+                            }
+                          },
+                          {
+                            "attachment" : {
+                              "_0" : {
+                                "id" : "status_1",
+                                "inline" : true,
+                                "type" : {
+                                  "statusUpdate" : {
+                                    "_0" : {
+                                      "multipart" : {
+                                        "_0" : [
+                                          {
+                                            "webSearchStarted" : {
+
+                                            }
+                                          },
+                                          {
+                                            "webSearchFinished" : {
+                                              "_0" : "kotlin"
+                                            }
+                                          },
+                                          {
+                                            "webSearchFinished" : {
+
+                                            }
+                                          },
+                                          {
+                                            "codeInterpreterStarted" : {
+
+                                            }
+                                          },
+                                          {
+                                            "codeInterpreterFinished" : {
+
+                                            }
+                                          },
+                                          {
+                                            "reasoningSummaryUpdate" : {
+                                              "_0" : "thinking"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "functionCall" : {
+                              "_0" : {
+                                "arguments" : "{\"command\":\"ls\"}",
+                                "id" : "call_1",
+                                "name" : "execute_command",
+                                "thoughtSignature" : "sig"
+                              },
+                              "id" : {
+                                "callID" : "call_1",
+                                "itemID" : "item_1"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "role" : "assistant"
+                  },
+                  "markdownDescription" : "Tool",
+                  "name" : "tool"
+                }
+              }
+            },
+            "sentDate" : 1700000000250,
+            "uniqueID" : "11111111-2222-3333-4444-555555555555"
+          },
+          "partial" : false
+        }
+      }
+    },
+    "name" : "host.delivery.content.llmBody.multipart"
+  }
+]

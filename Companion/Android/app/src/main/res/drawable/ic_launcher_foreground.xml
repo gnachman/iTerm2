@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The iOS icon's layers: a light bezel with a green :-) in its upper left. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M41,29H67A12,12 0,0 1,79 41V67A12,12 0,0 1,67 79H41A12,12 0,0 1,29 67V41A12,12 0,0 1,41 29Z"
+        android:strokeWidth="1.4"
+        android:strokeColor="#FFDFDFDF" />
+    <path
+        android:fillColor="#FF08E81D"
+        android:pathData="M38.6,43.2m-1.6,0a1.6,1.6 0,1 1,3.2 0a1.6,1.6 0,1 1,-3.2 0" />
+    <path
+        android:fillColor="#FF08E81D"
+        android:pathData="M38.6,48.6m-1.6,0a1.6,1.6 0,1 1,3.2 0a1.6,1.6 0,1 1,-3.2 0" />
+    <path
+        android:fillColor="#FF08E81D"
+        android:pathData="M42,45.2h7v1.3h-7z" />
+    <path
+        android:pathData="M49.6,39.4Q54.4,43.6 54.4,46.3T49.6,53.2"
+        android:strokeWidth="1.5"
+        android:strokeColor="#FF08E81D" />
+</vector>

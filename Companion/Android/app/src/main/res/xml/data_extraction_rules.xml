@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Keystore key that encrypts secure-store never leaves this device, so its
+     items are useless anywhere else. Keep them out of cloud backup and
+     device-to-device transfer, like the iOS ThisDeviceOnly keychain items. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="secure-store.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="secure-store.xml" />
+    </device-transfer>
+</data-extraction-rules>

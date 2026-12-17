@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only the window behind Compose; Compose paints everything else. -->
+    <style name="Theme.Buddy" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>

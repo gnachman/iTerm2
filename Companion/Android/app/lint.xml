@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Lint suggests merging mipmap-anydpi-v26 into mipmap-anydpi because minSdk is
+         above 26, but AAPT then fails to find mipmap/ic_launcher. Keep the qualifier. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+    <!-- Raising targetSdk changes behavior on new Android versions, so it waits until the app
+         can run on one: the Android 36 and 37 emulator images hang at boot on the development
+         Mac, and there is no physical phone yet. -->
+    <issue id="OldTargetApi" severity="ignore" />
+</lint>

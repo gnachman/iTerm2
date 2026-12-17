@@ -33,6 +33,7 @@
 		B188CE827DBE78137DC83C52 /* stem_UTF_8_swedish.c in Sources */ = {isa = PBXBuildFile; fileRef = ACA7EBBBFD89350109CFDF54 /* stem_UTF_8_swedish.c */; };
 		17C9014FDD9BDC72A269021E /* stem_UTF_8_turkish.c in Sources */ = {isa = PBXBuildFile; fileRef = 9F6EDD263F4DD3C8259E3437 /* stem_UTF_8_turkish.c */; };
 		2E0670A1CEE1B5E91396AC03 /* stem_UTF_8_ukrainian.c in Sources */ = {isa = PBXBuildFile; fileRef = 2BFBE189DFA7197C6BDD0122 /* stem_UTF_8_ukrainian.c */; };
+		79B53D8710A60A05155467A2 /* MediaVectors.swift in Sources */ = {isa = PBXBuildFile; fileRef = E67C1E3B510BD822D120230A /* MediaVectors.swift */; };
 		01358172D1BFF648647AE1F4 /* iTermMetalCommandQueueProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CF2A51782A3F1BA990E9B33 /* iTermMetalCommandQueueProvider.swift */; };
 		5EFFE2E1AC0C0B3E8B718739 /* SettingsLegacyPageHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E294F1D5A49E8DD55D07A7B /* SettingsLegacyPageHost.swift */; };
 		5F10C6C9E5DE485E9AC38E3F /* CommandTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = D04909A1BF51AAE53886D116 /* CommandTranscript.swift */; };
@@ -5300,6 +5301,7 @@
 		D1A67751F8E0BD635878AABF /* stem_UTF_8_turkish.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_turkish.h; sourceTree = "<group>"; };
 		2BFBE189DFA7197C6BDD0122 /* stem_UTF_8_ukrainian.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_ukrainian.c; sourceTree = "<group>"; };
 		5620C74F3D168C1EA9FF59DF /* stem_UTF_8_ukrainian.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_ukrainian.h; sourceTree = "<group>"; };
+		E67C1E3B510BD822D120230A /* MediaVectors.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MediaVectors.swift; path = "Companion/Android/tools/media-goldens/MediaVectors.swift"; sourceTree = SOURCE_ROOT; };
 		6E294F1D5A49E8DD55D07A7B /* SettingsLegacyPageHost.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsLegacyPageHost.swift; sourceTree = "<group>"; };
 		26814156453C8685E20E090A /* SettingsPageCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsPageCatalog.swift; sourceTree = "<group>"; };
 		B6BBC52560A054743E2F434D /* PointerGeneralPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PointerGeneralPage.swift; sourceTree = "<group>"; };
@@ -15622,6 +15624,7 @@
 				3FC8FC88A15978777E09F166 /* CompanionMacIdentity.swift */,
 				0E470DCAD5690B5FD7996CD1 /* CompanionSessionLister.swift */,
 				724ED1D8E78DAB60D3B5C533 /* CompanionCore */,
+				E67C1E3B510BD822D120230A /* MediaVectors.swift */,
 			);
 			name = Companion;
 			sourceTree = SOURCE_ROOT;
@@ -21232,6 +21235,7 @@
 				F50FD9F1F317F265BA9D2575 /* AILiveAppleIntelligenceTabTitle.swift in Sources */,
 				B80BB2D6C74CAD9750556804 /* AILiveLlamaToolCallTests.swift in Sources */,
 				DFD374B25802C2E7C25B95F0 /* AILiveOllamaTests.swift in Sources */,
+				79B53D8710A60A05155467A2 /* MediaVectors.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">iTerm2 Buddy</string>
+
+    <!-- Launch -->
+    <string name="launch_title">Pair with iTerm2</string>
+    <string name="launch_step_1">On your Mac, choose the menu item iTerm2 &gt; Companion Device Settings. A QR code appears.</string>
+    <string name="launch_step_2">Tap the Scan button below.</string>
+    <string name="launch_step_3">Point the camera at the QR code.</string>
+    <string name="launch_scan">Scan</string>
+    <string name="launch_reconnect">Reconnect to Your Mac</string>
+    <string name="launch_forget">Forget Saved Mac</string>
+    <string name="settings">Settings</string>
+
+    <!-- Scanning -->
+    <string name="scan_hint">Select iTerm2 &gt; Companion Device Settings on your Mac</string>
+    <string name="scan_used_code">That code was already used. Choose iTerm2 &gt; Companion Device Settings on your Mac to get a fresh one.</string>
+    <string name="scan_camera_unavailable">The camera isn’t available. Allow camera access for iTerm2 Buddy in Settings to scan the QR code.</string>
+    <string name="scan_manual_hint">Or paste the pairing link</string>
+    <string name="scan_manual_pair">Pair</string>
+    <string name="back">Back</string>
+
+    <!-- Pairing -->
+    <string name="pairing_failed_title">Couldn’t pair</string>
+    <string name="pairing_enter_code">Enter this code on your Mac to finish pairing.</string>
+    <string name="pairing_code_description">Pairing code %1$s</string>
+    <string name="pairing_custom_relay">Pairing through a custom relay. Continue only if you recognize this server.</string>
+    <string name="pairing_connecting">Connecting to iTerm2…</string>
+    <string name="pairing_pairing">Pairing with iTerm2…</string>
+    <string name="pairing_status_elapsed">%1$s (%2$ds)…</string>
+    <string name="pairing_try_again">Try Again</string>
+    <string name="pairing_different_mac">Pair a Different Mac</string>
+    <string name="cancel">Cancel</string>
+    <string name="details">Details</string>
+
+    <!-- Upgrade -->
+    <string name="upgrade_mac_title">Update iTerm2 on Your Mac</string>
+    <string name="upgrade_mac_body">The iTerm2 on your Mac is too old to connect to this version of iTerm2 Buddy. Update iTerm2 on your Mac to continue.</string>
+    <string name="upgrade_phone_title">Update This App</string>
+    <string name="upgrade_phone_body">This version of iTerm2 Buddy is too old to connect to the iTerm2 on your Mac. Update this app to continue.</string>
+    <string name="upgrade_retry">Retry</string>
+
+    <!-- Scanning errors -->
+    <string name="scan_not_a_pairing_code">That isn’t an iTerm2 pairing code.</string>
+
+    <!-- Connection status -->
+    <string name="status_searching">Searching for your Mac</string>
+    <string name="status_reconnecting">Reconnecting to your Mac</string>
+    <string name="status_loading_chats">Loading chats</string>
+    <string name="status_securing">Securing the connection</string>
+    <string name="status_awaiting_confirmation">Waiting for the code to be entered on your Mac</string>
+    <string name="status_retrying">Retrying (attempt %1$d)</string>
+    <string name="reconnect_problem">Your Mac isn’t reachable. Make sure iTerm2 is running and the Mac is online. Retrying automatically.</string>
+    <string name="error_generic">Something went wrong connecting to your Mac.</string>
+    <string name="error_unreadable_keys">This phone’s saved pairing keys couldn’t be read. Pair with your Mac again.</string>
+
+    <!-- Home -->
+    <string name="tab_chats">Chats</string>
+    <string name="tab_sessions">Sessions</string>
+    <string name="new_chat">New Chat</string>
+    <string name="new_chat_title">New Chat</string>
+    <string name="no_chats_title">No chats yet</string>
+    <string name="no_chats_body">Tap New Chat to start a conversation with the orchestrator.</string>
+    <string name="no_sessions">No sessions are open on your Mac.</string>
+    <string name="ai_unavailable_title">AI is off on your Mac</string>
+    <string name="ai_unavailable_body">Turn on AI in iTerm2’s settings on your Mac to chat. You can still view and type into sessions.</string>
+    <string name="reconnecting_banner">Reconnecting…</string>
+    <string name="browser_session">Web browser</string>
+
+    <!-- Conversation -->
+    <string name="message_placeholder">Message</string>
+    <string name="send">Send</string>
+    <string name="agent_typing">Thinking…</string>
+    <string name="unsupported_message">This message needs a newer version of iTerm2 Buddy.</string>
+    <string name="message_command_request">Wants to use %1$s</string>
+    <string name="message_select_session">Asked to pick a session. Answer on your Mac.</string>
+    <string name="message_attachment">Attachment: %1$s</string>
+    <string name="message_terminal_command">$ %1$s</string>
+    <string name="chat_default_title">Chat</string>
+    <string name="command_permission_question">Would you like to grant AI “%1$s” permission?</string>
+    <string name="command_flagged">The AI safety check flagged this command as potentially dangerous. Review it with care.</string>
+    <string name="command_allow_once">Allow Once</string>
+    <string name="command_allow_always">Always Allow</string>
+    <string name="command_deny_once">Deny this Time</string>
+    <string name="command_deny_always">Always Deny</string>
+
+    <!-- Session -->
+    <string name="session_show_keyboard">Show keyboard</string>
+    <string name="session_ended_closed">This session was closed on your Mac.</string>
+    <string name="session_ended_error">The live view stopped because of an error on your Mac.</string>
+    <string name="session_ended_data_limit">The live view stopped because the relay’s daily data limit was reached.</string>
+    <string name="key_esc">esc</string>
+    <string name="key_tab">tab</string>
+    <string name="key_ctrl">ctrl</string>
+    <string name="key_opt">opt</string>
+    <string name="key_control_c">^C</string>
+
+    <!-- Settings -->
+    <string name="settings_paired_with">Paired with your Mac</string>
+    <string name="settings_not_paired">Not paired</string>
+    <string name="settings_unpair">Unpair This Phone</string>
+    <string name="settings_unpair_confirm_title">Unpair this phone?</string>
+    <string name="settings_unpair_confirm_body">You’ll need to scan a new QR code on your Mac to use iTerm2 Buddy again.</string>
+    <string name="settings_share_log">Share Diagnostic Log</string>
+    <string name="settings_version">Version %1$s (protocol %2$d)</string>
+    <string name="settings_mac_revision">Mac protocol %1$d</string>
+
+
+    <string name="external_pair_title">Pair with this Mac?</string>
+    <string name="external_pair_body">This pairing link will connect through the relay:\n\n%1$s\n\nOnly continue if you opened it yourself.</string>
+    <string name="external_pair_unspecified_relay">an unspecified relay</string>
+    <string name="external_pair_confirm">Pair</string>
+    <string name="mac_alert_on_your_mac">On your Mac</string>
+    <string name="mac_alert_more_details">More details are shown on your Mac.</string>
+    <string name="mac_alert_answer_on_mac">Answer this on your Mac. Something else there is in front of it.</string>
+    <string name="mac_alert_no_buttons">This can only be answered on your Mac.</string>
+    <string name="mac_alert_not_now">Not now</string>
+    <string name="mac_alert_pill">Your Mac is asking: %1$s</string>
+    <string name="message_not_sent">Not sent. Tap to try again.</string>
+    <string name="error_attestation_unavailable">The relay can’t check this phone right now. Try again in a few minutes.</string>
+    <string name="error_relay">The relay didn’t accept the request. Try again in a few minutes.</string>
+    <string name="error_attestation_required">This relay doesn’t accept this phone. It may not support Android, or it may not trust this device.</string>
+    <string name="error_pairing_declined">The pairing was declined on your Mac. Make sure the code matches and try again.</string>
+    <string name="external_pair_replaces">This replaces your current pairing.</string>
+    <string name="external_pair_already_paired">This phone is already paired with that Mac.</string>
+    <string name="ok">OK</string>
+    <string name="stream_unusable">This session’s video can’t be shown on this phone.</string>
+</resources>

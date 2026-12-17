@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The diagnostic log, shared from Settings. Only the logs directory, never the rest of filesDir. -->
+<paths>
+    <files-path name="logs" path="logs/" />
+</paths>
