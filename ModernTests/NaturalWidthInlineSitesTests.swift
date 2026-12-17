@@ -26,19 +26,15 @@ import XCTest
 }
 
 final class NaturalWidthInlineSitesTests: XCTestCase {
-    private let settingKey = "NaturalWidthComplexScripts"
     // Its letters are laid out narrower than one cell each at natural width. The escape sequence
     // puts the cursor on column 2 of the first row, whose left edge the layout moves.
     private let text = "पूरब पूरब\u{1b}[1;3H"
 
     private func withNaturalWidth<T>(_ naturalWidth: Bool, _ body: () throws -> T) rethrows -> T {
-        let defaults = iTermUserDefaults.userDefaults()
-        let previous = defaults.object(forKey: settingKey)
-        defaults.set(naturalWidth, forKey: settingKey)
-        iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+        let previous = iTermPreferences.bool(forKey: kPreferenceKeyNaturalWidthComplexScripts)
+        iTermPreferences.setBool(naturalWidth, forKey: kPreferenceKeyNaturalWidthComplexScripts)
         defer {
-            defaults.set(previous, forKey: settingKey)
-            iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+            iTermPreferences.setBool(previous, forKey: kPreferenceKeyNaturalWidthComplexScripts)
         }
         return try body()
     }

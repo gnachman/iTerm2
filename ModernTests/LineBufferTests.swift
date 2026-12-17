@@ -2190,6 +2190,7 @@ extension ScreenCharArray {
                                         normalization,
                                         unicodeVersion,
                                         false,
+                                        iTermDefaultJoinCrossCellSpacingMarks(),
                                         nil)
                 }
             }

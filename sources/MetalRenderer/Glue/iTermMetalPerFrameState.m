@@ -1142,7 +1142,7 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromCheap(iTermCachedGlyphKeysBuffer *b
                                                    int logicalIndex,
                                                    iTermCheapAttributedString *cheapString,
                                                    BOOL thinStrokes,
-                                                   const int *bidiLUT,
+                                                   const int * _Nullable bidiLUT,
                                                    int bidiLUTLength,
                                                    iTermLineAttribute lineAttribute) {
     CGGlyph glyphs[cheapString.length];
@@ -1189,7 +1189,7 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromGlyphs(iTermCachedGlyphKeysBuffer *
                                                     CGGlyph *glyphs,
                                                     NSUInteger length,
                                                     BOOL thinStrokes,
-                                                    const int *bidiLUT,
+                                                    const int * _Nullable bidiLUT,
                                                     int bidiLUTLength,
                                                     const int *characterIndexToSourceCell,
                                                     iTermLineAttribute lineAttribute) {
@@ -1224,7 +1224,7 @@ NS_INLINE void iTermGlyphKeyEmitDecomposedForSingleGlyph(iTermCachedGlyphKeysBuf
                                                          int gk,
                                                          CFIndex logicalIndex,
                                                          BOOL thinStrokes,
-                                                         const int *bidiLUT,
+                                                         const int * _Nullable bidiLUT,
                                                          int bidiLUTLength,
                                                          iTermLineAttribute lineAttribute) {
     iTermCachedGlyphKeysBufferEnsureSize(buf, gk);
@@ -1255,7 +1255,7 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromNSAttributedString(iTermCachedGlyph
                                                                 NSAttributedString *attributedString,
                                                                 BOOL thinStrokes,
                                                                 const CTVector(CGFloat) *positions,
-                                                                const int *bidiLUT,
+                                                                const int * _Nullable bidiLUT,
                                                                 int bidiLUTLength,
                                                                 const int *characterIndexToSourceCell,
                                                                 iTermLineAttribute lineAttribute) {
@@ -1348,7 +1348,7 @@ NS_INLINE int iTermGlyphKeyEmitDecomposed(iTermCachedGlyphKeysBuffer *buf,
                                           id<iTermAttributedString> attributedString,
                                           BOOL thinStrokes,
                                           const CTVector(CGFloat) *positions,
-                                          const int *bidiLUT,
+                                          const int * _Nullable bidiLUT,
                                           int bidiLUTLength,
                                           iTermLineAttribute lineAttribute) {
     iTermCheapAttributedString *cheapString = [iTermCheapAttributedString castFrom:attributedString];

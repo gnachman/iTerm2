@@ -57,6 +57,7 @@ class PreferenceKey(enum.Enum):
     CUSTOM_SCRIPTS_FOLDER = "CustomScriptsFolder"  #: If USE_CUSTOM_SCRIPTS_FOLDER, gives the folder for Python API scripts.  Takes a string.
     ENABLE_BIDI = "Bidi"  #: Enable support for right-to-left scripts?  Takes a boolean.
     SSH_INTEGRATION_FOR_URLS = "SshIntegrationForURLs"  #: Use SSH integration when opening ssh: URLs?  Takes a boolean.
+    NATURAL_WIDTH_COMPLEX_SCRIPTS = "NaturalWidthComplexScripts"  #: Draw words in Devanagari and similar scripts at their natural width instead of one letter cluster per cell?  Vowel signs also stay in their letter's cell, as macOS programs expect, except over SSH integration to a host that isn't a Mac.  Experimental.  Takes a boolean.
 
     # Selection
     #: Copy to pasteboard on selection?  Takes a boolean.

@@ -1901,6 +1901,12 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
 }
 
 - (void)enumerateComposedCharacters:(void (^)(NSRange, unichar, NSString *, BOOL *))block {
+    [self enumerateComposedCharactersJoiningCrossCellSpacingMarks:iTermDefaultJoinCrossCellSpacingMarks()
+                                                            block:block];
+}
+
+- (void)enumerateComposedCharactersJoiningCrossCellSpacingMarks:(BOOL)joinCrossCellSpacingMarks
+                                                          block:(void (^)(NSRange, unichar, NSString *, BOOL *))block {
     const CFIndex len = self.length;
     if (len == 0) {
         return;
@@ -1937,7 +1943,8 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
             CFIndex exceptionIdx = iTermFindFirstCodePointWithOwnCell(chars,
                                                                       range.location + 1,
                                                                       range.length - 1,
-                                                                      aggressive);
+                                                                      aggressive,
+                                                                      joinCrossCellSpacingMarks);
             if (exceptionIdx != kCFNotFound) {
                 const BOOL precededByZWJ = (exceptionIdx > 0 &&
                                             chars[exceptionIdx - 1] == 0x200d);
@@ -1961,8 +1968,13 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
 }
 
 - (NSRange)rangeOfFirstComposedCharacter {
+    return [self rangeOfFirstComposedCharacterJoiningCrossCellSpacingMarks:iTermDefaultJoinCrossCellSpacingMarks()];
+}
+
+- (NSRange)rangeOfFirstComposedCharacterJoiningCrossCellSpacingMarks:(BOOL)joinCrossCellSpacingMarks {
     __block NSRange result = NSMakeRange(0, 0);
-    [self enumerateComposedCharacters:^(NSRange range, unichar simple, NSString *complexString, BOOL *stop) {
+    [self enumerateComposedCharactersJoiningCrossCellSpacingMarks:joinCrossCellSpacingMarks
+                                                            block:^(NSRange range, unichar simple, NSString *complexString, BOOL *stop) {
         result = range;
         *stop = YES;
     }];
@@ -3243,7 +3255,7 @@ static int iTermKittyDiacriticIndex(UTF32Char c) {
 - (ScreenCharArray *)asScreenCharArray {
     screen_char_t *buf = iTermCalloc(self.length * 3, sizeof(screen_char_t));
     int len = self.length;
-    StringToScreenChars(self, buf, (screen_char_t){0}, (screen_char_t){0}, &len, NO, NULL, NULL, iTermUnicodeNormalizationNone, 9, NO, NULL);
+    StringToScreenChars(self, buf, (screen_char_t){0}, (screen_char_t){0}, &len, NO, NULL, NULL, iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), NULL);
     ScreenCharArray *sca = [[ScreenCharArray alloc] initWithLine:buf length:len continuation:(screen_char_t){.code=EOL_HARD}];
     [sca makeSafe];
     free(buf);
@@ -3269,6 +3281,7 @@ static int iTermKittyDiacriticIndex(UTF32Char c) {
                         normalization,
                         unicodeVersion,
                         NO,
+                        iTermDefaultJoinCrossCellSpacingMarks(),
                         NULL);
     free(buf);
     return len;

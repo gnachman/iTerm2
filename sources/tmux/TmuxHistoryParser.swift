@@ -118,6 +118,8 @@ class TmuxHistoryParser: NSObject {
                                 iTermUnicodeNormalization.none,
                                 unicodeVersion,
                                 alternateScreen,
+                                // The tmux server's host is not known, so assume macOS.
+                                iTermDefaultJoinCrossCellSpacingMarks(),
                                 // SWIFT-MIGRATION-SHIM: StringToScreenChars, a C function in ScreenChar.m, writes the right-to-left flag through this pointer.
                                 &stringHasRTL)
             if stringHasRTL.boolValue {

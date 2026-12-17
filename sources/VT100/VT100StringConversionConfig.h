@@ -14,6 +14,7 @@ typedef struct {
     iTermUnicodeNormalization normalization;
     NSInteger unicodeVersion;
     BOOL softAlternateScreenMode;
+    BOOL joinCrossCellSpacingMarks;
 } VT100StringConversionConfig;
 
 // Field-by-field comparison (memcmp is unsafe due to struct padding).
@@ -22,5 +23,6 @@ NS_INLINE BOOL VT100StringConversionConfigEquals(const VT100StringConversionConf
     return (a->ambiguousIsDoubleWidth == b->ambiguousIsDoubleWidth &&
             a->normalization == b->normalization &&
             a->unicodeVersion == b->unicodeVersion &&
-            a->softAlternateScreenMode == b->softAlternateScreenMode);
+            a->softAlternateScreenMode == b->softAlternateScreenMode &&
+            a->joinCrossCellSpacingMarks == b->joinCrossCellSpacingMarks);
 }

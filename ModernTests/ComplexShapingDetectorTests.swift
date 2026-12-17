@@ -19,7 +19,7 @@ final class ComplexShapingDetectorTests: XCTestCase {
         var rtlFound: ObjCBool = false
         buffer.withUnsafeMutableBufferPointer { b in
             StringToScreenChars(s, b.baseAddress!, screen_char_t(), screen_char_t(), &len, false, nil,
-                                &foundDwc, .none, 9, false, &rtlFound)
+                                &foundDwc, .none, 9, false, iTermDefaultJoinCrossCellSpacingMarks(), &rtlFound)
         }
         return Array(buffer[0..<Int(len)])
     }

@@ -574,7 +574,8 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
     StringToScreenChars(augmented, pre->buffer, fg, bg, &len,
                         config.ambiguousIsDoubleWidth, NULL, &dwc,
                         config.normalization, config.unicodeVersion,
-                        config.softAlternateScreenMode, &rtlFound);
+                        config.softAlternateScreenMode, config.joinCrossCellSpacingMarks,
+                        &rtlFound);
 
     pre->length = len;
     pre->foundDwc = dwc;
@@ -582,7 +583,8 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
     pre->config = config;
     // The space is at index 0, so everything past it in that cluster came from the string.
     // Segment the way StringToScreenChars does, since that decides which cells get written.
-    pre->firstClusterLengthInString = (int)[augmented rangeOfFirstComposedCharacter].length - 1;
+    pre->firstClusterLengthInString =
+        (int)[augmented rangeOfFirstComposedCharacterJoiningCrossCellSpacingMarks:config.joinCrossCellSpacingMarks].length - 1;
     pre->valid = YES;
 }
 

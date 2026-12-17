@@ -569,6 +569,7 @@ private func sca(_ string: String) -> ScreenCharArray {
                         .none,
                         9,
                         false,
+                        iTermDefaultJoinCrossCellSpacingMarks(),
                         &rtlFound)
     var eol = screen_char_t()
     eol.code = unichar(EOL_HARD)

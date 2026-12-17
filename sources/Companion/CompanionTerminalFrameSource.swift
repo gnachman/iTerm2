@@ -34,7 +34,7 @@ final class CompanionTerminalFrameSource: CompanionLiveFrameSource {
                            firstLine: Int,
                            count: Int,
                            overflow: Int64) -> [CompanionRowLayout] {
-        guard iTermAdvancedSettingsModel.naturalWidthComplexScripts(), count > 0, firstLine >= 0 else {
+        guard iTermPreferences.naturalWidthComplexScripts(), count > 0, firstLine >= 0 else {
             return []
         }
         return (firstLine..<(firstLine + count)).compactMap { line in

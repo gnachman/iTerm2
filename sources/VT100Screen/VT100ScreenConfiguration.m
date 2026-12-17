@@ -41,6 +41,7 @@
 @property (nonatomic, readwrite) float faintTextAlpha;
 @property (nonatomic, readwrite) double mutingAmount;
 @property (nonatomic, readwrite) iTermUnicodeNormalization normalization;
+@property (nonatomic, readwrite) BOOL joinCrossCellSpacingMarks;
 @property (nonatomic, readwrite) BOOL appendToScrollbackWithStatusBar;
 @property (nonatomic, readwrite) BOOL saveToScrollbackInAlternateScreen;
 @property (nonatomic, readwrite) BOOL unlimitedScrollback;
@@ -103,6 +104,7 @@
 @synthesize faintTextAlpha = _faintTextAlpha;
 @synthesize mutingAmount = _mutingAmount;
 @synthesize normalization = _normalization;
+@synthesize joinCrossCellSpacingMarks = _joinCrossCellSpacingMarks;
 @synthesize appendToScrollbackWithStatusBar = _appendToScrollbackWithStatusBar;
 @synthesize saveToScrollbackInAlternateScreen = _saveToScrollbackInAlternateScreen;
 @synthesize unlimitedScrollback = _unlimitedScrollback;
@@ -167,6 +169,7 @@
         _faintTextAlpha = other.faintTextAlpha;
         _mutingAmount = other.mutingAmount;
         _normalization = other.normalization;
+        _joinCrossCellSpacingMarks = other.joinCrossCellSpacingMarks;
         _appendToScrollbackWithStatusBar = other.appendToScrollbackWithStatusBar;
         _saveToScrollbackInAlternateScreen = other.saveToScrollbackInAlternateScreen;
         _unlimitedScrollback = other.unlimitedScrollback;
@@ -240,6 +243,7 @@
                             @"faintTextAlpha": @(_faintTextAlpha),
                             @"mutingAmount": @(_mutingAmount),
                             @"normalization": @(_normalization),
+                            @"joinCrossCellSpacingMarks": @(_joinCrossCellSpacingMarks),
                             @"appendToScrollbackWithStatusBar": @(_appendToScrollbackWithStatusBar),
                             @"saveToScrollbackInAlternateScreen": @(_saveToScrollbackInAlternateScreen),
                             @"unlimitedScrollback": @(_unlimitedScrollback),
@@ -316,6 +320,7 @@
 @dynamic faintTextAlpha;
 @dynamic mutingAmount;
 @dynamic normalization;
+@dynamic joinCrossCellSpacingMarks;
 @dynamic appendToScrollbackWithStatusBar;
 @dynamic saveToScrollbackInAlternateScreen;
 @dynamic unlimitedScrollback;

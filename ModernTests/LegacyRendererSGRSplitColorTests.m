@@ -165,7 +165,7 @@ static BOOL ColorIs(NSColor *actual, NSColor *expected) {
     int width = 0;
     BOOL foundDwc = NO;
     BOOL rtlFound = NO;
-    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, &rtlFound);
+    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), &rtlFound);
     XCTAssertEqual(width, (int)text.length);
     for (int i = 0; i < width; i++) {
         if (NSLocationInRange(i, redRange)) {
@@ -241,7 +241,7 @@ static BOOL ColorIs(NSColor *actual, NSColor *expected) {
     int width = 0;
     BOOL foundDwc = NO;
     BOOL rtlFound = NO;
-    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, &rtlFound);
+    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), &rtlFound);
     XCTAssertEqual(width, (int)text.length);
     for (int i = 0; i < width; i++) {
         line[i].underline = NSLocationInRange(i, underlineRange);
@@ -334,7 +334,7 @@ static MutableScreenCharArray *BidiLine(NSString *text, iTermBidiDisplayInfo **b
     int width = 0;
     BOOL foundDwc = NO;
     BOOL rtlFound = NO;
-    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, &rtlFound);
+    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), &rtlFound);
     screen_char_t continuation = { 0 };
     MutableScreenCharArray *msca = [[[ScreenCharArray alloc] initWithCopyOfLine:line
                                                                          length:width
@@ -530,7 +530,7 @@ static MutableScreenCharArray *LTRLine(NSString *text) {
     int width = 0;
     BOOL foundDwc = NO;
     BOOL rtlFound = NO;
-    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, &rtlFound);
+    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), &rtlFound);
     screen_char_t continuation = { 0 };
     return [[[ScreenCharArray alloc] initWithCopyOfLine:line
                                                  length:width

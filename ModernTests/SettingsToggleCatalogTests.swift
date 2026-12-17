@@ -59,6 +59,7 @@ final class SettingsToggleCatalogTests: XCTestCase {
         "Send Session Ended Alert": "In the classic window's Filter Alerts popover, which its list left out; it can toggle them",
         "Send Terminal Generated Alerts": "In the classic window's Filter Alerts popover, which its list left out; it can toggle them",
         "Suppress Alerts in Active Session": "In the classic window's Filter Alerts popover, which its list left out; it can toggle them",
+        "NaturalWidthComplexScripts": "Experimental, and offered only in the new window; the classic window has it in neither its Experimental tab nor Advanced",
     ]
 
     /// Checkboxes the new window says the other way around, and why.

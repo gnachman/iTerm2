@@ -39,7 +39,8 @@ final class PreconvertedAsciiTests: XCTestCase {
             ambiguousIsDoubleWidth: ObjCBool(false),
             normalization: .none,
             unicodeVersion: 9,
-            softAlternateScreenMode: ObjCBool(false)
+            softAlternateScreenMode: ObjCBool(false),
+            joinCrossCellSpacingMarks: ObjCBool(false)
         )
     }
 

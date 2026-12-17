@@ -2027,7 +2027,7 @@ static iTermColumnGeometry *iTermNaturalWidthGeometryForLine(iTermAttributedStri
                                                             iTermLineAttribute lineAttribute,
                                                             id<iTermExternalAttributeIndexReading> eaIndex) {
     if (complexRange.location == NSNotFound ||
-        !iTermNaturalWidthLayoutAppliesToRow([iTermAdvancedSettingsModel naturalWidthComplexScripts],
+        !iTermNaturalWidthLayoutAppliesToRow([iTermPreferences naturalWidthComplexScripts],
                                              bidiInfo != nil,
                                              lineAttribute)) {
         return nil;
@@ -4482,7 +4482,7 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSp
         NS_VALID_UNTIL_END_OF_SCOPE ScreenCharArray *paddedOffscreenCommandLine = nil;
         const screen_char_t *line = [self fullWidthLineAtIndex:coord.y storage:&paddedOffscreenCommandLine];
         const iTermImmutableMetadata metadata = [self metadataOnLine:coord.y];
-        const BOOL naturalWidth = [iTermAdvancedSettingsModel naturalWidthComplexScripts];
+        const BOOL naturalWidth = [iTermPreferences naturalWidthComplexScripts];
         iTermBidiDisplayInfo *bidiInfo = (naturalWidth && metadata.rtlFound) ? [self bidiInfoForLine:coord.y] : nil;
         iTermColumnGeometry *columnGeometry = naturalWidth ? [self columnGeometryForCursorLine:line
                                                                                       bidiInfo:bidiInfo
@@ -4593,7 +4593,7 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
 - (iTermColumnGeometry *)columnGeometryForCursorLine:(const screen_char_t *)line
                                             bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
                                             metadata:(iTermImmutableMetadata)metadata {
-    if (!iTermNaturalWidthLayoutAppliesToRow([iTermAdvancedSettingsModel naturalWidthComplexScripts],
+    if (!iTermNaturalWidthLayoutAppliesToRow([iTermPreferences naturalWidthComplexScripts],
                                              bidiInfo != nil,
                                              metadata.lineAttribute)) {
         return nil;
@@ -4610,7 +4610,7 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
 - (iTermColumnGeometry *)naturalWidthGeometryForLineNumber:(int)line
                                                      width:(int)width
                                              numberOfLines:(int)numberOfLines {
-    if (![iTermAdvancedSettingsModel naturalWidthComplexScripts] || line < 0 || width != _gridSize.width) {
+    if (![iTermPreferences naturalWidthComplexScripts] || line < 0 || width != _gridSize.width) {
         return nil;
     }
     // Past the last line the data source would give some other row.
@@ -4630,7 +4630,7 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
 - (iTermColumnGeometry *)naturalWidthGeometryForDataSourceLineNumber:(int)line
                                                                width:(int)width
                                                        numberOfLines:(int)numberOfLines {
-    if (![iTermAdvancedSettingsModel naturalWidthComplexScripts] ||
+    if (![iTermPreferences naturalWidthComplexScripts] ||
         line < 0 ||
         line >= numberOfLines ||
         width != _gridSize.width) {
@@ -4709,7 +4709,7 @@ typedef NS_ENUM(NSInteger, iTermCursorPlacement) {
     NSRect rect = [self dumbFrameForCursorAt:cursorCoord];
     const int count = isDoubleWidth ? 2 : 1;
     // The bidi info matters only for natural-width layout, so don't fetch it otherwise.
-    const BOOL naturalWidth = [iTermAdvancedSettingsModel naturalWidthComplexScripts];
+    const BOOL naturalWidth = [iTermPreferences naturalWidthComplexScripts];
     iTermBidiDisplayInfo *bidiInfo = (naturalWidth && metadata.rtlFound) ? [self bidiInfoForLine:absoluteLine] : nil;
     iTermColumnGeometry *columnGeometry = naturalWidth ? [self columnGeometryForCursorLine:theLine
                                                                                   bidiInfo:bidiInfo

@@ -2006,10 +2006,15 @@ static BOOL iTermIsModifierOfPrecedingEmoji(const UniChar *chars,
     return iTermIsEmojiModifierBase(preceding);
 }
 
+BOOL iTermIsCrossCellSpacingCombiningMark(uint32_t cp) {
+    return iTermIsSpacingCombiningMark(cp) && iTermCodePointNeedsCrossCellShaping(cp);
+}
+
 CFIndex iTermFindFirstCodePointWithOwnCell(const UniChar *chars,
                                            CFIndex start,
                                            CFIndex length,
-                                           BOOL aggressive) {
+                                           BOOL aggressive,
+                                           BOOL joinCrossCellSpacingMarks) {
     iTermCharacterSetsInit();
     CFIndex end = start + length;
     if (!aggressive) {
@@ -2025,7 +2030,8 @@ CFIndex iTermFindFirstCodePointWithOwnCell(const UniChar *chars,
         UniChar c = chars[i];
         // Fast path: most BMP characters
         if (c < 0xD800 || c > 0xDBFF) {
-            if (testBit(&sCodePointsWithOwnCellBMP, c)) {
+            if (testBit(&sCodePointsWithOwnCellBMP, c) &&
+                !(joinCrossCellSpacingMarks && iTermIsCrossCellSpacingCombiningMark(c))) {
                 return i;
             }
             i++;
@@ -2035,7 +2041,8 @@ CFIndex iTermFindFirstCodePointWithOwnCell(const UniChar *chars,
             if (low >= 0xDC00 && low <= 0xDFFF) {
                 uint32_t cp = decodeSurrogatePair(c, low);
                 if (inRanges(cp, sCodePointsWithOwnCellSupp, sCodePointsWithOwnCellSuppCount) &&
-                    !iTermIsModifierOfPrecedingEmoji(chars, start - 1, i, cp)) {
+                    !iTermIsModifierOfPrecedingEmoji(chars, start - 1, i, cp) &&
+                    !(joinCrossCellSpacingMarks && iTermIsCrossCellSpacingCombiningMark(cp))) {
                     return i;
                 }
                 i += 2;

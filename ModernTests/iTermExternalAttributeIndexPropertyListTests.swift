@@ -69,7 +69,7 @@ final class iTermExternalAttributeIndexPropertyListTests: XCTestCase {
         let content = buffer.withUnsafeMutableBufferPointer { umbp -> iTermLegacyStyleString in
             var len = Int32(umbp.count)
             StringToScreenChars(text, umbp.baseAddress!, screen_char_t(), screen_char_t(), &len,
-                                false, nil, nil, iTermUnicodeNormalization.none, 9, false, nil)
+                                false, nil, nil, iTermUnicodeNormalization.none, 9, false, iTermDefaultJoinCrossCellSpacingMarks(), nil)
             return iTermLegacyStyleString(chars: umbp.baseAddress!,
                                           count: Int(len),
                                           eaIndex: partialHyperlinkIndex())

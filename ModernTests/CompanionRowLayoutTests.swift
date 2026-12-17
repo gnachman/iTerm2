@@ -13,7 +13,6 @@ import CompanionProtocol
 @testable import iTerm2SharedARC
 
 final class CompanionRowLayoutTests: XCTestCase {
-    private let settingKey = "NaturalWidthComplexScripts"
 
     private func defaultProfileGUID() throws -> String {
         guard let profile = ProfileModel.sharedInstance()?.defaultProfile(),
@@ -25,13 +24,10 @@ final class CompanionRowLayoutTests: XCTestCase {
 
     // Runs `body` with the natural-width setting set as given, restoring it afterward.
     private func withNaturalWidth<T>(_ naturalWidth: Bool, _ body: () throws -> T) rethrows -> T {
-        let defaults = iTermUserDefaults.userDefaults()
-        let previous = defaults.object(forKey: settingKey)
-        defaults.set(naturalWidth, forKey: settingKey)
-        iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+        let previous = iTermPreferences.bool(forKey: kPreferenceKeyNaturalWidthComplexScripts)
+        iTermPreferences.setBool(naturalWidth, forKey: kPreferenceKeyNaturalWidthComplexScripts)
         defer {
-            defaults.set(previous, forKey: settingKey)
-            iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+            iTermPreferences.setBool(previous, forKey: kPreferenceKeyNaturalWidthComplexScripts)
         }
         return try body()
     }

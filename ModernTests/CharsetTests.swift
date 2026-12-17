@@ -58,6 +58,7 @@ private func callStringToScreenChars(
                     .none,
                     unicodeVersion,
                     softAlternateScreenMode,
+                    iTermDefaultJoinCrossCellSpacingMarks(),
                     rtlFoundPtr
                 )
             }

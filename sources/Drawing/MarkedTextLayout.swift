@@ -63,6 +63,7 @@ final class MarkedTextLayout: NSObject {
                             normalization,
                             unicodeVersion,
                             softAlternateScreen,
+                            iTermDefaultJoinCrossCellSpacingMarks(),
                             nil)
 
         var bases = [Int32: ScreenCharArray?]()

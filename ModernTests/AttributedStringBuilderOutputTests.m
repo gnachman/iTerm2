@@ -213,7 +213,7 @@ useNativePowerlineGlyphs:NO
     int width = 0;
     BOOL foundDwc = NO;
     BOOL rtlFound = NO;
-    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, &rtlFound);
+    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), &rtlFound);
     if (modify) {
         for (int i = 0; i < width; i++) {
             modify(i, &line[i]);

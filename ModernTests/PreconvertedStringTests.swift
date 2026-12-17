@@ -39,7 +39,8 @@ final class PreconvertedStringTests: XCTestCase {
             ambiguousIsDoubleWidth: ObjCBool(false),
             normalization: .none,
             unicodeVersion: 9,
-            softAlternateScreenMode: ObjCBool(false)
+            softAlternateScreenMode: ObjCBool(false),
+            joinCrossCellSpacingMarks: ObjCBool(false)
         )
     }
 
@@ -73,6 +74,7 @@ final class PreconvertedStringTests: XCTestCase {
                 normalization,
                 unicodeVersion,
                 softAlternateScreenMode,
+                iTermDefaultJoinCrossCellSpacingMarks(),
                 &rtl
             )
         }
@@ -538,7 +540,8 @@ final class PreconvertedStringTests: XCTestCase {
             ambiguousIsDoubleWidth: ObjCBool(false),
             normalization: .none,
             unicodeVersion: 9,
-            softAlternateScreenMode: ObjCBool(true)
+            softAlternateScreenMode: ObjCBool(true),
+            joinCrossCellSpacingMarks: ObjCBool(false)
         ))
         let tokens = parse(bytes, parser: parser)
         let strings = stringTokens(tokens)
@@ -598,7 +601,8 @@ final class PreconvertedStringTests: XCTestCase {
             ambiguousIsDoubleWidth: ObjCBool(true),
             normalization: .NFC,
             unicodeVersion: 16,
-            softAlternateScreenMode: ObjCBool(true)
+            softAlternateScreenMode: ObjCBool(true),
+            joinCrossCellSpacingMarks: ObjCBool(false)
         ))
         let tokens = parse(bytes, parser: parser)
         let strings = stringTokens(tokens)
@@ -827,7 +831,8 @@ final class PreconvertedStringTests: XCTestCase {
             ambiguousIsDoubleWidth: ObjCBool(true),
             normalization: .none,
             unicodeVersion: 9,
-            softAlternateScreenMode: ObjCBool(false)
+            softAlternateScreenMode: ObjCBool(false),
+            joinCrossCellSpacingMarks: ObjCBool(false)
         ))
         let tokens1 = parse(Array(arrow.utf8), parser: parser1)
         let strings1 = stringTokens(tokens1)
@@ -846,7 +851,8 @@ final class PreconvertedStringTests: XCTestCase {
             ambiguousIsDoubleWidth: ObjCBool(false),
             normalization: .none,
             unicodeVersion: 9,
-            softAlternateScreenMode: ObjCBool(false)
+            softAlternateScreenMode: ObjCBool(false),
+            joinCrossCellSpacingMarks: ObjCBool(false)
         ))
         let tokens2 = parse(Array(arrow.utf8), parser: parser2)
         let strings2 = stringTokens(tokens2)
@@ -870,7 +876,8 @@ final class PreconvertedStringTests: XCTestCase {
             ambiguousIsDoubleWidth: ObjCBool(false),
             normalization: .NFC,
             unicodeVersion: 9,
-            softAlternateScreenMode: ObjCBool(false)
+            softAlternateScreenMode: ObjCBool(false),
+            joinCrossCellSpacingMarks: ObjCBool(false)
         ))
         let tokens1 = parse(Array(nfdString.utf8), parser: parser1)
         let strings1 = stringTokens(tokens1)
@@ -890,7 +897,8 @@ final class PreconvertedStringTests: XCTestCase {
             ambiguousIsDoubleWidth: ObjCBool(false),
             normalization: .none,
             unicodeVersion: 9,
-            softAlternateScreenMode: ObjCBool(false)
+            softAlternateScreenMode: ObjCBool(false),
+            joinCrossCellSpacingMarks: ObjCBool(false)
         ))
         let tokens2 = parse(Array(nfdString.utf8), parser: parser2)
         let strings2 = stringTokens(tokens2)
@@ -1253,7 +1261,8 @@ final class PreconvertedStringTests: XCTestCase {
             ambiguousIsDoubleWidth: ObjCBool(false),
             normalization: .none,
             unicodeVersion: 16,
-            softAlternateScreenMode: ObjCBool(false)
+            softAlternateScreenMode: ObjCBool(false),
+            joinCrossCellSpacingMarks: ObjCBool(false)
         ))
 
         // Second parse: should use unicodeVersion=16
@@ -1428,7 +1437,7 @@ final class PreconvertedStringTests: XCTestCase {
 
             spaceBuf.withUnsafeMutableBufferPointer { bufPtr in
                 StringToScreenChars(spaceAugmented, bufPtr.baseAddress, screen_char_t(), screen_char_t(),
-                                    &spaceLen, false, nil, &spaceDwc, .none, 9, false, nil)
+                                    &spaceLen, false, nil, &spaceDwc, .none, 9, false, iTermDefaultJoinCrossCellSpacingMarks(), nil)
             }
 
             var predLen = Int32(predAugmented.count * 3)
@@ -1437,7 +1446,7 @@ final class PreconvertedStringTests: XCTestCase {
 
             predBuf.withUnsafeMutableBufferPointer { bufPtr in
                 StringToScreenChars(predAugmented, bufPtr.baseAddress, screen_char_t(), screen_char_t(),
-                                    &predLen, false, nil, &predDwc, .none, 9, false, nil)
+                                    &predLen, false, nil, &predDwc, .none, 9, false, iTermDefaultJoinCrossCellSpacingMarks(), nil)
             }
 
             // Find where the tail (你好) starts in each buffer by skipping the augmented prefix.
@@ -1627,7 +1636,8 @@ final class PreconvertedStringTests: XCTestCase {
             ambiguousIsDoubleWidth: ObjCBool(false),
             normalization: .NFC,
             unicodeVersion: 9,
-            softAlternateScreenMode: ObjCBool(false)
+            softAlternateScreenMode: ObjCBool(false),
+            joinCrossCellSpacingMarks: ObjCBool(false)
         )
 
         // --- Screen A: original algorithm (no preconversion, NFC normalization) ---

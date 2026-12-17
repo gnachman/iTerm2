@@ -179,7 +179,7 @@ static vector_float4 VectorForColor(NSColor *color) {
 
     // Timestamps
     _timestampsEnabled = drawingHelper.shouldShowTimestamps;
-    _naturalWidthComplexScripts = [iTermAdvancedSettingsModel naturalWidthComplexScripts];
+    _naturalWidthComplexScripts = [iTermPreferences naturalWidthComplexScripts];
     _timestampFontInfo = [_fontTable.asciiFont copy];
     _timestampBaseline = textView.timestampBaseline;
 

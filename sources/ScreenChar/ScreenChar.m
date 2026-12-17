@@ -528,6 +528,19 @@ static BOOL iTermComposedCharIsEmojiModifierSequence(NSString *s, UTF32Char base
     return iTermIsEmojiModifier(DecodeSurrogatePair(high, [s characterAtIndex:next + 1]));
 }
 
+BOOL iTermJoinCrossCellSpacingMarksForHost(BOOL naturalWidth, NSString *unameSystem) {
+    if (!naturalWidth) {
+        return NO;
+    }
+    // `uname -s` gives Darwin on macOS. The command is an advanced setting, so allow for more
+    // output after the system name.
+    return unameSystem == nil || [unameSystem hasPrefix:@"Darwin"];
+}
+
+BOOL iTermDefaultJoinCrossCellSpacingMarks(void) {
+    return iTermJoinCrossCellSpacingMarksForHost([iTermPreferences naturalWidthComplexScripts], nil);
+}
+
 // Convert a string into an array of screen characters, dealing with surrogate
 // pairs, combining marks, nonspacing marks, and double-width characters.
 void StringToScreenChars(NSString *s,
@@ -541,6 +554,7 @@ void StringToScreenChars(NSString *s,
                          iTermUnicodeNormalization normalization,
                          NSInteger unicodeVersion,
                          BOOL softAlternateScreenMode,
+                         BOOL joinCrossCellSpacingMarks,
                          BOOL *rtlFound) {
     __block NSInteger j = 0;
     __block BOOL foundCursor = NO;
@@ -556,10 +570,14 @@ void StringToScreenChars(NSString *s,
         }
     }
 
-    [s enumerateComposedCharacters:^(NSRange range,
-                                     unichar baseBmpChar,
-                                     NSString *composedOrNonBmpChar,
-                                     BOOL *stop) {
+    // When joinCrossCellSpacingMarks is set, a spacing mark in a script that natural-width layout
+    // draws stays with its base letter (see iTermFindFirstCodePointWithOwnCell), so it is never a
+    // cell of its own here.
+    [s enumerateComposedCharactersJoiningCrossCellSpacingMarks:joinCrossCellSpacingMarks
+                                                         block:^(NSRange range,
+                                                                 unichar baseBmpChar,
+                                                                 NSString *composedOrNonBmpChar,
+                                                                 BOOL *stop) {
         if (cursorIndex && !foundCursor && NSLocationInRange(*cursorIndex, range)) {
             foundCursor = YES;
             *cursorIndex = j;
@@ -580,7 +598,9 @@ void StringToScreenChars(NSString *s,
             }
             if (iTermIsIgnorableCharacter(baseBmpChar, zeroWidthSpaceAdvancesCursor)) {
                 return;
-            } else if (aggressiveBaseCharacterDetection && iTermIsSpacingCombiningMark(baseBmpChar)) {
+            } else if (aggressiveBaseCharacterDetection &&
+                       iTermIsSpacingCombiningMark(baseBmpChar) &&
+                       !(joinCrossCellSpacingMarks && iTermIsCrossCellSpacingCombiningMark(baseBmpChar))) {
                 composedOrNonBmpChar = [NSString stringWithLongCharacter:baseBmpChar];
                 baseBmpChar = 0;
                 spacingCombiningMark = YES;
@@ -615,9 +635,11 @@ void StringToScreenChars(NSString *s,
                     composedOrNonBmpChar = [composedOrNonBmpChar substringToIndex:kMaxParts - 1];
                 }
             }
+            const UTF32Char firstCodePoint = [composedOrNonBmpChar longCharacterAtIndex:0];
             if (!spacingCombiningMark &&
                 aggressiveBaseCharacterDetection &&
-                iTermIsSpacingCombiningMark([composedOrNonBmpChar longCharacterAtIndex:0])) {
+                iTermIsSpacingCombiningMark(firstCodePoint) &&
+                !(joinCrossCellSpacingMarks && iTermIsCrossCellSpacingCombiningMark(firstCodePoint))) {
                 // enumerateComposedCharacters: starts a new cell at a spacing mark. The cell arrives
                 // here instead of in the lone-mark case above when the rest of its cluster comes
                 // with it (a nonspacing mark after it, as in हाँ) or when the mark is a surrogate
