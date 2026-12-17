@@ -12,10 +12,6 @@
 
 @synthesize text = _text;
 
-- (void)dealloc {
-    [_text release];
-    [super dealloc];
-}
 + (NSString *)tipTitle {
 
     return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"OpenQuickly.TipTitle", nil, [NSBundle mainBundle], @"Tip: Start your query with “/%@”", @"Open Quickly tip title; %@ is a command letter"), [self command]];

@@ -21088,6 +21088,7 @@
 				DAB0116B1E05E707DDF7D2E3 /* iTermGraphDatabase+Migrations.swift in Sources */,
 				3FACDBAAF06BE6CF50A95909 /* PTYTab+TitleNotification.swift in Sources */,
 				CC24FA8C3BAAC35AAD831262 /* CommandHistoryPopup.swift in Sources */,
+				A66DB8371C8E4CBB00233E88 /* iTermOpenQuicklyCommands.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21245,7 +21246,6 @@
 				A6C7630A1B45C52B00E3C992 /* FindContext.m in Sources */,
 				A6E2A6362B91090A00EC6070 /* TokenExecutorHelpers.m in Sources */,
 				A6936B561D2F5CE600521B04 /* iTermAdditionalHotKeyTableCellView.m in Sources */,
-				A66DB8371C8E4CBB00233E88 /* iTermOpenQuicklyCommands.m in Sources */,
 				A6C7639C1B45C52B00E3C992 /* TmuxLayoutParser.m in Sources */,
 				A6FEA2641CF0F33300376F28 /* iTermModifierRemapper.m in Sources */,
 				A6C762B01B45C52B00E3C992 /* NSColor+Scripting.m in Sources */,
