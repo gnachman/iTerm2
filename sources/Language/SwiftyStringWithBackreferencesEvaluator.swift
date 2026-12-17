@@ -38,7 +38,7 @@ class SwiftyStringWithBackreferencesEvaluator: NSObject {
             if let error = error {
                 result = .failure(error)
             } else {
-                result = .success(value ?? "[async value]")
+                result = .success(value as? String ?? "[async value]")
             }
         }
         switch result {
@@ -70,7 +70,7 @@ class SwiftyStringWithBackreferencesEvaluator: NSObject {
                 completion(nil, error as NSError)
                 return
             }
-            completion(value, nil)
+            completion(value as? String, nil)
         }
     }
 

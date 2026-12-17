@@ -352,7 +352,7 @@ extension PTYSession {
         swifty.evaluateSynchronously(true,
                                        sideEffectsAllowed: false,
                                        with: genericScope) { value, _, _ in
-            resolved = value ?? ""
+            resolved = value as? String ?? ""
         }
         return resolved
     }

@@ -183,7 +183,7 @@ private final class LateReadEvaluator: iTermGenericEvaluator {
     override func evaluateSynchronously(_ synchronously: Bool,
                                         sideEffectsAllowed: Bool,
                                         with scope: iTermVariableScope?,
-                                        completion: @escaping (Any?, Error?, Set<String>) -> Void) {
+                                        completion: @escaping (Any?, Error?, Set<String>?) -> Void) {
         _ = scope?.value(forVariableName: iTermVariableKeySessionID)
         if synchronously {
             completion("sync", nil, [])

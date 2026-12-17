@@ -38,9 +38,7 @@
 - (void)evaluateSynchronously:(BOOL)synchronously
            sideEffectsAllowed:(BOOL)sideEffectsAllowed
                     withScope:(iTermVariableScope *)scope
-                   completion:(void (^)(NSString *, NSError *, NSSet<NSString *> *))completion {
-    // Make the compiler happy since we have a string result and super has an id result, but we know
-    // it will always be a string because of the expression evaluator we provide.
+                   completion:(void (^)(id, NSError *, NSSet<NSString *> *))completion {
     return [super evaluateSynchronously:synchronously
                      sideEffectsAllowed:sideEffectsAllowed
                               withScope:scope

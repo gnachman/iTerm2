@@ -21,10 +21,13 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSString *swiftyString;
 @property (nullable, nonatomic, readonly) NSString *evaluatedString;
 
+// The result is an NSString or nil, because this class and its subclasses evaluate an interpolated
+// string. It is typed id, as in iTermGenericEvaluator, because a Swift override of a method must
+// take exactly the block type of the method it overrides.
 - (void)evaluateSynchronously:(BOOL)synchronously
            sideEffectsAllowed:(BOOL)sideEffectsAllowed
                    withScope:(nullable iTermVariableScope *)scope
-                   completion:(void (^)(NSString * _Nullable result, NSError * _Nullable error, NSSet<NSString *> * _Nullable missing))completion;
+                   completion:(void (^)(id _Nullable result, NSError * _Nullable error, NSSet<NSString *> * _Nullable missing))completion;
 
 @end
 

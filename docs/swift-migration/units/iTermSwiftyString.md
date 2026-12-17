@@ -72,7 +72,7 @@ to the setter, evaluate...withScope: and expressionEvaluator(using:), not the ge
 `(String?, Error?, Set<String>?)` over `(Any?, Error?, Set<String>)` fails with “does not override”, and a
 differently named method with the selector fails as a selector conflict). Flagged Swift sites take `value as? String`:
 CodeReviewPrompt.swift 355, SwiftyStringWithBackreferencesEvaluator.swift 37-43, 66-74; the test LateReadEvaluator
-(SwiftyStringTextFieldRenameTests.swift 186) takes `Set<String>?`. No behavior change.
+(SwiftyStringTextFieldRenameTests.swift 186) takes `Set<String>?`; the .m's block type becomes `id` (clang warns). No behavior change.
 (b) `test`, ModernTests/iTermSwiftyStringTests.swift (13 tests), Swift against the `@objc` interface; the evaluate
 completion is passed as `(Any?, Error?, Set<String>?)`, so it compiles before and after (a) and against the port.
 - swiftyString get and set route through stringToEvaluate; a set format reevaluates (subtitle path) (M1: empty setter).

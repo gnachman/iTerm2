@@ -60,12 +60,13 @@ NS_ASSUME_NONNULL_BEGIN
 // scope may be nil. The evaluator passes nil when it was created without a scope, as a swifty
 // string placeholder and the status bar components shown in the status bar setup are. Variable
 // references then evaluate as undefined.
+// `missing` can be nil, for example when the string has no interpolations or does not parse.
 - (void)evaluateSynchronously:(BOOL)synchronously
            sideEffectsAllowed:(BOOL)sideEffectsAllowed
                     withScope:(nullable iTermVariableScope *)scope
                    completion:(void (^)(id _Nullable result,
                                         NSError * _Nullable error,
-                                        NSSet<NSString *> *missing))completion;
+                                        NSSet<NSString *> * _Nullable missing))completion;
 
 // Subclasses must implement this.
 - (iTermExpressionEvaluator *)expressionEvaluatorUsingScope:(nullable iTermVariableScope *)scope;
