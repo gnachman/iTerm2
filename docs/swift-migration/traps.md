@@ -589,3 +589,24 @@ Each entry says:
   result with a test whose inputs make the two differ, expecting each
   slice's own result.
 - **Found in:** MovingAverage, the port (2026-12-14, `-addValue:`).
+
+### A property whose accessors are also a protocol's methods loses its property entry
+
+- **Pattern:** a class header declares `@property (nonatomic) NSDictionary
+  *value;` and the class adopts a protocol that declares the same
+  accessors as methods, `- (nullable id)value;` and `- (void)setValue:(nullable
+  id)value;`, as the status bar knob controllers do.
+- **Naive port:** an `@objc var value: NSDictionary?` does not satisfy the
+  protocol, which Swift imports as `func value() -> Any?` and
+  `func setValue(_:)`: a property cannot witness a method requirement, and
+  the property and the methods cannot share the selector `value`. The
+  witnesses must be methods, so the class's property list loses `value`
+  and `compare_runtime_snapshots.sh` fails on the removed entry, although
+  `-value` and `-setValue:` keep their encodings.
+- **Write instead:** the methods, typed as the protocol declares them, and
+  the lost property entry named in the commit message's Snapshot line as
+  behavior unchanged after checking that nothing reads the property's
+  attributes or binds to it (the census's key-value coding and Interface
+  Builder columns, and the xib).
+- **Found in:** iTermStatusBarKnobColorViewController, the port
+  (2026-12-16).
