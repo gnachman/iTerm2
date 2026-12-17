@@ -74,6 +74,7 @@ extension GlobalKey where Value == Bool {
     static var maxVertically: Self { Self("MaxVertically") }
     static var maximumConcurrentTokenExecutionsAutomatic: Self { Self("MaximumConcurrentTokenExecutionsAutomatic") }
     static var metalMaximizeThroughput: Self { Self("metalMaximizeThroughput") }
+    static var naturalWidthComplexScripts: Self { Self("NaturalWidthComplexScripts") }
     static var neverBlockSystemShutdown: Self { Self("NeverBlockSystemShutdown") }
     static var noSyncHideDefaultValuedSettings: Self { Self("NoSyncHideDefaultValuedSettings") }
     static var noSyncMigratedDynamicProfileTagToFlag: Self { Self("NoSyncMigratedDynamicProfileTagToFlag") }

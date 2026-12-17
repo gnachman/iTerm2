@@ -343,6 +343,7 @@ class VT100ScreenBasicsTests: XCTestCase {
                             .none,
                             9,
                             false,
+                            iTermDefaultJoinCrossCellSpacingMarks(),
                             nil)
         return Data(bytes: buffer, count: Int(length) * MemoryLayout<screen_char_t>.size)
     }

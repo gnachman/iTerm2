@@ -141962,7 +141962,7 @@
     },
     "AdvancedSetting.naturalWidthComplexScripts" : {
       "comment" : "Advanced setting: naturalWidthComplexScripts",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -1226167,6 +1226167,534 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉所有視窗時結束"
+          }
+        }
+      }
+    },
+    "Settings.General.Experimental.NaturalWidth" : {
+      "comment" : "Checkbox: words in scripts like Devanagari, Bengali, and Tamil are drawn as the font lays them out instead of one letter per terminal cell",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuixa el devanagari i escriptures semblants amb la seva amplada natural"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kreslit dévanágarí a podobná písma v jejich přirozené šířce"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tegn devanagari og lignende skrifter i deres naturlige bredde"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devanagari und ähnliche Schriften in ihrer natürlichen Breite zeichnen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σχεδίαση του ντεβαναγκάρι και παρόμοιων γραφών στο φυσικό τους πλάτος"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Draw Devanagari and similar scripts at their natural width"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw Devanagari and similar scripts at their natural width"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw Devanagari and similar scripts at their natural width"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw Devanagari and similar scripts at their natural width"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw Devanagari and similar scripts at their natural width"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw Devanagari and similar scripts at their natural width"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibujar el devanagari y escrituras similares con su anchura natural"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibujar el devanagari y escrituras similares con su ancho natural"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibujar el devanagari y escrituras similares con su ancho natural"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piirrä devanagari ja vastaavat kirjoitusjärjestelmät luonnollisella leveydellään"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessiner le devanagari et les écritures similaires à leur largeur naturelle"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessiner le devanagari et les écritures similaires à leur largeur naturelle"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "देवनागरी और इसी तरह की लिपियों को उनकी स्वाभाविक चौड़ाई में दिखाएँ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crtaj devanagari i slična pisma u njihovoj prirodnoj širini"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A dévanágari és hasonló írások megjelenítése természetes szélességükben"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gambar Dewanagari dan aksara serupa dengan lebar alaminya"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disegna il devanagari e le scritture simili alla loro larghezza naturale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デーヴァナーガリーなどの文字を本来の幅で描画"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데바나가리 및 유사한 문자를 원래 너비로 그리기"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lukis Dewanagari dan tulisan serupa pada lebar semula jadinya"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tegn devanagari og lignende skrifter i sin naturlige bredde"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devanagari en vergelijkbare schriften op hun natuurlijke breedte tekenen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rysuj dewanagari i podobne pisma w ich naturalnej szerokości"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenhar o devanágari e escritas semelhantes em sua largura natural"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenhar o devanágari e escritas semelhantes na sua largura natural"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenează devanagari și scrierile similare la lățimea lor naturală"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отображать деванагари и похожие письменности в их естественной ширине"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kresliť dévanágarí a podobné písma v ich prirodzenej šírke"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riši devanagari in podobne pisave v njihovi naravni širini"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rita devanagari och liknande skriftsystem i sin naturliga bredd"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "วาดอักษรเทวนาครีและอักษรที่คล้ายกันตามความกว้างตามธรรมชาติ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devanagari ve benzeri yazıları doğal genişliklerinde çiz"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відображати деванагарі та подібні писемності в їхній природній ширині"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vẽ chữ Devanagari và các hệ chữ tương tự theo độ rộng tự nhiên"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按自然宽度绘制天城文同类似嘅文字"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按自然闊度繪製天城文及類似文字"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按自然宽度绘制天城文及类似文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依自然寬度繪製天城文及類似文字"
+          }
+        }
+      }
+    },
+    "Settings.General.Experimental.NaturalWidthToolTip" : {
+      "comment" : "Tooltip of the natural-width checkbox",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada paraula es dibuixa tal com la disposa el tipus de lletra, en lloc d’un grup de lletres per cel·la, de manera que no té buits i les lletres no se superposen. Els signes vocàlics es queden a la cel·la de la seva lletra, com esperen els programes de macOS, excepte amb la integració SSH amb un ordinador que no és un Mac, els programes del qual els donen una cel·la pròpia. El text que no és d’aquestes escriptures es queda a les seves cel·les."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Každé slovo se kreslí tak, jak ho rozvrhne písmo, místo jednoho shluku písmen na buňku, takže nemá mezery a jeho písmena se nepřekrývají. Samohláskové znaky zůstávají v buňce svého písmene, jak očekávají programy pro macOS, kromě integrace SSH s hostitelem, který není Mac a jehož programy jim dávají vlastní buňku. Text, který není v těchto písmech, zůstává ve svých buňkách."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvert ord tegnes, som skrifttypen lægger det ud, i stedet for én bogstavklynge pr. celle, så det ikke har huller, og bogstaverne ikke støder sammen. Vokaltegn bliver i deres bogstavs celle, som macOS-programmer forventer, undtagen ved SSH-integration til en vært, der ikke er en Mac, hvis programmer giver dem deres egen celle. Tekst, der ikke er i disse skrifter, bliver i sine celler."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedes Wort wird so gezeichnet, wie die Schrift es setzt, statt ein Buchstabencluster pro Zelle, sodass es keine Lücken hat und seine Buchstaben sich nicht überlappen. Vokalzeichen bleiben in der Zelle ihres Buchstabens, wie macOS-Programme es erwarten, außer bei SSH-Integration mit einem Host, der kein Mac ist und dessen Programme ihnen eine eigene Zelle geben. Text, der nicht in diesen Schriften ist, bleibt in seinen Zellen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κάθε λέξη σχεδιάζεται όπως τη διατάσσει η γραμματοσειρά, αντί για μία ομάδα γραμμάτων ανά κελί, ώστε να μην έχει κενά και τα γράμματά της να μην επικαλύπτονται. Τα φωνηεντικά σημεία μένουν στο κελί του γράμματός τους, όπως περιμένουν τα προγράμματα του macOS, εκτός από την ενσωμάτωση SSH με υπολογιστή που δεν είναι Mac, τα προγράμματα του οποίου τους δίνουν δικό τους κελί. Το κείμενο που δεν είναι σε αυτές τις γραφές μένει στα κελιά του."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Each word is drawn as the font lays it out instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Vowel signs stay in their letter’s cell, as macOS programs expect, except over SSH integration to a host that isn’t a Mac, whose programs give them a cell of their own. Text that is not in these scripts stays in its cells."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each word is drawn as the font lays it out instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Vowel signs stay in their letter’s cell, as macOS programs expect, except over SSH integration to a host that isn’t a Mac, whose programs give them a cell of their own. Text that is not in these scripts stays in its cells."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each word is drawn as the font lays it out instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Vowel signs stay in their letter’s cell, as macOS programs expect, except over SSH integration to a host that isn’t a Mac, whose programs give them a cell of their own. Text that is not in these scripts stays in its cells."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each word is drawn as the font lays it out instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Vowel signs stay in their letter’s cell, as macOS programs expect, except over SSH integration to a host that isn’t a Mac, whose programs give them a cell of their own. Text that is not in these scripts stays in its cells."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each word is drawn as the font lays it out instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Vowel signs stay in their letter’s cell, as macOS programs expect, except over SSH integration to a host that isn’t a Mac, whose programs give them a cell of their own. Text that is not in these scripts stays in its cells."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each word is drawn as the font lays it out instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Vowel signs stay in their letter’s cell, as macOS programs expect, except over SSH integration to a host that isn’t a Mac, whose programs give them a cell of their own. Text that is not in these scripts stays in its cells."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada palabra se dibuja tal como la dispone la fuente, en lugar de un grupo de letras por celda, de modo que no tiene huecos y sus letras no se superponen. Los signos vocálicos se quedan en la celda de su letra, como esperan los programas de macOS, salvo con la integración SSH con un equipo que no es un Mac, cuyos programas les dan una celda propia. El texto que no está en estas escrituras se queda en sus celdas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada palabra se dibuja tal como la dispone la fuente, en lugar de un grupo de letras por celda, de modo que no tiene huecos y sus letras no se superponen. Los signos vocálicos se quedan en la celda de su letra, como esperan los programas de macOS, excepto con la integración SSH con un equipo que no es una Mac, cuyos programas les dan una celda propia. El texto que no está en estas escrituras se queda en sus celdas."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada palabra se dibuja tal como la dispone la fuente, en lugar de un grupo de letras por celda, de modo que no tiene huecos y sus letras no se superponen. Los signos vocálicos se quedan en la celda de su letra, como esperan los programas de macOS, excepto con la integración SSH con un equipo que no es una Mac, cuyos programas les dan una celda propia. El texto que no está en estas escrituras se queda en sus celdas."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jokainen sana piirretään niin kuin fontti sen asettelee, eikä yksi kirjainryhmä solua kohden, joten siinä ei ole aukkoja eivätkä sen kirjaimet törmää. Vokaalimerkit pysyvät kirjaimensa solussa, kuten macOS-ohjelmat odottavat, paitsi SSH-integraatiossa isäntään, joka ei ole Mac ja jonka ohjelmat antavat niille oman solun. Teksti, joka ei ole näillä kirjoitusjärjestelmillä, pysyy soluissaan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque mot est dessiné tel que la police le compose au lieu d’un groupe de lettres par cellule : il n’a donc pas de vides et ses lettres ne se chevauchent pas. Les signes vocaliques restent dans la cellule de leur lettre, comme l’attendent les programmes macOS, sauf avec l’intégration SSH vers un hôte qui n’est pas un Mac, dont les programmes leur donnent leur propre cellule. Le texte qui n’est pas dans ces écritures reste dans ses cellules."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque mot est dessiné tel que la police le compose au lieu d’un groupe de lettres par cellule : il n’a donc pas de vides et ses lettres ne se chevauchent pas. Les signes vocaliques restent dans la cellule de leur lettre, comme l’attendent les programmes macOS, sauf avec l’intégration SSH vers un hôte qui n’est pas un Mac, dont les programmes leur donnent leur propre cellule. Le texte qui n’est pas dans ces écritures reste dans ses cellules."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर शब्द प्रति सेल एक अक्षर-समूह के बजाय वैसे ही दिखाया जाता है जैसे फ़ॉन्ट उसे सजाता है, ताकि उसमें खाली जगह न रहे और उसके अक्षर आपस में न टकराएँ। मात्राएँ अपने अक्षर के सेल में ही रहती हैं, जैसा macOS प्रोग्राम मानते हैं, सिवाय ऐसे होस्ट से SSH इंटीग्रेशन के जो Mac नहीं है, जिसके प्रोग्राम उन्हें अपना अलग सेल देते हैं। जो टेक्स्ट इन लिपियों में नहीं है, वह अपने सेल में ही रहता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Svaka se riječ crta onako kako je font raspoređuje umjesto jedne skupine slova po ćeliji, pa nema praznina i slova joj se ne preklapaju. Znakovi samoglasnika ostaju u ćeliji svojeg slova, kako očekuju programi za macOS, osim kod SSH integracije s računalom koje nije Mac, čiji im programi daju vlastitu ćeliju. Tekst koji nije na tim pismima ostaje u svojim ćelijama."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden szó úgy jelenik meg, ahogy a betűtípus elrendezi, cellánként egy betűcsoport helyett, így nincsenek benne hézagok, és a betűi nem fedik egymást. A magánhangzójelek a betűjük cellájában maradnak, ahogy a macOS-programok elvárják, kivéve SSH-integrációnál olyan gazdagéppel, amely nem Mac, és amelynek programjai saját cellát adnak nekik. Az ezeken az írásokon kívüli szöveg a celláiban marad."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setiap kata digambar sebagaimana font menatanya, bukan satu kelompok huruf per sel, sehingga tidak ada celah dan hurufnya tidak bertabrakan. Tanda vokal tetap berada di sel hurufnya, seperti yang diharapkan program macOS, kecuali melalui integrasi SSH ke host yang bukan Mac, yang programnya memberi tanda itu sel sendiri. Teks yang tidak menggunakan aksara ini tetap berada di selnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni parola viene disegnata come la dispone il font invece di un gruppo di lettere per cella, così non ha spazi vuoti e le sue lettere non si sovrappongono. I segni vocalici restano nella cella della loro lettera, come si aspettano i programmi macOS, tranne con l’integrazione SSH verso un host che non è un Mac, i cui programmi danno loro una cella propria. Il testo che non è in queste scritture resta nelle sue celle."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各単語は、セルごとに1つの文字クラスタとしてではなく、フォントのレイアウトどおりに描画されるため、隙間ができず、文字同士が重なりません。母音記号は、macOS のプログラムが想定するとおり、その文字のセルに収まります。ただし、Mac ではないホストへの SSH 統合では、そのホストのプログラムが母音記号に独自のセルを割り当てるため、それに従います。これらの文字体系以外のテキストは、それぞれのセルに収まったままです。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "각 단어는 셀마다 문자 클러스터 하나씩이 아니라 글꼴이 배치하는 그대로 그려지므로, 빈틈이 없고 글자끼리 겹치지 않습니다. 모음 기호는 macOS 프로그램이 예상하는 대로 해당 글자의 셀에 남지만, Mac이 아닌 호스트에 SSH 통합으로 연결된 경우에는 그 호스트의 프로그램이 모음 기호에 별도의 셀을 주므로 그렇게 따릅니다. 이러한 문자가 아닌 텍스트는 각자의 셀에 그대로 있습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setiap perkataan dilukis seperti yang disusun oleh fon, bukan satu kelompok huruf bagi setiap sel, jadi tiada ruang kosong dan hurufnya tidak bertindih. Tanda vokal kekal dalam sel hurufnya, seperti yang dijangka oleh program macOS, kecuali melalui integrasi SSH ke hos yang bukan Mac, yang programnya memberikan sel sendiri kepadanya. Teks yang bukan dalam tulisan ini kekal dalam selnya."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvert ord tegnes slik skriften legger det ut, i stedet for én bokstavklynge per celle, så det ikke har hull og bokstavene ikke kolliderer. Vokaltegn blir i bokstavens celle, slik macOS-programmer forventer, unntatt med SSH-integrering mot en vert som ikke er en Mac, der programmene gir dem en egen celle. Tekst som ikke er i disse skriftene, blir i sine celler."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elk woord wordt getekend zoals het lettertype het opmaakt, in plaats van één lettercluster per cel, zodat het geen gaten heeft en de letters niet botsen. Klinkertekens blijven in de cel van hun letter, zoals macOS-programma’s verwachten, behalve bij SSH-integratie met een host die geen Mac is en waarvan de programma’s ze een eigen cel geven. Tekst die niet in deze schriften is, blijft in zijn cellen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każde słowo jest rysowane tak, jak układa je czcionka, zamiast jednej grupy liter na komórkę, więc nie ma przerw, a jego litery nie nachodzą na siebie. Znaki samogłoskowe pozostają w komórce swojej litery, czego oczekują programy macOS, z wyjątkiem integracji SSH z hostem, który nie jest Makiem i którego programy dają im własną komórkę. Tekst spoza tych pism pozostaje w swoich komórkach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada palavra é desenhada como a fonte a dispõe, em vez de um grupo de letras por célula, de modo que não tem lacunas e suas letras não colidem. Os sinais vocálicos ficam na célula da sua letra, como os programas do macOS esperam, exceto com a integração SSH com um host que não é um Mac, cujos programas lhes dão uma célula própria. O texto que não está nessas escritas fica em suas células."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada palavra é desenhada tal como o tipo de letra a dispõe, em vez de um grupo de letras por célula, pelo que não tem espaços e as suas letras não se sobrepõem. Os sinais vocálicos ficam na célula da sua letra, como os programas do macOS esperam, exceto com a integração SSH com um anfitrião que não é um Mac, cujos programas lhes dão uma célula própria. O texto que não está nestas escritas fica nas suas células."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fiecare cuvânt este desenat așa cum îl așază fontul, în loc de un grup de litere pe celulă, astfel încât nu are goluri, iar literele nu se suprapun. Semnele vocalice rămân în celula literei lor, așa cum se așteaptă programele macOS, cu excepția integrării SSH cu o gazdă care nu este un Mac, ale cărei programe le dau o celulă proprie. Textul care nu este în aceste scrieri rămâne în celulele sale."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждое слово отображается так, как его располагает шрифт, а не по одному кластеру букв на ячейку, поэтому в нём нет пробелов и буквы не наезжают друг на друга. Огласовки остаются в ячейке своей буквы, как ожидают программы macOS, кроме интеграции SSH с хостом, который не является Mac и чьи программы отводят им собственную ячейку. Текст не на этих письменностях остаётся в своих ячейках."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Každé slovo sa kreslí tak, ako ho rozvrhne písmo, namiesto jedného zhluku písmen na bunku, takže nemá medzery a jeho písmená sa neprekrývajú. Samohláskové znaky zostávajú v bunke svojho písmena, ako očakávajú programy pre macOS, okrem integrácie SSH s hostiteľom, ktorý nie je Mac a ktorého programy im dávajú vlastnú bunku. Text, ktorý nie je v týchto písmach, zostáva vo svojich bunkách."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vsaka beseda je narisana tako, kot jo razporedi pisava, namesto ene skupine črk na celico, zato nima vrzeli in se njene črke ne prekrivajo. Samoglasniška znamenja ostanejo v celici svoje črke, kot pričakujejo programi za macOS, razen pri integraciji SSH z gostiteljem, ki ni Mac in katerega programi jim dajo lastno celico. Besedilo, ki ni v teh pisavah, ostane v svojih celicah."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varje ord ritas som typsnittet lägger ut det, i stället för ett bokstavskluster per cell, så att det inte har några luckor och bokstäverna inte krockar. Vokaltecken stannar i sin bokstavs cell, som macOS-program förväntar sig, utom vid SSH-integrering mot en värd som inte är en Mac, vars program ger dem en egen cell. Text som inte är i dessa skriftsystem stannar i sina celler."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แต่ละคำจะวาดตามที่ฟอนต์จัดวาง แทนที่จะเป็นกลุ่มตัวอักษรหนึ่งกลุ่มต่อเซลล์ จึงไม่มีช่องว่างและตัวอักษรไม่ชนกัน เครื่องหมายสระจะอยู่ในเซลล์ของตัวอักษรนั้น ตามที่โปรแกรมของ macOS คาดไว้ ยกเว้นเมื่อใช้การผสานรวม SSH กับโฮสต์ที่ไม่ใช่ Mac ซึ่งโปรแกรมของโฮสต์นั้นให้เซลล์ของตัวเองแก่เครื่องหมายสระ ข้อความที่ไม่ได้อยู่ในอักษรเหล่านี้จะอยู่ในเซลล์ของตัวเอง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her sözcük, hücre başına bir harf kümesi yerine yazı tipinin yerleştirdiği şekilde çizilir; böylece boşluk kalmaz ve harfleri çakışmaz. Ünlü işaretleri, macOS programlarının beklediği gibi harflerinin hücresinde kalır; ancak programları onlara ayrı bir hücre veren, Mac olmayan bir ana makineyle SSH entegrasyonunda bu geçerli değildir. Bu yazılarda olmayan metin kendi hücrelerinde kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кожне слово відображається так, як його розташовує шрифт, а не по одному кластеру літер на клітинку, тож у ньому немає проміжків і літери не накладаються. Знаки голосних залишаються в клітинці своєї літери, як очікують програми macOS, окрім інтеграції SSH із хостом, що не є Mac і чиї програми відводять їм власну клітинку. Текст не цими писемностями залишається у своїх клітинках."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mỗi từ được vẽ theo cách phông chữ sắp xếp, thay vì một cụm chữ cái cho mỗi ô, nên không có khoảng trống và các chữ cái không chồng lên nhau. Dấu nguyên âm nằm trong ô của chữ cái của nó, như các chương trình macOS mong đợi, trừ khi dùng tích hợp SSH với máy chủ không phải là Mac, nơi các chương trình cho chúng một ô riêng. Văn bản không thuộc các hệ chữ này vẫn nằm trong ô của nó."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个词会按字体嘅排版绘制，而唔系每格一组字母，所以冇空隙，字母亦唔会撞埋一齐。元音符号会留喺佢所属字母嘅格入面，符合 macOS 程序嘅预期；不过通过 SSH 集成连接唔系 Mac 嘅主机时，嗰部主机嘅程序会俾佢哋独立一格。唔系呢啲文字嘅文本会留喺自己嘅格入面。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個詞會按字型的排版繪製，而非每格一組字母，因此沒有空隙，字母也不會互相碰撞。元音符號會留在其所屬字母的格內，符合 macOS 程式的預期；但透過 SSH 整合連接非 Mac 的主機時，該主機的程式會給它們獨立一格。不屬於這些文字的文本會留在各自的格內。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个词按字体的排版绘制，而不是每格一组字母，因此没有空隙，字母也不会相互碰撞。元音符号留在其所属字母的格内，符合 macOS 程序的预期；但通过 SSH 集成连接非 Mac 主机时，该主机的程序会给它们单独一格。不属于这些文字的文本留在各自的格内。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個詞依字型的排版繪製，而非每格一組字母，因此沒有空隙，字母也不會互相碰撞。母音符號會留在其所屬字母的格內，符合 macOS 程式的預期；但透過 SSH 整合連接非 Mac 的主機時，該主機的程式會給它們獨立一格。不屬於這些文字的文字會留在各自的格內。"
           }
         }
       }

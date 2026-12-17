@@ -1071,6 +1071,7 @@ static BOOL sOSC7DisabledWarningShown;
         .normalization = self.config.normalization,
         .unicodeVersion = self.config.unicodeVersion,
         .softAlternateScreenMode = mode,
+        .joinCrossCellSpacingMarks = self.config.joinCrossCellSpacingMarks,
     };
 }
 
@@ -1186,7 +1187,7 @@ static BOOL sOSC7DisabledWarningShown;
         // modifier to a space and to U+1F44D alike, but only the latter keeps it in the same
         // cell (issue 13079), so comparing Apple's clusters would miss the difference.
         NSString *predecessorAugmented = [predecessorString stringByAppendingString:string];
-        const NSRange mergedFirstCluster = [predecessorAugmented rangeOfFirstComposedCharacter];
+        const NSRange mergedFirstCluster = [predecessorAugmented rangeOfFirstComposedCharacterJoiningCrossCellSpacingMarks:self.config.joinCrossCellSpacingMarks];
         const NSInteger absorbedByPredecessor =
             (NSInteger)mergedFirstCluster.length - (NSInteger)predecessorString.length;
         if (absorbedByPredecessor < 0 ||
@@ -1226,6 +1227,7 @@ static BOOL sOSC7DisabledWarningShown;
                             self.config.normalization,
                             self.config.unicodeVersion,
                             self.terminal.softAlternateScreenMode,
+                            self.config.joinCrossCellSpacingMarks,
                             NULL);
         const unichar predecessorCode = firstLen > 0 ? firstChars[0].code : 0;
         const BOOL predecessorComplexChar = firstLen > 0 ? firstChars[0].complexChar : NO;
@@ -1332,6 +1334,7 @@ static BOOL sOSC7DisabledWarningShown;
                         self.config.normalization,
                         self.config.unicodeVersion,
                         self.terminal.softAlternateScreenMode,
+                        self.config.joinCrossCellSpacingMarks,
                         &rtlFound);
     if (rtlFound && ![self bidiReorderingAllowedByTerminal]) {
         // BDSM explicit mode: the app laid the text out visually. See the fast path.
@@ -5793,6 +5796,7 @@ static NSString *iTermOSC7MachineIDFromComponents(NSURLComponents *components) {
                         self.config.normalization,
                         self.config.unicodeVersion,
                         self.terminal.softAlternateScreenMode,
+                        self.config.joinCrossCellSpacingMarks,
                         NULL);
     free(buf);
     return len;

@@ -123,6 +123,16 @@ final class GeneralExperimentalPage: SettingsPage {
                                                   defaultValue: "Use SSH integration for ssh: URLs",
                                                   comment: "Checkbox: opening an ssh: link uses iTerm2's SSH integration"),
                           .sshIntegrationForURLs),
+                .checkbox(LocalizedStringResource("Settings.General.Experimental.NaturalWidth",
+                                                  defaultValue: "Draw Devanagari and similar scripts at their natural width",
+                                                  comment: "Checkbox: words in scripts like Devanagari, Bengali, and Tamil are drawn as the font lays them out instead of one letter per terminal cell"),
+                          .naturalWidthComplexScripts)
+                    .toolTip(LocalizedStringResource("Settings.General.Experimental.NaturalWidthToolTip",
+                                                     defaultValue: "Each word is drawn as the font lays it out instead of one letter cluster per cell, so it has no gaps and its letters don’t collide. Vowel signs stay in their letter’s cell, as macOS programs expect, except over SSH integration to a host that isn’t a Mac, whose programs give them a cell of their own. Text that is not in these scripts stays in its cells.",
+                                                     comment: "Tooltip of the natural-width checkbox"))
+                    .onChange { _ in
+                        NotificationCenter.default.post(name: .refreshTerminal, object: nil)
+                    },
             ]),
         ]
     }

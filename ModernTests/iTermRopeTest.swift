@@ -139,7 +139,7 @@ final class iTermRopeTests: XCTestCase {
         var buffer = Array<screen_char_t>(repeating: screen_char_t(), count: string.utf16.count * 3)
         return buffer.withUnsafeMutableBufferPointer { umbp in
             var len = Int32(umbp.count)
-            StringToScreenChars(string, umbp.baseAddress!, screen_char_t(), screen_char_t(), &len, false, nil, nil, iTermUnicodeNormalization.none, 9, false, nil)
+            StringToScreenChars(string, umbp.baseAddress!, screen_char_t(), screen_char_t(), &len, false, nil, nil, iTermUnicodeNormalization.none, 9, false, iTermDefaultJoinCrossCellSpacingMarks(), nil)
             return iTermLegacyStyleString(chars: umbp.baseAddress!, count: Int(len), eaIndex: nil)
         }
     }

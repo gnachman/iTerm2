@@ -72,7 +72,7 @@ final class FindIndicatorClipTests: XCTestCase {
         let count = buffer.withUnsafeMutableBufferPointer { umbp -> Int in
             var len = Int32(umbp.count)
             StringToScreenChars(string, umbp.baseAddress!, screen_char_t(), screen_char_t(), &len,
-                                false, nil, nil, iTermUnicodeNormalization.none, 9, false, nil)
+                                false, nil, nil, iTermUnicodeNormalization.none, 9, false, iTermDefaultJoinCrossCellSpacingMarks(), nil)
             return Int(len)
         }
         return Array(buffer[0..<count])

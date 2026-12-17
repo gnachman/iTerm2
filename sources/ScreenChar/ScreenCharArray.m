@@ -1037,6 +1037,7 @@ const BOOL ScreenCharIsNullOrWhitespace(const screen_char_t c) {
                         iTermUnicodeNormalizationNone,
                         9,
                         NO,
+                        iTermDefaultJoinCrossCellSpacingMarks(),
                         NULL);
     ScreenCharArray *temp = [[ScreenCharArray alloc] initWithLine:(screen_char_t *)storage.mutableBytes
                                                           length:length
@@ -1061,7 +1062,7 @@ const BOOL ScreenCharIsNullOrWhitespace(const screen_char_t c) {
 - (void)appendString:(NSString *)string fg:(screen_char_t)fg bg:(screen_char_t)bg {
     NSMutableData *storage = [NSMutableData dataWithLength:sizeof(screen_char_t) * string.length * 3];
     int len = 0;
-    StringToScreenChars(string, (screen_char_t *)storage.mutableBytes, fg, bg, &len, NO, NULL, NULL, iTermUnicodeNormalizationNone, 9, NO, NULL);
+    StringToScreenChars(string, (screen_char_t *)storage.mutableBytes, fg, bg, &len, NO, NULL, NULL, iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), NULL);
     ScreenCharArray *array = [[ScreenCharArray alloc] initWithLine:(screen_char_t *)storage.mutableBytes
     length:len continuation:_continuation];
     [self appendScreenCharArray:array];

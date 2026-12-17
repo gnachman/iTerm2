@@ -21172,6 +21172,15 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         _config.unicodeVersion = _unicodeVersion;
         dirty = YES;
     }
+    // The uname variable is the remote host's when SSH integration knows it, and otherwise
+    // nil (an unknown remote host, taken to be macOS) or the local one.
+    const BOOL joinCrossCellSpacingMarks =
+        iTermJoinCrossCellSpacingMarksForHost([iTermPreferences naturalWidthComplexScripts],
+                                              self.variablesScope.uname);
+    if (_config.joinCrossCellSpacingMarks != joinCrossCellSpacingMarks) {
+        _config.joinCrossCellSpacingMarks = joinCrossCellSpacingMarks;
+        dirty = YES;
+    }
     if (_config.isTmuxClient != self.isTmuxClient) {
         _config.isTmuxClient = self.isTmuxClient;
         dirty = YES;

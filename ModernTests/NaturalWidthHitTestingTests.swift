@@ -11,18 +11,14 @@ import XCTest
 @testable import iTerm2SharedARC
 
 final class NaturalWidthHitTestingTests: XCTestCase {
-    private let settingKey = "NaturalWidthComplexScripts"
     // Its letters are laid out narrower than one cell each at natural width.
     private let word = "पूरब पूरब"
 
     private func withNaturalWidth<T>(_ naturalWidth: Bool, _ body: () throws -> T) rethrows -> T {
-        let defaults = iTermUserDefaults.userDefaults()
-        let previous = defaults.object(forKey: settingKey)
-        defaults.set(naturalWidth, forKey: settingKey)
-        iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+        let previous = iTermPreferences.bool(forKey: kPreferenceKeyNaturalWidthComplexScripts)
+        iTermPreferences.setBool(naturalWidth, forKey: kPreferenceKeyNaturalWidthComplexScripts)
         defer {
-            defaults.set(previous, forKey: settingKey)
-            iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+            iTermPreferences.setBool(previous, forKey: kPreferenceKeyNaturalWidthComplexScripts)
         }
         return try body()
     }

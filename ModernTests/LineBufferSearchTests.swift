@@ -34,6 +34,7 @@ final class LineBufferSearchTests: XCTestCase {
                                 .none,
                                 9,
                                 false,
+                                iTermDefaultJoinCrossCellSpacingMarks(),
                                 nil)
             append(umbp.baseAddress!, length: length, to: block)
         }

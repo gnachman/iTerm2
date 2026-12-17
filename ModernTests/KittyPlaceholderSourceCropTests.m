@@ -201,7 +201,7 @@ static iTermKittyPlaceholderDrawInstructions Instructions(NSRect sourceFrame, in
     screen_char_t line[16] = { 0 };
     int width = 0;
     StringToScreenChars(text, line, line[0], line[0], &width, NO, NULL, NULL,
-                        iTermUnicodeNormalizationNone, 9, NO, NULL);
+                        iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), NULL);
     XCTAssertEqual(width, 4);
     iTermKittyPlaceholderScanner scanner;
     iTermKittyPlaceholderScannerInit(&scanner);

@@ -294,11 +294,20 @@ int decode_utf8_char(const unsigned char * restrict datap,
                                               unichar simple,
                                               NSString *complexString,
                                               BOOL *stop))block;
+// Like -enumerateComposedCharacters:, which assumes a macOS host (see
+// iTermDefaultJoinCrossCellSpacingMarks), but says whether a spacing combining mark in a script
+// that needs cross-cell shaping stays in its base letter's cell.
+- (void)enumerateComposedCharactersJoiningCrossCellSpacingMarks:(BOOL)joinCrossCellSpacingMarks
+                                                          block:(void (^)(NSRange range,
+                                                                          unichar simple,
+                                                                          NSString *complexString,
+                                                                          BOOL *stop))block;
 
 - (nullable NSString *)firstComposedCharacter:(NSString * _Nullable * _Nullable)rest;
 // The range of the first cell-sized unit as segmented by -enumerateComposedCharacters:, which can
 // be shorter than -rangeOfComposedCharacterSequenceAtIndex:0. {0, 0} for an empty string.
 - (NSRange)rangeOfFirstComposedCharacter;
+- (NSRange)rangeOfFirstComposedCharacterJoiningCrossCellSpacingMarks:(BOOL)joinCrossCellSpacingMarks;
 // The it_ prefix is needed: an Apple framework implements the unprefixed selector on this class.
 - (NSString *)it_lastComposedCharacter;
 - (NSInteger)numberOfComposedCharacters;

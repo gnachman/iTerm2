@@ -108,7 +108,7 @@ static MutableScreenCharArray *Line(NSString *text) {
     int width = 0;
     BOOL foundDwc = NO;
     BOOL rtlFound = NO;
-    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, &rtlFound);
+    StringToScreenChars(text, line, fg, bg, &width, NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), &rtlFound);
     screen_char_t continuation = { 0 };
     return [[[ScreenCharArray alloc] initWithCopyOfLine:line
                                                  length:width

@@ -71,6 +71,8 @@
                                 NO,
                                 unicodeVersion,
                                 alternateScreen,
+                                // The tmux server's host is not known, so assume macOS.
+                                iTermDefaultJoinCrossCellSpacingMarks(),
                                 &rtlFound);
             if (rtlFound && rtlFoundPtr != nil) {
                 *rtlFoundPtr = YES;
