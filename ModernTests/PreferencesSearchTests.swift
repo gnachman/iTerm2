@@ -129,6 +129,23 @@ final class PreferencesSearchTests: XCTestCase {
         XCTAssertEqual(doc.ownerIdentifier, "owner")
     }
 
+    // The initializer leaves the owner unset. Only the classic Settings panel's view controllers
+    // give their documents one.
+    func testOwnerIdentifierStartsNil() {
+        let doc = document("Display Name", identifier: "the-identifier")
+
+        XCTAssertNil(doc.ownerIdentifier)
+    }
+
+    func testOwnerIdentifierCanBeSetBackToNil() {
+        let doc = document("Display Name", identifier: "the-identifier")
+        doc.ownerIdentifier = "owner"
+
+        doc.ownerIdentifier = nil
+
+        XCTAssertNil(doc.ownerIdentifier)
+    }
+
     // Every document takes the next value of one process-wide counter, so documents made one
     // after another have consecutive docids whatever other tests made before.
     func testDocidsAreConsecutive() {

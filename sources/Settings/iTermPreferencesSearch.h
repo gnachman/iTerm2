@@ -16,7 +16,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) NSString *identifier;
 @property (nonatomic, readonly) NSArray<NSString *> *allKeywords;
 @property (nonatomic, readonly) NSNumber *docid;
-@property (nonatomic, strong) NSString *ownerIdentifier;
+@property (nonatomic, strong, nullable) NSString *ownerIdentifier;
 @property (nonatomic) double queryIndependentScore;
 @property (nonatomic, readonly) ProfileType profileTypes;
 

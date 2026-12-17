@@ -203,7 +203,7 @@ final class SettingsSearchIndexTests: XCTestCase {
         var problems = [String]()
         for document in classic {
             let keyless = UUID(uuidString: document.identifier) != nil
-            let label = "\(document.ownerIdentifier) \(keyless ? "“\(document.displayName)”" : document.identifier)"
+            let label = "\(document.ownerIdentifier ?? "") \(keyless ? "“\(document.displayName)”" : document.identifier)"
             if let reason = Self.notInNewWindow[keyless ? document.displayName : document.identifier] {
                 _ = reason
                 continue
