@@ -712,3 +712,10 @@ Bug Fixes:
   in Settings > Shortcuts, its highlight faded
   early, and when no switch was needed it stayed
   too long. Fixed.
+- With “Restore windows to same Spaces” on,
+  restored windows could all open on the current
+  Space when macOS had not kept its own record
+  of iTerm2’s windows, for example after
+  switching to a copy of iTerm2 signed by
+  someone else. They now go back to their
+  Spaces.

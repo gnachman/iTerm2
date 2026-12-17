@@ -208,6 +208,10 @@ static BOOL gForceDiscardState;
     _systemCallbacks[windowIdentifier] = [callback copy];
 }
 
+- (BOOL)hasSystemRestorationCallbackForWindowIdentifier:(NSString *)windowIdentifier {
+    return _systemCallbacks[windowIdentifier] != nil;
+}
+
 #pragma mark - Private
 
 // NOTE! This is iTermApplicationWillTerminate, not NSApplicationWillTerminateNotification.

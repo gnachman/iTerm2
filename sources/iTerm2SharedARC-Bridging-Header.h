@@ -110,6 +110,7 @@
 #import "iTermPromise.h"
 #import "iTermRecentDirectoryMO+Additions.h"
 #import "iTermRemotePreferences.h"
+#import "iTermRestorableStateController.h"
 #import "iTermRightGutterPanel.h"
 #import "iTermRightGutterPanelRegistry.h"
 #import "iTermRule.h"

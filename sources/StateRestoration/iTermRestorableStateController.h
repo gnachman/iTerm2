@@ -53,6 +53,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setSystemRestorationCallback:(void (^)(NSWindow *, NSError *))callback
                     windowIdentifier:(NSString *)windowIdentifier;
 
+// Whether AppKit is also restoring the window with this identifier, which means
+// macOS had saved state for it. Meaningful only until that window has been
+// restored.
+- (BOOL)hasSystemRestorationCallbackForWindowIdentifier:(NSString *)windowIdentifier;
+
 @end
 
 NS_ASSUME_NONNULL_END
