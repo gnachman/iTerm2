@@ -14,7 +14,6 @@
 #import "iTermScriptsMenuController.h"
 #import "iTermExpressionEvaluator.h"
 #import "iTermExpressionParser.h"
-#import "iTermParsedExpression.h"
 #import "NSFileManager+iTerm.h"
 
 @implementation iTermLaunchAPIScriptCommand

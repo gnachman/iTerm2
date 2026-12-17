@@ -7,7 +7,10 @@
 
 #import <Foundation/Foundation.h>
 #import <CoreParse/CoreParse.h>
-#import "iTermParsedExpression.h"
+#import "iTermParsedExpressionType.h"
+
+@class iTermParsedExpression;
+@class iTermVariableScope;
 
 // See +interpolatedStringByDisablingFunctionCalls:.
 extern NSString *const iTermInterpolatedStringNoFunctionCallsMarker;
