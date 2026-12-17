@@ -17,13 +17,6 @@
 #import "PopupModel.h"
 
 @implementation CommandHistoryPopupEntry
-
-- (void)dealloc {
-    [_command release];
-    [_date release];
-    [super dealloc];
-}
-
 @end
 
 @implementation CommandHistoryPopupWindowController {
@@ -35,7 +28,7 @@
 - (instancetype)initForAutoComplete:(BOOL)autocomplete {
     self = [super initWithWindowNibName:@"CommandHistoryPopup"
                                tablePtr:nil
-                                  model:[[[PopupModel alloc] init] autorelease]];
+                                  model:[[PopupModel alloc] init]];
     if (self) {
         _autocomplete = autocomplete;
         [self window];
@@ -48,7 +41,6 @@
 - (void)dealloc {
     [_tableView setDelegate:nil];
     [_tableView setDataSource:nil];
-    [super dealloc];
 }
 
 - (NSArray *)commandsForHost:(id<VT100RemoteHostReading>)host
@@ -68,7 +60,7 @@
     [[self unfilteredModel] removeAllObjects];
     _partialCommandLength = partialCommand.length;
     NSArray<CommandHistoryPopupEntry *> *popupEntries = [commands mapWithBlock:^id _Nullable(id obj) {
-        CommandHistoryPopupEntry *popupEntry = [[[CommandHistoryPopupEntry alloc] init] autorelease];
+        CommandHistoryPopupEntry *popupEntry = [[CommandHistoryPopupEntry alloc] init];
         if ([obj isKindOfClass:[iTermCommandHistoryCommandUseMO class]]) {
             iTermCommandHistoryCommandUseMO *commandUse = obj;
             popupEntry.command = commandUse.command;

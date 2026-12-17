@@ -21113,6 +21113,7 @@
 				4C9AF13128CF184D9A1C0FFD /* ITAddressBookMgr+Diagnostics.swift in Sources */,
 				DAB0116B1E05E707DDF7D2E3 /* iTermGraphDatabase+Migrations.swift in Sources */,
 				3FACDBAAF06BE6CF50A95909 /* PTYTab+TitleNotification.swift in Sources */,
+				A6C7635C1B45C52B00E3C992 /* CommandHistoryPopup.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21230,7 +21231,6 @@
 				A6E2A62D2B91053B00EC6070 /* VT100ScreenMutableState+MRR.m in Sources */,
 				A6C763411B45C52B00E3C992 /* iTermFindCursorView.m in Sources */,
 				A6C762E11B45C52B00E3C992 /* PTYWindow.m in Sources */,
-				A6C7635C1B45C52B00E3C992 /* CommandHistoryPopup.m in Sources */,
 				A6C763C31B45C52B00E3C992 /* VT100OtherParser.m in Sources */,
 				A6C762A91B45C52B00E3C992 /* PTYTab+Scripting.m in Sources */,
 				A62C3A921BCAE0ED00B5629D /* iTermRecentDirectoryMO+Additions.m in Sources */,
