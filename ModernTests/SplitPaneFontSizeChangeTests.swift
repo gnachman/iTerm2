@@ -61,6 +61,61 @@ final class SplitPaneFontSizeChangeTests: XCTestCase {
         XCTAssertEqual(other.rows, settledGrid.height, file: file, line: line)
     }
 
+    // A window as tall as it can be, with room to grow wider.
+    private func makeWindowFullHeight() {
+        guard let screen = fixture.window.screen else {
+            it_fatalError("No screen")
+        }
+        let maxSize = fixture.terminal.maxWindowSize
+        let visible = screen.visibleFrame
+        fixture.window.setFrame(NSRect(x: visible.minX,
+                                       y: visible.maxY - maxSize.height,
+                                       width: 700,
+                                       height: maxSize.height),
+                                display: true)
+    }
+
+    // When the window can't grow taller but can grow wider, a bigger font in one pane widens the
+    // window instead of taking columns from the other pane.
+    private func assertBiggerFontWidensFullHeightWindow(changeLeftPane: Bool,
+                                                        file: StaticString = #filePath,
+                                                        line: UInt = #line) {
+        makeWindowFullHeight()
+        let left = firstSession
+        let right = fixture.split(left, vertically: true)
+        let (changing, other) = changeLeftPane ? (left, right) : (right, left)
+        let widthBefore = fixture.window.frame.width
+        let otherColumnsBefore = other.columns
+
+        changing.changeFontSizeDirection(1)
+        changing.changeFontSizeDirection(1)
+
+        XCTAssertGreaterThan(fixture.window.frame.width, widthBefore, file: file, line: line)
+        XCTAssertEqual(other.columns, otherColumnsBefore, file: file, line: line)
+    }
+
+    // Snapping to the active pane's cells is for the user dragging the window. A split window's
+    // width is no multiple of one pane's cells, so snapping a fitted frame, as AppKit asks the
+    // delegate to confirm when it trims a frame taller than the screen, took points from a pane.
+    func testSizeIsNotSnappedOutsideLiveResize() {
+        let left = firstSession
+        _ = fixture.split(left, vertically: true)
+        let frame = fixture.window.frame
+        for extra in 1...8 {
+            let proposal = NSSize(width: frame.width + CGFloat(extra), height: frame.height + CGFloat(extra))
+            XCTAssertEqual(fixture.terminal.windowWillResize(fixture.window, to: proposal), proposal,
+                           "extra \(extra)")
+        }
+    }
+
+    func testBiggerFontInRightPaneWidensFullHeightWindow() {
+        assertBiggerFontWidensFullHeightWindow(changeLeftPane: false)
+    }
+
+    func testBiggerFontInLeftPaneWidensFullHeightWindow() {
+        assertBiggerFontWidensFullHeightWindow(changeLeftPane: true)
+    }
+
     // Side by side, the panes share the window's height.
     func testRoundTripsWithPanesSideBySideKeepTheWindow() {
         assertRoundTripsKeepTheWindow(splitVertically: true)

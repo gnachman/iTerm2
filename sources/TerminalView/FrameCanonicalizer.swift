@@ -101,19 +101,6 @@ class FrameCanonicalizer: NSObject {
         }
     }
 
-    // windowWillResize:toSize: snaps the window's size to the cell grid, and AppKit calls it for
-    // programmatic frame changes as well as drags. A dimension given as a percentage of the screen
-    // must keep the size canonicalization gave it, or snapping leaves a Right of Screen window
-    // short of the screen's edge. A drag still snaps: when it ends, the percentage is recomputed
-    // from the snapped size.
-    @objc(exemptsFromSnapping:percentage:liveResize:vertical:)
-    nonisolated static func exemptsFromSnapping(_ windowType: iTermWindowType,
-                                                percentage: iTermPercentage,
-                                                liveResize: Bool,
-                                                vertical: Bool) -> Bool {
-        return !liveResize && sizesFromPercentage(windowType, percentage: percentage, vertical: vertical)
-    }
-
     @objc
     func canonicalized() -> NSRect {
         switch windowType {

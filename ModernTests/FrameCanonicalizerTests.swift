@@ -212,44 +212,4 @@ final class FrameCanonicalizerTests: XCTestCase {
                                                               percentage: percentage,
                                                               vertical: false))
     }
-
-    // MARK: - Snapping to the cell grid
-
-    // Programmatic frame changes are snapped too. A percentage dimension must keep the size it was
-    // given, or a 40% Right of Screen window ends up short of the screen's edge.
-    func testPercentageDimensionsAreNotSnappedOutsideLiveResize() {
-        let percentage = iTermPercentage(width: 40, height: 100)
-        XCTAssertTrue(FrameCanonicalizer.exemptsFromSnapping(.WINDOW_TYPE_RIGHT_PERCENTAGE,
-                                                             percentage: percentage,
-                                                             liveResize: false,
-                                                             vertical: false))
-        XCTAssertTrue(FrameCanonicalizer.exemptsFromSnapping(.WINDOW_TYPE_RIGHT_PERCENTAGE,
-                                                             percentage: percentage,
-                                                             liveResize: false,
-                                                             vertical: true))
-    }
-
-    // A drag still snaps; the percentage is recomputed from the snapped size when it ends.
-    func testPercentageDimensionsAreSnappedDuringLiveResize() {
-        let percentage = iTermPercentage(width: 40, height: 100)
-        XCTAssertFalse(FrameCanonicalizer.exemptsFromSnapping(.WINDOW_TYPE_LEFT_PERCENTAGE,
-                                                              percentage: percentage,
-                                                              liveResize: true,
-                                                              vertical: false))
-    }
-
-    func testCellsDimensionsAreSnapped() {
-        XCTAssertFalse(FrameCanonicalizer.exemptsFromSnapping(.WINDOW_TYPE_LEFT_PERCENTAGE,
-                                                              percentage: iTermPercentage(width: -1, height: 100),
-                                                              liveResize: false,
-                                                              vertical: false))
-        XCTAssertFalse(FrameCanonicalizer.exemptsFromSnapping(.WINDOW_TYPE_TOP_CELLS,
-                                                              percentage: iTermPercentage(width: 100, height: 100),
-                                                              liveResize: false,
-                                                              vertical: false))
-        XCTAssertFalse(FrameCanonicalizer.exemptsFromSnapping(.WINDOW_TYPE_NORMAL,
-                                                              percentage: iTermPercentage(width: 100, height: 100),
-                                                              liveResize: false,
-                                                              vertical: true))
-    }
 }
