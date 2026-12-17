@@ -218,10 +218,12 @@ final class ClipboardPage: SettingsPage {
                      ])
                         .refinedBy(when: SettingPredicate<Int>.equals(0), [
                             .textField(.wordCharacters)
+                                .attachedToPreviousRow()
                                 .visible(when: .setting(.wordSelectionMode, .equals(0))),
                         ])
                         .refinedBy(when: SettingPredicate<Int>.equals(1), [
                             .textField(.wordSelectionRegexPattern)
+                                .attachedToPreviousRow()
                                 .visible(when: .setting(.wordSelectionMode, .equals(1))),
                         ]))
                 .help(LocalizedStringResource("Settings.General.Selection.WordCharactersHelp",
