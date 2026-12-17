@@ -133,6 +133,11 @@ Improvements:
   along the tab bar now leaves the bar, so it
   can reach a window above, below, or beside
   it. Before, it only reordered in its bar.
+- The built-in AI model list adds GPT-6.3
+  Astra, which is now the recommended OpenAI
+  model. It drops GPT-5, GPT-5 mini, GPT-5
+  nano, o3, o3-pro, and Claude Sonnet 4.5,
+  which their vendors have retired.
 
 Bug Fixes:
 - A key binding on a dead key (such as ⌘` on a

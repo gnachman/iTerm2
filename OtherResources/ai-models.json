@@ -1,8 +1,8 @@
 {
-  "version": 7,
+  "version": 8,
   "models": [
     {
-      "name": "gpt-6.2-astra",
+      "name": "gpt-6.3-astra",
       "vendor": "openAI",
       "api": "responses",
       "url": "https://api.openai.com/v1/responses",
@@ -31,6 +31,36 @@
         "priority"
       ],
       "recommended": true
+    },
+    {
+      "name": "gpt-6.2-astra",
+      "vendor": "openAI",
+      "api": "responses",
+      "url": "https://api.openai.com/v1/responses",
+      "contextWindowTokens": 1050000,
+      "maxResponseTokens": 128000,
+      "features": [
+        "functionCalling",
+        "hostedFileSearch",
+        "hostedWebSearch",
+        "streaming",
+        "hostedCodeInterpreter",
+        "configurableThinking"
+      ],
+      "fixtureExempt": true,
+      "economyModel": "gpt-6-luna",
+      "thinkingOffEffort": "low",
+      "reasoningEfforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "serviceTiers": [
+        "auto",
+        "default",
+        "priority"
+      ]
     },
     {
       "name": "gpt-6.2-sol",
@@ -573,79 +603,6 @@
       ]
     },
     {
-      "name": "gpt-5",
-      "vendor": "openAI",
-      "api": "responses",
-      "url": "https://api.openai.com/v1/responses",
-      "contextWindowTokens": 400000,
-      "maxResponseTokens": 128000,
-      "features": [
-        "functionCalling",
-        "hostedFileSearch",
-        "hostedWebSearch",
-        "streaming",
-        "hostedCodeInterpreter",
-        "configurableThinking"
-      ],
-      "vectorStore": "openAI",
-      "economyModel": "gpt-6-luna",
-      "thinkingOffEffort": "minimal",
-      "reasoningEfforts": [
-        "minimal",
-        "low",
-        "medium",
-        "high"
-      ]
-    },
-    {
-      "name": "gpt-5-mini",
-      "vendor": "openAI",
-      "api": "responses",
-      "url": "https://api.openai.com/v1/responses",
-      "contextWindowTokens": 400000,
-      "maxResponseTokens": 128000,
-      "features": [
-        "functionCalling",
-        "hostedFileSearch",
-        "hostedWebSearch",
-        "streaming",
-        "hostedCodeInterpreter",
-        "configurableThinking"
-      ],
-      "vectorStore": "openAI",
-      "thinkingOffEffort": "minimal",
-      "reasoningEfforts": [
-        "minimal",
-        "low",
-        "medium",
-        "high"
-      ]
-    },
-    {
-      "name": "gpt-5-nano",
-      "vendor": "openAI",
-      "api": "responses",
-      "url": "https://api.openai.com/v1/responses",
-      "contextWindowTokens": 400000,
-      "maxResponseTokens": 128000,
-      "features": [
-        "functionCalling",
-        "hostedFileSearch",
-        "hostedWebSearch",
-        "streaming",
-        "hostedCodeInterpreter",
-        "configurableThinking"
-      ],
-      "vectorStore": "openAI",
-      "thinkingOffEffort": "minimal",
-      "reasoningEfforts": [
-        "minimal",
-        "low",
-        "medium",
-        "high"
-      ]
-    },
-    {
       "name": "gpt-4.1",
       "vendor": "openAI",
       "api": "responses",
@@ -710,48 +667,6 @@
         "hostedCodeInterpreter"
       ],
       "vectorStore": "openAI"
-    },
-    {
-      "name": "o3",
-      "vendor": "openAI",
-      "api": "responses",
-      "url": "https://api.openai.com/v1/responses",
-      "contextWindowTokens": 200000,
-      "maxResponseTokens": 100000,
-      "features": [
-        "hostedFileSearch",
-        "hostedCodeInterpreter",
-        "configurableThinking"
-      ],
-      "vectorStore": "openAI",
-      "economyModel": "gpt-6-luna",
-      "reasoningEfforts": [
-        "low",
-        "medium",
-        "high"
-      ]
-    },
-    {
-      "name": "o3-pro",
-      "vendor": "openAI",
-      "api": "responses",
-      "url": "https://api.openai.com/v1/responses",
-      "contextWindowTokens": 200000,
-      "maxResponseTokens": 100000,
-      "features": [
-        "functionCalling",
-        "hostedCodeInterpreter",
-        "configurableThinking"
-      ],
-      "vectorStore": "openAI",
-      "economyModel": "gpt-6-luna",
-      "thinkingOffEffort": "medium",
-      "thinkingOnEffort": "high",
-      "reasoningEfforts": [
-        "medium",
-        "high",
-        "xhigh"
-      ]
     },
     {
       "name": "gemini-4-neon",
@@ -1141,19 +1056,6 @@
       "url": "https://api.anthropic.com/v1/messages",
       "contextWindowTokens": 1000000,
       "maxResponseTokens": 128000,
-      "features": [
-        "functionCalling",
-        "streaming"
-      ],
-      "economyModel": "claude-haiku-5-5"
-    },
-    {
-      "name": "claude-sonnet-4-5",
-      "vendor": "anthropic",
-      "api": "anthropic",
-      "url": "https://api.anthropic.com/v1/messages",
-      "contextWindowTokens": 200000,
-      "maxResponseTokens": 64000,
       "features": [
         "functionCalling",
         "streaming"

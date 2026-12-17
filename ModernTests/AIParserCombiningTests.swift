@@ -349,7 +349,7 @@ final class AIParserCombiningTests: XCTestCase {
     /// reconstructs the wire shape. This exercises the new
     /// assistantEntries helper, which has no offline coverage otherwise.
     func testResponsesRequest_assistantMultipart_roundTripsToMessagePlusFunctionToolCall() throws {
-        let model = try model(named: "gpt-5")
+        let model = try model(named: "gpt-5.1")
         let call = LLM.FunctionCall(name: "lookup", arguments: "{}")
         let id = LLM.Message.FunctionCallID(callID: "call_42", itemID: "fc1")
         let assistant = LLM.Message(responseID: nil, role: .assistant,
@@ -391,7 +391,7 @@ final class AIParserCombiningTests: XCTestCase {
     /// new assistantEntries helper accidentally fanning out non-multipart
     /// bodies.
     func testResponsesRequest_assistantText_remainsSingleMessageItem() throws {
-        let model = try model(named: "gpt-5")
+        let model = try model(named: "gpt-5.1")
         let assistant = LLM.Message(responseID: nil, role: .assistant,
                                     body: .text("Done."))
         let body = try ResponsesBodyRequestBuilder(
@@ -769,7 +769,7 @@ final class AIParserCombiningTests: XCTestCase {
     /// silently drop the entry on serialization, so chat-history
     /// databases written before the consolidation still round-trip.
     func testResponsesRequest_assistantAttachmentCode_fallsBackToText() throws {
-        let model = try model(named: "gpt-5")
+        let model = try model(named: "gpt-5.1")
         let attachment = LLM.Message.Attachment(inline: true,
                                                 id: "att-1",
                                                 type: .code("print('hi')"))
@@ -800,7 +800,7 @@ final class AIParserCombiningTests: XCTestCase {
     /// placeholder describing the file. Guards against the silent-drop
     /// bug the reviewer caught after the initial refactor.
     func testResponsesRequest_assistantAttachmentFile_emitsPlaceholder() throws {
-        let model = try model(named: "gpt-5")
+        let model = try model(named: "gpt-5.1")
         let file = LLM.Message.Attachment.AttachmentType.File(name: "report.pdf",
                                                               content: Data([0x25, 0x50, 0x44, 0x46]),
                                                               mimeType: "application/pdf")
@@ -835,7 +835,7 @@ final class AIParserCombiningTests: XCTestCase {
     /// assistant turn with an opaque vector-store/file id must survive
     /// resend as a name-bearing placeholder rather than vanishing.
     func testResponsesRequest_assistantAttachmentFileID_emitsPlaceholder() throws {
-        let model = try model(named: "gpt-5")
+        let model = try model(named: "gpt-5.1")
         let attachment = LLM.Message.Attachment(inline: false,
                                                 id: "att-1",
                                                 type: .fileID(id: "file_abc123", name: "diagram.png"))
@@ -865,7 +865,7 @@ final class AIParserCombiningTests: XCTestCase {
     /// assistantEntries fallback should drop it without emitting a
     /// placeholder.
     func testResponsesRequest_assistantStatusUpdate_dropped() throws {
-        let model = try model(named: "gpt-5")
+        let model = try model(named: "gpt-5.1")
         let attachment = LLM.Message.Attachment(inline: true,
                                                 id: "att-1",
                                                 type: .statusUpdate(.webSearchStarted))
