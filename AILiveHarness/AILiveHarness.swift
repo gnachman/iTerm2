@@ -25,7 +25,7 @@
 //        "GEMINI_API_KEY":    "...",
 //        "DEEPSEEK_API_KEY":  "sk-...",
 //        "XAI_API_KEY":       "xai-...",
-//        "OPENAI_MODELS":    "gpt-5,gpt-5-mini",      // optional override
+//        "OPENAI_MODELS":    "gpt-5.1,gpt-5.4-mini",   // optional override
 //        "ANTHROPIC_MODELS": "claude-haiku-4-5",      // optional override
 //        "GEMINI_MODELS":    "gemini-3-flash-preview",// optional override
 //        "DEEPSEEK_MODELS":  "deepseek-flash",     // optional override
@@ -171,6 +171,7 @@ final class AILiveHarness: XCTestCase {
         "gemini-4-carbon",
         "gemini-4-hydrogen",
         "claude-fable-5-2",
+        "gpt-6.3-astra",
     ]
 
     private static func models(forVendor vendor: String) -> [String] {
@@ -2846,7 +2847,7 @@ final class AILiveHarness: XCTestCase {
 
     func test_openai_probe_encryptedReasoning_storeTrueVsFalse() async throws {
         let key = try keyOrSkip(Self.loadKeys().openAI, vendor: "openai")
-        let model = "gpt-5-mini"
+        let model = "gpt-5.4-mini"
 
         // Control: store:false must yield encrypted content, else the probe
         // itself is wrong (bad model choice, API drift) and no verdict can
@@ -2901,7 +2902,7 @@ final class AILiveHarness: XCTestCase {
 
     func test_openai_reasoningReplay_afterReload() async throws {
         let key = try keyOrSkip(Self.loadKeys().openAI, vendor: "openai")
-        let model = "gpt-5-mini"
+        let model = "gpt-5.4-mini"
         let toolDef: [String: Any] = [
             "type": "function", "name": "lookup",
             "description": "Look up a fact by key.",
@@ -2911,10 +2912,12 @@ final class AILiveHarness: XCTestCase {
                            "additionalProperties": false],
             "strict": true,
         ]
+        // Newer models skip reasoning on a trivial request even at a nonzero
+        // effort, so the setup asks for a small computation before the call.
         let userTurn: [String: Any] = [
             "role": "user",
             "content": [["type": "input_text",
-                         "text": "Use the lookup tool to fetch the value for key answer, then tell me what it is."]]]
+                         "text": "The key is the number of letters r in the word strawberry multiplied by 17. Work it out, then use the lookup tool with that key and tell me the value."]]]
 
         // 1. Live turn: capture a real reasoning item and function_call.
         let first = try await rawResponses(apiKey: key, body: [

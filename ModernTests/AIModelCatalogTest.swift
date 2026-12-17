@@ -28,18 +28,18 @@ final class AIModelCatalogTest: XCTestCase {
         let models = try bundledModels()
         XCTAssertFalse(models.isEmpty,
                        "AI model catalog decoded to zero models")
-        XCTAssertEqual(models.count, 62,
+        XCTAssertEqual(models.count, 57,
                        "Unexpected catalog size; update this test if you intentionally changed ai-models.json")
     }
 
     func testDefaultIsFirstEntry() throws {
         let models = try bundledModels()
-        XCTAssertEqual(models.first?.name, "gpt-6.2-astra")
+        XCTAssertEqual(models.first?.name, "gpt-6.3-astra")
     }
 
     func testRecommendedModelPerVendor() throws {
         let models = try bundledModels()
-        XCTAssertEqual(AIModelCatalog.recommendedModel(for: .openAI, in: models)?.name, "gpt-6.2-astra")
+        XCTAssertEqual(AIModelCatalog.recommendedModel(for: .openAI, in: models)?.name, "gpt-6.3-astra")
         XCTAssertEqual(AIModelCatalog.recommendedModel(for: .gemini, in: models)?.name, "gemini-4-neon")
         XCTAssertEqual(AIModelCatalog.recommendedModel(for: .deepSeek, in: models)?.name, "deepseek-flash")
         XCTAssertEqual(AIModelCatalog.recommendedModel(for: .anthropic, in: models)?.name, "claude-opus-5-5")
@@ -52,7 +52,7 @@ final class AIModelCatalogTest: XCTestCase {
     func testAlternateModelsFilterByVendor() throws {
         let models = try bundledModels()
         let anthropic = models.filter { $0.vendor == .anthropic }
-        XCTAssertEqual(anthropic.count, 14)
+        XCTAssertEqual(anthropic.count, 13)
         XCTAssertTrue(anthropic.allSatisfy { $0.vendor == .anthropic })
         XCTAssertTrue(models.filter { $0.vendor == .gemini }.allSatisfy { $0.vendor == .gemini })
         XCTAssertTrue(models.filter { $0.vendor == .openAI }.allSatisfy { $0.vendor == .openAI })
@@ -84,9 +84,9 @@ final class AIModelCatalogTest: XCTestCase {
             XCTAssertTrue(sonnet.supportsTemperature)
         }
 
-        // gpt-5 opts into the OpenAI vector store; gpt-5.5 does not.
-        if let gpt5 = models.first(where: { $0.name == "gpt-5" }) {
-            XCTAssertEqual(gpt5.vectorStoreConfig, .openAI)
+        // gpt-4.1 opts into the OpenAI vector store; gpt-5.5 does not.
+        if let gpt41 = models.first(where: { $0.name == "gpt-4.1" }) {
+            XCTAssertEqual(gpt41.vectorStoreConfig, .openAI)
         }
         if let gpt55 = models.first(where: { $0.name == "gpt-5.5" }) {
             XCTAssertEqual(gpt55.vectorStoreConfig, .disabled)
