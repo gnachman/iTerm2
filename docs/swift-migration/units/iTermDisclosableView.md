@@ -34,12 +34,12 @@ NSAlert. Evidence (qualify, census, warnings, snapshot): LANE/tmp/disclosable-do
   - Comment only: ClaudeCodeOnboarding.swift 1295.
 
 ## API and runtime (runtime_snapshot.sh, Development arm64 with ASan)
-Not taken: the job (build queue 20261216-141313-32325-0) waited behind other lanes' builds and was
-stopped at hand-back. The test step takes it before any test, as the port's before snapshot, for the
-three classes. Expected from the source: ivars `_requestLayout`, `_textView`, `_disclosureButton`,
-`_scrollView`, `_originalWindowFrame`, `_labelField`, `_headerWidth`, `_bottomAnchor`, `_maximumHeight`,
-`_contentView`; the four properties of iTermDisclosableView and `contentView`; the methods listed under
-“Superclasses, subclasses”, with `+newTextViewWithFrame:scrollview:` on both disclosable classes.
+Taken in the test step, before the tests were added, for the three classes: LANE/tmp/disclosable-tests/
+snapshot-before.txt (lane-3), the port's before snapshot. It matches the source: the ten ivars
+(`_originalWindowFrame` a struct, `_headerWidth` and `_maximumHeight` doubles, the rest strong); properties
+`requestLayout` (copy), `textView` (readonly), `disclosureButton` and `scrollView` (strong, readwrite,
+private) and the unfucker's readonly `contentView`; `+newTextViewWithFrame:scrollview:` (`o^@` out-parameter)
+on both disclosable classes; the methods listed under “Superclasses, subclasses”.
 
 ## xibs, First Responder actions, reflective sites
 None (qualify 3a, 3b, 3d, 3e; census ib, registry and kvc columns 0 for every method). The one action,
@@ -109,10 +109,20 @@ AppKit calls them, and nothing shows every such call is on the main thread.
   dictionary literal. The font is set at .m 148 and every caller's text is non-empty. Port: unwrap with
   `it_fatalError` on nil, not an `Optional` value in the dictionary.
 - `prompt` (`-[NSTextField setStringValue:]`, .m 127) and `message` (`-[NSTextView setString:]`, .m 147):
-  what nil does is unknown (I3 until probed); no caller passes nil (localized literals,
-  `componentsJoinedByString:`, `stringWithFormat:`, a Swift String).
-- `-initWithView:` nil: the frame becomes zero and `-addSubview:nil` runs; unknown until probed. No caller
-  passes nil (iTermWarning checks `_accessory` first).
+  probed (test step), nil raises part way through the initializer, NSInternalInconsistencyException and
+  NSInvalidArgumentException, with no nullability-sanitizer report: I2, nonnull. Recorded, not tested:
+  once annotated nonnull, Swift cannot pass nil, and a port would not raise. Evidence:
+  LANE/tmp/disclosable-tests/probe/probe-output.txt and nullprobe2-output.txt. No caller passes nil
+  (localized literals, `componentsJoinedByString:`, `stringWithFormat:`, a Swift String).
+- `-initWithView:` nil: probed (test step, the unit's .m compiled alone with a harness): no raise, a zero
+  frame and no subview, but `-addSubview:nil` (.m 238) is a nullability-sanitizer report against AppKit's
+  nonnull parameter, so it cannot be a test: nonnull (I2). Evidence: LANE/tmp/disclosable-tests/probe/
+  (lane-3). No caller passes nil (iTermWarning checks `_accessory` first).
+- Nil messaging the port must keep as a no-op: `-disclosureButtonPressed:` sends `_bottomAnchor.active =`
+  (nil in the scrolling class) and `_scrollView.hidden =` (nil in the base class), and the initializer
+  sends `scrollview.translatesAutoresizingMaskIntoConstraints = NO` (.m 141) and `_scrollView.hidden = YES`
+  (.m 162) with a nil scroll view in the base class. The port writes these as optional chaining. Pinned
+  by the press tests of both classes.
 - Unfucker `-layout` with a nil content view would size itself to zero and message nil; unreachable.
 
 ## Integers and floating point
