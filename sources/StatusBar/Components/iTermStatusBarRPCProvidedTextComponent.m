@@ -132,7 +132,8 @@ static NSString *const iTermStatusBarRPCRegistrationRequestV2Key = @"registratio
 @end
 
 @protocol iTermStatusBarRPCProvidedTextComponentCommonDelegate<NSObject>
-@property(nonatomic, readonly) NSTextField *textField;
+// The view that shows the component. Warnings about the component are attached to its window.
+- (NSView *)statusBarComponentView;
 @property(nonatomic, readonly) iTermVariableScope *scope;
 - (void)updateTextFieldIfNeeded;
 @end
@@ -243,13 +244,14 @@ static NSString *const iTermStatusBarRPCRegistrationRequestV2Key = @"registratio
     return _savedRegistrationRequest.statusBarComponentAttributes.uniqueIdentifier ?: [[NSUUID UUID] UUIDString];
 }
 
-- (void)initializeTextField:(NSTextField *)textField {
+// Makes a left click on `view` call -onClick:.
+- (void)installClickRecognizerOnView:(NSView *)view {
     NSClickGestureRecognizer *recognizer = [[NSClickGestureRecognizer alloc] init];
     recognizer.buttonMask = 1;
     recognizer.numberOfClicksRequired = 1;
     recognizer.target = self;
     recognizer.action = @selector(onClick:);
-    [textField addGestureRecognizer:recognizer];
+    [view addGestureRecognizer:recognizer];
 }
 
 - (id<iTermStatusBarComponentFactory>)statusBarComponentFactory {
@@ -405,7 +407,7 @@ static NSString *const iTermStatusBarRPCRegistrationRequestV2Key = @"registratio
                                 identifier:[NSString stringWithFormat:@"NoSyncAutoLaunchScript_%@", _fullPath]
                                silenceable:kiTermWarningTypePermanentlySilenceable
                                    heading:NSLocalizedStringWithDefaultValue(@"StatusBarRPC.MoveToAutoLaunchHeading", nil, [NSBundle mainBundle], @"Always launch this script when iTerm2 starts?", @"Heading for the warning shown before moving a script into the AutoLaunch folder")
-                                    window:self.delegate.textField.window] == kiTermWarningSelection0) {
+                                    window:self.delegate.statusBarComponentView.window] == kiTermWarningSelection0) {
         [menuController moveScriptToAutoLaunch:_fullPath];
     }
 }
@@ -434,7 +436,7 @@ static NSString *const iTermStatusBarRPCRegistrationRequestV2Key = @"registratio
 }
 
 - (void)handleEvaluationError:(NSError *)error
-             missingFunctions:(NSSet<NSString *> *)missingFunctions {
+             missingFunctions:(nullable NSSet<NSString *> *)missingFunctions {
     _errorMessage = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"StatusBarRPC.ComponentFailedFormat", nil, [NSBundle mainBundle], @"Status bar component “%1$@” (%2$@) failed.\n\nThis function call had an error:\n\n%3$@\n\nThe error was:\n\n%4$@\n\n%5$@", @"Error message when a status bar script component fails; placeholders are the description, unique identifier, invocation, error description, and optional failure reason"),
                      _savedRegistrationRequest.latestStatusBarRequest.statusBarComponentAttributes.shortDescription,
                      _savedRegistrationRequest.latestStatusBarRequest.statusBarComponentAttributes.uniqueIdentifier,
@@ -551,7 +553,7 @@ static NSString *const iTermStatusBarRPCRegistrationRequestV2Key = @"registratio
         warning.warningActions = actions;
         warning.warningType = kiTermWarningTypePersistent;
         warning.heading = NSLocalizedStringWithDefaultValue(@"StatusBarRPC.ScriptErrorHeading", nil, [NSBundle mainBundle], @"Status Bar Script Error", @"Heading for the status bar script error warning");
-        warning.window = self.delegate.textField.window;
+        warning.window = self.delegate.statusBarComponentView.window;
         [warning runModal];
         return;
     }
@@ -644,7 +646,7 @@ static NSString *const iTermStatusBarRPCRegistrationRequestV2Key = @"registratio
 
 - (NSTextField *)newTextField {
     NSTextField *textField = [super newTextField];
-    [_common initializeTextField:textField];
+    [_common installClickRecognizerOnView:textField];
     return textField;
 }
 
@@ -737,6 +739,7 @@ static NSString *const iTermStatusBarRPCRegistrationRequestV2Key = @"registratio
 
 @implementation iTermStatusBarRPCProvidedAttributedTextComponent {
     iTermStatusBarRPCProvidedTextComponentCommon *_common;
+    BOOL _installedClickRecognizer;
 }
 
 - (instancetype)initWithRegistrationRequest:(ITMRPCRegistrationRequest *)registrationRequest
@@ -766,10 +769,17 @@ static NSString *const iTermStatusBarRPCRegistrationRequestV2Key = @"registratio
     return [_common statusBarComponentIdentifier];
 }
 
-- (NSTextField *)newTextField {
-    NSTextField *textField = [super newTextField];
-    [_common initializeTextField:textField];
-    return textField;
+// The superclass shows the HTML in its own view and never makes a text field, so the click
+// recognizer goes on that view. It is installed once, the first time the view is asked for after
+// _common is set, because the view is asked for again (for example, for a warning's window) and a
+// second recognizer would run the click twice.
+- (NSView *)statusBarComponentView {
+    NSView *view = [super statusBarComponentView];
+    if (_common && !_installedClickRecognizer) {
+        _installedClickRecognizer = YES;
+        [_common installClickRecognizerOnView:view];
+    }
+    return view;
 }
 
 - (id<iTermStatusBarComponentFactory>)statusBarComponentFactory {
@@ -817,9 +827,11 @@ static NSString *const iTermStatusBarRPCRegistrationRequestV2Key = @"registratio
                                   NSForegroundColorAttributeName: [NSColor textColor],
                                   NSParagraphStyleAttributeName: paragraphStyle };
 
+    // The first evaluation can finish inside -initWithConfiguration:scope:, before _common is
+    // assigned, and asks for the variants then. There are none yet.
     return [[_common stringVariants] mapWithBlock:^id(NSString *string) {
         return [NSAttributedString newAttributedStringWithHTML:string attributes:attributes];
-    }];
+    }] ?: @[];
 }
 
 - (void)statusBarComponentSetKnobValues:(NSDictionary *)knobValues {

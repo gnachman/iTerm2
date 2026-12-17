@@ -22,7 +22,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @protocol iTermTextFieldish<NSObject>
 @property (nonatomic, copy) NSAttributedString *attributedStringValue;
-@property (nonatomic, strong) NSColor *backgroundColor;
+@property (nonatomic, strong, nullable) NSColor *backgroundColor;
 @property (nonatomic) BOOL drawsBackground;
 - (void)sizeToFit;
 @end
@@ -31,7 +31,7 @@ NS_ASSUME_NONNULL_BEGIN
 // one point when using an attributed string. When AppKit is dead and buried I'll revisit this.
 @interface iTermAttributedStringView : NSView<iTermTextFieldish>
 @property (nonatomic, copy) NSAttributedString *attributedStringValue;
-@property (nonatomic, strong) NSColor *backgroundColor;
+@property (nonatomic, strong, nullable) NSColor *backgroundColor;
 @property (nonatomic) BOOL drawsBackground;
 @property (nonatomic, strong) NSColor *textColor;
 @end
@@ -200,12 +200,13 @@ NS_ASSUME_NONNULL_BEGIN
     return textField;
 }
 
-- (NSColor *)backgroundColor {
+// Nil when neither the knob nor the status bar sets a background color.
+- (nullable NSColor *)backgroundColor {
     NSDictionary *knobValues = self.configuration[iTermStatusBarComponentConfigurationKeyKnobValues];
     return [knobValues[iTermStatusBarSharedBackgroundColorKey] colorValue] ?: [super statusBarBackgroundColor];
 }
 
-- (BOOL)shouldUpdateValue:(NSAttributedString *)proposed inField:(id<iTermTextFieldish>)textField {
+- (BOOL)shouldUpdateValue:(NSAttributedString *)proposed inField:(nullable id<iTermTextFieldish>)textField {
     const BOOL textFieldHasString = textField.attributedStringValue.length > 0;
     const BOOL iHaveString = proposed.length > 0;
 
@@ -224,7 +225,8 @@ NS_ASSUME_NONNULL_BEGIN
     return NO;
 }
 
-- (BOOL)setValueInField:(id<iTermTextFieldish>)textField compressed:(BOOL)compressed {
+// The field is nil until -statusBarComponentView makes the view.
+- (BOOL)setValueInField:(nullable id<iTermTextFieldish>)textField compressed:(BOOL)compressed {
     NSAttributedString *proposed;
     if (compressed) {
         proposed = [self attributedStringValueForCurrentWidth];
@@ -246,7 +248,8 @@ NS_ASSUME_NONNULL_BEGIN
     [self setValueInField:_attributedStringView compressed:YES];
     _attributedStringView.textColor = self.textColor;
     NSAttributedString *longest = [self longestAttributedStringValue];
-    if (![longest isEqualToAttributedString:_attributedStringUsedForLayout]) {
+    // Nothing has been laid out before the first update.
+    if (!_attributedStringUsedForLayout || ![longest isEqualToAttributedString:_attributedStringUsedForLayout]) {
         _attributedStringUsedForLayout = [longest copy];
         [self.delegate statusBarComponentPreferredSizeDidChange:self];
     }
