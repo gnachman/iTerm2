@@ -10,11 +10,13 @@
 #import "iTermPopupWindowController.h"
 #import "PopupEntry.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
 @protocol VT100RemoteHostReading;
 
 @interface CommandHistoryPopupEntry : PopupEntry
-@property(nonatomic, copy) NSString *command;
-@property(nonatomic, strong) NSDate *date;
+@property(nonatomic, copy, nullable) NSString *command;
+@property(nonatomic, strong, nullable) NSDate *date;
 @end
 
 @interface CommandHistoryPopupWindowController : iTermPopupWindowController
@@ -22,16 +24,18 @@
 @property (nonatomic) BOOL forwardKeyDown;
 
 - (instancetype)initForAutoComplete:(BOOL)autocomplete;
-- (instancetype)init NS_UNAVAILABLE;
+- (null_unspecified instancetype)init NS_UNAVAILABLE;
 
 // Returns uses if expand is NO or entries if it is YES.
-- (NSArray *)commandsForHost:(id<VT100RemoteHostReading>)host
-              partialCommand:(NSString *)partialCommand
-                      expand:(BOOL)expand;
+- (nullable NSArray *)commandsForHost:(nullable id<VT100RemoteHostReading>)host
+                       partialCommand:(nullable NSString *)partialCommand
+                               expand:(BOOL)expand;
 
 
-- (void)loadCommands:(NSArray *)commands
-      partialCommand:(NSString *)partialCommand
+- (void)loadCommands:(nullable NSArray *)commands
+      partialCommand:(nullable NSString *)partialCommand
  sortChronologically:(BOOL)sortChronologically;
 
 @end
+
+NS_ASSUME_NONNULL_END
