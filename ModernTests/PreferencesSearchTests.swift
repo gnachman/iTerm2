@@ -423,10 +423,9 @@ final class PreferencesSearchTests: XCTestCase {
     // MARK: - Canonically equivalent text
 
     // "が" can be written as one code point (U+304C) or as "か" followed by a combining mark
-    // (U+304B U+3099). The index orders keywords with -[NSString compare:], which calls the two
-    // forms equal, but matches a query with a literal prefix test, so each form finds only
-    // itself, whichever was indexed first.
-    func testCanonicallyEquivalentFormsMatchOnlyThemselves() {
+    // (U+304B U+3099). Normalization composes both into the one code point, so each form finds
+    // both, whichever was indexed first.
+    func testCanonicallyEquivalentFormsMatchEachOther() {
         let precomposed = "\u{304C}"
         let decomposed = "\u{304B}\u{3099}"
         for precomposedFirst in [true, false] {
@@ -439,37 +438,25 @@ final class PreferencesSearchTests: XCTestCase {
                 index(dec, pre)
             }
 
-            XCTAssertEqual(identifiersInOrder(precomposed), ["pre"], "precomposed first: \(precomposedFirst)")
-            XCTAssertEqual(identifiersInOrder(decomposed), ["dec"], "precomposed first: \(precomposedFirst)")
+            XCTAssertEqual(identifiersMatching(precomposed), ["pre", "dec"], "precomposed first: \(precomposedFirst)")
+            XCTAssertEqual(identifiersMatching(decomposed), ["pre", "dec"], "precomposed first: \(precomposedFirst)")
         }
     }
 
     // The Hangul syllable "한" (U+D55C) is canonically equivalent to its three jamo
-    // (U+1112 U+1161 U+11AB). The jamo "ᄒ" (U+1112) is a literal prefix of the jamo form only.
-    // When the syllable was indexed first it sorts before the equal jamo form, and the search for
-    // "ᄒ" starts at the syllable, which does not have the prefix, so nothing is found.
+    // (U+1112 U+1161 U+11AB). Normalization composes the jamo into the syllable, so either form
+    // finds both. The lone jamo "ᄒ" (U+1112) has no syllable to compose into and is not a
+    // prefix of the syllable, so it finds neither.
     func testHangulSyllableAndJamo() {
         let syllable = "\u{D55C}"
         let jamo = "\u{1112}\u{1161}\u{11AB}"
         let initial = "\u{1112}"
 
-        index(document(syllable, identifier: "syllable"))
-        XCTAssertEqual(identifiersInOrder(initial), [])
-        XCTAssertEqual(identifiersInOrder(syllable), ["syllable"])
-        XCTAssertEqual(identifiersInOrder(jamo), [])
-
-        engine = iTermPreferencesSearchEngine(stemming: true)
-        index(document(jamo, identifier: "jamo"))
-        XCTAssertEqual(identifiersInOrder(initial), ["jamo"])
-        XCTAssertEqual(identifiersInOrder(syllable), [])
-        XCTAssertEqual(identifiersInOrder(jamo), ["jamo"])
-
-        engine = iTermPreferencesSearchEngine(stemming: true)
         index(document(syllable, identifier: "syllable"),
               document(jamo, identifier: "jamo"))
-        XCTAssertEqual(identifiersInOrder(initial), [])
-        XCTAssertEqual(identifiersInOrder(syllable), ["syllable"])
-        XCTAssertEqual(identifiersInOrder(jamo), ["jamo"])
+        XCTAssertEqual(identifiersMatching(initial), [])
+        XCTAssertEqual(identifiersMatching(syllable), ["syllable", "jamo"])
+        XCTAssertEqual(identifiersMatching(jamo), ["syllable", "jamo"])
     }
 
     // MARK: - Stemming
@@ -556,5 +543,97 @@ final class PreferencesSearchTests: XCTestCase {
 
     func testFinalSigmaMatchesSigma() {
         XCTAssertEqual(("σοφός" as NSString).it_normalized(), ("ΣΟΦΌΣ" as NSString).it_normalized())
+    }
+
+    // MARK: - Scripts written without spaces
+    // Word breaks in Chinese, Japanese and Thai depend on the surrounding text: alone, “背景色”
+    // splits as 背 + 景色, but in “背景色を変更” as 背景 + 色. So these match anywhere in a run.
+
+    func testUnspacedQueryMatchesWhereverItsWordsFallInTheDocument() {
+        index(document("背景色を変更", identifier: "ja"),
+              document("青色前景色", identifier: "zh"))
+        XCTAssertEqual(identifiersMatching("背景色"), ["ja"])
+        XCTAssertEqual(identifiersMatching("前景色"), ["zh"])
+    }
+
+    func testUnspacedQueryMatchesInsideARun() {
+        index(document("背景色を変更", identifier: "ja"),
+              document("การตั้งค่าแบบอักษร", identifier: "th"))
+        XCTAssertEqual(identifiersMatching("色を変"), ["ja"])
+        XCTAssertEqual(identifiersMatching("変更"), ["ja"])
+        XCTAssertEqual(identifiersMatching("ค่าแบบ"), ["th"])
+        XCTAssertEqual(identifiersMatching("背景音"), [])
+    }
+
+    func testUnspacedRunsDoNotSpanPunctuation() {
+        index(document("背景色: 明るい黒", identifier: "ja"))
+        XCTAssertEqual(identifiersMatching("明るい"), ["ja"])
+        XCTAssertEqual(identifiersMatching("背景色明"), [])
+    }
+
+    func testMixedQueryNeedsBothTheWordsAndTheRuns() {
+        index(document("背景色を変更", identifier: "ja"),
+              document("背景色を変更 Font", identifier: "jaFont"),
+              document("Font", identifier: "font"))
+        XCTAssertEqual(identifiersMatching("背景色 fo"), ["jaFont"])
+        XCTAssertEqual(identifiersMatching("fo 色"), ["jaFont"])
+    }
+
+    func testUnspacedQueryReturnsOneDocumentPerIdentifier() {
+        index(document("背景色", identifier: "id1"),
+              document("背景色を変更", identifier: "id1"))
+        XCTAssertEqual(matches("背景").count, 1)
+    }
+
+    func testHalfWidthKatakanaQueryMatchesInsideARun() {
+        index(document("フォントサイズ", identifier: "ja"))
+        XCTAssertEqual(identifiersMatching("ｻｲｽﾞ"), ["ja"])
+    }
+
+    func testKoreanIsStillMatchedByWord() {
+        index(document("청록색 전경", identifier: "ko"))
+        XCTAssertEqual(identifiersMatching("전"), ["ko"])
+        XCTAssertEqual(identifiersMatching("록색"), [])
+    }
+
+    // Users leave out particles and words in between, as they could when runs matched word by word.
+    func testUnspacedQueryMatchesWordByWordToo() {
+        index(document("カーソルの色", identifier: "cursor"),
+              document("背景色を変更", identifier: "background"),
+              document("字体和大小", identifier: "font"))
+        XCTAssertEqual(identifiersMatching("カーソル色"), ["cursor"])
+        XCTAssertEqual(identifiersMatching("背景変更"), ["background"])
+        XCTAssertEqual(identifiersMatching("字体大小"), ["font"])
+    }
+
+    func testQuotedUnspacedTextMatchesUnbroken() {
+        index(document("背景色を変更", identifier: "background"),
+              document("背景の色を変更", identifier: "other"))
+        XCTAssertEqual(identifiersMatching("\"背景色\""), ["background"])
+        XCTAssertEqual(identifiersMatching("\"色を変更\""), ["background", "other"])
+        XCTAssertEqual(identifiersMatching("\"変更色\""), [])
+    }
+
+    func testQuotedPhraseMixingWordsAndUnspacedText() {
+        index(document("Use 背景色 for tabs", identifier: "id1"))
+        XCTAssertEqual(identifiersMatching("\"use 背景\""), ["id1"])
+        XCTAssertEqual(identifiersMatching("\"背景色 for\""), ["id1"])
+    }
+
+    // When documents share an identifier, the one kept must be one that passed every filter.
+    func testDuplicateIdentifierKeepsADocumentThatPassesTheLiteralFilter() {
+        for _ in 0..<20 {
+            engine = iTermPreferencesSearchEngine(stemming: true)
+            index(document("foo bar", identifier: "id1"),
+                  document("foo baz", identifier: "id1"))
+            XCTAssertEqual(identifiersMatching("foo \"baz\""), ["id1"])
+        }
+    }
+
+    func testQueryWithNoWordsFindsNothingAmongUnspacedDocuments() {
+        index(document("foo", identifier: "id1"), document("背景色", identifier: "id2"))
+        XCTAssertEqual(identifiersMatching(""), [])
+        XCTAssertEqual(identifiersMatching("   "), [])
+        XCTAssertEqual(identifiersMatching("、"), [])
     }
 }

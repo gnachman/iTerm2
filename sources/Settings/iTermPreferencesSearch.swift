@@ -63,7 +63,7 @@ class iTermPreferencesSearchDocument: NSObject, NSCopying {
 
     /// The keyword phrases followed by the display name.
     @objc(indexablePhrases)
-    private func indexablePhrases() -> [String] {
+    fileprivate func indexablePhrases() -> [String] {
         keywordPhrases + [displayName]
     }
 
@@ -246,6 +246,12 @@ class iTermPreferencesSearchEngine: NSObject {
     // dictionary's order, which NSMutableDictionary keeps the same in every launch.
     private let docs = NSMutableDictionary()
 
+    // Maps each docid to its document's runs of unspaced text (see PreferencesSearchUnspacedText),
+    // joined by newlines. Only documents that have some are present. An NSMutableDictionary, not
+    // a Swift Dictionary, so its order, which becomes the order of result sets, is the same in
+    // every launch.
+    private let unspacedRuns = NSMutableDictionary()
+
     /// Whether to index stems and stem queries. The stemmer knows only English (see
     /// PreferencesSearchStemming).
     private let stemming: Bool
@@ -298,6 +304,10 @@ class iTermPreferencesSearchEngine: NSObject {
                 addToken(stem, inDocument: document, toIndex: stemIndex)
             }
         }
+        let runs = document.indexablePhrases().flatMap { PreferencesSearchUnspacedText.runs(in: $0) }
+        if !runs.isEmpty {
+            unspacedRuns[document.docid] = runs.joined(separator: "\n")
+        }
         docs[document.docid] = document
     }
 
@@ -340,19 +350,26 @@ class iTermPreferencesSearchEngine: NSObject {
     @objc(documentsMatchingQuery:allowedProfileTypes:)
     func documents(matchingQuery query: String,
                    allowedProfileTypes: ProfileType) -> [iTermPreferencesSearchDocument] {
-        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines) as NSString
-        let tuple = trimmedQuery.queryBySplittingLiteralPhrases()
-        let rawTokens = trimmedQuery.it_normalizedTokens()
-        // Without stemming the stem index is empty, so there is no need to stem the query.
-        let stemmedTokens = stemming ? rawTokens.map { ($0 as NSString).it_stem } : rawTokens
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tuple = (trimmedQuery as NSString).queryBySplittingLiteralPhrases()
+        // Unspaced text is matched run by run (see PreferencesSearchUnspacedText), the rest word
+        // by word.
+        let runs = PreferencesSearchUnspacedText.runs(in: trimmedQuery)
+        let words = (PreferencesSearchUnspacedText.textBetweenRuns(in: trimmedQuery)
+            .joined(separator: " ") as NSString).it_normalizedTokens()
 
-        let keywordCursors = cursors(forQueryTokens: rawTokens, searchIndex: keywordIndex, prefixMatch: true)
-        let stemCursors = cursors(forQueryTokens: stemmedTokens, searchIndex: stemIndex, prefixMatch: true)
-        let wordCursors = zip(keywordCursors, stemCursors).map { keywordCursor, stemCursor in
-            iTermPreferencesSearchCursor(cursors: [keywordCursor, stemCursor])
+        // The documents each word or run of the query finds. A document must be found by all.
+        let matchesPerTerm = cursors(forWords: words).map(\.docIDs) + runs.map { docIDs(matchingRun: $0) }
+        // A query with no words has no terms, and so no results.
+        guard let first = matchesPerTerm.first,
+              let common = first.mutableCopy() as? NSMutableSet else {
+            return []
+        }
+        for matches in matchesPerTerm.dropFirst() {
+            common.it_removeMembers(notIn: matches)
         }
 
-        var docIDs = intersectCursorDocIDs(wordCursors)
+        var docIDs: NSSet = common
         if let literalPhrases = tuple.firstObject as? [String], !literalPhrases.isEmpty {
             docIDs = documents(withLiteralPhrases: literalPhrases, fromDocIDs: docIDs)
         }
@@ -364,14 +381,52 @@ class iTermPreferencesSearchEngine: NSObject {
                 return !doc.profileTypes.intersection(allowedProfileTypes).isEmpty
             }
         }
-        return documentsSortedByDisplayName(withDocIDs: docIDs)
+        // After the filters, so the document kept for an identifier is one that passed them.
+        return documentsSortedByDisplayName(withDocIDs: oneDocIDPerIdentifier(docIDs))
     }
 
+    /// One cursor per word, holding the documents with a word, or a stem, that starts with it.
+    private func cursors(forWords words: [String]) -> [iTermPreferencesSearchCursor] {
+        // Without stemming the stem index is empty, so there is no need to stem the words.
+        let stems = stemming ? words.map { ($0 as NSString).it_stem } : words
+        let keywordCursors = cursors(forQueryTokens: words, searchIndex: keywordIndex, prefixMatch: true)
+        let stemCursors = cursors(forQueryTokens: stems, searchIndex: stemIndex, prefixMatch: true)
+        return zip(keywordCursors, stemCursors).map { keywordCursor, stemCursor in
+            iTermPreferencesSearchCursor(cursors: [keywordCursor, stemCursor])
+        }
+    }
+
+    /// Documents whose runs contain `run` unbroken, plus those that have each of its words, as
+    /// when the user leaves out a particle (“カーソル色” for “カーソルの色”).
+    private func docIDs(matchingRun run: String) -> NSSet {
+        let wordCursors = cursors(forWords: (run as NSString).it_normalizedTokens())
+        let result = commonDocIDs(amongCursors: wordCursors)?.mutableCopy() as? NSMutableSet ?? NSMutableSet()
+        for (docID, documentRuns) in unspacedRuns where Self.runs(documentRuns, contain: run) {
+            result.add(docID)
+        }
+        return result
+    }
+
+    /// Both sides are normalized, so a literal search suffices.
+    private static func runs(_ documentRuns: Any?, contain run: String) -> Bool {
+        guard let documentRuns = documentRuns as? NSString else {
+            return false
+        }
+        return documentRuns.range(of: run, options: .literal).location != NSNotFound
+    }
+
+    /// A quoted phrase's runs of unspaced text must appear unbroken, and each stretch of its
+    /// other text as consecutive whole words within one phrase of the document.
     @objc(documentsWithLiteralPhrases:fromDocIDs:)
     private func documents(withLiteralPhrases phrases: [String], fromDocIDs docIDs: NSSet) -> NSSet {
-        let normalizedPhrases = phrases.map { ($0 as NSString).it_normalizedTokens() }
+        let runs = phrases.flatMap { PreferencesSearchUnspacedText.runs(in: $0) }
+        let wordSequences = phrases
+            .flatMap { PreferencesSearchUnspacedText.textBetweenRuns(in: $0) }
+            .map { ($0 as NSString).it_normalizedTokens() }
+            .filter { !$0.isEmpty }
         return Self.filtered(docIDs) { docID in
-            indexedDocument(docID)?.containsPhrases(normalizedPhrases) ?? false
+            runs.allSatisfy { Self.runs(unspacedRuns[docID], contain: $0) } &&
+                (indexedDocument(docID)?.containsPhrases(wordSequences) ?? false)
         }
     }
 
@@ -396,14 +451,9 @@ class iTermPreferencesSearchEngine: NSObject {
         return cursors
     }
 
-    /// The docids every cursor has, keeping one document per identifier: of the documents that
-    /// share an identifier, the first in the set's order.
-    @objc(intersectCursorDocIDs:)
-    private func intersectCursorDocIDs(_ cursors: [iTermPreferencesSearchCursor]) -> NSSet {
-        // A query with no words has no cursors, and so no results.
-        guard let docids = commonDocIDs(amongCursors: cursors) else {
-            return NSSet()
-        }
+    /// The docids, keeping one document per identifier: of the documents that share an
+    /// identifier, the first in the set's order.
+    private func oneDocIDPerIdentifier(_ docids: NSSet) -> NSSet {
         let identifierToDocids = NSMutableDictionary()
         for docid in docids.allObjects {
             guard let identifier = indexedDocument(docid)?.identifier else {

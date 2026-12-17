@@ -698,3 +698,7 @@ Bug Fixes:
   English, searching Settings could find
   unrelated settings, because it shortened
   words as though they were English. Fixed.
+- Searching Settings in Chinese, Japanese or Thai
+  could miss a setting even when you typed text
+  that appears in it, such as “背景色” for
+  “背景色を変更”. Fixed.
