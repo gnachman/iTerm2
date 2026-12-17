@@ -140,7 +140,6 @@
 #import "URLAction.h"
 #import "iTermCancelable.h"
 #import "iTermPreferencesBaseViewController.h"
-#import "iTermPreferencesSearch.h"
 #import "iTermSearchableViewController.h"
 #import "PointerPreferencesViewController.h"
 #import "AppearancePreferencesViewController.h"

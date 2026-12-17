@@ -7,6 +7,7 @@
 
 #import "iTermPreferencesSearchEngineResultsWindowController.h"
 #import "NSTextField+iTerm.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @interface iTermPreferencesSearchEngineResultsWindowController ()<NSTableViewDelegate, NSTableViewDataSource>
 

@@ -5,7 +5,9 @@
 //  Created by George Nachman on 3/28/19.
 //
 
-#import "iTermPreferencesSearch.h"
+#import "ProfileModel.h"
+
+@class iTermPreferencesSearchDocument;
 
 @protocol iTermSearchableViewController<NSObject>
 - (NSString *)documentOwnerIdentifier;

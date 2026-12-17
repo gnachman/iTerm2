@@ -610,3 +610,42 @@ Each entry says:
   Builder columns, and the xib).
 - **Found in:** iTermStatusBarKnobColorViewController, the port
   (2026-12-16).
+
+### `NSString.hasPrefix` follows Swift's rules when the receiver is a Swift-native string
+
+- **Pattern:** Objective-C that matches words with `[indexWord
+  hasPrefix:token]` on strings Foundation made (the tokens of
+  `-enumerateSubstringsInRange:options:usingBlock:` after
+  `-lowercaseString` and `-stringByFoldingWithOptions:locale:`). These
+  compare UTF-16 units literally: “が” as U+304C is not a prefix of “か”
+  followed by U+3099, and the jamo U+1112 is a prefix of the jamo form of
+  “한” (U+1112 U+1161 U+11AB) but not of the syllable U+D55C.
+- **Naive port:** call the category from Swift, which imports
+  `NSArray<NSString *> *` as `[String]` and `NSString *` as `String`, and
+  compare with `(word as NSString).hasPrefix(token)`. Bridging does not
+  keep Foundation's object: the folded tokens arrived in Swift as native
+  strings (`__StringStorage`), and an immutable Foundation string kept
+  its identity only in a simpler probe. Bridged back to `NSString`, a
+  Swift-native string answers `-hasPrefix:` by Swift's canonical
+  equivalence: true for the two forms of “が” in either order and for
+  the jamo form of “한” against the syllable, and false for the jamo form
+  against U+1112, where the literal answer is true. It is the receiver
+  that decides: a Foundation-made receiver gave the literal answer with
+  a Swift-native argument too. `-isEqualToString:` and `-compare:` gave
+  the same answers for both kinds of receiver in every pair, and `-hash`
+  for every string, of a set of 650 tricky strings (precomposed and decomposed letters,
+  Hangul, ligatures, ß, emoji, the empty string). Measured 2026-12-17
+  with compiled probes; the port's characterization tests failed on the
+  naive form.
+- **Write instead:** a literal prefix test on the UTF-16 units,
+  `!prefix.isEmpty && word.utf16.starts(with: prefix.utf16)`, which gave
+  `-hasPrefix:`'s answer for every pair in the same set (`-hasPrefix:`
+  with an empty prefix is false, `starts(with:)` true). Equality, order
+  and hashing may stay with `NSString` (`isEqual(to:)`, `compare(_:)`),
+  which are literal for either kind of receiver. Pin the behavior with
+  tests that index and query canonically equivalent forms (“が” both
+  ways, and “한” against its jamo), with documents made from Swift.
+- **Found in:** iTermPreferencesSearch, the port (2026-12-17).
+  translation-rules.md §4 states the rule for `-hasPrefix:` and
+  `-hasSuffix:`; this entry adds that bridging a Foundation string into
+  Swift can make it Swift-native, so casting it back is not enough.

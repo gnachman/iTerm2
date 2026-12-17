@@ -109,6 +109,42 @@ final class PreferencesSearchTests: XCTestCase {
         XCTAssertNil(engine.document(withKey: "id3"))
     }
 
+    // MARK: - Queries with no words
+
+    // A query with no words, only spaces or punctuation, gives no results. Such queries are
+    // common: clearing the search field sends an empty one. The documents' names and keywords
+    // hold punctuation too, in which Foundation's word enumeration finds no word. (It does
+    // return a space or a hyphen as a word in some contexts, such as "? -", so those queries
+    // are avoided here.)
+    private func indexDocumentsForQueriesWithNoWords() {
+        index(document("Alpha?", identifier: "alpha"),
+              document("Beta...", identifier: "beta", keywordPhrases: ["!?"]))
+    }
+
+    func testEmptyQueryFindsNothing() {
+        indexDocumentsForQueriesWithNoWords()
+
+        XCTAssertEqual(identifiersInOrder(""), [])
+    }
+
+    func testQueryOfSpacesFindsNothing() {
+        indexDocumentsForQueriesWithNoWords()
+
+        XCTAssertEqual(identifiersInOrder("   "), [])
+        XCTAssertEqual(identifiersInOrder(" \n\t "), [])
+    }
+
+    func testQueryOfPunctuationFindsNothing() {
+        indexDocumentsForQueriesWithNoWords()
+
+        XCTAssertEqual(identifiersInOrder("?"), [])
+        XCTAssertEqual(identifiersInOrder("-"), [])
+        XCTAssertEqual(identifiersInOrder("!?"), [])
+        XCTAssertEqual(identifiersInOrder("..."), [])
+        XCTAssertEqual(identifiersInOrder("\"\""), [])
+        XCTAssertEqual(identifiersInOrder("!?", allowedProfileTypes: .terminal), [])
+    }
+
     // MARK: - Documents
 
     func testFactoryKeepsTheValuesItIsGiven() {

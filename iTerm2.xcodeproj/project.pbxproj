@@ -949,8 +949,7 @@
 		5376CB0A2205337400FE7476 /* TmuxDashboardController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DD4CE7F14A51C0D00ED182E /* TmuxDashboardController.m */; };
 		5376CB3C220D2E4300FE7476 /* git.sb in Resources */ = {isa = PBXBuildFile; fileRef = 5376CB3B220D2E4300FE7476 /* git.sb */; };
 		5376CB3E220D2E4300FE7476 /* git.sb in Resources */ = {isa = PBXBuildFile; fileRef = 5376CB3B220D2E4300FE7476 /* git.sb */; };
-		5378FA40224DAE4700CA2B2D /* iTermPreferencesSearch.h in Headers */ = {isa = PBXBuildFile; fileRef = 5378FA3E224DAE4700CA2B2D /* iTermPreferencesSearch.h */; };
-		5378FA41224DAE4700CA2B2D /* iTermPreferencesSearch.m in Sources */ = {isa = PBXBuildFile; fileRef = 5378FA3F224DAE4700CA2B2D /* iTermPreferencesSearch.m */; };
+		E626FBA0789C45D823ABA94F /* iTermPreferencesSearch.swift in Sources */ = {isa = PBXBuildFile; fileRef = F399819A09F03717EBADB3AA /* iTermPreferencesSearch.swift */; };
 		5379C59723DBE9F100314F23 /* iTermFocusFollowsMouseController.h in Headers */ = {isa = PBXBuildFile; fileRef = 5379C59523DBE9F100314F23 /* iTermFocusFollowsMouseController.h */; };
 		5379C59823DBE9F100314F23 /* iTermFocusFollowsMouseController.m in Sources */ = {isa = PBXBuildFile; fileRef = 5379C59623DBE9F100314F23 /* iTermFocusFollowsMouseController.m */; };
 		537BFDC520FFA5A40098C91F /* iTermStatusBarJobComponent.h in Headers */ = {isa = PBXBuildFile; fileRef = 537BFDC320FFA5A40098C91F /* iTermStatusBarJobComponent.h */; };
@@ -6032,8 +6031,7 @@
 		AD1B90FA54ABA7244080B749 /* QLPreviewPanel+iTerm.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "QLPreviewPanel+iTerm.swift"; sourceTree = "<group>"; };
 		5376CB3B220D2E4300FE7476 /* git.sb */ = {isa = PBXFileReference; lastKnownFileType = text; name = git.sb; path = sources/git.sb; sourceTree = "<group>"; };
 		5378FA3D224DA9F200CA2B2D /* iTermSearchableViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermSearchableViewController.h; sourceTree = "<group>"; };
-		5378FA3E224DAE4700CA2B2D /* iTermPreferencesSearch.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermPreferencesSearch.h; sourceTree = "<group>"; };
-		5378FA3F224DAE4700CA2B2D /* iTermPreferencesSearch.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermPreferencesSearch.m; sourceTree = "<group>"; };
+		F399819A09F03717EBADB3AA /* iTermPreferencesSearch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermPreferencesSearch.swift; sourceTree = "<group>"; };
 		5379C59523DBE9F100314F23 /* iTermFocusFollowsMouseController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermFocusFollowsMouseController.h; sourceTree = "<group>"; };
 		5379C59623DBE9F100314F23 /* iTermFocusFollowsMouseController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermFocusFollowsMouseController.m; sourceTree = "<group>"; };
 		537BFDC320FFA5A40098C91F /* iTermStatusBarJobComponent.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarJobComponent.h; sourceTree = "<group>"; };
@@ -13301,8 +13299,7 @@
 				A6E7138718F26445008D94DD /* iTermPreferencesBaseViewController.h */,
 				A6E7138818F26445008D94DD /* iTermPreferencesBaseViewController.m */,
 				A6AF79D92E072C15008D77BA /* iTermPreferencesBaseViewController.swift */,
-				5378FA3E224DAE4700CA2B2D /* iTermPreferencesSearch.h */,
-				5378FA3F224DAE4700CA2B2D /* iTermPreferencesSearch.m */,
+				F399819A09F03717EBADB3AA /* iTermPreferencesSearch.swift */,
 				535D0911224DD13F00A79581 /* iTermPreferencesSearchEngineResultsWindowController.h */,
 				535D0912224DD13F00A79581 /* iTermPreferencesSearchEngineResultsWindowController.m */,
 				A62A78DD2F987FC5007CAA0B /* iTermPreferencesSearchEngineResultsWindowController.xib */,
@@ -16841,7 +16838,6 @@
 				A62A79E02F98835A007CAA0B /* iTermTexturePageCollection.h in Headers */,
 				A62A79E12F98835A007CAA0B /* iTermBadgeRenderer.h in Headers */,
 				A62A79E22F98835A007CAA0B /* iTermOffscreenCommandLineBackgroundRenderer.h in Headers */,
-				5378FA40224DAE4700CA2B2D /* iTermPreferencesSearch.h in Headers */,
 				A656674F219EA46E005FE60E /* NSNumber+iTerm.h in Headers */,
 				A6EC936F24E787BA00EEADEF /* iTermSnippetsModel.h in Headers */,
 				A629F59723AFF49E00C2F16B /* iTermShellIntegrationRootView.h in Headers */,
@@ -20078,7 +20074,7 @@
 				A6D3985E2BDACC1300C4C1AD /* SFSymbolsHelpers.swift in Sources */,
 				A67D1953223704C400BD0D4D /* VT100SixelParser.m in Sources */,
 				A6A4867920B67D3600493302 /* ProfilesGeneralPreferencesViewController.m in Sources */,
-				5378FA41224DAE4700CA2B2D /* iTermPreferencesSearch.m in Sources */,
+				E626FBA0789C45D823ABA94F /* iTermPreferencesSearch.swift in Sources */,
 				92DBFC9A97B7BB4AB4652C6C /* NSAlert+iTerm.swift in Sources */,
 				A6BBBFD32CC876E7000A697C /* IndexSet+iTerm.swift in Sources */,
 				A6A4867620B67B9D00493302 /* ProfilePreferencesViewController.m in Sources */,
