@@ -36,7 +36,6 @@
 #import "iTermDynamicProfileManager.h"
 #import "iTermFlippedView.h"
 #import "iTermProfilePreferences.h"
-#import "iTermProfilePreferencesTabViewWrapperView.h"
 #import "iTermSavePanel.h"
 #import "iTermSizeRememberingView.h"
 #import "iTermUserDefaults.h"
