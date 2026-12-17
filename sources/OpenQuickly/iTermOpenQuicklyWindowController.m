@@ -13,7 +13,6 @@
 #import "iTermOpenQuicklyTextField.h"
 #import "iTermScriptsMenuController.h"
 #import "iTermSessionLauncher.h"
-#import "iTermSessionPreviewPanel.h"
 #import "iTermSnippetsMenuController.h"
 #import "iTermWarning.h"
 #import "DebugLogging.h"

@@ -355,7 +355,6 @@
 #import "iTermShortcut.h"
 #import "iTermCarbonHotKeyController.h"
 #import "iTermOpenQuicklyWindowController.h"
-#import "iTermSessionPreviewPanel.h"
 #import "iTermMinimalComposerViewController.h"
 #import <CoreParse/CoreParse.h>
 #import "iTermSessionTitleBuiltInFunction.h"
