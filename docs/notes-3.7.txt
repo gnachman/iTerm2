@@ -75,6 +75,11 @@ Improvements:
   Pick it, type a model name such as
   openai/gpt-4.1-mini, and give the model your
   AI/ML API key.
+- The AI model editor’s presets include
+  Atlara, a local-first, OpenAI-compatible API.
+  Pick it, type a model name such as
+  DeepSeek-V4.1-Flash, and give the model your
+  Atlara API key.
 - A scrollable tab bar at the top or bottom of
   the window now scrolls with a mouse’s
   vertical wheel, without holding Shift.
