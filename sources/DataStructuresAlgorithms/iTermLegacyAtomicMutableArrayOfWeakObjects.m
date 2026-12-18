@@ -1,5 +1,5 @@
 //
-//  iTermLegacyAtomicMutableArrayOfWeakObjects.mm
+//  iTermLegacyAtomicMutableArrayOfWeakObjects.m
 //  iTerm2SharedARC
 //
 //  Created by George Nachman on 1/3/23.
@@ -7,13 +7,11 @@
 
 #import "iTermLegacyAtomicMutableArrayOfWeakObjects.h"
 
-extern "C" {
 #import "DebugLogging.h"
 #import "NSArray+iTerm.h"
 #import "iTermWeakBox.h"
-}
 
-#include <atomic>
+#include <stdatomic.h>
 
 @implementation iTermLegacyAtomicMutableArrayOfWeakObjects {
     NSMutableArray<iTermWeakBox *> *_array;
@@ -21,15 +19,15 @@ extern "C" {
 }
 
 // Sanity check
-static std::atomic<int> iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount;
+static _Atomic int iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount;
 static void iTermLegacyAtomicMutableArrayOfWeakObjectsLock(void) {
-    iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount += 1;
-    assert(iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount == 1);
+    atomic_fetch_add(&iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount, 1);
+    assert(atomic_load(&iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount) == 1);
 }
 
 static void iTermLegacyAtomicMutableArrayOfWeakObjectsLockUnlock(void) {
-    iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount -= 1;
-    assert(iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount == 0);
+    atomic_fetch_sub(&iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount, 1);
+    assert(atomic_load(&iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount) == 0);
 }
 
 + (id)lock {
@@ -60,7 +58,7 @@ static void iTermLegacyAtomicMutableArrayOfWeakObjectsLockUnlock(void) {
                 return block(box.object);
             }];
         } @catch (NSException *exception) {
-            const int count = iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount;
+            const int count = atomic_load(&iTermLegacyAtomicMutableArrayOfWeakObjectsLockCount);
             CrashLog(@"%@ with lock count=%@", exception.debugDescription, @(count));
             @throw exception;
         }
