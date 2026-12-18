@@ -5,8 +5,14 @@ sources/.
 
 Part of the Objective-C to Swift migration (docs/swift-migration/
 lifecycle.md section 3, "Which path"). Each condition of that
-section is printed PASS, FAIL or MANUAL with its evidence and the query or
-search that produced it. Facts the compiler sees come from the code database
+section is printed PASS, FAIL, MANUAL or REQUIRES with its evidence and the
+query or search that produced it. REQUIRES fails nothing: its first evidence
+line, "requires: ...", names the check the port must carry (REQUIREMENTS).
+A MANUAL condition that also has such evidence keeps that line, so a
+requirement is never lost to a reading. The path line, the JSON's requires
+list and --list's requires column name every condition that carries one,
+for the author to meet and the reviewer to verify. Facts the compiler sees
+come from the code database
 (tools/swift_migration/codedb/, phase0.md section 10), read through the
 entry-point census (entry_points.py), which also supplies the parsed xibs,
 storyboards, sdef, property lists, Core Data models and reflective-site
@@ -36,8 +42,9 @@ is then RECORDED.
 
 --list checks every class with a non-category @implementation under sources/
 (generated files left out) in one process and prints those with no FAIL,
-sorted by implementation size, with the conditions that are MANUAL for each
-(5c is MANUAL for all of them unless recorded, and is not listed).
+sorted by implementation size, with the conditions that are MANUAL and those
+that are REQUIRES for each (5c is MANUAL for all of them unless recorded, and
+is not listed).
 
 Options: --json; --root (the repository, default: this tool's); --db, --cdb,
 --fragments, --swift-work, --extractor, --swift-reader (as codedb.py takes
@@ -61,9 +68,14 @@ be ported; docs/swift-migration/reserved.md)." in place of the path line,
 and the JSON's path is reserved and its reserved key names the prefix (null
 when the unit is not reserved).
 
-The conditions (ids in brackets):
+The conditions (ids in brackets). Every condition but 1 and 5c is judged
+for each class the unit's files implement, over that class's own files (its
+category files included), and the worst answer is printed, the other
+classes' evidence prefixed with their names; condition 2 counts the users
+of all of them together. A class whose checks cannot run makes each such
+condition MANUAL, naming it:
   [1]  the implementation is 500 lines or fewer (lines of its .m/.mm files);
-  [2]  three or fewer files outside the unit use it: files with a send to a
+  [2]  ten or fewer files outside the unit use it: files with a send to a
        method of the class or with the class as receiver, a Swift reference
        to it, an access to one of its instance variables, a subclass, or a
        category of it, from the database, and files that name it as a whole
@@ -72,10 +84,12 @@ The conditions (ids in brackets):
        contains the class name) do not count; files the database does not
        parse (no unit, a stale unit, code not compiled in this
        configuration) that name the class make it MANUAL;
-  [3a] not named in a xib or storyboard (custom class, outlet owner, action
-       target, binding, delegate); a First Responder action with one of its
-       selectors is MANUAL;
-  [3b] not named in the sdef, a property list or a Core Data model;
+  [3a] named in a xib or storyboard of this project (custom class, outlet
+       owner, action target, binding, delegate): REQUIRES; one under a
+       directory another project builds, or a First Responder action with
+       one of its selectors, is MANUAL;
+  [3b] named in the sdef or a property list: REQUIRES; the class of a Core
+       Data entity: FAIL;
   [3c] not archived: adopts neither NSCoding nor NSSecureCoding and defines
        neither initWithCoder: nor encodeWithCoder:; its name as a whole
        string literal outside the unit is MANUAL;
@@ -85,7 +99,8 @@ The conditions (ids in brackets):
        dynamic reflective calls, and NSStringFromClass, NSStringFromSelector,
        NSStringFromProtocol, sel_getName, class_getName and
        object_getClassName in the unit's files, which the registry also
-       registers);
+       registers): REQUIRES; an entry the registry classifies NOT-REFLECTIVE,
+       and the reflective-call rows at its sites, are not evidence;
   [3e] not reached by key-value coding or observing: a key or key path
        naming one of its properties sent to the class (MANUAL when the
        receiver's class is not known), manual change notifications or
@@ -93,30 +108,56 @@ The conditions (ids in brackets):
   [3f] the entry-point census finds nothing but ordinary sends: no method of
        the class has selector references, calls by name, key-value coding,
        registry names, Interface Builder, scripting or resource text; a hit
-       on a selector another class of the repository also has is MANUAL;
-       a text match in a Python file or under the tests or tools/ is not
-       evidence (is_not_app_text);
-  [4a] no C++; [4b] no +load or +initialize; [4c] no -dealloc that does more
-       than release; [4d] no atomic property; [4e] no associated object;
+       on a selector another class of the repository also has is MANUAL,
+       any other hit REQUIRES; no text match is evidence (in a Python file
+       or under the tests or tools/ it is not the app's code; elsewhere it
+       is a resource that names no selector the app resolves);
+  [4a] no C++; [4b] no +load or +initialize; [4c] a -dealloc that does more
+       than release (a send inside a log macro's expansion is not counted):
+       REQUIRES; [4d] no atomic property; [4e] no associated object;
   [4f] no swizzling (method_exchangeImplementations and the like, in the
        unit or naming the class; condition 3d leaves these calls to it);
   [4g] no instance variable of it accessed from outside the unit (ivar_ref
        rows, object_getIvar and the like): Swift cannot express a public
        ivar;
   [5a] no lock; [5b] no dispatch queue and no thread API (a timer, a
-       delayed perform or dispatch_after is MANUAL: "schedules work");
+       delayed perform or dispatch_after is MANUAL: "schedules work";
+       callStackSymbols, isMainThread and the like are not thread use;
+       dispatch_once alone is REQUIRES: a static let);
   [5c] every caller on one known thread: MANUAL, or RECORDED with
        --callers-thread (never PASS; RECORDED does not change the exit
        status);
   [6]  not on the hot-path list (performance.md section 2's directories, as
        inventory.py's HOT_PATH_DIRS, and hot-paths.md): FAIL; MANUAL when a
        file under those directories or named PTYTextView* uses the class;
-  [7]  stores nothing in user defaults, a profile, an arrangement or a file:
-       FAIL on direct uses in the unit (sends to the storage classes or of
-       the storage selectors, the profile-key macros, which are the string
-       macros of any header defining at least 20 of them, arrangement and
-       preference key constants, C file functions); MANUAL on a send to a
-       repository method that itself stores directly (one level).
+  [7]  writes nothing to user defaults, a profile, an arrangement or a
+       file: FAIL on writes in the unit (a send to a storage class whose
+       selector writes, STORAGE_WRITE_SELECTOR, a send to an archiver or
+       output stream or of the storage selectors, a definition of a
+       selector containing "rrangement", fwrite, mkstemp, creat, fprintf
+       to a stream other than stderr or stdout); MANUAL on
+       a key used with no write (the profile-key macros, which are the
+       string macros of any header defining at least 20 of them,
+       arrangement and preference key constants), fopen, and a send to a
+       repository method that itself writes (one level); REQUIRES on any
+       other send to a storage class (a read);
+  [8]  no Objective-C subclass outside the unit, nothing archived by a
+       container that is not one of the unit's classes, and no send to Core
+       Data, in any of the unit's files (what T8 forces);
+  [9]  pending the owner's answer on ARC on the light path: T4. Without a
+       Clang parse (--list, --classify) a unit compiled with ARC whose text
+       names no Core Foundation ownership (OWNERSHIP_HINT) passes.
+
+Known limits: the read and write split of 7 is by selector name, so an
+unusual writer's name can read as a read; 9's text prefilter can miss
+ownership a macro hides (the single-unit run parses with Clang); 4c sets
+apart every send on a line where a log macro expands, so a real send on the
+same line as a DLog is missed; 1 does not add the lines of another class's
+category files (CLASS+Something of a second class in the file); 7 does
+not see POSIX and C writes other than fprintf, fwrite, mkstemp and creat
+(write, open with O_WRONLY, unlink, rename, mkdir, fputs, fputc), nor an
+NSFileManager selector that creates without starting with "create"; and every
+answer is as current as the code database (--db-base, below).
 
 The trivial path's conditions (lifecycle.md section 3), each PASS, FAIL or
 MANUAL; the unit is trivial only when every one is PASS (a MANUAL is never
@@ -145,7 +186,8 @@ settled by reading here):
        PASS, and none of their C functions among the calls in Clang's AST)
        and no -dealloc at all;
   [T8] nothing that forces the full path whatever the size: not a hot path
-       (6), stores nothing (7), not archived (3c), all PASS; no Objective-C
+       (6), writes, reads and uses no stored key (7: a read or a key use is
+       not a PASS), not archived (3c), all PASS; no Objective-C
        subclass outside the unit (interop.md); nothing in the unit's files
        adopts NSCoding or defines initWithCoder:/encodeWithCoder:; no Core
        Data (a class of the unit, or a category's class, is an entity's
@@ -188,9 +230,10 @@ Names in the sdef, a xib, a selector string or the registry do not stop a
 trivial unit; its port carries the runtime snapshot comparison and a test
 through each such door instead.
 
-The path printed: trivial when T1 to T10 PASS; otherwise, for a class, light
-when no light condition FAILs (each MANUAL still settled by reading) and full
-when one does; for a category, full.
+The path printed: trivial when T1 to T10 PASS (a REQUIRES counts as a FAIL
+for the T conditions built from the light ones); otherwise, for a class,
+light when no light condition FAILs (each MANUAL still settled by reading,
+each REQUIRES met) and full when one does; for a category, full.
 
 --classify does the same for every class unit --list considers (one per
 implementation file, naming every class it implements) and every category
@@ -386,7 +429,7 @@ AST_STATE_FUNCTIONS = re.compile(r'^(?:%s)$' % '|'.join(re.escape(x) for x in ('
                                  'object_getInstanceVariable', 'object_setInstanceVariable')))
 _CATEGORY_UNIT = re.compile(r'^([A-Za-z_]\w*)\(([A-Za-z_]\w*)\)$')
 MAX_LINES = 500
-MAX_USERS = 3
+MAX_USERS = 10
 HOT_PATHS = os.path.join('docs', 'swift-migration', 'hot-paths.md')
 RESERVED = reserved_paths.RESERVED
 # The exit status of a single unit under a reserved path prefix, a number no
@@ -432,32 +475,65 @@ _IDENT = re.compile(r'[A-Za-z_]\w*')
 _SWIFT_PORT_TRAILER = re.compile(r'^Swift-Port:\s*(.*?)\s+kind=(\S+)\s*$')
 CONDITIONS = collections.OrderedDict([
     ('1', 'The unit\'s implementation is %d lines or fewer.' % MAX_LINES),
-    ('2', 'Three or fewer files outside the unit use it (code database). The bridging header and the unit\'s own '
+    ('2', 'Ten or fewer files outside the unit use it (code database). The bridging header and the unit\'s own '
           'tests do not count.'),
-    ('3a', 'No class in it is named in a xib or a storyboard.'),
-    ('3b', 'No class in it is named in the sdef, a property list or a Core Data model.'),
+    ('3a', 'Its classes named in a xib or a storyboard: one of this project is a requirement; one another project '
+           'builds, or a First Responder action, is read.'),
+    ('3b', 'Its classes named in the sdef or a property list (a requirement) or as a Core Data entity\'s class (full '
+           'path).'),
     ('3c', 'No class in it is named in an archive.'),
-    ('3d', 'No class in it is named in the reflective-site registry, and it has no reflective site.'),
+    ('3d', 'Its classes named in the reflective-site registry, and its reflective sites: a requirement.'),
     ('3e', 'No class in it is named in a key-value coding or observing site.'),
-    ('3f', 'The entry-point census finds nothing but ordinary sends.'),
+    ('3f', 'What the entry-point census finds beyond ordinary sends: a requirement, or read when another class '
+           'shares the selector.'),
     ('4a', 'It has no C++.'),
     ('4b', 'It has no +load or +initialize.'),
-    ('4c', 'It has no -dealloc that does more than release.'),
+    ('4c', 'A -dealloc that does more than release: a requirement.'),
     ('4d', 'It has no atomic property.'),
     ('4e', 'It has no associated object.'),
     ('4f', 'It has no swizzling.'),
     ('4g', 'No instance variable of it is accessed from outside the unit (Swift cannot express a public ivar).'),
     ('5a', 'It takes no lock.'),
-    ('5b', 'It uses no dispatch queue and no thread API.'),
+    ('5b', 'It uses no dispatch queue and no thread API; a timer is read, and dispatch_once is a requirement.'),
     ('5c', 'Every caller is on one known thread.'),
     ('6', 'It is not on the hot-path list (performance.md section 2).'),
-    ('7', 'It stores nothing in user defaults, a profile, an arrangement or a file.'),
+    ('7', 'It writes nothing to user defaults, a profile, an arrangement or a file; a key used with no write is '
+          'read, and a read is a requirement.'),
+    ('8', 'No Objective-C subclass outside the unit, and no Core Data, in any of the unit\'s files.'),
+    ('9', 'Compiled with ARC, or nothing in it that ARC changes or rejects, and no Core Foundation ownership (T4); '
+          'pending the owner\'s answer on ARC on the light path.'),
 ])
+# The status of a condition that does not stop the light path but names a
+# check the author performs and the reviewer verifies (lifecycle.md section
+# 3). Worse than PASS, better than MANUAL.
+REQUIRES = 'REQUIRES'
+# What the author does for each condition that can be REQUIRES.
+REQUIREMENTS = {
+    '3a': '@objc(Name) on the class, and a nib-loading test of each file listed: the object is of the class, every '
+          'outlet the file lists is non-nil, and every action target responds to its action',
+    '3b': '@objc(Name) on the class, and a test through each entry listed (a unit named in the sdef also gets the '
+          'Apple event comparison)',
+    '3d': '@objc(Name) on each class, one test through each door the registry or a reflective site names, and a '
+          'test of the -description text where the unit converts its own name',
+    '3f': 'the selectors kept (@objc), and one test through each door listed: any census hit on a selector no '
+          'other class has (a selector reference, a selector by name, key-value coding, the registry, Interface '
+          'Builder or scripting)',
+    '4c': 'a deinit that does the same non-release work, and a lifetime witness test of each side effect '
+          '(lifetimes.md)',
+    '5b': 'dispatch_once becomes a static let',
+    '7': 'reads use the same key constants, and a test sets each value and observes the read',
+}
 CONDITION_IDS = tuple(CONDITIONS)
+# The conditions light() does not judge again for each class of the unit's
+# files: 1 counts the lines of the unit's implementation files, and 5c is
+# answered by a person for the unit. Every other condition is judged for
+# each class over that class's own files (its category files included), as
+# a port moves them all.
+UNIT_WIDE_CONDITIONS = ('1', '5c')
 # The order --list evaluates them in, cheapest first, stopping at a FAIL.
-LIST_ORDER = ('1', '6', '2', '4a', '4b', '4d', '4c', '4e', '4f', '4g', '5a', '5b', '7', '3a', '3b', '3c', '3d', '3e',
-              '3f',
-              '5c')
+# The ARC condition (9) runs last: it may need Clang.
+LIST_ORDER = ('1', '6', '2', '4a', '4b', '4d', '4c', '4e', '4f', '4g', '5a', '5b', '7', '8', '3a', '3b', '3c', '3d',
+              '3e', '3f', '5c', '9')
 
 CONVERSIONS = ('NSStringFromClass', 'NSStringFromSelector', 'NSStringFromProtocol', 'sel_getName', 'class_getName',
                'object_getClassName')
@@ -471,9 +547,15 @@ LOCK_TEXT = re.compile(r'@synchronized|\bos_unfair_lock\w*|\bpthread_(?:mutex|rw
                        r'\bOSAtomic\w*|\batomic_\w+|\b_Atomic\b|\bstd::atomic\b')
 THREAD_CLASSES = ('NSThread', 'NSOperationQueue', 'NSOperation', 'NSBlockOperation', 'iTermThread')
 THREAD_SELECTOR = re.compile(r'^performSelector(?:OnMainThread|InBackground|:onThread)|^detachNewThread')
-THREAD_TEXT = re.compile(r'\bdispatch_(?!after\b)\w+|\bDispatchQueue\b|\bNSOperationQueue\b|\bNSThread\b|'
-                         r'\bpthread_create\b|'
+# NSThread is found through the database's sends, where a send of
+# callStackSymbols or isMainThread (NSTHREAD_NOT_THREADS) is set apart; its
+# bare name in the text is not evidence. dispatch_once is lazy
+# initialization (ONCE_TEXT), not a queue.
+THREAD_TEXT = re.compile(r'\bdispatch_(?!after\b|once\b|once_t\b|once_f\b)\w+|\bDispatchQueue\b|'
+                         r'\bNSOperationQueue\b|\bpthread_create\b|'
                          r'\biTermGCD\b|\biTermThread\b')
+NSTHREAD_NOT_THREADS = ('callStackSymbols', 'callStackReturnAddresses', 'isMainThread')
+ONCE_TEXT = re.compile(r'\bdispatch_once\b')
 TIMER_CLASSES = ('NSTimer', 'CADisplayLink')
 TIMER_SELECTOR = re.compile(r'^performSelector:withObject:afterDelay:|^performSelector:afterDelay:')
 TIMER_TEXT = re.compile(r'\bdispatch_after\b|\bCADisplayLink\b|\bNSTimer\b')
@@ -563,7 +645,27 @@ STORAGE_SELECTORS = ('writeToFile:atomically:', 'writeToFile:atomically:encoding
                      'writeToURL:atomically:encoding:error:', 'writeToFile:options:error:', 'writeToURL:options:error:',
                      'writeToURL:error:', 'encodeObject:forKey:', 'archivedDataWithRootObject:',
                      'archivedDataWithRootObject:requiringSecureCoding:error:')
-STORAGE_TEXT = re.compile(r'\b(?:fopen|fwrite|mkstemp|creat)\s*\(')
+# C calls that write a file: fprintf counts unless it prints to stderr or
+# stdout, which are logging.
+STORAGE_TEXT = re.compile(r'\b(?:fwrite|mkstemp|creat)\s*\(|\bfprintf\s*\(\s*(?!std(?:err|out)\b)')
+# fopen may read: MANUAL.
+OPEN_TEXT = re.compile(r'\bfopen\s*\(')
+# A send to a storage class whose selector writes (condition 7). Any other
+# send to one of them reads, which a port does with the same keys. A send
+# to NSKeyedArchiver or NSOutputStream always writes.
+STORAGE_WRITE_SELECTOR = re.compile(r'^(?:set|remove|register|synchronize|write|create|copy|move|replace|link|trash|'
+                                    r'encode|archive|save|add|insert|update|truncate|flush|delete|change)|'
+                                    r'ForWriting|ForUpdating')
+STORAGE_WRITE_CLASSES = ('NSKeyedArchiver', 'NSOutputStream')
+# Log macros whose expansion sends messages (stringWithFormat: and the like):
+# a send inside one of them in -dealloc is not work the dealloc does.
+# Text that may be Core Foundation ownership (T4's retained list): a call
+# of a Create, Copy, Retain or Release function, a bridging transfer, a
+# retained-result attribute, or a ...Ref type. Condition 9 asks Clang only
+# when this matches.
+OWNERSHIP_HINT = re.compile(r'\w*(?:Create|Copy|Retain|Release)\w*\s*\(|__bridge_(?:transfer|retained)|'
+                            r'_RETURNS_RETAINED|CFBridging\w+|\b[A-Z][A-Za-z0-9]*Ref\b')
+LOG_MACROS = ('DLog', 'RLog', 'NSLog', 'XLog', 'DebugLog', 'ELog')
 KVO_SELECTORS = ('willChangeValueForKey:', 'didChangeValueForKey:', 'willChange:valuesAtIndexes:forKey:',
                  'didChange:valuesAtIndexes:forKey:', 'willChangeValueForKey:withSetMutation:usingObjects:',
                  'didChangeValueForKey:withSetMutation:usingObjects:')
@@ -606,7 +708,41 @@ def strip_comments(text):
 
 
 def worst(statuses):
-    return 'FAIL' if 'FAIL' in statuses else 'MANUAL' if 'MANUAL' in statuses else 'PASS'
+    for status in ('FAIL', 'MANUAL', REQUIRES):
+        if status in statuses:
+            return status
+    return 'PASS'
+
+
+def requires(cid, evidence):
+    """evidence led by the line naming what condition cid requires."""
+    return ['requires: %s' % REQUIREMENTS[cid]] + list(evidence)
+
+
+def with_requirement(cid, status, evidence, required):
+    """evidence led by condition cid's requirement line when required holds
+    and the status is not FAIL. A MANUAL keeps the line: what is read is
+    settled by reading, and the requirement is still met by the port."""
+    return requires(cid, evidence) if required and status != 'FAIL' else list(evidence)
+
+
+def carries_requirement(status, evidence):
+    """Whether a condition with this status and evidence names a check the
+    port must carry: a requirement line leads its evidence and it does not
+    FAIL. The status may be REQUIRES or MANUAL."""
+    return status != 'FAIL' and bool(evidence) and str(evidence[0]).startswith('requires: ')
+
+
+def required_ids(conditions):
+    """The ids of the conditions (Condition tuples or their JSON dicts) that
+    carry a requirement."""
+    out = []
+    for c in conditions:
+        status, evidence, cid = (c['status'], c['evidence'], c['id']) if isinstance(c, dict) else (
+            c.status, c.evidence, c.id)
+        if carries_requirement(status, evidence):
+            out.append(cid)
+    return out
 
 
 class Facts:
@@ -775,8 +911,8 @@ class Facts:
 
     def writer_methods(self):
         """{(class, '-' or '+', selector): first evidence}: the repository
-        methods that store directly (condition 7's direct uses: a send to a
-        storage class or of a storage selector, a key macro, an arrangement
+        methods that store directly (condition 7's direct uses: a write sent
+        to a storage class, a storage selector, a key macro, an arrangement
         or preference key constant), one level, from the database."""
         if self._writer_methods is None:
             out = {}
@@ -788,7 +924,9 @@ class Facts:
             for f, line, sel, rtype, enc in self.con.execute(
                     'SELECT file, line, selector, receiver_type, enclosing_name FROM send WHERE enclosing_name LIKE '
                     "'_[%'"):
-                if receiver_class(rtype) in STORAGE_CLASSES or sel in STORAGE_SELECTORS:
+                rc = receiver_class(rtype)
+                if (rc in STORAGE_WRITE_CLASSES or (rc in STORAGE_CLASSES and STORAGE_WRITE_SELECTOR.search(sel)) or
+                        sel in STORAGE_SELECTORS):
                     add(enc, '%s:%d sends %s to %s' % (f, line, sel, rtype or 'an object'))
             marks = ','.join('?' * len(self.key_macros))
             for part in ep.chunks(sorted(self.key_macros)):
@@ -1003,8 +1141,13 @@ def targets_condition(targets, bridging, project_error=None):
 class Checker:
     """The conditions for one class."""
 
-    def __init__(self, facts, cls, callers_thread=None):
+    def __init__(self, facts, cls, callers_thread=None, other_class=False):
         self.f = facts
+        # A checker for another class of a class unit's files, whose light
+        # conditions are merged into the unit's (light()).
+        self.other_class = other_class
+        self._others = None
+        self._other_errors = []
         self.c = facts.census
         self.con = facts.con
         m = _CATEGORY_UNIT.match(cls)
@@ -1211,27 +1354,34 @@ class Checker:
         if manual:
             manual = [m + ('' if 'First Responder' in m else ' (in a directory another project builds)')
                       for m in manual]
-        status = 'FAIL' if fail else 'MANUAL' if manual else 'PASS'
-        return Condition('3a', status, fail + manual or ['none (%d xibs and storyboards parsed)' % res.counts['ib']],
+        # A file of this project naming the class is a requirement; one under
+        # another project, or a First Responder action, is read.
+        status = 'MANUAL' if manual else REQUIRES if fail else 'PASS'
+        ev = fail + manual or ['none (%d xibs and storyboards parsed)' % res.counts['ib']]
+        return Condition('3a', status, with_requirement('3a', status, ev, fail),
                          'entry_points.py Resources: every xib and storyboard parsed as XML (custom classes, outlets, '
                          'actions with their resolved targets, bindings and runtime attributes)')
 
     def check_3b(self):
         res = self.c.resources
         cls = self.cls
-        fail = []
+        fail, named = [], []
         for item in res.sdef:
             if item.cocoa_class == cls or (item.kind in ('class', 'class-extension') and
                                            cls in self.c.sdef_receivers(item.cocoa_class)):
-                fail.append('%s:%d sdef %s "%s" (cocoa class %s)' % (
+                named.append('%s:%d sdef %s "%s" (cocoa class %s)' % (
                     item.file, item.line, item.kind, item.name, item.cocoa_class))
         for p in res.plist:
             if p.kind != 'services message' and p.value == cls:
-                fail.append('%s:%s %s' % (p.file, p.line or '?', p.kind))
+                named.append('%s:%s %s' % (p.file, p.line or '?', p.kind))
         for c in res.coredata:
             if c.kind == 'entity' and c.cls == cls:
                 fail.append('%s:%d Core Data entity %s' % (c.file, c.line, c.entity))
-        return Condition('3b', 'FAIL' if fail else 'PASS', fail or ['none'],
+        # A Core Data entity is stored state; a name in the sdef or a property
+        # list is a door a test goes through.
+        status = 'FAIL' if fail else REQUIRES if named else 'PASS'
+        ev = fail + named or ['none']
+        return Condition('3b', status, with_requirement('3b', status, ev, named),
                          'entry_points.py Resources: the sdef, property lists, project files (Info.plist build '
                          'settings) and Core Data models, parsed')
 
@@ -1273,11 +1423,18 @@ class Checker:
             manual.append('the registry cannot be read: %s' % self.c.registry_error)
         else:
             reg_file = os.path.relpath(self.c.registry_path, self.c.root)
+            # An entry the registry classifies NOT-REFLECTIVE is an extractor
+            # false positive: neither it nor the reflective-call rows at its
+            # sites are evidence.
+            not_reflective = set((s.file, s.line) for e in reg.entries if e.classification == 'NOT-REFLECTIVE'
+                                 for s in e.sites)
             for nr in reg.names:
                 how = ep.name_matches_class(nr.name, cls)
                 if how:
                     fail.append('%s:%d names table: %s (%s)' % (reg_file, nr.line, nr.name, how))
             for e in reg.entries:
+                if e.classification == 'NOT-REFLECTIVE':
+                    continue
                 if any(ep.name_matches_class(n, cls) for n in e.names):
                     fail.append('%s:%d section %d entry names the class (%s)' % (
                         reg_file, e.line, e.section, e.classification))
@@ -1296,13 +1453,17 @@ class Checker:
                 "argument_kind = 'dynamic' AND file IN (%s) ORDER BY file, line" % marks, self.unit):
             if call in SWIZZLE_FUNCTIONS + IVAR_FUNCTIONS:
                 continue  # conditions 4f and 4g
+            if reg is not None and (f, line) in not_reflective:
+                continue
             fail.append('%s:%d dynamic reflective call %s on %s' % (f, line, call, arg))
         for hit in self.unit_text_hits(re.compile(r'\b(?:%s)\b' % '|'.join(CONVERSIONS))):
             fail.append('%s: a conversion between names and classes or selectors in the unit (the registry '
                         'registers every one, harmless ones included)' % hit)
+        # Each name or site is a door a test goes through, with the runtime
+        # names kept by @objc(Name).
         ev = fail + manual or ['none']
-        status = self.db_status('FAIL' if fail else 'MANUAL' if manual else 'PASS', ev)
-        return Condition('3d', status, ev,
+        status = self.db_status('MANUAL' if manual else REQUIRES if fail else 'PASS', ev)
+        return Condition('3d', status, with_requirement('3d', status, ev, fail),
                          'entry_points.py parse_registry of %s (names table, entries\' Names lines and sites); code '
                          'database: reflective_call rows of kind class naming %s, and dynamic reflective_call rows in '
                          'the unit\'s files; text: %s in the unit\'s files' % (
@@ -1371,13 +1532,22 @@ class Checker:
                         '%s: %s%s' % (reason, ', '.join(files[:5]),
                                       ' and %d more' % (len(files) - 5) if len(files) > 5 else '')
                         for reason, files in by_reason.items() if files)))
+            nsobject_declares = any(d.container == 'NSObject' and d.kind in ('class', 'protocol')
+                                    for d in sdk.get((m['method'][0] == '+', sel), ()))
+            # A text match in the app's other resources (json, strings, js,
+            # proto and the like) cannot reach a method: the formats that can
+            # name a selector are parsed into their own columns (ib,
+            # scripting; property lists in 3b).
+            if counts['text'] and not nsobject_declares:
+                ignored.append('not evidence: %s: text %d in resource files, which name no selector the app resolves'
+                               % (m['method'], counts['text']))
+                counts['text'] = 0
             hits = [(k, counts[k]) for k in CENSUS_COLUMNS if counts[k]]
             if not hits:
                 continue
             others = sorted(self.f.selector_classes.get(sel, set()) - {self.cls})
             text = '%s: %s' % (m['method'], ', '.join('%s %d' % kv for kv in hits))
-            if any(d.container == 'NSObject' and d.kind in ('class', 'protocol')
-                   for d in sdk.get((m['method'][0] == '+', sel), ())):
+            if nsobject_declares:
                 ignored.append('not evidence: %s (NSObject declares the selector, so every object answers it and the '
                                'hit is not about this class)' % text)
             elif others:
@@ -1390,13 +1560,14 @@ class Checker:
                        if any(d.container == 'NSObject' and d.kind in ('class', 'protocol') for d in decls))
         manual += self.stale_mentions(tok for m in table if m['method'][1:] not in nsobject
                                       for tok in ep.search_tokens(m['method'][1:]))
-        status = 'FAIL' if fail else 'MANUAL' if manual else 'PASS'
-        return Condition('3f', status, fail + manual + ignored or ['none: only Objective-C sends and Swift references '
-                                                                   '(%d methods)' % len(table)],
+        status = 'MANUAL' if manual else REQUIRES if fail else 'PASS'
+        ev = fail + manual + ignored or ['none: only Objective-C sends and Swift references (%d methods)' % len(table)]
+        return Condition('3f', status, with_requirement('3f', status, ev, fail),
                          'entry_points.py method_table for %s (the census\'s per-method counts: %s); a selector '
                          'shared with another class (objc_method, swift_objc_decl) makes a hit MANUAL; a hit on a '
-                         'selector the SDK\'s NSObject class or protocol declares is not evidence (sdk_method); a '
-                         'text match in a Python file or under %s is not evidence' % (
+                         'selector the SDK\'s NSObject class or protocol declares is not evidence (sdk_method); no '
+                         'text match is evidence (in a Python file or under %s it is not the app\'s code; elsewhere '
+                         'it is a resource that names no selector the app resolves)' % (
                              self.cls, ', '.join(CENSUS_COLUMNS), ', '.join(DB_BASE_NOT_APP_DIRS)))
 
     def check_4a(self):
@@ -1457,15 +1628,28 @@ class Checker:
             return Condition('4c', self.db_status('PASS', ev), ev,
                              'code database: objc_method definitions of -dealloc of %s' % self.cls)
         fail = []
+        marks = ','.join('?' * len(LOG_MACROS))
         for f, line, container in rows:
             name = '-[%s dealloc]' % container
-            for (sel,) in self.con.execute('SELECT DISTINCT selector FROM send WHERE enclosing_name = ? ORDER BY 1',
-                                           (name,)):
-                if sel not in DEALLOC_ALLOWED_SENDS:
-                    fail.append('%s sends %s' % (name, sel))
+            # A send a log macro's expansion makes (stringWithFormat: in a
+            # DLog) is logging, not work the dealloc does.
+            logged = set()
+            sends = self.con.execute('SELECT DISTINCT selector, file, line FROM send WHERE enclosing_name = ? '
+                                     'ORDER BY 1', (name,)).fetchall()
+            if sends:
+                send_files = sorted(set(x[1] for x in sends))
+                logged = set(self.con.execute(
+                    'SELECT DISTINCT file, line FROM macro_expansion WHERE name IN (%s) AND file IN (%s)' % (
+                        marks, ','.join('?' * len(send_files))), tuple(LOG_MACROS) + tuple(send_files)).fetchall())
+            for sel in sorted(set(sel for sel, sf, sl in sends if sel not in DEALLOC_ALLOWED_SENDS and
+                                  (sf, sl) not in logged)):
+                fail.append('%s sends %s' % (name, sel))
             fail += self.dealloc_body_calls(f, line)
+        # Teardown that does more than release is translated to a deinit
+        # doing the same work, with a witness test of each side effect.
         ev = fail or ['-dealloc at %s only releases' % ', '.join('%s:%d' % (r[0], r[1]) for r in rows)]
-        return Condition('4c', self.db_status('FAIL' if fail else 'PASS', ev), ev,
+        status = self.db_status(REQUIRES if fail else 'PASS', ev)
+        return Condition('4c', status, with_requirement('4c', status, ev, fail),
                          'code database: the sends in -dealloc (send rows by enclosing_name; allowed: %s); text: C '
                          'function and macro calls in its body (allowed: DLog, RLog, NSLog, *Release)' % ', '.join(
                              DEALLOC_ALLOWED_SENDS))
@@ -1543,19 +1727,23 @@ class Checker:
                          'files' % ', '.join(LOCK_CLASSES))
 
     def check_5b(self):
+        # A stack trace or a main-thread check (NSTHREAD_NOT_THREADS) is not
+        # concurrency.
         fail = ['%s:%d %s sends %s to %s' % (f, line, enc, sel, rtype) for f, line, sel, rtype, enc in
-                self.unit_sends() if receiver_class(rtype) in THREAD_CLASSES or THREAD_SELECTOR.match(sel)]
+                self.unit_sends() if (receiver_class(rtype) in THREAD_CLASSES and sel not in NSTHREAD_NOT_THREADS) or
+                THREAD_SELECTOR.match(sel)]
         fail += self.unit_text_hits(THREAD_TEXT)
+        once = self.unit_text_hits(ONCE_TEXT)
         timers = ['schedules work: timer: %s:%d %s sends %s to %s' % (f, line, enc, sel, rtype)
                   for f, line, sel, rtype, enc in self.unit_sends()
                   if receiver_class(rtype) in TIMER_CLASSES or TIMER_SELECTOR.match(sel)]
         timers += ['schedules work: timer: %s' % x for x in self.unit_text_hits(TIMER_TEXT)]
-        ev = fail + timers or ['none']
-        status = self.db_status('FAIL' if fail else 'MANUAL' if timers else 'PASS', ev)
+        ev = fail + timers + once or ['none']
+        status = self.db_status('FAIL' if fail else 'MANUAL' if timers else REQUIRES if once else 'PASS', ev)
         if timers and not fail:
             ev.append('a timer, a delayed perform or dispatch_after is neither a dispatch queue nor a thread API, but '
                       'it runs the work later on a run loop: read it')
-        return Condition('5b', status, ev,
+        return Condition('5b', status, with_requirement('5b', status, ev, once),
                          'code database: sends to %s and of performSelectorOnMainThread:/InBackground:/onThread: and '
                          'detachNewThread* in the unit; text: dispatch_* (not dispatch_after), DispatchQueue, '
                          'NSOperationQueue, NSThread, pthread_create, iTermGCD, iTermThread in the unit\'s files; '
@@ -1616,13 +1804,21 @@ class Checker:
                          hot_list)
 
     def check_7(self):
-        fail, manual = [], []
+        # Writes FAIL. A read of a stored value is a requirement (the same key
+        # constants, a test that sets the value and observes the read). A key
+        # constant or macro used with no write is MANUAL: reading says
+        # whether it builds something that is saved.
+        fail, manual, reads = [], [], []
         for f, line, sel, rtype, enc in self.unit_sends():
             rc = receiver_class(rtype)
-            if rc in STORAGE_CLASSES:
+            if rc in STORAGE_WRITE_CLASSES or (rc in STORAGE_CLASSES and STORAGE_WRITE_SELECTOR.search(sel)):
                 fail.append('%s:%d %s sends %s to %s' % (f, line, enc, sel, rtype))
-            elif sel in STORAGE_SELECTORS or 'rrangement' in sel:
+            elif rc in STORAGE_CLASSES:
+                reads.append('%s:%d %s sends %s to %s (a read)' % (f, line, enc, sel, rtype))
+            elif sel in STORAGE_SELECTORS:
                 fail.append('%s:%d %s sends %s' % (f, line, enc, sel))
+        # Defining a selector about arrangements defines a saved form; sending
+        # one (drawArrangementPreview:) stores nothing by itself.
         for (is_cls, sel), info in self.methods().items():
             if 'rrangement' in sel and info['defined']:
                 fail.append('defines %s%s (an arrangement)' % ('+' if is_cls else '-', sel))
@@ -1631,20 +1827,21 @@ class Checker:
                 'SELECT DISTINCT file, line, name FROM static_ref WHERE file IN (%s) ORDER BY file, line' % marks,
                 self.unit):
             if STORED_CONSTANT.search(name):
-                fail.append('%s:%d uses %s (an arrangement or preference key)' % (f, line, name))
+                manual.append('%s:%d uses %s (an arrangement or preference key)' % (f, line, name))
         keys = self.f.key_macros
         for f, line, name in self.con.execute(
                 'SELECT DISTINCT file, line, name FROM macro_expansion WHERE file IN (%s) ORDER BY file, line' % marks,
                 self.unit):
             if name in keys:
-                fail.append('%s:%d uses the profile key %s (defined in %s)' % (f, line, name, keys[name]))
+                manual.append('%s:%d uses the profile key %s (defined in %s)' % (f, line, name, keys[name]))
         if self.f.key_families:
             family = re.compile(r'\b(?:%s)[A-Z0-9_]+\b' % '|'.join(re.escape(x) for x in self.f.key_families))
-            seen = set(x.split(':')[0] + ':' + x.split(':')[1] for x in fail if x.count(':') >= 2)
+            seen = set(x.split(':')[0] + ':' + x.split(':')[1] for x in manual if x.count(':') >= 2)
             for hit in self.unit_text_hits(family):
                 if hit.split(':')[0] + ':' + hit.split(':')[1] not in seen:
-                    fail.append('%s: a profile key by name (text fallback)' % hit)
+                    manual.append('%s: a profile key by name (text fallback)' % hit)
         fail += self.unit_text_hits(STORAGE_TEXT)
+        manual += ['%s (it may only read)' % x for x in self.unit_text_hits(OPEN_TEXT)]
         writers = self.f.writer_methods()
         for f, line, sel, usr, enc in self.con.execute(
                 'SELECT DISTINCT file, line, selector, target_usr, enclosing_name FROM send WHERE file IN (%s) '
@@ -1658,27 +1855,148 @@ class Checker:
                 manual.append('%s:%d %s sends %s%s to %s, which stores (%s)' % (
                     f, line, enc, key[1], sel, key[0], writers[key]))
         if manual and not fail:
-            manual.append('it may store through these methods (one level of helper): read them')
-        ev = fail + manual or ['none (direct uses in the unit and sends to methods that store directly)']
-        status = self.db_status('FAIL' if fail else 'MANUAL' if manual else 'PASS', ev)
-        return Condition('7', status, ev,
-                         'code database: sends in the unit to %s, of %s, or of a selector containing "rrangement"; '
+            manual.append('it may store through these uses or methods (one level of helper): read them')
+        ev = fail + manual + reads or ['none (direct uses in the unit and sends to methods that store directly)']
+        status = self.db_status('FAIL' if fail else 'MANUAL' if manual else REQUIRES if reads else 'PASS', ev)
+        return Condition('7', status, with_requirement('7', status, ev, reads),
+                         'code database: writes in the unit (sends to %s whose selector writes, to %s, of %s; '
+                         'definitions of a selector containing "rrangement"), FAIL; other sends to those classes are '
+                         'reads, REQUIRES; '
                          'macro_expansion rows of the profile keys (string macros of headers defining at least %d: '
                          '%s); static_ref rows of arrangement and preference keys; MANUAL: sends to repository methods '
                          'that themselves store directly (one level); text: the key families and fopen, fwrite, '
-                         'mkstemp, creat in the unit\'s files. Archiving with NSCoding is condition 3c' % (
-                             ', '.join(STORAGE_CLASSES), ', '.join(STORAGE_SELECTORS), KEY_HEADER_MIN,
-                             ', '.join(self.f.key_families) or 'none found'))
+                         'mkstemp, creat and fprintf to a stream other than stderr or stdout in the unit\'s files. Archiving with NSCoding is condition 3c' % (
+                             ', '.join(STORAGE_CLASSES), ', '.join(STORAGE_WRITE_CLASSES),
+                             ', '.join(STORAGE_SELECTORS), KEY_HEADER_MIN, ', '.join(self.f.key_families) or 'none found'))
+
+    def check_8(self):
+        """What forces the full path whatever the size, as T8 finds it in the
+        unit's files: an Objective-C subclass outside the unit (a Swift class
+        cannot be subclassed in Objective-C), a send to Core Data, and
+        archiving by a container that is not one of the unit's classes (3c
+        covers those, and 3b a class that is a Core Data entity's)."""
+        fail = []
+        classes = set(self.unit_classes())
+        for cls in sorted(classes):
+            for name, f, line in self.con.execute('SELECT DISTINCT name, file, line FROM objc_class WHERE superclass '
+                                                  '= ? ORDER BY file, line', (cls,)):
+                if f not in self.unit_set:
+                    fail.append('%s:%d declares the Objective-C subclass %s of %s (interop.md)' % (f, line, name, cls))
+        marks = ','.join('?' * len(self.unit))
+        for who, proto, f, line in self.con.execute(
+                "SELECT DISTINCT class_or_category, protocol, file, line FROM objc_adoption WHERE file IN (%s) AND "
+                "protocol IN ('NSCoding', 'NSSecureCoding') ORDER BY file, line" % marks, self.unit):
+            if who.split('(')[0] not in classes:
+                fail.append('%s:%d %s adopts %s (archived)' % (f, line, who, proto))
+        for x in self.unit_definitions("selector IN ('initWithCoder:', 'encodeWithCoder:') AND is_class_method = 0"):
+            m = re.search(r'[-+]\[(\w+)', x)
+            if not m or m.group(1) not in classes:
+                fail.append('defines %s (archived)' % x)
+        fail += ['%s:%d %s sends %s to %s (Core Data)' % (f, line, enc, sel, rtype)
+                 for f, line, sel, rtype, enc in self.unit_sends() if receiver_class(rtype) in CORE_DATA_CLASSES]
+        ev = fail or ['no Objective-C subclass outside the unit and no Core Data; nothing archived but by the '
+                      'unit\'s classes (condition 3c)']
+        return Condition('8', self.db_status('FAIL' if fail else 'PASS', ev), ev,
+                         'code database: objc_class rows whose superclass is a class of the unit, in files outside '
+                         'it; objc_adoption of NSCoding or NSSecureCoding and definitions of initWithCoder: and '
+                         'encodeWithCoder: in the unit\'s files by another container; sends to %s' % ', '.join(
+                             CORE_DATA_CLASSES))
+
+    def check_9(self):
+        """Condition T4 on the light path, pending the owner's answer on ARC
+        on the light path: a unit that needs an arc commit first, or holds
+        Core Foundation ownership, takes the full path. When Clang has not
+        already parsed the unit (--list, --classify), a file compiled with
+        ARC whose text names no Core Foundation ownership passes without
+        Clang; anything else is judged from the AST as T4 is."""
+        arc = self.arc_files()
+        parsed = all(f in self.f._ast for f in self.impl)
+        if not parsed and arc and all(arc.get(f) for f in self.impl) and not any(
+                OWNERSHIP_HINT.search(strip_comments(self.f.text(f))) for f in self.unit):
+            ev = ['compiled with ARC, and the unit\'s text names no Core Foundation ownership (%s)' %
+                  OWNERSHIP_HINT.pattern]
+            return Condition('9', self.db_status('PASS', ev), ev, 'code database: objc_impl.arc; text of the unit')
+        t4 = self.check_T4()
+        ev = list(t4.evidence)
+        if t4.status == 'FAIL':
+            ev.append('pending the owner\'s answer on ARC on the light path, a unit that is not ARC (when ARC would '
+                      'change it) or has Core Foundation ownership takes the full path')
+        return Condition('9', t4.status, ev, t4.how)
 
     # --- The trivial path's conditions.
 
     def light(self, cid):
-        """The light condition cid, computed once."""
+        """The light condition cid, computed once, for every class of the
+        unit's files: a port moves them all."""
         if not hasattr(self, '_light'):
             self._light = {}
         if cid not in self._light:
-            self._light[cid] = getattr(self, 'check_' + cid)()
+            c = getattr(self, 'check_' + cid)()
+            if cid not in UNIT_WIDE_CONDITIONS and not self.category and not self.other_class:
+                c = self.merge_other_classes(c)
+            self._light[cid] = c
         return self._light[cid]
+
+    def other_checkers(self):
+        """Checkers for the other classes the unit's files implement."""
+        if self._others is None:
+            self._others = []
+            for other in self.unit_classes():
+                if other == self.cls:
+                    continue
+                try:
+                    self._others.append(Checker(self.f, other, other_class=True))
+                except QualifyError as e:
+                    self._other_errors.append((other, str(e)))
+        return self._others
+
+    def merge_other_classes(self, c):
+        """Condition c, judged over every class of the unit's files: the
+        worst status, with each other class's evidence after the unit's own;
+        for condition 2, the users of any of them counted once."""
+        others = [(o, o.light(c.id)) for o in self.other_checkers()]
+        # A class whose checks could not run is not judged: the condition
+        # is MANUAL and names it, so that a person reads that class.
+        extra_ev = ['%s: not judged, because its checks could not run (%s): read it' % (cls, err)
+                    for cls, err in self._other_errors]
+        extra_status = ['MANUAL'] if extra_ev else []
+        if not others and not extra_ev:
+            return c
+        if c.id == '2':
+            files = set(self.unit_set)
+            for o, _ in others:
+                files |= o.unit_set
+            counted = list(self.counted_users)
+            own_lines = set('  %s' % self.user_evidence[f] for f in self.counted_users)
+            evidence = dict(self.user_evidence)
+            for o, _ in others:
+                for f in o.counted_users:
+                    if f not in counted:
+                        counted.append(f)
+                        evidence.setdefault(f, o.user_evidence[f])
+            counted = [f for f in counted if f not in files]
+            self.counted_users = counted
+            self.user_evidence = evidence
+            statuses = [c.status] + [oc.status for _, oc in others] + extra_status
+            status = 'FAIL' if len(counted) > MAX_USERS else 'MANUAL' if 'MANUAL' in statuses else 'PASS'
+            ev = ['%d file%s outside the unit use one of its classes (%s)%s' % (
+                len(counted), '' if len(counted) == 1 else 's', ', '.join([self.cls] + [o.cls for o, _ in others]),
+                ':' if counted else '')] + ['  %s' % evidence[f] for f in counted]
+            ev += ['%s: %s' % (o.cls, e) for o, oc in others if oc.status == 'MANUAL' for e in oc.evidence]
+            # The unit's own lines after its user list are kept: what it
+            # reads by hand when MANUAL, and what it did not count.
+            rest = [e for e in c.evidence[1:] if e not in own_lines and (
+                c.status == 'MANUAL' or e.startswith('not counted'))]
+            return c._replace(status=status, evidence=ev + extra_ev + rest)
+        status = worst([c.status] + [oc.status for _, oc in others] + extra_status)
+        required = any(carries_requirement(x.status, x.evidence) for x in [c] + [oc for _, oc in others])
+        ev = [e for e in c.evidence if not e.startswith('requires: ')]
+        for o, oc in others:
+            if oc.status != 'PASS':
+                # The file-wide parts of a condition (text searches of the
+                # same files) are the same for each class: listed once.
+                ev += ['%s: %s' % (o.cls, e) for e in oc.evidence if not e.startswith('requires: ') and e not in ev]
+        return c._replace(status=status, evidence=with_requirement(c.id, status, ev + extra_ev, required))
 
     def from_light(self, tid, cids, extra_fail=(), extra_ev=()):
         """A trivial condition that holds when the light conditions cids all
@@ -1686,7 +2004,10 @@ class Checker:
         found = [self.light(c) for c in cids]
         ev = ['%s %s: %s' % (c.id, c.status, '; '.join(c.evidence[:3])) for c in found] + list(extra_ev)
         ev += list(extra_fail)
-        status = worst([c.status for c in found] + (['FAIL'] if extra_fail else []))
+        # The trivial path names no requirements: a REQUIRES stops it as a
+        # FAIL does.
+        status = worst(['FAIL' if c.status == REQUIRES else c.status for c in found] +
+                       (['FAIL'] if extra_fail else []))
         return Condition(tid, status, ev, 'the light conditions %s%s' % (
             ', '.join(cids), ' and the extra checks listed' if extra_ev or extra_fail else ''))
 
@@ -2131,6 +2452,7 @@ def qualify(facts, cls, callers_thread=None, db_base=None, stamp_dir=None, proje
         ('body_lines', ch.body_lines), ('path', path), ('reserved', ch.reserved),
     ] + list(incompleteness(facts.census).items()) + base + [
         ('conditions', condition_dicts(conditions, CONDITIONS)),
+        ('requires', required_ids(conditions)),
         ('trivial_conditions', condition_dicts(trivial, TRIVIAL_CONDITIONS)),
         ('exit_status', status),
     ])
@@ -2165,7 +2487,7 @@ def db_base_manual(condition, unparsed):
     lists files the database has not read as they now are that may use the
     unit: for DB_BASE_USE_CONDITIONS any such file, for
     DB_BASE_HOT_CONDITIONS a hot one."""
-    if condition.status != 'PASS' or not unparsed:
+    if condition.status not in ('PASS', REQUIRES) or not unparsed:
         return condition
     if condition.id in DB_BASE_USE_CONDITIONS:
         listed = unparsed
@@ -2479,8 +2801,10 @@ def list_classes(facts):
         if any(x.status == 'FAIL' for x in found.values()):
             continue
         manual = sorted(cid for cid, x in found.items() if x.status == 'MANUAL' and cid != '5c')
+        required = sorted(required_ids(found.values()))
         out.append(collections.OrderedDict([('class', c), ('file', ch.impl[0]), ('lines', ch.impl_lines),
-                                            ('users', len(ch.counted_users)), ('manual', manual)]))
+                                            ('users', len(ch.counted_users)), ('manual', manual),
+                                            ('requires', required)]))
     out.sort(key=lambda d: (d['lines'], d['class']))
     return collections.OrderedDict([('considered', len(classes)), ('qualifying', len(out)),
                                     ('reserved', len(reserved)),
@@ -2632,18 +2956,20 @@ def write_text(d, out):
         out.write('\nLight path: not evaluated for a category unit (trivial or full).\n')
     fails = [c['id'] for c in d['conditions'] if c['status'] == 'FAIL']
     manual = [c['id'] for c in d['conditions'] if c['status'] == 'MANUAL']
+    required = required_ids(d['conditions'])
     not_trivial = [c['id'] for c in d['trivial_conditions'] if c['status'] != 'PASS']
     if d.get('reserved'):
         out.write('\nPath: reserved (%s: not to be ported; docs/swift-migration/reserved.md).\n' % d['reserved'])
     else:
-        out.write('\nPath: %s%s.\n' % (d['path'], ' (not trivial: %s)' % ', '.join(not_trivial)
-                                        if not_trivial else ''))
+        out.write('\nPath: %s%s%s.\n' % (
+            d['path'], ' (not trivial: %s)' % ', '.join(not_trivial) if not_trivial else '',
+            '; requires: %s' % ', '.join(required) if required and d['path'] != 'full' else ''))
     refused = ' The database was refused for this unit (see "Database" above): refresh it, then qualify again.' if (
         d['exit_status'] == EXIT_DB_BEHIND) else ''
     if d['conditions']:
         verdict = 'FAIL: ' + ', '.join(fails) if fails else 'no condition FAILs'
-        out.write('Result: %s; MANUAL: %s. Exit %d.%s\n' % (verdict, ', '.join(manual) or 'none', d['exit_status'],
-                                                           refused))
+        out.write('Result: %s; MANUAL: %s; REQUIRES: %s. Exit %d.%s\n' % (
+            verdict, ', '.join(manual) or 'none', ', '.join(required) or 'none', d['exit_status'], refused))
     else:
         out.write('Exit %d.%s\n' % (d['exit_status'], refused))
 
@@ -2653,13 +2979,14 @@ def write_list(d, out):
         d['qualifying'], d['considered'],
         '; %d reserved, listed after the table' % d['reserved'] if d.get('reserved') else ''))
     out.write('(every one needs 5c, the callers\' thread, answered by a person; "manual" lists the other conditions '
-              'a person must still read)\n')
+              'a person must still read, and "requires" the conditions whose named check the author performs)\n')
     for line in d['database_incomplete']:
         out.write(line + '\n')
-    out.write('%6s  %-5s  %-50s  %-8s  %s\n' % ('lines', 'users', 'class', 'manual', 'file'))
+    out.write('%6s  %-5s  %-50s  %-8s  %-8s  %s\n' % ('lines', 'users', 'class', 'manual', 'requires', 'file'))
     for c in d['classes']:
-        out.write('%6d  %-5d  %-50s  %-8s  %s\n' % (c['lines'], c['users'], c['class'], ','.join(c['manual']) or '-',
-                                                    c['file']))
+        out.write('%6d  %-5d  %-50s  %-8s  %-8s  %s\n' % (c['lines'], c['users'], c['class'],
+                                                          ','.join(c['manual']) or '-',
+                                                          ','.join(c.get('requires', [])) or '-', c['file']))
     if d.get('reserved_classes'):
         out.write('\nReserved, not to be ported on any path (docs/swift-migration/reserved.md): %d\n' %
                   len(d['reserved_classes']))

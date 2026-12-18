@@ -1136,7 +1136,7 @@ is matched case-insensitively and the report says so. Tests:
 
 `tools/swift_migration/qualify_unit.py UNIT` prints the path a unit takes
 ([lifecycle.md §3](lifecycle.md)), the trivial conditions T1 to T10 and the
-light conditions, each PASS, FAIL or MANUAL with its evidence and the query
+light conditions, each PASS, FAIL, MANUAL or REQUIRES with its evidence and the query
 or search that produced it; `--json` gives the same as data; its `--help`
 is the manual. UNIT is a class or `Class(Category)`. The exit status
 answers the light conditions as before (0 when nothing FAILs); for a
@@ -1215,5 +1215,5 @@ printed as RECORDED with the text as evidence. Every condition that can
 FAIL has a fixture that FAILs it alone, the trivial conditions too. `--list` checks every class with an
 implementation under `sources/` in one process (about 2.5 minutes, 300 MB)
 and prints those that no condition FAILs, by size, with the conditions
-still MANUAL for each. It needs the repository and a current code database,
+still MANUAL and those that carry a requirement for each. It needs the repository and a current code database,
 nothing else.

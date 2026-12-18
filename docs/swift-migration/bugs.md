@@ -1449,7 +1449,7 @@ Fixed upstream on 2026-11-27 by “Use General.OK and General.Cancel in the tab 
 
 ## `qualify_unit.py` does not count a file that uses only a unit's exported constants
 
-- **Where:** light condition 2 (three or fewer files outside the unit use
+- **Where:** light condition 2 (ten or fewer files outside the unit use
   it), which counts sends and Swift imports from the code database.
 - **What:** `iTermTipData.m` uses the C string constants that `iTermTip.h`
   exports 318 times and sends the class nothing the database attributes to
@@ -2668,21 +2668,6 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Meanwhile:** nothing; it is not in `bugs/` until a run or a closer
   reading shows a user can reach it.
 - **Found:** 2026-12-15, by the author of the evaluator nullability change.
-
-## `tmp/classify.txt` can print light for a unit that `qualify_unit.py` puts on the full path, noted 2026-12-17
-
-- **Where:** the classification behind `tmp/classify.txt` and
-  `tools/swift_migration/qualify_unit.py`.
-- **What:** `classify.txt` (written 2026-12-16 15:49) prints `light` for
-  the multi-class file `iTermOpenQuicklyCommands.m`, while
-  `qualify_unit.py iTermOpenQuicklyCommand` on 2026-12-17 printed full,
-  with FAIL 7 and T4 (not ARC). A multi-class file is one unit, so a FAIL
-  in any of its classes puts the whole file on the full path; the same
-  gap was seen on 2026-12-16 with a multi-class status bar file.
-- **Meanwhile:** never brief a unit from `classify.txt` alone; run
-  `qualify_unit.py` first, as orchestration.md §2 says.
-- **Found:** 2026-12-17, by the author of the `iTermOpenQuicklyCommand`
-  unit, after the orchestrator had briefed it as light.
 
 ## `qualify_unit.py` condition 7 fails on the word “arrangement” in a selector, noted 2026-12-17
 

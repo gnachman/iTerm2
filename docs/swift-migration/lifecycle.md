@@ -272,8 +272,10 @@ exit other than 0, 1 or 15 is no answer; decisions.md, 2026-12-09); for when uni
 orchestration.md §1, step 4: `refresh.sh --status` first. An author never
 refreshes the database; before it runs `qualify_unit.py` or a database
 query, it runs `refresh.sh --root <the checkout holding the database>
---status` and waits while that says `running`. Each condition prints PASS, FAIL or MANUAL
-with its evidence; a MANUAL is one the tool cannot decide. A unit with a
+--status` and waits while that says `running`. Each condition prints PASS, FAIL, MANUAL
+or REQUIRES with its evidence; a MANUAL is one the tool cannot decide, and a
+REQUIRES names a check the port carries (below). A MANUAL can carry a
+requirement too, and the path line lists every condition that does. A unit with a
 file its port would move under a prefix in [reserved.md](reserved.md) is not
 ported on any path: the tool prints `Path: reserved` and exits 15 whatever
 its conditions say.
@@ -283,7 +285,9 @@ its conditions say.
   the method and function bodies total at most 50 lines (counted from
   Clang's AST, brace to brace); no instance variable, property with
   storage, or static that is not const; no lock, queue, thread API or
-  timer; compiled with ARC, or nothing in the file that ARC changes or
+  timer (a stack trace and a main-thread check are not thread use, here as
+  on the light path, decisions.md 2026-12-17, while `dispatch_once` still
+  stops this path); compiled with ARC, or nothing in the file that ARC changes or
   rejects (then the port is also the move to ARC and no `arc` commit comes
   first); no Core Foundation ownership, even under ARC (a CF or CG
   `...Ref` returned retained, a Retain, Release or Create Rule call, a
@@ -313,9 +317,12 @@ its conditions say.
   met each in its port. Being named in the sdef, a
   xib, a selector string or the registry does not stop a trivial unit; the
   trivial path's runtime evidence covers it instead. Whatever its size, a
-  unit takes the full path when it is a hot path, stores anything (user
+  unit takes the full path when it is a hot path, writes anything (user
   defaults, a profile, an arrangement, a file, Core Data), is archived, or
-  has an Objective-C subclass.
+  has an Objective-C subclass. A read of stored data, or a key used with
+  no write, stops the trivial path (T8) but not the light one; sending a
+  selector that only names arrangements stores nothing on either path
+  (decisions.md, 2026-12-17).
 - **Light** when it is not trivial and every light condition below holds
   (each MANUAL settled by an agent's reading, the owner, 2026-11-21: in the
   dossier, quoting the tool's evidence line, what was read and the
@@ -323,32 +330,28 @@ its conditions say.
   clearly settle in the unit's favour counts as a FAIL, and a FAIL is never
   overridden). The callers' thread, which no tool decides, is answered by
   the orchestrator from the call sites and recorded with
-  `--callers-thread` (printed as RECORDED). A category unit is never light:
+  `--callers-thread` (printed as RECORDED). Each REQUIRES is met as the
+  requirements below say. A category unit is never light:
   the light conditions are written for a class.
 - **Full** otherwise.
 
-The light conditions:
+The light conditions (each is judged for every class the unit's files
+implement, since a port moves them all):
 
 - The unit's implementation is 500 lines or fewer. (Pilot 2 was chosen
   from files of 150 lines or fewer; nothing larger has been tried.)
-- Three or fewer files outside the unit use it (code database, `sends` and
+- Ten or fewer files outside the unit use it (code database, `sends` and
   `swiftimports`). The bridging header and the unit's own tests do not
   count.
-- No class in it is named in a xib, a storyboard, the sdef, an archive, the
-  reflective-site registry or a key-value coding or observing site (the
-  entry-point census finds nothing but ordinary sends). A text match in a
-  file that is not the app's code does not count: a Python file anywhere,
-  or a file under the test folders or `tools/` that
-  `DB_BASE_NOT_APP_DIRS` in qualify_unit.py lists. The owner, 2026-12-12:
-  “Yes, of course. Python code is not compiled into the app.” A Python
-  script reaches the app only through the scripting API, which never
-  resolves a selector from a name, so such a match is not a caller.
-- It has no C++, no `+load` or `+initialize`, no `-dealloc` that does more
-  than release, no atomic property, no associated object, no swizzling.
+- No class in it is archived, named in a key-value coding or observing
+  site, or the class of a Core Data entity.
+- It has no C++, no `+load` or `+initialize`, no atomic property, no
+  associated object, no swizzling.
 - No instance variable of it is accessed from outside the unit (an
   `@public` ivar used through `->`): Swift cannot express a public ivar.
 - It takes no lock, uses no dispatch queue and no thread API, and every
-  caller is on one known thread. A class whose state is written once before
+  caller is on one known thread. A stack trace, a main-thread check and
+  `dispatch_once` are not thread use. A class whose state is written once before
   the object is handed to anyone else (in its initializer, or by its owner
   before publication) and only read afterward also meets this, whatever
   threads read it. One serial dispatch queue is not one known thread: such a
@@ -358,7 +361,43 @@ The light conditions:
   its own whose every call its caller's lock serializes. Each is shown in
   the dossier and checked by the reviewer (decisions.md, 2026-12-14).
 - It is not on the hot-path list ([performance.md §2](performance.md)).
-- It stores nothing in user defaults, a profile, an arrangement or a file.
+- It writes nothing to user defaults, a profile, an arrangement or a file
+  (a key used with no write is read and settled like a MANUAL).
+- It has no Objective-C subclass outside the unit and sends nothing to
+  Core Data (what the trivial path's T8 forces, whatever the size).
+- Until the owner answers on ARC on the light path: it is compiled with
+  ARC or nothing in it is changed by ARC, and it has no Core Foundation
+  ownership (T4).
+
+**Requirements in place of conditions** (decisions.md, 2026-12-17). These
+no longer send a unit to the full path; `qualify_unit.py` prints each as
+REQUIRES with its evidence (or as MANUAL when the same condition also has
+something to read, with the requirement as its first evidence line), and
+lists them on the path line. The author
+meets each and settles it in the dossier, and the reviewer verifies each;
+a missing one is blocking. They are the trivial path's evidence for the
+same names (runtime snapshot, a test through each door) made explicit:
+
+- Named in a xib or storyboard of this project (3a): `@objc(Name)`, and a
+  nib-loading test of each file: the object is of the class, every outlet
+  the file lists is non-nil, every action target responds to its action.
+  A file under another project is still MANUAL.
+- Named in the sdef or a property list (3b): `@objc(Name)` and a test
+  through each entry (and the Apple event comparison below).
+- Named in the reflective-site registry or holding a reflective site (3d),
+  or a census hit on a selector no other class has (3f: a selector
+  reference, a selector by name, key-value coding, the registry,
+  Interface Builder or scripting):
+  `@objc(Name)`, one test through each door named, and a test of the
+  `-description` text where the unit converts its own name. A registry
+  entry classified NOT-REFLECTIVE, and a text match in a resource file,
+  are not evidence.
+- A `-dealloc` that does more than release (4c): a `deinit` doing the same
+  non-release work, and a lifetime witness test of each side effect
+  ([lifetimes.md](lifetimes.md)). A send inside a log macro is not work.
+- `dispatch_once` (5b): a `static let`.
+- A read of user defaults, a preference or a file (7): the same key
+  constants, and a test that sets each value and observes the read.
 
 A unit whose author or reviewer finds, at any point, something its path's
 conditions were meant to exclude moves to a heavier path (trivial to light

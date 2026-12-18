@@ -174,7 +174,7 @@ add_class(QUALIFY_FILES, 'iTermQLoad', '\n- (int)qloadValue;',
           '+ (void)load {\n}\n' + one_line_method('qloadValue', 10))
 add_class(QUALIFY_FILES, 'iTermQDealloc', '\n- (int)qdeallocValue;',
           one_line_method('qdeallocValue', 11) + '- (void)dealloc {\n'
-          '    [[NSNotificationCenter defaultCenter] removeObserver:self];\n    [super dealloc];\n}\n')
+          '    [[NSNotificationCenter defaultCenter] removeObserver:self];\n}\n')
 add_class(QUALIFY_FILES, 'iTermQAtomic', '\n@property (copy) NSString *qatomName;', '')
 add_class(QUALIFY_FILES, 'iTermQAssoc', '\n- (void)qassocAttach;',
           '- (void)qassocAttach {\n    objc_setAssociatedObject(self, "k", nil, OBJC_ASSOCIATION_RETAIN);\n}\n',
@@ -447,8 +447,114 @@ QUALIFY_FILES['sources/Settings/QStaleUser.m'] = ('#import "../QStaleUse.h"\nint
 add_class(QUALIFY_FILES, 'iTermQStaleImport', '\n- (int)qstaleImportValue;', one_line_method('qstaleImportValue', 49))
 QUALIFY_FILES['sources/Settings/QStaleImportOnly.m'] = (
     '#import "../QStaleImport.h"\nint QStaleImportOnlyUse(void) {\n    return 0;\n}\n')
+# Condition 7: a read of user defaults is a requirement, not a FAIL.
+add_class(QUALIFY_FILES, 'iTermQPrefRead', '\n- (BOOL)qprefReadFlag;',
+          '- (BOOL)qprefReadFlag {\n    return [[NSUserDefaults standardUserDefaults] boolForKey:@"q"];\n}\n')
+# Sending a selector that only contains the word "Arrangement" stores
+# nothing; the class that defines it is about arrangements.
+add_class(QUALIFY_FILES, 'iTermQArrHelper', '\n- (int)qdrawArrangementThumb;',
+          one_line_method('qdrawArrangementThumb', 50))
+add_class(QUALIFY_FILES, 'iTermQArrSend', '\n- (int)qarrSendRun;',
+          '- (int)qarrSendRun {\n    return [[[iTermQArrHelper alloc] init] qdrawArrangementThumb];\n}\n',
+          imports='#import "QArrHelper.h"\n')
+# A send the extractor records as reflective (setAction:) that the registry
+# classifies NOT-REFLECTIVE (REGISTRY_NOT_REFLECTIVE): no evidence for 3d.
+add_class(QUALIFY_FILES, 'iTermQNotRefl',
+          '\n@property (nonatomic) NSInteger action;\n- (void)qnotReflSet:(iTermQNotRefl *)o value:(NSInteger)v;',
+          '- (void)qnotReflSet:(iTermQNotRefl *)o value:(NSInteger)v {\n    [o setAction:v];\n}\n')
+REGISTRY_NOT_REFLECTIVE = (
+    '#### `sources/QNotRefl.m`\n\n'
+    '- `sources/QNotRefl.m:4` in `-[iTermQNotRefl qnotReflSet:value:]`: `setAction:` on `v`\n\n'
+    '  **NOT-REFLECTIVE.** `action` is an integer property, not a selector.\n\n  Names: none.\n\n')
+# Condition 5b: a stack trace and a main-thread check are not concurrency;
+# dispatch_once is a requirement (a static let).
+add_class(QUALIFY_FILES, 'iTermQStack', '\n- (BOOL)qstackLog;',
+          '- (BOOL)qstackLog {\n    NSLog(@"%@", [NSThread callStackSymbols]);\n    return [NSThread isMainThread];\n}\n')
+add_class(QUALIFY_FILES, 'iTermQOnce', '\n+ (id)qonceShared;',
+          '+ (id)qonceShared {\n    static id shared;\n    static dispatch_once_t onceToken;\n'
+          '    dispatch_once(&onceToken, ^{\n        shared = [[NSObject alloc] init];\n    });\n    return shared;\n}\n')
+# A -dealloc whose only send is inside a log macro's expansion.
+QUALIFY_FILES['sources/QLog.h'] = ('#import <Foundation/Foundation.h>\n'
+                                   '#define DLog(args...) NSLog(@"%@", [NSString stringWithFormat:args])\n')
+add_class(QUALIFY_FILES, 'iTermQDeallocLog', '\n- (int)qdeallocLogValue;',
+          one_line_method('qdeallocLogValue', 51) + '- (void)dealloc {\n    DLog(@"gone %@", self);\n}\n',
+          imports='#import "QLog.h"\n')
+# Two classes in one file, the second named in a xib: the light conditions
+# are judged for both.
+QUALIFY_FILES['sources/QPairX.h'] = ('#import <Foundation/Foundation.h>\n@interface iTermQPairX : NSObject\n'
+                                     '- (int)qpairXValue;\n@end\n@interface iTermQPairY : NSObject\n'
+                                     '- (int)qpairYValue;\n@end\n')
+QUALIFY_FILES['sources/QPairX.m'] = ('#import "QPairX.h"\n@implementation iTermQPairX\n' +
+                                     one_line_method('qpairXValue', 52) + '@end\n@implementation iTermQPairY\n' +
+                                     one_line_method('qpairYValue', 53) + '@end\n')
+QUALIFY_FILES['sources/QPairY.xib'] = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n<document type="com.apple.InterfaceBuilder3.Cocoa.XIB" version="3.0">\n'
+    '    <objects>\n        <customObject id="-2" userLabel="File\'s Owner" customClass="iTermQPairY"/>\n'
+    '    </objects>\n</document>\n')
+# Condition 2 at its boundary: ten users pass, eleven fail (type mentions in
+# headers, as iTermQTyped's users are).
+for _name, _count in (('iTermQTen', 10), ('iTermQEleven', 11)):
+    _sel = _name[len('iTermQ'):].lower() + 'Value'
+    add_class(QUALIFY_FILES, _name, '\n- (int)%s;' % _sel, one_line_method(_sel, _count))
+    for _i in range(1, _count + 1):
+        QUALIFY_FILES['sources/%sUser%d.h' % (_name[5:], _i)] = (
+            '#import <Foundation/Foundation.h>\n@class %s;\n@interface %sHolder%d : NSObject\n'
+            '@property (nonatomic, strong) %s *held%d;\n@end\n' % (_name, _name[5:], _i, _name, _i))
+# Condition 3b: the class of a Core Data entity.
+add_class(QUALIFY_FILES, 'iTermQEntity', '\n- (int)qentityValue;', one_line_method('qentityValue', 54))
+QUALIFY_FILES['QEntityModel.xcdatamodeld/QEntityModel.xcdatamodel/contents'] = (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+    '<model type="com.apple.IDECoreDataModeler.DataModel" documentVersion="1.0">\n'
+    '    <entity name="QEntity" representedClassName="iTermQEntity" syncable="YES"/>\n</model>\n')
+# A requirement next to a reading in the same condition: a profile key (read
+# for 7) beside a read of user defaults, and a timer (read for 5b) beside
+# dispatch_once.
+add_class(QUALIFY_FILES, 'iTermQKeyRead', '\n- (BOOL)qkeyReadFlag;',
+          '- (BOOL)qkeyReadFlag {\n    return [[NSUserDefaults standardUserDefaults] boolForKey:KEY_QFIELD3];\n}\n',
+          imports='#import "QKeys.h"\n')
+add_class(QUALIFY_FILES, 'iTermQTimerOnce', '\n+ (id)qtimerOnceShared;',
+          '+ (id)qtimerOnceShared {\n    static id shared;\n    static dispatch_once_t onceToken;\n'
+          '    dispatch_once(&onceToken, ^{\n        shared = [NSTimer scheduledTimerWithTimeInterval:1 repeats:NO '
+          'block:^(NSTimer *timer) {}];\n    });\n    return shared;\n}\n')
+# A file of the unit that archives through a category on another class:
+# condition 8, though no class of the unit adopts NSCoding.
+add_class(QUALIFY_FILES, 'iTermQArchHost', '\n- (int)qarchHostValue;',
+          one_line_method('qarchHostValue', 59) + '@end\n@interface NSObject (QArchHost) <NSCoding>\n@end\n'
+          '@implementation NSObject (QArchHost)\n- (id)initWithCoder:(NSCoder *)coder {\n    return self;\n}\n'
+          '- (void)encodeWithCoder:(NSCoder *)coder {\n}\n')
+# Two classes in one file with six outside users each: twelve users of the
+# unit, though each class alone has six.
+QUALIFY_FILES['sources/QPairU.h'] = ('#import <Foundation/Foundation.h>\n@interface iTermQPairU : NSObject\n'
+                                     '- (int)qpairUValue;\n@end\n@interface iTermQPairV : NSObject\n'
+                                     '- (int)qpairVValue;\n@end\n')
+QUALIFY_FILES['sources/QPairU.m'] = ('#import "QPairU.h"\n@implementation iTermQPairU\n' +
+                                     one_line_method('qpairUValue', 55) + '@end\n@implementation iTermQPairV\n' +
+                                     one_line_method('qpairVValue', 56) + '@end\n')
+for _cls in ('iTermQPairU', 'iTermQPairV'):
+    for _i in range(1, 7):
+        QUALIFY_FILES['sources/%sUser%d.h' % (_cls[5:], _i)] = (
+            '#import <Foundation/Foundation.h>\n@class %s;\n@interface %sHolder%d : NSObject\n'
+            '@property (nonatomic, strong) %s *held%d;\n@end\n' % (_cls, _cls[5:], _i, _cls, _i))
+# Condition 7 and C file calls: fopen is read (it may only read), fprintf to
+# a stream other than stderr or stdout writes, and fprintf to stderr logs.
+add_class(QUALIFY_FILES, 'iTermQFileOpen', '\n- (void)qfileOpenAt:(const char *)path;',
+          '- (void)qfileOpenAt:(const char *)path {\n    FILE *f = fopen(path, "w");\n    fputs("x", f);\n'
+          '    fclose(f);\n    fprintf(stderr, "opened\\n");\n}\n', imports='#import <stdio.h>\n')
+add_class(QUALIFY_FILES, 'iTermQFileWrite', '\n- (void)qfileWriteTo:(FILE *)f;',
+          '- (void)qfileWriteTo:(FILE *)f {\n    fprintf(f, "x\\n");\n}\n', imports='#import <stdio.h>\n')
+# Two classes in one file, the second with a category file that takes a
+# lock: the unit's 5a is judged over that file too.
+QUALIFY_FILES['sources/QPairL.h'] = ('#import <Foundation/Foundation.h>\n@interface iTermQPairL : NSObject\n'
+                                     '- (int)qpairLValue;\n@end\n@interface iTermQPairM : NSObject\n'
+                                     '- (int)qpairMValue;\n@end\n')
+QUALIFY_FILES['sources/QPairL.m'] = ('#import "QPairL.h"\n@implementation iTermQPairL\n' +
+                                     one_line_method('qpairLValue', 57) + '@end\n@implementation iTermQPairM\n' +
+                                     one_line_method('qpairMValue', 58) + '@end\n')
+QUALIFY_FILES['sources/iTermQPairM+Lock.m'] = ('#import "QPairL.h"\n@implementation iTermQPairM (Lock)\n'
+                                               '- (void)qpairMLock {\n    @synchronized(self) {\n    }\n}\n@end\n')
 ARC_FILES = ('sources/QBlockArc.m', 'sources/QCFRelease.m', 'sources/QCFCreate.m', 'sources/QBridgeTransfer.m',
-             'sources/QRetainedNew.m', 'sources/QBorrowedCtx.m')
+             'sources/QRetainedNew.m', 'sources/QBorrowedCtx.m', 'sources/QDealloc.m', 'sources/QQueue.m',
+             'sources/QOnce.m', 'sources/QDeallocLog.m', 'sources/QStoreClient.m', 'sources/QTimerOnce.m')
 SDEF_CLASS = '    <class name="qscript" code="Qscr" plural="qscripts">\n      <cocoa class="iTermQScript"/>\n    </class>\n'
 
 EXTRA_MAINS = tuple(f for f in QUALIFY_FILES if f.endswith(('.m', '.mm')) and f.startswith('sources/') and
@@ -473,6 +579,12 @@ def write_qualify_files(root):
         text = f.read()
     with open(sdef, 'w') as f:
         f.write(text.replace('  </suite>', SDEF_CLASS + '  </suite>'))
+    registry = os.path.join(root, 'docs', 'swift-migration', 'reflective-sites.md')
+    with open(registry) as f:
+        text = f.read()
+    with open(registry, 'w') as f:
+        f.write(text.replace('## 4. Callers of generic helpers', REGISTRY_NOT_REFLECTIVE + '## 4. Callers of generic '
+                             'helpers'))
 
 
 def build_fixture():
@@ -562,7 +674,7 @@ class QualifyTest(unittest.TestCase):
         status, d = self.run_json('iTermQLeaf')
         self.assertEqual([c['id'] for c in d['conditions']], list(qu.CONDITION_IDS))
         for c in d['conditions']:
-            self.assertIn(c['status'], ('PASS', 'FAIL', 'MANUAL'))
+            self.assertIn(c['status'], ('PASS', 'FAIL', 'MANUAL', qu.REQUIRES))
             self.assertTrue(c['how'], c['id'])
             self.assertTrue(c['evidence'], c['id'])
 
@@ -603,8 +715,11 @@ class QualifyTest(unittest.TestCase):
     def test_everything_wrong(self):
         status, d = self.run_json('iTermQBusy')
         st = self.statuses(d)
-        for cid in ('1', '2', '3c', '3d', '3e', '4b', '4c', '4d', '4e', '5a', '5b', '7'):
+        for cid in ('1', '3c', '3e', '4b', '4d', '4e', '5a', '5b', '7'):
             self.assertEqual(st[cid], 'FAIL', (cid, self.condition(d, cid)))
+        for cid in ('3d', '4c'):
+            self.assertEqual(st[cid], qu.REQUIRES, (cid, self.condition(d, cid)))
+        self.assertEqual(st['2'], 'PASS', 'four users are ten or fewer')
         self.assertEqual(status, 1)
         self.assertIn('-[iTermQBusy dealloc] sends removeObserver:', '\n'.join(self.condition(d, '4c')['evidence']))
         self.assertIn('busyName', '\n'.join(self.condition(d, '4d')['evidence']))
@@ -672,9 +787,18 @@ class QualifyTest(unittest.TestCase):
     def test_interface_builder_and_registry(self):
         status, d = self.run_json('iTermWidget')
         st = self.statuses(d)
-        self.assertEqual(st['3a'], 'FAIL')
+        # A First Responder action that names one of the class's selectors
+        # keeps 3a MANUAL: whether it reaches the class is read.
+        self.assertEqual(st['3a'], 'MANUAL')
         self.assertIn('sources/Main.xib', '\n'.join(self.condition(d, '3a')['evidence']))
-        self.assertEqual(st['3d'], 'FAIL')
+        self.assertIn('First Responder action', '\n'.join(self.condition(d, '3a')['evidence']))
+        # The file of this project still makes the nib-loading test a
+        # requirement beside the reading.
+        self.assertEqual(self.condition(d, '3a')['evidence'][0], 'requires: ' + qu.REQUIREMENTS['3a'])
+        self.assertIn('3a', d['requires'])
+        self.assertEqual(st['3d'], qu.REQUIRES)
+        self.assertIn('3d', d['requires'])
+        self.assertEqual(st['3d'], qu.REQUIRES)
         self.assertIn('iTermWidget.fooBar', '\n'.join(self.condition(d, '3d')['evidence']))
 
     def test_a_file_the_database_does_not_parse_is_counted_by_text(self):
@@ -691,10 +815,10 @@ class QualifyTest(unittest.TestCase):
         self.assertEqual(c['status'], 'MANUAL', c)
         self.assertIn('-go', '\n'.join(c['evidence']))
 
-    def test_a_census_hit_on_a_selector_only_this_class_has_fails(self):
+    def test_a_census_hit_on_a_selector_only_this_class_has_is_required(self):
         status, d = self.run_json('iTermQSel')
         c = self.condition(d, '3f')
-        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertEqual(c['status'], qu.REQUIRES, c)
         self.assertIn('-qselUnique', '\n'.join(c['evidence']))
 
     def test_a_census_hit_on_a_selector_nsobject_declares_is_not_evidence(self):
@@ -731,25 +855,31 @@ class QualifyTest(unittest.TestCase):
         self.assertIn('test code, which is not part of the app: AILiveHarness/qharness.json', text)
         self.assertNotIn('Python', text)
 
-    def test_a_text_match_in_an_app_resource_still_fails(self):
+    def test_a_text_match_in_an_app_resource_is_not_evidence(self):
+        # A json, strings or js file names no selector the app resolves: the
+        # formats that can are parsed into their own census columns.
         status, d = self.run_json('iTermQAppText')
         c = self.condition(d, '3f')
-        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertEqual(c['status'], 'PASS', c)
         text = '\n'.join(c['evidence'])
-        # Only the app's resource is counted; the Python file is set apart.
-        self.assertIn('-qappTextUnique: text 1 (no other class', text)
+        self.assertIn('not evidence: -qappTextUnique: text 1 in resource files', text)
         self.assertIn('api/library/python/iterm2/iterm2/qapp.py', text)
 
     # Each condition the tool can FAIL, with a fixture that FAILs it and
-    # nothing else (5c is never FAIL: it is MANUAL or RECORDED).
-    ALONE = [('1', 'iTermQBig'), ('2', 'iTermQTyped'), ('3a', 'iTermQXib'), ('3b', 'iTermQPlist'),
-             ('3c', 'iTermQCoder'), ('3d', 'iTermQReflect'), ('3e', 'iTermQKvo'), ('3f', 'iTermQSel'),
-             ('4a', 'iTermQCxx'), ('4b', 'iTermQLoad'), ('4c', 'iTermQDealloc'), ('4d', 'iTermQAtomic'),
+    # nothing else (5c is never FAIL: it is MANUAL or RECORDED; the
+    # conditions in REQUIRES_ALONE name a check instead of failing).
+    ALONE = [('1', 'iTermQBig'), ('2', 'iTermQEleven'), ('3b', 'iTermQEntity'),
+             ('3c', 'iTermQCoder'), ('3e', 'iTermQKvo'),
+             ('4a', 'iTermQCxx'), ('4b', 'iTermQLoad'), ('4d', 'iTermQAtomic'),
              ('4e', 'iTermQAssoc'), ('4f', 'iTermQSwizzle'), ('4g', 'iTermQIvar'), ('5a', 'iTermQLock'),
-             ('5b', 'iTermQQueue'), ('6', 'iTermQHot'), ('7', 'iTermQStore'), ('7', 'iTermQProfileKey')]
+             ('5b', 'iTermQQueue'), ('6', 'iTermQHot'), ('7', 'iTermQStore'), ('8', 'iTermQParent'),
+             ('8', 'iTermQCoreData'), ('9', 'iTermQRetain')]
+    REQUIRES_ALONE = [('3a', 'iTermQXib'), ('3d', 'iTermQReflect'), ('3f', 'iTermQSel'), ('4c', 'iTermQDealloc')]
 
     def test_every_failable_condition_fails_alone_on_its_fixture(self):
-        self.assertEqual(sorted(set(cid for cid, _ in self.ALONE)), sorted(x for x in qu.CONDITION_IDS if x != '5c'))
+        never = set(cid for cid, _ in self.REQUIRES_ALONE) | {'5c'}
+        self.assertEqual(sorted(set(cid for cid, _ in self.ALONE)), sorted(x for x in qu.CONDITION_IDS
+                                                                           if x not in never))
         for cid, cls_name in self.ALONE:
             status, d = self.run_json(cls_name)
             fails = sorted(c['id'] for c in d['conditions'] if c['status'] == 'FAIL')
@@ -782,9 +912,167 @@ class QualifyTest(unittest.TestCase):
         self.assertIn('iTermQStore', '\n'.join(c['evidence']))
         self.assertEqual(status, 0)
 
-    def test_profile_key_macro_fails_storage(self):
+    def test_a_profile_key_used_with_no_write_is_manual(self):
         status, d = self.run_json('iTermQProfileKey')
-        self.assertIn('KEY_QFIELD3', '\n'.join(self.condition(d, '7')['evidence']))
+        c = self.condition(d, '7')
+        self.assertEqual(c['status'], 'MANUAL', c)
+        self.assertIn('KEY_QFIELD3', '\n'.join(c['evidence']))
+
+    def test_a_read_of_user_defaults_is_a_requirement_and_a_write_fails(self):
+        status, d = self.run_json('iTermQPrefRead')
+        c = self.condition(d, '7')
+        self.assertEqual(c['status'], qu.REQUIRES, c)
+        self.assertIn('boolForKey: to NSUserDefaults', '\n'.join(c['evidence']))
+        self.assertEqual(c['evidence'][0], 'requires: ' + qu.REQUIREMENTS['7'])
+        self.assertEqual(status, 0)
+        status, d = self.run_json('iTermQStore')
+        self.assertEqual(self.condition(d, '7')['status'], 'FAIL')
+
+    def test_sending_a_selector_that_mentions_arrangements_stores_nothing(self):
+        status, d = self.run_json('iTermQArrSend')
+        c = self.condition(d, '7')
+        self.assertEqual(c['status'], 'PASS', c)
+        status, d = self.run_json('iTermQArrHelper')
+        c = self.condition(d, '7')
+        self.assertEqual(c['status'], 'FAIL', 'defining such a selector still fails')
+        self.assertIn('defines -qdrawArrangementThumb (an arrangement)', c['evidence'])
+
+    def test_a_site_the_registry_calls_not_reflective_is_not_evidence(self):
+        status, d = self.run_json('iTermQNotRefl')
+        c = self.condition(d, '3d')
+        self.assertEqual(c['status'], 'PASS', c)
+
+    def test_a_stack_trace_and_a_main_thread_check_are_not_thread_use(self):
+        status, d = self.run_json('iTermQStack')
+        c = self.condition(d, '5b')
+        self.assertEqual(c['status'], 'PASS', c)
+
+    def test_dispatch_once_is_a_requirement(self):
+        status, d = self.run_json('iTermQOnce')
+        c = self.condition(d, '5b')
+        self.assertEqual(c['status'], qu.REQUIRES, c)
+        self.assertEqual(c['evidence'][0], 'requires: dispatch_once becomes a static let')
+        self.assertIn('dispatch_once', '\n'.join(c['evidence'][1:]))
+
+    def test_a_send_inside_a_log_macro_in_dealloc_is_not_work(self):
+        status, d = self.run_json('iTermQDeallocLog')
+        c = self.condition(d, '4c')
+        self.assertEqual(c['status'], 'PASS', c)
+
+    def test_an_objective_c_subclass_fails_the_light_path(self):
+        status, d = self.run_json('iTermQParent')
+        c = self.condition(d, '8')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('declares the Objective-C subclass iTermQChild', '\n'.join(c['evidence']))
+        self.assertEqual((d['path'], status), ('full', 1))
+
+    def test_another_class_of_the_file_named_in_a_xib_is_a_requirement_of_the_unit(self):
+        status, d = self.run_json('iTermQPairX')
+        c = self.condition(d, '3a')
+        self.assertEqual(c['status'], qu.REQUIRES, c)
+        self.assertIn('iTermQPairY: sources/QPairY.xib', '\n'.join(c['evidence']))
+
+    def test_ten_users_pass_and_eleven_fail(self):
+        for name, count, expected in (('iTermQTyped', 4, 'PASS'), ('iTermQTen', 10, 'PASS'),
+                                      ('iTermQEleven', 11, 'FAIL')):
+            status, d = self.run_json(name)
+            c = self.condition(d, '2')
+            self.assertEqual(c['status'], expected, (name, c))
+            self.assertIn('%d files' % count, '\n'.join(c['evidence']), name)
+
+    def test_a_requirement_is_kept_when_the_same_condition_is_also_read(self):
+        for name, cid in (('iTermQKeyRead', '7'), ('iTermQTimerOnce', '5b')):
+            status, d = self.run_json(name)
+            c = self.condition(d, cid)
+            self.assertEqual(c['status'], 'MANUAL', (name, c))
+            self.assertEqual(c['evidence'][0], 'requires: ' + qu.REQUIREMENTS[cid], name)
+            self.assertIn(cid, d['requires'], name)
+            status, text = self.run_text(name)
+            self.assertRegex(text, r'REQUIRES: (?:[^.]*, )?%s[,.]' % cid)
+        status, d = self.run_json('--list')
+        row = next(r for r in d['classes'] if r['class'] == 'iTermQKeyRead')
+        self.assertIn('7', row['manual'])
+        self.assertIn('7', row['requires'])
+
+    def test_the_users_of_every_class_of_the_file_are_counted_together(self):
+        status, d = self.run_json('iTermQPairU')
+        c = self.condition(d, '2')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('12 files outside the unit use one of its classes', '\n'.join(c['evidence']))
+
+    def test_fopen_is_read_and_fprintf_to_a_file_writes(self):
+        status, d = self.run_json('iTermQFileOpen')
+        c = self.condition(d, '7')
+        self.assertEqual(c['status'], 'MANUAL', c)
+        text = '\n'.join(c['evidence'])
+        self.assertIn('fopen', text)
+        self.assertNotIn('fprintf', text, 'fprintf to stderr is logging')
+        status, d = self.run_json('iTermQFileWrite')
+        c = self.condition(d, '7')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('fprintf', '\n'.join(c['evidence']))
+
+    def test_archiving_by_another_container_in_the_units_files_fails_condition_8(self):
+        status, d = self.run_json('iTermQArchHost')
+        c = self.condition(d, '8')
+        self.assertEqual(c['status'], 'FAIL', c)
+        text = '\n'.join(c['evidence'])
+        self.assertIn('NSObject(QArchHost) adopts NSCoding (archived)', text)
+        self.assertTrue(any(e.startswith('defines ') and 'NSObject(QArchHost) initWithCoder:' in e and
+                            e.endswith('(archived)') for e in c['evidence']), c)
+
+    def test_another_classs_category_file_is_judged(self):
+        status, d = self.run_json('iTermQPairL')
+        c = self.condition(d, '5a')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('iTermQPairM: sources/iTermQPairM+Lock.m', '\n'.join(c['evidence']))
+
+    def test_a_class_of_the_unit_whose_checks_cannot_run_is_named_and_manual(self):
+        real = qu.Checker.__init__
+
+        def init(ch, facts, cls, *args, **kwargs):
+            if kwargs.get('other_class') and cls == 'iTermQPairY':
+                raise qu.QualifyError('a failure made by the test')
+            real(ch, facts, cls, *args, **kwargs)
+        with mock.patch.object(qu.Checker, '__init__', init):
+            status, d = self.run_json('iTermQPairX')
+        c = self.condition(d, '4a')
+        self.assertEqual(c['status'], 'MANUAL', c)
+        self.assertIn('iTermQPairY: not judged, because its checks could not run (a failure made by the test)',
+                      '\n'.join(c['evidence']))
+
+    def test_list_judges_arc_ownership_by_its_text_prefilter(self):
+        # --list runs no Clang for an ARC unit whose text names no Core
+        # Foundation ownership; one that does is judged from the AST, and
+        # iTermQCFCreate returns a created CGColorRef.
+        status, d = self.run_json('--list')
+        names = [c['class'] for c in d['classes']]
+        self.assertIn('iTermQBorrowedCtx', names)
+        self.assertNotIn('iTermQCFCreate', names)
+
+    def test_thread_checks_that_are_not_concurrency_leave_the_trivial_path_open(self):
+        # T3 reads 5b: a stack trace and a main-thread check are not thread
+        # use on either path.
+        status, d = self.run_json('iTermQStack')
+        self.assertEqual(d['path'], 'trivial', [c for c in d['trivial_conditions'] if c['status'] != 'PASS'])
+
+    def test_each_requirement_is_printed_and_listed_and_fails_nothing(self):
+        for cid, name in self.REQUIRES_ALONE:
+            status, d = self.run_json(name)
+            c = self.condition(d, cid)
+            self.assertEqual(c['status'], qu.REQUIRES, (name, c))
+            self.assertEqual(c['evidence'][0], 'requires: ' + qu.REQUIREMENTS[cid], name)
+            self.assertEqual(d['requires'], [cid], name)
+            self.assertNotIn('FAIL', [x['status'] for x in d['conditions']], (name, d['conditions']))
+            self.assertEqual(status, 0, name)
+            status, text = self.run_text(name)
+            self.assertRegex(text, r'(?m)^REQUIRES %s ' % cid)
+            self.assertIn('; REQUIRES: %s. Exit 0.' % cid, text)
+        status, text = self.run_text('iTermQDealloc')
+        self.assertIn('\nPath: light (not trivial: T7); requires: 4c.\n', text)
+        # A trivial unit's requirements are listed on its path line too.
+        status, text = self.run_text('iTermQXib')
+        self.assertIn('\nPath: trivial; requires: 3a.\n', text)
 
     def test_sent_to_from_per_frame_code_is_manual(self):
         status, d = self.run_json('iTermQPerFrame')
@@ -827,9 +1115,9 @@ class QualifyTest(unittest.TestCase):
     def test_list_prints_the_classes_with_no_failure_sorted_by_size(self):
         status, d = self.run_json('--list')
         names = [c['class'] for c in d['classes']]
-        for good in ('iTermQLeaf', 'iTermQShy', 'iTermQShared', 'iTermQRel'):
+        for good in ('iTermQLeaf', 'iTermQShy', 'iTermQShared', 'iTermQSel', 'iTermQDeallocLog'):
             self.assertIn(good, names)
-        for bad in ('iTermQBusy', 'iTermQHot', 'iTermWidget', 'iTermQSel', 'iTermQCxx'):
+        for bad in ('iTermQBusy', 'iTermQHot', 'iTermWidget', 'iTermQCxx', 'iTermQRel'):
             self.assertNotIn(bad, names)
         lines = [c['lines'] for c in d['classes']]
         self.assertEqual(lines, sorted(lines))
@@ -858,20 +1146,21 @@ class QualifyTest(unittest.TestCase):
 
     def test_named_in_the_sdef_but_trivial(self):
         status, d = self.run_json('iTermQScript')
-        self.assertEqual(self.statuses(d)['3b'], 'FAIL')
+        self.assertEqual(self.statuses(d)['3b'], qu.REQUIRES)
         self.assertEqual(set(self.trivial_statuses(d).values()), {'PASS'}, d['trivial_conditions'])
         self.assertEqual(d['path'], 'trivial')
         self.assertEqual(d['body_lines'], 3)
-        self.assertEqual(status, 1, 'the exit status still answers the light conditions')
+        self.assertEqual(status, 0, 'the exit status answers the light conditions, and a requirement fails none')
         status, text = self.run_text('iTermQScript')
-        self.assertIn('Path: trivial.', text)
+        self.assertIn('\nPath: trivial; requires: 3b.\n', text)
         self.assertRegex(text, r'(?m)^PASS +T1 ')
 
     def test_reflective_names_do_not_stop_the_trivial_path(self):
-        for cls_name, cid in (('iTermQXib', '3a'), ('iTermQPlist', '3b'), ('iTermQSel', '3f'),
-                              ('iTermQReflect', '3d'), ('iTermQTyped', '2'), ('iTermQBig', '1')):
+        for cls_name, cid, expected in (('iTermQXib', '3a', qu.REQUIRES), ('iTermQPlist', '3b', qu.REQUIRES),
+                                        ('iTermQSel', '3f', qu.REQUIRES), ('iTermQReflect', '3d', qu.REQUIRES),
+                                        ('iTermQEleven', '2', 'FAIL'), ('iTermQBig', '1', 'FAIL')):
             status, d = self.run_json(cls_name)
-            self.assertEqual(self.statuses(d)[cid], 'FAIL', cls_name)
+            self.assertEqual(self.statuses(d)[cid], expected, cls_name)
             self.assertEqual(d['path'], 'trivial', (cls_name, [c for c in d['trivial_conditions']
                                                                if c['status'] != 'PASS']))
 
@@ -895,7 +1184,7 @@ class QualifyTest(unittest.TestCase):
                      ('T3', 'iTermQLock'), ('T4', 'iTermQRetain'), ('T4', 'iTermQMaker'), ('T4', 'iTermQBlock'),
                      ('T5', 'iTermQCxx'), ('T6', 'iTermQPointer'), ('T7', 'iTermQLoad'), ('T7', 'iTermQSwizzle'),
                      ('T8', 'iTermQStore'), ('T8', 'iTermQHot'), ('T8', 'iTermQCoder'), ('T8', 'iTermQParent'),
-                     ('T8', 'iTermQProfileKey'), ('T8', 'iTermQCoreData'), ('T9', 'iTermQTwoTargets'),
+                     ('T8', 'iTermQCoreData'), ('T9', 'iTermQTwoTargets'),
                      ('T10', 'iTermQImportedDirect'), ('T10', 'iTermQImportedVia'), ('T10', 'NSString(QReservedUse)'),
                      ('T10', 'iTermQMacroHeader'), ('T10', 'iTermQFunc'), ('T10', 'iTermQCatHost'),
                      ('T10', 'iTermQInlineFunc'), ('T10', 'iTermQPlusHost')]
@@ -910,7 +1199,8 @@ class QualifyTest(unittest.TestCase):
             self.assertNotEqual(d['path'], 'trivial', cls_name)
 
     def test_a_manual_condition_is_never_trivial(self):
-        for cls_name, tid in (('iTermQStoreClient', 'T8'), ('iTermQPerFrame', 'T8'), ('iTermQTimer', 'T3')):
+        for cls_name, tid in (('iTermQStoreClient', 'T8'), ('iTermQPerFrame', 'T8'), ('iTermQTimer', 'T3'),
+                              ('iTermQProfileKey', 'T8')):
             status, d = self.run_json(cls_name)
             self.assertEqual(self.trivial_statuses(d)[tid], 'MANUAL', (cls_name, self.trivial_condition(d, tid)))
             self.assertNotEqual(d['path'], 'trivial', cls_name)
@@ -1130,9 +1420,11 @@ class QualifyTest(unittest.TestCase):
         for name in ('iTermQScript', 'iTermQXib', 'iTermQFifty', 'iTermQErrorOut', 'NSString(QExtra)',
                      'iTermQApp(Scripting)'):
             self.assertEqual(by[name]['path'], 'trivial', by[name])
-        for name in ('iTermQFiftyOne', 'iTermQRel'):
+        for name in ('iTermQFiftyOne', 'iTermQDeallocLog'):
             self.assertEqual(by[name]['path'], 'light', by[name])
-        for name in ('iTermQBusy', 'iTermQApp(Blocks)', 'iTermQCxx'):
+        # iTermQRel manages its own memory, so ARC would change it: full until
+        # the owner answers on ARC on the light path (light condition 9).
+        for name in ('iTermQBusy', 'iTermQApp(Blocks)', 'iTermQCxx', 'iTermQRel'):
             self.assertEqual(by[name]['path'], 'full', by[name])
         self.assertEqual(by['iTermQFiftyOne']['not_trivial_because'], ['T1'])
         for name, tid in (('iTermQTwoTargets', 'T9'), ('iTermQImportedDirect', 'T10'), ('iTermQImportedVia', 'T10')):
@@ -1846,6 +2138,16 @@ class DatabaseBaseTest(unittest.TestCase):
         self.assertEqual(qu.db_base_manual(c2, []).status, 'PASS')
         self.assertEqual(qu.db_base_manual(qu.Condition('2', 'FAIL', [], 'how'), unparsed).status, 'FAIL')
         self.assertEqual(qu.db_base_manual(qu.Condition('7', 'PASS', [], 'how'), unparsed).status, 'PASS')
+
+    def test_db_base_manual_makes_a_requirement_manual_and_keeps_it(self):
+        unparsed = ['sources/QP.swift (Swift, added or changed)']
+        for cid in ('3d', '3f'):
+            c = qu.Condition(cid, qu.REQUIRES, qu.requires(cid, ['a site']), 'how')
+            got = qu.db_base_manual(c, unparsed)
+            self.assertEqual(got.status, 'MANUAL', cid)
+            self.assertEqual(got.evidence[0], 'requires: ' + qu.REQUIREMENTS[cid])
+            self.assertIn('  sources/QP.swift (Swift, added or changed)', got.evidence)
+            self.assertEqual(qu.required_ids([got]), [cid])
 
     def test_a_stamp_for_another_commit_is_refused(self):
         head = self.land_port()
