@@ -188,7 +188,7 @@ class EventTriggerEvaluator: NSObject {
 
         for dict in array {
             guard let trigger = Trigger(fromUntrustedDict: dict) else {
-                RLog("[\(sessionDescription)] Failed to create trigger from dict: \(dict)")
+                RLog("[\(sessionDescription)] Failed to create trigger from dict: \(redacted: dict, or: "\(dict.count) keys")")
                 continue
             }
 
@@ -388,7 +388,7 @@ class EventTriggerEvaluator: NSObject {
             // process is still running.
             guard let target = trigger.eventParams?["jobName"] as? String,
                   !target.isEmpty else {
-                RLog("[\(sessionDescription)] Skip trigger \(trigger.action) for job \(job) because no jobName filter is set")
+                RLog("[\(sessionDescription)] Skip trigger \(trigger.action) for job \(redacted: job, or: "len=\(job.count)") because no jobName filter is set")
                 continue
             }
             if target.lowercased() != jobLower {
@@ -442,7 +442,7 @@ class EventTriggerEvaluator: NSObject {
 
     /// Called when the working directory changes
     @objc func directoryChanged(to path: String) {
-        RLog("[\(sessionDescription)] Directory changed to: \(path)")
+        RLog("[\(sessionDescription)] Directory changed to: \(redacted: path)")
         guard !disabled else {
             DLog("[\(sessionDescription)] Disabled, skipping directory changed triggers")
             return
@@ -463,7 +463,7 @@ class EventTriggerEvaluator: NSObject {
 
     /// Called when the remote host changes
     @objc func hostChanged(to host: String) {
-        RLog("[\(sessionDescription)] Host changed to: \(host)")
+        RLog("[\(sessionDescription)] Host changed to: \(redacted: host)")
         guard !disabled else {
             DLog("[\(sessionDescription)] Disabled, skipping host changed triggers")
             return
@@ -484,7 +484,7 @@ class EventTriggerEvaluator: NSObject {
 
     /// Called when the user changes
     @objc func userChanged(to user: String) {
-        RLog("[\(sessionDescription)] User changed to: \(user)")
+        RLog("[\(sessionDescription)] User changed to: \(redacted: user)")
         guard !disabled else {
             DLog("[\(sessionDescription)] Disabled, skipping user changed triggers")
             return
@@ -607,7 +607,7 @@ class EventTriggerEvaluator: NSObject {
     /// `messages` contains the decoded text values from the notification (e.g., title, message, subtitle).
     /// The trigger fires if any of them matches the filter regex.
     @objc func notificationPosted(messages: [String]) {
-        RLog("[\(sessionDescription)] Notification posted: \(messages)")
+        RLog("[\(sessionDescription)] Notification posted: \(redacted: messages, or: "count=\(messages.count)")")
         guard !disabled else {
             DLog("[\(sessionDescription)] Disabled, skipping notification posted triggers")
             return
@@ -885,7 +885,7 @@ class EventTriggerEvaluator: NSObject {
             return matches
         } catch {
             let matches = fallbackToExactMatch ? (value == pattern) : value.contains(pattern)
-            RLog("[\(sessionDescription)] Invalid regex /\(pattern)/, falling back to \(fallbackToExactMatch ? "exact" : "substring") match: \(matches)")
+            RLog("[\(sessionDescription)] Invalid regex /\(redacted: pattern, or: "len=\(pattern.count)")/, falling back to \(fallbackToExactMatch ? "exact" : "substring") match: \(matches)")
             return matches
         }
     }

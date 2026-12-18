@@ -10,6 +10,13 @@ final class AgentHookAuthTests: XCTestCase {
         var allAppsAllowed = false
         var helperRuns = 0
         var cookieRequests = 0
+        /// Whether a GrantHint exists for this process's parent.
+        var markerExists = false
+        /// Whether iTerm2 accepts a connection without a cookie (IT2ParentGrants).
+        var trusted = false
+        /// Thrown by the connection without a cookie instead of an answer, as when it times out.
+        var connectError: Error?
+        var trustedAttempts = 0
         /// What the next check returns after the helper runs, if different.
         var afterHelper: AgentHookAuth.Permission?
 
@@ -21,6 +28,14 @@ final class AgentHookAuthTests: XCTestCase {
             return AgentHookAuth.Steps(
                 allAppsAllowed: { self.allAppsAllowed },
                 check: { self.checks.removeFirst() },
+                grantLikely: { self.markerExists },
+                connectIfTrusted: {
+                    self.trustedAttempts += 1
+                    if let error = self.connectError {
+                        throw error
+                    }
+                    return self.trusted
+                },
                 consentRequestInProgress: { self.lockHeld },
                 runConsentHelper: { self.helperRuns += 1 },
                 requestCookie: {
@@ -32,7 +47,7 @@ final class AgentHookAuthTests: XCTestCase {
 
     func testPermittedSendsWithoutHelper() {
         let r = Recorder([.permitted])
-        XCTAssertEqual(AgentHookAuth.credentials(r.steps), .connect(cookie: "cookie", key: "key"))
+        XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .connect(cookie: "cookie", key: "key"))
         XCTAssertEqual(r.helperRuns, 0)
         XCTAssertEqual(r.cookieRequests, 1)
     }
@@ -44,7 +59,7 @@ final class AgentHookAuthTests: XCTestCase {
     func testDeniedNotRunningAndUnrecognizedConnectWithoutCookie() {
         for permission in [AgentHookAuth.Permission.denied, .notRunning, .unavailable] {
             let r = Recorder([permission])
-            XCTAssertEqual(AgentHookAuth.credentials(r.steps), .connectWithoutCookie, "\(permission)")
+            XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .connectWithoutCookie, "\(permission)")
             XCTAssertEqual(r.helperRuns, 0, "\(permission)")
             XCTAssertEqual(r.cookieRequests, 0, "\(permission)")
         }
@@ -54,7 +69,7 @@ final class AgentHookAuthTests: XCTestCase {
     // only to be rejected. A timed-out check means the answer isn't known, so don't connect.
     func testTimedOutSkipsConnecting() {
         let r = Recorder([.timedOut])
-        XCTAssertEqual(AgentHookAuth.credentials(r.steps), .skip)
+        XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .skip)
         XCTAssertEqual(r.helperRuns, 0)
         XCTAssertEqual(r.cookieRequests, 0)
     }
@@ -62,7 +77,7 @@ final class AgentHookAuthTests: XCTestCase {
     // The serial case: the first hook waits for the user, then gets its cookie.
     func testNeedsConsentWithNoPromptPendingWaitsForHelperThenSends() {
         let r = Recorder([.needsConsent, .permitted])
-        XCTAssertEqual(AgentHookAuth.credentials(r.steps), .connect(cookie: "cookie", key: "key"))
+        XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .connect(cookie: "cookie", key: "key"))
         XCTAssertEqual(r.helperRuns, 1)
         XCTAssertEqual(r.cookieRequests, 1)
     }
@@ -72,17 +87,100 @@ final class AgentHookAuthTests: XCTestCase {
     func testPromptPendingSkipsAtOnce() {
         let r = Recorder([.needsConsent])
         r.lockHeld = true
-        XCTAssertEqual(AgentHookAuth.credentials(r.steps), .skip)
+        XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .skip)
         XCTAssertEqual(r.helperRuns, 0)
         XCTAssertEqual(r.cookieRequests, 0)
         // Not even checked: tccd holds the check while a prompt is up.
         XCTAssertEqual(r.checks, [.needsConsent])
+        // Issue 13230: no connection at all, not even one iTerm2 might accept without a cookie.
+        XCTAssertEqual(r.trustedAttempts, 0)
+    }
+
+    // MARK: - Connecting without a cookie
+
+    // Without a hint, never try: iTerm2 would refuse, and under load refusals are what issue 13230
+    // was about. Covers every branch.
+    func testNoMarkerNeverTriesWithoutCookie() {
+        let cases: [(checks: [AgentHookAuth.Permission], lockHeld: Bool)] = [
+            ([.permitted], false),
+            ([.denied], false),
+            ([.notRunning], false),
+            ([.unavailable], false),
+            ([.timedOut], false),
+            ([.needsConsent, .permitted], false),
+            ([.needsConsent, .denied], false),
+            ([.needsConsent, .timedOut], false),
+            ([.needsConsent], true),
+        ]
+        for (checks, lockHeld) in cases {
+            let r = Recorder(checks)
+            r.lockHeld = lockHeld
+            r.trusted = true
+            XCTAssertNoThrow(try AgentHookAuth.credentials(r.steps))
+            XCTAssertEqual(r.trustedAttempts, 0, "\(checks) lockHeld=\(lockHeld)")
+        }
+    }
+
+    // A program whose it2 already had a cookie event delivered needs neither a permission check
+    // nor another event.
+    func testMarkerAndTrustedConnectsWithoutCheckOrCookie() {
+        let r = Recorder([.permitted])
+        r.markerExists = true
+        r.trusted = true
+        XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .connected)
+        XCTAssertEqual(r.trustedAttempts, 1)
+        XCTAssertEqual(r.checks, [.permitted], "no permission check")
+        XCTAssertEqual(r.helperRuns, 0)
+        XCTAssertEqual(r.cookieRequests, 0)
+    }
+
+    // A stale hint (iTerm2 forgot its grants): carry on as before, which earns the trust again.
+    func testMarkerButRefusedFallsBackToCheckAndCookie() {
+        let r = Recorder([.permitted])
+        r.markerExists = true
+        XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .connect(cookie: "cookie", key: "key"))
+        XCTAssertEqual(r.trustedAttempts, 1)
+        XCTAssertEqual(r.cookieRequests, 1)
+    }
+
+    // A timeout or an unreachable socket isn't a refusal: don't fall back to an Apple Event (and
+    // under load, one per hook) for a connection that would fail the same way.
+    func testFailureOtherThanRefusalEndsTheAttempt() {
+        let r = Recorder([.permitted])
+        r.markerExists = true
+        r.connectError = IT2Error.connectionError("timed out")
+        XCTAssertThrowsError(try AgentHookAuth.credentials(r.steps))
+        XCTAssertEqual(r.trustedAttempts, 1)
+        XCTAssertEqual(r.checks, [.permitted], "no permission check")
+        XCTAssertEqual(r.cookieRequests, 0)
+    }
+
+    // Someone else's consent prompt doesn't stop a program iTerm2 already trusts.
+    func testMarkerAndTrustedConnectsWhileConsentPromptIsUp() {
+        let r = Recorder([])
+        r.markerExists = true
+        r.trusted = true
+        r.lockHeld = true
+        XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .connected)
+        XCTAssertEqual(r.helperRuns, 0)
+    }
+
+    // But if iTerm2 refuses, a prompt is still up, so give up as before (issue 13230).
+    func testMarkerButRefusedWhileConsentPromptIsUpSkips() {
+        let r = Recorder([.needsConsent])
+        r.markerExists = true
+        r.lockHeld = true
+        XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .skip)
+        XCTAssertEqual(r.trustedAttempts, 1)
+        XCTAssertEqual(r.checks, [.needsConsent], "no permission check")
+        XCTAssertEqual(r.helperRuns, 0)
+        XCTAssertEqual(r.cookieRequests, 0)
     }
 
     func testUserDeclinesOrCheckFailsAfterHelperConnectsWithoutCookie() {
         for permission in [AgentHookAuth.Permission.denied, .unavailable] {
             let r = Recorder([.needsConsent, permission])
-            XCTAssertEqual(AgentHookAuth.credentials(r.steps), .connectWithoutCookie, "\(permission)")
+            XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .connectWithoutCookie, "\(permission)")
             XCTAssertEqual(r.helperRuns, 1, "\(permission)")
             XCTAssertEqual(r.cookieRequests, 0, "\(permission)")
         }
@@ -92,7 +190,7 @@ final class AgentHookAuthTests: XCTestCase {
     func testStillUndecidedAfterHelperSkips() {
         for permission in [AgentHookAuth.Permission.needsConsent, .timedOut] {
             let r = Recorder([.needsConsent, permission])
-            XCTAssertEqual(AgentHookAuth.credentials(r.steps), .skip, "\(permission)")
+            XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .skip, "\(permission)")
             XCTAssertEqual(r.helperRuns, 1, "\(permission)")
             XCTAssertEqual(r.cookieRequests, 0, "\(permission)")
         }
@@ -121,10 +219,14 @@ final class AgentHookAuthTests: XCTestCase {
         let r = Recorder([])
         r.allAppsAllowed = true
         r.lockHeld = true
-        XCTAssertEqual(AgentHookAuth.credentials(r.steps), .connectWithoutCookie)
+        XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .connectWithoutCookie)
         XCTAssertEqual(r.checks, [], "no permission check")
         XCTAssertEqual(r.helperRuns, 0)
         XCTAssertEqual(r.cookieRequests, 0)
+        XCTAssertEqual(r.trustedAttempts, 0, "the cookieless connection that follows is enough")
+        r.markerExists = true
+        XCTAssertEqual(try AgentHookAuth.credentials(r.steps), .connectWithoutCookie)
+        XCTAssertEqual(r.trustedAttempts, 0, "not even with a hint")
     }
 
     // MARK: - AllAppsAllowedFile

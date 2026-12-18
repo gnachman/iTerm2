@@ -227,7 +227,7 @@ static NSString *const ProfilesSessionPreferencesViewControllerPhonyShortLivedSe
 
     [self defineControl:_loggingStyle
                     key:KEY_LOGGING_STYLE
-            displayName:NSLocalizedStringWithDefaultValue(@"ProfilesSession.LogPlainText", nil, [NSBundle mainBundle], @"Log plain text, igoring control sequences", @"Display name for the logging style control")
+            displayName:NSLocalizedStringWithDefaultValue(@"ProfilesSession.LogPlainText", nil, [NSBundle mainBundle], @"Log plain text, ignoring control sequences", @"Display name for the logging style control")
                    type:kPreferenceInfoTypePopup];
 
     info = [self defineUnsearchableControl:_logDir
@@ -372,7 +372,7 @@ static NSString *const ProfilesSessionPreferencesViewControllerPhonyShortLivedSe
     __weak NSView *heightView = _progressBarHeight;
     _progressBarHeightInfo.didClamp = ^(int oobValue) {
         if (oobValue > [iTermPreferences topBottomMargins]) {
-            [heightView it_showInformativeMessageWithMarkdown:NSLocalizedStringWithDefaultValue(@"ProfilesSession.ProgressBarHeightTooTall", nil, [NSBundle mainBundle], @"The progress bar height cannot exceed the top margin’s height. You can adjust it in **Settings > Appearance > Panes > Top & Bottom Margins**.", @"Message shown when the progress bar height is clamped to the top margin height")];
+            [heightView it_showInformativeMessageWithMarkdown:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ProfilesSession.ProgressBarHeightTooTallIn", nil, [NSBundle mainBundle], @"The progress bar height cannot exceed the top margin’s height. You can adjust it in “%@”.", @"Message shown when the progress bar height is clamped to the top margin height. Markdown. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceTopBottomMargins]]];
         }
     };
     [_progressBarHeightInfo addShouldBeEnabledDependencyOnSetting:KEY_ENABLE_PROGRESS_BARS
@@ -454,7 +454,7 @@ static NSString *const ProfilesSessionPreferencesViewControllerPhonyShortLivedSe
     [self addViewToSearchIndex:_configureStatusBar
                    displayName:NSLocalizedStringWithDefaultValue(@"ProfilesSession.ConfigureStatusBar", nil, [NSBundle mainBundle], @"Configure status bar", @"Search index display name for the configure status bar control")
                        phrases:@[]
-                           key:nil];
+                           key:@"NoUserDefaultConfigureStatusBar"];
 
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(sleepPreventionCountDidChange:)

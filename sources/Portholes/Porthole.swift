@@ -14,6 +14,10 @@ protocol PortholeMarkReading: iTermMarkProtocol {
 
 @objc
 class PortholeMark: iTermMark, PortholeMarkReading, iTermWidthSavingMark {
+    // The kitty image placements of the lines the porthole replaced, put back when the porthole
+    // is removed. Kept in memory only: not saved and not copied to a doppelganger.
+    @objc var kittySavedPlacements: [NSObject]?
+
     private static let mutex = Mutex()
     let uniqueIdentifier: String
     private var _savedWidth: Int32?

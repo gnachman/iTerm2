@@ -9,6 +9,7 @@
 
 #import "iTermActionsEditingViewController.h"
 #import "iTermSnippetsEditingViewController.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @interface iTermShortcutsViewController ()
 

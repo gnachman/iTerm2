@@ -125,9 +125,10 @@ final class iTermHDRTextTests: XCTestCase {
     // MARK: - Legacy renderer
 
     // The legacy renderer adds the difference between the normal and the boosted
-    // color in one plusLighter pass, with a color in an extended-range space whose
-    // components can exceed 1.0. That relies on an extended-range context keeping
-    // the sum above 1.0.
+    // color with plusLighter, which relies on an extended-range backing store
+    // keeping the sum above 1.0. This bitmap context also keeps a set color's
+    // components above 1.0; a view's drawRect: context clamps them, which
+    // LegacyHDRTextClampTests covers.
     func testPlusLighterAddsExtendedColorPastWhiteInExtendedRangeContext() throws {
         let colorSpace = try XCTUnwrap(CGColorSpace(name: CGColorSpace.extendedSRGB))
         let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue |

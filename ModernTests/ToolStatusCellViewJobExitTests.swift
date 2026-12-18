@@ -126,4 +126,54 @@ final class ToolStatusCellViewJobExitTests: XCTestCase, iTermObject {
         scope.setValue("-zsh", forVariableNamed: iTermVariableKeySessionName)
         waitUntil(cell, shows: "-zsh")
     }
+    // A measuring cell shows the current name without building an
+    // evaluator, so measuring each row doesn't tear one down and build
+    // another.
+    func test_measuringConfigureSetsNameWithoutEvaluator() {
+        let cell = ToolStatusCellView(frame: NSRect(x: 0, y: 0, width: 200, height: 44))
+        let first = makeSessionScope(id: "s1", name: "vim")
+        cell.configure(scope: first, dotImage: nil, peerLabel: nil, shortcut: nil,
+                       statusText: "Working", statusColor: nil, detail: nil,
+                       armed: false, liveName: false)
+        XCTAssertEqual(cell.nameLabel.stringValue, "vim")
+        XCTAssertNil(cell.nameLabel.swiftyString)
+
+        let second = makeSessionScope(id: "s2", name: "make")
+        cell.configure(scope: second, dotImage: nil, peerLabel: nil, shortcut: nil,
+                       statusText: "Working", statusColor: nil, detail: nil,
+                       armed: false, liveName: false)
+        XCTAssertEqual(cell.nameLabel.stringValue, "make")
+        XCTAssertNil(cell.nameLabel.swiftyString)
+    }
+
+    // A cell that was live and is then used for measuring stops following
+    // its old session, so a later rename can't overwrite the measured name.
+    func test_measuringConfigureDropsPreviousEvaluator() {
+        let cell = ToolStatusCellView(frame: NSRect(x: 0, y: 0, width: 200, height: 44))
+        let live = makeSessionScope(id: "s1", name: "vim")
+        configure(cell, scope: live, status: "Working")
+        XCTAssertNotNil(cell.nameLabel.swiftyString)
+
+        let measured = makeSessionScope(id: "s2", name: "make")
+        cell.configure(scope: measured, dotImage: nil, peerLabel: nil, shortcut: nil,
+                       statusText: "Working", statusColor: nil, detail: nil,
+                       armed: false, liveName: false)
+        XCTAssertNil(cell.nameLabel.swiftyString)
+        XCTAssertEqual(cell.nameLabel.stringValue, "make")
+    }
+
+    // Matches session_name(): the profile name stands in when the session
+    // has no name.
+    func test_sessionNameFallsBackToProfileName() {
+        let scope = iTermVariableScope()
+        let variables = iTermVariables(context: [.session], owner: self)
+        scope.add(variables, toScopeNamed: nil)
+        scopes.append(scope)
+        frames.append(variables)
+        XCTAssertEqual(SessionNameBuiltInFunction.sessionName(in: scope), "Untitled")
+        scope.setValue("Default", forVariableNamed: iTermVariableKeySessionProfileName)
+        XCTAssertEqual(SessionNameBuiltInFunction.sessionName(in: scope), "Default")
+        scope.setValue("vim", forVariableNamed: iTermVariableKeySessionName)
+        XCTAssertEqual(SessionNameBuiltInFunction.sessionName(in: scope), "vim")
+    }
 }

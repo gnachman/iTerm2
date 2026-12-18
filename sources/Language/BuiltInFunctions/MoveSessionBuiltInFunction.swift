@@ -9,6 +9,21 @@ import Foundation
 
 class MoveSessionBuiltInFunction: iTermBuiltInFunction {
     @objc static func registerBuiltInFunction() {
+        registerMoveSession()
+        registerMoveSessionBeside()
+    }
+
+    private static func invalidArgumentError() -> NSError {
+        return NSError(domain: "com.iterm2.move-session",
+                       code: 1,
+                       userInfo: [NSLocalizedDescriptionKey: String(localized: "MoveSession.InvalidArgument", defaultValue: "Invalid argument", comment: "Error when a move_session argument is missing or the wrong type")])
+    }
+
+    // Deprecated in favor of move_session_beside. For horizontal splits,
+    // before: true has always put the moved session below the destination,
+    // the opposite of what is documented. Existing scripts may depend on
+    // that, so its behavior is frozen.
+    private static func registerMoveSession() {
         let f = iTermBuiltInFunction(name: "move_session",
                                         arguments: ["session": NSString.self,
                                                     "destination": NSString.self,
@@ -18,31 +33,67 @@ class MoveSessionBuiltInFunction: iTermBuiltInFunction {
                                         defaultValues: [:],
                                      context: .session,
                                      sideEffectsPlaceholder: "[move_session]") { parameters, completion in
+            guard let session = parameters["session"] as? String,
+                  let destination = parameters["destination"] as? String,
+                  let vertical = parameters["vertical"] as? Bool,
+                  let before = parameters["before"] as? Bool else {
+                completion(nil, invalidArgumentError())
+                return
+            }
+            let half: SplitSessionHalf = switch (vertical, before) {
+            case (false, false): .northHalf
+            case (false, true): .southHalf
+            case (true, false): .eastHalf
+            case (true, true): .westHalf
+            }
             do {
-                guard let session = parameters["session"] as? String,
-                      let destination = parameters["destination"] as? String,
-                      let vertical = parameters["vertical"] as? Bool,
-                      let before = parameters["before"] as? Bool else {
-                    completion(nil, NSError(domain: "com.iterm2.move-session",
-                                            code: 1,
-                                            userInfo: [NSLocalizedDescriptionKey: String(localized: "MoveSession.InvalidArgument", defaultValue: "Invalid argument", comment: "Error when a move_session argument is missing or the wrong type")]))
-                    return
-                }
-                do {
-                    try moveSession(session: session,
-                                    destination: destination,
-                                    vertical: vertical,
-                                    before: before)
-                    completion(nil, nil)
-                } catch {
-                    completion(nil, error)
-                }
+                try moveSession(session: session, destination: destination, half: half)
+                completion(nil, nil)
+            } catch {
+                completion(nil, error)
             }
         }
         iTermBuiltInFunctions.sharedInstance().register(f, namespace: "iterm2")
     }
 
-    private static func moveSession(session sourceID: String, destination destinationID: String, vertical: Bool, before: Bool) throws {
+    private static func registerMoveSessionBeside() {
+        let f = iTermBuiltInFunction(name: "move_session_beside",
+                                        arguments: ["session": NSString.self,
+                                                    "destination": NSString.self,
+                                                    "side": NSString.self],
+                                        optionalArguments: Set(),
+                                        defaultValues: [:],
+                                     context: .session,
+                                     sideEffectsPlaceholder: "[move_session_beside]") { parameters, completion in
+            guard let session = parameters["session"] as? String,
+                  let destination = parameters["destination"] as? String,
+                  let side = parameters["side"] as? String else {
+                completion(nil, invalidArgumentError())
+                return
+            }
+            let half: SplitSessionHalf
+            switch side {
+            case "left": half = .westHalf
+            case "right": half = .eastHalf
+            case "above": half = .northHalf
+            case "below": half = .southHalf
+            default:
+                completion(nil, NSError(domain: "com.iterm2.move-session",
+                                        code: 8,
+                                        userInfo: [NSLocalizedDescriptionKey: String(localized: "MoveSession.InvalidSide", defaultValue: "The side must be left, right, above, or below", comment: "Error when the side argument of move_session_beside is not one of the allowed values. Do not translate left, right, above, or below; they are literal argument values.")]))
+                return
+            }
+            do {
+                try moveSession(session: session, destination: destination, half: half)
+                completion(nil, nil)
+            } catch {
+                completion(nil, error)
+            }
+        }
+        iTermBuiltInFunctions.sharedInstance().register(f, namespace: "iterm2")
+    }
+
+    private static func moveSession(session sourceID: String, destination destinationID: String, half: SplitSessionHalf) throws {
         guard let source = iTermController.sharedInstance().session(withGUID: sourceID),
               let destination = iTermController.sharedInstance().session(withGUID: destinationID) else {
             throw NSError(domain: "com.iterm2.move-session",
@@ -76,18 +127,6 @@ class MoveSessionBuiltInFunction: iTermBuiltInFunction {
         if sourceTab.hasMaximizedPane() {
             sourceTab.unmaximize()
         }
-        let half: SplitSessionHalf = {
-            switch (vertical, before) {
-            case (false, false):
-                return .northHalf
-            case (false, true):
-                return .southHalf
-            case (true, false):
-                return .eastHalf
-            case (true, true):
-                return .westHalf
-            }
-        }()
         MovePaneController.sharedInstance().movePane(source)
         MovePaneController.sharedInstance().didSelectDestinationSession(destination, half: half)
     }

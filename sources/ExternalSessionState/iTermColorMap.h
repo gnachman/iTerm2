@@ -170,6 +170,16 @@ extern const int kColorMap24bitBase;
                             green:(int)green
                              blue:(int)blue;
 
+// The keys of the colors that a program can reset one at a time with an escape sequence: the
+// foreground, background, cursor, selection and selected text colors, and the 16 ANSI colors.
++ (NSArray<NSNumber *> *)colorMapKeysResettableByEscapeSequence;
+
+// The base profile keys of the colors in +colorMapKeysResettableByEscapeSequence, in the same order.
++ (NSArray<NSString *> *)baseProfileKeysResettableByEscapeSequence;
+
+// Maps color map keys to base profile keys. The same as the instance method of this name.
++ (NSDictionary<NSNumber *, NSString *> *)colormapKeyToProfileKeyDictionary;
+
 - (void)setColor:(NSColor *)theColor forKey:(iTermColorMapKey)theKey;
 - (iTermColorMap *)copy;
 

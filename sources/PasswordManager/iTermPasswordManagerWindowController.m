@@ -533,7 +533,7 @@ static NSArray<NSString *> *gTerminalCachedCombinedAccountNames;
                 byExtendingSelection:NO];
         [_tableView scrollRowToVisible:index];
     } else if (!self.isUnlocked) {
-        RLog(@"set _accountNameToSelectAfterAuthentication to %@", name);
+        RLog(@"set _accountNameToSelectAfterAuthentication to %@", RLogRedact(name, @"[name]"));
         _accountNameToSelectAfterAuthentication = [name copy];
     } else {
         DLog(@"failed to find %@ among %@", name, [[_entries mapWithBlock:^id _Nullable(id<PasswordManagerAccount>  _Nonnull anObject) {
@@ -1137,7 +1137,7 @@ static NSArray<NSString *> *gTerminalCachedCombinedAccountNames;
     _passwordSpinner.hidden = YES;
     if (!self.currentDataSource.canEditPassword) {
         _newAccountPassword.enabled = NO;
-        _newAccountPassword.placeholderString = @"Cannot change password here";
+        _newAccountPassword.placeholderString = NSLocalizedStringWithDefaultValue(@"PasswordManager.CannotChangePassword", nil, [NSBundle mainBundle], @"Cannot change password here", @"Placeholder in the password field when the data source does not support changing passwords");
         // Generate writes into the same secure field; disable it too, otherwise the user
         // could inject a password into a data source that just declared it cannot set one.
         _generatePasswordButton.enabled = NO;
@@ -1149,7 +1149,7 @@ static NSArray<NSString *> *gTerminalCachedCombinedAccountNames;
         [self prefillPasswordForEntry:entry];
     }
     [self updateNewAccountOkButtonEnabled];
-    _newAccountPanel.title = @"Edit Account";
+    _newAccountPanel.title = NSLocalizedStringWithDefaultValue(@"PasswordManager.EditAccountTitle", nil, [NSBundle mainBundle], @"Edit Account", @"Title of the panel for editing an account in the password manager");
     [self configureFirstAddAccountToggle];
     NSWindow *panel = _newAccountPanel;
     [self.window beginSheet:panel completionHandler:^(NSModalResponse response) {
@@ -2007,7 +2007,7 @@ static NSInteger const kDynamicMenuItemTag = 9999;
 - (void)didBecomeReady {
     DLog(@"didBecomeReady");
     if (_accountNameToSelectAfterAuthentication) {
-        RLog(@"will select %@", _accountNameToSelectAfterAuthentication);
+        RLog(@"will select %@", RLogRedact(_accountNameToSelectAfterAuthentication, @"[name]"));
         [self selectAccountName:_accountNameToSelectAfterAuthentication];
         _accountNameToSelectAfterAuthentication = nil;
     } else {
@@ -2531,7 +2531,7 @@ static NSArray<NSString *> *gBrowserCachedCombinedAccountNames;
 
 - (void)reallySelectAccountName:(NSString *)name {
     if (!self.isUnlocked) {
-        RLog(@"set _accountNameToSelectAfterAuthentication to %@", name);
+        RLog(@"set _accountNameToSelectAfterAuthentication to %@", RLogRedact(name, @"[name]"));
         _accountNameToSelectAfterAuthentication = [name copy];
         return;
     }

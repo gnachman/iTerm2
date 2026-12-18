@@ -15,8 +15,12 @@ class UnderlineRendererTransientState: iTermMetalCellRendererTransientState {
         var row: Int32
         var startColumn: Int32
         var endColumn: Int32  // inclusive
+        // Where the span is drawn, in pixels from the grid's left edge.
+        var left: Float
+        var right: Float
         var style: Int32
         var isStrikethrough: Bool
+        var isOverline: Bool
         var isASCII: Bool
         var color: vector_float4
         var lineAttribute: iTermLineAttribute
@@ -55,12 +59,16 @@ class UnderlineRendererTransientState: iTermMetalCellRendererTransientState {
             let s = base[i]
             let baseStyle = s.style & ~Int32(iTermMetalUnderlineSpanASCIIFlag)
             let isStrike = baseStyle == Int32(iTermMetalGlyphAttributesUnderlineStrikethrough.rawValue)
+            let isOverline = baseStyle == Int32(iTermMetalUnderlineSpanStyleOverline)
             let isASCII = (s.style & Int32(iTermMetalUnderlineSpanASCIIFlag)) != 0
             spans.append(Span(row: Int32(s.row),
                               startColumn: Int32(s.startColumn),
                               endColumn: Int32(s.endColumn),
+                              left: s.left,
+                              right: s.right,
                               style: baseStyle,
                               isStrikethrough: isStrike,
+                              isOverline: isOverline,
                               isASCII: isASCII,
                               color: s.color,
                               lineAttribute: s.lineAttribute))
@@ -111,6 +119,28 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
                                               commandBuffer: commandBuffer)
     }
 
+    // The line offset and thickness to give the shader for a double (or hyperlink) underline, in
+    // pixels. These are whole numbers so that the lines, which are purely horizontal, are never
+    // antialiased.
+    //
+    // The upper line is centered two points above the bottom of the cell, like the legacy
+    // renderer's. If that isn't possible on whole pixels then it goes half a pixel lower, which is
+    // where the legacy renderer's rounding puts it. For example, with a scale of 2, counting pixels
+    // up from the bottom of the cell:
+    //
+    //   Thickness   Lower line   Upper line
+    //           1            1            3
+    //           2        -1, 0         3, 4
+    //
+    // The shader adds one to a pixel's distance from the bottom of the cell (see VerticalCoverage)
+    // and then draws the lower line one thickness below the offset, but no lower than zero, and the
+    // upper line two thicknesses above the lower one.
+    static func doubleUnderlineMetrics(thickness: Float, scale: Float) -> (offset: Float, thickness: Float) {
+        let wholeThickness = max(1, thickness.rounded())
+        let bottomOfUpperLine = (2 * scale - wholeThickness / 2).rounded(.down)
+        return (offset: bottomOfUpperLine + 1 - wholeThickness, thickness: wholeThickness)
+    }
+
     func draw(with frameData: iTermMetalFrameData, transientState: iTermMetalCellRendererTransientState) {
         guard let tState = transientState as? UnderlineRendererTransientState,
               !tState.isEmpty,
@@ -119,7 +149,6 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
         }
 
         let scale = Float(tState.configuration.scale)
-        let cellWidth = Float(tState.cellConfiguration.cellSize.width)
         let cellHeight = Float(tState.cellConfiguration.cellSize.height)
         let cellHeightWithoutSpacing = Float(tState.cellConfiguration.cellSizeWithoutSpacing.height)
         let marginLeft = Float(tState.margins.left)
@@ -142,6 +171,9 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
             var descriptor: iTermMetalUnderlineDescriptor
             if span.isStrikethrough {
                 descriptor = tState.strikethroughDescriptor
+            } else if span.isOverline {
+                // Only the thickness is used; overlines are as thick as underlines.
+                descriptor = span.isASCII ? tState.asciiUnderlineDescriptor : tState.nonAsciiUnderlineDescriptor
             } else if span.isASCII {
                 descriptor = tState.asciiUnderlineDescriptor
                 // ASCII glyphs are shifted by asciiOffset.height relative to non-ASCII.
@@ -151,10 +183,16 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
                 descriptor = tState.nonAsciiUnderlineDescriptor
             }
 
-            let underlineThickness = descriptor.thickness * scale
+            var underlineThickness = descriptor.thickness * scale
             // Positive underline offset moves up visually.
             let underlineOffset: Float
-            if span.isStrikethrough {
+            if span.isOverline {
+                // At the top of the text area. cellOriginY below already includes verticalShift,
+                // so the text area spans cellHeightWithoutSpacing from there. With line spacing
+                // below 100% the text is taller than the quad, so clamp to the quad's top or the
+                // line would be clipped away.
+                underlineOffset = max(0, min(cellHeightWithoutSpacing, cellHeight) - underlineThickness)
+            } else if span.isStrikethrough {
                 if span.lineAttribute == .doubleHeightTop {
                     // Draw at the very bottom of the top-half cell.
                     underlineOffset = 0
@@ -166,74 +204,8 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
                 }
             } else if span.style == Int32(iTermMetalGlyphAttributesUnderlineDouble.rawValue) ||
                       span.style == Int32(iTermMetalGlyphAttributesUnderlineHyperlink.rawValue) {
-                // Match the legacy double/hyperlink underline position from
-                // iTermTextDrawingHelper.m:2905:
-                //
-                //   origin.y = rect.origin.y + cellSize.height - 2
-                //
-                // The legacy stroke center is 2 points from the cell bottom.
-                // iTermShapeBuilder converts this to a pixel-aligned filled rect
-                // via pixelAlignedRect(), which calls convertToDeviceSpace, rounds
-                // each edge, then converts back. The formula below reproduces where
-                // the legacy rect actually lands.
-                //
-                // --- Why -1.5? ---
-                //
-                // It is the sum of two corrections (-0.5 and -1.0):
-                //
-                // -0.5: VerticalCoverage (Underline.metal) maps each fragment to
-                //   a cell-relative position with:
-                //     originOfCellInPixelSpace = pixelPos.y + 0.5 - cellBottomY
-                //   The +0.5 shifts pixel centers (at half-integer positions) up by
-                //   half a pixel: a pixel at device position p from the cell bottom
-                //   gets VerticalCoverage range [p+1, p+2] instead of [p, p+1].
-                //   Subtracting 0.5 from the offset compensates.
-                //
-                // -1.0: The legacy renderer's pixelAlignedRect() rounds device-space
-                //   coordinates via round(). In a window-backed CGContext, device y
-                //   is NEGATIVE because macOS device space has y-up (Quartz) while
-                //   the flipped view has y-down. C's round() rounds half-integers
-                //   away from zero, and for negative values "away from zero" means
-                //   more negative — the opposite direction vs. positive values.
-                //   This shifts the pixel-aligned rect by 1 device pixel:
-                //
-                //     round(-60.5) = -61      (negative: rounds MORE negative)
-                //     round( 60.5) =  61      (positive: rounds MORE positive)
-                //
-                //   The Metal renderer has no pixelAlignedRect or round() call, so
-                //   it needs -1.0 to match where the legacy rect actually lands.
-                //
-                // --- Worked example (retina S=2, T=1, cellHeight=15pt) ---
-                //
-                //   Legacy renderer (iTermTextDrawingHelper.m):
-                //     stroke center:  y = 30         (= cellTop 17 + 15 - 2)
-                //     lineWidth:      0.5 pt
-                //     fill rect:      y ∈ [29.75, 30.25]   (center ± halfWidth)
-                //     device rect:    y ∈ [-60.5, -59.5]   (×-2, negative device space)
-                //     after round():  y ∈ [-61, -60]        (round away from zero)
-                //     back to user:   y ∈ [30, 30.5]
-                //     cell bottom:    y = 32
-                //     distance:       32 - 30.5 = 1.5 pt = 3 device px from cell bottom
-                //                       → lights up pixel p=3
-                //
-                //   Metal renderer (this code + Underline.metal):
-                //     underlineOffset = 2·2 + 1/2 - 1.5 = 3.0
-                //     shader adjusts:  lineOffset = 3.0 - 1.0 = 2.0
-                //     upper band:      VC [4.0, 5.0]   (= lineOffset + 2T to + 3T)
-                //     pixel p=3 has:   VC [4, 5]        (= [p+1, p+2])
-                //                       → full coverage on pixel p=3  ✓
-                //
-                //        cell bottom                              cell top
-                //        (y=32)                                    (y=17)
-                //     ┌──────────────────────────────────────────────────┐
-                //     │ p=0 │ p=1 │ p=2 │ p=3 │ p=4 │ ...             │
-                //     │     │lower│     │upper│     │                   │
-                //     │     │ ██  │     │ ██  │     │                   │
-                //     └──────────────────────────────────────────────────┘
-                //       VC:  1  2   2  3  3  4  4  5   5  6
-                //           lower band    upper band
-                //           [2,  3]       [4,  5]
-                underlineOffset = 2 * scale + underlineThickness / 2 - 1.5
+                (underlineOffset, underlineThickness) = Self.doubleUnderlineMetrics(thickness: underlineThickness,
+                                                                                    scale: scale)
             } else {
                 underlineOffset = max(underlineThickness, cellHeight - descriptor.offset * scale)
             }
@@ -249,8 +221,8 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
             // Quad covers the full cell height for this row in pixel space (y=0 at viewport bottom).
             // Extend below the cell by a few pixels so the lower line of double/curly/hyperlink
             // underlines isn't clipped (they can sit at offset 0 — the very bottom of the cell).
-            let quadLeft = marginLeft + Float(span.startColumn) * cellWidth
-            let quadRight = marginLeft + Float(span.endColumn + 1) * cellWidth
+            let quadLeft = marginLeft + span.left
+            let quadRight = marginLeft + span.right
             let quadBottom = cellOriginY - scale * 2
             let quadTop = cellOriginY + cellHeight
 
@@ -286,7 +258,8 @@ class UnderlineRenderer: NSObject, iTermMetalCellRendererProtocol {
                 color: span.color,
                 lineOffset: underlineOffset,
                 lineThickness: underlineThickness,
-                style: span.style,
+                // The shader draws an overline as a solid line, like a strikethrough.
+                style: span.isOverline ? Int32(iTermMetalGlyphAttributesUnderlineStrikethrough.rawValue) : span.style,
                 scale: scale
             )
             let spanInfoBuffer = withUnsafePointer(to: &spanInfo) { ptr in

@@ -1,0 +1,12 @@
+# zero-cbt
+description: CBT 0 (CSI 0 Z) with the cursor on row 2, column 12.
+# Four rows of text, then the cursor goes to row 2, column 12 (the L).
+send: \e[1;1Habcdefghijklmnopqrst
+send: \e[2;1HABCDEFGHIJKLMNOPQRST
+send: \e[3;1H01234567890123456789
+send: \e[4;1Huvwxyzuvwxyzuvwxyzuv
+send: \e[2;12H
+# The sequence under test.
+send: \e[0Z
+# The probe shows where the cursor went.
+send: X

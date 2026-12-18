@@ -38,7 +38,6 @@
 #import "iTermShaderTypes.h"
 #import "iTermTextRenderer.h"
 #import "iTermTextureArray.h"
-#import "MovingAverage.h"
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"
 #import "NSMutableData+iTerm.h"
@@ -57,10 +56,23 @@
 
 @implementation iTermMetalCursorInfo {
     vector_float4 _normalTextColors[iTermBoxCursorMaxColumns];
+    vector_float4 _normalBackgroundColors[iTermBoxCursorMaxColumns];
 }
 
 - (const vector_float4 *)normalTextColors {
     return _normalTextColors;
+}
+
+- (const vector_float4 *)normalBackgroundColors {
+    return _normalBackgroundColors;
+}
+
+- (void)recordNormalBackgroundColor:(vector_float4)color forColumn:(int)x {
+    const int i = x - _normalTextColorsFirstColumn;
+    if (i < 0 || i >= _normalTextColorsCount) {
+        return;
+    }
+    _normalBackgroundColors[i] = color;
 }
 
 - (void)recordNormalTextColor:(vector_float4)color forColumn:(int)x {
@@ -76,8 +88,58 @@
     _normalTextColors[_normalTextColorsCount++] = color;
 }
 
+- (void)setColumnGeometry:(iTermColumnGeometry *)columnGeometry
+                     line:(const screen_char_t *)line
+                    width:(int)width {
+    if (!columnGeometry) {
+        _columnBox = nil;
+        return;
+    }
+    _columnBox = [[iTermNaturalWidthCursorBox alloc] initWithGeometry:columnGeometry
+                                                               column:_coord.x
+                                                                count:_doubleWidth ? 2 : 1
+                                                                 line:line
+                                                                width:width];
+}
+
+- (CGFloat)columnShift {
+    return _columnBox ? _columnBox.columnShift : 0;
+}
+
+- (CGPoint)drawingPixelOffset {
+    return CGPointMake(_pixelOffset.x + self.columnShift * _scale, _pixelOffset.y);
+}
+
+- (CGFloat)columnLeftShift {
+    return _columnBox ? _columnBox.columnLeftShift : 0;
+}
+
+- (CGPoint)columnPixelOffset {
+    return CGPointMake(_pixelOffset.x + self.columnLeftShift * _scale, _pixelOffset.y);
+}
+
+- (CGPoint)copyModeDrawingPixelOffset {
+    return CGPointMake(_copyModeColumnShift * _scale, 0);
+}
+
+- (CGFloat)widthInCells {
+    if (_columnBox) {
+        return _columnBox.widthInCells;
+    }
+    return _doubleWidth ? 2 : 1;
+}
+
 - (void)enumerateBoxCoverageInRowOfWidth:(int)width
                                    block:(void (^ NS_NOESCAPE)(int x, CGFloat coverage))block {
+    if (_columnBox) {
+        [_columnBox enumerateCoverageWithColumnOffset:_columnOffset
+                                                width:width
+                                           maxColumns:iTermBoxCursorMaxColumns
+                                                block:^(int32_t x, CGFloat coverage) {
+            block(x, coverage);
+        }];
+        return;
+    }
     const CGFloat boxLeft = _coord.x + _columnOffset;
     const CGFloat boxRight = boxLeft + (_doubleWidth ? 2 : 1);
     const int firstColumn = MAX(0, (int)floor(boxLeft));
@@ -133,6 +195,10 @@ typedef struct {
     CGFloat panelReservationPixels;
     BOOL extendBackgroundColorIntoMargins;
 } iTermMetalDriverMainThreadState;
+
+// Number of iTermMetalDriver instances not yet deallocated. Logged on every change so the retrospective
+// debug log shows whether drivers removed from their views are being kept alive (issue 13284).
+static _Atomic int gLiveMetalDriverCount;
 
 // Serialize slow command queue releases across tabs without blocking the rendering queue.
 static dispatch_queue_t iTermMetalDriverReleaseQueue(void) {
@@ -299,7 +365,13 @@ static dispatch_queue_t iTermMetalDriverReleaseQueue(void) {
         _underlineCompositeRenderer = [[iTermUnderlineCompositeRenderer alloc] initWithDevice:device];
         _kittyImageRenderer = [[iTermKittyImageRenderer alloc] initWithDevice:device];
 
-        _commandQueue = [device newCommandQueue];
+        if ([iTermAdvancedSettingsModel metalSharedCommandQueue]) {
+            _commandQueue = [iTermMetalCommandQueueProvider commandQueueForDevice:device];
+        } else {
+            _commandQueue = [device newCommandQueue];
+        }
+        const int liveDrivers = atomic_fetch_add_explicit(&gLiveMetalDriverCount, 1, memory_order_relaxed) + 1;
+        RLog(@"Created metal driver %@. %d are now alive.", _identifier, liveDrivers);
 #if ENABLE_PRIVATE_QUEUE
         // TexturePageCollection, TexturePage, and iTermTexturePageCollectionSharedPointer are shared
         // among all sessions but are not thread-safe. For now move all metal drivers to a single
@@ -342,6 +414,8 @@ static dispatch_queue_t iTermMetalDriverReleaseQueue(void) {
 }
 
 - (void)dealloc {
+    const int liveDrivers = atomic_fetch_sub_explicit(&gLiveMetalDriverCount, 1, memory_order_relaxed) - 1;
+    RLog(@"Deallocated metal driver %@. %d are still alive.", _identifier, liveDrivers);
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 
     // This reference to _mainThreadState is *possibly* unsafe! dealloc gets called off the main
@@ -881,6 +955,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
             BOOL belongsToBlock;
             NSUInteger glyphKeyCount;
             BOOL hasUnderlineOrStrikethrough;
+            iTermColumnGeometry *columnGeometry = nil;
             [frameData.perFrameState metalGetGlyphKeysData:rowData.keysData
                                              glyphKeyCount:&glyphKeyCount
                                                 attributes:rowData.attributesData.mutableBytes
@@ -898,8 +973,10 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                             drawableGlyphs:&drawableGlyphs
                                                       date:&date
                                             belongsToBlock:&belongsToBlock
-                               hasUnderlineOrStrikethrough:&hasUnderlineOrStrikethrough];
+                               hasUnderlineOrStrikethrough:&hasUnderlineOrStrikethrough
+                                            columnGeometry:&columnGeometry];
             rowData.glyphKeyCount = glyphKeyCount;
+            rowData.columnGeometry = columnGeometry;
             rowData.backgroundColorRLEData.length = rles * sizeof(iTermMetalBackgroundColorRLE);
             rowData.date = date;
             rowData.numberOfBackgroundRLEs = rles;
@@ -1202,8 +1279,8 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                           stat:iTermMetalFrameDataStatPqEnqueueDrawUnderlines];
     }
 
-    _kittyImageRenderer.minZ = 1;
-    _kittyImageRenderer.maxZ = INT32_MAX;
+    const BOOL cursorPartsDrawnUnderImages = [self drawCursorPartsUnderKittyImagesOverTextWithFrameData:frameData];
+    _kittyImageRenderer.layer = iTermKittyImageLayerOverText;
     [self drawCellRenderer:_kittyImageRenderer
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawImage];
@@ -1224,13 +1301,20 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawBlocks];
 
-    if (!frameData.perFrameState.shouldDrawCursorGuideBelowText) {
-        [self drawCellRenderer:_cursorGuideRenderer
-                     frameData:frameData
-                          stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+    switch ([self cursorGuidePlacementWithFrameData:frameData]) {
+        case iTermCursorGuidePlacementBelowText:
+            break;
+        case iTermCursorGuidePlacementAboveText:
+            [self drawCellRenderer:_cursorGuideRenderer
+                         frameData:frameData
+                              stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+            break;
+        case iTermCursorGuidePlacementAboveTextAroundBlockCursor:
+            [self drawCursorGuideWithFrameData:frameData insideBlockCursor:NO];
+            break;
     }
 
-    [self drawCursorAfterTextWithFrameData:frameData];
+    [self drawCursorAfterTextWithFrameData:frameData partsDrawnUnderImages:cursorPartsDrawnUnderImages];
 
     if (_terminalButtonRenderer) {
         [self drawCellRenderer:_pillBackgroundRenderer
@@ -1590,14 +1674,15 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         const int width = frameData.gridSize.width;
         [cursorInfo enumerateBoxCoverageInRowOfWidth:width block:^(int x, CGFloat coverage) {
             const CGFloat t = coverage * fade;
+            // The cursor's own cell uses the background computed for the cursor; a neighbor the
+            // box is sliding over uses that cell's background. The text renderer decides HDR text
+            // for the column from it, not from the mixed color below.
+            const vector_float4 normalBg = (x == cursorInfo.coord.x) ? cursorInfo.backgroundColor : glyphAttributes[x].backgroundColor;
+            [cursorInfo recordNormalBackgroundColor:normalBg forColumn:x];
             if (t >= 1.0) {
                 glyphAttributes[x].foregroundColor = cursorInfo.textColor;
                 glyphAttributes[x].backgroundColor = cursorBg;
             } else {
-                // The cursor's own cell uses the background computed for the
-                // cursor (as before slides were supported); a neighbor the box
-                // is sliding over uses that cell's background.
-                const vector_float4 normalBg = (x == cursorInfo.coord.x) ? cursorInfo.backgroundColor : glyphAttributes[x].backgroundColor;
                 glyphAttributes[x].backgroundColor = simd_mix(normalBg, cursorBg, simd_make_float4(t, t, t, t));
             }
             glyphAttributes[x].hasUnderlineColor = NO;
@@ -1605,15 +1690,25 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         [rowWithCursor.attributesData checkForOverrun];
     }
 
+    // On a natural-width row the cursors are drawn where their columns are, as in
+    // the legacy renderer.
+    const CGPoint cursorPixelOffset = cursorInfo.drawingPixelOffset;
+    const CGFloat cursorWidthInCells = cursorInfo.widthInCells;
     if (cursorInfo.copyMode) {
         iTermCopyModeCursorRendererTransientState *tState = [frameData transientStateForRenderer:_copyModeCursorRenderer];
+        // The width decides the size of the texture that setting `selecting` makes, so it is set
+        // first.
+        tState.doubleWidth = cursorInfo.copyModeCursorDoubleWidth;
         tState.selecting = cursorInfo.copyModeCursorSelecting;
         tState.coord = cursorInfo.copyModeCursorCoord;
+        tState.pixelOffset = cursorInfo.copyModeDrawingPixelOffset;
     }
     const CGFloat cursorFadeAlpha = cursorInfo.fadeAlpha;
     if (cursorInfo.cursorVisible && cursorInfo.password) {
         iTermCursorRendererTransientState *tState = [frameData transientStateForRenderer:_keyCursorRenderer];
         tState.coord = cursorInfo.coord;
+        // The key doesn't slide, so it gets only the column shift.
+        tState.pixelOffset = CGPointMake(cursorInfo.columnLeftShift * cursorInfo.scale, 0);
         tState.fadeAlpha = cursorFadeAlpha;
         tState.backgroundIsDark = SIMDPerceivedBrightness(cursorInfo.backgroundColor) < 0.5;
     } else if (cursorInfo.cursorVisible) {
@@ -1625,14 +1720,16 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                 tState.useHDRCursor = cursorInfo.useHDRWhite;
                 tState.hdrBrightness = cursorInfo.hdrBrightness;
                 tState.doubleWidth = cursorInfo.doubleWidth;
-                tState.pixelOffset = cursorInfo.pixelOffset;
+                tState.widthInCells = cursorWidthInCells;
+                tState.pixelOffset = cursorPixelOffset;
                 tState.fadeAlpha = cursorFadeAlpha;
 
                 iTermCursorRendererTransientState *shadowTState = [frameData transientStateForRenderer:_horizontalShadowCursorRenderer];
                 shadowTState.coord = cursorInfo.coord;
                 shadowTState.color = cursorInfo.cursorColor;
                 shadowTState.doubleWidth = cursorInfo.doubleWidth;
-                shadowTState.pixelOffset = cursorInfo.pixelOffset;
+                shadowTState.widthInCells = cursorWidthInCells;
+                shadowTState.pixelOffset = cursorPixelOffset;
                 shadowTState.fadeAlpha = cursorFadeAlpha;
                 break;
             }
@@ -1643,15 +1740,17 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                 tState.useHDRCursor = cursorInfo.useHDRWhite;
                 tState.hdrBrightness = cursorInfo.hdrBrightness;
                 tState.doubleWidth = cursorInfo.doubleWidth;
+                tState.widthInCells = cursorWidthInCells;
                 tState.fadeAlpha = cursorFadeAlpha;
-                tState.pixelOffset = cursorInfo.pixelOffset;
+                tState.pixelOffset = cursorPixelOffset;
 
                 tState = [frameData transientStateForRenderer:_frameCursorRenderer];
                 tState.coord = cursorInfo.coord;
                 tState.color = cursorInfo.cursorColor;
                 tState.doubleWidth = cursorInfo.doubleWidth;
+                tState.widthInCells = cursorWidthInCells;
                 tState.fadeAlpha = cursorFadeAlpha;
-                tState.pixelOffset = cursorInfo.pixelOffset;
+                tState.pixelOffset = cursorPixelOffset;
                 break;
             }
             case CURSOR_VERTICAL: {
@@ -1660,13 +1759,14 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                 tState.color = cursorInfo.cursorColor;
                 tState.useHDRCursor = cursorInfo.useHDRWhite;
                 tState.hdrBrightness = cursorInfo.hdrBrightness;
-                tState.pixelOffset = cursorInfo.pixelOffset;
+                // The bar is a fixed width, so it goes at its column's left edge.
+                tState.pixelOffset = cursorInfo.columnPixelOffset;
                 tState.fadeAlpha = cursorFadeAlpha;
 
                 iTermCursorRendererTransientState *shadowTState = [frameData transientStateForRenderer:_verticalShadowCursorRenderer];
                 shadowTState.coord = cursorInfo.coord;
                 shadowTState.color = cursorInfo.cursorColor;
-                shadowTState.pixelOffset = cursorInfo.pixelOffset;
+                shadowTState.pixelOffset = cursorInfo.columnPixelOffset;
                 shadowTState.fadeAlpha = cursorFadeAlpha;
                 break;
             }
@@ -1680,6 +1780,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         iTermCursorRendererTransientState *tState = [frameData transientStateForRenderer:_imeCursorRenderer];
         tState.coord = imeInfo.cursorCoord;
         tState.color = imeInfo.cursorColor;
+        tState.pixelOffset = CGPointMake(imeInfo.columnShift * cursorInfo.scale, 0);
     }
 }
 
@@ -1716,8 +1817,8 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         // populateCursorRendererTransientStateWithFrameData:.
         const CGRect frame = iTermBlockCursorFrame(textState.cellConfiguration,
                                                    coord,
-                                                   cursorInfo.doubleWidth,
-                                                   cursorInfo.pixelOffset);
+                                                   cursorInfo.widthInCells,
+                                                   cursorInfo.drawingPixelOffset);
         info.rect = simd_make_float4(CGRectGetMinX(frame),
                                      CGRectGetMinY(frame),
                                      CGRectGetMaxX(frame),
@@ -1725,12 +1826,23 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
         info.color = cursorInfo.boxTextColor;
         info.color.w = 1;
         info.enabled = 1;
+        // The character on an opaque cursor is not HDR text. While the cursor fades with
+        // Smooth Blink, the boost comes back as the cursor fades out. Whether it may be boosted
+        // is decided against the cell's own background, as for the same character without a
+        // cursor (iTermPIUHDREligible), so the decision does not change during the fade.
+        // This reads the HDR info, so -configureHDRTextForTextState:frameData: runs first.
+        const vector_float4 cellBackground = cursorInfo.backgroundColor;
+        const CGFloat cellComponents[3] = { cellBackground.x, cellBackground.y, cellBackground.z };
+        info.hdrGain = [iTermHDRTextUnderFadingCursor gainForTextGain:textState.hdrTextInfo.gain
+                                                            fadeAlpha:cursorInfo.fadeAlpha
+                                                       cellBackground:cellComponents];
     }
     textState.cursorTextInfo = info;
     [textState setCursorRow:coord.y
                 firstColumn:cursorInfo.normalTextColorsFirstColumn
                       count:enabled ? cursorInfo.normalTextColorsCount : 0
-           normalTextColors:cursorInfo.normalTextColors];
+           normalTextColors:cursorInfo.normalTextColors
+     normalBackgroundColors:cursorInfo.normalBackgroundColors];
 }
 
 // Tells the text renderer how much to brighten this frame's text. Only nonzero
@@ -1786,15 +1898,13 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
 
     CGSize glyphSize = textState.cellConfiguration.glyphSize;
 
-    iTermMetalIMEInfo *imeInfo = frameData.perFrameState.imeInfo;
-
+    [self configureHDRTextForTextState:textState frameData:frameData];
     [self configureCursorTextForTextState:textState
                                 frameData:frameData
                  drawOffscreenCommandLine:drawOffscreenCommandLine.boolValue];
-    [self configureHDRTextForTextState:textState frameData:frameData];
     textState.suppressedTopHeight = suppressedTopHeight;
     [frameData.rows enumerateObjectsUsingBlock:^(iTermMetalRowData * _Nonnull rowData, NSUInteger idx, BOOL * _Nonnull stop) {
-        NSRange markedRangeOnLine = NSMakeRange(NSNotFound, 0);
+        const NSRange markedRangeOnLine = NSMakeRange(NSNotFound, 0);
         if (drawOffscreenCommandLine) {
             if (drawOffscreenCommandLine.boolValue && idx != 0) {
                 return;
@@ -1803,34 +1913,8 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                 return;
             }
         }
-        if (imeInfo &&
-            rowData.y >= imeInfo.markedRange.start.y &&
-            rowData.y <= imeInfo.markedRange.end.y &&
-            !drawOffscreenCommandLine.boolValue) {
-            // This line contains at least part of the marked range
-            if (rowData.y == imeInfo.markedRange.start.y) {
-                // Marked range starts on this line
-                if (rowData.y == imeInfo.markedRange.end.y) {
-                    // Marked range starts and ends on this line.
-                    markedRangeOnLine = NSMakeRange(imeInfo.markedRange.start.x,
-                                                    imeInfo.markedRange.end.x - imeInfo.markedRange.start.x);
-                } else {
-                    // Marked line begins on this line and ends later
-                    markedRangeOnLine = NSMakeRange(imeInfo.markedRange.start.x,
-                                                    frameData.gridSize.width - imeInfo.markedRange.start.x);
-                }
-            } else {
-                // Marked range started on a prior line
-                if (rowData.y == imeInfo.markedRange.end.y) {
-                    // Marked range ends on this line
-                    markedRangeOnLine = NSMakeRange(0, imeInfo.markedRange.end.x);
-                } else {
-                    // Marked range ends on a later line
-                    markedRangeOnLine = NSMakeRange(0, frameData.gridSize.width);
-                }
-            }
-        }
-
+        // Marked text's cells carry its underline (see iTermMarkedTextLayout), so it needs no
+        // marked range here. A range would be in logical columns and miss on right-to-left rows.
         iTermMetalGlyphKey *glyphKeys = (iTermMetalGlyphKey *)rowData.keysData.mutableBytes;
 
         if (!textRenderer.rendererDisabled) {
@@ -1838,6 +1922,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                      @"Need %@ bytes of glyph keys but have %@",
                                      @(rowData.numberOfDrawableGlyphs * sizeof(iTermMetalGlyphKey)),
                                      @(rowData.keysData.length));
+            const iTermColumnEdges columnEdges = [rowData columnEdgesForPixelCellWidth:textState.cellConfiguration.cellSize.width];
             [textState setGlyphKeysData:rowData.keysData
                           glyphKeyCount:rowData.glyphKeyCount
                                   count:rowData.numberOfDrawableGlyphs
@@ -1845,6 +1930,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                     row:rowData.y
                  backgroundColorRLEData:rowData.backgroundColorRLEData
                       markedRangeOnLine:markedRangeOnLine
+                            columnEdges:columnEdges
                                 context:textState.poolContext
                                creation:^NSDictionary<NSNumber *, iTermCharacterBitmap *> * _Nonnull(int gkIndex, BOOL *emoji) {
                                    return [frameData.perFrameState metalImagesForGlyphKey:&glyphKeys[gkIndex]
@@ -1870,6 +1956,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                                    inverseLUT:bidiInfo ? bidiInfo.inverseLUT : NULL
                                                  inverseLUTLen:bidiInfo ? bidiInfo.inverseLUTCount : 0
                                                 lineAttribute:rowData.lineAttribute
+                                                  columnEdges:columnEdges
                                                underlineSpans:isOffscreen ? frameData.offscreenUnderlineSpanData : frameData.underlineSpanData
                                            strikethroughSpans:isOffscreen ? frameData.offscreenStrikethroughSpanData : frameData.strikethroughSpanData];
             }
@@ -1900,13 +1987,16 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                     return NO;
                 }
             }
-            return YES;
+            // Rows drawn as one quad must also have their columns in the same places. The
+            // geometry cache gives rows with the same content the same geometry object.
+            return obj1.columnGeometry == obj2.columnGeometry;
         };
         [frameData.rows enumerateCoalescedObjectsWithComparator:comparator block:^(iTermMetalRowData *rowData, NSUInteger count) {
             [backgroundState setColorRLEs:(const iTermMetalBackgroundColorRLE *)rowData.backgroundColorRLEData.mutableBytes
                                     count:rowData.numberOfBackgroundRLEs
                                       row:rowData.y
                             repeatingRows:count
+                              columnEdges:[rowData columnEdgesForPixelCellWidth:backgroundState.cellConfiguration.cellSize.width]
                                 omitClear:NO];
         }];
         backgroundState.suppressedBottomHeight = frameData.perFrameState.pointsOnBottomToSuppressDrawing;
@@ -1987,6 +2077,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
                                 count:frameData.rows[0].numberOfBackgroundRLEs
                                   row:0
                         repeatingRows:1
+                          columnEdges:[frameData.rows[0] columnEdgesForPixelCellWidth:osclBottomState.cellConfiguration.cellSize.width]
                             omitClear:YES];
     }
 }
@@ -2140,6 +2231,7 @@ panelReservationPoints:(CGFloat)panelReservationPoints {
     iTermKittyImageRendererTransientState *tState = [frameData transientStateForRenderer:_kittyImageRenderer];
     tState.visibleRect = frameData.perFrameState.adjustedDocumentVisibleRect;
     tState.totalScrollbackOverflow = frameData.perFrameState.totalScrollbackOverflow;
+    tState.firstVisibleAbsLine = frameData.perFrameState.firstVisibleAbsoluteLineNumber;
     for (iTermKittyImageDraw *draw in frameData.perFrameState.kittyImageDraws) {
         [tState addDraw:draw];
     }
@@ -2500,6 +2592,58 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
     frameData.destinationTexture = [descriptors[pass].colorAttachments[0] texture];
 }
 
+// Where the cursor guide goes in this frame. See iTermCursorGuidePlacement.
+- (iTermCursorGuidePlacement)cursorGuidePlacementWithFrameData:(iTermMetalFrameData *)frameData {
+    iTermMetalCursorInfo *cursorInfo = [frameData.perFrameState metalDriverCursorInfo];
+    return [iTermCursorGuideLayering placementWithGuideBelowText:frameData.perFrameState.shouldDrawCursorGuideBelowText
+                                                      cursorType:cursorInfo.type
+                                                       frameOnly:cursorInfo.frameOnly
+                                                         visible:cursorInfo.cursorVisible
+                                                        password:cursorInfo.password
+                                                        copyMode:cursorInfo.copyMode];
+}
+
+// Draws the part of the cursor guide inside the filled block cursor's frame, before the cursor,
+// or the rest of it, after the text. Together the two calls draw the whole guide once. Without
+// a block cursor to draw, the whole guide is drawn after the text.
+- (void)drawCursorGuideWithFrameData:(iTermMetalFrameData *)frameData
+                   insideBlockCursor:(BOOL)insideBlockCursor {
+    iTermCursorGuideRendererTransientState *guideState = [frameData transientStateForRenderer:_cursorGuideRenderer];
+    if (!guideState) {
+        return;
+    }
+    iTermCursorRendererTransientState *cursorState = [frameData transientStateForRenderer:_blockCursorRenderer];
+    if (!cursorState) {
+        if (!insideBlockCursor) {
+            [self drawCellRenderer:_cursorGuideRenderer
+                         frameData:frameData
+                              stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+        }
+        return;
+    }
+    const CGRect cursorFrame = [_blockCursorRenderer viewportFrameWithTransientState:cursorState];
+    const CGSize viewportSize = CGSizeMake(cursorState.configuration.viewportSize.x,
+                                           cursorState.configuration.viewportSize.y);
+    MTLScissorRect rects[iTermCursorGuideMaximumScissorRects];
+    int count;
+    if (insideBlockCursor) {
+        rects[0] = [iTermCursorGuideLayering scissorRectInsideRect:cursorFrame viewportSize:viewportSize];
+        count = (rects[0].width > 0 && rects[0].height > 0) ? 1 : 0;
+    } else {
+        count = (int)[iTermCursorGuideLayering getScissorRectsOutsideRect:cursorFrame
+                                                             viewportSize:viewportSize
+                                                                   result:rects];
+    }
+    if (count == 0) {
+        return;
+    }
+    [guideState setScissorRects:rects count:count];
+    [self drawCellRenderer:_cursorGuideRenderer
+                 frameData:frameData
+                      stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+    [guideState setScissorRects:NULL count:0];
+}
+
 - (void)drawCursorBeforeTextWithFrameData:(iTermMetalFrameData *)frameData {
     iTermMetalCursorInfo *cursorInfo = [frameData.perFrameState metalDriverCursorInfo];
 
@@ -2516,9 +2660,7 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
                 // expensive to do here so instead we draw the cursor before the character and
                 // modify the character's color for a single draw.
                 if (!cursorInfo.frameOnly) {
-                    [self drawCellRenderer:_blockCursorRenderer
-                                 frameData:frameData
-                                      stat:iTermMetalFrameDataStatPqEnqueueDrawCursor];
+                    [self drawBlockCursorWithKittyImagesWithFrameData:frameData];
                 }
                 break;
             case CURSOR_VERTICAL:
@@ -2532,7 +2674,88 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
     }
 }
 
-- (void)drawCursorAfterTextWithFrameData:(iTermMetalFrameData *)frameData {
+// Draws the block cursor and the kitty images that kitty stacks over it. See
+// -[iTermKittyImageRenderer drawBlockCursorWithFrameData:...]. Without kitty images it only
+// draws the cursor.
+- (void)drawBlockCursorWithKittyImagesWithFrameData:(iTermMetalFrameData *)frameData {
+    iTermCursorRendererTransientState *cursorState = [frameData transientStateForRenderer:_blockCursorRenderer];
+    if (!_kittyImageRenderer || !cursorState || frameData.perFrameState.kittyImageDraws.count == 0) {
+        [self drawCellRenderer:_blockCursorRenderer
+                     frameData:frameData
+                          stat:iTermMetalFrameDataStatPqEnqueueDrawCursor];
+        return;
+    }
+    iTermKittyImageRendererTransientState *imageState = [frameData transientStateForRenderer:_kittyImageRenderer];
+    const vector_float4 cellBackground = [frameData.perFrameState metalDriverCursorInfo].backgroundColor;
+    const vector_float4 defaultBackground = frameData.perFrameState.processedDefaultBackgroundColor;
+    const CGFloat cellComponents[4] = { cellBackground.x, cellBackground.y, cellBackground.z, cellBackground.w };
+    const CGFloat defaultComponents[4] = {
+        defaultBackground.x, defaultBackground.y, defaultBackground.z, defaultBackground.w
+    };
+    cursorState.fadeBackground = [iTermKittyCursorLayering fadeBackgroundForCellBackground:cellComponents
+                                                                         defaultBackground:defaultComponents
+                                                                                colorSpace:cursorState.configuration.colorSpace];
+    [_kittyImageRenderer drawBlockCursorWithFrameData:frameData
+                                       cursorRenderer:_blockCursorRenderer
+                                          cursorState:cursorState
+                                           imageState:imageState.skipRenderer ? nil : imageState
+                                           drawCursor:^{
+        [self drawCellRenderer:self->_blockCursorRenderer
+                     frameData:frameData
+                          stat:iTermMetalFrameDataStatPqEnqueueDrawCursor];
+    }];
+}
+
+// kitty draws the images with z of 0 or more over every cursor shape. The hollow box of an
+// unfocused window and the cursor shadows are normally drawn after those images; when such an
+// image reaches them they are drawn here, before the images, instead. Returns whether they were.
+- (BOOL)drawCursorPartsUnderKittyImagesOverTextWithFrameData:(iTermMetalFrameData *)frameData {
+    if (!_kittyImageRenderer || frameData.perFrameState.kittyImageDraws.count == 0) {
+        return NO;
+    }
+    iTermMetalCursorInfo *cursorInfo = [frameData.perFrameState metalDriverCursorInfo];
+    const iTermCursorPartDrawnAfterText partAfterText =
+        [iTermKittyCursorLayering partDrawnAfterTextForCursorType:cursorInfo.type
+                                                        frameOnly:cursorInfo.frameOnly
+                                                           shadow:cursorInfo.cursorShadow
+                                                          visible:cursorInfo.cursorVisible
+                                                         password:cursorInfo.password
+                                                         copyMode:cursorInfo.copyMode];
+    iTermCursorRenderer *renderer = nil;
+    switch (partAfterText) {
+        case iTermCursorPartDrawnAfterTextNone:
+            return NO;
+        case iTermCursorPartDrawnAfterTextHollowBox:
+            renderer = _frameCursorRenderer;
+            break;
+        case iTermCursorPartDrawnAfterTextHorizontalShadow:
+            renderer = _horizontalShadowCursorRenderer;
+            break;
+        case iTermCursorPartDrawnAfterTextVerticalShadow:
+            renderer = _verticalShadowCursorRenderer;
+            break;
+    }
+    iTermCursorRendererTransientState *cursorState = [frameData transientStateForRenderer:renderer];
+    iTermKittyImageRendererTransientState *imageState = [frameData transientStateForRenderer:_kittyImageRenderer];
+    if (!cursorState || !imageState || imageState.skipRenderer) {
+        return NO;
+    }
+    if (![_kittyImageRenderer shouldDrawCursorPart:[iTermKittyCursorLayering kittyCursorPartForPartDrawnAfterText:partAfterText]
+                                      withRenderer:renderer
+                                       cursorState:cursorState
+                               beforeImagesInState:imageState]) {
+        return NO;
+    }
+    [self drawCellRenderer:renderer
+                 frameData:frameData
+                      stat:iTermMetalFrameDataStatPqEnqueueDrawCursor];
+    return YES;
+}
+
+// `partsDrawnUnderImages` says whether the hollow box or the shadow was already drawn by
+// -drawCursorPartsUnderKittyImagesOverTextWithFrameData:.
+- (void)drawCursorAfterTextWithFrameData:(iTermMetalFrameData *)frameData
+                   partsDrawnUnderImages:(BOOL)partsDrawnUnderImages {
     iTermMetalCursorInfo *cursorInfo = [frameData.perFrameState metalDriverCursorInfo];
 
     if (cursorInfo.copyMode) {
@@ -2545,7 +2768,7 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
             [self drawCellRenderer:_keyCursorRenderer
                          frameData:frameData
                               stat:iTermMetalFrameDataStatPqEnqueueDrawCursor];
-        } else {
+        } else if (!partsDrawnUnderImages) {
             switch (cursorInfo.type) {
                 case CURSOR_UNDERLINE:
                     if (cursorInfo.cursorShadow) {
@@ -2594,8 +2817,7 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
     } else {
         _backgroundColorRenderer.mode = iTermBackgroundColorRendererModeAll;
     }
-    _kittyImageRenderer.minZ = INT32_MIN;
-    _kittyImageRenderer.maxZ = -1073741825;
+    _kittyImageRenderer.layer = iTermKittyImageLayerBelowCellBackgrounds;
     [self drawCellRenderer:_kittyImageRenderer
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawImage];
@@ -2604,8 +2826,7 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawBackgroundColor];
 
-    _kittyImageRenderer.minZ = -1073741824;
-    _kittyImageRenderer.maxZ = 0;
+    _kittyImageRenderer.layer = iTermKittyImageLayerUnderText;
     [self drawCellRenderer:_kittyImageRenderer
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueDrawImage];
@@ -2618,10 +2839,17 @@ extraIdentifyingInfoForIcon:button.extraIdentifyingInfoForIcon];
                  frameData:frameData
                       stat:iTermMetalFrameDataStatPqEnqueueBroadcastStripes];
 
-    if (frameData.perFrameState.shouldDrawCursorGuideBelowText) {
-        [self drawCellRenderer:_cursorGuideRenderer
-                     frameData:frameData
-                          stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+    switch ([self cursorGuidePlacementWithFrameData:frameData]) {
+        case iTermCursorGuidePlacementBelowText:
+            [self drawCellRenderer:_cursorGuideRenderer
+                         frameData:frameData
+                              stat:iTermMetalFrameDataStatPqEnqueueDrawCursorGuide];
+            break;
+        case iTermCursorGuidePlacementAboveText:
+            break;
+        case iTermCursorGuidePlacementAboveTextAroundBlockCursor:
+            [self drawCursorGuideWithFrameData:frameData insideBlockCursor:YES];
+            break;
     }
 
     [self drawCursorBeforeTextWithFrameData:frameData];

@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-cub.case. Do not edit by hand.
+# case-sha256: e4688c18643748b6a839d2de1eeaf8b93919fef3f2d97930c54e07573c145ce5
+# CUB (CSI D) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|0123456789012345678X|
+|ABCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 2 col 21

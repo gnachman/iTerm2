@@ -488,7 +488,7 @@ enum ClaudeCodeBrowserNavigation {
         } catch {
             throw SetupError.write(path: url.path, underlying: error)
         }
-        RLog("ClaudeCodeBrowserNavigation: added allow rule to \(url.path)")
+        RLog("ClaudeCodeBrowserNavigation: added allow rule to \(redacted: url.path, or: "[path]")")
     }
 
     // MARK: - Instructions
@@ -574,7 +574,7 @@ enum ClaudeCodeBrowserNavigation {
         } catch {
             throw SetupError.write(path: url.path, underlying: error)
         }
-        RLog("ClaudeCodeBrowserNavigation: appended instructions to \(url.path)")
+        RLog("ClaudeCodeBrowserNavigation: appended instructions to \(redacted: url.path, or: "[path]")")
     }
 
     // MARK: - Setup UI
@@ -589,8 +589,11 @@ enum ClaudeCodeBrowserNavigation {
 
     // MARK: - Offer for existing users
 
-    private static var offeredThisLaunch = false
+    private(set) static var offeredThisLaunch = false
     private static var observer: NSObjectProtocol?
+    private static let offerIdentifier = "ClaudeCodeBrowserNavigationOffer"
+    /// Where the offer is showing or queued, so it can be withdrawn.
+    private static weak var offerSession: PTYSession?
 
     /// Offers setup, once, the next time someone who installed the integration
     /// before browser navigation existed enters the Claude Code workgroup.
@@ -610,7 +613,13 @@ enum ClaudeCodeBrowserNavigation {
             }
     }
 
-    private static func offerIfNeeded(in session: PTYSession) {
+    // Internal rather than private for tests.
+    static func offerIfNeeded(in session: PTYSession) {
+        // First, so the offer isn't used up and can be made if AI is allowed later. Issue 13278.
+        guard iTermAdvancedSettingsModel.generativeAIAllowed() else {
+            DLog("Generative AI is disallowed; not offering browser navigation")
+            return
+        }
         guard !offeredThisLaunch,
               !iTermUserDefaults.claudeCodeBrowserNavigationOffered else {
             return
@@ -637,6 +646,8 @@ enum ClaudeCodeBrowserNavigation {
             style: .kiTermAnnouncementViewStyleQuestion,
             withActions: actions,
             completion: { [weak session] choice in
+                // Answered or dismissed: nothing left to withdraw.
+                offerSession = nil
                 switch choice {
                 case 0:
                     iTermUserDefaults.claudeCodeBrowserNavigationOffered = true
@@ -652,7 +663,31 @@ enum ClaudeCodeBrowserNavigation {
             }) else {
             return
         }
-        session.queueAnnouncement(announcement, identifier: "ClaudeCodeBrowserNavigationOffer")
+        // After queueing: queueing dismisses an earlier announcement with this
+        // identifier, whose completion clears offerSession.
+        session.queueAnnouncement(announcement, identifier: offerIdentifier)
+        offerSession = session
+    }
+
+    /// Takes back the offer if it's showing or queued, such as when the
+    /// installer shows its own step for this feature.
+    static func withdrawOffer() {
+        guard let session = offerSession else {
+            return
+        }
+        offerSession = nil
+        DLog("Withdrawing browser navigation offer")
+        session.dismissAnnouncement(withIdentifier: offerIdentifier)
+    }
+
+    /// Takes back an unanswered offer because AI was disallowed, leaving it to be
+    /// made again if AI is allowed later. Issue 13278.
+    static func withdrawOfferUntilAIAllowed() {
+        guard offerSession != nil else {
+            return
+        }
+        withdrawOffer()
+        offeredThisLaunch = false
     }
 }
 

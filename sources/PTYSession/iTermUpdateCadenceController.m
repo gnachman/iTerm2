@@ -163,31 +163,27 @@ static const NSTimeInterval kBackgroundUpdateCadence = 1;
         return;
     }
 
+    // The session is visible and self.active is true (it needs redraws or it's not idle).
+    DLog(@"select foreground update cadence (adaptive=%@ throughput=%@)",
+         @(state.useAdaptiveFrameRate), @(state.estimatedThroughput));
+    [self setUpdateCadence:[self foregroundIntervalForState:state]
+              liveResizing:state.liveResizing
+                     force:force];
+    [_delegate cadenceController:self didChangeCadence:state];
+}
+
+- (NSTimeInterval)foregroundIntervalForState:(iTermUpdateCadenceState)state {
     if (!state.useAdaptiveFrameRate) {
-        // The session is visible and self.active is true (it needs redraws or it's not idle).
-        DLog(@"select active update cadence");
-        [self setUpdateCadence:[self foregroundNonadaptiveInterval:&state]
-                  liveResizing:state.liveResizing
-                         force:force];
-        [_delegate cadenceController:self didChangeCadence:state];
-        return;
+        return [self foregroundNonadaptiveInterval:&state];
     }
 
-    // Adaptive framerate path - the session is active and visible
+    // Adaptive framerate path
     const NSInteger kThroughputLimit = state.adaptiveFrameRateThroughputThreshold;
     const NSInteger estimatedThroughput = state.estimatedThroughput;
     if (estimatedThroughput < kThroughputLimit && estimatedThroughput > 0) {
-        DLog(@"select fast cadence");
-        [self setUpdateCadence:[self fastAdaptiveInterval:&state]
-                  liveResizing:state.liveResizing
-                         force:force];
-    } else {
-        DLog(@"select slow frame rate");
-        [self setUpdateCadence:[self slowAdaptiveInterval:&state]
-                  liveResizing:state.liveResizing
-                         force:force];
+        return [self fastAdaptiveInterval:&state];
     }
-    [_delegate cadenceController:self didChangeCadence:state];
+    return [self slowAdaptiveInterval:&state];
 }
 
 - (double)proMotionAdjustment:(const iTermUpdateCadenceState *)statePtr {

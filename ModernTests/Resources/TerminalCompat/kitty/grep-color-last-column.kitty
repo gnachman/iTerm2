@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/grep-color-last-column.case. Do not edit by hand.
+# case-sha256: f3209dbf34659f7cffee4513cd2e483c007de57719dcd7f6f4a77f5311a58da3
+# grep --color output whose match ends in the last column: the match, ESC[m ESC[K, CR LF, then the next line.
+size 20x6
+|abcdefghijklmnopqrst|
+|next line           |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 1

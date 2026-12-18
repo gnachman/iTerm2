@@ -83,11 +83,11 @@ final class CompanionPresenceController: NSObject {
 
         if animated {
             if present, !connectToastShown {
-                CompanionToast.show(message: "iTerm2 Buddy connected",
+                CompanionToast.show(message: String(localized: "CompanionPresence.ToastConnected", defaultValue: "iTerm2 Buddy connected", comment: "Brief notice; iTerm2 Buddy is the iPhone app"),
                                     symbolName: SFSymbol.laptopcomputerAndIphone.rawValue,
                                     tint: .systemGreen)
             } else if !present, connectToastShown, paired {
-                CompanionToast.show(message: "iTerm2 Buddy disconnected",
+                CompanionToast.show(message: String(localized: "CompanionPresence.ToastDisconnected", defaultValue: "iTerm2 Buddy disconnected", comment: "Brief notice; iTerm2 Buddy is the iPhone app"),
                                     symbolName: SFSymbol.laptopcomputerAndIphone.rawValue,
                                     tint: .secondaryLabelColor)
             }
@@ -106,8 +106,8 @@ final class CompanionPresenceController: NSObject {
             // Dim the glyph when paired but not currently connected.
             button.alphaValue = connected ? 1.0 : 0.5
             button.toolTip = connected
-                ? "Companion device connected"
-                : "Companion device paired (not connected)"
+                ? String(localized: "CompanionPresence.Connected", defaultValue: "Companion device connected", comment: "Tooltip and menu heading of a menu bar item")
+                : String(localized: "CompanionPresence.PairedNotConnected", defaultValue: "Companion device paired (not connected)", comment: "Tooltip and menu heading of a menu bar item")
         }
         item.menu = makeMenu(connected: connected)
     }
@@ -121,14 +121,14 @@ final class CompanionPresenceController: NSObject {
     private func makeMenu(connected: Bool) -> NSMenu {
         let menu = NSMenu()
         let header = NSMenuItem(title: connected
-                                ? "Companion device connected"
-                                : "Companion device paired (not connected)",
+                                ? String(localized: "CompanionPresence.Connected", defaultValue: "Companion device connected", comment: "Tooltip and menu heading of a menu bar item")
+                                : String(localized: "CompanionPresence.PairedNotConnected", defaultValue: "Companion device paired (not connected)", comment: "Tooltip and menu heading of a menu bar item"),
                                 action: nil,
                                 keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
         menu.addItem(.separator())
-        let settings = NSMenuItem(title: "Companion Device Settings…",
+        let settings = NSMenuItem(title: String(localized: "CompanionPresence.Settings", defaultValue: "Companion Device Settings…", comment: "Menu item"),
                                   action: #selector(openSettings),
                                   keyEquivalent: "")
         settings.target = self

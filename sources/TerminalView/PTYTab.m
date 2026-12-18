@@ -1,7 +1,6 @@
 #import "PTYTab.h"
-#import "FakeWindow.h"
-#import "IntervalMap.h"
 #import "ITAddressBookMgr.h"
+#import "iTermExpressionParser.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAPIHelper.h"
 #import "iTermAdvancedSettingsModel.h"
@@ -14,14 +13,11 @@
 #import "iTermObject.h"
 #import "iTermOrderedDictionary.h"
 #import "iTermPowerManager.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermPreferences.h"
 #import "iTermPresentationController.h"
 #import "iTermPromptOnCloseReason.h"
 #import "iTermProfilePreferences.h"
-#import "iTermSwiftyString.h"
 #import "iTermSwiftyStringGraph.h"
-#import "iTermTmuxLayoutBuilder.h"
 #import "iTermUserDefaults.h"
 #import "iTermVariableReference.h"
 #import "iTermVariableScope.h"
@@ -290,6 +286,9 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
     // If YES then force metal off. Does a hard reset when changing screens.
     BOOL _bounceMetal;
+    // The outcome of the last updateUseMetal, so it can log only when its decision changes.
+    BOOL _lastUseMetalDecision;
+    iTermMetalUnavailableReason _lastLoggedMetalUnavailableReason;
     NSString *_temporarilyUnmaximizedSessionGUID;
 
     NSMutableArray<PTYSession *> *_sessionsWithDeferredFontChanges;
@@ -634,9 +633,11 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     __weak __typeof(self) weakSelf = self;
     _tabTitleOverrideSwiftyString.observer = ^(NSString * _Nonnull newValue, NSError *error) {
         if (error) {
+            RLog(@"%@: tab title override failed to evaluate: %@", weakSelf, error.localizedDescription);
             // Localization unneeded
             return [NSString stringWithFormat:@"🐞 %@", error.localizedDescription];
         }
+        RLog(@"%@: tab title override evaluated to %@", weakSelf, RLogRedact(newValue, @"[title]"));
         [weakSelf updateTitleOverrideFromFormatVariable];
         return newValue;
     };
@@ -1097,16 +1098,21 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 - (void)updateTabTitleForCurrentSessionName:(NSString *)newName {
     NSString *const tmuxPrefix = [iTermAdvancedSettingsModel tmuxTitlePrefix];
     NSString *value = self.variablesScope.tabTitleOverride;
+    // Localization unneeded: these only go to the log.
+    NSString *source = @"override";
     if (value.length == 0) {
         if (self.tmuxTab) {
             NSString *tmuxWindowName = [self.variablesScope valueForVariableName:iTermVariableKeyTabTmuxWindowName];
             if (newName.length) {
                 value = newName;
+                source = @"session name (tmux)";
             } else if (tmuxWindowName.length) {
                 value = [tmuxPrefix stringByAppendingString:tmuxWindowName];
+                source = @"tmux window name";
             } else {
                 // activeSession can be nil (see the non-tmux branch below).
                 value = [tmuxPrefix stringByAppendingString:self.activeSession.name ?: @""];
+                source = @"active session name (tmux)";
             }
         } else {
             // Fall back to the session's name rather than storing an empty tab
@@ -1125,15 +1131,26 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
             // and a nil value would remove tab.title from the scope and draw the
             // literal text “(null)” in the tab bar.
             value = newName.length ? newName : (self.activeSession.name ?: @"");
+            source = newName.length ? @"session name" : @"active session name";
         }
     } else if (self.tmuxTab && ![value hasPrefix:tmuxPrefix]) {
         value = [tmuxPrefix stringByAppendingString:value];
+    }
+    NSString *const oldTitle = [self.variablesScope valueForVariableName:iTermVariableKeyTabTitle];
+    const BOOL titleChanged = ![NSObject object:oldTitle isEqualToObject:value];
+    if (titleChanged) {
+        RLog(@"%@: tab title changes from %@ to %@ (from %@; override format is %@)",
+             self, RLogRedact(oldTitle, @"[title]"), RLogRedact(value, @"[title]"), source, RLogRedact(self.variablesScope.tabTitleOverrideFormat, @"[title]"));
     }
     [self.variablesScope setValue:value forVariableNamed:iTermVariableKeyTabTitle];
     // Derive the label through -tabBarLabel rather than assembling it from `value`:
     // two derivations that can drift apart is how issue 13072 happened.
     [tabViewItem_ setLabel:[self tabBarLabel]];  // PSM uses bindings to bind the label to its title
     [self.realParentWindow tabTitleDidChange:self];
+    if (titleChanged) {
+        [[NSNotificationCenter defaultCenter] postNotificationName:PTYTab.titleDidChangeNotification
+                                                            object:self];
+    }
 }
 
 - (BOOL)isForegroundTab {
@@ -2764,6 +2781,11 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
 - (void)showLiveSession:(PTYSession*)liveSession inPlaceOf:(PTYSession*)replaySession {
     PtyLog(@"PTYTab showLiveSession:%p", liveSession);
+    // Removing a screenshot stand-in's view from the window closes its Make Screenshot panel, which
+    // calls -exitScreenshotModeForSession: and so would reenter this method halfway through the
+    // swap. Leave screenshot mode first, and close the panel when the swap is done.
+    const BOOL wasInScreenshotMode = replaySession.inScreenshotMode;
+    replaySession.inScreenshotMode = NO;
     replaySession.active = NO;
     [liveSession willRetireSyntheticSession:replaySession];
     SessionView* oldView = [replaySession view];
@@ -2831,68 +2853,59 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     // -replaceActiveSessionWithSyntheticSession: ends with the same call, for the
     // same reason; entering and leaving a swap are symmetric. Issue 13072.
     [self updateTabTitle];
+
+    if (wasInScreenshotMode) {
+        // The stand-in has no live session now, so -exitScreenshotModeForSession: does nothing.
+        [iTermScreenshotPanel closePanelForSession:replaySession];
+    }
 }
 
 #pragma mark - Content Snapshot
 
-- (NSImage *)contentSnapshot {
+- (void)requestContentSnapshot:(void (^)(NSImage *))completion {
     NSView *canvasView = root_;
     const NSSize size = canvasView.bounds.size;
     if (size.width <= 0 || size.height <= 0) {
-        return nil;
+        completion(nil);
+        return;
     }
     const BOOL flipped = canvasView.isFlipped;
-    NSMutableArray<NSDictionary *> *pieces = [NSMutableArray array];
-    // Render every pane now. The drawing handler below runs each time the image is drawn, so it
-    // must only composite what is already rendered.
+    NSMutableArray<iTermTabContentSnapshotPiece *> *pieces = [NSMutableArray array];
+    NSMutableArray<PTYSession *> *piecesSessions = [NSMutableArray array];
     for (PTYSession *session in [self tiledSessions]) {
         SessionView *sessionView = session.view;
         if (![sessionView isDescendantOf:canvasView] || sessionView.isHidden) {
             continue;
         }
         NSView *contentView = sessionView.scrollview ?: sessionView;
-        NSMutableDictionary *piece = [NSMutableDictionary dictionary];
-        piece[@"sessionRect"] = [NSValue valueWithRect:[canvasView convertRect:sessionView.bounds fromView:sessionView]];
-        piece[@"contentRect"] = [NSValue valueWithRect:[canvasView convertRect:contentView.bounds fromView:contentView]];
-        piece[@"background"] = [session.processedBackgroundColor colorWithAlphaComponent:1] ?: [NSColor blackColor];
-        NSImage *image = [session terminalContentSnapshot];
-        if (image) {
-            piece[@"image"] = image;
-        }
+        NSColor *background = [session.processedBackgroundColor colorWithAlphaComponent:1] ?: [NSColor blackColor];
+        iTermTabContentSnapshotPiece *piece =
+            [[iTermTabContentSnapshotPiece alloc] initWithSessionRect:[canvasView convertRect:sessionView.bounds fromView:sessionView]
+                                                          contentRect:[canvasView convertRect:contentView.bounds fromView:contentView]
+                                                           background:background];
         [pieces addObject:piece];
+        [piecesSessions addObject:session];
     }
     DLog(@"Content snapshot of %@ has %@ panes", self, @(pieces.count));
     if (pieces.count == 0) {
-        return nil;
+        completion(nil);
+        return;
     }
-    return [NSImage imageWithSize:size flipped:flipped drawingHandler:^BOOL(NSRect dstRect) {
-        // What shows between panes.
-        [[NSColor colorWithWhite:0.35 alpha:1] set];
-        NSRectFill(NSMakeRect(0, 0, size.width, size.height));
-        for (NSDictionary *piece in pieces) {
-            const NSRect sessionRect = [piece[@"sessionRect"] rectValue];
-            const NSRect contentRect = [piece[@"contentRect"] rectValue];
-            [(NSColor *)piece[@"background"] set];
-            NSRectFill(sessionRect);
-            NSImage *image = piece[@"image"];
-            if (!image || image.size.width <= 0 || image.size.height <= 0) {
-                continue;
+    // Every pane's picture is made before the image is built. The image's drawing handler runs
+    // each time the image is drawn, so it must only composite pictures that already exist. A
+    // browser pane's picture arrives later than a terminal pane's, so the image is built when
+    // the last picture arrives. Every callback runs on the main thread.
+    __block NSUInteger remaining = pieces.count;
+    for (NSUInteger i = 0; i < pieces.count; i++) {
+        iTermTabContentSnapshotPiece *piece = pieces[i];
+        [piecesSessions[i] requestPreviewSnapshot:^(NSImage *image) {
+            piece.image = image;
+            remaining -= 1;
+            if (remaining == 0) {
+                completion([PTYTab imageWithContentSnapshotPieces:pieces size:size flipped:flipped]);
             }
-            // Fill the pane’s width and keep the aspect ratio, pinned to the top of the pane.
-            const CGFloat height = contentRect.size.width * image.size.height / image.size.width;
-            const CGFloat y = flipped ? NSMinY(contentRect) : NSMaxY(contentRect) - height;
-            [NSGraphicsContext saveGraphicsState];
-            NSRectClip(contentRect);
-            [image drawInRect:NSMakeRect(NSMinX(contentRect), y, contentRect.size.width, height)
-                     fromRect:NSZeroRect
-                    operation:NSCompositingOperationSourceOver
-                     fraction:1
-               respectFlipped:YES
-                        hints:nil];
-            [NSGraphicsContext restoreGraphicsState];
-        }
-        return YES;
-    }];
+        }];
+    }
 }
 
 #pragma mark - Screenshot Mode
@@ -3198,7 +3211,13 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
         ![self sessionIsFloating:session] &&
         ![[self parentWindow] anyFullScreen] &&
         [iTermPreferences boolForKey:kPreferenceKeyAdjustWindowForFontSizeChange]) {
+        // Lock the session whose font changed, as a session-initiated resize does, so the window
+        // fits it and the other panes keep their size. Otherwise a pane that gained a row or column
+        // when the window grew keeps it after the font changes back, and the window ratchets.
+        PTYSession *previouslyLockedSession = lockedSession_;
+        lockedSession_ = session;
         [[self parentWindow] fitWindowToTab:self];
+        lockedSession_ = previouslyLockedSession;
     }
 
     // If the window isn't able to adjust, or adjust enough, make the session
@@ -4756,6 +4775,7 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     if (activeFloat) {
         [theTab setActiveSession:activeFloat];
     }
+    RLog(@"%@: restoring tab title override from arrangement", theTab);
     theTab.titleOverride = [arrangement[TAB_ARRANGEMENT_TITLE_OVERRIDE] nilIfNull];
     theTab->_pinned = [arrangement[TAB_ARRANGEMENT_PINNED] boolValue];
     theTab.tabGroupID = [arrangement[TAB_ARRANGEMENT_GROUP_ID] nilIfNull];
@@ -4816,6 +4836,21 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
                                     TAB_ARRANGEMENT_GROUP_PARENT_NAME,
                                     TAB_ARRANGEMENT_GROUP_PARENT_COLOR,
                                     TAB_ARRANGEMENT_GROUP_PARENT_COLLAPSED ]];
+    return result;
+}
+
++ (NSDictionary *)arrangementRemovingTabGroup:(NSDictionary *)arrangement {
+    NSMutableDictionary *result = [[self arrangementRemovingTabGroupParent:arrangement] mutableCopy];
+    [result removeObjectsForKeys:@[ TAB_ARRANGEMENT_GROUP_ID,
+                                    TAB_ARRANGEMENT_GROUP_NAME,
+                                    TAB_ARRANGEMENT_GROUP_COLOR,
+                                    TAB_ARRANGEMENT_GROUP_COLLAPSED ]];
+    return result;
+}
+
++ (NSDictionary *)arrangement:(NSDictionary *)arrangement settingPinned:(BOOL)pinned {
+    NSMutableDictionary *result = [arrangement mutableCopy];
+    result[TAB_ARRANGEMENT_PINNED] = @(pinned);
     return result;
 }
 
@@ -5746,6 +5781,10 @@ static NSString *const PTYTabParseTreeRightExtraKey = @"iTerm2RightExtra";
 - (void)setTmuxWindowName:(NSString *)tmuxWindowName {
     [[self realParentWindow] setWindowTitle];
     [self.variablesScope setValue:tmuxWindowName forVariableNamed:iTermVariableKeyTabTmuxWindowName];
+    // The new Edit Session window shows it as the tab's title while open.
+    for (PTYSession *session in self.sessions) {
+        [iTermSettingsRouter editSessionValuesDidChangeForProfileGuid:session.profile[KEY_GUID]];
+    }
     // In case the name change causes the title to change
     [_tmuxTitleMonitor updateOnce];
     [self updateTabTitle];
@@ -6486,13 +6525,22 @@ typedef struct {
                                                               windowPane:session.tmuxPane];
 }
 
+// A node with a single link is not a split: a single session link is that
+// pane alone, and a single node link is the nested node's layout. tmux is
+// never sent a split with one child.
 - (iTermTmuxLayoutBuilderNode *)layoutBuilderNodeForSplitTreeNode:(ITMSplitTreeNode *)node {
-    if (node.linksArray.count == 1 &&
-        node.linksArray[0].childOneOfCase == ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_Node) {
+    if (node.linksArray.count == 1) {
         ITMSplitTreeNode_SplitTreeLink *link = node.linksArray[0];
-        return [self layoutBuilderLeafNodeForLink:link];
+        switch (link.childOneOfCase) {
+            case ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_Session:
+                return [self layoutBuilderLeafNodeForLink:link];
+            case ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_Node:
+                return [self layoutBuilderNodeForSplitTreeNode:link.node];
+            case ITMSplitTreeNode_SplitTreeLink_Child_OneOfCase_GPBUnsetOneOfCase:
+                return nil;
+        }
     }
-    
+
     iTermTmuxLayoutBuilderInteriorNode *result = [[iTermTmuxLayoutBuilderInteriorNode alloc] initWithVerticalDividers:node.vertical];
     for (ITMSplitTreeNode_SplitTreeLink *link in node.linksArray) {
         switch (link.childOneOfCase) {
@@ -6519,8 +6567,14 @@ typedef struct {
     return result;
 }
 
-- (void)setTmuxSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
+// Returns NO, and tells tmux nothing, when the tree cannot be turned into a
+// layout, as when it names a session that is not in this tab.
+- (BOOL)setTmuxSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
     iTermTmuxLayoutBuilderNode *root = [self layoutBuilderNodeForSplitTreeNode:node];
+    if (!root) {
+        DLog(@"Cannot make a tmux layout from split tree %@", node);
+        return NO;
+    }
     iTermTmuxLayoutBuilder *builder = [[iTermTmuxLayoutBuilder alloc] initWithRootNode:root];
     // Add back the row(s) tmux reserves for pane-border-status so the size and
     // layout we report keep the window at its true height (issue 12925).
@@ -6531,12 +6585,12 @@ typedef struct {
                               window:self.tmuxWindow];
     }
     [self.tmuxController setLayoutInWindow:self.tmuxWindow toLayout:builder.layoutString];
+    return YES;
 }
 
-- (void)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
+- (BOOL)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node {
     if (self.tmuxTab) {
-        [self setTmuxSizesFromSplitTreeNode:node];
-        return;
+        return [self setTmuxSizesFromSplitTreeNode:node];
     }
     CGSize newRootSize = [self setSizesFromSplitTreeNode:node splitView:root_];
     if (!self.realParentWindow.anyFullScreen) {
@@ -6552,6 +6606,7 @@ typedef struct {
             [self fitSessionToCurrentViewSize:session];
         }
     }
+    return YES;
 }
 
 - (CGSize)setSizesFromSplitTreeNode:(ITMSplitTreeNode *)node splitView:(NSSplitView *)splitView {
@@ -6695,6 +6750,8 @@ typedef struct {
     if (self.titleOverride.length == 0) {
         // Show the tmux window title if both the tmux option set-titles is on and the user hasn't
         // already set a title override.
+        RLog(@"%@: tmux set-titles monitor replaces empty tab title override format %@", self,
+             RLogRedact(self.variablesScope.tabTitleOverrideFormat, @"[title]"));
         self.variablesScope.tabTitleOverrideFormat = [NSString stringWithFormat:@"%@\\(%@?)",
                                                       [iTermAdvancedSettingsModel tmuxTitlePrefix],
                                                       iTermVariableKeyTabTmuxWindowTitle];
@@ -6827,11 +6884,10 @@ typedef struct {
 // stand-in, which the window makes for its current tab and gives focus. Otherwise it is dropped.
 - (void)restoreFiltersOfAdoptedSessions:(NSArray<PTYSession *> *)adoptedSessions {
     for (PTYSession *session in adoptedSessions) {
-        NSString *filter = session.tmuxFilterToRestore;
+        NSString *filter = [session takeTmuxFilterToRestore];
         if (!filter) {
             continue;
         }
-        session.tmuxFilterToRestore = nil;
         if (session != activeSession_ || [realParentWindow_ currentTab] != self) {
             RLog(@"Not restoring the filter of %@: it is not the active session of the current tab", session);
             continue;
@@ -8208,7 +8264,9 @@ typedef struct {
     }
     // key=value&key=value&...
     // Semicolon is reserved. Don't use it.
-    return [NSString stringWithFormat:@"%@=%@", @"t", [format base64EncodedWithEncoding:NSUTF8StringEncoding]];
+    // Leave out the marker because older versions would show it. -setPerTabSettings: puts it back.
+    NSString *unmarkedFormat = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:format];
+    return [NSString stringWithFormat:@"%@=%@", @"t", [unmarkedFormat base64EncodedWithEncoding:NSUTF8StringEncoding]];
 }
 
 - (void)setPerTabSettings:(NSString *)setting {
@@ -8221,9 +8279,17 @@ typedef struct {
         }
         if ([kvp.firstObject isEqualToString:@"t"]) {
             // t=[base64-encoded title override format]
-            NSString *titleOverride = [kvp.secondObject stringByBase64DecodingStringWithEncoding:NSUTF8StringEncoding];
+            //
+            // The host running tmux controls this, so it must not be able to call functions. If it
+            // is the same as the current format, keep the current one. Then a title that the user
+            // gave this tab can still call functions after it makes a round trip through tmux.
+            NSString *untrustedTitle = [kvp.secondObject stringByBase64DecodingStringWithEncoding:NSUTF8StringEncoding];
+            NSString *titleOverride = [iTermExpressionParser interpolatedStringByDisablingFunctionCalls:untrustedTitle];
             if (titleOverride.length > 0) {
-                if (![NSObject object:titleOverride isEqualToObject:self.variablesScope.tabTitleOverrideFormat]) {
+                NSString *currentTitle = [iTermExpressionParser interpolatedStringByDisablingFunctionCalls:self.variablesScope.tabTitleOverrideFormat];
+                if (![NSObject object:titleOverride isEqualToObject:currentTitle]) {
+                    RLog(@"%@: tmux per-tab settings change tab title override format from %@ to %@",
+                         self, RLogRedact(self.variablesScope.tabTitleOverrideFormat, @"[title]"), RLogRedact(titleOverride, @"[title]"));
                     self.variablesScope.tabTitleOverrideFormat = titleOverride;
                 }
             }
@@ -8329,10 +8395,14 @@ typedef struct {
 
 - (void)setTitleOverride:(NSString *)titleOverride {
     NSString *const sanitized = titleOverride.length ? titleOverride : nil;
+    RLog(@"%@: setTitleOverride changes tab title override format from %@ to %@",
+         self, RLogRedact(self.variablesScope.tabTitleOverrideFormat, @"[title]"), RLogRedact(sanitized, @"[title]"));
     self.variablesScope.tabTitleOverrideFormat = sanitized;
     if (self.tmuxTab) {
         if (titleOverride) {
-            [self.tmuxController setWindowTitleOverride:titleOverride
+            // The window's name is literal, so leave out the marker. The format is saved separately.
+            NSString *windowName = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:titleOverride];
+            [self.tmuxController setWindowTitleOverride:windowName
                                                  window:self.tmuxWindow];
         }
     }
@@ -8357,7 +8427,14 @@ typedef struct {
                         completion:^(iTermExpressionEvaluator *evaluator) {
         NSString *evaluated = [NSString castFrom:evaluator.value];
         if (evaluated.length > 0) {
-            [self setTitleOverride:evaluated];
+            RLog(@"%@: applying profile custom tab title to new tmux window", self);
+            // This is the final value, so do not evaluate it again. It could contain text that came
+            // from the terminal.
+            self.variablesScope.tabTitleOverrideFormat = [evaluated stringByEscapingForInterpolatedString];
+            if (self.tmuxTab) {
+                [self.tmuxController setWindowTitleOverride:evaluated
+                                                     window:self.tmuxWindow];
+            }
         }
     }];
 }
@@ -9522,7 +9599,20 @@ typedef struct {
             _metalUnavailableReason = iTermMetalUnavailableReasonContextAllocationFailure;
         }
     }
-    DLog(@"_metalUnavailableReason = %@", iTermMetalUnavailableReasonDescription(_metalUnavailableReason));
+    // The value, not its description, which can load the Settings window to name a setting.
+    DLog(@"_metalUnavailableReason = %@", @(_metalUnavailableReason));
+    if (useMetal != _lastUseMetalDecision || _metalUnavailableReason != _lastLoggedMetalUnavailableReason) {
+        // Each change from off to on rebuilds every session's metal driver, so frequent changes
+        // here are expensive. Log them so the retrospective debug log shows what is flapping (issue 13284).
+        RLog(@"Tab %@ useMetal %@->%@ reason %@->%@",
+             @(self.uniqueId),
+             @(_lastUseMetalDecision),
+             @(useMetal),
+             @(_lastLoggedMetalUnavailableReason),
+             @(_metalUnavailableReason));
+        _lastUseMetalDecision = useMetal;
+        _lastLoggedMetalUnavailableReason = _metalUnavailableReason;
+    }
     [self.sessions enumerateObjectsUsingBlock:^(PTYSession * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
         obj.useMetal = useMetal && [nonHiddenSessions containsObject:obj];
     }];
@@ -9610,7 +9700,7 @@ typedef struct {
 - (BOOL)session:(PTYSession *)session shouldAllowDrag:(id<NSDraggingInfo>)sender {
     if ([[[sender draggingPasteboard] types] indexOfObject:@"com.iterm2.psm.controlitem"] != NSNotFound) {
         // Dragging a tab handle. Source is a PSMTabBarControl.
-        PTYTab *theTab = (PTYTab *)[[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
+        PTYTab *theTab = (PTYTab *)[(NSTabViewItem *)[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
         if ([[theTab sessions] containsObject:session] || [[theTab sessions] count] > 1) {
             DLog(@"shouldAllowDrag: source tab has multiple sessions - NO");
             return NO;
@@ -9651,7 +9741,7 @@ typedef struct {
                                                           atPoint:[sender draggingLocation]];
     } else {
         // Drag a tab into a split
-        PTYTab *theTab = (PTYTab *)[[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
+        PTYTab *theTab = (PTYTab *)[(NSTabViewItem *)[[[PSMTabDragAssistant sharedDragAssistant] draggedCell] representedObject] identifier];
         const BOOL moved = [[MovePaneController sharedInstance] dropTab:theTab
                                                               inSession:session
                                                                    half:[session.view removeSplitSelectionView]
@@ -10215,10 +10305,10 @@ backgroundColor:(NSColor *)backgroundColor {
                     amongPeers:(PTYSessionPeerPort *)peerPort
                    moveToolbar:(BOOL)moveToolbar {
     RLog(@"sessionActivateSession: activate=%p moveToolbar=%d", sessionToActivate, moveToolbar);
+    [self endStandInForPeerInPort:peerPort beforeActivatingSession:sessionToActivate];
     for (PTYSession *visiblePeer in [self sessions]) {
         if (visiblePeer != sessionToActivate && [visiblePeer sessionBelongsToPeers:peerPort]) {
             DLog(@"found visiblePeer=%p to swap", visiblePeer);
-            // TODO: Ensure self.activeSession is buriable (not synthetic) - if it is synthetic we need to replace it with the live session before burial
             if (moveToolbar) {
                 [visiblePeer moveToolbarTo:sessionToActivate];
             }
@@ -10287,6 +10377,7 @@ backgroundColor:(NSColor *)backgroundColor {
 
 - (void)setTitleWithCompletion:(void (^)(id, NSError *))completion
                          title:(NSString *)title {
+    RLog(@"%@: iterm2.set_title sets tab title override", self);
     [self setTitleOverride:title];
     completion(nil, nil);
 }

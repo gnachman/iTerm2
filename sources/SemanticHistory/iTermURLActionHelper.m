@@ -14,11 +14,11 @@
 #import "NSObject+iTerm.h"
 #import "NSURL+iTerm.h"
 #import "NSWorkspace+iTerm.h"
-#import "SCPPath.h"
-#import "SmartMatch.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "URLAction.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermApplication.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermApplicationDelegate.h"
 #import "iTermBackgroundCommandRunner.h"
 #import "iTermExpressionEvaluator.h"
@@ -322,15 +322,18 @@ workingDirectory:(NSString *)workingDirectory
         return;
     }
     if ([url.scheme isEqualToString:@"file"] && url.fragment) {
-        NSArray<NSString *> *parts = [url.fragment componentsSeparatedByString:@":"];
-        NSString *lineNumber = (parts.count > 0) ? parts[0] : nil;
-        NSString *columnNumber = (parts.count > 1) ? parts[1] : nil;
+        // A fragment that isn't a line location (e.g., an HTML anchor) yields nil line and
+        // column, so it is opened with the fragment intact rather than as file:fragment.
+        iTermFileURLFragmentLocation *location = [[iTermFileURLFragmentLocation alloc] initWithFragment:url.fragment];
+        NSString *lineNumber = location.lineNumber;
+        NSString *columnNumber = location.columnNumber;
+        DLog(@"File URL fragment %@ parsed as line %@ column %@", url.fragment, lineNumber, columnNumber);
         NSDictionary *subs = [self semanticHistorySubstitutionsWithPrefix:@""
                                                                    suffix:url.path
                                                                      path:url.path
                                                          workingDirectory:workingDirectory
-                                                               lineNumber:lineNumber.isNumeric ? lineNumber : nil
-                                                             columnNumber:columnNumber.isNumeric && lineNumber.isNumeric ? columnNumber : nil];
+                                                               lineNumber:lineNumber
+                                                             columnNumber:columnNumber];
         [self.semanticHistoryController openPath:url.path
                                    orRawFilename:url.path
                                         fragment:url.fragment

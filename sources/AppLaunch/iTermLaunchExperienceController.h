@@ -15,6 +15,9 @@ NS_ASSUME_NONNULL_BEGIN
 + (void)applicationWillFinishLaunching;
 + (void)applicationDidFinishLaunching;
 + (void)performStartupActivities;
+// Call this when every restored window is in place. It can come before or after
+// performStartupActivities.
++ (void)sessionsDidFinishRestoring;
 + (void)forceShowWhatsNew;
 
 @end

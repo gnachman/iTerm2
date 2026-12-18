@@ -50,6 +50,7 @@
 //  assert each is posted once for the object that died.
 //
 
+import WebKit
 import XCTest
 @testable import iTerm2SharedARC
 
@@ -614,6 +615,49 @@ final class TabLifetimeWitnessTests: XCTestCase {
         XCTAssertEqual(closingTabs.filter { $0 == closed.tabID }.count, 1)
         Support.assertCensusClean(since: closed.mark, classes: tabClasses)
         Support.assertDeallocatedOnMainThread(since: closed.mark)
+    }
+
+    // A browser tab opened from a link (Cmd-click, or Open in New Tab) is made
+    // by -[PseudoTerminal openTabWithURL:baseProfile:nearSessionGuid:configuration:].
+    // Its session and web view must be freed when the tab closes. Issue 13264.
+    func testBrowserTabOpenedFromLinkIsFreed() throws {
+        try XCTSkipUnless(iTermBrowserGateway.browserAllowed(checkIfNo: true), "Browser plugin not installed")
+        recordTabClosing()
+        let fixture = makeFixture(undoTimeout: 0)
+        let page = FileManager.default.temporaryDirectory.appendingPathComponent("TabLifetimeWitnessTests.html")
+        try "<html><body><p>Hello</p></body></html>".write(to: page, atomically: true, encoding: .utf8)
+        let mark = InstanceCensus.shared.mark()
+        let witness = LifetimeWitness()
+        var tabID: ObjectIdentifier?
+        autoreleasepool {
+            guard let origin = fixture.terminal.currentSession() else {
+                XCTFail("No session")
+                return
+            }
+            let webView = fixture.terminal.openTab(with: page,
+                                                   baseProfile: Support.profile(undoTimeout: 0),
+                                                   nearSessionGuid: origin.guid,
+                                                   configuration: WKWebViewConfiguration())
+            witness.watch(webView, "webView")
+            guard let tab = fixture.terminal.tabs().first(where: { !$0.sessions().contains(origin) }),
+                  let session = tab.sessions().first else {
+                XCTFail("No browser tab")
+                return
+            }
+            XCTAssertTrue(session.isBrowserSession())
+            witness.watch(tab, "tab")
+            witness.watch(session, "session")
+            witness.watch(session.screen, "session.screen")
+            tabID = ObjectIdentifier(tab)
+            fixture.terminal.close(tab)
+        }
+        guard Support.assertAllFreed(witness, "A closed browser tab, its session and its web view must be freed") else {
+            return
+        }
+        XCTAssertEqual(closingTabs.filter { $0 == tabID }.count, 1)
+        Support.assertCensusClean(since: mark, classes: tabClasses)
+        Support.assertDeallocatedOnMainThread(since: mark)
+        XCTAssertEqual(fixture.terminal.numberOfTabs(), 1)
     }
 }
 

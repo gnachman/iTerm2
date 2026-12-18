@@ -56,19 +56,19 @@ struct CompanionPlugin {
 
     init() throws {
         guard let bundleURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else {
-            throw PluginError(reason: "Companion plugin not installed")
+            throw PluginError(reason: String(localized: "CompanionPlugin.NotInstalled", defaultValue: "Companion plugin not installed", comment: "Error about the companion plugin, which lets an iPhone connect to iTerm2"))
         }
         let jsURL = bundleURL.appendingPathComponent("Contents/Resources/iTermCompanionPlugin.js")
         guard let codeData = try? Data(contentsOf: jsURL) else {
-            throw PluginError(reason: "Companion plugin code missing or unreadable")
+            throw PluginError(reason: String(localized: "CompanionPlugin.CodeMissing", defaultValue: "Companion plugin code missing or unreadable", comment: "Error about the companion plugin, which lets an iPhone connect to iTerm2"))
         }
         guard let code = String(data: codeData, encoding: .utf8) else {
-            throw PluginError(reason: "Companion plugin code is not valid UTF-8")
+            throw PluginError(reason: String(localized: "CompanionPlugin.CodeNotUTF8", defaultValue: "Companion plugin code is not valid UTF-8", comment: "Error about the companion plugin, which lets an iPhone connect to iTerm2"))
         }
         let signatureURL = bundleURL.appendingPathComponent("Contents/Resources/iTermCompanionPlugin.sig")
         guard let signatureB64 = try? String(contentsOf: signatureURL),
               let signature = Data(base64Encoded: signatureB64.trimmingCharacters(in: .whitespacesAndNewlines)) else {
-            throw PluginError(reason: "Companion plugin signature missing or malformed")
+            throw PluginError(reason: String(localized: "CompanionPlugin.SignatureMissing", defaultValue: "Companion plugin signature missing or malformed", comment: "Error about the companion plugin, which lets an iPhone connect to iTerm2"))
         }
         try CompanionPlugin.checkSignature(message: codeData, signature: signature)
         self.client = CompanionPluginClient(code: code)
@@ -79,7 +79,7 @@ struct CompanionPlugin {
         guard let keyData = Data(base64Encoded: publicKeyB64),
               let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData),
               publicKey.isValidSignature(signature, for: message) else {
-            throw PluginError(reason: "The companion plugin's signature is invalid. Reinstall the plugin or upgrade iTerm2.")
+            throw PluginError(reason: String(localized: "CompanionPlugin.SignatureInvalid", defaultValue: "The companion plugin’s signature is invalid. Reinstall the plugin or upgrade iTerm2.", comment: "Error about the companion plugin, which lets an iPhone connect to iTerm2"))
         }
         RLog("Companion plugin signature is good")
     }
@@ -104,7 +104,7 @@ struct CompanionPlugin {
     func version() async throws -> Decimal {
         let string = try await client.version()
         guard let decimal = Decimal(string: string) else {
-            throw PluginError(reason: "Invalid companion plugin version: \(string)")
+            throw PluginError(reason: String(localized: "CompanionPlugin.InvalidVersion", defaultValue: "Invalid companion plugin version: \(string)", comment: "Error about the companion plugin, which lets an iPhone connect to iTerm2; %@ is the version"))
         }
         return decimal
     }

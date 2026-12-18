@@ -136,6 +136,7 @@ NSString *VT100ScreenTerminalStateKeyPath = @"Path";
 @synthesize config = _config;
 @synthesize exfiltratedEnvironment = _exfiltratedEnvironment;
 @synthesize kittyImageDraws = _kittyImageDraws;
+@synthesize kittyPlaceholderLinesOfHiddenScreen = _kittyPlaceholderLinesOfHiddenScreen;
 @synthesize promptStateDictionary = _promptStateDictionary;
 @synthesize namedMarks = _namedMarks;
 @synthesize blockStartAbsLine = _blockStartAbsLine;
@@ -273,6 +274,7 @@ NSString *VT100ScreenTerminalStateKeyPath = @"Path";
     _config = source.config;
     _exfiltratedEnvironment = [source.exfiltratedEnvironment copy];
     _kittyImageDraws = [source.kittyImageDraws copy];
+    _kittyPlaceholderLinesOfHiddenScreen = source.kittyPlaceholderLinesOfHiddenScreen;
     _promptStateDictionary = [source.promptStateDictionary copy];
     if (source.blocksGeneration > _blocksGeneration) {
         _blocksGeneration = source.blocksGeneration;
@@ -438,7 +440,7 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
 }
 
 
-- (void)mergeFrom:(VT100ScreenMutableState *)source {
+- (BOOL)mergeFrom:(VT100ScreenMutableState *)source {
     const long long previousOverflow = _cumulativeScrollbackOverflow;
     [self copyFastStuffFrom:source];
     [self releaseOverwrittenImagesIn:source previousOverflow:previousOverflow];
@@ -458,21 +460,31 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
     //  NSString *theirs = [source.linebuffer debugString];
     //  assert([mine isEqual:theirs]);
 
-    [_primaryGrid copyDirtyFromGrid:source.primaryGrid didScroll:source.primaryGrid.haveScrolled];
+    BOOL changed = lineBufferDirty;
+    if ([_primaryGrid copyDirtyFromGrid:source.primaryGrid didScroll:source.primaryGrid.haveScrolled]) {
+        changed = YES;
+    }
     [source.primaryGrid markAllCharsDirty:NO updateTimestamps:NO];
 
     if (_altGrid && source.altGrid) {
-        [_altGrid copyDirtyFromGrid:source.altGrid didScroll:source.altGrid.haveScrolled];
+        if ([_altGrid copyDirtyFromGrid:source.altGrid didScroll:source.altGrid.haveScrolled]) {
+            changed = YES;
+        }
     } else {
+        if (_altGrid != source.altGrid) {
+            changed = YES;
+        }
         _altGrid = [source.altGrid copy];
     }
     [source.altGrid markAllCharsDirty:NO updateTimestamps:NO];
     if (!_terminalState || source.terminal.dirty) {
         source.terminal.dirty = NO;
         _terminalState = [source.terminalState copy];
+        changed = YES;
     }
 
     [self copySlowStuffFrom:source];
+    return changed;
 }
 
 - (instancetype)initWithState:(VT100ScreenMutableState *)source
@@ -519,8 +531,10 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
 }
 
 - (BOOL)cursorOutsideLeftRightMargin {
-    return (self.currentGrid.useScrollRegionCols && (self.currentGrid.cursorX < self.currentGrid.leftMargin ||
-                                                     self.currentGrid.cursorX > self.currentGrid.rightMargin));
+    // A cursor with a wrap pending at the right margin is on the margin, not right of it.
+    const int x = self.currentGrid.pendingWrapAwareCursorX;
+    return (self.currentGrid.useScrollRegionCols && (x < self.currentGrid.leftMargin ||
+                                                     x > self.currentGrid.rightMargin));
 }
 
 - (BOOL)cursorOutsideTopBottomMargin {
@@ -833,6 +847,11 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
 
 // `buffer` must be width+1 cells large. The extra one holds the continuation mark.
 - (const screen_char_t *)getLineAtIndex:(int)theIndex withBuffer:(screen_char_t *)buffer {
+    const int numLinesInLineBuffer = [self.linebuffer numLinesWithWidth:self.currentGrid.size.width];
+    if (theIndex >= numLinesInLineBuffer) {
+        // NSMutableData always copies, so don't make one when the line comes from the grid.
+        return [self.currentGrid immutableScreenCharsAtLineNumber:theIndex - numLinesInLineBuffer];
+    }
     return [self getLineAtIndex:theIndex
                     destination:[NSMutableData dataWithBytesNoCopy:buffer
                                                             length:(self.currentGrid.size.width + 1) * sizeof(screen_char_t)
@@ -1821,6 +1840,13 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
 - (void)gridDidAppendImageCodes:(NSIndexSet *)codes toLineBuffer:(LineBuffer *)lineBuffer {
     // Only the mutable state tracks images in history. A read-only grid appends to a line buffer
     // only to build a temporary copy.
+}
+
+- (void)gridWillScrollUpRowsFrom:(int)top
+                         through:(int)bottom
+                            grid:(VT100Grid *)grid
+                  intoLineBuffer:(BOOL)intoLineBuffer {
+    // Only the mutable state owns kitty graphics placements.
 }
 
 @end

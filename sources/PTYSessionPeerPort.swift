@@ -110,6 +110,9 @@ class PTYSessionPeerPort: NSObject {
                 // terminates the late peer right after this).
                 guard let self, !self.invalidated else { return }
                 peerSession.set(peerPort: self)
+                NotificationCenter.default.post(name: .PTYSessionsMayHaveBecomeFindable,
+                                                object: nil,
+                                                userInfo: [PTYSessionsMayHaveBecomeFindableSessionsKey: [peerSession]])
             }
         }
     }
@@ -126,6 +129,9 @@ class PTYSessionPeerPort: NSObject {
         }
         peers[identifier] = iTermPromise<PTYSession>(value: session)
         session.set(peerPort: self)
+        NotificationCenter.default.post(name: .PTYSessionsMayHaveBecomeFindable,
+                                        object: nil,
+                                        userInfo: [PTYSessionsMayHaveBecomeFindableSessionsKey: [session]])
     }
 
     func contains(session: PTYSession) -> Bool {

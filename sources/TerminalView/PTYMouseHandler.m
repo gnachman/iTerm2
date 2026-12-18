@@ -11,14 +11,14 @@
 #import "NSEvent+iTerm.h"
 #import "ThreeFingerTapGestureRecognizer.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermAltScreenMouseScrollInferrer.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermController.h"
 #import "iTermImageInfo.h"
 #import "iTermMouseReportingFrustrationDetector.h"
 #import "iTermPreferences.h"
 #import "iTermSelection.h"
 #import "iTermSelectionScrollHelper.h"
-#import "iTermSwipeTracker.h"
+#import "iTermSwipeState.h"
 #import "iTermUserDefaults.h"
 
 // Minimum distance that the mouse must move before a cmd+drag will be
@@ -51,6 +51,13 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
 @interface PTYMouseHandler()<iTermAltScreenMouseScrollInferrerDelegate, iTermSwipeTrackerDelegate>
 @end
 
+// Whether Cmd counts for a click. A first-mouse click ignores it unless Cmd-click is set to
+// always invoke semantic history.
+static BOOL PTYMouseHandlerCmdCountsForClick(NSEventModifierFlags flags, BOOL firstMouse) {
+    return (flags & NSEventModifierFlagCommand) != 0 &&
+        (!firstMouse || [iTermAdvancedSettingsModel cmdClickWhenInactiveInvokesSemanticHistory]);
+}
+
 @implementation PTYMouseHandler {
     // The most recent mouse-down was a "first mouse" (activated the window).
     BOOL _mouseDownWasFirstMouse;
@@ -78,6 +85,14 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
 
     BOOL _mouseDown;
     BOOL _mouseDragged;
+
+    // A plain click sets the find cursor to the cell clicked, which is where Find Next searches
+    // from. A later shift-click selects from the click instead, as a boundary between cells, which
+    // may be the right edge of the row. That boundary is kept here with the find cursor it goes
+    // with (y absolute), and used only while the find cursor is still there.
+    BOOL _haveShiftClickAnchor;
+    VT100GridAbsCoord _shiftClickAnchorFindCursor;
+    VT100GridAbsCoord _shiftClickAnchorBoundary;
     BOOL _mouseDownOnSelection;
     BOOL _mouseDownOnImage;
     id<iTermImageInfoReading>_imageBeingClickedOn;
@@ -180,7 +195,7 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
     }
     NSEvent *const unreportedFocusClick = _unreportedFocusClick;
     _unreportedFocusClick = nil;
-    _mouseDownWasFirstMouse = ([event eventNumber] == _firstMouseEventNumber) || ![NSApp keyWindow];
+    _mouseDownWasFirstMouse = [self isFirstMouse:event];
     _mouseDownWasFirstResponder = [self.mouseDelegate mouseHandlerViewIsFirstResponder:self];
     _lastMouseDownOnSelectedText = NO;  // This may get updated to YES later.
     const BOOL altPressed = ([event it_modifierFlags] & NSEventModifierFlagOption) != 0;
@@ -384,7 +399,10 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
     const BOOL isExtension = ([self.selection hasSelection] && shiftPressed);
     if (isExtension && [self.selection hasSelection]) {
         if (!self.selection.live) {
-            [self.selection beginExtendingSelectionAt:VT100GridAbsCoordMake(x, y + overflow)];
+            const VT100GridCoord extensionCoord =
+                [self.mouseDelegate mouseHandler:self logicalCoordForExtendingSelectionAtVisualCoord:visualClickPoint];
+            [self.selection beginExtendingSelectionAt:VT100GridAbsCoordMake(extensionCoord.x,
+                                                                            extensionCoord.y + overflow)];
             *sideEffects |= iTermClickSideEffectsModifySelection;
         }
     } else if (clickCount < 2) {
@@ -525,10 +543,7 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
         return performedAction ? iTermClickSideEffectsPerformBoundAction : iTermClickSideEffectsNone;
     }
     const BOOL cmdActuallyPressed = (([event it_modifierFlags] & NSEventModifierFlagCommand) != 0);
-    // Make an exception to the first-mouse rule when cmd-click is set to always invoke
-    // semantic history.
-    const BOOL cmdPressed = cmdActuallyPressed && (!_mouseDownWasFirstMouse ||
-                                                   [iTermAdvancedSettingsModel cmdClickWhenInactiveInvokesSemanticHistory]);
+    const BOOL cmdPressed = PTYMouseHandlerCmdCountsForClick([event it_modifierFlags], _mouseDownWasFirstMouse);
     if (_mouseDown == NO) {
         DLog(@"Returning from mouseUp because the mouse was never down.");
         if (self.selection.live) {
@@ -553,9 +568,10 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
                                  !mouseDragged &&
                                  ([event it_modifierFlags] & NSEventModifierFlagShift));
     const BOOL cmdClickOpensURLs = [iTermPreferences boolForKey:kPreferenceKeyCmdClickOpensURLs];
-    BOOL willFollowLink = (isUnshiftedSingleClick &&
-                           cmdPressed &&
-                           cmdClickOpensURLs);
+    const BOOL willFollowLink = (!mouseDragged &&
+                                 [PTYMouseHandler clickWillFollowLinkWithModifierFlags:[event it_modifierFlags]
+                                                                            clickCount:[event clickCount]
+                                                                            firstMouse:_mouseDownWasFirstMouse]);
     const BOOL willTrySmartSelectionAction = (isUnshiftedSingleClick &&
                                               cmdPressed &&
                                               !cmdClickOpensURLs);
@@ -662,6 +678,14 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
                                   firstMouse:_mouseDownWasFirstMouse || !_mouseDownWasFirstResponder];
             if (clickCoord.x >= 0 && clickCoord.y >= 0) {
                 [self.mouseDelegate mouseHandlerSetFindOnPageCursorCoord:clickCoord];
+                // The right edge of the row is the start of a right-justified line, so a
+                // shift-click may need it.
+                const long long overflow = [_mouseDelegate mouseHandlerTotalScrollbackOverflow:self];
+                const VT100GridCoord boundary =
+                [self.mouseDelegate mouseHandler:self clickPointWithRightMarginOverflowForEvent:event];
+                _haveShiftClickAnchor = YES;
+                _shiftClickAnchorFindCursor = VT100GridAbsCoordFromCoord(clickCoord, overflow);
+                _shiftClickAnchorBoundary = VT100GridAbsCoordFromCoord(boundary, overflow);
                 result |= iTermClickSideEffectsMoveFindOnPageCursor;
             }
         }
@@ -698,13 +722,24 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
             // cursor is too because the reachable path is "plain click (which cleared
             // the selection and stored a VISUAL click coord as the find cursor), then
             // shift-click". Convert both to logical and commit a LOGICAL range, or the
-            // anchor lands on the mirror-image column on a right-to-left line.
+            // anchor lands on the mirror-image column on a right-to-left line. They are
+            // the ends of a character range, so convert them as boundaries between cells.
+            VT100GridCoord visualStartPoint = findOnPageCursor;
+            if (_haveShiftClickAnchor &&
+                VT100GridAbsCoordEquals(VT100GridAbsCoordFromCoord(findOnPageCursor, overflow),
+                                        _shiftClickAnchorFindCursor)) {
+                BOOL ok = NO;
+                const VT100GridCoord boundary = VT100GridCoordFromAbsCoord(_shiftClickAnchorBoundary, overflow, &ok);
+                if (ok) {
+                    visualStartPoint = boundary;
+                }
+            }
             const VT100GridAbsWindowedRange range =
-            [iTermSelection logicalAbsRangeFromVisualStart:findOnPageCursor
+            [iTermSelection logicalAbsRangeFromVisualStart:visualStartPoint
                                                 visualEnd:visualEndPoint
                                                  overflow:overflow
                                                 converter:^VT100GridCoord(VT100GridCoord visualCoord) {
-                return [self.mouseDelegate mouseHandler:self logicalCoordForVisualCoord:visualCoord];
+                return [self.mouseDelegate mouseHandler:self logicalBoundaryForVisualBoundary:visualCoord];
             }];
             [self.selection setSelectedLogicalRange:range mode:kiTermSelectionModeCharacter];
 
@@ -950,7 +985,12 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
             [self.selection hasSelection]) {
             if (!self.selection.live) {
                 DLog(@"Begin extending");
-                [self.selection beginExtendingSelectionAt:VT100GridAbsCoordMake(x, y + overflow)];
+                // x and y are visual.
+                const VT100GridCoord extensionCoord =
+                    [self.mouseDelegate mouseHandler:self
+                        logicalCoordForExtendingSelectionAtVisualCoord:VT100GridCoordMake(x, y)];
+                [self.selection beginExtendingSelectionAt:VT100GridAbsCoordMake(extensionCoord.x,
+                                                                                extensionCoord.y + overflow)];
             }
         } else {
             iTermSelectionMode mode;
@@ -1261,6 +1301,28 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
     [pointer_ pressureChangeWithEvent:event];
 }
 
+- (BOOL)isFirstMouse:(NSEvent *)event {
+    return ([event eventNumber] == _firstMouseEventNumber) || ![NSApp keyWindow];
+}
+
++ (BOOL)clickWillFollowLinkWithModifierFlags:(NSEventModifierFlags)flags
+                                  clickCount:(NSInteger)clickCount
+                                  firstMouse:(BOOL)firstMouse {
+    return (clickCount < 2 &&
+            !(flags & NSEventModifierFlagShift) &&
+            PTYMouseHandlerCmdCountsForClick(flags, firstMouse) &&
+            [iTermPreferences boolForKey:kPreferenceKeyCmdClickOpensURLs]);
+}
+
+- (BOOL)mouseDownWillFollowLink:(NSEvent *)event {
+    if (event.type != NSEventTypeLeftMouseDown) {
+        return NO;
+    }
+    return [PTYMouseHandler clickWillFollowLinkWithModifierFlags:[event it_modifierFlags]
+                                                      clickCount:[event clickCount]
+                                                      firstMouse:[self isFirstMouse:event]];
+}
+
 - (BOOL)acceptsFirstMouse:(NSEvent *)theEvent {
     _firstMouseEventNumber = [theEvent eventNumber];
     DLog(@"Set firstMouseEventNumber to %@", @(_firstMouseEventNumber));
@@ -1284,6 +1346,16 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
 - (void)keyDown:(NSEvent *)event {
     [_mouseReportingFrustrationDetector keyDown:event];
     [_altScreenMouseScrollInferrer keyDown:event];
+}
+
+- (void)keyDownTakenAsKeyEquivalent:(NSEvent *)event {
+    [_altScreenMouseScrollInferrer keyDown:event];
+}
+
+- (void)softAlternateScreenModeDidChangeTo:(BOOL)enabled {
+    if (!enabled) {
+        [_altScreenMouseScrollInferrer reset];
+    }
 }
 
 - (void)selectionScrollWillStart {
@@ -1675,17 +1747,15 @@ typedef NS_ENUM(NSUInteger, iTermScrollWheelDisposition) {
     NSString *upString = [iTermAdvancedSettingsModel alternateMouseScrollStringForUp];
     NSString *downString = [iTermAdvancedSettingsModel alternateMouseScrollStringForDown];
 
-    if (event.it_isVerticalScroll && !alternateMouseScroll) {
-        DLog(@"Vertical scroll without alternateMouseScroll enabled, use default handling");
+    if (!event.it_isVerticalScroll && !alternateMouseScroll) {
+        // Without alternate mouse scroll, only a vertical scroll may send the custom scroll
+        // strings or be shown to the inferrer, which offers to turn on alternate mouse scroll.
+        // This also covers verticalOnly, which reflects the profile setting even when alternate
+        // mouse scroll is off: the view owns the scroll wheel then and needs the whole gesture.
+        DLog(@"Horizontal scroll without alternateMouseScroll enabled, use default handling");
         return iTermScrollWheelDispositionDefault;
     }
     if (!event.it_isVerticalScroll && verticalOnly) {
-        if (!alternateMouseScroll) {
-            // verticalOnly reflects the profile setting even when alternate mouse scroll is off,
-            // in which case the view owns the scroll wheel and needs the whole gesture.
-            DLog(@"Horizontal scroll with verticalOnly but alternateMouseScroll off, use default handling");
-            return iTermScrollWheelDispositionDefault;
-        }
         // A trackpad swipe is rarely perfectly vertical, so some events in a vertical gesture
         // have |dx| >= |dy|. Passing them on would scroll the view into the primary screen's
         // history (issue 13212).

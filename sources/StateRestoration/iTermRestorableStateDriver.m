@@ -40,14 +40,23 @@ static NSString *const iTermRestorableStateControllerUserDefaultsKeyCount = @"No
         return;
     }
     __weak __typeof(self) weakSelf = self;
-    const BOOL saved = [_saver saveSynchronously:sync withCompletion:^{
-        [weakSelf didSave];
+    const BOOL saved = [_saver saveSynchronously:sync withCompletion:^(BOOL needsAnotherSave) {
+        [weakSelf didSaveNeedingAnotherSave:needsAnotherSave];
     }];
     // Do this after saveSynchronously:withCompletion:. It guarantees not to run its completion block
     // synchronously. It could fail if it was already busy saving, in which case we don't want
     // to reset _needsSave. Considering it is busy, the other guy will eventually finish and cause
     // didSave to be called, and it will try again.
     _needsSave = !saved;
+}
+
+// Main queue
+- (void)didSaveNeedingAnotherSave:(BOOL)needsAnotherSave {
+    if (needsAnotherSave) {
+        RLog(@"Saver asked for another save");
+        _needsSave = YES;
+    }
+    [self didSave];
 }
 
 // Main queue

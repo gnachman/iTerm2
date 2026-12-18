@@ -7,10 +7,10 @@
 //  with the shared built-in function registry. Calling it sets the unread
 //  count that iTermStatusBarUnreadCountController keeps for a status bar
 //  component's identifier, for every session, and completes with no result
-//  and no error. The class is found by its runtime name and its methods are
+//  and no error, or, for a negative count, with an error and the count left
+//  unchanged. The class is found by its runtime name and its methods are
 //  sent by selector, the way the registry reaches them. Each test replaces
-//  the shared registry's
-//  functions and restores them afterwards.
+//  the shared registry's functions and restores them afterwards.
 //
 
 import XCTest
@@ -162,8 +162,23 @@ final class iTermSetStatusBarComponentUnreadCountBuiltInFunctionTests: XCTestCas
         let identifier = uniqueIdentifier()
         XCTAssertNil(call(["identifier": identifier, "count": 2.9]).error)
         XCTAssertEqual(unreadCount(identifier), 2)
-        XCTAssertNil(call(["identifier": identifier, "count": -3]).error)
-        XCTAssertEqual(unreadCount(identifier), -3)
+    }
+
+    // The status bar cannot show a negative count, so the call fails and the count is left as it
+    // was. A fraction above -1 truncates to 0 and is accepted.
+    func testNegativeCountIsRejected() {
+        register()
+        let identifier = uniqueIdentifier()
+        XCTAssertNil(call(["identifier": identifier, "count": 4]).error)
+        let outcome = call(["identifier": identifier, "count": -3])
+        XCTAssertEqual(outcome.called, 1)
+        XCTAssertNil(outcome.result)
+        // The error's text is localized, so the domain and code identify it.
+        XCTAssertEqual((outcome.error as NSError?)?.domain, "com.iterm2.set-status-bar-component-unread-count")
+        XCTAssertEqual((outcome.error as NSError?)?.code, 1)
+        XCTAssertEqual(unreadCount(identifier), 4)
+        XCTAssertNil(call(["identifier": identifier, "count": -0.5]).error)
+        XCTAssertEqual(unreadCount(identifier), 0)
     }
 
     func testWithoutSideEffectsGivesThePlaceholderAndSetsNothing() {
@@ -201,5 +216,23 @@ final class iTermSetStatusBarComponentUnreadCountBuiltInFunctionTests: XCTestCas
         XCTAssertNil(calls.first?.0)
         XCTAssertNil(calls.first?.1)
         XCTAssertEqual(unreadCount(identifier), 11)
+    }
+
+    func testSetCountRejectsANegativeCount() {
+        guard let cls = functionClass else {
+            XCTFail("no class")
+            return
+        }
+        let identifier = uniqueIdentifier()
+        var calls = [(Any?, Error?)]()
+        let sent: Void? = (cls as AnyObject).setCount?(-1, forIdentifier: identifier) { result, error in
+            calls.append((result, error))
+        }
+        XCTAssertNotNil(sent)
+        XCTAssertEqual(calls.count, 1)
+        XCTAssertNil(calls.first?.0)
+        XCTAssertEqual((calls.first?.1 as NSError?)?.domain, "com.iterm2.set-status-bar-component-unread-count")
+        XCTAssertEqual((calls.first?.1 as NSError?)?.code, 1)
+        XCTAssertEqual(unreadCount(identifier), 0)
     }
 }

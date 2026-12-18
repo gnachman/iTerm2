@@ -8,7 +8,7 @@
 @objc
 class ReaderModeBrowserTrigger: Trigger {
     override var description: String {
-        return "Enter Reader Mode"
+        return String(localized: "Trigger.ReaderMode.Description", defaultValue: "Enter Reader Mode", comment: "Description of an Enter Reader Mode browser trigger")
     }
 
     override static var title: String {

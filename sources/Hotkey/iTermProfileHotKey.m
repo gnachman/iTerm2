@@ -19,7 +19,6 @@
 #import "iTermSecureKeyboardEntryController.h"
 #import "iTermSessionLauncher.h"
 #import "iTermUserDefaults.h"
-#import "iTermWindowHacks.h"
 #import <QuartzCore/QuartzCore.h>
 
 typedef NS_ENUM(NSUInteger, iTermAnimationDirection) {
@@ -936,8 +935,8 @@ static NSString *const kArrangement = @"Arrangement";
     if ([[iTermSecureKeyboardEntryController sharedInstance] isEnabled] &&
         ![NSApp isActive]) {
         DLog(@"Notify");
-        [[iTermNotificationController sharedInstance] notify:@"Hotkeys Unavailable"
-                                             withDescription:@"Another app has enabled secure keyboard input. That prevents hotkey windows from being shown."];
+        [[iTermNotificationController sharedInstance] notify:NSLocalizedStringWithDefaultValue(@"ProfileHotKey.HotkeysUnavailableTitle", nil, [NSBundle mainBundle], @"Hotkeys Unavailable", @"Notification title shown when hotkeys cannot be used")
+                                             withDescription:NSLocalizedStringWithDefaultValue(@"ProfileHotKey.HotkeysUnavailableBody", nil, [NSBundle mainBundle], @"Another app has enabled secure keyboard input. That prevents hotkey windows from being shown.", @"Notification body explaining why hotkeys cannot be used")];
         return @[];
     }
     genericSiblings = [genericSiblings arrayByAddingObject:self];

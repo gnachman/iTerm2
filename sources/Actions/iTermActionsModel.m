@@ -13,6 +13,20 @@
 #import "iTermPreferences.h"
 #import "iTermUserDefaults.h"
 
+// Returns YES when a value read from a saved action is missing or is an
+// instance of the given class. A missing value is read as zero or as the
+// empty string.
+static BOOL iTermActionValueIsMissingOrKindOfClass(id value, Class expectedClass) {
+    return value == nil || [value isKindOfClass:expectedClass];
+}
+
+// The action and the version are read with -intValue, which both NSNumber
+// and NSString implement, so a number saved as a string is accepted for
+// them.
+static BOOL iTermActionValueIsMissingOrIntValueReadable(id value) {
+    return iTermActionValueIsMissingOrKindOfClass(value, [NSNumber class]) || [value isKindOfClass:[NSString class]];
+}
+
 @implementation iTermAction {
     NSDictionary *_dictionary;
 }
@@ -41,22 +55,43 @@
     return self;
 }
 
-- (instancetype)initWithDictionary:(NSDictionary *)dictionary {
+- (nullable instancetype)initWithDictionary:(NSDictionary *)dictionary {
+    // A saved action can come from outside the app: a settings file edited
+    // by hand, `defaults write` (which stores every number as a string), or
+    // an imported file. Sending -unsignedIntegerValue to a string, or
+    // -intValue to an array, raises an exception, so a dictionary whose
+    // values have the wrong types is rejected before any value is read.
+    id versionValue = dictionary[@"version"];
+    id actionValue = dictionary[@"action"];
+    id titleValue = dictionary[@"title"];
+    id parameterValue = dictionary[@"parameter"];
+    id applyModeValue = dictionary[@"applyMode"];
+    if (!iTermActionValueIsMissingOrIntValueReadable(versionValue) ||
+        !iTermActionValueIsMissingOrIntValueReadable(actionValue) ||
+        !iTermActionValueIsMissingOrKindOfClass(titleValue, [NSString class]) ||
+        !iTermActionValueIsMissingOrKindOfClass(parameterValue, [NSString class]) ||
+        !iTermActionValueIsMissingOrKindOfClass(applyModeValue, [NSNumber class])) {
+        return nil;
+    }
     iTermSendTextEscaping escaping;
-    const int version = [dictionary[@"version"] intValue];
+    const int version = [versionValue intValue];
     if (version == 0) {
         escaping = iTermSendTextEscapingCompatibility;  // v0 migration path
     } else if (version == 1) {
         escaping = iTermSendTextEscapingCommon;  // v1 migration path
     } else {
         // v2+
-        escaping = [dictionary[@"escaping"] unsignedIntegerValue];  // newest format
+        id escapingValue = dictionary[@"escaping"];
+        if (!iTermActionValueIsMissingOrKindOfClass(escapingValue, [NSNumber class])) {
+            return nil;
+        }
+        escaping = [escapingValue unsignedIntegerValue];  // newest format
     }
-    self = [self initWithTitle:dictionary[@"title"] ?: @""
-                        action:[dictionary[@"action"] intValue]
-                     parameter:dictionary[@"parameter"] ?: @""
+    self = [self initWithTitle:titleValue ?: @""
+                        action:[actionValue intValue]
+                     parameter:parameterValue ?: @""
                       escaping:escaping
-                     applyMode:[dictionary[@"applyMode"] unsignedIntegerValue]
+                     applyMode:[applyModeValue unsignedIntegerValue]
                        version:version];
     if (self) {
         _dictionary = [dictionary copy];

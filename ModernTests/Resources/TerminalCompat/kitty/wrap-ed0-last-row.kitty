@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-ed0-last-row.case. Do not edit by hand.
+# case-sha256: 4fd39515b19c29c3b2d8d297ca5e997318849d2222839d82cdc377701f21a35c
+# ED 0 (CSI J) with a wrap pending at the end of the last row, then a probe.
+size 20x6
+|                    |
+|                    |
+|                    |
+|ABCDEFGHIJKLMNOPQRST|
+|01234567890123456789| wrapped
+|X                   |
+cursor row 6 col 2

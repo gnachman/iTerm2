@@ -5,7 +5,10 @@
 //
 // Pointer
 //   move X Y [STEPS]         glide the pointer to X,Y (STEPS intermediate moves, default 20)
-//   click X Y / rclick X Y   glide there, then left or right click
+//   click X Y [COUNT] [MODS] glide there, then left click COUNT times as one multi-click
+//                            (2 = double click, 3 = triple, 4 = quadruple; default 1), with
+//                            MODS held (as for key), e.g. click 600 500 1 cmd
+//   rclick X Y               glide there, then right click
 //   down X Y / drag X Y [STEPS] / up X Y
 //                            press, drag with the button held, release
 //   flick DY                 a trackpad scroll with momentum, pointer still
@@ -30,6 +33,7 @@
 //   watchfocus PID N         sample the focused element's x position N times, 50ms apart
 // Other
 //   shot FILE                screenshot (needs Screen Recording; run it through guirun.sh)
+//   video FILE SECONDS       record the screen to a .mov for SECONDS (same needs as shot)
 //   screen                   print the main screen's size in points
 //   trusted                  print which permissions this process has
 //   request                  ask for Accessibility, event posting and Screen Recording
@@ -53,9 +57,33 @@ func pointerLocation() -> CGPoint {
     return CGEvent(source: nil)!.location
 }
 
-func post(_ type: CGEventType, _ p: CGPoint, _ button: CGMouseButton = .left) {
-    CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: p, mouseButton: button)!
-        .post(tap: .cghidEventTap)
+// clickState is the event's click count: 1 for a single click, 2 for the second click of a
+// double click, and so on. Apps decide what a click means from it, not from timing.
+func post(_ type: CGEventType, _ p: CGPoint, _ button: CGMouseButton = .left,
+          clickState: Int64 = 1, flags: CGEventFlags = []) {
+    let event = CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: p,
+                        mouseButton: button)!
+    event.setIntegerValueField(.mouseEventClickState, value: clickState)
+    if !flags.isEmpty {
+        event.flags = flags
+    }
+    event.post(tap: .cghidEventTap)
+}
+
+func parseModifiers(_ list: String) -> CGEventFlags {
+    var flags: CGEventFlags = []
+    for modifier in list.split(separator: ",") {
+        switch modifier {
+        case "cmd": flags.insert(.maskCommand)
+        case "shift": flags.insert(.maskShift)
+        case "opt": flags.insert(.maskAlternate)
+        case "ctrl": flags.insert(.maskControl)
+        default:
+            print("unknown modifier \(modifier)")
+            exit(2)
+        }
+    }
+    return flags
 }
 
 // Real users move through intermediate points, which tracking areas depend on.
@@ -125,10 +153,21 @@ case "move":
     glide(to: point(2), steps: args.count > 4 ? Int(args[4])! : 20, type: .mouseMoved)
 case "click":
     let p = point(2)
+    guard let count = args.count > 4 ? Int(args[4]) : 1, count >= 1 else {
+        print("COUNT must be a positive integer")
+        exit(2)
+    }
+    let flags = args.count > 5 ? parseModifiers(args[5]) : []
     glide(to: p, steps: 10, type: .mouseMoved)
-    post(.leftMouseDown, p)
-    usleep(50000)
-    post(.leftMouseUp, p)
+    for click in 1...count {
+        post(.leftMouseDown, p, clickState: Int64(click), flags: flags)
+        usleep(50000)
+        post(.leftMouseUp, p, clickState: Int64(click), flags: flags)
+        if click < count {
+            // Well inside the system's double-click interval.
+            usleep(80000)
+        }
+    }
 case "rclick":
     let p = point(2)
     glide(to: p, steps: 10, type: .mouseMoved)
@@ -170,20 +209,7 @@ case "flick":
 case "pos":
     print(pointerLocation())
 case "key":
-    var flags: CGEventFlags = []
-    if args.count > 3 {
-        for modifier in args[3].split(separator: ",") {
-            switch modifier {
-            case "cmd": flags.insert(.maskCommand)
-            case "shift": flags.insert(.maskShift)
-            case "opt": flags.insert(.maskAlternate)
-            case "ctrl": flags.insert(.maskControl)
-            default:
-                print("unknown modifier \(modifier)")
-                exit(2)
-            }
-        }
-    }
+    let flags = args.count > 3 ? parseModifiers(args[3]) : []
     postKey(CGKeyCode(Int(args[2])!), flags: flags)
 case "chord":
     let control: CGKeyCode = 59
@@ -347,6 +373,12 @@ case "shot":
     let task = Process()
     task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
     task.arguments = ["-x", args[2]]
+    try! task.run()
+    task.waitUntilExit()
+case "video":
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    task.arguments = ["-v", "-V", args[3], "-x", args[2]]
     try! task.run()
     task.waitUntilExit()
 case "screen":

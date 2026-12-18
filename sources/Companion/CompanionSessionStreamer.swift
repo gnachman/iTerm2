@@ -58,6 +58,9 @@ protocol CompanionFrameSource: AnyObject {
     /// Render the current visible screen, or nil if it cannot be produced now.
     /// The encoder and pool size themselves to the returned image's dimensions.
     func renderCurrentScreen() -> CGImage?
+    /// The layouts of the lines in the last rendered screen whose columns are not one cell each,
+    /// read on the main thread after a render. Empty when every column is one cell.
+    var rowLayouts: [CompanionRowLayout] { get }
 }
 
 extension CompanionFrameSource {
@@ -70,6 +73,7 @@ extension CompanionFrameSource {
     var isAlternateScreen: Bool { false }
     var scrollWheelReporting: Bool { false }
     var isBrowser: Bool { false }
+    var rowLayouts: [CompanionRowLayout] { [] }
 }
 
 /// A frame source the host bridge drives from its per-stream timer.
@@ -103,6 +107,48 @@ final class CompanionSessionStreamer: @unchecked Sendable {
         var generationId: UInt32
     }
 
+    /// Tracks what the phone knows of the live lines' row layouts and works out what to tell it.
+    struct RowLayoutSync {
+        /// The layouts of the live lines as last sent, by absolute line.
+        private(set) var sent: [Int64: [Double]] = [:]
+        /// Whether the phone may hold live layouts from an update, so a reset must be sent even
+        /// when there are none now.
+        private(set) var phoneMayHaveLayouts = false
+
+        /// The update to send now that the live lines [firstAbsLine, firstAbsLine + lineCount)
+        /// have the layouts `current`, or nil if the phone already knows them. `full` sends every
+        /// layout as a reset, after the phone may have lost or misnumbered them.
+        mutating func update(current: [CompanionRowLayout],
+                             firstAbsLine: Int64,
+                             lineCount: Int,
+                             full: Bool) -> CompanionRowLayoutUpdate? {
+            let currentByLine = Dictionary(current.map { ($0.absLine, $0.edges) },
+                                           uniquingKeysWith: { first, _ in first })
+            let previous = sent
+            sent = currentByLine
+            if full {
+                guard !current.isEmpty || phoneMayHaveLayouts else {
+                    return nil
+                }
+                phoneMayHaveLayouts = !current.isEmpty
+                return CompanionRowLayoutUpdate(firstAbsLine: firstAbsLine, lineCount: lineCount,
+                                                reset: true, rows: current, cleared: [])
+            }
+            // Lines that scrolled out of the live range keep their layouts on the phone.
+            let end = firstAbsLine + Int64(lineCount)
+            let rows = current.filter { previous[$0.absLine] != $0.edges }
+            let cleared = previous.keys.filter { line in
+                line >= firstAbsLine && line < end && currentByLine[line] == nil
+            }.sorted()
+            guard !rows.isEmpty || !cleared.isEmpty else {
+                return nil
+            }
+            phoneMayHaveLayouts = phoneMayHaveLayouts || !rows.isEmpty
+            return CompanionRowLayoutUpdate(firstAbsLine: firstAbsLine, lineCount: lineCount,
+                                            reset: false, rows: rows, cleared: cleared)
+        }
+    }
+
     /// Decide whether to (re)send the stream config and what generation to stamp on
     /// it. The generation is bumped only when the geometry actually changed; a forced
     /// resend with unchanged geometry keeps the current generation.
@@ -132,6 +178,22 @@ final class CompanionSessionStreamer: @unchecked Sendable {
     /// Called on the main thread when the history window changes by trim/clear
     /// (firstAbsLine advances or totalLines drops): (firstAbsLine, totalLines).
     private let onExtentChanged: (Int64, Int) -> Void
+    /// Called with lock held, on the encoder's callback thread like onConfig, when the layouts of
+    /// the live lines changed: after the frame's config, if any, and before its media. Nil if the
+    /// phone does not take row layouts, so none are computed, sent or charged to the budget.
+    private let onRowLayouts: ((CompanionRowLayoutUpdate) -> Void)?
+    /// What the phone has been told of the live lines' layouts. Guarded by `lock`.
+    private var rowLayoutSync = RowLayoutSync()
+    /// The layouts of the lines in the frame being encoded. Guarded by `lock`.
+    private var lastRowLayouts: [CompanionRowLayout] = []
+    /// Send every layout again with the next frame: the phone lost them (a keyframe was
+    /// requested) or the lines were renumbered (scrollback was cleared). Guarded by `lock`.
+    private var rowLayoutsNeedReset = false
+    /// Scrollback was cleared, so the next rendered frame's layouts must go as a reset. Set on
+    /// the main thread and moved into rowLayoutsNeedReset only with the layouts of a frame
+    /// rendered after the clear, so a frame already in the encoder can't send its old line
+    /// numbers as the reset. Main thread only.
+    private var rowLayoutsResetPending = false
     private var lastSeenFirstAbsLine: Int64 = -1
     private var lastSeenTotalLines = -1
     /// Called on the main thread when the rolling byte budget is used up, so the
@@ -272,6 +334,7 @@ final class CompanionSessionStreamer: @unchecked Sendable {
          onConfig: @escaping (CompanionStreamConfig) -> Void,
          onMedia: @escaping (CompanionMediaFrame) -> Void,
          onExtentChanged: @escaping (Int64, Int) -> Void = { _, _ in },
+         onRowLayouts: ((CompanionRowLayoutUpdate) -> Void)? = nil,
          onDataLimitReached: @escaping () -> Void = {}) {
         self.streamID = streamID
         self.source = source
@@ -281,6 +344,7 @@ final class CompanionSessionStreamer: @unchecked Sendable {
         self.onConfig = onConfig
         self.onMedia = onMedia
         self.onExtentChanged = onExtentChanged
+        self.onRowLayouts = onRowLayouts
         self.onDataLimitReached = onDataLimitReached
         self.budget = CompanionStreamBudget(limitBytes: dailyByteBudget)
         // The in-flight limiter's back-off thresholds are user-tunable (advanced
@@ -320,6 +384,8 @@ final class CompanionSessionStreamer: @unchecked Sendable {
         lock.lock()
         pacer.requestKeyframe()
         mustResendConfig = true
+        // The phone may also have dropped row layouts, which are sent only when they change.
+        rowLayoutsNeedReset = true
         lock.unlock()
     }
 
@@ -337,6 +403,17 @@ final class CompanionSessionStreamer: @unchecked Sendable {
         let currentTotal = source.totalLines
         if currentFirstAbs != lastSeenFirstAbsLine || currentTotal < lastSeenTotalLines {
             onExtentChanged(currentFirstAbs, currentTotal)
+        }
+        if lastSeenTotalLines >= 0 && currentTotal < lastSeenTotalLines {
+            // Clearing scrollback renumbers the live lines, possibly without changing a pixel, so
+            // send their layouts again under the new numbers with a fresh frame. Only if the phone
+            // may have some.
+            lock.lock()
+            if rowLayoutSync.phoneMayHaveLayouts {
+                rowLayoutsResetPending = true
+                pacer.requestKeyframe()
+            }
+            lock.unlock()
         }
         lastSeenFirstAbsLine = currentFirstAbs
         lastSeenTotalLines = currentTotal
@@ -427,6 +504,7 @@ final class CompanionSessionStreamer: @unchecked Sendable {
         let scale = source.scale
         let columns = source.columns
         let rows = source.rows
+        let rowLayouts = onRowLayouts == nil ? [] : source.rowLayouts
         let thisFrame = frameNumber
         frameNumber &+= 1
         // Optionally burn the frame number into the pixels (after the dedup hash,
@@ -440,6 +518,12 @@ final class CompanionSessionStreamer: @unchecked Sendable {
         statEmitted += 1
         lastCellGeometry = cellGeometry
         lastRenderedLiveTop = liveTop
+        lastRowLayouts = rowLayouts
+        if rowLayoutsResetPending {
+            // These layouts are numbered after the clear.
+            rowLayoutsResetPending = false
+            rowLayoutsNeedReset = true
+        }
         lastScale = scale
         lastColumns = columns
         lastRows = rows
@@ -562,6 +646,7 @@ final class CompanionSessionStreamer: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         var flags: CompanionMediaFrame.Flags = []
         if frame.isKeyframe { flags.insert(.keyframe) }
+        var sentConfig = false
         if let parameterSets = frame.parameterSets {
             let geometry = ConfigGeometry(pixelWidth: pool?.width ?? 0,
                                           pixelHeight: pool?.height ?? 0,
@@ -593,6 +678,23 @@ final class CompanionSessionStreamer: @unchecked Sendable {
                     scrollWheelReporting: lastScrollWheel,
                     isBrowser: isBrowser))
                 flags.insert(.configChanged)
+                sentConfig = true
+            }
+        }
+        // After the config, which may make the phone drop every layout, and before the frame.
+        if let onRowLayouts {
+            let fullRowLayouts = sentConfig || rowLayoutsNeedReset
+            if fullRowLayouts {
+                rowLayoutsNeedReset = false
+            }
+            if let update = rowLayoutSync.update(current: lastRowLayouts,
+                                                 firstAbsLine: lastRenderedLiveTop,
+                                                 lineCount: lastRows,
+                                                 full: fullRowLayouts) {
+                let bytes = (try? JSONEncoder().encode(update))?.count ?? 0
+                budget.record(bytes: bytes, now: CACurrentMediaTime())
+                statBytes += bytes
+                onRowLayouts(update)
             }
         }
         let media = CompanionMediaFrame(streamID: streamID,

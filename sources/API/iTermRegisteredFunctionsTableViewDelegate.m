@@ -57,18 +57,18 @@
                 role = @"RPC";
                 break;
             case ITMRPCRegistrationRequest_Role_SessionTitle:
-                role = @"Title Provider";
+                role = NSLocalizedStringWithDefaultValue(@"ScriptConsole.TitleProvider", nil, [NSBundle mainBundle], @"Title Provider", @"What a function registered by a Python script is for; this one provides session titles");
                 break;
             case ITMRPCRegistrationRequest_Role_StatusBarComponent:
-                role = @"Status Bar Component";
+                role = NSLocalizedStringWithDefaultValue(@"ScriptConsole.StatusBarComponent", nil, [NSBundle mainBundle], @"Status Bar Component", @"What a function registered by a Python script is for");
                 break;
             case ITMRPCRegistrationRequest_Role_ContextMenu:
-                role = @"Context Menu Provider";
+                role = NSLocalizedStringWithDefaultValue(@"ScriptConsole.ContextMenuProvider", nil, [NSBundle mainBundle], @"Context Menu Provider", @"What a function registered by a Python script is for; this one handles items in the context menu");
                 break;
         }
         id connectionKey = subs[signature].firstObject;
         iTermScriptHistoryEntry *entry =  [[iTermAPIHelper sharedInstance] scriptHistoryEntryForConnectionKey:connectionKey];
-        NSString *script = entry.name ?: @"Unknown";
+        NSString *script = entry.name ?: NSLocalizedStringWithDefaultValue(@"ScriptConsole.UnknownScript", nil, [NSBundle mainBundle], @"Unknown", @"Shown in place of the name of a Python script");
         return [[iTermRegisteredFunctionProxy alloc] initWithSignature:signature role:role script:script];
     }];
 }

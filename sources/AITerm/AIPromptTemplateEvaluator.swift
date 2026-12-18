@@ -5,7 +5,7 @@
 //  Created by George Nachman on 6/10/25.
 //
 //  Shared plumbing for the AI prompt templates that are editable in
-//  Settings > General > AI > Prompts. Each template is an interpolated
+//  Settings › AI › Prompts. Each template is an interpolated
 //  string whose feature-specific inputs are exposed as variables in the
 //  "ai" scope, e.g. \(ai.prompt) in the Engage AI prompt or \(ai.subject)
 //  in the chat icon prompt.

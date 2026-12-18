@@ -66,11 +66,11 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 - (NSString *)statusBarComponentShortDescription {
-    return @"Job Name";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarJob.ShortDescription", nil, [NSBundle mainBundle], @"Job Name", @"Name of a status bar component");
 }
 
 - (NSString *)statusBarComponentDetailedDescription {
-    return @"Shows the currently running job. If space permits, parent process names are also shown.";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarJob.DetailedDescription", nil, [NSBundle mainBundle], @"Shows the currently running job. If space permits, parent process names are also shown.", @"Description of the “Job Name” status bar component");
 }
 
 - (id)statusBarComponentExemplarWithBackgroundColor:(NSColor *)backgroundColor

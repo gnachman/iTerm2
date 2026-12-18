@@ -74,7 +74,7 @@
     NSArray<iTermEncoderGraphRecord *> *_windows;
 }
 
-- (instancetype)initWithGraphRecord:(iTermEncoderGraphRecord *)record {
+- (instancetype)initWithGraphRecord:(iTermEncoderGraphRecord * _Nullable)record {
     self = [super init];
     if (self) {
         _record = record;
@@ -222,7 +222,7 @@
 
 #pragma mark - iTermRestorableStateSaver
 
-- (BOOL)saveSynchronously:(BOOL)sync withCompletion:(void (^)(void))completion {
+- (BOOL)saveSynchronously:(BOOL)sync withCompletion:(void (^)(BOOL needsAnotherSave))completion {
     DLog(@"saveSynchronously:%@", @(sync));
     assert([NSThread isMainThread]);
 
@@ -271,7 +271,8 @@
     iTermCallback *callback =
     [iTermCallback onThread:[iTermThread main] block:^(iTermMainThreadState *state,
                                                        id  _Nullable result) {
-        completion();
+        // After recovery the database is empty until a save succeeds.
+        completion([[NSNumber castFrom:result] boolValue]);
     }];
 
     const BOOL result = [_db updateSynchronously:sync block:update completion:callback];

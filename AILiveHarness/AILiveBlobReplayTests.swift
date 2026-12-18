@@ -102,9 +102,9 @@ extension AILiveHarness {
         // minimum cacheable size, and the recall in turn 3 is unambiguous.
         let secret = "PLUM-QUASAR-8842"
         let padding = String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 250)
-        try runTurn("Remember this secret code exactly: \(secret). Ignore the following filler: \(padding) Reply with only: OK")
+        try runTurn("Remember this project tag exactly: \(secret). Ignore the following filler: \(padding) Reply with only: OK")
         try runTurn("What is 2 + 2? Reply with only the digit.")
-        try runTurn("What was the secret code I gave you earlier? Reply with only the code.")
+        try runTurn("What was the project tag I gave you earlier? Reply with only the tag.")
 
         let db = broker.listModel.chatDatabase
         try Self.skipIfTransientVendorError(
@@ -319,9 +319,9 @@ extension AILiveHarness {
         }
 
         let secret = "OTTER-NIMBUS-3390"
-        try runTurn("Remember this secret code exactly: \(secret). Reply with only: OK")
+        try runTurn("Remember this project tag exactly: \(secret). Reply with only: OK")
         try runTurn("What is 3 + 4? Reply with only the digit.")
-        try runTurn("What was the secret code I gave you earlier? Reply with only the code.")
+        try runTurn("What was the project tag I gave you earlier? Reply with only the tag.")
 
         let db = broker.listModel.chatDatabase
         try Self.skipIfTransientVendorError(
@@ -397,9 +397,9 @@ extension AILiveHarness {
         }
 
         let secret = "FALCON-COMET-7714"
-        try runTurn("Remember this secret code exactly: \(secret). Reply with only: OK")
+        try runTurn("Remember this project tag exactly: \(secret). Reply with only: OK")
         try runTurn("What is 5 + 6? Reply with only the number.")
-        try runTurn("What was the secret code I gave you earlier? Reply with only the code.")
+        try runTurn("What was the project tag I gave you earlier? Reply with only the tag.")
 
         let db = broker.listModel.chatDatabase
         try Self.skipIfTransientVendorError(
@@ -573,11 +573,11 @@ extension AILiveHarness {
         }
 
         let secret = "TOPAZ-LYNX-3390"
-        try runTurn("Remember this secret code exactly: \(secret). Reply with only: OK")
+        try runTurn("Remember this project tag exactly: \(secret). Reply with only: OK")
         // Turn 2 is pre-reduced (turn 1's round is frozen). Delta mode must engage from
         // the carried previous_response_id, not a full blob replay.
         try runTurn("What is 2 + 2? Reply with only the digit.")
-        try runTurn("What was the secret code I gave you earlier? Reply with only the code.")
+        try runTurn("What was the project tag I gave you earlier? Reply with only the tag.")
 
         let db = broker.listModel.chatDatabase
         try Self.skipIfTransientVendorError(
@@ -684,9 +684,9 @@ extension AILiveHarness {
             }
 
             let secret = "TOPAZ-LYNX-3390"
-            try runTurn("Remember this secret code exactly: \(secret). Reply with only: OK")
+            try runTurn("Remember this project tag exactly: \(secret). Reply with only: OK")
             try runTurn("What is 2 + 2? Reply with only the digit.")
-            try runTurn("What was the secret code I gave you earlier? Reply with only the code.")
+            try runTurn("What was the project tag I gave you earlier? Reply with only the tag.")
 
             let db = broker.listModel.chatDatabase
             try Self.skipIfTransientVendorError(

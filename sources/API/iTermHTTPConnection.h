@@ -15,6 +15,8 @@
 @property (nonatomic, readonly) dispatch_queue_t queue;
 @property (nonatomic, readonly) iTermSocketAddress *clientAddress;
 @property (nonatomic, readonly) NSNumber *euid;
+// The peer's audit token, taken when the connection was accepted. Nil if it couldn't be had.
+@property (nonatomic, readonly) NSData *peerAuditToken;
 @property (nonatomic, readonly) dispatch_io_t ioStream;
 
 // The object needs the state that the designated initializer sets up (its queue, lock, buffer and

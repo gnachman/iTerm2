@@ -1,0 +1,3 @@
+# tab-x
+description: A tab at the start of an empty row, then X.
+send: \tX

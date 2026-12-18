@@ -59,6 +59,11 @@ extern const NSTimeInterval iTermWindowTitleChangeMinimumInterval;
 
 // Should the window's frame be constrainted to its present screen?
 - (BOOL)terminalWindowShouldConstrainFrameToScreen;
+// Constrains the window's frame to a screen, which may be nil. appKitConstraint gives AppKit's usual
+// constraint.
+- (NSRect)terminalWindowConstrainFrame:(NSRect)frame
+                              toScreen:(NSScreen *)screen
+                      appKitConstraint:(NSRect (^ NS_NOESCAPE)(void))appKitConstraint;
 - (NSColor *)terminalWindowDecorationBackgroundColor;
 - (NSColor *)terminalWindowDecorationTextColorForBackgroundColor:(NSColor *)backgroundColor;
 - (id<PSMTabStyle>)terminalWindowTabStyle;
@@ -143,6 +148,23 @@ typedef NSWindow<iTermWeaklyReferenceable, PTYWindow> iTermTerminalWindow;
 // Called when a window gets resized via accessibility.
 - (void)accessibilitySetSizeAttribute:(id)arg1;
 
+@end
+
+// Private AppKit classes of a window's frame view, which draws the titlebar.
+// They are declared here so that Swift can subclass NSThemeFrame.
+@interface NSFrameView : NSView
+@end
+
+@interface NSTitledFrame : NSFrameView
+// From class-dump
++ (float)_titlebarHeight:(unsigned int)fp8;
+@end
+
+@interface NSThemeFrame : NSTitledFrame
+@end
+
+@interface NSThemeFrame (Private)
+- (CGFloat)_titlebarHeight;
 @end
 
 @interface NSWindow (iTermWindow)

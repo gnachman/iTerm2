@@ -111,4 +111,8 @@
      callbackNotificationUserInfo:(NSDictionary *)userInfo
                 actionButtonTitle:(NSString *)actionButtonTitle;
 
+// Handles a click on a notification, or one of its action buttons, given
+// the notification's user info.
+- (void)notificationWasClicked:(id)clickContext;
+
 @end

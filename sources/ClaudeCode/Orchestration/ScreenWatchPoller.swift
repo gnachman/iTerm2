@@ -170,8 +170,12 @@ final class ScreenWatchPoller {
     // runs on a headless AIConversation that bypasses ChatAgent's console
     // logger, so this is the only window into what a statusless watch is
     // doing; replies are snippeted so a screen-derived answer stays short.
-    private func log(_ message: String) {
-        RLog("[ScreenWatchPoller \(watcher.roleName)] \(message)")
+    // The goal can quote the condition the watch was given, and the model
+    // writes its replies from the screen's contents, so callers pass both with
+    // the redacting interpolation, which keeps them out of the always-on
+    // retrospective log.
+    private func log(_ message: RLogMessage) {
+        RLog("[ScreenWatchPoller \(watcher.roleName)] \(message.rendered)")
     }
 
     private static func snippet(_ text: String, limit: Int = 200) -> String {
@@ -186,16 +190,14 @@ final class ScreenWatchPoller {
 
     private func run() async {
         let start = Date()
-        log("Started: watching by screen observation for "
-            + watcher.goalDescription + ".")
+        log("Started: watching by screen observation for \(redacted: watcher.goalDescription, or: "[goal]").")
         var pollIndex = 0
         var first: Capture?
         var previous: Capture?
         while !Task.isCancelled {
             let elapsed = Date().timeIntervalSince(start)
             if elapsed >= Self.deadline {
-                log("Timed out after \(Int(elapsed))s without reaching "
-                    + watcher.goalDescription + ".")
+                log("Timed out after \(Int(elapsed))s without reaching \(redacted: watcher.goalDescription, or: "[goal]").")
                 onTimedOut()
                 return
             }
@@ -289,7 +291,7 @@ final class ScreenWatchPoller {
             log("Model request failed or was cancelled.")
             return .unknown
         }
-        log("Model: \(Self.snippet(reply))")
+        log("Model: \(redacted: Self.snippet(reply), or: "[\(reply.count) characters]")")
         let verdict = Self.parseVerdict(reply)
         if verdict != .unknown {
             return verdict
@@ -310,7 +312,7 @@ final class ScreenWatchPoller {
         guard let (secondReply, _) = await complete(retry) else {
             return .unknown
         }
-        log("Model (rephrase): \(Self.snippet(secondReply))")
+        log("Model (rephrase): \(redacted: Self.snippet(secondReply), or: "[\(secondReply.count) characters]")")
         return Self.parseVerdict(secondReply)
     }
 

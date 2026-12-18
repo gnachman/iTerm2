@@ -1,0 +1,8 @@
+# past-edge-cup-21
+description: CUP to column 21, one past the last (CSI 2;21 H), then the probe XY.
+# Row 2 holds digits so that the probe's position is easy to read.
+send: \e[2;1H01234567890123456789
+# The sequence under test.
+send: \e[2;21H
+# The probe.
+send: XY

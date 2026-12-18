@@ -69,10 +69,28 @@ final class CompanionProtocolVersionTests: XCTestCase {
     func testBrowserInputRevisionConstants() {
         // Revision 15 is the browser-input revision, and it is additive: the peer
         // floor is unchanged, so no compatible pairing is broken by the bump.
-        XCTAssertEqual(CompanionProtocolVersion.current, 15)
         XCTAssertEqual(CompanionProtocolVersion.browserInputRevision, 15)
         XCTAssertEqual(CompanionProtocolVersion.minimumPeer, 11)
         XCTAssertEqual(CompanionProtocolVersion.evaluate(peerRevision: 14, peerMinimumPeer: 11), .compatible)
+    }
+
+    func testLaunchPromptRevisionConstants() {
+        // Revision 16 is the launch-prompt revision, and it is additive: the peer
+        // floor is unchanged, so no compatible pairing is broken by the bump.
+        XCTAssertEqual(CompanionProtocolVersion.launchPromptRevision, 16)
+        XCTAssertEqual(CompanionProtocolVersion.minimumPeer, 11)
+        XCTAssertEqual(CompanionProtocolVersion.evaluate(peerRevision: 15, peerMinimumPeer: 11), .compatible)
+    }
+
+    func testRowLayoutRevisionConstants() {
+        // Revision 17 is the row-layout revision, and it is additive: the peer
+        // floor is unchanged, so an older phone or mac still pairs.
+        XCTAssertEqual(CompanionProtocolVersion.current, 17)
+        XCTAssertEqual(CompanionProtocolVersion.rowLayoutRevision, 17)
+        XCTAssertEqual(CompanionProtocolVersion.minimumPeer, 11)
+        XCTAssertEqual(CompanionProtocolVersion.evaluate(peerRevision: 16, peerMinimumPeer: 11), .compatible)
+        XCTAssertEqual(eval(16, 11, 17, 11), .compatible)
+        XCTAssertEqual(eval(17, 11, 16, 11), .compatible)
     }
 
     func testModalAlertRevisionIsBackwardCompatibleWithPriorPeers() {

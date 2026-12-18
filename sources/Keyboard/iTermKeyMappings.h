@@ -129,7 +129,7 @@ extern NSString *const iTermKeyMappingsLeaderDidChange;
 
 #pragma mark - High-Level APIs
 
-+ (iTermKeystroke *)keystrokeForMappingReferencingProfileWithGuid:(NSString *)guid
++ (iTermKeystroke * _Nullable)keystrokeForMappingReferencingProfileWithGuid:(NSString *)guid
 inProfile:(Profile *)profile;
 
 + (Profile * _Nullable)removeKeyMappingsReferencingGuid:(NSString *)guid

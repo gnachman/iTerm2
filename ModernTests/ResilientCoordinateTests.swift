@@ -786,20 +786,20 @@ class ResilientCoordinateTests: XCTestCase {
 
     func testClearFromLineCoordBeforeUnchanged() {
         let rc = makeCoord(absY: 10)
-        session.screenDidClearFromAbsoluteLine(toEnd: 40)
+        session.screenDidClearFromAbsoluteLine(toEnd: 40, keepingAbsLinesFrom: -1, through: -1, movedUpBy: 0)
         XCTAssertEqual(rc.status, .valid)
         assertContent(rc, matchesLine: 10)
     }
 
     func testClearFromLineCoordAtOrAfterBecomesInvalid() {
         let rc = makeCoord(absY: 40)
-        session.screenDidClearFromAbsoluteLine(toEnd: 40)
+        session.screenDidClearFromAbsoluteLine(toEnd: 40, keepingAbsLinesFrom: -1, through: -1, movedUpBy: 0)
         XCTAssertEqual(rc.status, .invalid)
     }
 
     func testEraseWholeBufferInvalidatesCoord() {
         let rc = makeCoord(absY: 30)
-        session.screenDidClearFromAbsoluteLine(toEnd: 0)
+        session.screenDidClearFromAbsoluteLine(toEnd: 0, keepingAbsLinesFrom: -1, through: -1, movedUpBy: 0)
         XCTAssertEqual(rc.status, .invalid)
     }
 
@@ -808,7 +808,7 @@ class ResilientCoordinateTests: XCTestCase {
         addPorthole(startLine: 20, endLine: 24)
         XCTAssertEqual(rc.status, .inPorthole)
         // Clear from line 15 encompasses the porthole.
-        session.screenDidClearFromAbsoluteLine(toEnd: 15)
+        session.screenDidClearFromAbsoluteLine(toEnd: 15, keepingAbsLinesFrom: -1, through: -1, movedUpBy: 0)
         XCTAssertEqual(rc.status, .invalid)
     }
 
@@ -817,7 +817,62 @@ class ResilientCoordinateTests: XCTestCase {
         addPorthole(startLine: 20, endLine: 24)
         XCTAssertEqual(rc.status, .inPorthole)
         // Clear from line 30 — porthole is before.
-        session.screenDidClearFromAbsoluteLine(toEnd: 30)
+        session.screenDidClearFromAbsoluteLine(toEnd: 30, keepingAbsLinesFrom: -1, through: -1, movedUpBy: 0)
+        XCTAssertEqual(rc.status, .inPorthole)
+    }
+
+    /// Lines 20 through 23 were put back five lines higher, at line 15, after clearing from line
+    /// 15. A location on them moves up with their text.
+    func testClearFromLineMovesCoordOnKeptLinesUpWithThem() {
+        let rc = makeCoord(x: 3, absY: 22)
+        session.screenDidClearFromAbsoluteLine(toEnd: 15, keepingAbsLinesFrom: 20, through: 23, movedUpBy: 5)
+        XCTAssertEqual(rc.status, .valid)
+        XCTAssertEqual(rc.coord.x, 3)
+        XCTAssertEqual(rc.coord.y, 17)
+    }
+
+    /// Locations at or below the cleared line that are not on the kept lines still lose their text,
+    /// both between the cleared line and the kept lines and after the kept lines.
+    func testClearFromLineInvalidatesCoordsOutsideTheKeptLines() {
+        let between = makeCoord(absY: 18)
+        let after = makeCoord(absY: 24)
+        let above = makeCoord(absY: 14)
+        session.screenDidClearFromAbsoluteLine(toEnd: 15, keepingAbsLinesFrom: 20, through: 23, movedUpBy: 5)
+        XCTAssertEqual(between.status, .invalid)
+        XCTAssertEqual(after.status, .invalid)
+        XCTAssertEqual(above.status, .valid)
+        XCTAssertEqual(above.coord.y, 14)
+    }
+
+    /// The first and last kept lines move with the rest; the line just above the kept lines is
+    /// at or below the cleared line and is not kept, so it loses its text.
+    func testClearFromLineKeptRangeIncludesBothEndsAndNothingAbove() {
+        let first = makeCoord(absY: 20)
+        let last = makeCoord(absY: 23)
+        let justAbove = makeCoord(absY: 19)
+        session.screenDidClearFromAbsoluteLine(toEnd: 15, keepingAbsLinesFrom: 20, through: 23, movedUpBy: 5)
+        XCTAssertEqual(first.status, .valid)
+        XCTAssertEqual(first.coord.y, 15)
+        XCTAssertEqual(last.status, .valid)
+        XCTAssertEqual(last.coord.y, 18)
+        XCTAssertEqual(justAbove.status, .invalid)
+    }
+
+    /// When the kept lines are put back where they were, a location on them stays put.
+    func testClearFromLineLeavesCoordOnKeptLinesThatDidNotMove() {
+        let rc = makeCoord(absY: 21)
+        session.screenDidClearFromAbsoluteLine(toEnd: 20, keepingAbsLinesFrom: 20, through: 23, movedUpBy: 0)
+        XCTAssertEqual(rc.status, .valid)
+        XCTAssertEqual(rc.coord.y, 21)
+    }
+
+    /// A porthole that starts on the kept lines moves with them, so a location inside it stays in
+    /// the porthole.
+    func testClearKeepingThePortholesLinePreservesPorthole() {
+        let rc = makeCoord(absY: 22)
+        addPorthole(startLine: 20, endLine: 24)
+        XCTAssertEqual(rc.status, .inPorthole)
+        session.screenDidClearFromAbsoluteLine(toEnd: 15, keepingAbsLinesFrom: 20, through: 20, movedUpBy: 5)
         XCTAssertEqual(rc.status, .inPorthole)
     }
 
@@ -926,7 +981,7 @@ class ResilientCoordinateTests: XCTestCase {
         fold(startLine: 20, endLine: 24)
         XCTAssertEqual(rc.status, .inFold)
         // Fold is at line 20, clear from 15 encompasses it.
-        session.screenDidClearFromAbsoluteLine(toEnd: 15)
+        session.screenDidClearFromAbsoluteLine(toEnd: 15, keepingAbsLinesFrom: -1, through: -1, movedUpBy: 0)
         XCTAssertEqual(rc.status, .invalid)
     }
 
@@ -935,8 +990,34 @@ class ResilientCoordinateTests: XCTestCase {
         fold(startLine: 20, endLine: 24)
         XCTAssertEqual(rc.status, .inFold)
         // Clear from line 30 — fold at 20 is before the clear range.
-        session.screenDidClearFromAbsoluteLine(toEnd: 30)
+        session.screenDidClearFromAbsoluteLine(toEnd: 30, keepingAbsLinesFrom: -1, through: -1, movedUpBy: 0)
         XCTAssertEqual(rc.status, .inFold)
+    }
+
+    /// A fold on the line holding the cursor, cleared from two lines above it. The cursor's line
+    /// is put back two lines higher and its fold mark moves with it, so a main-thread location
+    /// inside the fold stays in the fold. The main thread is told about the clear by a side
+    /// effect that runs before the side effects that move its copy of the fold mark, so it judges
+    /// the fold by where it was, as the kept lines are given.
+    func testClearKeepingTheCursorsFoldedLineKeepsAMainThreadCoordInTheFold() {
+        let s = makeSession(height: 24, setup: { mutableState in
+            for i in 0..<10 {
+                mutableState.appendString(atCursor: "line \(i)")
+                mutableState.appendCarriageReturnLineFeed()
+            }
+        })
+        let sc = s.screen
+        let ds = ScreenBackedRCDataSource(screen: sc)
+        let rc = ResilientCoordinate(dataSource: ds, absCoord: VT100GridAbsCoordMake(0, 5))
+        fold(startLine: 4, endLine: 6, screen: sc)
+        XCTAssertEqual(rc.status, .inFold, "precondition")
+        sc.performBlock(joinedThreads: { _, ms, _ in
+            ms.currentGrid.cursor = VT100GridCoord(x: 0, y: 4)
+            ms.clearFromAbsoluteLine(toEnd: 2)
+        })
+        sc.waitForQueuedTokensForTesting()
+        XCTAssertEqual(rc.status, .inFold)
+        withExtendedLifetime(ds) {}
     }
 
     // MARK: - Resize while in fold

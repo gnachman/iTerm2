@@ -14,6 +14,16 @@ Ask the developer which VM to use, every time. There are only a few and they dec
 which. Don't pick one yourself, don't fall back to a default, and don't assume a VM from an
 earlier session is still yours. Every `qa.sh` command takes `--host VM` as its first argument.
 
+The Swift migration is the one exception: the developer has assigned it VM2 permanently
+(`docs/swift-migration/orchestration.md` section 3, step 8, and `docs/swift-migration/decisions.md`,
+2026-12-10), and it uses VM2 without asking. Every other VM, and every other task, still needs
+asking.
+
+For `--host vm2`, `qa.sh` (and `tools/run_tests_vm.sh`) use VM2's own key,
+`~/.ssh/iterm2_vm2_qa`, whenever it exists, so they work without an ssh agent; the key opens only
+VM2, and while it exists your agent's keys are not tried for VM2. Other hosts use your usual ssh
+setup.
+
 The VM must already be provisioned for tests (`tools/vm/provision_test_vm.sh`, which only the
 developer runs), and the developer's GUI session must be logged in.
 
@@ -88,6 +98,9 @@ case by case, and note how each was tested when it wasn't the way a user would d
   image is scaled, so its pixels are not points.
 - `ctl move` glides through intermediate points like a real pointer, so tracking areas fire.
   `ctl down`, `ctl drag`, `ctl up` make drags.
+- `ctl click X Y COUNT` makes a multi-click: 2 is a double click, 3 a triple, 4 a quadruple
+  (Smart Selection). Two separate `ctl click` commands are two single clicks, however close
+  together. A fourth argument holds modifiers down: `ctl click X Y 1 cmd` is a Command-click.
 - `ctl type` types ASCII with key codes for a US layout. Common key codes: Return 36, Tab 48,
   Escape 53, Delete 51, arrows 123 (left) 124 (right) 125 (down) 126 (up), and with `cmd`: D 2,
   F 3, N 45, T 17, W 13, ] 30.
@@ -108,6 +121,14 @@ case by case, and note how each was tested when it wasn't the way a user would d
   that matters by typing a unique word and checking where it appeared, in a screenshot or with
   `f`.
 - `ctl watchfocus PID 40` samples focus for two seconds to catch flicker.
+- Screenshots take several seconds, too slow to catch an animation. To see one, record a video:
+  `qa.sh video start SECONDS` (at most 55) starts recording the whole screen and returns once it
+  is running; drive the app; then `qa.sh video fetch` waits for the recording to end and copies
+  it to `tmp/vm-qa/video.mov`. Extract frames locally, e.g.
+  `ffmpeg -i tmp/vm-qa/video.mov -vf fps=60 tmp/vm-qa/frame-%04d.png`. It runs
+  `vmctl video` in the GUI session, so it relies on the same Screen Recording grant to
+  `~/iterm2-vm-test/qa/vmctl` as `shot` and needs no new permission. A copy of vmctl at any
+  other path has no grant and makes macOS ask again.
 - `qa.sh log` prints the app's stdout and stderr. For temporary diagnostics, add `NSFuckingLog`
   lines, rebuild, and read them there. Remove them before committing.
 - Debug logging through the app's menu may be blocked by the agent's permission checker; the log

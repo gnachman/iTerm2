@@ -54,6 +54,13 @@ extern NSString *kForceTouchSingleClick;
 @interface PointerPrefsController : NSObject
 
 @property (nonatomic) BOOL hasSelection;
+// The bindings editor (the table of bindings and its buttons) once loaded.
+@property (nonatomic, readonly) NSView *editorView;
+
+// Loads the bindings editor and its edit panel (PointerBindingsEditor.xib) into `container`,
+// filling it. The classic Settings window's instance does this itself; the new window's page makes
+// its own instance and calls this.
+- (void)loadEditorIntoContainer:(NSView *)container;
 
 + (NSString *)actionWithButton:(int)buttonNumber
                      numClicks:(int)numClicks

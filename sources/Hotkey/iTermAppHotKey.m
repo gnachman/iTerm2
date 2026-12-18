@@ -6,7 +6,7 @@
 #import "iTermPreviousState.h"
 #import "iTermShortcutInputView.h"
 #import "NSTextField+iTerm.h"
-#import "PreferencePanel.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @class iTermHotKey;
 
@@ -48,16 +48,8 @@
     DLog(@"hotkey pressed");
 
     if ([NSApp isActive]) {
-        PreferencePanel *prefsWindowController = [PreferencePanel sharedInstance];
-        // Don't load the Settings window just to check whether it's in use: if it was never
-        // loaded, it can't be. Loading it needlessly also surfaces a damaged bundle (e.g., after
-        // the app was replaced while running) on an unrelated keystroke.
-        NSWindow *prefsWindow = prefsWindowController.isWindowLoaded ? prefsWindowController.window : nil;
         NSWindow *keyWindow = [[NSApplication sharedApplication] keyWindow];
-        const BOOL prefsHasHotkeyFocus = (prefsWindow != nil &&
-                                          prefsWindow == keyWindow &&
-                                          prefsWindow.firstResponder == prefsWindowController.hotkeyField);
-        if (!prefsHasHotkeyFocus) {
+        if (![iTermSettingsRouter isRecordingAppHotkey]) {
             if (_previousState && (keyWindow.styleMask & NSWindowStyleMaskFullScreen)) {
                 RLog(@"Retore previously active app %@", _previousState);
                 [_previousState restorePreviouslyActiveApp];

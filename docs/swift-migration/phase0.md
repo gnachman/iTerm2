@@ -281,19 +281,41 @@ with the reason. They fail the gate on:
   `init(bitPattern:)`, `init(exactly:)`, or the helpers in [translation-rules.md §1](translation-rules.md).
   Floating-point initializers (`Double(x)`, `CGFloat(x)`, `Float(x)`) cannot
   trap and are allowed.
-- A plain `+`, `-`, `*`, unary `-` or `<<` on a fixed-width integer type
-  without either an arithmetic helper or a `// bounded-by-type: <reason>`
-  comment ([translation-rules.md §1](translation-rules.md)). If this proves impractical as a lint it becomes a
-  review checklist item.
+- A plain `*`, unary `-` or `<<` on a fixed-width integer type, a plain `+`
+  or `-` on one narrower than 64 bits, or a plain `-` on an unsigned type,
+  without an arithmetic helper, a `// bounded-by-type: <reason>` comment or
+  a `// bounded-by-guard: <reason>` comment naming the guard just above the
+  site ([translation-rules.md §1](translation-rules.md)). A `+` on a 64-bit
+  type, a `-` on a signed 64-bit type, and any arithmetic in test code are
+  not reported (the owner, 2026-12-09). Whether an operand comes from
+  outside the program, where the helper is still required, is a review
+  item. `swift_ast_lints.py` checks this rule; this token lint cannot.
 - Unsafe pointer APIs without a marker comment on the line above
-  ([translation-rules.md §8](translation-rules.md)): `UnsafePointer`, `UnsafeMutablePointer`,
+  (`SWIFT-MIGRATION-SHIM`, `SWIFT-MIGRATION-UNSAFE(system)` or
+  `SWIFT-MIGRATION-UNSAFE(hot)`; [translation-rules.md §8](translation-rules.md)): `UnsafePointer`, `UnsafeMutablePointer`,
   `UnsafeRawPointer`, `UnsafeMutableRawPointer`, `UnsafeBufferPointer` and its
   variants, `withUnsafe...` calls, `assumingMemoryBound`, `bindMemory`,
   `unsafeBitCast`, `Unmanaged`, and `OpaquePointer`. The marker on a call
   that passes `&x` to a pointer parameter is to be enforced by type-aware
   lints on the Swift AST, which knows whether `&x` becomes a pointer or an
   `inout`; until that unit is done it is a review item (owner queue Q20
-  item 6).
+  item 6). A pointer type in the signature of an `override` (its
+  parameter types, result or property type, and where clause) needs no
+  marker, because the overridden declaration already contains it, as in
+  `NSFormatter`'s `isPartialStringValid(_:newEditingString:errorDescription:)`.
+  A pointer in the body, an accessor or a default argument value still
+  needs one.
+- A call of a C library string, memory or number-parsing function
+  (`strlen`, `strncmp`, `memcpy`, `memmem`, `sscanf`, `snprintf`, `atoi`
+  and the others the tool lists), and a `%s` or `%S` in a string literal
+  written as a format string, without one of the three unsafe markers on
+  the line above: `SWIFT-MIGRATION-SHIM` (an unported Objective-C
+  boundary), `SWIFT-MIGRATION-UNSAFE(system)` (a system or C API with no
+  Swift equivalent, or the app's own C that stays in C by decision) or `SWIFT-MIGRATION-UNSAFE(hot)` (a measured hot
+  path) (`c-library-call`; [translation-rules.md §9](translation-rules.md);
+  the owner, 2026-12-11). System calls are not reported. Whether the
+  reason names what really forces the use, and stored or returned
+  pointers that no unported caller requires, are review items.
 - `!` force unwrap, `as!`, `try!`, `unowned`, `unowned(unsafe)`. An
   implicitly unwrapped type in a declaration (`var x: T!`) is not a force
   unwrap: [translation-rules.md §7](translation-rules.md) allows it on a
@@ -326,6 +348,12 @@ with the reason. They fail the gate on:
   2026-11-20).
 - `async`, `await`, `Task`, `actor`, and new `@MainActor` or
   `MainActor.assumeIsolated` in a stage-one file ([concurrency.md §8](concurrency.md)).
+  Test code (a file in a directory whose name ends in `Tests`, or in
+  `AILiveHarness`) is not reported, for now, because tests call classes
+  of the app that are `@MainActor` and cannot compile without the
+  attributes until the app is annotated. The owner, 2026-12-12: “I expect
+  we will eventually fix these things to be properly annotated. You can
+  skip the tests for now”.
 - An `objc_sync_enter` that is not followed by a `defer` with the matching
   `objc_sync_exit` on the same constant ([concurrency.md §2](concurrency.md)).
   The lint requires `defer { objc_sync_exit(x) }` on the next line.
@@ -341,19 +369,38 @@ with the reason. They fail the gate on:
   ([translation-rules.md §4](translation-rules.md)). This one may need to be a review checklist item instead of a
   lint.
 
-**Where they run.** Once per session, among the closing checks
-([lifecycle.md §5](lifecycle.md)), over the session's port commits: the
+**Where they run.** Among the closing checks
+([lifecycle.md §5](lifecycle.md)), over every port commit that still owes
+them (`closing_ledger.py`'s header, “Which commits owe lints”: each port
+commit on `HEAD`'s line authored on or after 2026-12-13 needs its own
+passing or waived result, and pushing forgives nothing): the
 type-aware lints (`swift_ast_lints.py`), `warning_survey.py` and
 `swift_interface.py` need a compile-command capture, which a lane does not
 have, so the orchestrator runs, in its own checkout,
 `codedb/refresh.sh` (the capture, a clean build and so a heavy job, then
 `codedb.py update --accept-removals` and the classification; its exit
 status is read first), then, when it succeeded, the three tools and
-`swift_lints.py REV` on each port commit. A finding goes back to the
-author, and its fix is a new commit of the unit. In a lane the author may
-run `swift_lints.py --staged` early, as a check of its own; it counts every
+`swift_lints.py REV` on each port commit (`swift_interface.py check
+--sections import --rev A`, A the range's excluded start, and
+`warning_survey.py run --mode baseline --file PATH` for each Objective-C
+or C file of the app that a port commit added or changed and that still
+exists; `tools/swift_migration/closing_checks.py` runs them all). A finding goes back to the
+author, and its fix is a new commit of the unit. Since 2026-12-15 the
+author and the gate run both lints on the staged change through
+`tools/swift_migration/gate_lints.py` ([README.md §5](README.md), step 4),
+and a finding fails the gate. `swift_lints.py --staged` counts every
 Swift file staged with a `kind=port` message as part of the port, so a
 test file staged in the same lane draws findings that are not the port's.
+`swift_ast_lints.py --staged` runs there with the main
+checkout's capture: `--capture-root <main>` reads that checkout's capture
+and takes its paths as the lane's, apart from the main checkout's build
+products, and the lane's project file decides which Swift files each
+module compiles. Headers found through the build's header maps, and the
+other targets' Swift modules, come from the main checkout's last build
+unless `--build-dir DIR` names the lane's own (`gate_lints.py` passes the
+lane's `-nullability` build, `tmp/sanitizers/nullability/Build`); without
+it a file that names something newer than that build cannot be compiled
+and is reported as incomplete, which the gate names as not checked.
 The dossier's length is not a lint of this kind: `dossier_cap.py` runs in
 the gate of every commit that changes a dossier ([README.md §5](README.md)).
 
@@ -1088,7 +1135,7 @@ is matched case-insensitively and the report says so. Tests:
 ## 12. Qualifying checks: trivial, light or full
 
 `tools/swift_migration/qualify_unit.py UNIT` prints the path a unit takes
-([lifecycle.md §3](lifecycle.md)), the trivial conditions T1 to T8 and the
+([lifecycle.md §3](lifecycle.md)), the trivial conditions T1 to T10 and the
 light conditions, each PASS, FAIL or MANUAL with its evidence and the query
 or search that produced it; `--json` gives the same as data; its `--help`
 is the manual. UNIT is a class or `Class(Category)`. The exit status
@@ -1097,10 +1144,51 @@ category unit, 0 when it is trivial. The trivial conditions that need the
 code (body lines brace to brace, what ARC would change, C pointers and
 arrays) come from Clang's AST of each implementation file, parsed with its
 compile command by upstream clang 22 (`unit_ast.py`, one to five seconds a
-file); the rest from the code database and the light conditions. A MANUAL
+file); the rest from the code database and the light conditions, except
+the bridging headers of T9, which come from the project file
+(`SWIFT_OBJC_BRIDGING_HEADER` of each target, read by `inventory.py`'s
+reading of the project; `--project` names another project file). T10
+reads the database's `tu_input` rows, which record every file each
+compiled file reads, so an import through another header counts; the
+uses it looks for are the database's sends, class references, macro
+expansions and `function_ref` calls (inline and internal functions
+only; a call of an extern function is found by a labelled text search of
+the reader), with the names of the C functions a header declares taken
+from Clang's AST (`unit_ast.py`'s `header_functions`). A MANUAL
 is never trivial. `--classify` gives the path of every unit under
 `sources/` (class units, and category units whose file belongs to no class
 unit) and lists the trivial ones by body lines.
+
+`--db-base COMMIT` (since 2026-12-09, decisions.md) qualifies one unit
+from a database that is behind `HEAD`: COMMIT is the commit the database
+is current with. The database is refused (exit 16, with the reasons)
+unless the stamp beside it records that commit with no uncommitted code
+and no unfinished refresh, every commit since it is a port or changes
+only documents (`docs/`, `.claude/`), files under the test folders,
+string catalogs (`.xcstrings`) or files under `tools/swift_migration/`
+other than those that build the database (since 2026-12-14; the
+tool's header lists them), and neither those commits nor the
+uncommitted change in the working tree (checked like one more port)
+added Objective-C, C or C++ outside the test folders, changed the unit's
+files, a file its compiles read (`tu_input`) or the project file lines
+naming its files, or added an Objective-C, C or C++ line naming one of
+its classes, and the unit's own files are current. A refusal caused only
+by the uncommitted change is marked temporary: it is decided when that
+change is committed (then usually refused for the same reason) or put
+away. The option assumes that the only uncommitted code is collected
+units. Conditions 6 and T8 are MANUAL when a listed file is itself
+per-frame or per-token code, and files under `tools/` count as test
+files. When it is accepted, the light conditions that count
+other files' uses of the unit (2, 3d, 3e, 3f, 4g) are MANUAL, never
+PASS, while a file changed since COMMIT may hold a use the database has
+not seen: every Swift file added or changed (a port's own tests are new
+Swift, and Swift can reach the unit without spelling its names), and
+every Objective-C, C or C++ file added or changed that names one of the
+unit's classes, selector keywords, properties or instance variables. The
+database keeps the rows of every file it read, so what it recorded at
+COMMIT still counts; the answer can differ from a fresh database's only
+in the safe direction. Only exit 0, 1 and 15 are answers. The
+orchestrator's use is rule 2 of [orchestration.md §1](orchestration.md), step 4.
 
 The light conditions: users, instance-variable accesses, overrides, properties,
 reflective calls, sends, macro expansions and static references come from

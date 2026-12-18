@@ -1,0 +1,148 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSPopUpButton modeDidChange:",
+      "key:Active Pane Border Color",
+      "key:HDR Cursor Brightness",
+      "key:HDR Text Brightness",
+      "key:Tab Color",
+      "key:Underline Color"
+    ],
+    "hidden" : [
+      "NSButton “⚠️” showModeWarning:",
+      "NSTextField “Black & White Text Only”",
+      "NSTextField “⚠️”"
+    ]
+  },
+  "changes" : {
+    "browser profile" : {
+      "hidden" : [
+        "NSPopUpButton id:<uuid>",
+        "NSTextField “ANSI Colors:”",
+        "NSTextField “Background”",
+        "NSTextField “Background” #2",
+        "NSTextField “Background” #3",
+        "NSTextField “Badge:”",
+        "NSTextField “Black”",
+        "NSTextField “Blue”",
+        "NSTextField “Bold:”",
+        "NSTextField “Bright”",
+        "NSTextField “Color Preset:”",
+        "NSTextField “Cursor Boost:”",
+        "NSTextField “Cursor Guide:”",
+        "NSTextField “Cursor:”",
+        "NSTextField “Cyan”",
+        "NSTextField “Defaults:”",
+        "NSTextField “Faint text:”",
+        "NSTextField “Foreground”",
+        "NSTextField “Foreground” #2",
+        "NSTextField “Foreground” #3",
+        "NSTextField “Green”",
+        "NSTextField “Input Method Editor:”",
+        "NSTextField “Links:”",
+        "NSTextField “Magenta”",
+        "NSTextField “Marks:”",
+        "NSTextField “Minimum Contrast:”",
+        "NSTextField “Normal”",
+        "NSTextField “Opaque”",
+        "NSTextField “Red”",
+        "NSTextField “Search results:”",
+        "NSTextField “Selection:”",
+        "NSTextField “Transparent”",
+        "NSTextField “Underlines:”",
+        "NSTextField “White”",
+        "NSTextField “Yellow”",
+        "key:Ansi 0 Color",
+        "key:Ansi 1 Color",
+        "key:Ansi 10 Color",
+        "key:Ansi 11 Color",
+        "key:Ansi 12 Color",
+        "key:Ansi 13 Color",
+        "key:Ansi 14 Color",
+        "key:Ansi 15 Color",
+        "key:Ansi 2 Color",
+        "key:Ansi 3 Color",
+        "key:Ansi 4 Color",
+        "key:Ansi 5 Color",
+        "key:Ansi 6 Color",
+        "key:Ansi 7 Color",
+        "key:Ansi 8 Color",
+        "key:Ansi 9 Color",
+        "key:Background Color",
+        "key:Badge Color",
+        "key:Bold Color",
+        "key:Brighten Bold Text",
+        "key:Cursor Boost",
+        "key:Cursor Color",
+        "key:Cursor Guide Color",
+        "key:Cursor Text Color",
+        "key:Faint Text Alpha",
+        "key:Foreground Color",
+        "key:HDR Cursor",
+        "key:HDR Cursor Brightness",
+        "key:HDR Text",
+        "key:HDR Text Brightness",
+        "key:Harmonize 256 Colors",
+        "key:IME Cursor Color",
+        "key:Link Color",
+        "key:Match Background Color",
+        "key:Minimum Contrast",
+        "key:Selected Text Color",
+        "key:Selection Color",
+        "key:Smart Cursor Color",
+        "key:Underline Color",
+        "key:Use Bright Bold",
+        "key:Use Cursor Guide",
+        "key:Use Selected Text Color",
+        "key:Use Theme Mark Colors",
+        "key:Use Underline Color"
+      ]
+    },
+    "HDR Cursor=on" : {
+      "enabled" : [
+        "key:HDR Cursor Brightness"
+      ]
+    },
+    "HDR Text=on" : {
+      "enabled" : [
+        "key:HDR Text Brightness"
+      ]
+    },
+    "Smart Cursor Color=on" : {
+      "disabled" : [
+        "key:Cursor Color",
+        "key:Cursor Text Color"
+      ]
+    },
+    "Use Active Pane Border=on" : {
+      "enabled" : [
+        "key:Active Pane Border Color"
+      ]
+    },
+    "Use Bright Bold=off" : {
+      "disabled" : [
+        "key:Bold Color"
+      ]
+    },
+    "Use Selected Text Color=off" : {
+      "disabled" : [
+        "key:Selected Text Color"
+      ]
+    },
+    "Use Separate Colors for Light and Dark Mode=on" : {
+      "enabled" : [
+        "NSPopUpButton modeDidChange:"
+      ]
+    },
+    "Use Tab Color=on" : {
+      "enabled" : [
+        "key:Tab Color"
+      ]
+    },
+    "Use Underline Color=on" : {
+      "enabled" : [
+        "key:Underline Color"
+      ]
+    }
+  }
+}

@@ -554,6 +554,7 @@ class SecureUserDefault<T: SecureUserDefaultStringTranscodable & Codable & Equat
             "webdav"
         ]
 
+        // Not private: the path is that of a settings file.
         RLog("Filesystem type of \(path) is \(fsTypeName)")
         let result = nonUnixTypes.contains(fsTypeName)
         secureUserDefaultsFolderIsOnUnixFilesystem = (path, result)
@@ -625,6 +626,7 @@ class SecureUserDefault<T: SecureUserDefaultStringTranscodable & Codable & Equat
             return nil
         }
         guard let content = try? String(contentsOf: fileURL) else {
+            // Not private: the URL is the file URL of a settings file, which is a path.
             RLog("Cannot read contents of \(fileURL)")
             return nil
         }
@@ -636,6 +638,7 @@ class SecureUserDefault<T: SecureUserDefaultStringTranscodable & Codable & Equat
         let expectedMagic = magic(key, filePath: fileURL)
         let actualMagic = content.prefix(upTo: newline.lowerBound)
         guard actualMagic == expectedMagic else {
+            // Not private: the URL is a settings file's path; the magic values are that path in hex and a hash of the key.
             RLog("In \(fileURL) magic is \(actualMagic) but expected \(expectedMagic)")
             throw SecureUserDefaultError.badMagic
         }

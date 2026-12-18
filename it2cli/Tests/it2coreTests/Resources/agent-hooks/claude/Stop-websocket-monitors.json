@@ -1,0 +1,36 @@
+{
+  "background_tasks": [
+    {
+      "description": "live updates for artifact https://claude.ai/artifact/0b5c3f1e-7d2a-4e8b-9f61-2c4d8a1e5b70 (auto-armed on publish)",
+      "id": "s3bo587zh",
+      "status": "running",
+      "type": "monitor"
+    },
+    {
+      "description": "presence on artifact https://claude.ai/artifact/0b5c3f1e-7d2a-4e8b-9f61-2c4d8a1e5b70",
+      "id": "s7kq2m4xd",
+      "status": "running",
+      "type": "monitor"
+    },
+    {
+      "description": "live updates for artifact https://claude.ai/artifact/9e2d6a4b-1c3f-4b7e-8a05-6f1d2c9b3e48 (watch requested)",
+      "id": "s2nf8r1tc",
+      "status": "running",
+      "type": "monitor"
+    },
+    {
+      "description": "deploy events from status.example.com",
+      "id": "s8wd4j6ya",
+      "status": "running",
+      "type": "monitor"
+    }
+  ],
+  "cwd": "/Users/user/github/cc-status",
+  "hook_event_name": "Stop",
+  "last_assistant_message": "PUBLISHED",
+  "permission_mode": "default",
+  "prompt_id": "1f9b2c5e-3c1d-4a1b-9c4e-7a2f0e6d8b11",
+  "session_id": "7b9d396c-0ffb-4ab9-b36e-074717cc2ca5",
+  "stop_hook_active": false,
+  "transcript_path": "/Users/user/.claude/projects/-Users-user-github-cc-status/7b9d396c-0ffb-4ab9-b36e-074717cc2ca5.jsonl"
+}

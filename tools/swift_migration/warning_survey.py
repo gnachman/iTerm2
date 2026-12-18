@@ -74,7 +74,8 @@ file is scanned alone.
 
 Usage:
     warning_survey.py run [--arch arm64|x86_64] [--mode baseline|strict|everything]
-                          [--jobs N] [--only SUBSTRING] [--fragments DIR] [--out DIR]
+                          [--jobs N] [--only SUBSTRING] [--file PATH ...] [--fragments DIR]
+                          [--out DIR]
     warning_survey.py summary [--arch A] [--mode M] [--top N] [--json]
     warning_survey.py compare [--mode M] [--examples N] [--json]
     warning_survey.py file PATH [--json]
@@ -524,17 +525,28 @@ def run_unit(unit, cmd, out_dir, timeout=UNIT_TIMEOUT):
     return record
 
 
+def select_units(units, only=None, files=None):
+    """The units a run covers: with only, those whose file path contains
+    it; with files, those whose path is one of them exactly (so that
+    sources/Foo.m does not also select sources/Foo.mm)."""
+    if only:
+        units = [u for u in units if only in u['file']]
+    if files:
+        wanted = set(files)
+        units = [u for u in units if u['file'] in wanted]
+    return units
+
+
 def cmd_run(args):
     if args.jobs < 1 or args.jobs > MAX_JOBS:
         raise SurveyError('--jobs must be between 1 and %d' % MAX_JOBS)
     units, pch_map, skipped = load_units(args.fragments)
-    if args.only:
-        units = [u for u in units if args.only in u['file']]
+    units = select_units(units, only=args.only, files=args.files)
     if not units:
         raise SurveyError('no units to check')
     arch_dir = os.path.join(args.out, args.arch)
     out_dir = os.path.join(arch_dir, args.mode)
-    if os.path.isdir(out_dir) and not args.only:
+    if os.path.isdir(out_dir) and not args.only and not args.files:
         shutil.rmtree(out_dir)
     os.makedirs(os.path.join(out_dir, 'raw'), exist_ok=True)
     os.makedirs(os.path.join(out_dir, 'units'), exist_ok=True)
@@ -574,7 +586,7 @@ def cmd_run(args):
            'failed': len(failed), 'unparsed_lines': sum(r['unparsed'] for r in records),
            'wall_seconds': round(wall, 1), 'cpu_seconds_sum': round(sum(r['seconds'] for r in records), 1),
            'max_rss_mb': max(r['max_rss_mb'] for r in records), 'skipped_fragments': dict(skipped),
-           'fragments': args.fragments, 'only': args.only, 'shimmed_swift_headers': shimmed,
+           'fragments': args.fragments, 'only': args.only, 'files': args.files, 'shimmed_swift_headers': shimmed,
            'compiler': subprocess.run(['xcrun', 'clang', '--version'], capture_output=True,
                                       text=True).stdout.splitlines()[0],
            'strict_flags': strict_flags() if args.mode == 'strict' else None,
@@ -1058,6 +1070,8 @@ def main(argv=None):
     r.add_argument('--mode', choices=MODES, default='strict')
     r.add_argument('--jobs', type=int, default=MAX_JOBS)
     r.add_argument('--only', help='only units whose file path contains this text (a partial run)')
+    r.add_argument('--file', action='append', dest='files',
+                   help='only the unit of this repository-relative path, exactly (repeatable; a partial run)')
     r.add_argument('--fragments', default=DEFAULT_FRAGMENTS)
     s = sub.add_parser('summary')
     s.add_argument('--arch', choices=ARCHES, default='arm64')

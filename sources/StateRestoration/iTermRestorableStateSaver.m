@@ -33,7 +33,10 @@
 
 #pragma mark - iTermRestorableStateSaver
 
-- (BOOL)saveSynchronously:(BOOL)synchronously withCompletion:(void (^)(void))completion {
+- (BOOL)saveSynchronously:(BOOL)synchronously withCompletion:(void (^)(BOOL needsAnotherSave))saveCompletion {
+    void (^completion)(void) = ^{
+        saveCompletion(NO);
+    };
     NSMutableArray<iTermRestorableStateRecord *> *recordsToKeepUnchanged = [NSMutableArray array];
     NSMutableArray<iTermRestorableStateRecord *> *recordsNeedingNewContent = [NSMutableArray array];
     if ([iTermRestorableStateController stateRestorationEnabled]) {

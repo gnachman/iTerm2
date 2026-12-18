@@ -117,6 +117,9 @@ preferredOffsetFromTopDidChange:(CGFloat)offset;
 - (void)setPrefix:(NSMutableAttributedString * _Nullable)prefix userData:(id _Nullable)userData;
 - (void)insertText:(NSString *)string;
 - (void)reset;
+// Like -reset, but keeps the text saved when the composer was dismissed, so the next reveal
+// shows it again.
+- (void)resetKeepingSavedText;
 - (void)paste:(id)sender;
 - (void)deleteLastCharacter;
 - (void)showCommandInLargeComposer:(NSString *)command;

@@ -4,18 +4,45 @@
 
 (function() {
     'use strict';
+    // Generate a cryptographically secure random token for this session
+    // This token must be included in all callbacks from native code
+    const sessionSecret = "{{SECRET}}";
+
+    // Sends a message to the app, or is null if the app's message handler
+    // is missing. Every message carries the session secret. This script
+    // runs before any of the page's scripts, but the page can later replace
+    // postMessage on the message handler's prototype, or window.webkit
+    // itself, and so receive every message. The handler's postMessage is
+    // therefore bound to the handler now, and the bound function is called
+    // directly, which looks nothing up on any object that the page can
+    // change.
+    const messageHandler = (window.webkit && window.webkit.messageHandlers &&
+                            window.webkit.messageHandlers.iTermGeolocation) || null;
+    const postToApp = messageHandler ?
+        Function.prototype.bind.call(messageHandler.postMessage, messageHandler) : null;
+
     // Skip the geolocation polyfill in challenge frames so the probe
     // sees the unmodified navigator.geolocation. We recompute the
     // challenge-frame test here rather than reading a window flag,
     // because any such flag would itself be a detectable fingerprint.
-    if ({{INCLUDE:challenge-frame-detection.js}}) {
+    const installs = !({{INCLUDE:challenge-frame-detection.js}});
+
+    // Tell the app whether this script installs itself in this document.
+    // Where it does not, the page can define window.iTermGeolocationHandler
+    // itself, so the app calls the main frame's handler unasked only after
+    // the main frame's script reported that it installed itself. The page
+    // cannot see this message, and it has no prototype for the reason
+    // sendMessage gives.
+    if (postToApp) {
+        try {
+            postToApp({ __proto__: null, type: 'scriptLoaded', installed: installs, sessionSecret: sessionSecret });
+        } catch (error) {
+        }
+    }
+    if (!installs) {
         return;
     }
     try {
-        // Generate a cryptographically secure random token for this session
-        // This token must be included in all callbacks from native code
-        const sessionSecret = "{{SECRET}}";
-
         // Store original geolocation if it exists
         const originalGeolocation = navigator.geolocation;
 
@@ -27,6 +54,13 @@
 
         // Track all PermissionStatus objects for change notifications
         const permissionStatusObjects = new Set();
+
+        // A random token that names this run of the script (one per frame
+        // per page load). Watches and requests are numbered from 1 in every
+        // run, so every message carries the token, and the app tells apart
+        // the watches and requests of different frames by it.
+        const scriptToken = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+                                       b => b.toString(16).padStart(2, '0')).join('');
 
         // Active watch operations
         const activeWatches = new Map();
@@ -91,11 +125,16 @@
                     enumerable: true
                 });
             }
-            
-            // Static constants as per spec
-            static get PERMISSION_DENIED() { return 1; }
-            static get POSITION_UNAVAILABLE() { return 2; }
-            static get TIMEOUT() { return 3; }
+        }
+
+        // The error codes are constants on both the class and its prototype,
+        // so that every error has them too, as the standard says.
+        for (const holder of [iTermPositionError, iTermPositionError.prototype]) {
+            Object.defineProperties(holder, {
+                PERMISSION_DENIED: { value: 1, writable: false, enumerable: true, configurable: false },
+                POSITION_UNAVAILABLE: { value: 2, writable: false, enumerable: true, configurable: false },
+                TIMEOUT: { value: 3, writable: false, enumerable: true, configurable: false }
+            });
         }
         
         // Create GeolocationPositionError object
@@ -153,15 +192,21 @@
             cacheTimestamp = 0;
         }
 
-        // Send message to native code with error handling
+        // Send message to native code with error handling. The secret is
+        // added in an object literal, which defines it on the new object.
+        // Assigning it to `message` instead would run a setter for
+        // sessionSecret that the page put on Object.prototype. The object
+        // has no prototype, because when WebKit converts a message for the
+        // app it also reads enumerable properties that the message inherits,
+        // and would otherwise run any getter that the page put on
+        // Object.prototype with the message as `this`.
         function sendMessage(message) {
-            if (!window.webkit || !window.webkit.messageHandlers || !window.webkit.messageHandlers.iTermGeolocation) {
+            if (!postToApp) {
                 throw createPositionError(2, 'Geolocation service unavailable');
             }
             
             try {
-                message.sessionSecret = sessionSecret;
-                window.webkit.messageHandlers.iTermGeolocation.postMessage(message);
+                postToApp({ __proto__: null, ...message, scriptToken: scriptToken, sessionSecret: sessionSecret });
             } catch (error) {
                 throw createPositionError(2, 'Failed to communicate with geolocation service: ' + error.message);
             }
@@ -355,6 +400,31 @@
             enumerable: true
         });
 
+        // The app forgets a page's watches and requests when the main frame
+        // commits the next page. A page that the browser shows again from
+        // its back-forward cache comes back with this script and its
+        // watches and requests intact, so it registers them again, with the
+        // same token and numbers.
+        window.addEventListener('pageshow', event => {
+            if (!event.persisted) {
+                return;
+            }
+            for (const [watchId, watch] of activeWatches) {
+                try {
+                    sendMessage({ type: 'watchPosition', watchId: watchId, options: watch.options });
+                } catch (error) {
+                    console.warn('Failed to register a watch again:', error);
+                }
+            }
+            for (const [operationId, operation] of pendingOperations) {
+                try {
+                    sendMessage({ type: 'getCurrentPosition', operationId: operationId, options: operation.options });
+                } catch (error) {
+                    console.warn('Failed to send a request again:', error);
+                }
+            }
+        });
+
         // Expose PositionError globally for instanceof checks
         if (!window.PositionError) {
             Object.defineProperty(window, 'PositionError', {
@@ -438,19 +508,41 @@
             });
         }
 
-        // Create handler methods that validate the session secret
+        // Creates a handler method that the app calls with the session
+        // secret first and at most three more arguments, and that runs
+        // `implementation` with those arguments only if the secret is right.
+        // The arguments are named rather than read from `arguments`, and the
+        // implementation is called directly, so that neither the secret nor
+        // the implementation is ever handed to a built-in method such as
+        // Array.prototype.slice or Function.prototype.apply, which the page
+        // can replace.
         function createSecureHandler(methodName, implementation) {
-            return function() {
-                // First argument must always be the session secret
-                const providedSecret = arguments[0];
+            return function(providedSecret, first, second, third) {
                 if (providedSecret !== sessionSecret) {
                     console.error('iTermGeolocationHandler: Invalid session secret for', methodName);
                     return;
                 }
+                return implementation(first, second, third);
+            };
+        }
 
-                // Call the actual implementation with remaining arguments
-                const args = Array.prototype.slice.call(arguments, 1);
-                return implementation.apply(this, args);
+        // Like createSecureHandler, but for an answer to a request or watch
+        // of a particular run of this script: the app passes the token of the
+        // run that made the request after the secret. An answer meant for an
+        // earlier document in this frame carries that document's token, so it
+        // is ignored here. Returns true if `implementation` ran and false
+        // otherwise, which tells the app to forget the request or watch.
+        function createSecureAnswerHandler(methodName, implementation) {
+            return function(providedSecret, token, first, second, third) {
+                if (providedSecret !== sessionSecret) {
+                    console.error('iTermGeolocationHandler: Invalid session secret for', methodName);
+                    return false;
+                }
+                if (token !== scriptToken) {
+                    return false;
+                }
+                implementation(first, second, third);
+                return true;
             };
         }
 
@@ -501,7 +593,7 @@
             }),
 
             // Handle successful position response
-            handlePositionSuccess: createSecureHandler('handlePositionSuccess', function(operationId, coords, timestamp) {
+            handlePositionSuccess: createSecureAnswerHandler('handlePositionSuccess', function(operationId, coords, timestamp) {
                 console.debug("handlePositionSuccess called", coords);
                 try {
                     const position = createPosition(coords, timestamp);
@@ -527,7 +619,7 @@
             }),
 
             // Handle position error
-            handlePositionError: createSecureHandler('handlePositionError', function(operationId, code, message) {
+            handlePositionError: createSecureAnswerHandler('handlePositionError', function(operationId, code, message) {
                 const operation = pendingOperations.get(operationId);
                 if (operation && operation.errorCallback) {
                     pendingOperations.delete(operationId);
@@ -536,7 +628,7 @@
             }),
 
             // Handle watch position update
-            handleWatchPositionUpdate: createSecureHandler('handleWatchPositionUpdate', function(watchId, coords, timestamp) {
+            handleWatchPositionUpdate: createSecureAnswerHandler('handleWatchPositionUpdate', function(watchId, coords, timestamp) {
                 try {
                     const position = createPosition(coords, timestamp);
                     
@@ -559,7 +651,7 @@
             }),
 
             // Handle watch error
-            handleWatchError: createSecureHandler('handleWatchError', function(watchId, code, message) {
+            handleWatchError: createSecureAnswerHandler('handleWatchError', function(watchId, code, message) {
                 const watch = activeWatches.get(watchId);
                 if (watch && watch.errorCallback) {
                     watch.errorCallback(createPositionError(code, message));

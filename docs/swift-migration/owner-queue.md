@@ -186,8 +186,316 @@ Things only the owner can do, noted on 2026-11-20 at his request.
    will be disabled and logged in bugs.md per your rule for flaky tests.
 10. **Review and push.** `git log origin/master..master` lists what is
    local.
+11. **Check by hand: clicking a web page notification when several are
+   stacked** (added 2026-12-03). The fix “Reveal the session and run the
+   page's handler when a web notification is clicked” was checked
+   hands-on with a single banner only. Not checked: clicking one of
+   several notifications stacked in Notification Center, from one page
+   and from pages in different browser sessions, to see that the right
+   session is revealed and the right page's handler runs. The bug by
+   which notifications from different sessions, frames and page loads
+   shared identifiers and replaced each other was fixed on 2026-12-03
+   (test:
+   `testWebPageNotificationsFromDifferentSessionsAndPageLoadsHaveDistinctIdentifiers`
+   in `iTermNotificationControllerClickTests`). The iframe bug was fixed
+   on 2026-12-05 (tests: `WebNotificationFrameTests`): an iframe with the
+   page's origin gets its permission answer and may post, a cross-origin
+   iframe is refused, and a click runs the posting frame's handler. The
+   banners a page posted are removed from Notification Center when its
+   main frame commits a navigation, when its web view is torn down, and
+   when the app quits normally. A user clearing a banner is not reported
+   to the page, by your decision of 2026-12-05 (decisions.md). Nothing is
+   blocked meanwhile; it needs a test VM of your choosing.
 
 ## Needs a decision
+
+### Q53. A thread report outside the baseline in the closing checks of the night of 2026-12-16 (2026-12-17)
+
+- **Added:** 2026-12-17, by the day's orchestrator.
+- **What:** the thread run reported one data race, once, in
+  `TabBarOrderWindowTests.testASectionHeadingShowsTheFullPathAsItsToolTip`:
+  the main thread read `iTermProcessInfo.parent` (walking a foreground
+  job's ancestors from `-[PTYSession setCurrentForegroundJobProcessInfo:]`)
+  and the process cache's queue later released the last reference to the
+  same object and freed it (`-[iTermProcessMonitor setProcessInfo:]`). No
+  test failed. The other closing checks passed.
+- **The orchestrator's reading:** not from the night's commits (none
+  touches the file, and the thread run of 2026-12-15 passed) and probably
+  benign: the read ended before the free, which reference counting orders
+  and the sanitizer does not see. Not yet confirmed by reading the code end
+  to end.
+- **What is needed:** nothing now. Say so if you want it fixed in the code
+  or accepted in the thread baseline; by the rule (decisions.md, 2026-12-10)
+  nothing is added to the baseline meanwhile.
+- **Blocked:** the night's units stay *landed, closing checks pending*
+  until a thread run passes.
+- **Meanwhile:** the next closing checks run the thread run again.
+
+### Q52. Look for interference between two shell-integration installer test classes? (2026-12-14)
+
+- **Added:** 2026-12-14, by the day's orchestrator.
+- **What is needed:** a yes or no: should an agent look for interference
+  between `ShellIntegrationOfflineTcshFromZshDeferredCompletionInstallerTests`
+  and `ShellIntegrationOfflineTcshFromZshInstallerTests` when they run in
+  parallel?
+- **Why:** in a gate's whole suite one test of each ended with its test
+  host at the same instant, at 0.000 seconds and with no crash report;
+  both classes passed alone and the rerun passed. Both drive tcsh-from-zsh
+  installers at the same time. bugs.md (“Two shell-integration installer
+  test hosts ended at the same moment”) has the details.
+- **Blocked:** nothing.
+- **Meanwhile:** a whole suite that fails this way is run again; no test
+  is disabled.
+
+### Q37. Questions left by the day's bug fixes (2026-12-05)
+
+- **Added:** 2026-12-05, by the orchestrator's housekeeping after the day
+  lanes stopped; items 7 to 9 added on 2026-12-05 with the answers to
+  items 1 to 5. The code stays as it is for every open item until you
+  answer.
+- **What:**
+  1. **Two test failures inherited from origin.** Answered on
+     2026-12-05, “You can fix the inherited test failures”, and recorded
+     in decisions.md. Both were fixed that day, and the whole suite has
+     passed with no failures since.
+  2. **Cross-origin iframes and notification permission.** Answered on
+     2026-12-05, “Keep refusing”, and recorded in decisions.md.
+  3. **The HDR cursor's bold rule ignores the cell's background.**
+     Answered on 2026-12-05, “Leave it”, and recorded in decisions.md.
+  4. **Open Quickly ranks initials below substrings.** Answered on
+     2026-12-05, “Keep the new ordering”, and recorded in decisions.md.
+  5. **HDR text under a block cursor fading over a kitty image.**
+     Answered on 2026-12-05, “accept the difference”, and recorded in
+     decisions.md; its bug file is removed.
+  6. **Stacking of kitty Unicode placeholder images.** Answered on
+     2026-12-05 and recorded in decisions.md: both renderers draw
+     placeholder images with the images under the text, and they are not
+     sorted among direct placements at z -1 as kitty sorts them. Its bug
+     file was removed the same day. Nothing is left to decide.
+  7. **The retrospective log sites under `sources/Settings/`.** The
+     `RLog` call sites there that put private text into the always-on log
+     are not redacted yet, because the directory is reserved for the
+     Settings rework
+     (`bugs/2-wrong-behavior-paths-and-other-private-text-go-to-the-always-on-retrospective-log.md`
+     lists them). The most frequently hit is the computed login command,
+     which includes the account name, in `ITAddressBookMgr.m`, logged on
+     ordinary session launches. Answered 2026-12-06: the session doing
+     the Settings rework was asked to redact that one line; the rest wait
+     for the rework. That rework has landed and you ended the reservation
+     on 2026-12-12. The remaining sites were redacted on the night of
+     2026-12-13 (“Keep commands, names and file contents out of the
+     retrospective log in Settings”). The two settings controls that
+     still log the expression they are bound to stay as they are, by your
+     answer of 2026-12-13: “Not all settings are confidential. Use
+     judgment when it comes to deciding what can be logged.” Recorded in
+     decisions.md and README.md §7. Nothing is left to decide.
+  8. **The 1Password `op signin` error output (the orchestrator's
+     decision, which you may override).** What `op signin` writes to its
+     standard error is redacted in the always-on log, although errors
+     otherwise keep their full text there by your answer of 2026-12-05.
+     Answered 2026-12-06: keep the redaction.
+  9. **The HDR block cursor over bold colored text.** Fixed on
+     2026-12-07 and its bug file removed. Not seen by eye: on an HDR
+     display, with the HDR cursor and Smooth Blink on and a red custom
+     Bold color, the letter under a fading block cursor should fade
+     between its own color and the cursor's text color in both
+     renderers, without turning reddish or jumping.
+- **Blocked:** nothing. Items 1 to 8 are answered; item 9 keeps
+  its current behavior until you say otherwise. Also on 2026-12-06 you
+  allowed `.claude/agents/migration-reviewer.md` to carry the two rules
+  for which bugs to report.
+- **Meanwhile:** the redaction of item 8 stays; the bug of item 9 is
+  taken by a night in the folder's order.
+
+### Q35. Kitty graphics after the rework to match kitty 0.51.1, and three other items (2026-12-02)
+
+- **Added:** 2026-12-02, by the orchestrator's housekeeping after the eight
+  kitty graphics commits on master (the first is “Fix kitty graphics
+  crash, hangs and memory growth from image lifetimes”). Each question
+  gives the choice now in the code; the code stays as it is until you
+  answer. The model adopted is in decisions.md. Items 13, 15 and 16 are
+  not about kitty graphics; they are here so that the night's other loose
+  ends are in one place.
+- **What:**
+  1. **ED 2 and RIS on the main screen.** For both, kitty deletes every
+     image that reaches the screen. iTerm2 moves the screen's text into the
+     scrollback first, and now deletes the images afterwards, so those that moved with the
+     text stay with it (`placementsFollowErasedTextIntoHistory = true` in
+     `KittyImageController.swift`; false would delete them first, as
+     kitty). Keep?
+  2. **CSI 3 J and Edit > Clear Scrollback Buffer.** kitty's ED 3 also
+     erases the screen and deletes every image. iTerm2 erases only the
+     scrollback (your decision of 2026-12-01), and now keeps the images on
+     the screen on their text (`clearingScrollbackKeepsOnScreenPlacements
+     = true`; false would delete every image, as kitty). Keep?
+  3. **One reply for every `t=f` failure.** iTerm2 answers every failure
+     of a file transmission `EBADF:Failed to read image file`, including a
+     file that was read but is not an image
+     (`fileMediumAnswersEveryFailureAlike = true`); kitty answers such data
+     with the decoder's reply, such as `EBADPNG:Not a PNG file`, which tells
+     a remote program what kind of data a local file holds. Keep the single
+     reply?
+  4. **`t=t` and `t=s` over the data budget.** These used to be refused;
+     they are now read up to a bound, as in kitty (a `t=f` file over the
+     budget is still refused). Confirm, or restore the refusal?
+  5. **`t=t` outside the temporary directories.** iTerm2 reads a
+     temporary file only from `/tmp` or the temporary directory and only
+     when its path contains `tty-graphics-protocol`. kitty reads it
+     anywhere and only deletes it under those conditions. Keep the
+     restriction?
+  6. **Two limits across the alternate screen**
+     (both fixed; the bug file was removed on 2026-12-05):
+     alternate-screen images in the scrollback vanished after leaving the
+     alternate screen (fixed 2026-12-03, tested by
+     KittyScreenStateTests/testAlternateScreenImagesInTheScrollbackAreDrawnAfterLeavingIt),
+     and the hidden screen's placeholder images in the scrollback are
+     looked up in the shown screen's store (fixed 2026-12-04, tested by
+     KittyPlaceholderTests). Nothing is left to decide.
+  7. **Animation replies (`a=f`, `a=c` on an image that exists).**
+     Replaces Q34 item 1. iTerm2 sends nothing; kitty replies OK, which here
+     would claim a frame was loaded. Recommended: reply
+     `EINVAL:Animation is not supported`, so that a waiting program falls
+     back. Error, OK, or silence?
+  8. **Feature queries (`e=`) and the indexed formats `f=8` and `f=16`.**
+     Replaces Q34 item 2. Fixed (the owner, 2026-12-02: “Build both”):
+     feature queries are answered from a table of supported keys and the
+     indexed formats are loaded and recolored when the palette changes, as
+     in kitty, tested by KittyFeatureQueryTests, KittyFeatureTableTests,
+     KittyIndexedColorTests and KittyIndexedColorScreenTests.
+  9. **CSI 14 t and CSI 16 t report points.** kitty reports device
+     pixels, the same as `TIOCGWINSZ`, and so does iTerm2's `TIOCGWINSZ`;
+     iTerm2's CSI 14 t and 16 t report points, deliberately (a comment in
+     `VT100Terminal.m` says so). A program that sizes an image from CSI 16 t
+     on a Retina display makes it half the intended size. Keep points?
+  10. **z order in a real kitty window.** kitty 0.51.1 cannot open a window
+     on vm1 (no accelerated OpenGL), so z 0 over text, negative z over
+     colored cells, equal-z ordering and `c` with `r` stretching were
+     compared with kitty's layer list and shader source only, not with
+     pixels. Could you look at them in kitty on a real Mac, or provide a
+     machine where kitty can open a window?
+  11. **Placeholder images: exact z -1 ordering and anchors above the
+     visible area.** The z order was answered on 2026-12-05 (decisions.md:
+     placeholder images stay unsorted among direct placements). The
+     anchors of placements relative to placeholder cells that scrolled out
+     of view were dropped the same day as out of reach of real programs,
+     and the bug file was removed. Nothing is left to decide.
+  12. **APC over the length limit.** You decided on 2026-11-28 to skip an
+     over-long OSC or APC to its terminator, like xterm. An APC over 1 MiB
+     is now dropped and the rest printed as text, which is what kitty does
+     past its own 256 KiB limit (seen in kitty); kitty applies that limit
+     only while the terminator has not yet arrived, and accepts a longer
+     code whose terminator it has already read. Keep kitty's behavior for
+     APC and skip only OSC, or skip both?
+  13. **The IntRange release note overclaims.** The note for “Fix IntRange
+     subtraction of an inner range returning pieces that overlap it”
+     (already pushed) says a tmux window could be sized one row or column
+     too small; that was modelled, not seen in the app. Proposal: remove
+     the note in a new commit. Yes?
+  14. **For your information, security:** a `t=f` transmission lets a
+     program, perhaps on a remote host, learn whether a readable file
+     exists outside the deny list and a lower bound on its size (raw data
+     of a chosen size succeeds or fails), and a `t=s` transmission unlinks
+     any shared memory object of the user's that it names, once opened.
+     kitty does both the same way. No change proposed.
+  15. **For your information, a flaky test:**
+     `FramerFlowLedgerTests.testABackgroundSessionCountsWhatItRunsWhileAnotherIsBusy`
+     failed twice more in whole-suite runs under load on 2026-12-02 (about
+     5.1 s against its 5-second wall-clock deadline; bugs.md, “Two timing
+     tests failed once each”). It has NOT been disabled yet. test-speed.md
+     section 3 calls for disabling it (the orchestrator's step) and for
+     another agent to debug it; the fix is to wait on a condition instead
+     of a deadline.
+  16. **To confirm with a clean build:** Swift concurrency warnings were
+     reported at `sources/Companion/CompanionMainThreadMonitor.swift:120`
+     (the default `runOnMain` closure that calls `DispatchQueue.main.async`)
+     and `sources/Companion/CompanionWizardWindowController.swift:606` (the
+     `runModalAsync` completion that calls `self?.close()`). Reading the
+     code does not show a plain cause; no build was run for this.
+  17. **Not confirmed:** restoring a session that was in the alternate
+     screen sets the current grid without telling the kitty image stores
+     which screen is hidden. No placements are restored, so no effect was
+     found; noted in case session restoration of kitty images is added.
+  18. **Three deviations from kitty chosen by the orchestrator, not by
+     you** (decisions.md), during the screen-state fix of 2026-12-01. Keep
+     each, or follow kitty?
+     - A scroll of a region at the top of the screen whose lines go into
+       the scrollback keeps an image whole in the scrollback with its text.
+       kitty clips the image at the region's top and leaves images in its
+       history at their screen rows.
+     - A whole-screen scroll of the alternate screen with no scrollback
+       clips an image at the screen's top. kitty does not clip it (it has
+       nothing above the alternate screen); iTerm2 shows the scrollback
+       there.
+     - Leaving the alternate screen with mode 1047 clears the alternate
+       screen's images along with its text. kitty keeps both the text and
+       the images.
+- **Blocked:** nothing; every item has a provisional choice or is
+  information.
+- **Meanwhile:** the bug files for items 6, 7, 8 and 11 stay in `bugs/`;
+  items 7 and 8 carry `Waiting on the owner` lines.
+- **Answer:** 2026-12-02, asked one item at a time.
+  1, 2, 3, 5: keep. 4: confirmed. 6 and 11: leave them in the bug
+  folder's order. 7: reply with an error (done, “Refuse kitty graphics
+  animation frames with an error reply”). 8: “Build both” (done, “Answer
+  kitty graphics feature queries” and “Show kitty graphics images in the
+  indexed color formats”; indexed images follow later palette changes, as
+  in kitty). 9: keep points. 10: “You can run kitty locally on this
+  machine”; done that day in a separate kitty window: z order, the order
+  of images with equal z and `c` with `r` stretching all matched. 12: “If
+  we need longer codes to properly support kitty's image protocol we
+  should bump the limit up. Then, APC as kitty, skip OSC”; no bump is
+  needed (kitty's own limit is 256 KiB and a chunk is at most 4096
+  bytes), and skipping an over-long OSC to its terminator stays filed in
+  `bugs/`. Later, on 2026-12-04, he chose to leave the OSC side as it is
+  (Q36 item 7): the bug file is removed and the decision is in bugs.md.
+  13: remove the note (done). 15: fix it now; it was a real bug, an
+  uncounted batch when token execution paused, fixed in “Count a batch
+  of output that finishes just as token execution pauses”. 18: keep all
+  three. 14, 16 and 17 were information.
+
+### Q34. Kitty graphics, the reserved Settings code, and a slower decoder (2026-12-01)
+
+- **Added:** 2026-12-01, by the orchestrator, after the kitty graphics
+  fixes.
+- **What:**
+  1. **Animation commands for an image that exists (`a=f`, `a=c`).**
+     iTerm2 does not implement animation and sends no reply. kitty replies
+     OK, which here would claim a frame was loaded. Reply
+     `EINVAL:Animation is not supported` (a reply kitty never sends, so a
+     waiting program falls back), or stay silent? *Moved to Q35 item 7.*
+  2. **Feature queries (`e=`).** A truthful answer needs a table of the
+     keys and values iTerm2 supports for each action, kept in step with
+     the controller by tests. Build it? *Moved to Q35 item 8.*
+  3. **A chunk whose `i=` differs from the transmission in progress.**
+     kitty appends it; iTerm2 abandons the stale transmission so that an
+     interrupted program does not swallow the next program's image. Kept
+     as it is unless you say otherwise. *Overtaken: master's “Read kitty graphics commands and
+     answer failures as kitty does” (2026-12-02) follows kitty, so any
+     direct transmission during an upload is its next chunk.*
+  4. **Two fixes inside `sources/Settings/`**, which is reserved: Edit
+     Session > Use Selected Profile keeps old overrides, and triggers
+     imported by opening a `.it2triggers` file are not saved. You
+     reproduced both on 2026-12-01. May they be fixed there now?
+  5. **The relative placement chain with no depth limit**
+     (`bugs/1-crash-kitty-graphics-relative-placement-chains-have-no-depth-limit.md`,
+     read, not run). kitty caps the chain at 8. Fix now? *Done on
+     master on 2026-12-02 in “Fix kitty graphics crash, hangs and memory
+     growth from image lifetimes”, which refuses a chain deeper than 8
+     with kitty's ETOODEEP; the night's own fix for it was dropped when
+     the night was integrated, and the bug file is removed.*
+  6. **The kitty base64 decoder is about twice as slow as Foundation's**
+     (15.8 ms against 7.5 ms for a 24 MiB image, measured by a reviewer).
+     The plan is a follow-up commit that speeds it up.
+- **Blocked:** item 4 (items 1 and 2 moved to Q35). Nothing else.
+- **Meanwhile:** the bug files carry `Waiting on the owner` lines for 4,
+  and for 1 and 2 under Q35.
+- **Answer:** item 4 was answered on 2026-12-04 in Q36 item 13: the
+  prefix is still reserved, and the two fixes are to be coordinated with
+  the session reworking `sources/Settings/`. On 2026-12-12 you ended the
+  reservation (decisions.md), so neither fix waits on that session any
+  more; a fix is made in both settings windows (reserved.md). Neither bug
+  has a file in `bugs/`, and whether either still exists was not checked
+  on 2026-12-12.
 
 ### Q32. Choices the migration made in the lighter process (2026-11-24)
 
@@ -230,31 +538,6 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 - **Also open:** may trivial units be written in parallel lanes, with
   commits landing one at a time, as the light path already allows?
 - **Meanwhile:** all of the above is in force as written.
-
-### Q31. An old race in the fast preference accessors (2026-11-24)
-
-- **ANSWERED 2026-11-24:** “fix it”. Unit `fast-accessor-atomic` makes the
-  read and the write atomic.
-
-- **Added:** 2026-11-24, by the orchestrator, from the serial thread
-  sanitizer suite that closed `iTermApplication+Scripting`.
-- **What:** the thread sanitizer reported a race on `bidiEnabled`'s cache in
-  `+[iTermPreferences(FastAccessors) boolWithCache:]`. A background thread
-  reads the cached value with no lock while the main thread updates it under
-  one. The int and double accessors are written the same way. The code's own
-  comment says this is deliberate (“a scalar load is atomic enough”), and in
-  practice it can only mean one stale read of a setting. It is still
-  undefined behavior by the language's rules, and it fails the serial thread
-  suite whenever the sanitizer happens to see it. It is not from a port.
-  bugs.md has the details.
-- **Needed:** choose one. (1) A small app fix that makes the read and the
-  write atomic: the same machine instructions, no behavior change, no cost.
-  (2) Accept it in the thread baseline as benign, which thread-baseline.md
-  already allows for a race that exists unchanged in the Objective-C.
-- **Recommended:** (1), because it removes the report for good, where (2)
-  hides it and any real race that later looks like it.
-- **Meanwhile:** neither is done. A thread suite that fails only on this
-  report is read as passing for the unit being closed, and says so.
 
 ### Q30. Test hosts run with window animations off (2026-11-24)
 
@@ -1380,12 +1663,78 @@ something above. Each entry names the unit, the step it reached, the
 outstanding findings with the author's position on each, and where the saved
 patch is.
 
+### `iTermStatusBarAttributedTextComponent`: the dossier (2026-12-16, night)
+
+- **Step reached:** the dossier (full path, step 2), after five review
+  rounds; the fifth ran past the cap because rounds 3 and 4 found only
+  narrow gaps in the planned annotate. Round 5 found a wrong claim about
+  real code, so the loop is not converging (workflow.md §2).
+- **Outstanding (round 5, blocking):**
+  1. The dossier says no nullability-sanitizer report is expected from the
+     planned tests, but .m 249 sends `isEqualToAttributedString:` a nil
+     `_attributedStringUsedForLayout` on the first update (the SDK
+     parameter is nonnull), so two planned tests would abort the
+     `-nullability` run. The reviewer suggests a behavior-keeping guard
+     in a commit of its own (nullability.md §7).
+  2. The sweep says the `textField` parameter of `-shouldUpdateValue:inField:`
+     and `-setValueInField:compressed:` is always the view, but the status
+     bar setup screen updates the Git component before its view exists
+     (iTermStatusBarSetupElement.m 33, Git .m 98, .m 246 to 235), as does
+     `statusBarSetConfiguration:` (iTermStatusBarBaseComponent.m 307).
+- **The author's position:** not asked after round 5; the author accepted
+  every earlier finding as stated.
+- **The orchestrator's reading:** each round found nil flows the last
+  missed, because the class's nil behavior is shaped by its two
+  Objective-C subclasses and the setup screen. The next attempt should
+  start from the subclass units (iTermStatusBarGitComponent, then the RPC
+  file) or port the three together as interop.md allows, rather than
+  extend this dossier.
+- **Saved:** `tmp/parked/iTermStatusBarAttributedTextComponent-dossier-r5.patch`
+  in the nightly clone, with its message, all five reviews and the
+  evidence (`tmp/parked/dossier-attrtext/`, `tmp/parked/dossier-attrtext-probe/`).
+
 ## Rule changes proposed
 
 A rule in the process files that an agent believes is wrong or missing, with
 the evidence. Nothing changes until the owner agrees.
 
-None.
+### R8. Two additions to the trivial conditions and one to translation-rules.md §4 (2026-12-08)
+
+- **Added:** 2026-12-08, by the orchestrator, from the author of the
+  `NSString(CommonAdditions)` port.
+- **Evidence:** `NSString(CommonAdditions)` printed trivial, but its `.m`
+  was compiled in two targets, one of them (`pidinfo`) with no bridging
+  header, so the Swift had to be `public` for `pidinfo-Swift.h` to list it
+  and two shared callers needed a conditional import of the generated
+  header. Its header was also re-exported through `NSStringITerm.h`, which
+  is in the bridging header, to a caller under the reserved
+  `sources/Settings/` (`iTermColorPresets.m`), which needed an added import
+  (allowed by reserved.md as forced by the port). The author stopped,
+  reported, and finished on the orchestrator's choice; it cost about 45
+  extra minutes. Separately, the author observed that NSString
+  `-hasPrefix:` compares literally for a string made by Foundation but by
+  canonical equivalence for a native Swift string bridged to NSString
+  (U+2329 against U+3008), so a Swift body keeps both behaviors only by
+  calling the method on the receiver as NSString.
+- **Proposed:** (1) `qualify_unit.py` reports, as a MANUAL or a note on the
+  trivial path, a unit whose `.m` is compiled in more than one target or in
+  a target with no bridging header; (2) it reports a unit whose header is
+  imported, directly or through another header, by a file under a reserved
+  prefix; (3) translation-rules.md §4, “Categories on `NSString`”, gains
+  the sentence about `-hasPrefix:` and `-hasSuffix:` above.
+- **Answered 2026-12-08:** yes to all three. Part 3 is in
+  translation-rules.md §4. Parts 1 and 2 are done: `qualify_unit.py`
+  reports them as the trivial conditions T9 (one target, with a Swift
+  bridging header) and T10 (no file under a reserved prefix reads the
+  unit's header and uses what it declares), each of which keeps a unit
+  off the trivial path with its reason shown (lifecycle.md §3). T10 counts
+  a reserved file only when it uses a declaration of the header, because
+  reading it alone was true of 392 of 680 units on the code database of
+  2026-11-30 (large headers that the preferences files import reach most
+  headers), and a file that only reads it needs at most an import line
+  removed, which reserved.md allows. Against the tree before the port, both name
+  `NSString(CommonAdditions)`: T9 the target `pidinfo`, and T10
+  `iTermColorPresets.m`.
 
 ## Hot paths
 
@@ -1403,6 +1752,135 @@ ports.
 None.
 
 ## Answered
+
+### Q36. Thirteen questions about filed bugs (2026-12-04)
+
+- **Added:** 2026-12-04, by the orchestrator, from the bugs in `bugs/`
+  that waited on the owner or had a fix needing his word. Asked one at a
+  time on 2026-12-04; each answer is quoted as he chose it.
+- **What, with each answer:**
+  1. **The Show Alert trigger's disabled flag race**
+     (`bugs/3-latent-alert-trigger-disabled-flag-crosses-threads-without-synchronization.md`).
+     The fix's race test has not been run under the thread sanitizer, the
+     only run in which it could be seen failing. Land the fix without that
+     run? **Answer:** “Land it as is”. The bug file stays until the fix
+     lands and deletes it; the acceptance is in decisions.md.
+  2. **The cursor guide drawn above the text**
+     (`bugs/2-wrong-behavior-cursor-guide-drawn-above-text-covers-the-block-cursor-only-in-the-gpu-renderer.md`).
+     Should the cursor's cell show the block cursor untinted, as the
+     legacy renderer draws it, or tinted by the guide, as the GPU renderer
+     does? **Answer:** “Cursor untinted”. The GPU renderer changes; the
+     bug stays open with the decision in its file.
+  3. **The cursor outline setting**
+     (`bugs/2-wrong-behavior-cursor-outline-setting-works-only-in-the-legacy-renderer.md`).
+     Draw the outline in the GPU renderer, or fall back to the legacy
+     renderer while it is on? **Answer:** “Leave it legacy-only”.
+     Declined: the file is removed and the decision is in bugs.md.
+  4. **The cursor guide and badge hidden under a block cursor fading over
+     a kitty image**
+     (`bugs/2-wrong-behavior-a-fading-block-cursor-over-a-kitty-image-hides-the-cursor-guide-and-badge.md`).
+     Fix the guide only, take the clip-based option, or leave it?
+     **Answer:** “Leave it”. Declined: the file is removed and the
+     decision is in bugs.md.
+  5. **The GPU block cursor fading over a kitty image drawn opaque in a
+     transparent window**
+     (`bugs/2-wrong-behavior-gpu-fading-block-cursor-over-a-kitty-image-is-opaque-in-a-transparent-window.md`).
+     Fix it with a new blending mode and pipeline? **Answer:** “Leave it”.
+     Declined: the file is removed and the decision is in bugs.md.
+  6. **A cursor just right of a right margin taken for a pending wrap**
+     (`bugs/2-wrong-behavior-cursor-just-right-of-a-right-margin-is-taken-for-a-pending-wrap.md`).
+     Is a pending-wrap flag kept apart from the cursor position wanted?
+     **Answer:** “Leave it”. Declined: the file is removed and the
+     decision is in bugs.md.
+  7. **An OSC string over 1 MiB**
+     (`bugs/2-wrong-behavior-osc-over-1mib-prints-rest-as-text.md`). Queue
+     the discarding parser state that skipping like xterm (his choice of
+     2026-11-28) needs? **Answer:** “Leave it”: the truncate-and-print
+     behavior stays and the work is not queued. Declined: the file is
+     removed, the decision is in bugs.md, and Q35 item 12 notes it.
+  8. **Saving the screen before a repaint under ISO protection**
+     (`bugs/2-wrong-behavior-saving-the-screen-before-a-repaint-erases-unprotected-text-and-leaves-kitty-images-by-folds.md`).
+     Save the whole screen, protected text included, or not save at all?
+     **Answer:** “Leave it”. The ISO half is declined and recorded in
+     bugs.md; the file keeps only the kitty images left behind at a fold,
+     which needed no decision, renamed
+     `bugs/2-wrong-behavior-saving-the-screen-above-a-fold-leaves-kitty-images-behind.md`.
+  9. **A color reset after a preset changed the separate light and dark
+     colors setting**
+     (`bugs/2-wrong-behavior-settings-light-dark-toggle-undone-by-later-color-reset.md`).
+     What should the reset show? **Answer:** “Put the setting back”: once
+     every color the preset changed that can be reset has been reset, the
+     profile's separate colors setting is restored, so the session shows
+     the profile's colors again. Stays open with the decision in its file.
+  10. **The SetProfile escape sequence keeping the old profile's name**
+     (`bugs/2-wrong-behavior-setprofile-escape-sequence-keeps-the-old-profiles-name.md`).
+     Give an unrenamed session the new profile's name? **Answer:** “Keep
+     the old name”. Declined: the file is removed and the decision is in
+     bugs.md. The Change Profile key binding bug stays open.
+  11. **The scroll wheel arrow key offer and the custom scroll strings**
+     (`bugs/2-wrong-behavior-scroll-wheel-arrow-key-offer-and-custom-scroll-strings-never-work.md`).
+     Restore the offer, make the strings work, or both? **Answer:**
+     “Both”. Stays open with the decision in its file.
+  12. **The session picker's help popover**
+     (`bugs/2-wrong-behavior-session-picker-help-popover-never-appears.md`).
+     Which test VM may be used to find the cause? **Answer:** “Hold on
+     this. I'll let you know when a vm frees up”. It keeps a `Waiting on
+     the owner` line until he says a VM is free.
+  13. **The two fixes inside the reserved `sources/Settings/`**
+     (`bugs/2-wrong-behavior-imported-triggers-are-not-saved.md`,
+     `bugs/2-wrong-behavior-edit-session-use-selected-profile-keeps-old-overrides.md`;
+     also Q34 item 4). May they be fixed now? **Answer:** “Still reserved.
+     Talk to claude code instance iterm2-alt5-09 using SendMessage to
+     coordinate the fix; I don't care which one of you does it as long as
+     you don't step on each other's work”. Both keep `Waiting on the owner`
+     lines saying that the fix is being coordinated with that session
+     (asked 2026-12-04, answer pending) and is not to be started without
+     its agreement.
+- **Not asked again:** the browser extensions bug keeps its `Waiting on
+  the owner` line from his deferral of 2026-11-28.
+- **Blocked:** item 12 until a VM is free; item 13 until the session
+  reworking `sources/Settings/` agrees.
+- **Answer:** 2026-12-04, as quoted under each item.
+
+### Q33. Three questions from the bug folder (2026-11-27)
+
+- **Added:** 2026-11-27, by the orchestrator, with the change that made
+  `docs/swift-migration/bugs/`.
+- **What:**
+  1. **Bugs first by day too?** You said “Normally bug fixing should be
+     part of the nightly job. Do bugs first, then ports.” The rules now
+     say a day session takes the same order unless you ask for something
+     else; that part is the migration's reading. Is it right?
+  2. **DCH and ECH when a wrap is pending.** Right after a line is printed
+     to the last column, the cursor sits past the right margin waiting to
+     wrap. There `CSI P` (`-[VT100Grid deleteChars:startingAt:]`, which
+     requires the cursor within the margins) and `CSI X` (the early return
+     at the top of `-[VT100ScreenMutableState eraseCharactersAfterCursor:]`,
+     near line 2059 of `VT100ScreenMutableState.m`) do nothing. xterm is
+     believed, not verified, to act on the last column. Should iTerm2? No
+     bug file is written until you answer.
+  3. **May bug 1 be fixed although its file is reserved?**
+     `bugs/1-crash-profile-preference-observer-traps-on-missing-profile.md`
+     is a crash in `sources/Settings/iTermProfilePreferenceObserver.swift`,
+     which is under the reserved prefix `sources/Settings/` while another
+     agent reworks that directory. The fix is a few lines in the five
+     accessors.
+- **Blocked until answered:** bug 1 (it waits; the next bug is taken);
+  nothing else.
+- **Meanwhile:** day sessions fix bugs first, as at night; DCH and ECH stay
+  as they are.
+- **Answer:** 2026-11-27. 1, bugs first by day: “Night only”; the
+  scheduled night session fixes bugs first, and by day a session does
+  what the owner asks. 2, DCH and ECH: “Check xterm's code”, and after it
+  was read, “File and fix to match xterm”; the bug file is
+  `bugs/2-wrong-behavior-dch-and-ech-do-nothing-when-a-wrap-is-pending.md`.
+  That file is gone: the bug was fixed for a wrap pending at the last column
+  of the screen (EditingWithPendingWrapTests). A wrap pending at a right
+  margin left of the last column was filed separately; on 2026-12-04 the
+  owner chose to leave it (Q36 item 6), and it is recorded in bugs.md, “A
+  cursor just right of a right margin is taken for a pending wrap”.
+  3, bug 1: “Fix it now”; reserved.md names the one file excepted. The
+  rules are recorded in decisions.md.
 
 ### R7. Duplicate selectors that belong to Apple, not to the unit
 

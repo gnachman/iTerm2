@@ -74,4 +74,11 @@ final class iTermKeystrokePhysicalKeyMatchTests: XCTestCase {
         let pressed = keystroke(keyCode: graveKeyCode, character: 0x60, modifiers: cmd)
         XCTAssertTrue(pressed.hasPhysicalKeyMatch(in: dict))
     }
+
+    // A session with no key mappings of its own searches only the global ones, passing nil.
+    func testNilMappingsAreNoMatch() {
+        let pressed = keystroke(keyCode: graveKeyCode, character: 0xb7, modifiers: [.command, .control, .option])
+        XCTAssertFalse(pressed.hasPhysicalKeyMatch(in: nil))
+        _ = iTermKeyMappings.keystrokeWouldMatchOnly(byPhysicalKey: pressed, keyMappings: nil)
+    }
 }

@@ -156,8 +156,8 @@
         tuple.secondObject = @"[Error]";
         RLog(@"Error running pip3 show %@ in %@: %@",
              tuple.firstObject,
-             container.path,
-             result);
+             RLogRedact(container.path, @"[path]"),
+             RLogRedact(result, [NSString stringWithFormat:@"[%@ characters]", @(result.length)]));
     } else {
         tuple.secondObject = result;
     }
@@ -463,7 +463,7 @@
 }
 
 + (void)setDependency:(NSString *)dependency scriptPath:(NSString *)scriptPath {
-    RLog(@"Set dependency %@ in %@", dependency, scriptPath);
+    RLog(@"Set dependency %@ in %@", dependency, RLogRedact(scriptPath, @"[path]"));
     NSString *path = [scriptPath stringByAppendingPathComponent:@"setup.cfg"];
     iTermSetupCfgParser *parser = [[iTermSetupCfgParser alloc] initWithPath:path];
     [iTermSetupCfgParser writeSetupCfgToFile:path

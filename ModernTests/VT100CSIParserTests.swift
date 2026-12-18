@@ -381,6 +381,8 @@ final class VT100CSIParserTests: XCTestCase {
     func testDefaultParameters_DECSTR() { assertDefaults("!p", VT100CSI_DECSTR, []) }
     func testDefaultParameters_DECRQM_ANSI() { assertDefaults("$p", VT100CSI_DECRQM_ANSI, [0]) }
     func testDefaultParameters_DECRQM_DEC() { assertDefaults("?$p", VT100CSI_DECRQM_DEC, [0]) }
+    func testXTSAVEKeepsItsModes() { assertDefaults("?1;2004s", XTERMCC_XTSAVE, [1, 2004]) }
+    func testXTRESTOREKeepsItsModes() { assertDefaults("?1;2004r", XTERMCC_XTRESTORE, [1, 2004]) }
     func testDefaultParameters_DECSCUSR() { assertDefaults(" q", VT100CSI_DECSCUSR, [0]) }
     // The legacy test listed DECSCL as unsupported; support was added for issue 11690.
     func testDefaultParameters_DECSCL() { assertDefaults("\"p", VT100CSI_DECSCL, [0, 1]) }
@@ -393,6 +395,29 @@ final class VT100CSIParserTests: XCTestCase {
     func testDefaultParameters_PushKeyReportingMode() { assertDefaults(">u", VT100CSI_PUSH_KEY_REPORTING_MODE, [0]) }
     func testDefaultParameters_PopKeyReportingMode() { assertDefaults("<u", VT100CSI_POP_KEY_REPORTING_MODE, [0]) }
     func testDefaultParameters_QueryKeyReportingMode() { assertDefaults("?u", VT100CSI_QUERY_KEY_REPORTING_MODE, []) }
+    func testDefaultParameters_XTSAVE() { assertDefaults("?s", XTERMCC_XTSAVE, []) }
+    func testDefaultParameters_XTRESTORE() { assertDefaults("?r", XTERMCC_XTRESTORE, []) }
+
+    // MARK: - Save and restore DEC private modes (CSI ? Pm s and CSI ? Pm r)
+
+    // XTSAVE and XTRESTORE keep every mode number they are given, in order.
+    func testXTSAVE_OneMode() { assertDefaults("?1s", XTERMCC_XTSAVE, [1]) }
+    func testXTSAVE_SeveralModes() { assertDefaults("?1;1049;2004s", XTERMCC_XTSAVE, [1, 1049, 2004]) }
+    func testXTRESTORE_OneMode() { assertDefaults("?1r", XTERMCC_XTRESTORE, [1]) }
+    func testXTRESTORE_SeveralModes() { assertDefaults("?1;1049;2004r", XTERMCC_XTRESTORE, [1, 1049, 2004]) }
+
+    // Without the ? prefix, s and r are still the cursor save and scroll region sequences.
+    func testSWithoutPrefixIsNotXTSAVE() { assertDefaults("1s", VT100CSI_DECSLRM_OR_ANSICSI_SCP, [1]) }
+    func testRWithoutPrefixIsNotXTRESTORE() { assertDefaults("1;5r", VT100CSI_DECSTBM, [1, 5]) }
+
+    // MARK: - An explicit count of 0 for the line and scrolling sequences
+
+    // Scroll Up and Scroll Down keep an explicit 0, so that they scroll nothing, while Insert
+    // Line and Delete Line turn an explicit 0 into 1.
+    func testExplicitZero_SU() { assertDefaults("0S", XTERMCC_SU, [0]) }
+    func testExplicitZero_SD() { assertDefaults("0T", XTERMCC_SD, [0]) }
+    func testExplicitZero_INSLN() { assertDefaults("0L", XTERMCC_INSLN, [1]) }
+    func testExplicitZero_DELLN() { assertDefaults("0M", XTERMCC_DELLN, [1]) }
 
     // MARK: - Unsupported codes
     // These are here to remind you to write a test when implementing support for a new CSI code.
@@ -401,7 +426,6 @@ final class VT100CSIParserTests: XCTestCase {
     func testUnsupported_DECMediaCopy() { assertUnsupported("?1i") }
     func testUnsupported_PointerMode() { assertUnsupported(">0p") }
     func testUnsupported_DECLL() { assertUnsupported("q") }
-    func testUnsupported_SaveDECPrivateModes() { assertUnsupported("?1s") }
     func testUnsupported_TitleModes() { assertUnsupported(">1;60t") }
     func testUnsupported_DECSWBV() { assertUnsupported("0 t") }
     func testUnsupported_DECSMBV() { assertUnsupported("1 u") }

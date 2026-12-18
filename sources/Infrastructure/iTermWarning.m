@@ -5,7 +5,6 @@
 #import "NSObject+iTerm.h"
 #import "NSStringITerm.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermDisclosableView.h"
 #import "iTermUserDefaults.h"
 #import "iTerm2SharedARC-Swift.h"
 
@@ -482,6 +481,7 @@ static NSMutableArray<iTermHeadlessModalSession *> *gHeadlessModalSessions;
             // as showingWarning either: that pauses redraws in every window and keeps the hotkey
             // window from hiding, and a sheet only concerns its own window.
             iTermModalAlertRegistration *sheetRegistration = [self registerAlert:alert appModal:NO];
+            _presentedAlert = alert;
             // AppKit does not call a sheet's completion handler if the parent window closes before
             // the sheet is answered, so the completion alone cannot be relied on to unregister.
             // Without this the alert would stay published (and unanswerable) until relaunch.
@@ -501,6 +501,7 @@ static NSMutableArray<iTermHeadlessModalSession *> *gHeadlessModalSessions;
                                                               usingBlock:^(NSNotification *notification) {
                 DLog(@"Parent window of sheet warning %@ closed before it was answered", self);
                 stopObservingParent();
+                self->_presentedAlert = nil;
                 [sheetRegistration unregister];
                 [headlessSession abandon];
                 headlessSession = nil;
@@ -508,6 +509,7 @@ static NSMutableArray<iTermHeadlessModalSession *> *gHeadlessModalSessions;
             void (^sheetCompletion)(NSModalResponse) = ^(NSModalResponse result) {
                 stopObservingParent();
                 headlessSession = nil;
+                self->_presentedAlert = nil;
                 [sheetRegistration unregister];
                 DLog(@"Result for %@ is %@", self, @(result));
                 const iTermWarningSelection selection = [self handleResult:result alert:alert];
@@ -762,6 +764,9 @@ static BOOL iTermWarningViewHasSelectableText(NSView *view) {
         if (_initialFirstResponder) {
             alert.window.initialFirstResponder = _initialFirstResponder;
         }
+    }
+    if (_appearance) {
+        alert.window.appearance = _appearance;
     }
     if (_showHelpBlock) {
         alert.showsHelp = YES;
@@ -1064,6 +1069,10 @@ static BOOL iTermWarningViewHasSelectableText(NSView *view) {
         case NSAlertThirdButtonReturn + 4:
             selection = [self.class remapSelection:kiTermWarningSelection6 withMapping:_actionToSelectionMap];
             remember = [self shouldRememberAction:_warningActions[6]];
+            break;
+        case NSAlertThirdButtonReturn + 5:
+            selection = [self.class remapSelection:kiTermWarningSelection7 withMapping:_actionToSelectionMap];
+            remember = [self shouldRememberAction:_warningActions[7]];
             break;
         default:
             selection = kItermWarningSelectionError;

@@ -192,8 +192,6 @@ enum BindingTestTables {
             "no -name on iTermApplication or NSApplication; Cocoa scripting may answer the standard application name outside key-value coding, and iTermApplication's -valueForUndefinedKey: returns an empty array, so unconfirmed (check in Script Editor)",
         "iTerm2.sdef|propertyKey|class application|version":
             "no -version on iTermApplication or NSApplication; same as name: possibly answered outside key-value coding, unconfirmed",
-        "iTerm2.sdef|propertyKey|class session|useUnderlineColor":
-            "defect: the sdef property “use underline color” (added in f7772b24c) has no -useUnderlineColor on PTYSession; only underlineColor was implemented",
         "iTerm2.sdef|propertyKey|class tab|currentSession":
             "not a defect: PTYTab+Scripting.m overrides -valueForKey: and answers currentSession there, which the runtime check cannot see",
         "iTerm2.sdef|propertyKey|class window|scriptFrame":
@@ -204,28 +202,6 @@ enum BindingTestTables {
             "defect: the deprecated window property “position” was never implemented; no -scriptPosition anywhere",
         "iTerm2.sdef|propertyKey|class window|scriptSize":
             "defect: the deprecated window property “size” was never implemented; no -scriptSize anywhere",
-        "iTerm2.sdef|propertySetter|class application|currentScriptingWindow":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried)",
-        "iTerm2.sdef|propertySetter|class session|isAtShellPrompt":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried)",
-        "iTerm2.sdef|propertySetter|class session|isProcessing":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried)",
-        "iTerm2.sdef|propertySetter|class session|text":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried) (property “contents”; “text” is declared read-only)",
-        "iTerm2.sdef|propertySetter|class tab|indexOfTab":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried)",
-        "iTerm2.sdef|propertySetter|class tab|title":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried)",
-        "iTerm2.sdef|propertySetter|class window|currentSession":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried)",
-        "iTerm2.sdef|propertySetter|class window|currentTab":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried)",
-        "iTerm2.sdef|propertySetter|class window|hotkeyWindowProfile":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried)",
-        "iTerm2.sdef|propertySetter|class window|isHotkeyWindow":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried)",
-        "iTerm2.sdef|propertySetter|class window|scriptFrontmost":
-            "declared read-write in the sdef (no access attribute) but there is no setter, so setting it from AppleScript should fail with an undefined-key error (not tried)",
         "SearchableComboListView/SearchableComboView/SearchableComboView.xib|customClass|-2|iTerm2SharedARC.SearchableComboListViewController":
             "stale module in the xib: the File's Owner hint names module iTerm2SharedARC but the class is compiled into SearchableComboListView. A placeholder is never instantiated and the real owner is passed in, so this is harmless at run time, but its outlets and actions go unchecked here",
         "SearchableComboListView/SearchableComboView/SearchableComboView.xib|outlet|vP3-ph-tDM|tableView":

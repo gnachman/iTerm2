@@ -64,7 +64,7 @@ extension iTermSwiftyStringTextField {
                                          sideEffectsAllowed: false,
                                          observer: { [weak self] newValue, error in
             if let error {
-                RLog("\(error) for \(d(self?.swiftyString))")
+                RLog("\(error) for \(redacted: d(self?.swiftyString), or: "[expression]")")
                 return newValue
             }
             let string = if let newValue, let s = newValue as? String {

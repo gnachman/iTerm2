@@ -144,28 +144,6 @@ actor BrowserDatabase {
         }
     }
 
-    func erase() async -> Bool {
-        return await withDatabase { db in
-            db.unlock()
-            db.close()
-            db.unlink()
-            if !db.lock() {
-                RLog("LOCK FAILED")
-                return false
-            }
-            if !db.open() {
-                RLog("OPEN FAILED")
-                return false
-            }
-            if !self.createTables(db: db) {
-                RLog("FAILED TO CREATE BROWSER TABLES, CLOSING BROWSER DB")
-                db.close()
-                return false
-            }
-            return true
-        }
-    }
-
     private func listColumns(resultSet: iTermDatabaseResultSet?) -> [String] {
         guard let resultSet else {
             return []
@@ -486,10 +464,14 @@ actor BrowserDatabase {
         }
     }
 
-    func deleteAllHistory() async {
-        await withDatabase { db in
-            _ = self.executeUpdate(db: db, sql: "DELETE FROM BrowserHistory", withArguments: [])
-            _ = self.executeUpdate(db: db, sql: "DELETE FROM BrowserVisits", withArguments: [])
+    // Leaves bookmarks, tags, named marks and permissions alone. Returns whether it succeeded.
+    @discardableResult
+    func deleteAllHistory() async -> Bool {
+        return await withDatabase { db in
+            return db.transaction {
+                return self.executeUpdate(db: db, sql: "DELETE FROM BrowserHistory", withArguments: []) &&
+                    self.executeUpdate(db: db, sql: "DELETE FROM BrowserVisits", withArguments: [])
+            }
         }
     }
 

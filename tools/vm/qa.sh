@@ -5,6 +5,9 @@
 # Usage: tools/vm/qa.sh --host H COMMAND [ARG]...
 #
 # The developer hands out the VMs. Ask them which one to use; don't pick one yourself.
+# The one exception is the Swift migration, to which the developer has assigned VM2
+# permanently (docs/swift-migration/orchestration.md section 3, step 8); it uses VM2
+# without asking. Everyone else, and the migration for any other VM, still asks.
 #
 # Setup and builds
 #   setup                 Build vmctl here, install it and guirun.sh on the VM, check permissions.
@@ -27,6 +30,9 @@
 #   shot [--crop X Y W H] [--size PIXELS]
 #                         Screenshot to tmp/vm-qa/shot.png here. Crop is in screen points.
 #                         Prints how image pixels map back to screen points.
+#   video start SECONDS   Start recording the VM's screen for SECONDS (at most 55) and return
+#                         once it is running, so the commands that follow are captured.
+#   video fetch           Wait for the recording to finish and copy it to tmp/vm-qa/video.mov.
 #   sh COMMAND...         Run a shell command on the VM.
 #   profiles SUITE ...    Edit profiles in a settings suite (tools/vm/qa/profiles.py on the VM).
 #
@@ -58,7 +64,7 @@ if [[ "${1:-}" == --host ]]; then
     shift 2
 fi
 if [[ -z "$host" ]]; then
-    echo "Pass --host with the VM the developer gave you. Ask them which one to use." >&2
+    echo "Pass --host with the VM the developer gave you. Ask them which one to use (the Swift migration uses vm2)." >&2
     exit 2
 fi
 [[ $# -gt 0 ]] || usage
@@ -69,6 +75,18 @@ mkdir -p "$LOCAL_DIR"
 # Reuse one ssh connection; most commands are many quick round trips.
 SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=10 -o ControlMaster=auto
           -o "ControlPath=/tmp/vmqa-%C" -o ControlPersist=600)
+SCP_OPTS=(-q -o "ControlPath=/tmp/vmqa-%C")
+# For vm2, use VM2's own key (vm2_key.sh) whenever it is readable, by day
+# or by night, so that a session with no ssh agent, such as the migration's
+# night session, can connect. IdentitiesOnly=yes means that the agent's keys
+# are not tried for vm2 while the key file exists. An open master connection
+# to the same host is reused no matter which key opened it, so the key
+# matters only when this script opens a new connection.
+source "$SCRIPT_DIR/vm2_key.sh"
+if uses_vm2_qa_key "$host"; then
+    SSH_OPTS+=(-i "$VM2_QA_KEY" -o IdentitiesOnly=yes)
+    SCP_OPTS+=(-i "$VM2_QA_KEY" -o IdentitiesOnly=yes)
+fi
 
 remote() {
     ssh "${SSH_OPTS[@]}" "$host" "$@"
@@ -113,8 +131,13 @@ setup)
         echo "WARNING: no Apple Development identity; vmctl is ad hoc signed, so its Screen Recording grant won't survive a rebuild." >&2
     fi
     remote "mkdir -p $REMOTE_DIR" || exit 1
-    scp -q -o "ControlPath=/tmp/vmqa-%C" "$LOCAL_DIR/vmctl" "$SCRIPT_DIR/qa/guirun.sh" \
+    scp "${SCP_OPTS[@]}" "$SCRIPT_DIR/qa/guirun.sh" \
         "$SCRIPT_DIR/qa/profiles.py" "$host:$REMOTE_DIR/" || exit 1
+    # Copy vmctl under another name and rename it into place. Writing over a signed binary
+    # that has already run keeps its inode, and macOS then kills the new one on every launch
+    # because the signature it remembers for that inode no longer matches.
+    scp "${SCP_OPTS[@]}" "$LOCAL_DIR/vmctl" "$host:$REMOTE_DIR/vmctl.new" || exit 1
+    remote "mv -f $REMOTE_DIR/vmctl.new $REMOTE_DIR/vmctl" || exit 1
     echo "Installed in ~/$REMOTE_DIR on $host."
     echo "From ssh (input and accessibility): $(remote "$REMOTE_DIR/vmctl trusted")"
     echo "From the GUI session (screenshots): $(remote "$REMOTE_DIR/guirun.sh \$HOME/$REMOTE_DIR/vmctl trusted")"
@@ -151,7 +174,7 @@ build-baseline)
     # Use this tree's VM runner, which REF may predate.
     mkdir -p "$BASELINE_WORKTREE/tools/vm"
     cp "$PROJECT_DIR/tools/run_tests_vm.sh" "$BASELINE_WORKTREE/tools/"
-    cp "$PROJECT_DIR/tools/vm/remote_run.sh" "$BASELINE_WORKTREE/tools/vm/"
+    cp "$PROJECT_DIR/tools/vm/remote_run.sh" "$PROJECT_DIR/tools/vm/vm2_key.sh" "$BASELINE_WORKTREE/tools/vm/"
     # Start from a clone of the candidate checkout so the copy is a small delta.
     remote "test -d ~/$BASELINE_CHECKOUT || cp -Rc ~/iterm2-vm-test/checkout ~/$BASELINE_CHECKOUT 2>/dev/null; rm -rf ~/$BASELINE_CHECKOUT/Build"
     echo "Building $ref ($sha) on $host. The first baseline build is a full build."
@@ -263,8 +286,15 @@ shot)
         esac
     done
     out="$LOCAL_DIR/shot.png"
-    remote "$REMOTE_DIR/guirun.sh \$HOME/$REMOTE_DIR/vmctl shot /tmp/vmqa-shot.png" >/dev/null
-    scp -q -o "ControlPath=/tmp/vmqa-%C" "$host:/tmp/vmqa-shot.png" "$out" || exit 1
+    # Remove the last screenshot first, so that a failed capture can never be mistaken for a
+    # new one. guirun.sh can return before its job has started, so wait until the file exists and has
+    # stopped growing.
+    rm -f "$out"
+    remote "rm -f /tmp/vmqa-shot.png; $REMOTE_DIR/guirun.sh \$HOME/$REMOTE_DIR/vmctl shot /tmp/vmqa-shot.png >/dev/null; last=-1; for _ in \$(seq 1 100); do size=\$(stat -f %z /tmp/vmqa-shot.png 2>/dev/null || echo 0); [ \"\$size\" -gt 0 ] && [ \"\$size\" = \"\$last\" ] && break; last=\$size; sleep 0.1; done; test -s /tmp/vmqa-shot.png" || {
+        echo "Screenshot failed: the VM produced no image." >&2
+        exit 1
+    }
+    scp "${SCP_OPTS[@]}" "$host:/tmp/vmqa-shot.png" "$out" || exit 1
     remote "rm -f /tmp/vmqa-shot.png"
     screen_width="$(remote "$REMOTE_DIR/vmctl screen" | cut -dx -f1)"
     pixel_width="$(sips -g pixelWidth "$out" | awk '/pixelWidth/ {print $2}')"
@@ -283,6 +313,51 @@ shot)
     covered=$(( ${#crop[@]} == 4 ? crop[2] : screen_width ))
     echo "$out"
     echo "Screen point = ($origin_x + px * $covered / $final_width, $origin_y + py * $covered / $final_width) for image pixel (px, py)."
+    ;;
+
+video)
+    require_setup
+    case "${1:-}" in
+        start)
+            seconds="${2:-}"
+            [[ "$seconds" =~ ^[0-9]+$ ]] && (( seconds >= 1 && seconds <= 55 )) || usage
+            # Launching through guirun.sh can take several seconds. Wait on the VM until
+            # screencapture is running, plus a moment for it to start writing frames, so the
+            # caller's next commands are captured. The brackets keep pgrep from matching the
+            # shell's own command line.
+            remote "rm -f /tmp/vmqa-video.mov
+                nohup $REMOTE_DIR/guirun.sh \$HOME/$REMOTE_DIR/vmctl video /tmp/vmqa-video.mov $seconds >/dev/null 2>&1 &
+                for _ in \$(seq 1 300); do
+                    pgrep -f '[s]creencapture -v' >/dev/null && { sleep 1; exit 0; }
+                    sleep 0.1
+                done
+                exit 1" || {
+                echo "The recording didn't start within 30 seconds." >&2
+                exit 1
+            }
+            echo "Recording ${seconds}s on $host. Drive the app now, then run: video fetch"
+            ;;
+        fetch)
+            # screencapture writes the file when it finishes.
+            remote "for _ in \$(seq 1 600); do
+                    pgrep -f '[s]creencapture -v' >/dev/null || break
+                    sleep 0.1
+                done
+                for _ in \$(seq 1 100); do
+                    test -s /tmp/vmqa-video.mov && break
+                    sleep 0.1
+                done"
+            mkdir -p "$LOCAL_DIR"
+            out="$LOCAL_DIR/video.mov"
+            scp "${SCP_OPTS[@]}" "$host:/tmp/vmqa-video.mov" "$out" || {
+                echo "No recording on $host. Is Screen Recording granted to vmctl? Run setup to check." >&2
+                exit 1
+            }
+            remote "rm -f /tmp/vmqa-video.mov"
+            echo "$out"
+            ;;
+        *) usage ;;
+    esac
     ;;
 
 sh)

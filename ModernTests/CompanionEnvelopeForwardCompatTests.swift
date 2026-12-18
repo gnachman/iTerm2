@@ -194,6 +194,7 @@ final class CompanionEnvelopeForwardCompatTests: XCTestCase {
         .browserReload(streamID: 1),
         .browserStopLoading(streamID: 1),
         .browserLoad(streamID: 1, text: "t"),
+        .answerLaunchPrompt(streamID: 1, promptID: "p", buttonID: "b", text: nil),
     ]
 
     /// EXHAUSTIVE: a new case breaks the build here. When it does, add a branch,
@@ -250,6 +251,7 @@ final class CompanionEnvelopeForwardCompatTests: XCTestCase {
         case .browserReload: return "browserReload"
         case .browserStopLoading: return "browserStopLoading"
         case .browserLoad: return "browserLoad"
+        case .answerLaunchPrompt: return "answerLaunchPrompt"
         }
     }
 
@@ -298,6 +300,11 @@ final class CompanionEnvelopeForwardCompatTests: XCTestCase {
         .browserNavigationChanged(streamID: 1,
                                   state: CompanionBrowserNavigationState(url: "u", title: "t", canGoBack: true,
                                                                          canGoForward: false, isLoading: false)),
+        .launchPromptChanged(streamID: 1, prompt: nil),
+        .streamRowLayouts(streamID: 1,
+                          update: CompanionRowLayoutUpdate(firstAbsLine: 10, lineCount: 2, reset: false,
+                                                           rows: [CompanionRowLayout(absLine: 11, edges: [0, 0.5, 2])],
+                                                           cleared: [12])),
     ]
 
     /// The .syncSince representative is built by DECODING rather than a literal, so
@@ -347,6 +354,8 @@ final class CompanionEnvelopeForwardCompatTests: XCTestCase {
         case .modalAlertAnswerRejected: return "modalAlertAnswerRejected"
         case .browserEditingChanged: return "browserEditingChanged"
         case .browserNavigationChanged: return "browserNavigationChanged"
+        case .launchPromptChanged: return "launchPromptChanged"
+        case .streamRowLayouts: return "streamRowLayouts"
         }
     }
 

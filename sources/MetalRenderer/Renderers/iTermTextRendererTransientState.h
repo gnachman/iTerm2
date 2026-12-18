@@ -39,16 +39,19 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic) iTermTextHDRInfo hdrTextInfo;
 
 // `count` contiguous visual columns starting at `firstColumn` on `row` are
-// covered by the box cursor. `colors` gives their normal text colors. `count`
-// is clamped to iTermBoxCursorMaxColumns.
+// covered by the box cursor. `colors` gives their normal text colors and
+// `backgroundColors` the cells' own backgrounds, before they were mixed toward
+// the cursor's color. `count` is clamped to iTermBoxCursorMaxColumns.
 - (void)setCursorRow:(int)row
-         firstColumn:(int)firstColumn
-               count:(int)count
-    normalTextColors:(const vector_float4 *)colors;
+           firstColumn:(int)firstColumn
+                 count:(int)count
+      normalTextColors:(const vector_float4 *)colors
+normalBackgroundColors:(const vector_float4 *)backgroundColors;
 
 // Compute underline/strikethrough spans from the attributes array and append to the given data objects.
 // inverseLUT maps visual column -> logical index (from BidiDisplayInfoObjc.inverseLUT).
 // Used to determine ASCII vs non-ASCII per column for descriptor color selection.
+// columnEdges gives where the row's columns are drawn, so a span follows its text.
 - (void)computeUnderlineSpansFromAttributes:(const iTermMetalGlyphAttributes *)attributes
                                       count:(int)count
                                         row:(int)row
@@ -58,6 +61,7 @@ NS_ASSUME_NONNULL_BEGIN
                                  inverseLUT:(const int * _Nullable)inverseLUT
                              inverseLUTLen:(int)inverseLUTLen
                               lineAttribute:(iTermLineAttribute)lineAttribute
+                                columnEdges:(iTermColumnEdges)columnEdges
                              underlineSpans:(NSMutableData *)underlineSpans
                          strikethroughSpans:(NSMutableData *)strikethroughSpans;
 
@@ -68,6 +72,7 @@ NS_ASSUME_NONNULL_BEGIN
                      row:(int)row
   backgroundColorRLEData:(iTermData *)backgroundColorData  // array of iTermMetalBackgroundColorRLE background colors.
        markedRangeOnLine:(NSRange)markedRangeOnLine
+             columnEdges:(iTermColumnEdges)columnEdges
                  context:(iTermMetalBufferPoolContext *)context
                 creation:(NSDictionary<NSNumber *, iTermCharacterBitmap *> *(NS_NOESCAPE ^)(int x, BOOL *emoji))creation;
 - (void)willDraw;

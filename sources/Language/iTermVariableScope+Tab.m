@@ -12,9 +12,11 @@
 
 @implementation iTermVariableScope (Tab)
 
-+ (instancetype)newTabScopeWithVariables:(iTermVariables *)variables {
++ (instancetype)newTabScopeWithVariables:(nullable iTermVariables *)variables {
     iTermVariableScope<iTermTabScope> *scope = [[self alloc] init];
-    [scope addVariables:variables toScopeNamed:nil];
+    if (variables) {
+        [scope addVariables:variables toScopeNamed:nil];
+    }
     return scope;
 }
 

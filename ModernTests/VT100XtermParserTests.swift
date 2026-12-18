@@ -36,18 +36,45 @@ final class VT100XtermParserTests: XCTestCase {
     // MARK: - Helpers
 
     private func decode(_ string: String) -> VT100Token {
-        var bytes = Array(string.utf8)
+        return decode(bytes: Array(string.utf8))
+    }
+
+    // Decodes raw bytes, which need not be valid UTF-8, using the given terminal encoding.
+    private func decode(bytes input: [UInt8],
+                        encoding: String.Encoding = .utf8) -> VT100Token {
+        var bytes = input
         let token = VT100Token()
         bytes.withUnsafeMutableBufferPointer { buf in
             var context = iTermParserContextMake(buf.baseAddress, Int32(buf.count))
             VT100XtermParser.decode(from: &context,
                                     incidentals: &incidentals,
                                     token: token,
-                                    encoding: String.Encoding.utf8.rawValue,
+                                    encoding: encoding.rawValue,
                                     savedState: savedState)
             lastContext = context
         }
         return token
+    }
+
+    // Decodes ESC _ followed by `body`, an APC string given as raw bytes.
+    private func apc(_ body: [UInt8], encoding: String.Encoding = .utf8) -> VT100Token {
+        return decode(bytes: [0x1b, UInt8(ascii: "_")] + body, encoding: encoding)
+    }
+
+    // The bytes that the payload of the kitty graphics command in `token` decodes to.
+    private func kittyPayload(_ token: VT100Token,
+                              file: StaticString = #filePath,
+                              line: UInt = #line) -> Data? {
+        guard let string = token.string, string.hasPrefix("G") else {
+            XCTFail("Not a kitty graphics command: \(String(describing: token.string))",
+                    file: file, line: line)
+            return nil
+        }
+        guard let command = KittyImageCommand(String(string.dropFirst())) else {
+            XCTFail("The kitty graphics command did not parse", file: file, line: line)
+            return nil
+        }
+        return KittyBase64.decodedPrefix(command.payload)
     }
 
     // Decodes ESC ] followed by `body`.
@@ -301,6 +328,74 @@ final class VT100XtermParserTests: XCTestCase {
         let token = osc("x" + esc + "]" + bel)
         XCTAssertEqual(token.type, VT100_NOTSUPPORT)
         XCTAssertEqual(iTermParserNumberOfBytesConsumed(&lastContext), 6)
+    }
+
+    // MARK: - APC
+
+    // kitty ends an APC string only at ESC \ or BEL, so ESC ] inside one is data. The payload
+    // QUJD ESC ] QUJD decodes to "ABC" because decoding stops at the escape byte.
+    func testAPCKeepsEmbeddedOSCIntroducer() {
+        let token = apc(Array("Ga=t;QUJD".utf8) + [0x1b, UInt8(ascii: "]")] + Array("QUJD".utf8) + [0x1b, UInt8(ascii: "\\")])
+        XCTAssertEqual(token.type, VT100_APC)
+        XCTAssertEqual(token.string, "Ga=t;QUJD\u{1b}]QUJD")
+        XCTAssertEqual(kittyPayload(token), Data("ABC".utf8))
+    }
+
+    func testAPCKeepsEmbeddedOSCIntroducerWhenDataEndsAfterIt() {
+        var token = apc(Array("Ga=t;QUJD".utf8) + [0x1b, UInt8(ascii: "]")])
+        XCTAssertEqual(token.type, VT100_WAIT)
+
+        token = apc(Array("Ga=t;QUJD".utf8) + [0x1b, UInt8(ascii: "]")] + Array("QUJD".utf8) + [0x07])
+        XCTAssertEqual(token.type, VT100_APC)
+        XCTAssertEqual(token.string, "Ga=t;QUJD\u{1b}]QUJD")
+    }
+
+    func testAPCKeepsEmbeddedOSCIntroducerWhenDataEndsAfterEscape() {
+        var token = apc(Array("Ga=t;QUJD".utf8) + [0x1b])
+        XCTAssertEqual(token.type, VT100_WAIT)
+
+        token = apc(Array("Ga=t;QUJD".utf8) + [0x1b, UInt8(ascii: "]")] + Array("QUJD".utf8) + [0x07])
+        XCTAssertEqual(token.type, VT100_APC)
+        XCTAssertEqual(token.string, "Ga=t;QUJD\u{1b}]QUJD")
+    }
+
+    // With 8-bit controls (an ASCII or Latin-1 terminal) the C1 OSC byte 0x9D inside an APC
+    // string is data too.
+    func testAPCKeepsEmbeddedC1OSCWith8BitControls() {
+        let token = apc(Array("Ga=t;QUJD".utf8) + [0x9d] + Array("QUJD".utf8) + [0x1b, UInt8(ascii: "\\")],
+                        encoding: .isoLatin1)
+        XCTAssertEqual(token.type, VT100_APC)
+        XCTAssertEqual(token.string, "Ga=t;QUJD\u{9d}QUJD")
+        XCTAssertEqual(kittyPayload(token), Data("ABC".utf8))
+    }
+
+    // A byte that is not valid UTF-8 does not discard the command. kitty decodes the payload up
+    // to the first byte outside the base64 alphabet and carries the command out.
+    func testAPCWithInvalidUTF8KeepsCommand() {
+        let token = apc(Array("Ga=t;QUJD".utf8) + [0xff] + Array("QUJD".utf8) + [0x1b, UInt8(ascii: "\\")])
+        XCTAssertEqual(token.type, VT100_APC)
+        XCTAssertEqual(kittyPayload(token), Data("ABC".utf8))
+    }
+
+    func testAPCWithTruncatedUTF8SequenceKeepsCommand() {
+        // 0xE2 0x82 begins a three-byte sequence that "Q" interrupts.
+        let token = apc(Array("Ga=t;QUJD".utf8) + [0xe2, 0x82] + Array("QUJD".utf8) + [0x07])
+        XCTAssertEqual(token.type, VT100_APC)
+        XCTAssertEqual(kittyPayload(token), Data("ABC".utf8))
+    }
+
+    func testAPCWithInvalidUTF8KeepsBytesBeforeIt() {
+        let token = apc(Array("Ga=t,i=7;QUJD".utf8) + [0xc0, 0xaf] + [0x07])
+        XCTAssertEqual(token.type, VT100_APC)
+        XCTAssertEqual(token.string?.hasPrefix("Ga=t,i=7;QUJD"), true)
+    }
+
+    // An OSC string is still not dispatched as text when it is not valid in the terminal's
+    // encoding.
+    func testOSCWithInvalidUTF8HasNoString() {
+        let token = decode(bytes: [0x1b, UInt8(ascii: "]")] + Array("0;ti".utf8) + [0xff] + [0x07])
+        XCTAssertEqual(token.type, XTERMCC_WINICON_TITLE)
+        XCTAssertNil(token.string)
     }
 
     // MARK: - Regression tests

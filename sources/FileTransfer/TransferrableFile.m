@@ -281,7 +281,7 @@ static void (^gTransferrableFileNotificationHandlerForTesting)(NSString *, NSStr
                                        forKey:NSURLQuarantinePropertiesKey
                                         error:&error];
         if (!ok) {
-            RLog(@"Get quarantine of %@ failed: %@", path, error);
+            RLog(@"Get quarantine of %@ failed: %@", RLogRedact(path, @"[path]"), error);
             return NO;
         }
         if (temp && ![temp isKindOfClass:[NSDictionary class]]) {
@@ -307,7 +307,7 @@ static void (^gTransferrableFileNotificationHandlerForTesting)(NSString *, NSStr
                                        forKey:NSURLQuarantinePropertiesKey
                                         error:&error];
         if (!ok) {
-            RLog(@"Set quarantine of %@ failed: %@", path, error);
+            RLog(@"Set quarantine of %@ failed: %@", RLogRedact(path, @"[path]"), error);
             return NO;
         }
     }

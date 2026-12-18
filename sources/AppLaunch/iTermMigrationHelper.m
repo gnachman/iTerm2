@@ -13,7 +13,6 @@
 #import "NSFileManager+iTerm.h"
 #import "NSWorkspace+iTerm.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermDisclosableView.h"
 #import "iTermPreferences.h"
 #import "iTermProfilePreferences.h"
 #import "iTermUserDefaults.h"

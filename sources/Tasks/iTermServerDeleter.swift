@@ -71,7 +71,7 @@ class iTermServerDeleter: NSObject {
             do {
                 try FileManager.default.removeItem(atPath: file)
             } catch {
-                RLog("Failed to delete \(file): \(error)")
+                RLog("Failed to delete \(redacted: file, or: "[path]"): \(error)")
             }
         }
     }

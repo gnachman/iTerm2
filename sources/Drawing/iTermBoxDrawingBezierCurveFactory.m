@@ -1030,6 +1030,20 @@ color:(NSColor *)color {
                    offset:offset];
 }
 
+// Outside the powerline range, drawCodeInCurrentContext: paints a character with a single
+// filled rect or with one fill or one stroke of one path. CoreGraphics works out the coverage of
+// a whole path before it paints, so one fill or stroke paints each pixel once even where the
+// path's subpaths overlap or cross. Most powerline glyphs are drawn from PDF images with
+// source-over compositing, which ignores the context's blend mode, and some then fill a rect over
+// the image's edge, so the whole powerline range is treated as painting pixels more than once. A
+// change that makes drawCodeInCurrentContext: paint a character outside that range in more than
+// one call must update this method.
++ (BOOL)drawingPaintsEachPixelOnceForCode:(UTF32Char)code {
+    const UTF32Char firstPowerlineCode = 0xE0A0;
+    const UTF32Char lastPowerlineCode = 0xE0D7;
+    return code < firstPowerlineCode || code > lastPowerlineCode;
+}
+
 + (void)drawCodeInCurrentContext:(UTF32Char)longCode
                         cellSize:(NSSize)cellSize
                            scale:(CGFloat)scale

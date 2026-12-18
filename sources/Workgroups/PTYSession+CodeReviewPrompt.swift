@@ -276,7 +276,7 @@ extension PTYSession {
         genericScope.setValue(WorkgroupCodeReviewModelSelectorItem.codeReviewModelFlag(for: model),
                               forVariableNamed: "codeReviewModelFlag")
 
-        // The system prompt is user-editable in Settings > General > AI >
+        // The system prompt is user-editable in Settings › AI ›
         // Prompts. Materialize the current value to a per-session temp
         // file and expose its path as `codeReviewSystemPromptFile`, which
         // the command template feeds to `claude --append-system-prompt-file`.
@@ -320,7 +320,7 @@ extension PTYSession {
             try text.write(toFile: path, atomically: true, encoding: .utf8)
             return path
         } catch {
-            RLog("Failed to write code review system prompt to \(path): \(error)")
+            RLog("Failed to write code review system prompt to \(redacted: path, or: "[path]"): \(error)")
             return nil
         }
     }
@@ -338,7 +338,7 @@ extension PTYSession {
             try data.write(to: URL(fileURLWithPath: path), options: .atomic)
             return path
         } catch {
-            RLog("Failed to write code review settings to \(path): \(error)")
+            RLog("Failed to write code review settings to \(redacted: path, or: "[path]"): \(error)")
             return nil
         }
     }
@@ -352,7 +352,7 @@ extension PTYSession {
         swifty.evaluateSynchronously(true,
                                        sideEffectsAllowed: false,
                                        with: genericScope) { value, _, _ in
-            resolved = value ?? ""
+            resolved = value as? String ?? ""
         }
         return resolved
     }

@@ -9,8 +9,13 @@
 //    see PSMTabBarControl.pointerIsHoldingTabs), tabs keep the places they
 //    were last shown in, so nothing moves under it. The window asks with
 //    useSnapshot.
-//  - Directories change without telling anyone, so while ordering by
-//    directory a timer checks for changes.
+//  - Most of what orders depend on, such as directories, titles, and
+//    output, changes without telling anyone, so while the order depends on
+//    any of them a timer checks for changes.
+//  - Selecting a tab can change its place, as under Recently Used or Unread
+//    First, so after a selection tabs keep their places too, until
+//    selections stop for a moment. Otherwise stepping through tabs would go
+//    back and forth as each selected tab moved.
 //  - The bar may not hear the pointer leave, so while changes wait for it a
 //    timer checks whether it's gone or stopped moving.
 //
@@ -21,25 +26,18 @@ import Foundation
 @objc(iTermTabBarOrderLiveTab)
 final class TabBarOrderLiveTab: NSObject {
     let key: Int
-    let pinned: Bool
-    let statusPriority: Int
-    let snoozed: Bool
-    let directory: String?
-    let group: String?
+    let tab: TabBarOrderTab
 
-    @objc init(key: Int, pinned: Bool, statusPriority: Int, snoozed: Bool, directory: String?, group: String?) {
+    @objc init(key: Int, tab: TabBarOrderTab) {
         self.key = key
-        self.pinned = pinned
-        self.statusPriority = statusPriority
-        self.snoozed = snoozed
-        self.directory = directory
-        self.group = group
+        self.tab = tab
     }
 }
 
 @objc(iTermTabBarOrderController)
 final class TabBarOrderController: NSObject {
-    /// How often to check for changes while ordering by directory.
+    /// How often to check for changes while the order depends on something
+    /// that changes without telling anyone.
     static let pollInterval: TimeInterval = 0.5
 
     @objc var mode = TabBarOrderMode.manual {
@@ -52,6 +50,42 @@ final class TabBarOrderController: NSObject {
             heldBackByPointer = false
             updateTimer()
         }
+    }
+
+    /// How tabs are sorted within each section.
+    @objc var sort = TabBarSortMode.manual {
+        didSet {
+            guard sort != oldValue else {
+                return
+            }
+            DLog("Tab bar sort \(oldValue.rawValue) -> \(sort.rawValue)")
+            snapshot.removeAll()
+            heldBackByPointer = false
+            updateTimer()
+        }
+    }
+
+    /// Whether the sort is reversed.
+    @objc var reversed = false {
+        didSet {
+            guard reversed != oldValue else {
+                return
+            }
+            DLog("Tab bar sort reversed \(oldValue) -> \(reversed)")
+            snapshot.removeAll()
+            heldBackByPointer = false
+        }
+    }
+
+    /// Whether the order can differ from the window's: it groups tabs, or
+    /// sorts them.
+    @objc var reordersTabs: Bool {
+        return mode != .manual || sort != .manual
+    }
+
+    /// Whether sections take the place of the window's tab groups.
+    @objc var hidesTabGroups: Bool {
+        return mode != .manual
     }
 
     /// Called when what the bar shows may need to change. The window then
@@ -76,10 +110,23 @@ final class TabBarOrderController: NSObject {
     /// While changes wait for the pointer, checks whether it's gone, in case
     /// the bar doesn't hear it leave.
     private var pointerTimer: Timer?
+    /// Ends the hold that follows a selection.
+    private var selectionHoldTimer: Timer?
+
+    /// How long after a selection tabs keep their places. Tests lengthen it
+    /// and end the hold themselves.
+    @objc static var selectionHoldDuration: TimeInterval = 1
 
     deinit {
         timer?.invalidate()
         pointerTimer?.invalidate()
+        selectionHoldTimer?.invalidate()
+    }
+
+    /// Whether tabs should keep their places: the pointer holds the bar, or
+    /// a tab was just selected.
+    private var isHeld: Bool {
+        return isHoldingForSelection || (pointerIsHolding?() ?? false)
     }
 
     /// The order for these tabs. With `useSnapshot`, tabs keep the inputs
@@ -92,23 +139,13 @@ final class TabBarOrderController: NSObject {
         var differsFromSnapshot = false
         var liveTabs = [TabBarOrderTab]()
         let orderTabs = tabs.map { live -> TabBarOrderTab in
-            let tab = TabBarOrderTab(pinned: live.pinned,
-                                     statusPriority: live.statusPriority,
-                                     snoozed: live.snoozed,
-                                     directory: live.directory,
-                                     group: live.group)
+            let tab = live.tab
             liveTabs.append(tab)
             if useSnapshot, let held = snapshot[live.key] {
-                if held.statusPriority != tab.statusPriority ||
-                    held.snoozed != tab.snoozed ||
-                    held.directory != tab.directory {
+                if held.placementDiffers(from: tab) {
                     differsFromSnapshot = true
                 }
-                return TabBarOrderTab(pinned: live.pinned,
-                                      statusPriority: held.statusPriority,
-                                      snoozed: held.snoozed,
-                                      directory: held.directory,
-                                      group: live.group)
+                return held.with(pinned: tab.pinned, group: tab.group)
             }
             if store {
                 snapshot[live.key] = tab
@@ -119,9 +156,9 @@ final class TabBarOrderController: NSObject {
             let keys = Set(tabs.map(\.key))
             snapshot = snapshot.filter { keys.contains($0.key) }
         }
-        let result = TabBarOrder.apply(mode: mode, tabs: orderTabs)
+        let result = TabBarOrder.apply(mode: mode, tabs: orderTabs, sort: sort, reversed: reversed)
         if store && differsFromSnapshot && !heldBackByPointer {
-            let now = Self.summary(of: TabBarOrder.apply(mode: mode, tabs: liveTabs))
+            let now = Self.summary(of: TabBarOrder.apply(mode: mode, tabs: liveTabs, sort: sort, reversed: reversed))
             let shown = Self.summary(of: result)
             if now.order != shown.order || now.sections != shown.sections || now.membership != shown.membership {
                 // Shown as it was, so the change waits for the pointer to
@@ -150,11 +187,11 @@ final class TabBarOrderController: NSObject {
 
     /// Something a tab's place depends on changed, such as its status.
     @objc func inputsDidChange() {
-        guard mode != .manual else {
+        guard reordersTabs else {
             return
         }
-        if pointerIsHolding?() ?? false {
-            DLog("Tab order inputs changed with the pointer holding the bar; wait for it to leave or rest")
+        if isHeld {
+            DLog("Tab order inputs changed with the bar held; wait for the hold to end")
             heldBackByPointer = true
             return
         }
@@ -178,14 +215,42 @@ final class TabBarOrderController: NSObject {
     }
 
     /// The pointer left the bar or stopped moving over it, or may have
-    /// without saying so.
+    /// without saying so, or a selection's hold ended.
     @objc func applyChangesHeldBackByPointer() {
-        guard heldBackByPointer, !(pointerIsHolding?() ?? false) else {
+        guard heldBackByPointer, !isHeld else {
             return
         }
-        DLog("Apply tab order changes that waited for the pointer")
+        DLog("Apply tab order changes that waited for the hold to end")
         heldBackByPointer = false
         needsUpdate?()
+    }
+
+    /// Whether a recent selection holds tabs in their places. Readers should
+    /// go by the snapshot.
+    @objc var isHoldingForSelection: Bool {
+        return selectionHoldTimer != nil
+    }
+
+    /// A tab was selected. Tabs keep their places until selections stop for
+    /// selectionHoldDuration.
+    @objc func holdForSelection() {
+        selectionHoldTimer?.invalidate()
+        let timer = Timer(timeInterval: Self.selectionHoldDuration, repeats: false) { [weak self] _ in
+            self?.releaseSelectionHold()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        selectionHoldTimer = timer
+    }
+
+    /// Ends a selection's hold and applies what changed during it.
+    @objc func releaseSelectionHold() {
+        guard selectionHoldTimer != nil else {
+            return
+        }
+        DLog("The selection hold on the tab order ended")
+        selectionHoldTimer?.invalidate()
+        selectionHoldTimer = nil
+        applyChangesHeldBackByPointer()
     }
 
     /// Whether changes are waiting for the pointer to leave, so readers
@@ -211,8 +276,20 @@ final class TabBarOrderController: NSObject {
         }
     }
 
+    /// Whether the order depends on something that changes without telling
+    /// anyone. Status changes and creation times are the only inputs that
+    /// don't need checking.
+    private var needsPolling: Bool {
+        switch mode {
+        case .workingDirectory:
+            return true
+        case .manual, .status:
+            return sort != .manual && sort != .created
+        }
+    }
+
     private func updateTimer() {
-        if mode == .workingDirectory {
+        if needsPolling {
             guard timer == nil else {
                 return
             }
@@ -230,7 +307,7 @@ final class TabBarOrderController: NSObject {
 
     /// Checks whether the order would change, and asks for an update if so.
     @objc func poll() {
-        guard mode != .manual, isActive?() ?? true, let tabs = liveTabs?() else {
+        guard reordersTabs, isActive?() ?? true, let tabs = liveTabs?() else {
             return
         }
         let candidate = Self.summary(of: self.result(for: tabs, useSnapshot: false, store: false))

@@ -43,7 +43,7 @@
 - (BOOL)checkForTagsChange {
     NSArray<NSString *> *tags = [[iTermController sharedInstance] currentSnippetsFilter];
     if (![NSObject object:tags isEqualToObject:_tags]) {
-        RLog(@"Tags changed from %@ to %@", _tags, tags);
+        RLog(@"Tags changed from %@ to %@", RLogRedact(_tags, [NSString stringWithFormat:@"[%@ tags]", @(_tags.count)]), RLogRedact(tags, [NSString stringWithFormat:@"[%@ tags]", @(tags.count)]));
         [self reload];
         return YES;
     }

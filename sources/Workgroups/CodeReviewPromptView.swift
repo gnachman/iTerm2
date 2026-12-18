@@ -39,6 +39,22 @@ class CodeReviewPromptView: iTermLayerBackedSolidColorView {
     // viewDidMoveToWindow.
     @objc var promptResponder: NSView { textView }
 
+    /// Identifies this showing of the overlay, so an answer from the companion
+    /// app meant for an earlier one is not applied to it.
+    let showingID = UUID()
+
+    /// The label above the text field.
+    var textLabel: String { titleLabel.stringValue }
+
+    /// The Start button's title.
+    var startTitle: String { startButton.title }
+
+    /// Start with `text`, as if the user had typed it and clicked Start.
+    func start(text newText: String) {
+        text = newText
+        startClicked(self)
+    }
+
     private let scrollView: NSScrollView
     private let textView: ShiftReturnSubmittingTextView
     private let startButton: NSButton

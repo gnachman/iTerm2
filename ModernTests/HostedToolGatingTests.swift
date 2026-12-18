@@ -68,7 +68,7 @@ final class HostedToolGatingTests: XCTestCase {
     // MARK: Turn-model resolution mirrors request routing
 
     func testResolvedModel_findsCatalogModelByName() throws {
-        XCTAssertEqual(ChatAgent.resolvedModel(named: "gpt-5")?.name, "gpt-5")
+        XCTAssertEqual(ChatAgent.resolvedModel(named: "gpt-5.1")?.name, "gpt-5.1")
     }
 
     func testResolvedModel_unknownNameReturnsNil() {

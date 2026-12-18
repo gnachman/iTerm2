@@ -2476,7 +2476,10 @@ class FakeSession: NSObject, VT100ScreenDelegate {
 
     }
 
-    func screenDidClearFromAbsoluteLine(toEnd absY: Int64) {
+    func screenDidClearFromAbsoluteLine(toEnd absY: Int64,
+                                        keepingAbsLinesFrom keptFrom: Int64,
+                                        through keptThrough: Int64,
+                                        movedUpBy: Int64) {
 
     }
 
@@ -3072,6 +3075,10 @@ class FakeSession: NSObject, VT100ScreenDelegate {
     }
     
     func screenRevealComposer(withPrompt prompt: [ScreenCharArray]) {
+
+    }
+
+    func screenRevealComposer(forRedrawnPrompt prompt: [ScreenCharArray]) {
 
     }
     

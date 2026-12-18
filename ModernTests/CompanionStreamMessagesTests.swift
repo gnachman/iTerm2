@@ -95,6 +95,45 @@ final class CompanionStreamMessagesTests: XCTestCase {
         XCTAssertEqual(decoded.cellGeometry, geometry)
     }
 
+    func testStreamRowLayoutsRoundTrip() throws {
+        let update = CompanionRowLayoutUpdate(firstAbsLine: 5, lineCount: 3, reset: true,
+                                              rows: [CompanionRowLayout(absLine: 7, edges: [0, 0.75, 1.5, 3])],
+                                              cleared: [6])
+        guard case let .streamRowLayouts(streamID, decoded) =
+                try roundTripHost(.streamRowLayouts(streamID: 4, update: update)) else {
+            return XCTFail("expected .streamRowLayouts")
+        }
+        XCTAssertEqual(streamID, 4)
+        XCTAssertEqual(decoded, update)
+    }
+
+    // A tile from a mac before revision 17 has no rowLayouts; it decodes as nil, which the phone
+    // reads as "this mac reports none", not as "no line in the tile has one".
+    func testHistoryTileFromOlderMacHasNoRowLayouts() throws {
+        let json = #"{"streamID":1,"generationId":2,"firstAbsLine":3,"lineCount":4,"windowFirstAbsLine":0,"windowLineCount":9,"pngData":""}"#
+        let tile = try JSONDecoder().decode(CompanionHistoryTile.self, from: Data(json.utf8))
+        XCTAssertNil(tile.rowLayouts)
+        XCTAssertEqual(tile.lineCount, 4)
+    }
+
+    // An older phone's tile type has no rowLayouts, and must still decode a new mac's tile.
+    func testHistoryTileWithRowLayoutsDecodesWithoutThem() throws {
+        struct OlderHistoryTile: Decodable {
+            var streamID: UInt32
+            var firstAbsLine: Int64
+            var lineCount: Int
+            var pngData: Data
+        }
+        let tile = CompanionHistoryTile(streamID: 1, generationId: 2, firstAbsLine: 3, lineCount: 4,
+                                        windowFirstAbsLine: 0, windowLineCount: 9, pngData: Data([1]),
+                                        rowLayouts: [CompanionRowLayout(absLine: 4, edges: [0, 2])])
+        let data = try JSONEncoder().encode(tile)
+        XCTAssertEqual(try JSONDecoder().decode(CompanionHistoryTile.self, from: data), tile)
+        let older = try JSONDecoder().decode(OlderHistoryTile.self, from: data)
+        XCTAssertEqual(older.firstAbsLine, 3)
+        XCTAssertEqual(older.lineCount, 4)
+    }
+
     func testStreamEndedRoundTrip() throws {
         guard case let .streamEnded(streamID, reason) =
                 try roundTripHost(.streamEnded(streamID: 5, reason: .superseded)) else {
@@ -292,6 +331,59 @@ final class CompanionStreamMessagesTests: XCTestCase {
         XCTAssertEqual(decoded, CompanionBrowserNavigationState(url: "https://example.com/", title: "",
                                                                 canGoBack: false, canGoForward: false,
                                                                 isLoading: false))
+    }
+
+    func testLaunchPromptChangedRoundTrip() throws {
+        let prompt = CompanionLaunchPrompt(
+            id: "p1",
+            title: "",
+            body: "",
+            textLabel: "Code review prompt:",
+            text: "Review “this”",
+            savedTexts: [CompanionLaunchPrompt.SavedText(name: "Default", text: "Look for bugs")],
+            buttons: [CompanionLaunchPrompt.Button(id: "start", title: "Start", isDefault: true, isCancel: false)])
+        guard case let .launchPromptChanged(streamID, decoded) =
+                try roundTripHost(.launchPromptChanged(streamID: 9, prompt: prompt)) else {
+            return XCTFail("expected .launchPromptChanged")
+        }
+        XCTAssertEqual(streamID, 9)
+        XCTAssertEqual(decoded, prompt)
+
+        // nil means the prompt went away, and must survive the trip as nil.
+        guard case let .launchPromptChanged(_, gone) =
+                try roundTripHost(.launchPromptChanged(streamID: 9, prompt: nil)) else {
+            return XCTFail("expected .launchPromptChanged")
+        }
+        XCTAssertNil(gone)
+    }
+
+    func testAnswerLaunchPromptRoundTrip() throws {
+        guard case let .answerLaunchPrompt(streamID, promptID, buttonID, text) =
+                try roundTripClient(.answerLaunchPrompt(streamID: 4, promptID: "p1", buttonID: "start",
+                                                        text: "line one\nline two")) else {
+            return XCTFail("expected .answerLaunchPrompt")
+        }
+        XCTAssertEqual(streamID, 4)
+        XCTAssertEqual(promptID, "p1")
+        XCTAssertEqual(buttonID, "start")
+        XCTAssertEqual(text, "line one\nline two")
+
+        guard case let .answerLaunchPrompt(_, _, _, noText) =
+                try roundTripClient(.answerLaunchPrompt(streamID: 4, promptID: "p2", buttonID: "runAnyway",
+                                                        text: nil)) else {
+            return XCTFail("expected .answerLaunchPrompt")
+        }
+        XCTAssertNil(noText)
+    }
+
+    /// Fields added to the prompt later must not break an older phone, and
+    /// missing ones decode as empty.
+    func testLaunchPromptDecodesLeniently() throws {
+        let json = #"{"id":"p","buttons":[{"id":"runAnyway","futureField":1}],"futureField":2}"#
+        let decoded = try decoder().decode(CompanionLaunchPrompt.self, from: Data(json.utf8))
+        XCTAssertEqual(decoded, CompanionLaunchPrompt(
+            id: "p", title: "", body: "", textLabel: nil, text: "", savedTexts: [],
+            buttons: [CompanionLaunchPrompt.Button(id: "runAnyway", title: "", isDefault: false, isCancel: false)]))
     }
 
     func testStreamConfigRoundTripsHistoryExtent() throws {

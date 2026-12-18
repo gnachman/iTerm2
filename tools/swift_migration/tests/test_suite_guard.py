@@ -225,6 +225,7 @@ class GuardBase(unittest.TestCase):
         self.lock = os.path.join(self.tmp, 'locks', 'whole-suite.lock')
         self.env = dict(os.environ)
         self.env.pop(sg.HELD_ENV, None)
+        self.env.pop(sg.BUILD_QUEUE_SHARED_ENV, None)
         self.env['SWIFT_MIGRATION_SUITE_LOCK'] = self.lock
         self.env['STUB_DIR'] = self.tmp
         self.build = os.path.join(self.tmp, 'Build')
@@ -660,6 +661,25 @@ class LockTests(GuardBase):
         open(os.path.join(self.tmp, 'release-a'), 'w').close()
         self.assertEqual(a.wait(timeout=60), 0)
         self.assertEqual(self.guard(['status'])[0], 0)
+
+    def test_a_whole_suite_inside_a_shared_build_queue_job_is_refused(self):
+        # A shared build queue job may run beside another job, so a whole
+        # suite, which must have the queue to itself, refuses to start in
+        # one, in each form that takes the lock.
+        env = dict(self.env)
+        env[sg.BUILD_QUEUE_SHARED_ENV] = '1'
+        for args in (['lock', '--'] + self.holder_command('a'),
+                     ['run', '--lock', '--'] + self.holder_command('a'),
+                     ['hold', '--pid', str(os.getpid())]):
+            code, _, err = self.guard(args, env=env)
+            self.assertEqual(code, sg.EXIT_USAGE, err)
+            self.assertIn('cannot run inside a build queue job started with --shared', err)
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, 'a.started')))
+            self.assertFalse(os.path.exists(self.lock))
+        # Outside a shared job the same run goes ahead.
+        code, _, err = self.guard(['lock', '--'] + self.holder_command('a'))
+        self.assertEqual(code, 0, err)
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, 'a.started')))
 
     def test_a_dead_holders_lock_is_recovered(self):
         a = self.start_holder('a')

@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/past-edge-cup-after-wrap.case. Do not edit by hand.
+# case-sha256: 9d57a70542a498b079847e80345f9c23780da8fcd1523af1ac5eb07922080d36
+# A wrap pending at the end of row 2, then CUP to column 99 of the same row, then the probe XY.
+size 20x6
+|abcdefghijklmnopqrst|
+|0123456789012345678X| wrapped
+|YBCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

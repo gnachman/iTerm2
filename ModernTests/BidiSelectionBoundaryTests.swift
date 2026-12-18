@@ -309,4 +309,73 @@ class BidiSelectionBoundaryTests: XCTestCase {
         }
     }
 
+    // MARK: - Boundaries between cells
+
+    // A shift-click ends a character selection at a boundary between cells. The left edge of a
+    // cell in a right-to-left run is its logical end, unlike a left-to-right cell's.
+    func testLogicalBoundaryOnRightToLeftRun() {
+        guard let bidi = paddedInfo() else { return XCTFail("no bidi info") }
+        XCTAssertEqual(bidi.visualForLogical(0), 79, "probe: logical 0 is drawn at the right edge")
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: 79, info: bidi), 1,
+                       "the left edge of the first letter is the end of that letter")
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: 80, info: bidi), 0,
+                       "the right edge of the first letter is its start")
+        let v3 = bidi.visualForLogical(3)
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: v3, info: bidi), 4)
+    }
+
+    func testLogicalBoundaryOnLeftToRightIsland() {
+        let s = "کد پستی 12345 است."
+        guard let bidi = paddedInfo(s) else { return XCTFail("no bidi info") }
+        let digitsStart = Int32((s as NSString).range(of: "12345").location)
+        let v1 = bidi.visualForLogical(digitsStart)
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: v1, info: bidi), digitsStart,
+                       "the left edge of a left-to-right digit is its start")
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: v1 + 1, info: bidi), digitsStart + 1)
+    }
+
+    func testLogicalBoundaryWithoutBidiInfoIsUnchanged() {
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: 7, info: nil), 7)
+    }
+
+    // A line in scrollback keeps an unpadded info and a live line a padded one. On a left-to-right
+    // paragraph a boundary converts the same way with either, including the one just past text
+    // that ends in a right-to-left word, which used to convert to the start of that word.
+    func testLogicalBoundaryIgnoresPaddingOnLeftToRightParagraph() {
+        iTermUserDefaults.userDefaults().set(false, forKey: "DetectParagraphDirection")
+        iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+        defer {
+            iTermUserDefaults.userDefaults().set(true, forKey: "DetectParagraphDirection")
+            iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+        }
+        let sca = screenCharArrayWithDefaultStyle("abc سلام", eol: EOL_HARD)
+        guard let unpadded = BidiDisplayInfoObjc(sca),
+              let padded = BidiDisplayInfoObjc(sca, paddedTo: 20) else {
+            return XCTFail("no bidi info")
+        }
+        XCTAssertFalse(padded.paragraphIsRTL, "probe: the paragraph is left to right")
+        XCTAssertLessThan(unpadded.numberOfCells, padded.numberOfCells, "probe: one is padded")
+        for visual in Int32(0)...20 {
+            XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: visual, info: unpadded),
+                           BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: visual, info: padded),
+                           "visual \(visual)")
+        }
+        XCTAssertEqual(BidiDisplayInfoObjc.logicalBoundary(forVisualBoundary: 8, info: unpadded), 8,
+                       "the boundary just past the text is its end")
+    }
+
+    // Extending continues the last subselection in its mode, which can differ from selectionMode,
+    // so a click that extends must be converted for that mode.
+    func testExtensionContinuesTheLastSubselectionsMode() {
+        let delegate = VisualSelectionDelegate(width: 80, bidi: nil)
+        let selection = iTermSelection()
+        selection.delegate = delegate
+        selection.setSelectedLogicalRange(VT100GridAbsWindowedRangeMake(VT100GridAbsCoordRangeMake(1, 0, 4, 0), 0, 0),
+                                          mode: .kiTermSelectionModeCharacter)
+        selection.selectionMode = .kiTermSelectionModeBox
+        XCTAssertEqual(selection.extensionSelectionMode, .kiTermSelectionModeCharacter)
+        selection.clear()
+        XCTAssertEqual(selection.extensionSelectionMode, .kiTermSelectionModeBox,
+                       "with nothing to continue, a new selection starts in selectionMode")
+    }
 }

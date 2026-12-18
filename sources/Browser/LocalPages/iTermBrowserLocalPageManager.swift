@@ -154,12 +154,12 @@ class iTermBrowserLocalPageManager: NSObject {
         guard currentURL.absoluteString == messageURL,
               let webViewURL = webView.url?.absoluteString,
               webViewURL == messageURL else {
-            RLog("Message from wrong URL: webView=\(redacted: webView.url?.absoluteString ?? "nil", or: webView.url?.it_redactedDescription ?? "nil"), currentURL=\(redacted: currentURL.absoluteString, or: currentURL.it_redactedDescription), message=\(messageURL)")
+            RLog("Message from wrong URL: webView=\(redacted: webView.url?.absoluteString ?? "nil", or: webView.url?.it_redactedDescription ?? "nil"), currentURL=\(redacted: currentURL.absoluteString, or: currentURL.it_redactedDescription), message=\(redacted: messageURL, or: "[url]")")
             return false
         }
         
         guard let context = activePageContexts[messageURL] else {
-            RLog("No active context for message URL: \(messageURL)")
+            RLog("No active context for message URL: \(redacted: messageURL, or: "[url]")")
             return false
         }
         
@@ -459,7 +459,7 @@ extension iTermBrowserLocalPageManager: iTermBrowserPermissionsViewHandlerDelega
     func permissionsViewHandlerDidRevokeAllPermissions(_ handler: iTermBrowserPermissionsViewHandler, for origin: String) {
         // Notify the browser controller that permissions have been revoked
         // This allows the browser to update any cached permission state
-        RLog("All permissions revoked for origin: \(origin)")
+        RLog("All permissions revoked for origin: \(redacted: origin, or: "[origin]")")
     }
 }
 

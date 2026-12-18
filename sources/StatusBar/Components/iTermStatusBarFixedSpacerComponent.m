@@ -38,11 +38,11 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 - (NSString *)statusBarComponentShortDescription {
-    return @"Fixed-size Spacer";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarFixedSpacer.ShortDescription", nil, [NSBundle mainBundle], @"Fixed-size Spacer", @"Name of a status bar component");
 }
 
 - (NSString *)statusBarComponentDetailedDescription {
-    return @"Adds a fixed amount of space";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarFixedSpacer.DetailedDescription", nil, [NSBundle mainBundle], @"Adds a fixed amount of space", @"Description of the “Fixed-size Spacer” status bar component");
 }
 
 - (NSView *)statusBarComponentView {
@@ -65,13 +65,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (NSArray<iTermStatusBarComponentKnob *> *)statusBarComponentKnobs {
     iTermStatusBarComponentKnob *backgroundColorKnob =
-    [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Color"
+    [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarKnob.Color", nil, [NSBundle mainBundle], @"Color", @"Label for a status bar component setting: the component’s color")
                                                       type:iTermStatusBarComponentKnobTypeColor
                                                placeholder:nil
                                               defaultValue:nil
                                                        key:iTermStatusBarSharedBackgroundColorKey];
     iTermStatusBarComponentKnob *widthKnob =
-    [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Width"
+    [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarFixedSpacer.Width", nil, [NSBundle mainBundle], @"Width", @"Label for a status bar component setting: the width of the spacer")
                                                       type:iTermStatusBarComponentKnobTypeDouble
                                                placeholder:nil
                                               defaultValue:@5

@@ -19,7 +19,14 @@
 # --no-publish builds, notarizes, signs, and writes the website files, but does
 # not tag, commit, or push anything. Use it to rehearse a release.
 #
-# Run it from a checkout of master that matches origin/master. All checks that
+# Run it from a checkout of master. HEAD may be ahead of origin/master, but not
+# behind it.
+#
+# This script never pushes the iTerm2 repo: it tags HEAD locally and leaves
+# master and the tag for you to push, so a release can ship a fix (such as a
+# security fix) before its commit is public. It still pushes the website.
+#
+# All checks that
 # can fail cheaply (secrets, branch, tag, notes, website repo) run before the
 # build so a problem doesn't surface twenty minutes in.
 #
@@ -77,7 +84,7 @@ step "Preflight: iTerm2 repo"
 [ "$(git rev-parse --abbrev-ref HEAD)" = "master" ] || die "Not on master"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || die "Tracked files have uncommitted changes"
 git fetch --tags origin
-[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/master)" ] || die "HEAD is not origin/master; pull or push first"
+git merge-base --is-ancestor origin/master HEAD || die "HEAD does not contain origin/master; pull first"
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
     echo "Tag $TAG already exists; it will be moved to HEAD after the website is published."
 fi
@@ -261,7 +268,7 @@ step "Publish website"
 # but a tag on origin with no appcast or zip behind it is a stranded release.
 git -C "$WEBSITE_DIR" fetch origin
 if [ -n "$(git -C "$WEBSITE_DIR" rev-list HEAD..origin/master)" ]; then
-    die "origin/master of $WEBSITE_DIR moved during the build. The release files are written but not committed. Pull, then commit and push them, then run: git tag -f $TAG && git push -f origin refs/tags/$TAG"
+    die "origin/master of $WEBSITE_DIR moved during the build. The release files are written but not committed. Pull, then commit and push them, then run: git tag -f $TAG"
 fi
 
 # Commit only this release's files. The website checkout routinely has
@@ -274,7 +281,9 @@ git -C "$WEBSITE_DIR" push origin master
 step "Tag"
 
 # -f moves the tag if this is a rebuild of a version that was already tagged.
+# The tag and master stay local until you push them.
 git tag -f "$TAG"
-git push -f origin "refs/tags/$TAG"
+echo "Tagged $TAG locally. Nothing in the iTerm2 repo was pushed. When it may be public, run:"
+echo "  git push origin master && git push -f origin refs/tags/$TAG"
 
 step "Released $VERSION"

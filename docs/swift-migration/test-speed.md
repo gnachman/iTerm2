@@ -100,6 +100,9 @@ measures time.
    above, about 100 seconds were not testing. This is measured in the pilot;
    if it dominates, splitting leaf code into separate modules ([performance.md §1](performance.md))
    becomes urgent for speed and not only for hygiene.
+   For the same reason an author's mutations share one build, switched at
+   run time, instead of one build each ([lifecycle.md §3](lifecycle.md),
+   the light path's mutation bullet).
 7. **Targeted selection.** At first, the tests for a unit are chosen by hand
    and listed in the dossier. Later, a map from source file to the test
    classes that execute it can be produced from a coverage run and regenerated

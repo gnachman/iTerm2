@@ -15,6 +15,8 @@
 @protocol iTermProfilePreferencesBaseViewControllerDelegate <NSObject>
 
 - (Profile *)profilePreferencesCurrentProfile;
+// The current profile's guid, without looking the profile up in its model.
+- (NSString *)profilePreferencesCurrentProfileGuid;  // nil if none is selected
 - (ProfileModel *)profilePreferencesCurrentModel;
 - (void)profilePreferencesContentViewSizeDidChange:(iTermSizeRememberingView *)view;
 - (BOOL)editingTmuxSession;

@@ -79,7 +79,7 @@
     NSView *view = [NSView viewAtScreenCoordinate:mousePoint];
     NSWindow *window = view.window;
     if (view) {
-        RLog(@"Will activate %@", window.title);
+        RLog(@"Will activate %@", RLogRedact(window.title, @"[title]"));
         [window makeKeyAndOrderFront:nil];
         [[iTermPaneFocusFollowsMouse shared] focusPaneUnderPointer];
         return;

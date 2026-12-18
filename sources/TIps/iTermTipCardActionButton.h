@@ -34,7 +34,7 @@ typedef NS_ENUM(NSInteger, iTermTipCardActionButtonAnimationState) {
 @property(nonatomic, copy) NSString *title;
 @property(nonatomic, copy) NSString *shortcut;
 
-// 22x22pt icon
+// 22x22pt template image. It is drawn in the same color as the title.
 @property(nonatomic, retain) NSImage *icon;
 
 // If many buttons share one row, this gives the button's index in the row.
@@ -48,7 +48,5 @@ typedef NS_ENUM(NSInteger, iTermTipCardActionButtonAnimationState) {
 
 // Rotate icon 90 degrees? Animates on change.
 - (void)setIconFlipped:(BOOL)isFlipped;
-
-+ (NSColor *)blueColor;
 
 @end

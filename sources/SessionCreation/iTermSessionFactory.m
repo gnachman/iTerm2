@@ -14,7 +14,6 @@
 #import "iTermController.h"
 #import "iTermInitialDirectory.h"
 #import "iTermProfilePreferences.h"
-#import "iTermParameterPanelWindowController.h"
 #import "iTermScriptFunctionCall.h"
 #import "iTermVariableScope.h"
 #import "iTermVariables.h"
@@ -259,13 +258,18 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (void)didComputeSubstitutions {
     DLog(@"didComputeSubstitutions %@", self);
-    _name = [self.name stringByPerformingSubstitutions:self.substitutions];
+    NSDictionary<NSString *, id> *nameValues =
+        [iTermSubstitutedProfileName profileValuesForName:self.name ?: @""
+                                                  profile:self.session.profile
+                                            substitutions:self.substitutions];
+    _name = nameValues[KEY_NAME];
     DLog(@"  update variables");
     [self updateVariables];
     DLog(@"  set name to %@", self.name);
     
-    [self.session didInitializeSessionWithName:self.name ?: @""];
-    [self.session setSessionSpecificProfileValues:@{ KEY_NAME: self.name ?: @"" }];
+    NSString *format = [iTermSubstitutedProfileName formatForName:self.name profile:nameValues];
+    [self.session didInitializeSessionWithName:format ?: @""];
+    [self.session setSessionSpecificProfileValues:nameValues];
 
     DLog(@"  done setting name");
 }
@@ -278,9 +282,16 @@ NS_ASSUME_NONNULL_BEGIN
     NSSet *nameVars = [self.name doubleDollarVariables];
     NSSet *pwdVars = [self.customWorkingDirectory doubleDollarVariables];
 
+    // A request without a name or a custom working directory has nil for that
+    // set. -unionSet: requires a set, so a nil set is skipped, which adds
+    // nothing, as a union with an empty set would.
     NSMutableSet *allVars = [cmdVars mutableCopy];
-    [allVars unionSet:nameVars];
-    [allVars unionSet:pwdVars];
+    if (nameVars) {
+        [allVars unionSet:nameVars];
+    }
+    if (pwdVars) {
+        [allVars unionSet:pwdVars];
+    }
     NSMutableDictionary *allSubstitutions = [baseSubstitutions mutableCopy];
     for (NSString *var in allVars) {
         if (!baseSubstitutions[var]) {
@@ -389,7 +400,7 @@ NS_ASSUME_NONNULL_BEGIN
     // set our preferences
     [aSession setProfile:profile];
     if (parent) {
-        [aSession setParentScope:parent.variablesScope];
+        [aSession setParentSession:parent];
     }
     NSString *guid = profile[KEY_GUID];
     NSString *name = profile[KEY_NAME];

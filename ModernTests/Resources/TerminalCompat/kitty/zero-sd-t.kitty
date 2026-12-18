@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/zero-sd-t.case. Do not edit by hand.
+# case-sha256: e8a9f98f2629a7eeb8efb42f545f225f6403352fcc78b79296e4d94e113049b0
+# CSI 0 T with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|ABCDEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 2 col 5

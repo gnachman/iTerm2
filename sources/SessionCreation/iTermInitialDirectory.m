@@ -10,6 +10,7 @@
 
 #import "NSStringITerm.h"
 #import "iTermExpressionEvaluator.h"
+#import "iTermExpressionParser.h"
 #import "iTermProfilePreferences.h"
 
 @implementation iTermInitialDirectory {
@@ -99,12 +100,34 @@
         return;
     }
 
-    NSString *modified = [self.customDirectoryFormat stringByPerformingSubstitutions:substitutions];
+    NSString *modified = [self.customDirectoryFormat interpolatedStringByPerformingSubstitutions:substitutions];
 
-    iTermExpressionEvaluator *evaluator = [[iTermExpressionEvaluator alloc] initWithInterpolatedString:modified
-                                                                                                 scope:scope];
+    [iTermInitialDirectory evaluateCustomDirectoryFormat:modified
+                                                   scope:scope
+                                        escapingFunction:nil
+                                              completion:^(NSString *value) {
+        self->_evaluated = value;
+        completion(value);
+    }];
+}
+
++ (void)evaluateCustomDirectoryFormat:(NSString *)format
+                                scope:(iTermVariableScope *)scope
+                     escapingFunction:(NSString *(^)(NSString *))escapingFunction
+                           completion:(void (^)(NSString *))completion {
+    // The parser applies the function to expressions it can turn into a string. The evaluator
+    // applies it to the rest.
+    iTermParsedExpression *parsedExpression =
+        [iTermExpressionParser parsedExpressionWithInterpolatedString:format
+                                                     escapingFunction:escapingFunction
+                                                                scope:scope
+                                                               strict:NO];
+    iTermExpressionEvaluator *evaluator =
+        [[iTermExpressionEvaluator alloc] initWithParsedExpression:parsedExpression
+                                                        invocation:format
+                                                             scope:scope];
+    evaluator.escapingFunction = escapingFunction;
     [evaluator evaluateWithTimeout:5 sideEffectsAllowed:YES completion:^(iTermExpressionEvaluator * _Nonnull evaluator) {
-        self->_evaluated = evaluator.value;
         completion(evaluator.value);
     }];
 }

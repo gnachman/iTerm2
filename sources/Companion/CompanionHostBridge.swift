@@ -47,12 +47,17 @@ final class CompanionHostBridge {
         /// Browser streams have no text grid, so selection tracking is skipped.
         let isBrowser: Bool
         let guid: String
+        /// The streamed session's own guid, under which it is registered in
+        /// CompanionWatchedSessions. guid is the phone's reference to it.
+        let sessionGuid: String
         let timer: Timer
         var lastChange: TimeInterval
         /// The page editing state last pushed to the phone (browser streams only).
         var lastSentBrowserEditing: Bool?
         /// The page navigation state last pushed to the phone (browser streams only).
         var lastSentBrowserNavigation: CompanionBrowserNavigationState?
+        /// The launch prompt last pushed to the phone. nil before any was sent.
+        var lastSentLaunchPrompt: CompanionLaunchPrompt?
         /// Last selection pushed to the phone, to detect changes (mac-side or phone)
         /// and push a selectionRange so it can reload affected history tiles.
         var lastSentSelectionRange: CompanionSelectionRange?
@@ -70,12 +75,14 @@ final class CompanionHostBridge {
              source: CompanionLiveFrameSource,
              isBrowser: Bool,
              guid: String,
+             sessionGuid: String,
              timer: Timer,
              lastChange: TimeInterval) {
             self.streamer = streamer
             self.source = source
             self.isBrowser = isBrowser
             self.guid = guid
+            self.sessionGuid = sessionGuid
             self.timer = timer
             self.lastChange = lastChange
         }
@@ -179,18 +186,15 @@ final class CompanionHostBridge {
             })
         }
 
-        // Keep the phone's Sessions tab fresh: a session closing, the window/tab
-        // count changing, or a session being renamed changes the tree the phone
-        // shows. scheduleSessionTreePush rate-limits the result, so a progress-style
+        // Keep the phone's Sessions tab fresh: sessionTreeChangeNotifications lists
+        // the changes to the tree the phone shows. scheduleSessionTreePush rate-limits the result, so a progress-style
         // title that churns rapidly still costs at most one push per interval while
         // an idle change goes out immediately, and pushSessionTreeNow drops a push
         // whose tree is byte-identical to the last. PTYSessionCreated is deliberately
         // NOT observed: it fires from PTYSession -init, before the session is attached
         // to a tab/window, so the tree wouldn't include it; iTermNumberOfSessions-
         // DidChange (posted after attach) covers new sessions.
-        for name in [NSNotification.Name.PTYSessionTerminated,
-                     Notification.Name("iTermNumberOfSessionsDidChange"),
-                     NSNotification.Name.PTYSessionPresentationNameDidChange] {
+        for name in Self.sessionTreeChangeNotifications {
             sessionListObservers.append(center.addObserver(forName: name,
                                                            object: nil,
                                                            queue: .main) { [weak self] _ in
@@ -200,6 +204,23 @@ final class CompanionHostBridge {
             })
         }
     }
+
+    /// Notifications after which the session tree the phone shows may differ.
+    /// A window's title comes from its NSWindow, which -[PseudoTerminal
+    /// setWindowTitle:subtitle:] sets after the rename that asked for it, and
+    /// sometimes a moment later, so the rename's notification alone is too early.
+    nonisolated static let sessionTreeChangeNotifications: [Notification.Name] = [
+        .PTYSessionTerminated,
+        Notification.Name("iTermNumberOfSessionsDidChange"),
+        .PTYSessionPresentationNameDidChange,
+        PseudoTerminal.windowTitleDidChangeNotification,
+        // A tab's title and a session's subtitle can change without the session's
+        // name changing.
+        PTYTab.titleDidChangeNotification,
+        PTYSession.subtitleDidChangeNotification,
+        // Reordering tabs changes neither their number nor any name.
+        .iTermTabDidChangePositionInWindow,
+    ]
 
     /// What scheduleSessionTreePush should do given the current time, the last push
     /// time, the minimum spacing, and whether a trailing push is already queued.
@@ -601,6 +622,8 @@ final class CompanionHostBridge {
             browserController(streamID: streamID)?.stopLoading()
         case .browserLoad(let streamID, let text):
             browserController(streamID: streamID)?.loadTypedText(text)
+        case .answerLaunchPrompt(let streamID, let promptID, let buttonID, let text):
+            handleAnswerLaunchPrompt(streamID: streamID, promptID: promptID, buttonID: buttonID, text: text)
         }
     }
 
@@ -785,6 +808,43 @@ final class CompanionHostBridge {
         context.lastSentBrowserNavigation = state
         DLog("Companion browser stream \(streamID) navigation=\(state)")
         send(.browserNavigationChanged(streamID: streamID, state: state), requestID: nil)
+    }
+
+    /// Tell a phone that understands it about the panel the session shows before
+    /// its program starts, which the video does not show. Sent on the first tick
+    /// of a stream if one is showing, and then on each change.
+    private func pushLaunchPromptIfChanged(_ context: StreamContext, streamID: UInt32, session: PTYSession) {
+        guard !context.isBrowser,
+              CompanionPushRegistry.peerRevision >= CompanionProtocolVersion.launchPromptRevision else {
+            return
+        }
+        let prompt = CompanionLaunchPromptSource.prompt(for: session)
+        guard prompt != context.lastSentLaunchPrompt else {
+            return
+        }
+        sendLaunchPrompt(prompt, context: context, streamID: streamID)
+    }
+
+    private func sendLaunchPrompt(_ prompt: CompanionLaunchPrompt?, context: StreamContext, streamID: UInt32) {
+        context.lastSentLaunchPrompt = prompt
+        DLog("Companion stream \(streamID) launch prompt=\(prompt?.id ?? "none")")
+        send(.launchPromptChanged(streamID: streamID, prompt: prompt), requestID: nil)
+    }
+
+    private func handleAnswerLaunchPrompt(streamID: UInt32, promptID: String, buttonID: String, text: String?) {
+        guard let context = streams[streamID],
+              let session = iTermController.sharedInstance().anySession(forReference: context.guid) else {
+            RLog("Companion: launch prompt answer for unknown stream \(streamID)")
+            return
+        }
+        let pressed = CompanionLaunchPromptSource.answer(session: session,
+                                                         promptID: promptID,
+                                                         buttonID: buttonID,
+                                                         text: text)
+        RLog("Companion: launch prompt \(promptID) button \(buttonID) on stream \(streamID): \(pressed ? "pressed" : "REJECTED")")
+        // Either way, tell the phone what is showing now rather than waiting for
+        // the next tick: the prompt it answered is gone, or it was never there.
+        sendLaunchPrompt(CompanionLaunchPromptSource.prompt(for: session), context: context, streamID: streamID)
     }
 
     // MARK: Live streaming
@@ -1232,12 +1292,20 @@ final class CompanionHostBridge {
         // callbacks fire on a VideoToolbox thread, and yielding to the stream is
         // thread-safe whereas touching the main-actor bridge would not be.
         let outboxRef = outbox
+        // The phone's revision is fixed for the connection, and the streamer's callbacks run off
+        // the main thread, so read it now.
+        let phoneTakesRowLayouts = CompanionPushRegistry.peerRevision >= CompanionProtocolVersion.rowLayoutRevision
         // A browser session's terminal view is hidden and empty; stream its web
         // view instead.
         let isBrowser = session.isBrowserSession()
-        let source: CompanionLiveFrameSource = isBrowser
-            ? CompanionBrowserFrameSource(session: session)
-            : CompanionTerminalFrameSource(session: session)
+        let source: CompanionLiveFrameSource
+        if isBrowser {
+            source = CompanionBrowserFrameSource(session: session)
+        } else {
+            let terminalSource = CompanionTerminalFrameSource(session: session)
+            terminalSource.computesRowLayouts = phoneTakesRowLayouts
+            source = terminalSource
+        }
         let streamer = CompanionSessionStreamer(
             streamID: streamID,
             source: source,
@@ -1256,6 +1324,14 @@ final class CompanionHostBridge {
                                  payload: .streamExtent(streamID: streamID, firstAbsLine: firstAbsLine, totalLines: totalLines)),
                     key: "streamExtent.\(streamID)")
             },
+            // An older phone would ignore row layouts, so it gets none: they are not computed,
+            // sent or charged to its budget.
+            onRowLayouts: phoneTakesRowLayouts ? { update in
+                // On the encoder's thread, so read only what was captured here.
+                outboxRef.enqueueControl(
+                    HostEnvelope(requestID: nil,
+                                 payload: .streamRowLayouts(streamID: streamID, update: update)))
+            } : nil,
             onDataLimitReached: { [weak self] in
                 // Called on the main thread from the streamer's tick.
                 self?.endStream(streamID, reason: .dataLimitReached)
@@ -1281,9 +1357,14 @@ final class CompanionHostBridge {
                                           source: source,
                                           isBrowser: isBrowser,
                                           guid: guid,
+                                          sessionGuid: session.guid,
                                           timer: timer,
                                           lastChange: source.contentLastChangedAt)
         streamIDForGuid[guid] = streamID
+        CompanionWatchedSessions.add(session)
+        // A Diff member waits to launch until someone sees it. Being watched
+        // here counts, so launch it now if it was waiting for that.
+        session.fireDeferredDiffLaunchIfVisibleNow()
         RLog("stream \(streamID) START guid=\(guid) fps=\(frameRate) browser=\(isBrowser)")
         send(.streamStarted(CompanionStreamStarted(streamID: streamID, codec: .hevc)),
              requestID: requestID)
@@ -1303,6 +1384,7 @@ final class CompanionHostBridge {
         }
         pushBrowserEditingIfChanged(context, streamID: streamID)
         pushBrowserNavigationIfChanged(context, streamID: streamID)
+        pushLaunchPromptIfChanged(context, streamID: streamID, session: session)
         // Emit on any visual change the source reports.
         context.source.tick()
         let changedAt = context.source.contentLastChangedAt
@@ -1344,6 +1426,7 @@ final class CompanionHostBridge {
         RLog("stream \(streamID) END reason=\(reason)")
         context.timer.invalidate()
         context.streamer.stop()
+        CompanionWatchedSessions.remove(guid: context.sessionGuid)
         if streamIDForGuid[context.guid] == streamID {
             streamIDForGuid[context.guid] = nil
         }
@@ -1885,7 +1968,9 @@ final class CompanionHostBridge {
             let name = session?.name ?? guid
             try ChatClient.instance?.publishNotice(
                 chatID: chatID,
-                notice: "This chat has been linked to \(terminal ? "terminal" : "browser") session “\(name)”.")
+                notice: terminal
+                    ? String(localized: "CompanionHostBridge.LinkedTerminalNotice", defaultValue: "This chat has been linked to terminal session “\(name)”.", comment: "Notice shown in an AI chat; %@ is the session’s name")
+                    : String(localized: "CompanionHostBridge.LinkedBrowserNotice", defaultValue: "This chat has been linked to browser session “\(name)”.", comment: "Notice shown in an AI chat; %@ is the session’s name"))
             RLog("Companion bridge: linked \(terminal ? "terminal" : "browser") session \(guid) to chat \(chatID)")
         } catch {
             RLog("Companion bridge: linkSession failed: \(error)")
@@ -1970,7 +2055,9 @@ final class CompanionHostBridge {
             guard let guid,
                   let session = iTermController.sharedInstance().anySession(forReference: guid) else {
                 try? client.publishNotice(chatID: chatID,
-                                          notice: "This chat is not linked to any \(browser ? "web browser" : "terminal") session.")
+                                          notice: browser
+                                              ? String(localized: "CompanionHostBridge.NotLinkedBrowserNotice", defaultValue: "This chat is not linked to any web browser session.", comment: "Notice shown in an AI chat")
+                                              : String(localized: "CompanionHostBridge.NotLinkedTerminalNotice", defaultValue: "This chat is not linked to any terminal session.", comment: "Notice shown in an AI chat"))
                 declineRemoteCommand(chatID: chatID,
                                      requestUUID: messageUniqueID,
                                      message: message,
@@ -2159,12 +2246,31 @@ final class CompanionHostBridge {
             return
         }
         let pngData = image.dataForFile(of: .png)
-        RLog("Companion historyTile OK covered=[\(covered.absLine),+\(covered.count)) overflow=\(overflow) total=\(total) bytes=\(pngData.count)")
+        // Read while the data source is attached, as for the render.
+        let rowLayouts = Self.historyTileRowLayouts(peerRevision: CompanionPushRegistry.peerRevision) {
+            CompanionTerminalFrameSource.rowLayouts(textview: textview,
+                                                    firstLine: relativeFirst,
+                                                    count: covered.count,
+                                                    overflow: overflow)
+        }
+        RLog("Companion historyTile OK covered=[\(covered.absLine),+\(covered.count)) overflow=\(overflow) total=\(total) bytes=\(pngData.count) rowLayouts=\(rowLayouts.map { String($0.count) } ?? "n/a")")
         send(.historyTile(CompanionHistoryTile(streamID: streamID, generationId: generationId,
                                                firstAbsLine: covered.absLine, lineCount: covered.count,
                                                windowFirstAbsLine: overflow, windowLineCount: total,
-                                               pngData: pngData)),
+                                               pngData: pngData,
+                                               rowLayouts: rowLayouts)),
              requestID: requestID)
+    }
+
+    /// The row layouts to attach to a history tile for a phone at `peerRevision`: those from
+    /// `compute`, or nil for a phone that would ignore them, so they are neither worked out nor
+    /// sent. Nil rather than empty, since empty says no line has a layout.
+    nonisolated static func historyTileRowLayouts(peerRevision: Int,
+                                                  compute: () -> [CompanionRowLayout]) -> [CompanionRowLayout]? {
+        guard peerRevision >= CompanionProtocolVersion.rowLayoutRevision else {
+            return nil
+        }
+        return compute()
     }
 
     private func handleFetchWorkgroupInfo(workgroupID: String, requestID: UInt64?) {
@@ -2316,7 +2422,8 @@ final class CompanionHostBridge {
              .reportScrollWheel, .selectionGesture, .clearSelection, .copySelection,
              .selectAllInStream, .pasteText, .sendKey, .resizeSession,
              .setChatMuted, .unsubscribe, .answerModalAlert, .browserTap, .browserScroll,
-             .browserGoBack, .browserGoForward, .browserReload, .browserStopLoading, .browserLoad:
+             .browserGoBack, .browserGoForward, .browserReload, .browserStopLoading, .browserLoad,
+             .answerLaunchPrompt:
             return .open
         // Partly served when AI is off; the handler decides (session list without
         // chats; alerts without chat messages). These also classify the connection

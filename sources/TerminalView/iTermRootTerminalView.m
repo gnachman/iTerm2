@@ -9,7 +9,7 @@
 #import "iTermRootTerminalView.h"
 
 #import "DebugLogging.h"
-#import "iTermLayoutCalculator.h"
+#import "iTermLayoutCalculatorTypes.h"
 
 #import "NSAppearance+iTerm.h"
 #import "NSColor+iTerm.h"
@@ -40,7 +40,12 @@
 #import "iTermToolbeltView.h"
 #import "iTermUserDefaults.h"
 #import "iTermWindowShortcutLabelTitlebarAccessoryViewController.h"
-#import "iTermWindowSizeView.h"
+
+// These match the PSMTabBarControl constants
+const int kLayoutTabPositionTop = 0;
+const int kLayoutTabPositionBottom = 1;
+const int kLayoutTabPositionLeft = 2;
+const int kLayoutTabPositionRight = 3;
 
 const CGFloat iTermStandardButtonsViewHeight = 25;
 const CGFloat iTermStandardButtonsViewWidth = 69;
@@ -878,7 +883,7 @@ typedef struct {
         // window name beside the tabs has no room" without logging in the common
         // case. The tab count and strip width are the two inputs that starve it.
         RLog(@"windowNameBesideTabs squeezed: name=%@ natural=%.0f allowance=%.0f cells=%lu cellMinWidth=%d stripWidth=%.0f",
-             _windowNameBesideTabsLabel.stringValue, natural, allowance,
+             RLogRedact(_windowNameBesideTabsLabel.stringValue, @"[title]"), natural, allowance,
              (unsigned long)self.tabBarControl.cells.count, self.tabBarControl.cellMinWidth,
              NSWidth(self.frame));
     }

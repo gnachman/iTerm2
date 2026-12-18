@@ -107,7 +107,7 @@ struct AIModelCatalog {
             self.version = chosen.version
             self.models = chosen.models
         } else {
-            RLog("Failed to load AI model catalog from \(bundledURL.d) or \(cachedURL.d)")
+            RLog("Failed to load AI model catalog from \(redacted: bundledURL.d, or: "[path]") or \(redacted: cachedURL.d, or: "[path]")")
             return nil
         }
     }

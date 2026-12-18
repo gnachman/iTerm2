@@ -103,9 +103,9 @@ private extension NSMenuItem {
     func title(descendsFromProfiles: Bool) -> String {
         switch itemType(descendsFromProfiles: descendsFromProfiles) {
         case .newWindow:
-            return "\(self.title) — New Window"
+            return String(localized: "MenuItemPopup.NewWindow", defaultValue: "\(self.title): New Window", comment: "Item in a searchable list of menu items; %@ is the name of a profile, and choosing it opens that profile in a new window")
         case .newTab:
-            return "\(self.title) — New Tab"
+            return String(localized: "MenuItemPopup.NewTab", defaultValue: "\(self.title): New Tab", comment: "Item in a searchable list of menu items; %@ is the name of a profile, and choosing it opens that profile in a new tab")
         case .other:
             return self.title
         }
@@ -153,7 +153,7 @@ private extension SearchableComboViewItem {
 
     static private func moveToScreenItems(tagProvider: () -> (Int)) -> [SearchableComboViewItem] {
         return NSScreen.screens.map { screen in
-            return SearchableComboViewItem("Move to \(screen.it_uniqueName())",
+            return SearchableComboViewItem(String(localized: "MenuItemPopup.MoveToScreen", defaultValue: "Move to \(screen.it_uniqueName())", comment: "Item in a searchable list of menu items; %@ is the name of a display, and choosing it moves a window there"),
                                            tag: tagProvider(),
                                            identifier: screen.it_uniqueKey())
         }

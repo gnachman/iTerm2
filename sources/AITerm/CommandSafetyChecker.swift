@@ -132,10 +132,10 @@ class CommandSafetyChecker {
                 RLog("For '\(redacted: command, or: "len=\(command.count)")' classifier says: allow -> SAFE")
                 return true
             case .needsManualApproval(let reason):
-                RLog("For '\(redacted: command, or: "len=\(command.count)")' classifier says: needsManualApproval (\(reason)) -> unsafe")
+                RLog("For '\(redacted: command, or: "len=\(command.count)")' classifier says: needsManualApproval (\(redacted: reason, or: "[\(reason.count) characters]")) -> unsafe")
                 return false
             case .block(let reason):
-                RLog("For '\(redacted: command, or: "len=\(command.count)")' classifier says: block (\(reason)) -> unsafe")
+                RLog("For '\(redacted: command, or: "len=\(command.count)")' classifier says: block (\(redacted: reason, or: "[\(reason.count) characters]")) -> unsafe")
                 return false
             case .unparseable:
                 RLog("For '\(redacted: command, or: "len=\(command.count)")' classifier returned unparseable -> unsafe")

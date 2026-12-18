@@ -38,97 +38,21 @@ NSString *const kPointerPrefsSemanticHistoryEnabledChangedNotification = @"kPoin
 
     IBOutlet NSButton *_reportHorizontalScrollEvents;
 
-    // Quick Look on hover. Everything else about Quick Look is in the sheet Configure… opens.
     IBOutlet NSPopUpButton *_quickLookHoverMode;
-    iTermQuickLookSettingsWindowController *_quickLookSettings;
+
+    // Settings > Pointer > General, defined by PointerGeneralPage. The outlets above are found by
+    // name from its nodes.
+    iTermSettingsLegacyPageHost *_generalPage;
 }
 
 - (void)awakeFromNib {
-    PreferenceInfo *info;
-
-    __weak __typeof(self) weakSelf = self;
-    info = [self defineControl:_cmdSelection
-                           key:kPreferenceKeyCmdClickOpensURLs
-                   relatedView:nil
-                          type:kPreferenceInfoTypeCheckbox];
-    info.onChange = ^() {
-        [[NSNotificationCenter defaultCenter] postNotificationName:kPointerPrefsSemanticHistoryEnabledChangedNotification
-                                                            object:nil];
-    };
-
-    [self defineControl:_controlLeftClickActsLikeRightClick
-                    key:kPreferenceKeyControlLeftClickBypassesContextMenu
-            relatedView:nil
-                   type:kPreferenceInfoTypeCheckbox];
-
-    [self defineControl:_rightClickActsLikeRightClick
-                    key:kPreferenceKeyRightClickClickBypassesContextMenu
-            relatedView:nil
-                   type:kPreferenceInfoTypeCheckbox];
-
-    [self defineControl:_optionClickMovesCursor
-                    key:kPreferenceKeyOptionClickMovesCursor
-            relatedView:nil
-                   type:kPreferenceInfoTypeCheckbox];
-
-    info = [self defineControl:_threeFingerEmulatesMiddle
-                           key:kPreferenceKeyThreeFingerEmulatesMiddle
-                   relatedView:nil
-                          type:kPreferenceInfoTypeCheckbox];
-    info.onChange = ^() {
-        [weakSelf postRefreshNotification];
-        [[NSNotificationCenter defaultCenter] postNotificationName:kPointerPrefsChangedNotification
-                                                            object:nil
-                                                          userInfo:nil];
-    };
-
-    [self defineControl:_focusFollowsMouse
-                    key:kPreferenceKeyFocusFollowsMouse
-            relatedView:nil
-                   type:kPreferenceInfoTypeCheckbox];
-    info = [self defineControl:_focusFollowsMouseIncludingSubviews
-                           key:kPreferenceKeyFocusFollowsMouseIncludingSubviews
-                   relatedView:nil
-                          type:kPreferenceInfoTypeCheckbox];
-    info.shouldBeEnabled = ^BOOL {
-        return [weakSelf boolForKey:kPreferenceKeyFocusFollowsMouse];
-    };
-    [info addShouldBeEnabledDependencyOnSetting:kPreferenceKeyFocusFollowsMouse
-                                     controller:self];
-    // defineControl: already updated the enabled state, before shouldBeEnabled existed.
-    [self updateEnabledStateForInfo:info];
-    [self defineControl:_focusOnRightOrMiddleClick
-                    key:kPreferenceKeyFocusOnRightOrMiddleClick
-            relatedView:nil
-                   type:kPreferenceInfoTypeCheckbox];
-    [self defineControl:_reportHorizontalScrollEvents
-                    key:kPreferenceKeyReportHorizontalScrollEvents
-            relatedView:nil
-                   type:kPreferenceInfoTypeCheckbox];
-    [self defineQuickLookControls];
-}
-
-- (void)defineQuickLookControls {
-    [self defineControl:_quickLookHoverMode
-                    key:kPreferenceKeyQuickLookHoverMode
-            relatedView:nil
-                   type:kPreferenceInfoTypePopup];
+    _generalPage = [[iTermSettingsLegacyPageHost alloc] initWithPageIdentifier:@"pointer.general"
+                                                                     container:self];
+    [_generalPage bind];
 }
 
 - (IBAction)configureQuickLook:(id)sender {
-    NSWindow *window = self.view.window;
-    if (!window || _quickLookSettings) {
-        return;
-    }
-    _quickLookSettings = [[iTermQuickLookSettingsWindowController alloc] init];
-    __weak __typeof(self) weakSelf = self;
-    [window beginSheet:_quickLookSettings.window completionHandler:^(NSModalResponse returnCode) {
-        [weakSelf quickLookSettingsDidClose];
-    }];
-}
-
-- (void)quickLookSettingsDidClose {
-    _quickLookSettings = nil;
+    [_generalPage performActionForNodeWithIdentifier:@"configureQuickLook"];
 }
 
 - (NSTabView *)tabView {

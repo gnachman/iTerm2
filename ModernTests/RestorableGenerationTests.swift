@@ -78,7 +78,7 @@ final class RestorableGenerationTests: XCTestCase {
         defer {
             sqlite.unlock()
         }
-        XCTAssertEqual(db.record.childRecord(withKey: "leaf", identifier: "")?.generation, saved)
+        XCTAssertEqual(db.record?.childRecord(withKey: "leaf", identifier: "")?.generation, saved)
         XCTAssertGreaterThan(iTermGenerationNext(), saved)
     }
 
@@ -122,7 +122,7 @@ final class RestorableGenerationTests: XCTestCase {
 
     func testChangeTrackingDictionaryAdoptsSavedGenerationOnlyWhenUnchanged() {
         let saved = iTermGenerationNext() + 1_000_000
-        func encodedGeneration(_ dict: iTermChangeTrackingDictionary<NSString, NSNumber>) -> Int? {
+        func encodedGeneration(_ dict: iTermChangeTrackingDictionary) -> Int? {
             let encoder = iTermGraphEncoder(key: "", identifier: "", generation: 1)
             _ = dict.encodeGraph(with: encoder)
             return encoder.record?.childRecord(withKey: "changeTrackingDictionary", identifier: "")?.generation
@@ -130,11 +130,11 @@ final class RestorableGenerationTests: XCTestCase {
         let record = savedRecord(generation: 1, children: [
             savedRecord(key: "changeTrackingDictionary", generation: saved)])
 
-        let unchanged = iTermChangeTrackingDictionary<NSString, NSNumber>()
+        let unchanged = iTermChangeTrackingDictionary()
         unchanged.load(from: record, keyClass: NSString.self, valueClass: NSNumber.self)
         XCTAssertEqual(encodedGeneration(unchanged), saved)
 
-        let changed = iTermChangeTrackingDictionary<NSString, NSNumber>()
+        let changed = iTermChangeTrackingDictionary()
         changed.setObject(1, forKey: "new" as NSString)
         changed.load(from: record, keyClass: NSString.self, valueClass: NSNumber.self)
         XCTAssertNotEqual(encodedGeneration(changed), saved)
@@ -256,7 +256,10 @@ final class RestorableGenerationTests: XCTestCase {
 
         save("different")
         XCTAssertNotEqual(try XCTUnwrap(storedRow(url: url, key: "leaf")).data, marker)
-        XCTAssertEqual(db.record.childRecord(withKey: "leaf", identifier: "")?.pod["k"] as? String, "different")
+        // The save dropped the record's pod, so check what it wrote.
+        let data = try XCTUnwrap(try XCTUnwrap(storedRow(url: url, key: "leaf")).data)
+        let pod = try XCTUnwrap(try (data as NSData).it_unarchivedObjectOfBasicClasses() as? NSDictionary)
+        XCTAssertEqual(pod["k"] as? String, "different")
     }
 
     // The encoder stores some values by reference. A container mutated in place after a save must

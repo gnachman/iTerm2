@@ -7,6 +7,7 @@
 
 class AITermControllerRegistrationHelper {
     static var instance = AITermControllerRegistrationHelper()
+    private let registrationSheets = NSHashTable<NSWindow>.weakObjects()
 
     // The registration the default model authorizes with. Resolved exactly as
     // AITermController.registration resolves it, so a manual model whose API key
@@ -42,6 +43,13 @@ class AITermControllerRegistrationHelper {
         }
         return AITermController.Registration(apiKey: AITermControllerObjC.apiKey(for: vendor),
                                              vendor: vendor)
+    }
+
+    // Takes down any sheet asking for an API key, as though the user had canceled it.
+    func cancelRegistrationSheets() {
+        for sheet in registrationSheets.allObjects {
+            sheet.sheetParent?.endSheet(sheet, returnCode: .cancel)
+        }
     }
 
     func setKey(_ key: String) {
@@ -91,6 +99,7 @@ class AITermControllerRegistrationHelper {
             return
         }
         let windowController = AITermRegistrationWindowController.create(vendor: vendor)
+        registrationSheets.add(windowController.window!)
         window.beginSheet(windowController.window!) { [weak self] response in
             windowController.window?.orderOut(nil)
             if response == .OK, let key = windowController.apiKey {

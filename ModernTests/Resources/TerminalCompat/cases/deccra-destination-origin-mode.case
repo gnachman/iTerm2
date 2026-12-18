@@ -1,0 +1,7 @@
+# deccra-destination-origin-mode
+description: DECCRA with source row 1, columns 1-3 and destination row 3, column 10, in origin mode with a scroll region of rows 2 to 5.
+send: \e[1;1Habcdefghijklmnopqrst
+send: \e[2;1HABCDEFGHIJKLMNOPQRST
+send: \e[3;1H01234567890123456789
+send: \e[2;5r\e[?6h
+send: \e[1;1;1;3;1;3;10;1$v

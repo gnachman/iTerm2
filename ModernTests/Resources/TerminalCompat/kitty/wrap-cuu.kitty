@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-cuu.case. Do not edit by hand.
+# case-sha256: d7023b63127e3831d5549af352a18a60f9d18c7a2fc14b5ef2e7f61e573cb71d
+# CUU (CSI A) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrsX|
+|01234567890123456789|
+|ABCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+|                    |
+cursor row 1 col 21

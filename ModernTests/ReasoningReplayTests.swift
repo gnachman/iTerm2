@@ -82,7 +82,7 @@ final class ReasoningReplayTests: XCTestCase {
                             previousResponseID: String? = nil) throws -> (json: [String: Any], items: [[String: Any]]) {
         let body = try ResponsesBodyRequestBuilder(
             messages: messages,
-            provider: LLMProvider(model: try model(named: "gpt-5")),
+            provider: LLMProvider(model: try model(named: "gpt-5.1")),
             functions: [],
             stream: false,
             hostedTools: HostedTools(),

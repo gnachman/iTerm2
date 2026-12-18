@@ -30,7 +30,8 @@ final class FlagAcrossWritesTests: XCTestCase {
         p.update(VT100StringConversionConfig(ambiguousIsDoubleWidth: ObjCBool(false),
                                              normalization: .none,
                                              unicodeVersion: unicodeVersion,
-                                             softAlternateScreenMode: ObjCBool(false)))
+                                             softAlternateScreenMode: ObjCBool(false),
+                                             joinCrossCellSpacingMarks: ObjCBool(false)))
         return p
     }
 

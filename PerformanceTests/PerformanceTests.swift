@@ -271,7 +271,10 @@ class FakeSession: NSObject {
 
     }
 
-    func screenDidClearFromAbsoluteLine(toEnd absY: Int64) {
+    func screenDidClearFromAbsoluteLine(toEnd absY: Int64,
+                                        keepingAbsLinesFrom keptFrom: Int64,
+                                        through keptThrough: Int64,
+                                        movedUpBy: Int64) {
 
     }
 

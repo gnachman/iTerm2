@@ -85,7 +85,7 @@
     for (NSURL *url in urls) {
         if (![[NSFileManager defaultManager] removeItemAtURL:url
                                                        error:&error]) {
-            RLog(@"Failed to unlink %@: %@", url.path, error);
+            RLog(@"Failed to unlink %@: %@", RLogRedact(url.path, @"[path]"), error);
         }
     }
 }

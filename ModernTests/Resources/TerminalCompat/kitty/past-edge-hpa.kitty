@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/past-edge-hpa.case. Do not edit by hand.
+# case-sha256: f2c645950841684e404dde0ed76ba55a86df0f350bfcd3d1f13f1113fdc9590b
+# HPA to column 99 (CSI 99 `), then the probe XY.
+size 20x6
+|                    |
+|0123456789012345678X| wrapped
+|Y                   |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

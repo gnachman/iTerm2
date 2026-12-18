@@ -24,7 +24,6 @@
 #import "NSStringITerm.h"
 #import "NSURL+iTerm.h"
 #import "RegexKitLite.h"
-#import "SCPPath.h"
 #import "SmartSelectionController.h"
 #import "URLAction.h"
 #import "VT100RemoteHost.h"

@@ -22,6 +22,9 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     private var _closeButtonOver: NSImage?
     private var _pinImage: NSImage?
     private var _orientation: PSMTabBarOrientation = .horizontalOrientation
+    // These are non-nil only in drawTabBar.
+    private var anyTabHasColorWhileDrawing: Bool?
+    private var titleOptionsWhileDrawing: TitleOptions?
     
     // MARK: - PSMTabStyle Properties
     @objc weak var tabBar: PSMTabBarControl?
@@ -152,8 +155,73 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         if orientation == .horizontalOrientation {
             return Self.horizontalTabBarHeight
         } else {
-            return max(26.0, iTermAdvancedSettingsModel.defaultTabBarHeight())
+            // Every vertical tab is tall enough for a title and subtitle,
+            // whether or not one is showing, so rows never change height when
+            // a subtitle comes or goes. The extra height keeps the two lines
+            // from looking crowded at the usual font size; a large font size
+            // override can need more than that.
+            let base = max(26.0, iTermAdvancedSettingsModel.defaultTabBarHeight()) + Self.verticalTabExtraHeight
+            return max(base, verticalTabHeightFittingSubtitle)
         }
+    }
+
+    // Added to every vertical tab's height so a subtitle isn't crowded.
+    private static let verticalTabExtraHeight = 8.0
+
+    // The shortest vertical tab whose pill holds the stacked title and
+    // subtitle with room to spare. Mirrors adjustedCellRect (the cell is a
+    // point shorter than the row) and backgroundRect(for:) (the pill is three
+    // points shorter than the cell).
+    private var verticalTabHeightFittingSubtitle: CGFloat {
+        let sample = PSMCachedTitle(PSMCachedTitleInputs(title: "Xg",
+                                                         truncationStyle: .byTruncatingTail,
+                                                         color: .black,
+                                                         graphic: nil,
+                                                         orientation: .verticalOrientation,
+                                                         fontSize: fontSize,
+                                                         parseHTML: false,
+                                                         puaFontProvider: nil))
+        let titleHeight = sample.boundingRect(with: NSSize(width: 1000, height: 1000)).height
+        let inkHeight = stackedLabelMetrics(titleHeight: titleHeight).inkHeight
+        return ceil(inkHeight + 2 * Self.minimumStackedLabelMargin) + 4
+    }
+
+    // Space to keep between stacked labels' ink and the pill's top and bottom.
+    private static let minimumStackedLabelMargin = 1.0
+
+    // A title and the subtitle under it. Measured from the top of the title's
+    // line box: subtitleOffset is where the subtitle's line box starts, and
+    // the ink runs from inkTop (the top of the title's capitals) to inkTop +
+    // inkHeight (the bottom of the subtitle's descenders).
+    private struct StackedLabelMetrics {
+        var subtitleOffset: CGFloat
+        var inkTop: CGFloat
+        var inkHeight: CGFloat
+    }
+
+    private func stackedLabelMetrics(titleHeight: CGFloat) -> StackedLabelMetrics {
+        let titleFont = NSFont.systemFont(ofSize: fontSize)
+        let subtitleFont = NSFont.systemFont(ofSize: subtitleFontSize)
+        // A line's baseline is its font's ascender below the top of its box.
+        let titleInkTop = titleFont.ascender - titleFont.capHeight
+        let subtitleInkBottom = subtitleFont.ascender - subtitleFont.descender
+        // The subtitle's line box overlaps the title's: both boxes have room
+        // above the ink, so this still leaves a gap between the lines.
+        let subtitleOffset = titleHeight - 2
+        return StackedLabelMetrics(subtitleOffset: subtitleOffset,
+                                   inkTop: titleInkTop,
+                                   inkHeight: subtitleOffset + subtitleInkBottom - titleInkTop)
+    }
+
+    // Where the title's and subtitle's line boxes start so that their ink is
+    // centered in the pill.
+    private func stackedLabelOrigins(cellFrame: NSRect, titleHeight: CGFloat) -> (title: CGFloat, subtitle: CGFloat) {
+        let pill = backgroundRect(for: cellFrame)
+        let metrics = stackedLabelMetrics(titleHeight: titleHeight)
+        // Centered ink looks a little high in a horizontal bar, so nudge it down half a point.
+        let nudge: CGFloat = orientation == .horizontalOrientation ? 0.5 : 0
+        let titleY = round(pill.minY + (pill.height - metrics.inkHeight) / 2.0 - metrics.inkTop) + nudge
+        return (titleY, titleY + metrics.subtitleOffset)
     }
 
     func frameForOverflowButton(withAddTabButton showAddTabButton: Bool, enclosureSize: NSSize, standardHeight: CGFloat) -> NSRect {
@@ -406,9 +474,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             return NSZeroRect
         }
         
-        var countWidth = retinaRoundUpCell(cell, value: attributedObjectCountValue(forTabCell: cell,
-                                                                                   fontSize: fontSize,
-                                                                                   textColor: .black).size().width)
+        let counter = attributedObjectCountValue(forTabCell: cell, fontSize: fontSize, textColor: .black)
+        var countWidth = retinaRoundUpCell(cell, value: objectCountSize(counter, fontSize: fontSize).width)
         countWidth += (2 * kPSMMetalObjectCounterRadius - 6.0)
         if countWidth < kPSMMetalCounterMinWidth {
             countWidth = kPSMMetalCounterMinWidth
@@ -460,6 +527,28 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                                                textColor: textColor(for: cell))
     }
     
+    private struct ObjectCountSizeKey: Hashable {
+        var string: String
+        var fontSize: CGFloat
+    }
+    private static var objectCountSizes = [ObjectCountSizeKey: NSSize]()
+
+    // Drawing a tab measures its counter several times, but there are only a few different counters
+    // and their sizes don't depend on color.
+    private static func objectCountSize(_ counter: NSAttributedString, fontSize: CGFloat) -> NSSize {
+        let key = ObjectCountSizeKey(string: counter.string, fontSize: fontSize)
+        if let size = objectCountSizes[key] {
+            return size
+        }
+        let size = counter.size()
+        // Font size overrides can change over the lifetime of the app.
+        if objectCountSizes.count >= 128 {
+            objectCountSizes.removeAll(keepingCapacity: true)
+        }
+        objectCountSizes[key] = size
+        return size
+    }
+
     private static func attributedObjectCountValue(forTabCell cell: PSMTabBarCell,
                                                    fontSize: CGFloat,
                                                    textColor: NSColor) -> NSAttributedString {
@@ -483,16 +572,25 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         return NSAttributedString(string: contents, attributes: attributes)
     }
     
-    @objc func cachedTitleInputs(forTabCell cell: PSMTabBarCell) -> PSMCachedTitleInputs {
-        let parseHTML: NSNumber
-        let puaFontProvider: PSMPUAFontProvider?
-        if let tabBar {
-            parseHTML = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.htmlTabTitles) as? NSNumber ?? NSNumber(value: false)
-            puaFontProvider = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.puaFontProvider) as? PSMPUAFontProvider
-        } else {
-            parseHTML = NSNumber(value: false)
-            puaFontProvider = nil
+    private struct TitleOptions {
+        var parseHTML = false
+        var puaFontProvider: PSMPUAFontProvider?
+    }
+
+    private var titleOptions: TitleOptions {
+        if let titleOptionsWhileDrawing {
+            return titleOptionsWhileDrawing
         }
+        guard let tabBar else {
+            return TitleOptions()
+        }
+        let parseHTML = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.htmlTabTitles) as? NSNumber
+        let puaFontProvider = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.puaFontProvider) as? PSMPUAFontProvider
+        return TitleOptions(parseHTML: parseHTML?.boolValue ?? false, puaFontProvider: puaFontProvider)
+    }
+
+    @objc func cachedTitleInputs(forTabCell cell: PSMTabBarCell) -> PSMCachedTitleInputs {
+        let options = titleOptions
 
         let tabViewItem = cell.representedObject as? NSTabViewItem
         let tab = tabViewItem?.identifier as? PSMTabBarControlRepresentedObjectIdentifierProtocol
@@ -505,8 +603,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             graphic: graphic,
             orientation: _orientation,
             fontSize: fontSize,
-            parseHTML: parseHTML.boolValue,
-            puaFontProvider: puaFontProvider
+            parseHTML: options.parseHTML,
+            puaFontProvider: options.puaFontProvider
         )
     }
     
@@ -515,15 +613,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             return nil
         }
 
-        let parseHTML: NSNumber
-        let puaFontProvider: PSMPUAFontProvider?
-        if let tabBar {
-            parseHTML = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.htmlTabTitles) as? NSNumber ?? NSNumber(value: false)
-            puaFontProvider = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.puaFontProvider) as? PSMPUAFontProvider
-        } else {
-            parseHTML = NSNumber(value: false)
-            puaFontProvider = nil
-        }
+        let options = titleOptions
         let color = textColor(for: cell)
 
         var subtitleColor: NSColor
@@ -541,8 +631,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             graphic: nil,
             orientation: _orientation,
             fontSize: subtitleFontSize,
-            parseHTML: parseHTML.boolValue,
-            puaFontProvider: puaFontProvider
+            parseHTML: options.parseHTML,
+            puaFontProvider: options.puaFontProvider
         )
     }
     
@@ -924,8 +1014,18 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         if tabBar !== bar {
             tabBar = bar
         }
-        
-        
+
+        // Drawing one tab asks this several times and answering it examines every tab.
+        anyTabHasColorWhileDrawing = nil
+        anyTabHasColorWhileDrawing = anyTabHasColor()
+        // These are the same for every title and slow to look up.
+        titleOptionsWhileDrawing = nil
+        titleOptionsWhileDrawing = titleOptions
+        defer {
+            anyTabHasColorWhileDrawing = nil
+            titleOptionsWhileDrawing = nil
+        }
+
         let backgroundColor = Self.backgroundColor
         let backgroundRect = self.backgroundRect(forBar: bar, in: rect)
 
@@ -967,8 +1067,10 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             // (its width is > 0 mid-slide; it lands at exactly 0 when fully
             // collapsed, at which point it's skipped again).
             let hiddenByCollapse = cell.isHiddenByCollapse
+            // Horizontal dividers need both neighbors even when only the gap is dirty.
+            let reach = horizontal || cell.state == .on ? dirtyFrame(for: cell) : cell.frame
             return !cell.isInOverflowMenu && !hiddenByCollapse &&
-                NSIntersectsRect(dirtyFrame(for: cell), clipRect)
+                NSIntersectsRect(reach, clipRect)
         }
 
         if drawableCells.count > 0 {
@@ -1656,6 +1758,9 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     }
     
     @objc func anyTabHasColor() -> Bool {
+        if let anyTabHasColorWhileDrawing {
+            return anyTabHasColorWhileDrawing
+        }
         guard let cells = tabBar?.cells() as? [PSMTabBarCell] else { return false }
         return cells.contains { $0.tabColor != nil }
     }
@@ -2046,8 +2151,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                       orientation: PSMTabBarOrientation,
                       xOrigin: CGFloat,
                       maxWidth: CGFloat,
-                      labelOffset: CGFloat,
-                      mainLabelHeight: CGFloat) {
+                      y: CGFloat) {
         guard let cachedSubtitle = cell.cachedSubtitle, !cachedSubtitle.isEmpty else {
             return
         }
@@ -2057,7 +2161,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         let boundingSize = cachedSubtitle.boundingRect(with: NSSize(width: maxWidth, height: cell.frame.height)).size
         var labelRect = NSRect()
         labelRect.origin.x = xOrigin
-        labelRect.origin.y = cell.frame.origin.y + floor((cell.frame.size.height - boundingSize.height) / 2.0) + labelOffset + mainLabelHeight + verticalOffsetForSubtitle()
+        labelRect.origin.y = y
         labelRect.size.height = boundingSize.height
         labelRect.size.width = maxWidth
         
@@ -2110,8 +2214,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         if drewIcon {
             // Reduce size of label if there is an icon or activity indicator
             labelRect.size.width -= iconRect.size.width + kPSMTabBarCellIconPadding
-        } else if !cell.indicator.isHidden {
-            labelRect.size.width -= cell.indicator.frame.size.width + kPSMTabBarCellIconPadding
+        } else if let indicator = cell.indicator, !indicator.isHidden {
+            labelRect.size.width -= indicator.frame.size.width + kPSMTabBarCellIconPadding
         }
         
         if cell.count > 0 {
@@ -2140,18 +2244,6 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         return subtitle?.isEmpty == false
     }
     
-    @objc func verticalOffsetForTitleWhenSubtitlePresent() -> CGFloat {
-        return Self.verticalOffsetForTitleWhenSubtitlePresent
-    }
-    
-    private static var verticalOffsetForTitleWhenSubtitlePresent: CGFloat {
-        return -5
-    }
-    
-    @objc func verticalOffsetForSubtitle() -> CGFloat {
-        return -2
-    }
-    
     @objc func shouldDrawTopLineSelected(_ selected: Bool, attached: Bool, position: PSMTabPosition) -> Bool {
         return false
     }
@@ -2167,11 +2259,12 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                                         backgroundColor: NSColor?,
                                         windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
         if #available(macOS 27, *) {
-            // Measured from macOS 27 system window tabs: only the selected
-            // title is dark in an active window.
+            // Measured from macOS 27 system window tabs. In an active window,
+            // the selected (39) and non-selected (117) titles match
+            // Terminal.app, measured in P3.
             let value: CGFloat = switch (mainAndActive, selected) {
-            case (true, true): 75
-            case (true, false): 181
+            case (true, true): 39
+            case (true, false): 117
             case (false, true): 182
             case (false, false): 171
             }
@@ -2326,7 +2419,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         // text, when there's text to show.
         if rich {
             if cell.count > 0 {
-                let width = attributedObjectCountValue(forTabCell: cell).size().width
+                let width = Self.objectCountSize(attributedObjectCountValue(forTabCell: cell), fontSize: fontSize).width
                 if width > 0 {
                     resultWidth += 4 + width
                 }
@@ -2337,8 +2430,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             resultWidth += (_closeButton?.size.width ?? 0) + kPSMTabBarCellPadding
         }
         
-        // indicator?
-        if !cell.indicator.isHidden {
+        // indicator? Placeholder cells have no indicator.
+        if cell.indicator?.isHidden == false {
             resultWidth += kPSMTabBarCellPadding + kPSMTabBarIndicatorWidth
         }
         
@@ -2584,13 +2677,25 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     
     struct ImageLO: LayoutableObject, Equatable {
         var name: String
-        var image: NSImage
         var priority: Int
         var gravity: Gravity
-        var preferredWidth: CGFloat?
-
-        var sizingMode: SizingMode { .fixed(preferredWidth ?? image.size.width) }
+        // Layout asks for this repeatedly and an image's size is slow to get, so get it once.
+        let sizingMode: SizingMode
         var draw: (ResolvedLayout) -> ()
+
+        init(name: String,
+             image: NSImage,
+             priority: Int,
+             gravity: Gravity,
+             preferredWidth: CGFloat? = nil,
+             draw: @escaping (ResolvedLayout) -> ()) {
+            self.name = name
+            self.priority = priority
+            self.gravity = gravity
+            sizingMode = .fixed(preferredWidth ?? image.size.width)
+            self.draw = draw
+        }
+
         static func == (lhs: ImageLO, rhs: ImageLO) -> Bool {
             lhs.name == rhs.name
         }
@@ -2874,8 +2979,15 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                                   minWidth: 8,
                                   attributedStringWidth: labelWidth,
                                   gravity: contentGravity) { resolved in
-                let labelOffset: CGFloat
-                let mainLabelHeight: CGFloat
+                // Never a subtitle for compact pinned tabs.
+                let drawsSubtitle = supportsMultiLineLabels &&
+                    !compactPinned &&
+                    PSMTahoeTabStyle.willDrawSubtitle(cell.cachedSubtitle)
+                let titleHeight = cell.cachedTitle?.boundingRect(with: NSSize(width: resolved.frame.width,
+                                                                              height: cell.frame.height)).height ??
+                    0
+                let stackedOrigins = drawsSubtitle ? self.stackedLabelOrigins(cellFrame: cell.frame,
+                                                                              titleHeight: titleHeight) : nil
                 if let cachedTitle = cell.cachedTitle,
                    !cachedTitle.isEmpty {
                     let drawString: NSAttributedString
@@ -2894,25 +3006,21 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                             truncatedForWidth: resolved.frame.size.width)
                     }
                     var rect = resolved.frame
-                    let boundingSize = cachedTitle.boundingRect(with: NSSize(width: resolved.frame.width, height: cell.frame.height)).size
-                    mainLabelHeight = boundingSize.height
-                    labelOffset = PSMTahoeTabStyle.willDrawSubtitle(cell.cachedSubtitle) ? PSMTahoeTabStyle.verticalOffsetForTitleWhenSubtitlePresent : 0
-                    rect.origin.y = cell.frame.origin.y + floor((cell.frame.size.height - boundingSize.height) / 2.0) + labelOffset + textShift
-                    rect.size.height = boundingSize.height
+                    if let stackedOrigins {
+                        rect.origin.y = stackedOrigins.title
+                    } else {
+                        rect.origin.y = cell.frame.origin.y + floor((cell.frame.size.height - titleHeight) / 2.0) + textShift
+                    }
+                    rect.size.height = titleHeight
                     PSMTabSearchHighlight.highlighting(drawString, query: self.tabBar?.searchHighlightQuery).draw(in: rect)
-                } else {
-                    labelOffset = 0
-                    mainLabelHeight = 0
                 }
 
-                // Draw subtitle (never for compact pinned tabs).
-                if supportsMultiLineLabels && !compactPinned {
+                if let stackedOrigins {
                     self.drawSubtitle(cell: cell,
                                       orientation: orientation,
                                       xOrigin: resolved.frame.minX,
                                       maxWidth: resolved.frame.width,
-                                      labelOffset: labelOffset,
-                                      mainLabelHeight: mainLabelHeight)
+                                      y: stackedOrigins.subtitle)
                 }
             })
         }
@@ -2945,8 +3053,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         // Counter
         let counterString = attributedObjectCountValue(forTabCell: cell)
         if cell.count > 0 && !counterString.string.isEmpty {
-            let counterStringSize = counterString.size()
             let fontSize = self.fontSize
+            let counterStringSize = Self.objectCountSize(counterString, fontSize: fontSize)
             let gravity: Gravity = (richLines == nil && orientation == .horizontalOrientation) ? .center : .right
             objects.append(GroupLO(name: Name.objectCounter.rawValue, priority: Priority.objectCounter.rawValue, gravity: gravity, members: [
                 FixedSpacerLO(name: "Pre-Counter Space", width: 4.0, priority: Priority.required.rawValue, gravity: .left),
@@ -2967,7 +3075,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             ]))
         }
 
-        if !cell.indicator.isHidden {
+        if cell.indicator?.isHidden == false {
             // A rich tab keeps the counter or icon off the indicator.
             objects.append(FixedSpacerLO(name: "Indicator Space",
                                          width: kPSMTabBarIndicatorWidth + (richLines == nil ? 0 : kPSMTabBarCellPadding),
@@ -3000,7 +3108,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
 
 // MARK: - Debugging
 
-private func DLog(_ message: String) {
+// The message is an autoclosure so that drawing a tab doesn't pay to describe it.
+private func DLog(_ message: @autoclosure () -> String) {
     // Implementation depends on how gDebugLogging is set up in your project
     // For now, this is a no-op in Swift
 #if DEBUG
@@ -3099,11 +3208,12 @@ class PSMTahoeDarkTabStyle: PSMTahoeTabStyle {
                                                  backgroundColor: NSColor?,
                                                  windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
         if #available(macOS 27, *) {
-            // Measured from macOS 27 system window tabs: only the selected
-            // title is bright in an active window.
+            // Measured from macOS 27 system window tabs. In an active window,
+            // the non-selected title (176) matches Terminal.app, measured in
+            // P3. Screenshots on an XDR display read darker unless converted.
             let value: CGFloat = switch (mainAndActive, selected) {
             case (true, true): 235
-            case (true, false): 105
+            case (true, false): 176
             case (false, true): 98
             case (false, false): 113
             }
@@ -3343,17 +3453,9 @@ class PSMTahoeDarkHighContrastTabStyle: PSMTahoeDarkTabStyle {
                                                  backgroundColor: NSColor?,
                                                  windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
         if mainAndActive {
-            if selected {
-                return NSColor(displayP3Red: 255.0 / 255.0,
-                               green:        255.0 / 255.0,
-                               blue:         255.0 / 255.0,
-                               alpha:          1.0)
-            } else {
-                return NSColor(displayP3Red: 66.0 / 255.0,
-                               green:        68.0 / 255.0,
-                               blue:         69.0 / 255.0,
-                               alpha:         1.0)
-            }
+            // Every tab is nearly black, so an active window's titles are all
+            // white. An inactive window's are dimmer grays.
+            return NSColor.white
         } else {
             if selected {
                 return NSColor(displayP3Red: 200.0 / 255.0,
@@ -3392,13 +3494,6 @@ class PSMTahoeDarkHighContrastTabStyle: PSMTahoeDarkTabStyle {
                                        bottom: 120))
     }
 
-    override func textColor(for cell: PSMTabBarCell) -> NSColor {
-        if anyTabHasColor() {
-            return super.textColor(for: cell)
-        } else {
-            return NSColor.white
-        }
-    }
     override var fontSize: CGFloat {
         if let tabBar,
            let override = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.fontSizeOverride) as? NSNumber {
@@ -3437,14 +3532,17 @@ class PSMTahoeLightHighContrastTabStyle: PSMTahoeTabStyle {
     override class func textColorDefaultSelected(_ selected: Bool,
                                                  backgroundColor: NSColor?,
                                                  windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
+        // Tabs are light whether or not the window is active, so the text is
+        // always dark: black when active, and a dark gray when inactive that
+        // mirrors the dark high contrast style's light grays.
         let value: CGFloat
         if mainAndActive {
             value = 0
         } else {
             if selected {
-                value = 255
+                value = 55
             } else {
-                value = 255
+                value = 75
             }
         }
         return NSColor(srgbRed: value/255.0, green: value/255.0, blue: value/255.0, alpha: 1)

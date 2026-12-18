@@ -12,13 +12,20 @@
 #import <XCTest/XCTest.h>
 #import <AppKit/AppKit.h>
 
-#import "GeneralPreferencesViewController.h"
+
 #import "iTermPreferences.h"
 #import "iTermUserDefaults.h"
 
-@interface GeneralPreferencesViewController (LegacyManualAIModelHeadersTests)
-- (NSMutableArray<NSMutableDictionary *> *)mutableManualAIModelConfigurations;
+// The shared AI model settings (AIModelSettings.swift), reached by name: this target can't
+// import the app's Swift header.
+@protocol LegacyManualAIModelHeadersTestsSettings <NSObject>
+- (NSMutableArray<NSMutableDictionary *> *)mutableConfigurations;
 @end
+
+static id<LegacyManualAIModelHeadersTestsSettings> LegacyManualAIModelHeadersTestsSharedSettings(void) {
+    return [NSClassFromString(@"iTermAIModelSettings") valueForKey:@"shared"];
+}
+
 
 @interface LegacyManualAIModelHeadersTests : XCTestCase
 @end
@@ -66,8 +73,7 @@ static NSString *const kDoneKey = @"NoSyncAICustomHeadersPerModelMigrationDone";
                          forKey:kPreferenceKeyAICustomHeaders];
     [[iTermUserDefaults userDefaults] setBool:YES forKey:kDoneKey];
 
-    GeneralPreferencesViewController *vc = [[GeneralPreferencesViewController alloc] initWithNibName:nil bundle:nil];
-    NSArray<NSDictionary *> *configs = [vc mutableManualAIModelConfigurations];
+    NSArray<NSDictionary *> *configs = [LegacyManualAIModelHeadersTestsSharedSettings() mutableConfigurations];
 
     XCTAssertEqual(configs.count, 1u);
     XCTAssertEqualObjects(configs.firstObject[@"customHeaders"],
@@ -83,8 +89,7 @@ static NSString *const kDoneKey = @"NoSyncAICustomHeadersPerModelMigrationDone";
                          forKey:kPreferenceKeyAICustomHeaders];
     [[iTermUserDefaults userDefaults] setBool:YES forKey:kDoneKey];
 
-    GeneralPreferencesViewController *vc = [[GeneralPreferencesViewController alloc] initWithNibName:nil bundle:nil];
-    NSArray<NSDictionary *> *configs = [vc mutableManualAIModelConfigurations];
+    NSArray<NSDictionary *> *configs = [LegacyManualAIModelHeadersTestsSharedSettings() mutableConfigurations];
 
     XCTAssertEqual(configs.count, 1u);
     XCTAssertEqualObjects(configs.firstObject[@"customHeaders"], @[]);

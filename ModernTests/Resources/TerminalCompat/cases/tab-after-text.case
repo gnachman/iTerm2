@@ -1,0 +1,3 @@
+# tab-after-text
+description: ab on row 2, a tab, then X.
+send: \e[2;1Hab\tX

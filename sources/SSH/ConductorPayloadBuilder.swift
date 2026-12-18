@@ -43,7 +43,7 @@ class ConductorPayloadBuilder {
             if let data = try? job.tarballData() {
                 closure(data, job.destinationBase.path)
             } else {
-                RLog("Failed to build a tarball for \(job.destinationBase.path); its files will be missing on the remote host")
+                RLog("Failed to build a tarball for \(redacted: job.destinationBase.path, or: "[path]"); its files will be missing on the remote host")
             }
         }
     }

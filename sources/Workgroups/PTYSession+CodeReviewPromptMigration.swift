@@ -72,17 +72,17 @@ extension PTYSession {
                              defaultValue: "The default prompt has changed since then: it runs iTerm2\u{2019}s own it2 command, so reviews work on remote hosts without a current shell integration install, and it tells it2 which tmux pane the review runs in, so reviews work in tmux.",
                              comment: "Explains the two changes to the default code review system prompt that an update brings")
         if proposal.resetsToDefault {
-            warning.title = String(localized: "CodeReviewPromptUpdate.ResetBody",
-                                   defaultValue: "Your Code Review system prompt in Settings > General > AI > Prompts is a saved copy of an older default.",
-                                   comment: "Body of the offer to update a code review system prompt that is a copy of an older default") +
+            warning.title = String(localized: "CodeReviewPromptUpdate.ResetBodyIn",
+                                   defaultValue: "Your Code Review system prompt in “\(SettingsPathReference.aiPrompts.path)” is a saved copy of an older default.",
+                                   comment: "Body of the offer to update a code review system prompt that is a copy of an older default. %@ is the path to a setting in Settings, such as “Settings › AI › Prompts”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).") +
                 "\n\n" + changes + "\n\n" +
                 String(localized: "CodeReviewPromptUpdate.ResetAction",
                        defaultValue: "Update Prompt replaces it with the current default, which then stays up to date.",
                        comment: "What updating a code review system prompt that is a copy of an older default does")
         } else {
-            warning.title = String(localized: "CodeReviewPromptUpdate.MigrateBody",
-                                   defaultValue: "You customized your Code Review system prompt in Settings > General > AI > Prompts.",
-                                   comment: "Body of the offer to update a customized code review system prompt") +
+            warning.title = String(localized: "CodeReviewPromptUpdate.MigrateBodyIn",
+                                   defaultValue: "You customized your Code Review system prompt in “\(SettingsPathReference.aiPrompts.path)”.",
+                                   comment: "Body of the offer to update a customized code review system prompt. %@ is the path to a setting in Settings, such as “Settings › AI › Prompts”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”).") +
                 "\n\n" + changes + "\n\n" +
                 String(localized: "CodeReviewPromptUpdate.MigrateAction",
                        defaultValue: "Update Prompt makes only the changes shown below. The rest of your prompt stays as you wrote it.",

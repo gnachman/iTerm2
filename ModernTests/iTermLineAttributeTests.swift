@@ -2880,4 +2880,100 @@ final class iTermLineAttributeTests: XCTestCase {
                        "blank cells should be null, not DWL_SPACERs")
     }
 
+    // MARK: - iTermExternalAttribute.copyWithLineAttribute
+
+    // copyWithLineAttribute must not change the receiver. Attributes are immutable and shared,
+    // including the factory's cached last result, so changing one in place leaked the line
+    // attribute into every cell that shared it.
+    func testCopyWithLineAttributeLeavesOriginalUnchanged() throws {
+        var color = VT100TerminalColorValue()
+        color.red = 5
+        color.mode = ColorModeNormal
+        let original = iTermExternalAttribute(havingUnderlineColor: true,
+                                              underlineColor: color,
+                                              url: nil,
+                                              blockIDList: "block",
+                                              controlCode: nil,
+                                              dualModeForeground: iTermDualModeColor(),
+                                              dualModeBackground: iTermDualModeColor())!
+        let copy = try XCTUnwrap(original.copy(with: .doubleWidth))
+        XCTAssertFalse(copy === original)
+        XCTAssertEqual(copy.lineAttribute, .doubleWidth)
+        XCTAssertEqual(original.lineAttribute, .singleWidth)
+        XCTAssertTrue(copy.hasUnderlineColor)
+        XCTAssertEqual(copy.underlineColor.red, 5)
+        XCTAssertEqual(copy.blockIDList, "block")
+
+        // The factory's cache must still hand out a single-width attribute.
+        let again = iTermExternalAttribute(havingUnderlineColor: true,
+                                           underlineColor: color,
+                                           url: nil,
+                                           blockIDList: "block",
+                                           controlCode: nil,
+                                           dualModeForeground: iTermDualModeColor(),
+                                           dualModeBackground: iTermDualModeColor())!
+        XCTAssertEqual(again.lineAttribute, .singleWidth)
+
+        // A copy that ends up with only default fields is nil.
+        let lineAttributeOnly = iTermExternalAttribute(lineAttribute: .doubleWidth)!
+        XCTAssertNil(lineAttributeOnly.copy(with: .singleWidth))
+    }
+
+    // MARK: - External attributes follow cells when DWL spacers are added or removed
+
+    private func overlines(_ screen: VT100Screen, line: Int32, count: Int32) -> [Bool] {
+        let eaIndex = screen.screenCharArray(atScreenIndex: line).eaIndex
+        return (0..<count).map { eaIndex?.attribute(at: $0)?.overline ?? false }
+    }
+
+    private func overlineAttribute() -> iTermExternalAttribute {
+        return iTermExternalAttribute(havingUnderlineColor: false,
+                                      underlineColor: VT100TerminalColorValue(),
+                                      overline: true,
+                                      url: nil,
+                                      blockIDList: nil,
+                                      controlCode: nil,
+                                      dualModeForeground: iTermDualModeColor(),
+                                      dualModeBackground: iTermDualModeColor())!
+    }
+
+    /// Making a line with content double-width moves each cell's attribute to the character's new
+    /// cell and its spacer.
+    func testSetDoubleWidthMovesExternalAttributes() {
+        let screen = makeScreen(width: 10, height: 4)
+        inject(screen, "a\u{1b}[53mb\u{1b}[55mc\u{1b}#6")
+        XCTAssertEqual(overlines(screen, line: 0, count: 8),
+                       [false, false, true, true, false, false, false, false])
+    }
+
+    /// Making a double-width line single-width again moves each character's attribute back.
+    func testSetSingleWidthMovesExternalAttributes() {
+        let screen = makeScreen(width: 10, height: 4)
+        inject(screen, "\u{1b}#6a\u{1b}[53mb\u{1b}[55mc\u{1b}#5")
+        XCTAssertEqual(overlines(screen, line: 0, count: 8),
+                       [false, true, false, false, false, false, false, false])
+    }
+
+    /// Restoring a double-width line from saved cells keeps each attribute on its own character.
+    func testAppendScreenCharsWithDWLLineAttributeMovesExternalAttributes() {
+        let screen = makeScreen(width: 10, height: 4)
+        // A|B|C| with overline on B and its spacer, as it is stored.
+        var sourceData = makeDWLData("ABC")
+        let eaIndex = iTermExternalAttributeIndex()
+        eaIndex.setAttributes(overlineAttribute(), at: 2, count: 2)
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            var continuation = screen_char_t()
+            continuation.code = unichar(EOL_HARD)
+            mutableState.appendScreenChars(
+                &sourceData,
+                length: Int32(sourceData.count),
+                externalAttributeIndex: eaIndex,
+                continuation: continuation,
+                rtlFound: false,
+                imageFound: false,
+                lineAttribute: .doubleWidth)
+        })
+        XCTAssertEqual(overlines(screen, line: 0, count: 8),
+                       [false, false, true, true, false, false, false, false])
+    }
 }

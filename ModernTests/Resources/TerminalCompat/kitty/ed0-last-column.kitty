@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/ed0-last-column.case. Do not edit by hand.
+# case-sha256: 4361c86c411df025f372699630a8c273d3ebecc5f789546e887050c132cd52fd
+# ED 0 (CSI J) with the cursor on the last column of row 2 and no wrap pending.
+size 20x6
+|abcdefghijklmnopqrst|
+|0123456789012345678 |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 2 col 20

@@ -14,6 +14,7 @@
 @class iTermExternalAttributeIndex;
 @protocol iTermFoldMarkReading;
 @class iTermKittyImageDraw;
+@class iTermKittyLineSet;
 @protocol iTermMark;
 @class iTermOffscreenCommandLine;
 @protocol iTermPathMarkReading;
@@ -186,6 +187,8 @@
 - (NSArray<iTermTerminalButtonPlace *> *)buttonsInRange:(VT100GridRange)range;
 - (VT100GridCoordRange)rangeOfBlockWithID:(NSString *)blockID;
 - (NSArray<iTermKittyImageDraw *> *)kittyImageDraws;
+// The scrollback lines whose kitty Unicode placeholders name the images of the screen not shown.
+- (iTermKittyLineSet *)kittyPlaceholderLinesOfHiddenScreen;
 - (void)addSavedIntervalTreeObjects:(NSArray<iTermSavedIntervalTreeObject *> *)savedITOs
                            baseLine:(long long)baseLine;
 - (iTermSearchEngine *)searchEngine;

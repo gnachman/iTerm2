@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/deccra-destination-origin-mode.case. Do not edit by hand.
+# case-sha256: 79aa6bec50ec3705c777a01bcb3196158c24d35ae0a34c5c0864350674d2af80
+# DECCRA with source row 1, columns 1-3 and destination row 3, column 10, in origin mode with a scroll region of rows 2 to 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|ABCDEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|                    |
+|                    |
+|                    |
+cursor row 2 col 1

@@ -7,7 +7,8 @@
 //
 
 #import "FileTransferManager.h"
-#import "SCPPath.h"
+
+@class SCPPath;
 
 @interface SCPFile : TransferrableFile
 

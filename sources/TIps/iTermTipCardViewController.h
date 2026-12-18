@@ -30,9 +30,6 @@
 // Update the card title.
 - (void)setTitleString:(NSString *)titleString;
 
-// Update the background color of the card title.
-- (void)setColor:(NSColor *)color;
-
 // Update the card's body text.
 - (void)setBodyText:(NSString *)bodyText;
 
@@ -40,7 +37,7 @@
 - (void)layoutWithWidth:(CGFloat)width
                  origin:(NSPoint)newOrigin;
 
-// Add an action button. |image| should be 22x22pt. |block| is called on click.
+// Add an action button. |image| should be a 22x22pt template image. |block| is called on click.
 - (iTermTipCardActionButton *)addActionWithTitle:(NSString *)title
                                             icon:(NSImage *)image
                                            block:(void (^)(id card))block;

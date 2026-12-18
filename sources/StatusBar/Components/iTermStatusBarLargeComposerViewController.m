@@ -7,7 +7,6 @@
 
 #import "iTermStatusBarLargeComposerViewController.h"
 
-#import "CommandHistoryPopup.h"
 #import "NSArray+iTerm.h"
 #import "NSDate+iTerm.h"
 #import "NSDictionary+iTerm.h"
@@ -119,6 +118,10 @@
                                              selector:@selector(commandValidityDidChange:)
                                                  name:iTermLocalFileChecker.commandValidityDidChange
                                                object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(advancedSettingsDidChange:)
+                                                 name:iTermAdvancedSettingsDidChange
+                                               object:nil];
 }
 
 - (void)setForceHideAIAccessories:(BOOL)forceHideAIAccessories {
@@ -150,6 +153,14 @@
     const BOOL aiCompletionsOn = [[iTermSecureUserDefaults instance] aiCompletionsEnabled] && [iTermAdvancedSettingsModel generativeAIAllowed];
     _aiCompletionWarning.hidden = _forceHideAIAccessories || !aiCompletionsOn;
     _engageAI.hidden = _forceHideAIAccessories || ![iTermAdvancedSettingsModel generativeAIAllowed];
+}
+
+// Posted synchronously, on whatever thread changed the user default.
+- (void)advancedSettingsDidChange:(NSNotification *)notification {
+    __weak __typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [weakSelf updateAIAccessoryVisibility];
+    });
 }
 
 - (void)secureUserDefaultDidChange:(NSNotification *)notification {

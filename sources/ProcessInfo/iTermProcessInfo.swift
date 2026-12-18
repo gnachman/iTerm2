@@ -310,13 +310,13 @@ class iTermProcessInfo: NSObject {
                                   cycle: &cycle,
                                   depth: 0)
         if cycle {
-            RLog("deepestForegroundJobAttachedToTTYRdev(\(rdev)): cycle while searching under \(processID); using raw deepest \(raw.processID) (\(raw.name.debugDescriptionOrNil))")
+            RLog("deepestForegroundJobAttachedToTTYRdev(\(rdev)): cycle while searching under \(processID); using raw deepest \(raw.processID) (\(redacted: raw.name.debugDescriptionOrNil, or: "[name]"))")
             return raw
         }
         if let filtered {
             DLog("deepestForegroundJobAttachedToTTYRdev(\(rdev)): using attached foreground job \(filtered.processID) (\(filtered.name.debugDescriptionOrNil))")
         } else {
-            RLog("deepestForegroundJobAttachedToTTYRdev(\(rdev)): no attached foreground job found under \(processID); falling back to raw deepest \(raw.processID) (\(raw.name.debugDescriptionOrNil))")
+            RLog("deepestForegroundJobAttachedToTTYRdev(\(rdev)): no attached foreground job found under \(processID); falling back to raw deepest \(raw.processID) (\(redacted: raw.name.debugDescriptionOrNil, or: "[name]"))")
         }
         return filtered ?? raw
     }
@@ -472,7 +472,7 @@ class iTermProcessInfo: NSObject {
                 // masquerade as the job exiting. Log once per episode (not every
                 // update while it keeps failing).
                 if ProcessNameCache.shared.shouldLogAnomaly(pid: info.processID) {
-                    RLog("foregroundJobAncestorNames: pid \(info.processID) (ppid \(info.parentProcessID)) read an empty name; reusing last-known title \"\(cached)\"")
+                    RLog("foregroundJobAncestorNames: pid \(info.processID) (ppid \(info.parentProcessID)) read an empty name; reusing last-known title \"\(redacted: cached, or: "[title]")\"")
                 }
                 if cached.hasPrefix("-") || cached.hasPrefix("iTermServer") {
                     break

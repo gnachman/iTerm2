@@ -67,6 +67,8 @@ class ChatInputView: NSView, NSTextFieldDelegate {
     // clears it.
     private var mentionDismissed = false
     private weak var observedWindow: NSWindow?
+    // The window the file panel is attached to, while it's open.
+    private weak var attachmentPanelParent: NSWindow?
 
     var stoppable = false {
         didSet {
@@ -361,6 +363,14 @@ class ChatInputView: NSView, NSTextFieldDelegate {
         attachFile()
     }
 
+    // Takes down the file panel if it's open, for when the chat goes away.
+    func cancelAttachmentPanel() {
+        guard let parent = attachmentPanelParent, let sheet = parent.attachedSheet else {
+            return
+        }
+        parent.endSheet(sheet, returnCode: .cancel)
+    }
+
     @objc private func attachFile() {
         guard let window else {
             return
@@ -372,7 +382,9 @@ class ChatInputView: NSView, NSTextFieldDelegate {
         panel.isSelectable = { remoteFile in
             return provider?.fileTypeIsSupported(extension: remoteFile.name.pathExtension.lowercased()) == true
         }
+        attachmentPanelParent = window
         panel.beginSheetModal(for: window) { [weak self] response in
+            self?.attachmentPanelParent = nil
             guard response == .OK, let self else {
                 return
             }

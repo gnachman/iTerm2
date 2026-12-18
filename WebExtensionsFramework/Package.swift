@@ -3,6 +3,8 @@
 
 import PackageDescription
 
+let warningsAsErrors: [SwiftSetting] = [.unsafeFlags(["-warnings-as-errors"])]
+
 let package = Package(
     name: "WebExtensionsFramework",
     platforms: [
@@ -24,7 +26,8 @@ let package = Package(
             path: "Shared",
             resources: [
                 .copy("../Resources")
-            ]
+            ],
+            swiftSettings: warningsAsErrors
         ),
         .target(
             name: "WebExtensionsFramework",
@@ -32,7 +35,8 @@ let package = Package(
             path: "Sources",
             resources: [
                 .copy("../Resources")
-            ]
+            ],
+            swiftSettings: warningsAsErrors
         ),
         .executableTarget(
             name: "APIGenerator",

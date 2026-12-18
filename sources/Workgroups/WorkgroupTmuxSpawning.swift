@@ -391,8 +391,10 @@ extension iTermWorkgroupInstance {
         }
         let window = visible.delegate?.tmuxWindow() ?? -1
         let controller = visible.tmuxController
-        binding.switchPeer(visiblePaneID: Int(visible.tmuxPane), targetPaneID: Int(target.tmuxPane)) { outcome in
+        target.tmuxPeerSwitchWillStart()
+        binding.switchPeer(visiblePaneID: Int(visible.tmuxPane), targetPaneID: Int(target.tmuxPane)) { [weak target] outcome in
             RLog("iTermWorkgroupInstance.activateTmuxPeer: switching to \(identifier): \(outcome)")
+            target?.tmuxPeerSwitchDidFinish(outcome)
             // tmux 3.2 reports no layout change for a swap between windows; read it now rather than
             // waiting for the pane-list subscription. Also resyncs after a guard that did not hold.
             if window >= 0 {
@@ -401,6 +403,15 @@ extension iTermWorkgroupInstance {
         }
         return true
     }
+}
+
+/// Whether a buried tmux session gets its filter back when its pane returns to a tab.
+enum TmuxFilterDisposition {
+    case restore
+    /// A reveal that should drop the filter asked tmux to bring the pane into view. If that fails,
+    /// the filter is kept for the next time.
+    case dropIfSwitchApplies
+    case drop
 }
 
 /// What a workgroup member on a tmux server shows about whether its program has started.
@@ -606,7 +617,46 @@ extension PTYSession {
     /// one when a peer switch parked its pane.
     @objc var tmuxFilterToRestore: String? {
         get { swiftState.tmuxFilterToRestore }
-        set { swiftState.tmuxFilterToRestore = newValue }
+        set {
+            swiftState.tmuxFilterToRestore = newValue
+            swiftState.tmuxFilterDisposition = .restore
+        }
+    }
+
+    /// Runs `reveal`. If it starts a peer switch that brings this session's tmux pane into view, the
+    /// pane's filter is dropped when the pane arrives. If the switch fails, the filter is kept.
+    func revealingWithoutTmuxFilter(_ reveal: () -> Void) {
+        swiftState.revealingWithoutTmuxFilter = true
+        defer {
+            swiftState.revealingWithoutTmuxFilter = false
+        }
+        reveal()
+    }
+
+    /// A peer switch that should bring this session's tmux pane into view is starting.
+    func tmuxPeerSwitchWillStart() {
+        swiftState.tmuxFilterDisposition = swiftState.revealingWithoutTmuxFilter ? .dropIfSwitchApplies : .restore
+    }
+
+    /// tmux answered a peer switch to this session. One reveal can ask for the same switch twice, in
+    /// which case the second fails because the first worked. That failure doesn't count.
+    func tmuxPeerSwitchDidFinish(_ outcome: TmuxWorkgroupCommands.GuardOutcome) {
+        guard swiftState.tmuxFilterDisposition == .dropIfSwitchApplies else {
+            return
+        }
+        swiftState.tmuxFilterDisposition = (outcome == .applied) ? .drop : .restore
+    }
+
+    /// This session's pane is back in a tab. Returns the filter to put back, if any, and forgets it.
+    @objc func takeTmuxFilterToRestore() -> String? {
+        let filter = swiftState.tmuxFilterToRestore
+        let disposition = swiftState.tmuxFilterDisposition
+        tmuxFilterToRestore = nil
+        guard disposition == .restore else {
+            RLog("Not restoring the filter of \(self): it was revealed without it")
+            return nil
+        }
+        return filter
     }
 
     /// After this session was buried: if tmux no longer has its pane, the member really ended.

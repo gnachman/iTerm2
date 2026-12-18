@@ -294,12 +294,17 @@
     return round(midY - height / 2.0);
 }
 
+// How far a progress bar fades into its tab below its solid band.
+static const CGFloat PSMTabBarProgressBarFadeHeight = 6;
+
+// The solid band runs along the cell's top edge and the rest fades into the
+// cell, so the bar reads as part of this tab rather than its neighbor's.
 - (NSRect)progressBarRectForTabCell:(PSMTabBarCell *)cell {
     NSRect cellFrame = [cell frame];
     return NSMakeRect(cellFrame.origin.x,
                       cellFrame.origin.y,
                       cellFrame.size.width,
-                      PSMTabBarProgressBarHeight);
+                      MIN(NSHeight(cellFrame), PSMTabBarProgressBarHeight + PSMTabBarProgressBarFadeHeight));
 }
 
 - (NSRect)adjustedCellRect:(NSRect)rect generic:(NSRect)generic {
@@ -548,20 +553,27 @@
     const BOOL parseHTML = [[_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionHTMLTabTitles] boolValue];
     id<PSMPUAFontProvider> puaFontProvider = [_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionPUAFontProvider];
     // When the style can't draw a separate subtitle line (short bar / single-line
-    // style), fold subtitleString into the title so its content still shows.
+    // style), fold subtitleString into the title so its content still shows,
+    // unless the delegate would rather not show it at all.
     NSString *title = cell.stringValue;
-    if (!self.supportsMultiLineLabels && cell.subtitleString.length > 0) {
+    if (!self.supportsMultiLineLabels && cell.subtitleString.length > 0 && [self foldsSubtitleIntoTitle]) {
         title = [NSString stringWithFormat:@"%@ %@", cell.stringValue, cell.subtitleString];
     }
     PSMCachedTitleInputs *inputs = [[PSMCachedTitleInputs alloc] initWithTitle:title
                                                                truncationStyle:cell.truncationStyle
                                                                          color:[self textColorForCell:cell]
-                                                                       graphic:[(id)[[cell representedObject] identifier] psmTabGraphic]
+                                                                       graphic:[(id)[(NSTabViewItem *)[cell representedObject] identifier] psmTabGraphic]
                                                                    orientation:_orientation
                                                                       fontSize:self.fontSize
                                                                      parseHTML:parseHTML
                                                                puaFontProvider:puaFontProvider];
     return inputs;
+}
+
+- (BOOL)foldsSubtitleIntoTitle {
+    PSMTabBarControl *tabBar = _tabBar;
+    NSNumber *value = tabBar ? [tabBar.delegate tabView:tabBar valueOfOption:PSMTabBarControlOptionFoldsSubtitleIntoTitle] : nil;
+    return value ? value.boolValue : YES;
 }
 
 - (PSMCachedTitleInputs *)cachedSubtitleInputsForTabCell:(PSMTabBarCell *)cell {
@@ -572,7 +584,7 @@
     id<PSMPUAFontProvider> puaFontProvider = [_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionPUAFontProvider];
     NSColor *color = [self textColorForCell:cell];
     NSColor *subtitleColor = nil;
-    id tab = [[cell representedObject] identifier];
+    id tab = [(NSTabViewItem *)[cell representedObject] identifier];
     if ([tab respondsToSelector:@selector(psmTabStatusSubtitleColor)]) {
         subtitleColor = [tab psmTabStatusSubtitleColor];
     }
@@ -1007,7 +1019,7 @@ const void *PSMTabStyleDarkColorKey = "dark";
                                                reservedSpace:reservedSpace
                                                 boundingSize:NULL
                                                     truncate:NULL];
-        NSImage *icon = [(id)[[cell representedObject] identifier] icon];
+        NSImage *icon = [(id)[(NSTabViewItem *)[cell representedObject] identifier] icon];
         const CGFloat minimumLabelWidth =
         [[self.tabBar.delegate tabView:self.tabBar
                          valueOfOption:PSMTabBarControlOptionMinimumSpaceForLabel] doubleValue];
@@ -1171,7 +1183,7 @@ const void *PSMTabStyleDarkColorKey = "dark";
 }
 
 - (NSArray<PSMTabRichLine *> *)richLinesForCell:(PSMTabBarCell *)cell {
-    id tab = [(id)[cell representedObject] identifier];
+    id tab = [(NSTabViewItem *)[cell representedObject] identifier];
     if (![tab respondsToSelector:@selector(psmTabRichLines)]) {
         return nil;
     }

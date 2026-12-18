@@ -78,12 +78,12 @@ extension StatusBarKnobFontViewController: iTermStatusBarKnobViewController {
     func setHelp(_ url: URL) {
     }
 
-    func value() -> Any {
+    func value() -> Any? {
         let theFont = font
         return theFont?.stringValue ?? ""
     }
 
-    func setValue(_ value: Any) {
+    func setValue(_ value: Any?) {
         if let stringValue = value as? String,
             !stringValue.isEmpty {
             let fontValue = stringValue.fontValue(withLigaturesEnabled: true)

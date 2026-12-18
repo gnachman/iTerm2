@@ -81,8 +81,10 @@ class TriggerInterpolatedParameter: NSObject {
         var parts = [Part]()
         var sawExpression = false
         var requiresScope = false
-        // Use the same scanner as the expression parser so literals are split identically.
-        (string as NSString).enumerateSwiftySubstrings { _, substring, isLiteral, stop in
+        // Use the same scanner as the expression parser so literals are split identically. Like it, leave
+        // out the marker that disables function calls.
+        let unmarked: String = iTermExpressionParser.interpolatedString(byRemovingNoFunctionCallsMarker: string)
+        (unmarked as NSString).enumerateSwiftySubstrings { _, substring, isLiteral, stop in
             if isLiteral {
                 // The expression parser expands escapes in each literal piece the same way.
                 parts.append(.literal((substring as NSString).it_stringByExpandingBackslashEscapedCharacters()))

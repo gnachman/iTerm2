@@ -25,7 +25,7 @@ protocol RuntimeSendMessageRequest {
 extension RuntimeSendMessageRequestImpl: RuntimeSendMessageRequest {}
 protocol RuntimeSendMessageHandlerProtocol {
     var requiredPermissions: [BrowserExtensionAPIPermission] { get }
-    func handle(request: RuntimeSendMessageRequest, context: BrowserExtensionContext) async throws -> AnyJSONCodable
+    @MainActor func handle(request: RuntimeSendMessageRequest, context: BrowserExtensionContext) async throws -> AnyJSONCodable
 }
 
 

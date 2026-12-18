@@ -17,6 +17,8 @@ extern NSString *const kRestoreIconAndWindowNameOnHostChangeUserDefaultsKey;
 extern NSString *const kTurnOffBracketedPasteOnHostChangeAnnouncementIdentifier;
 // The Session Ended announcement.
 extern NSString *const iTermNaggingControllerReopenSessionAfterBrokenPipeIdentifier;
+// Post this to dismiss the offer to try the Claude Code integration in every session.
+extern NSString *const iTermNaggingControllerClaudeCodeStatusToolDismissedNotification;
 
 @protocol iTermNaggingControllerDelegate<NSObject>
 - (BOOL)naggingControllerCanShowMessageWithIdentifier:(NSString *)identifier;
@@ -75,7 +77,8 @@ extern NSString *const iTermNaggingControllerReopenSessionAfterBrokenPipeIdentif
                        guid:(NSString *)guid;
 - (void)didRepairSavedArrangement;
 
-- (void)sessionEndedWithExecFailure:(BOOL)execDidFail;
+// Returns whether the announcement was shown (it is not if the user suppressed it).
+- (BOOL)sessionEndedWithExecFailure:(BOOL)execDidFail;
 
 - (void)didRestoreOrphan;
 - (void)willRecycleSession;

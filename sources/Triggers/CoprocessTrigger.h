@@ -7,7 +7,7 @@
 //
 
 #import <Cocoa/Cocoa.h>
-#import "ScriptTrigger.h"
+#import "Trigger.h"
 
 
 @interface CoprocessTrigger : Trigger

@@ -1,0 +1,7 @@
+# grep-color-last-column
+description: grep --color output whose match ends in the last column: the match, ESC[m ESC[K, CR LF, then the next line.
+# grep --color=always colors a match as ESC[01;31m ESC[K match ESC[m ESC[K.
+# Here the match is the last character of a 20-column line, so the ESC[K that
+# follows it arrives with a wrap pending. Shows whether the t stays on screen.
+send: abcdefghijklmnopqrs\e[01;31m\e[Kt\e[m\e[K\r\n
+send: next line\r\n

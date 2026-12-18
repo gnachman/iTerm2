@@ -101,7 +101,7 @@ static const char CPShiftReduceParserAssociatedObjectCacheKey;
     NSKeyedUnarchiver *unarchiver = [[NSKeyedUnarchiver alloc] initForReadingFromData:data error:&error];
     unarchiver.requiresSecureCoding = NO;
     if (!unarchiver) {
-        RLog(@"Cache at %@ busted, re-creating: %@", file, error);
+        RLog(@"Cache at %@ busted, re-creating: %@", RLogRedact(file, @"[path]"), error);
         return nil;
     }
     return [[self alloc] initWithCoder:unarchiver];

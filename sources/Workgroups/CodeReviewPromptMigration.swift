@@ -2,7 +2,7 @@
 //  CodeReviewPromptMigration.swift
 //  iTerm2SharedARC
 //
-//  The code review system prompt (Settings > General > AI > Prompts) is user-editable. Someone who
+//  The code review system prompt (Settings › AI › Prompts) is user-editable. Someone who
 //  edited it keeps text derived from the default of when they did, so they miss two later changes
 //  to it:
 //

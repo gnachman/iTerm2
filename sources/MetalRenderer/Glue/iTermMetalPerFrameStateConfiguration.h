@@ -93,6 +93,8 @@ NS_ASSUME_NONNULL_BEGIN
     // Other
     BOOL _showBroadcastStripes;
     BOOL _timestampsEnabled;
+    // Draw complex-script words at their natural width (see iTermNaturalWidthLayout).
+    BOOL _naturalWidthComplexScripts;
     BOOL _blinkingItemsVisible;
     PTYFontInfo *_timestampFontInfo;
     NSTimeInterval _timestampBaseline;

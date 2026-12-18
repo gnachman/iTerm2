@@ -25,9 +25,20 @@ a single review pass.
    does the missing step.
 4. **Back to step 2, with a new reviewer.** The loop ends when a review
    produces no blocking findings. The orchestrator then runs the gate
-   ([README.md §5](README.md)) and commits.
+   ([README.md §5](README.md)) and commits: at once and alone when it is
+   the only unit waiting, and otherwise in one gate over the units waiting
+   (those whose reviews ended while a gate ran or while the orchestrator
+   was busy), up to four, each then landing as its own commit ([orchestration.md §3](orchestration.md), “Gating reviewed
+   units in batches”; the owner, 2026-12-11).
 
 Rules for the loop:
+
+- **Bugs outside the change** that an author or reviewer comes across are
+  reported only if a real user could plausibly hit one, with the scenario
+  stated, and only with the advanced settings at their defaults unless
+  the app itself sets the one involved ([README.md §7](README.md), “Bugs
+  in the app”; decisions.md, 2026-12-05). Latent, hardening-only and
+  contrived findings are left out of the report.
 
 - **A reviewer is never reused.** Every review, in every round, is done by a
   fresh subagent that has seen nothing of the earlier rounds: not the earlier
@@ -41,7 +52,9 @@ Rules for the loop:
   [lifecycle.md §1](lifecycle.md), step 6: find a behavioral difference,
   with an input that shows it.
 - **Findings are labeled.** *Blocking*: a behavior difference, a procedure
-  not followed, a missing or inadequate test, a claim without its required
+  not followed, a missing or inadequate test, a test a fix or improve
+  commit adds that was not seen failing for its own reason, a claim
+  without its required
   evidence, a lint or snapshot that should have failed. *Non-blocking*:
   style, naming within the rules, optional improvements. Non-blocking
   findings are fixed if cheap and otherwise dropped; they never keep the loop
@@ -62,6 +75,23 @@ Rules for the loop:
   "Considered and rejected" stating the claim and the evidence, so that the
   next fresh reviewer sees it as a fact about the unit. A later reviewer may
   still raise it again with new evidence.
+- **Every test a fix or improve commit adds is seen failing,** for its
+  own reason: by the unfixed code, or, for a guard test the unfixed code
+  cannot make fail, by a named mutation of the code it guards. A test
+  that was not is shown failing, changed or removed before the change
+  lands (the owner, 2026-12-13: “Since you're using test-driven
+  development, you should always have a failing test that is fixed by
+  the change.”; the orchestrator reads this as covering commits that
+  change behavior, while a port's characterization tests keep the rules
+  [lifecycle.md](lifecycle.md) gives them: section 1 for the full path,
+  section 3 for the trivial and light paths). When only a sanitizer can
+  detect the fault a test guards, the failing and passing runs are made
+  in that mode: a nil crossing a nonnull parameter in the author's own
+  `-nullability` run; a data race in one targeted thread-mode run of
+  that test, with the fix undone and then with it, which the author
+  asks of the orchestrator (the one exception to the gate's rule of no
+  thread sanitizer, README.md §5), and the test's
+  comment says that only that check detects the fault.
 - **A test written for a finding stays.** It is part of the unit's tests from
   then on.
 - **The author is the same subagent across rounds** where that is possible,
@@ -116,7 +146,10 @@ items needing the owner's attention, and work continues elsewhere.
 Things that require the owner before they happen:
 
 - **A change to a rule** in these files.
-- **Anything in a hot path** ([performance.md §2](performance.md)).
+- **Anything in a hot path** that [hot-paths.md](hot-paths.md) defers
+  by its test (“What counts as a hot path”; a simple unit reached once
+  per line is not one, and is ported with a timing in its commit message;
+  [performance.md §2](performance.md)).
 - **The end of Phase 0** ([plan.md §1](plan.md)).
 - **Moving from one tier to the next** ([plan.md §1](plan.md)). The
   orchestrator queues the request before the current tier runs out, and
@@ -126,10 +159,14 @@ Things that require the owner before they happen:
   than being flaky ([test-speed.md §3](test-speed.md)).
 - **Reverting a port that has dependents.**
 - **Pushing.** Agents never push (section 5).
-- **Starting vm1.** vm1 is assigned to the migration and may be used for
-  hands-on QA without asking which VM to use. It is not left running, so
-  when VM work is ready the orchestrator asks the owner to start it. A unit
-  that needs VM QA is taken up to that step and queued until vm1 is running.
+- **Starting VM2.** VM2 is permanently assigned to the migration (the
+  owner, 2026-12-10; it was vm1 before) and may be used for hands-on QA
+  without asking which VM to use. By day, when VM work is ready and VM2
+  is not running, the orchestrator asks the owner to start it, and a unit
+  that needs VM QA is taken up to that step and queued until VM2 is
+  running. A night reaches VM2 through `tools/vm/qa.sh` with VM2's own
+  key, and when VM2 is not running it does not hold the unit for it
+  (orchestration.md §3, step 8).
 
 Things that do not require the owner: choosing the next unit, moving from one
 class to the next, starting or continuing the extractions from a giant class,
@@ -181,7 +218,7 @@ by seven. If the reset time changes, the table follows it.
   its commits and saves the others as "Stopping cleanly" says. It does not
   park that unit because of the cap; if the documents require parking it
   for another reason, it takes the next eligible unit the same way, unless
-  the closing-checks start time has passed. Once a unit has landed, the
+  that unit could no longer be committed by the clean stop. Once a unit has landed, the
   cap stops the night as on any other night. If usage at the start is at
   or over the cap, the prompt tells the orchestrator to do exactly one
   unit (resume the unparked claimed unit, else take the next eligible
@@ -196,27 +233,51 @@ by seven. If the reset time changes, the table follows it.
 - Work also stops when the owner starts using the checkout in the morning,
   whatever the budget says.
 
-**Closing checks before the stop.** The whole suites (the combined run,
+**Closing checks after the session.** The whole suites (the combined run,
 which is also the plain whole suite again after those in the gates of light
-and full commits, and the thread run), the `x86_64` build and the
-lints run once at the end of the session over everything that landed ([lifecycle.md §5](lifecycle.md)); the durations are there. The nightly prompt names the time they must start, 75
-minutes before the clean stop (`nightly_start.sh`, `CLOSING_RESERVE`); no
-unit starts that cannot be committed by then. A unit committed before the
-closing checks pass is *landed, closing checks pending*.
+and full commits, and the thread run), the `x86_64` build, the database
+refresh and the lints run once over everything that landed
+([lifecycle.md §5](lifecycle.md)); the durations are there. They give the
+only thread sanitizer verdict; the gates give the nullability verdict
+for each light and full unit too, since 2026-12-15 (README.md §5). Since 2026-12-13 the night session runs none of them: after
+it ends, `nightly_start.sh` runs `tools/swift_migration/closing_checks.py`
+in the clone, unattended, until `NIGHTLY_CLOSING_DEADLINE` (default 11:00),
+skipping every check the ledger shows already passed on the same code (the
+owner, 2026-12-13: “Do all six.”). Until then the prompt named a time 120
+minutes before the clean stop by which the session had to start them; now
+no unit starts that cannot be committed by the clean stop. The session
+never ends early for lack of a database refresh: it starts one as soon as
+one is needed and works until the clean stop unless the usage check says
+stop (the owner, 2026-12-14: “You could have run until hitting 28% quota
+but stopped around 15%”). A unit
+committed before the closing checks pass is *landed, closing checks
+pending*; the next session reads the result and the ledger first
+([lifecycle.md §5](lifecycle.md), “At the start of every session”).
 
 **Stopping cleanly.** When the cap is reached, or at the night's clean
 stop time, the orchestrator:
 
 1. Starts nothing new and lets running subagents finish. A background
    job that has not finished (a suite run, a build) is stopped or
-   abandoned, and the report says which, and which closing checks did
-   not run.
-2. Commits anything that has completed the loop and passed the gate.
+   abandoned, and the report says which.
+2. Commits anything that has completed the loop and passed the gate
+   (through `batch_gate.py land`; a batch whose landing stopped part way
+   is ended with `batch_gate.py abandon`).
 3. Saves any other uncommitted work as a patch and records it in
    `claims.md`, with the round the loop had reached.
 4. Returns the working tree to the last commit, so that in the morning the
-   tree is clean and builds.
-5. Writes the night's report.
+   tree is clean and builds, and nothing is left staged: the closing
+   checks after a night session run only on a clean tree. The records under `tmp/units/` and
+   `tmp/batch/` are left as they are: the next `batch_gate.py` command
+   marks each unit the return took out as absent, and a resumed unit is
+   collected and recorded again ([orchestration.md §3](orchestration.md),
+   "Records never go stale").
+5. Brings the files in `bugs/` up to date ([README.md §7](README.md),
+   “Bugs in the app”: each file whose source changed is read against the
+   code again), then writes the night's report, which says that the
+   closing checks run
+   after the session and that their result will be in
+   `tmp/closing-checks/latest-result.txt` in the clone.
 6. In a nightly session, releases its lanes and, as its last action, runs
    `tools/swift_migration/nightly_done.sh`, also when the work is done
    before the clean stop. It writes `session.done` in the run directory,
@@ -225,9 +286,19 @@ stop time, the orchestrator:
    at 01:40 sat at its prompt until 05:54).
 
 The orchestrator never waits on a background job without a bound: it
-waits with `python3 tools/swift_migration/suite_guard.py wait --pid PID
---seconds 540` in the foreground and looks at the clock after each return,
-instead of ending its turn to wait for the job's notification. An
+waits in the foreground and looks at the clock after each return, instead
+of ending its turn to wait for the job's notification. A build or test run
+is waited on with `build_queue.py wait JOB`; only the two jobs outside
+the build queue, the starting baseline and the starting database refresh,
+are waited on with `python3 tools/swift_migration/suite_guard.py wait
+--pid PID --seconds 540` ([orchestration.md §3](orchestration.md)). While authors
+or reviewers run, it checks each of them for actual progress at least once
+an hour, nudges one that shows none and replaces one that still does not
+respond, by day through a recurring scheduled check and at night through
+its waits and one armed monitor of the Monitor tool, whose expiry is
+meant to give it a turn, which has not yet been seen at night
+([orchestration.md §3](orchestration.md),
+“Checking on running agents”; the owner, 2026-12-11). An
 interactive session idle at its prompt gets no turn until something
 arrives: on 2026-11-24 the session ended its turn waiting for three suite
 runs that had hung, never got another turn, missed its clean stop at 05:15
@@ -332,14 +403,55 @@ nights have run, treat the mechanism as unproven.
   lost (observed with AskUserQuestion), so the session runs without
   AskUserQuestion; any other dialog open at the clean stop would still
   take it. For the scheduled
-  midnight start the six-hour limit comes first: clean stop 05:15, hard
-  limit 06:00. The 07:00 limit applies only to a later start (then 06:15
-  and 07:00). After the session the script compares the refs of the
-  owner's repositories with a record taken before it and lists any that
-  moved in the morning log; this is a report, not a stop, since his other
-  agents and worktrees share the repository. The headers of the three scripts say what each checks, how
+  midnight start the eight-hour limit comes first: clean stop 07:15, hard
+  limit 08:00. The 09:00 limit applies only to a later start (then 08:15
+  and 09:00). Both limits moved two hours later on 2026-12-09 (the owner:
+  “Hard limit should be 2 hours later”; decisions.md). After the session
+  the script compares the refs of the owner's repositories with a record
+  taken before it and lists any that moved in the morning log; this is a
+  report, not a stop, since his other agents and worktrees share the
+  repository. Then it runs the closing checks in the clone, still holding
+  its lock, until `NIGHTLY_CLOSING_DEADLINE` (default 11:00): about two
+  hours when nothing is skipped, so on a night that used its time they
+  end around 10:00. They do not run when the session never started
+  working, when the clone's layout check fails, or when the tree is not
+  clean; the log says why and how to run them later. The morning log
+  names the result file and gives one line per check; the night's exit
+  status stays the session's whatever they find. To stop them, the owner
+  runs the same command that stops a night in progress, `launchctl kill
+  SIGTERM gui/$(id -u)/com.googlecode.iterm2.swift-migration-nightly`:
+  the runner stops its build queue job and writes its result within
+  about 150 seconds. The headers of the three scripts say what each checks, how
   the session's permissions are restricted, and what a misbehaving session
   could still do. Nothing is installed.
+- *Judging a dry run.* `nightly_start.sh --dry-run` runs the checks a
+  real night runs at its start, in this shell's environment and against
+  the clone and usage as they are now, and goes on past one that would
+  stop a real run, so that one pass lists every problem. It also asks
+  launchd whether the nightly job is loaded. Its last line, after the
+  log's date and pid prefix, ends with the verdict, `dry run: verdict: a
+  real run would start` or `dry run: verdict: a real run would NOT start
+  (exit N): <the first reason>`, with the number of further reasons, and
+  it exits 0 only in the first case: 13 when a real run would not start,
+  or the status of a check that stops the dry run too (a bad `NIGHTLY_`
+  variable 64, a failed setup step 7), still with the verdict last. The
+  night is ready only when the dry run exits 0 and its last line ends
+  with the start verdict; judge it by those two, never by the lines
+  before them or by a filtered view of them. Run it by day with
+  `NIGHTLY_NOW=<date of the coming midnight>T00:00:00`, since without it
+  the start window itself is a refusal. “Would start” means only that the
+  session would be launched. The dry run cannot see the launchd plist's
+  own environment (`PATH`, `PYTHON`, `NIGHTLY_ONE_UNIT_DATE`,
+  `NIGHTLY_CLONE`); whether the owner is logged in and the Mac awake at
+  midnight; usage between now and midnight; a rebase conflict, a
+  force-push or a failed fetch in the refresh; rule or agent-definition
+  changes that arrive with the refresh; changes to the clone, the lock,
+  the socket or the lanes made after it; or failures after the start (the
+  trust dialog, a stall, a session that does not start). On 2026-12-15 two dry runs logged
+  “a real run would exit 8” (the clone's master changed an agent
+  definition that was not upstream) and still exited 0; the night was
+  judged ready on the exit status and a filtered view, and the real run
+  refused at midnight.
 - *Build lanes.* The nightly orchestrator uses build lanes as the daytime
   one does ([orchestration.md §3](orchestration.md); decisions.md,
   2026-11-20). The nightly clone's lanes live in `<clone>.lanes/`, beside
@@ -440,9 +552,15 @@ usage cannot spend the week's quota.
 - **The night's report** is for the morning review. It lists, from the
   commit trailers, each unit touched with its commits and kinds; how many
   review rounds each took; findings that were rejected, with the evidence;
-  anything parked; each closing check with its result, duration and run
-  directory, and the units still *landed, closing checks pending*; new entries in `owner-queue.md`, `bugs.md` and
-  `traps.md`; the usage at the start and end; and why the run stopped. It is
+  anything parked; which units were gated together as a batch, and for
+  a batch gate that failed, what failed and how it was resolved; each
+  agent nudged or replaced for showing no progress, and whether the
+  Monitor tool's expiry notices gave the session turns; for each change the user can see, whether it was checked
+  by hand on VM2 and why or why not; what the closing checks' last result
+  and the ledger said at the start and what was done about it, that
+  tonight's checks run after the session and where their result will be,
+  and the units still *landed, closing checks pending*; new entries in `owner-queue.md`, `bugs.md` and
+  `traps.md`; the files added to or deleted from `bugs/`, and the bugs fixed; the usage at the start and end; and why the run stopped. It is
   written to `tmp/` and is not committed, since everything in it that
   matters is also in the repository.
 - **If the owner rejects a commit in the morning**, it is reverted or

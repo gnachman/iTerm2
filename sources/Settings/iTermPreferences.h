@@ -213,6 +213,7 @@ extern NSString *const kPreferenceKeyAPIAuthentication;
 extern NSString *const kPreferenceKeyEnableAI;
 extern NSString *const kPreferenceKeyBidi;
 extern NSString *const kPreferenceKeySshIntegrationForURLs;
+extern NSString *const kPreferenceKeyNaturalWidthComplexScripts;
 
 extern NSString *const kPhonyPreferenceKeyInstallAIPlugin;
 extern NSString *const kPreferenceKeyPhonyAllowSendingClipboardContents;
@@ -444,6 +445,9 @@ extern NSString *const iTermDefaultAIPrompt;
 + (NSString *)appVersionBeforeThisLaunch;
 + (NSSet<NSString *> *)allAppVersionsUsedOnThisMachine;
 
+// Every global setting's key and its default value.
++ (NSDictionary<NSString *, id> *)defaultValueMap;
+
 + (void)setObject:(id)object forKey:(NSString *)key;
 + (NSObject *)objectForKey:(NSString *)key;
 
@@ -502,6 +506,7 @@ extern NSString *const iTermDefaultAIPrompt;
 + (BOOL)maximizeThroughput;
 + (BOOL)useTmuxProfile;
 + (BOOL)bidiEnabled;
++ (BOOL)naturalWidthComplexScripts;
 + (BOOL)allowClipboardAccessFromTerminal;
 + (BOOL)dimOnlyText;
 + (int)sideMargins;

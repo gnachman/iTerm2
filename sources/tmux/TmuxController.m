@@ -18,7 +18,6 @@
 #import "iTermKeystroke.h"
 #import "iTermLSOF.h"
 #import "iTermNotificationController.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermPreferences.h"
 #import "iTermProfilePreferences.h"
 #import "iTermShortcut.h"
@@ -825,7 +824,7 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
     RLog(@"initialListWindowsResponse called");
     TSVDocument *doc = [response tsvDocumentWithFields:[self listWindowFields] workAroundTabBug:_shouldWorkAroundTabBug];
     if (!doc) {
-        RLog(@"Failed to parse %@", response);
+        RLog(@"Failed to parse %@", RLogRedact(response, [NSString stringWithFormat:@"[%@ characters]", @(response.length)]));
         [gateway_ abortWithErrorMessage:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"TmuxController.BadInitialListWindowsResponse", nil, [NSBundle mainBundle], @"Bad response for initial list windows request: %@", @"Error shown when tmux returns an unparseable response to the initial list-windows request; %@ is the raw response"), response]];
         return;
     }
@@ -1229,6 +1228,12 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
         // Only a server that took the new-layouts flag sends JSON, and it has floating panes.
         RLog(@"tmux sends JSON layouts, so it supports floating panes");
         _supportsFloatingPanes = YES;
+        // These follow every window or every pane, which only a server with floating panes needs.
+        // They must never be made on an older server: before 3.7, tmux checks an every-window or
+        // every-pane subscription with no session when a detaching client is between leaving its
+        // session and closing its connection, and the server crashes. Any server that sends JSON
+        // layouts checks for that.
+        [gateway_ subscribeToWindowLayouts];
         [self subscribeToPaneBorderLines];
     }
     NSMutableDictionary *parseTree = [[TmuxLayoutParser sharedInstance] parsedLayoutFromString:layout];
@@ -1920,14 +1925,13 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
 // Asks for JSON layouts, which include floating panes (tmux 3.8 and later). Before this, tmux leaves
 // floats out of the layouts it sends. tmux 3.2 and later ignore a flag they don't know, and older
 // versions fail the command, so it is sent tolerantly and layouts beginning with { are what show
-// it took effect. It must precede the first list-windows.
+// it took effect (see didLearnLayout:forWindow:). It must precede the first list-windows.
 - (void)enableNewLayouts {
     [gateway_ sendCommand:@"refresh-client -f new-layouts"
            responseTarget:nil
          responseSelector:nil
            responseObject:nil
                     flags:kTmuxGatewayCommandShouldTolerateErrors];
-    [gateway_ subscribeToWindowLayouts];
 }
 
 - (void)didPausePane:(int)wp {
@@ -2325,7 +2329,7 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
         }
     } else {
         RLog(@"Tmux server identity reply was unusable (%@); pane lookups for this server will not match.",
-             response);
+             RLogRedact(response, [NSString stringWithFormat:@"[%@ characters]", @(response.length)]));
     }
     // Socket path to DLog only: it reflects whatever `tmux -S` was given, often under $HOME and
     // sometimes carrying a user or project name, and the retrospective ring ships in
@@ -3261,8 +3265,16 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
                     flags:kTmuxGatewayCommandShouldTolerateErrors];
 }
 
-- (NSString *)stringByEscapingBackslashesAndRemovingNewlines:(NSString *)name {
-    return [[name stringByReplacingOccurrencesOfString:@"\n" withString:@" "] stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"];
+// Returns a quoted argument for a command that sets a name or title to exactly `name`.
+- (NSString *)quotedNameArgument:(NSString *)name {
+    // tmux 2.7 began expanding formats in names. If the version is not known assume it does, since
+    // a doubled # is harmless but running a command is not. Versions before 2.4 do not report their
+    // version, and neither do some later ones, so a minimum below 2.4 is only a lower bound.
+    const BOOL versionIsKnown = [self versionAtLeastDecimalNumberWithString:@"2.4"];
+    const BOOL expandsFormats = (!versionIsKnown ||
+                                 [self versionAtLeastDecimalNumberWithString:@"2.7"]);
+    NSString *literal = expandsFormats ? [name stringByEscapingTmuxFormats] : name;
+    return [NSString stringWithFormat:@"'%@'", [literal stringByEscapingForTmuxSingleQuotes] ?: @""];
 }
 
 - (void)setWindowTitleOverride:(NSString *)title
@@ -3276,12 +3288,12 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
                     toName:(NSString *)newName {
     NSString *theCommand;
     if (sessionNumber) {
-        theCommand = [NSString stringWithFormat:@"rename-window -t \"$%d:@%d\" \"%@\"",
+        theCommand = [NSString stringWithFormat:@"rename-window -t \"$%d:@%d\" %@",
                       sessionNumber.intValue,
                       windowId,
-                      [self stringByEscapingBackslashesAndRemovingNewlines:newName]];
+                      [self quotedNameArgument:newName]];
     } else {
-        theCommand = [NSString stringWithFormat:@"rename-window -t @%d \"%@\"", windowId, [self stringByEscapingBackslashesAndRemovingNewlines:newName]];
+        theCommand = [NSString stringWithFormat:@"rename-window -t @%d %@", windowId, [self quotedNameArgument:newName]];
     }
     [gateway_ sendCommand:theCommand
            responseTarget:nil
@@ -3300,8 +3312,8 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
     if (![self canRenamePane]) {
         return;
     }
-    NSString *theCommand = [NSString stringWithFormat:@"select-pane -t %%%d -T \"%@\"",
-                            windowPane, [self stringByEscapingBackslashesAndRemovingNewlines:newTitle]];
+    NSString *theCommand = [NSString stringWithFormat:@"select-pane -t %%%d -T %@",
+                            windowPane, [self quotedNameArgument:newTitle]];
     [gateway_ sendCommand:theCommand
            responseTarget:nil
          responseSelector:nil];
@@ -3634,9 +3646,9 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
 
 - (void)renameSessionNumber:(int)sessionNumber
                          to:(NSString *)newName {
-    NSString *renameCommand = [NSString stringWithFormat:@"rename-session -t \"$%d\" \"%@\"",
+    NSString *renameCommand = [NSString stringWithFormat:@"rename-session -t \"$%d\" %@",
                                sessionNumber,
-                               [newName stringByEscapingQuotes]];
+                               [self quotedNameArgument:newName]];
     [gateway_ sendCommand:renameCommand responseTarget:nil responseSelector:nil];
 }
 
@@ -3652,8 +3664,8 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
 
 - (void)addSessionWithName:(NSString *)sessionName
 {
-    NSString *attachCommand = [NSString stringWithFormat:@"new-session -s \"%@\"",
-                               [sessionName stringByEscapingQuotes]];
+    NSString *attachCommand = [NSString stringWithFormat:@"new-session -s %@",
+                               [self quotedNameArgument:sessionName]];
     [gateway_ sendCommand:attachCommand
            responseTarget:nil
          responseSelector:nil];
@@ -4346,7 +4358,7 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
     }
     NSString *paneID = [response stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (![paneID hasPrefix:@"%"]) {
-        RLog(@"new-pane failed: %@", response);
+        RLog(@"new-pane failed: %@", RLogRedact(response, [NSString stringWithFormat:@"[%@ characters]", @(response.length)]));
         completion(nil);
         return;
     }
@@ -4717,7 +4729,7 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
             if (!sstuple) {
                 return nil;
             }
-            if (!sstuple.firstObject.isNumeric || !sstuple.secondObject.isNumeric) {
+            if (!sstuple.firstObject.it_isNumeric || !sstuple.secondObject.it_isNumeric) {
                 return nil;
             }
             return [iTermTuple tupleWithObject:@([sstuple.firstObject intValue])
@@ -4835,9 +4847,9 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
                          equalToValue:exemplar];
                 _windowOpenerOptions[widString] = flags;
             }
-            if (widString.isNumeric && [hiddenWindows_ containsObject:@(widString.intValue)]) {
+            if (widString.it_isNumeric && [hiddenWindows_ containsObject:@(widString.intValue)]) {
                 NSString *terminalGUID = [[siblings filteredArrayUsingBlock:^BOOL(NSString *candidate) {
-                    return !candidate.isNumeric && ![candidate hasSuffix:@"_ph"];
+                    return !candidate.it_isNumeric && ![candidate hasSuffix:@"_ph"];
                 }] firstObject];
                 if (terminalGUID) {
                     [self setWindowID:widString.intValue buriedFromTerminalGUID:terminalGUID tabIndex:-1];
@@ -5073,7 +5085,7 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
         }
     } else {
         // A nil response means new-window failed.
-        RLog(@"Response to new-window doesn't look like a window id: \"%@\"", responseStr);
+        RLog(@"Response to new-window doesn't look like a window id: \"%@\"", RLogRedact(responseStr, [NSString stringWithFormat:@"[%@ characters]", @(responseStr.length)]));
         void (^completion)(int) = tuple.secondObject;
         if (completion) {
             completion(-1);
@@ -5356,11 +5368,16 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
 }
 
 - (void)copyBufferToLocalPasteboard:(NSString *)bufferName {
+    // Tolerates errors because the buffer may have been deleted by the time tmux gets this, as with
+    // “tmux set-buffer text \; paste-buffer -d”.
     [gateway_ sendCommand:[NSString stringWithFormat:@"show-buffer -b %@", bufferName]
            responseTarget:self
-         responseSelector:@selector(handleShowBuffer:)];
+         responseSelector:@selector(handleShowBuffer:)
+           responseObject:nil
+                    flags:kTmuxGatewayCommandShouldTolerateErrors];
 }
 
+// content is nil if the buffer no longer exists. The clipboard is left alone then.
 - (void)handleShowBuffer:(NSString *)content {
     if ([content length]) {
         NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];

@@ -1,0 +1,6 @@
+# margin-dch-at-right-margin
+description: DCH with DECLRMM on, margins at columns 3 to 10, and the cursor on column 10.
+send: \e[1;1Habcdefghijklmnopqrst
+# Enable left and right margins and set them to columns 3 through 10.
+send: \e[?69h\e[3;10s
+send: \e[1;10H\e[P

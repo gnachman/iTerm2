@@ -33,7 +33,7 @@
 
 @implementation ProfilesAdvancedPreferencesViewController {
     IBOutlet TriggerController *_triggerWindowController;
-    IBOutlet SmartSelectionController *_smartSelectionWindowController;
+    SmartSelectionController *_smartSelectionWindowController;
     IBOutlet iTermSemanticHistoryPrefsController *_semanticHistoryPrefController;
     IBOutlet NSTableView *_boundHostsTableView;
 
@@ -90,19 +90,19 @@
     [self addViewToSearchIndex:_triggersButton
                    displayName:NSLocalizedStringWithDefaultValue(@"ProfilesAdvanced.TriggersSearch", nil, [NSBundle mainBundle], @"Triggers", @"Search index display name for the triggers control")
                        phrases:@[ @"regular expression", @"regex" ]
-                           key:nil];
+                           key:@"NoUserDefaultTriggers"];
     [self addViewToSearchIndex:_smartSelectionButton
                    displayName:NSLocalizedStringWithDefaultValue(@"ProfilesAdvanced.SmartSelectionSearch", nil, [NSBundle mainBundle], @"Smart selection", @"Search index display name for the smart selection control")
                        phrases:@[ @"regular expression", @"regex" ]
-                           key:nil];
+                           key:@"NoUserDefaultSmartSelection"];
     [self addViewToSearchIndex:_automaticProfileSwitchingView
                    displayName:NSLocalizedStringWithDefaultValue(@"ProfilesAdvanced.AutomaticProfileSwitchingSearch", nil, [NSBundle mainBundle], @"Automatic profile switching rules", @"Search index display name for automatic profile switching rules")
                        phrases:@[]
-                           key:nil];
+                           key:@"NoUserDefaultAutomaticProfileSwitching"];
     [self addViewToSearchIndex:_semanticHistoryAction
                    displayName:NSLocalizedStringWithDefaultValue(@"ProfilesAdvanced.SemanticHistorySearch", nil, [NSBundle mainBundle], @"Semantic history", @"Search index display name for the semantic history control")
                        phrases:@[ @"cmd click", @"open file", @"open url" ]
-                           key:nil];
+                           key:@"NoUserDefaultSemanticHistory"];
     _enableAPSLogging.state = iTermUserDefaults.enableAutomaticProfileSwitchingLogging ? NSControlStateValueOn : NSControlStateValueOff;
 }
 
@@ -143,6 +143,8 @@
     [super reloadProfile];
     NSString *selectedGuid = [self.delegate profilePreferencesCurrentProfile][KEY_GUID];
     _triggerWindowController.guid = selectedGuid;
+    // Not the getter, which would make the controller and load its nib. editSmartSelection: gives
+    // a new one the guid.
     _smartSelectionWindowController.guid = selectedGuid;
     _semanticHistoryPrefController.guid = selectedGuid;
     [_boundHostsTableView reloadData];
@@ -224,20 +226,29 @@
 
 #pragma mark - Smart selection
 
+// Made on first use: its nib is loaded then, and it's given the profile shown.
+- (SmartSelectionController *)smartSelectionWindowController {
+    if (!_smartSelectionWindowController) {
+        _smartSelectionWindowController = [[SmartSelectionController alloc] initWithWindowNibName:@"SmartSelectionPanel"];
+        _smartSelectionWindowController.delegate = self;
+        // Load it now: setting its guid before the window loads would show nothing.
+        [_smartSelectionWindowController window];
+    }
+    return _smartSelectionWindowController;
+}
+
 - (IBAction)editSmartSelection:(id)sender {
-    [_smartSelectionWindowController window];
-    [_smartSelectionWindowController windowWillOpen];
+    SmartSelectionController *controller = self.smartSelectionWindowController;
+    // Of the profile shown, whenever the controller was made.
+    controller.guid = [self.delegate profilePreferencesCurrentProfileGuid];
+    [controller windowWillOpen];
     __weak __typeof(self) weakSelf = self;
-    [self.view.window beginSheet:_smartSelectionWindowController.window completionHandler:^(NSModalResponse returnCode) {
+    [self.view.window beginSheet:controller.window completionHandler:^(NSModalResponse returnCode) {
         __strong typeof(weakSelf) strongSelf = weakSelf;
         if (strongSelf) {
             [strongSelf->_smartSelectionWindowController.window close];
         }
     }];
-}
-
-- (IBAction)closeSmartSelectionSheet:(id)sender {
-    [self.view.window endSheet:_smartSelectionWindowController.window];
 }
 
 #pragma mark - Semantic History
@@ -282,12 +293,20 @@
 }
 
 - (void)removeBoundHostOnRow:(NSInteger)rowIndex {
+    const NSUInteger countBeforeEndingEdit = [[self boundHosts] count];
     // Causes editing to end. If you try to remove a cell that is being edited,
     // it tries to dereference the deleted cell. There doesn't seem to be an
     // API that explicitly ends editing.
     [_boundHostsTableView reloadData];
 
     NSMutableArray *temp = [[self boundHosts] mutableCopy];
+    if (temp.count != countBeforeEndingEdit) {
+        // Ending the edit can remove the edited rule itself: an empty or repeated rule is
+        // rejected, and the warning about a rule another profile has can remove it. Then the
+        // rule is already gone and rowIndex names the rule after it, which must stay.
+        DLog(@"Ending the edit already removed the rule on row %@", @(rowIndex));
+        return;
+    }
     if (rowIndex >= 0 && rowIndex < temp.count) {
         [temp removeObjectAtIndex:rowIndex];
         [self setObject:temp forKey:KEY_BOUND_HOSTS];

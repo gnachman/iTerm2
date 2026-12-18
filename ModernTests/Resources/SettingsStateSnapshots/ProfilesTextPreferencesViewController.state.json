@@ -1,0 +1,127 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton “Configure…” configureSmoothBlink:",
+      "key:ASCII Ligatures",
+      "key:Animate Movement Only in Interactive Apps",
+      "key:Cursor Blink Fade In Curve",
+      "key:Cursor Blink Fade In Duration",
+      "key:Cursor Blink Fade Out Curve",
+      "key:Cursor Blink Fade Out Duration",
+      "key:Cursor Blink Hidden Dwell",
+      "key:Cursor Blink Visible Dwell",
+      "key:Cursor Shadow",
+      "key:Cursor Smooth Blink",
+      "key:Non-ASCII Ligatures"
+    ],
+    "hidden" : [
+      "NSTextField “(recommended for this font)”",
+      "NSTextField “(recommended for this font)” #2",
+      "NSTextField “⚠️ This may reduce performance”",
+      "NSTextField “⚠️ This may reduce performance” #2"
+    ]
+  },
+  "changes" : {
+    "Animate Movement=on" : {
+      "enabled" : [
+        "key:Animate Movement Only in Interactive Apps"
+      ]
+    },
+    "Blinking Cursor=on" : {
+      "enabled" : [
+        "key:Cursor Smooth Blink"
+      ]
+    },
+    "browser profile" : {
+      "hidden" : [
+        "Affordance",
+        "Affordance #2",
+        "FontFamilyMemberPickerView didChange:",
+        "FontFamilyMemberPickerView didChange: #2",
+        "NSButton “Configure…” configureSmoothBlink:",
+        "NSButton “Manage Special Exceptions…” manageSpecialExceptions:",
+        "NSImageView",
+        "NSImageView #2",
+        "NSStepper stepper:",
+        "NSStepper stepper: #2",
+        "NSStepper stepper: #3",
+        "NSStepper stepper: #4",
+        "NSTextField",
+        "NSTextField #2",
+        "NSTextField “Cursor:”",
+        "NSTextField “Font:”",
+        "NSTextField “Non-ASCII Font:”",
+        "NSTextField “Normalization:”",
+        "NSTextField “Text Rendering:”",
+        "NSTextField “Thin strokes:”",
+        "NSTextField “Unicode:”",
+        "key:ASCII Anti Aliased",
+        "key:ASCII Ligatures",
+        "key:Ambiguous Double Width",
+        "key:Animate Movement",
+        "key:Animate Movement Only in Interactive Apps",
+        "key:Blink Allowed",
+        "key:Blinking Cursor",
+        "key:Cursor Hidden When Unfocused",
+        "key:Cursor Shadow",
+        "key:Cursor Smooth Blink",
+        "key:Cursor Smooth Slide",
+        "key:Cursor Type",
+        "key:Draw Powerline Glyphs",
+        "key:Horizontal Spacing",
+        "key:Non-ASCII Anti Aliased",
+        "key:Non-ASCII Ligatures",
+        "key:Thin Strokes",
+        "key:Unicode Normalization",
+        "key:Unicode Version",
+        "key:Use Bold Font",
+        "key:Use Italic Font",
+        "key:Use Non-ASCII Font",
+        "key:Vertical Spacing"
+      ]
+    },
+    "Use Non-ASCII Font=off" : {
+      "hidden" : [
+        "Affordance #2",
+        "FontFamilyMemberPickerView didChange: #2",
+        "NSButton “Manage Special Exceptions…” manageSpecialExceptions:",
+        "NSStepper stepper: #4",
+        "NSTextField #2",
+        "key:Non-ASCII Anti Aliased",
+        "key:Non-ASCII Ligatures"
+      ]
+    }
+  },
+  "dependencies" : {
+    "Animate Movement Only in Interactive Apps" : [
+      "Animate Movement"
+    ],
+    "Cursor Blink Fade In Curve" : [
+      "Blinking Cursor",
+      "Cursor Smooth Blink"
+    ],
+    "Cursor Blink Fade In Duration" : [
+      "Blinking Cursor",
+      "Cursor Smooth Blink"
+    ],
+    "Cursor Blink Fade Out Curve" : [
+      "Blinking Cursor",
+      "Cursor Smooth Blink"
+    ],
+    "Cursor Blink Fade Out Duration" : [
+      "Blinking Cursor",
+      "Cursor Smooth Blink"
+    ],
+    "Cursor Blink Hidden Dwell" : [
+      "Blinking Cursor",
+      "Cursor Smooth Blink"
+    ],
+    "Cursor Blink Visible Dwell" : [
+      "Blinking Cursor",
+      "Cursor Smooth Blink"
+    ],
+    "Cursor Smooth Blink" : [
+      "Blinking Cursor"
+    ]
+  }
+}

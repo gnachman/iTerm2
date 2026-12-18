@@ -25,11 +25,23 @@ class SessionNameBuiltInFunction: NSObject, iTermBuiltInFunctionProtocol {
                             argProfileName: iTermVariableKeySessionProfileName],
             context: .session,
             sideEffectsPlaceholder: nil) { parameters, completion in
-                let name = parameters[argName] as? String
-                let profileName = parameters[argProfileName] as? String
-                completion(name ?? profileName ?? "Untitled", nil)
+                completion(sessionName(name: parameters[argName] as? String,
+                                       profileName: parameters[argProfileName] as? String),
+                           nil)
             }
         iTermBuiltInFunctions.sharedInstance().register(builtInFunction,
                                                         namespace: "iterm2.private")
+    }
+
+    /// What session_name() currently returns for the session that owns
+    /// `scope`, for a caller that needs the value once rather than kept up
+    /// to date.
+    static func sessionName(in scope: iTermVariableScope) -> String {
+        return sessionName(name: scope.value(forVariableName: iTermVariableKeySessionName) as? String,
+                           profileName: scope.value(forVariableName: iTermVariableKeySessionProfileName) as? String)
+    }
+
+    private static func sessionName(name: String?, profileName: String?) -> String {
+        return name ?? profileName ?? "Untitled"
     }
 }

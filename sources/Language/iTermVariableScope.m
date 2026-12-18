@@ -159,7 +159,9 @@ NS_ASSUME_NONNULL_BEGIN
     }
     __block NSString *strippedOut = nil;
     iTermVariables *owner = [_frames it_objectPassingTest:^BOOL(iTermTuple<NSString *,iTermVariables *> *element, NSUInteger index, BOOL *stop) {
-        if (element.firstObject == nil && [element.secondObject valueForVariableName:parts[0]]) {
+        // A computed value owns its name even while its target is missing, so references through
+        // it link here and are notified when the target appears.
+        if (element.firstObject == nil && [element.secondObject hasValueOrComputedValueNamed:parts[0]]) {
             strippedOut = key;
             return YES;
         } else {

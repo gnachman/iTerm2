@@ -1,0 +1,287 @@
+{
+  "otherControls" : [
+    {
+      "action" : "add:",
+      "class" : "NSButton"
+    },
+    {
+      "action" : "configureQuickLook:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:CommandSelection",
+      "title" : "Configure…",
+      "toolTip" : "Web Quick Look, hover timing, and the domains that may be previewed on hover."
+    },
+    {
+      "action" : "loadDefaults:",
+      "class" : "NSButton",
+      "title" : "Load Defaults"
+    },
+    {
+      "action" : "remove:",
+      "class" : "NSButton"
+    },
+    {
+      "class" : "NSTableView",
+      "columns" : [
+        "AutomaticTableColumnIdentifier.0: Action",
+        "AutomaticTableColumnIdentifier.1: Mouse Button/Trackpad Gesture"
+      ]
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Clicks:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Focus:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Mouse Reporting:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Preview links on hover:"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "Focus follows mouse",
+      "identifier" : "FocusFollowsMouse",
+      "keywordPhrases" : [
+        "Focus follows mouse"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Focus window after right or middle click",
+      "identifier" : "FocusOnRightOrMiddleClick",
+      "keywordPhrases" : [
+        "Focus window after right or middle click"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Mouse reporting supports horizontal scrolling",
+      "identifier" : "ReportHorizontalScrollEvents",
+      "keywordPhrases" : [
+        "When enabled, mouse reporting takes priority over swipe to switch tabs. Disable this if swiping to switch tabs sometimes doesn’t work.",
+        "Mouse reporting supports horizontal scrolling"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Off",
+      "identifier" : "QuickLookHoverMode",
+      "keywordPhrases" : [
+        "Off",
+        "Off",
+        "Hover",
+        "⌘ + Hover",
+        "Off"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Right click reported to apps, does not open menu",
+      "identifier" : "ReportRightClick",
+      "keywordPhrases" : [
+        "For terminal applications that use mouse reporting, turning this on allows right click (or two finger tap on a trackpad) to be reported instead of opening the context menu.",
+        "Right click reported to apps, does not open menu"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Three-finger tap emulates middle click",
+      "identifier" : "ThreeFingerEmulates",
+      "keywordPhrases" : [
+        "Three-finger tap emulates middle click"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "^-Click reported to apps, does not open menu",
+      "identifier" : "PassOnControlClick",
+      "keywordPhrases" : [
+        "For terminal applications that use mouse reporting, turning this on allows control-click to be reported instead of opening the context menu.",
+        "^-Click reported to apps, does not open menu"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "…even to views like Search or Composer",
+      "identifier" : "FFM Including Subviews",
+      "keywordPhrases" : [
+        "…even to views like Search or Composer"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "⌘-Click opens filename/URL (semantic history)",
+      "identifier" : "CommandSelection",
+      "keywordPhrases" : [
+        "⌘-Click opens filename/URL (semantic history)"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "⌥-Click moves cursor",
+      "identifier" : "OptionClickMovesCursor",
+      "keywordPhrases" : [
+        "If enabled, option-click sends arrow keys to move the cursor's position. If Shell Integration is installed then it does not take effect at the command line.",
+        "⌥-Click moves cursor"
+      ],
+      "profileTypes" : 3
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:FFM Including Subviews",
+        "title" : "Focus follows mouse"
+      },
+      "key" : "FocusFollowsMouse",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:FocusFollowsMouse",
+        "title" : "Three-finger tap emulates middle click"
+      },
+      "key" : "ThreeFingerEmulates",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:FocusOnRightOrMiddleClick",
+        "title" : "…even to views like Search or Composer"
+      },
+      "key" : "FFM Including Subviews",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:OptionClickMovesCursor",
+        "title" : "⌘-Click opens filename/URL (semantic history)"
+      },
+      "key" : "CommandSelection",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:PassOnControlClick",
+        "title" : "Mouse reporting supports horizontal scrolling",
+        "toolTip" : "When enabled, mouse reporting takes priority over swipe to switch tabs. Disable this if swiping to switch tabs sometimes doesn’t work."
+      },
+      "key" : "ReportHorizontalScrollEvents",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:QuickLookHoverMode",
+        "title" : "Right click reported to apps, does not open menu",
+        "toolTip" : "For terminal applications that use mouse reporting, turning this on allows right click (or two finger tap on a trackpad) to be reported instead of opening the context menu."
+      },
+      "key" : "ReportRightClick",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:ReportHorizontalScrollEvents",
+        "title" : "Focus window after right or middle click"
+      },
+      "key" : "FocusOnRightOrMiddleClick",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:ReportRightClick",
+        "title" : "^-Click reported to apps, does not open menu",
+        "toolTip" : "For terminal applications that use mouse reporting, turning this on allows control-click to be reported instead of opening the context menu."
+      },
+      "key" : "PassOnControlClick",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:ThreeFingerEmulates",
+        "title" : "⌥-Click moves cursor",
+        "toolTip" : "If enabled, option-click sends arrow keys to move the cursor's position. If Shell Integration is installed then it does not take effect at the command line."
+      },
+      "key" : "OptionClickMovesCursor",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Off [0]",
+          "Hover [1]",
+          "⌘ + Hover [2]"
+        ],
+        "nextKeyView" : "NSButton “Configure…”"
+      },
+      "key" : "QuickLookHoverMode",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "popup"
+    }
+  ]
+}

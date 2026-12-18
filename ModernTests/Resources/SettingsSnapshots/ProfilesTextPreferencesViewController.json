@@ -1,0 +1,835 @@
+{
+  "otherControls" : [
+    {
+      "action" : "configureSmoothBlink:",
+      "class" : "NSButton",
+      "title" : "Configure…"
+    },
+    {
+      "action" : "didChange:",
+      "class" : "FontFamilyMemberPickerView",
+      "items" : "dynamic",
+      "tag" : -1
+    },
+    {
+      "action" : "didChange:",
+      "class" : "FontFamilyMemberPickerView",
+      "items" : "dynamic",
+      "tag" : -1
+    },
+    {
+      "action" : "manageSpecialExceptions:",
+      "class" : "NSButton",
+      "title" : "Manage Special Exceptions…"
+    },
+    {
+      "action" : "stepper:",
+      "class" : "NSStepper",
+      "range" : [
+        "1.0",
+        "256.0",
+        "1.0"
+      ]
+    },
+    {
+      "action" : "stepper:",
+      "class" : "NSStepper",
+      "range" : [
+        "1.0",
+        "256.0",
+        "1.0"
+      ]
+    },
+    {
+      "action" : "stepper:",
+      "class" : "NSStepper",
+      "range" : [
+        "50.0",
+        "200.0",
+        "1.0"
+      ]
+    },
+    {
+      "action" : "stepper:",
+      "class" : "NSStepper",
+      "range" : [
+        "50.0",
+        "200.0",
+        "1.0"
+      ]
+    },
+    {
+      "class" : "Affordance",
+      "items" : "dynamic",
+      "tag" : -1
+    },
+    {
+      "class" : "Affordance",
+      "items" : "dynamic",
+      "tag" : -1
+    },
+    {
+      "class" : "NSImageView"
+    },
+    {
+      "class" : "NSImageView"
+    },
+    {
+      "class" : "NSTextField"
+    },
+    {
+      "class" : "NSTextField"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "(recommended for this font)"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "(recommended for this font)"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Cursor:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Font:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Non-ASCII Font:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Normalization:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Text Rendering:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Thin strokes:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Unicode:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "⚠️ This may reduce performance"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "⚠️ This may reduce performance"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "Allow blinking text",
+      "identifier" : "Blink Allowed",
+      "keywordPhrases" : [
+        "Allow blinking text"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Allow italic text",
+      "identifier" : "Use Italic Font",
+      "keywordPhrases" : [
+        "Allow italic text"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Ambiguous characters are double-width",
+      "identifier" : "Ambiguous Double Width",
+      "keywordPhrases" : [
+        "If you work mostly in East Asian languages this can be helpful. For most users, it causes misalignment.",
+        "Ambiguous characters are double-width"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Animate large movements",
+      "identifier" : "Animate Movement",
+      "keywordPhrases" : [
+        "When enabled, large cursor movements get an animation to help your eye follow the cursor.",
+        "Animate large movements"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Anti-aliased",
+      "identifier" : "ASCII Anti Aliased",
+      "keywordPhrases" : [
+        "Anti-aliased"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Blink",
+      "identifier" : "Blinking Cursor",
+      "keywordPhrases" : [
+        "Blink"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Cursor style",
+      "identifier" : "Cursor Type",
+      "keywordPhrases" : [
+        "_",
+        "⏐",
+        "▋"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Draw bold text in bold font",
+      "identifier" : "Use Bold Font",
+      "keywordPhrases" : [
+        "Draw bold text in bold font"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Dwell invisible",
+      "identifier" : "Cursor Blink Hidden Dwell",
+      "keywordPhrases" : [
+        "Dwell invisible"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Dwell visible",
+      "identifier" : "Cursor Blink Visible Dwell",
+      "keywordPhrases" : [
+        "Dwell visible"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Fade in curve",
+      "identifier" : "Cursor Blink Fade In Curve",
+      "keywordPhrases" : [
+        "Linear",
+        "Linear",
+        "Ease In",
+        "Ease Out",
+        "Ease In-Out",
+        "Linear",
+        "Fade in curve"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Fade in duration",
+      "identifier" : "Cursor Blink Fade In Duration",
+      "keywordPhrases" : [
+        "Fade in duration"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Fade out curve",
+      "identifier" : "Cursor Blink Fade Out Curve",
+      "keywordPhrases" : [
+        "Linear",
+        "Linear",
+        "Ease In",
+        "Ease Out",
+        "Ease In-Out",
+        "Linear",
+        "Fade out curve"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Fade out duration",
+      "identifier" : "Cursor Blink Fade Out Duration",
+      "keywordPhrases" : [
+        "Fade out duration"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Hide when keyboard focus lost",
+      "identifier" : "Cursor Hidden When Unfocused",
+      "keywordPhrases" : [
+        "When enabled, large cursor movements get an animation to help your eye follow the cursor. They are enabled only in interactive application (i.e., in alternate screen mode).",
+        "Hide when keyboard focus lost"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Horizontal spacing",
+      "identifier" : "Horizontal Spacing",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Normalization",
+      "identifier" : "Unicode Normalization",
+      "keywordPhrases" : [
+        "None",
+        "None",
+        "NFC",
+        "NFD",
+        "HFS+",
+        "None",
+        "Normalization"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Shadow",
+      "identifier" : "Cursor Shadow",
+      "keywordPhrases" : [
+        "Underline and vertical bar cursors can cast a soft drop shadow onto the character beneath the cursor, giving it a sense of depth.",
+        "Shadow"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Smooth blink",
+      "identifier" : "Cursor Smooth Blink",
+      "keywordPhrases" : [
+        "Smooth blink"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Smooth-typing animation",
+      "identifier" : "Cursor Smooth Slide",
+      "keywordPhrases" : [
+        "When enabled, small horizontal cursor movements are animated. The box cursor animates only when GPU rendering is in use.",
+        "Smooth-typing animation"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Thin strokes",
+      "identifier" : "Thin Strokes",
+      "keywordPhrases" : [
+        "Never",
+        "Never",
+        "Always",
+        "On Retina Displays",
+        "",
+        "With Dark Backgrounds",
+        "On Retina Displays and Dark Backgrounds",
+        "Never",
+        "Thin strokes"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use Unicode version 9+ widths",
+      "identifier" : "Unicode Version",
+      "keywordPhrases" : [
+        "Apps (such as your shell or your editor) expect each character to have a particular “width,” between 0 and 2 cells. If the app and the terminal emulator have different width tables, rendering problems ensue. Notably, Unicode 8 defines most Emoji to be 1 cell wide. Most fonts render them as two cells wide. Unicode 9 fixes this. If your apps have been updated for Unicode 9, you should enable this.",
+        "Use Unicode version 9+ widths"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use a different font for non-ASCII text",
+      "identifier" : "Use Non-ASCII Font",
+      "keywordPhrases" : [
+        "The non-ASCII font affects all characters above code point 127.",
+        "Use a different font for non-ASCII text"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use built-in Powerline glyphs",
+      "identifier" : "Draw Powerline Glyphs",
+      "keywordPhrases" : [
+        "Use built-in Powerline glyphs"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use ligatures",
+      "identifier" : "ASCII Ligatures",
+      "keywordPhrases" : [
+        "If you turn this on, optional ligatures in this font will be enabled. It forces iTerm2 to use a slower text rendering algorithm.",
+        "Use ligatures"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Vertical spacing",
+      "identifier" : "Vertical Spacing",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "…but only in interactive apps",
+      "identifier" : "Animate Movement Only in Interactive Apps",
+      "keywordPhrases" : [
+        "When enabled, cursor animation only occurs in alternate screen mode. When disabled, cursor movements are always animated.",
+        "…but only in interactive apps"
+      ],
+      "profileTypes" : 1
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "accessibilityLabel" : "Animate cursor only in interactive apps",
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:ASCII Anti Aliased",
+        "title" : "…but only in interactive apps",
+        "toolTip" : "When enabled, cursor animation only occurs in alternate screen mode. When disabled, cursor movements are always animated."
+      },
+      "key" : "Animate Movement Only in Interactive Apps",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "accessibilityLabel" : "Anti-alias ASCII text",
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Anti-aliased"
+      },
+      "key" : "ASCII Anti Aliased",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "accessibilityLabel" : "Anti-alias non-ASCII text",
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Anti-aliased"
+      },
+      "key" : "Non-ASCII Anti Aliased",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "accessibilityLabel" : "Use ligatures for ASCII text",
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Use ligatures",
+        "toolTip" : "If you turn this on, optional ligatures in this font will be enabled. It forces iTerm2 to use a slower text rendering algorithm."
+      },
+      "key" : "ASCII Ligatures",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "accessibilityLabel" : "Use ligatures for non-ASCII text",
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Use ligatures",
+        "toolTip" : "If you turn this on, optional ligatures in this font will be enabled. It forces iTerm2 to use a slower text rendering algorithm."
+      },
+      "key" : "Non-ASCII Ligatures",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "cells" : [
+          "_ [0]",
+          "⏐ [1]",
+          "▋ [2]"
+        ],
+        "class" : "NSMatrix",
+        "nextKeyView" : "key:Blinking Cursor"
+      },
+      "key" : "Cursor Type",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "matrix"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Use a different font for non-ASCII text",
+        "toolTip" : "The non-ASCII font affects all characters above code point 127."
+      },
+      "key" : "Use Non-ASCII Font",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Linear [0]",
+          "Ease In [1]",
+          "Ease Out [2]",
+          "Ease In-Out [3]"
+        ]
+      },
+      "key" : "Cursor Blink Fade In Curve",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Fade in curve:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Linear [0]",
+          "Ease In [1]",
+          "Ease Out [2]",
+          "Ease In-Out [3]"
+        ]
+      },
+      "key" : "Cursor Blink Fade Out Curve",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Fade out curve:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Never [0]",
+          "Always [3]",
+          "On Retina Displays [4]",
+          "---",
+          "With Dark Backgrounds [2]",
+          "On Retina Displays and Dark Backgrounds [1]"
+        ]
+      },
+      "key" : "Thin Strokes",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Thin strokes:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "None [0]",
+          "NFC [1]",
+          "NFD [2]",
+          "HFS+ [3]"
+        ]
+      },
+      "key" : "Unicode Normalization",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Normalization:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:ASCII Anti Aliased",
+        "title" : "Animate large movements",
+        "toolTip" : "When enabled, large cursor movements get an animation to help your eye follow the cursor."
+      },
+      "key" : "Animate Movement",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:ASCII Anti Aliased",
+        "title" : "Blink"
+      },
+      "key" : "Blinking Cursor",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:ASCII Anti Aliased",
+        "title" : "Hide when keyboard focus lost",
+        "toolTip" : "When enabled, large cursor movements get an animation to help your eye follow the cursor. They are enabled only in interactive application (i.e., in alternate screen mode)."
+      },
+      "key" : "Cursor Hidden When Unfocused",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:ASCII Anti Aliased",
+        "title" : "Shadow",
+        "toolTip" : "Underline and vertical bar cursors can cast a soft drop shadow onto the character beneath the cursor, giving it a sense of depth."
+      },
+      "key" : "Cursor Shadow",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:ASCII Anti Aliased",
+        "title" : "Smooth blink"
+      },
+      "key" : "Cursor Smooth Blink",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:ASCII Anti Aliased",
+        "title" : "Smooth-typing animation",
+        "toolTip" : "When enabled, small horizontal cursor movements are animated. The box cursor animates only when GPU rendering is in use."
+      },
+      "key" : "Cursor Smooth Slide",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Name",
+        "title" : "Allow blinking text"
+      },
+      "key" : "Blink Allowed",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Name",
+        "title" : "Allow italic text"
+      },
+      "key" : "Use Italic Font",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Use Bold Font",
+        "title" : "Ambiguous characters are double-width",
+        "toolTip" : "If you work mostly in East Asian languages this can be helpful. For most users, it causes misalignment."
+      },
+      "key" : "Ambiguous Double Width",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Use Bold Font",
+        "title" : "Use Unicode version 9+ widths",
+        "toolTip" : "Apps (such as your shell or your editor) expect each character to have a particular “width,” between 0 and 2 cells. If the app and the terminal emulator have different width tables, rendering problems ensue. Notably, Unicode 8 defines most Emoji to be 1 cell wide. Most fonts render them as two cells wide. Unicode 9 fixes this. If your apps have been updated for Unicode 9, you should enable this."
+      },
+      "key" : "Unicode Version",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Draw bold text in bold font"
+      },
+      "key" : "Use Bold Font",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Use built-in Powerline glyphs"
+      },
+      "key" : "Draw Powerline Glyphs",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField"
+      },
+      "key" : "Cursor Blink Fade In Duration",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Fade in duration:"
+      },
+      "type" : "doubleTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField"
+      },
+      "key" : "Cursor Blink Fade Out Duration",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Fade out duration:"
+      },
+      "type" : "doubleTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField"
+      },
+      "key" : "Cursor Blink Hidden Dwell",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Dwell invisible:"
+      },
+      "type" : "doubleTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField"
+      },
+      "key" : "Cursor Blink Visible Dwell",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Dwell visible:"
+      },
+      "type" : "doubleTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField"
+      },
+      "key" : "Horizontal Spacing",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "integerTextField"
+    },
+    {
+      "control" : {
+        "class" : "NSTextField"
+      },
+      "key" : "Vertical Spacing",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "integerTextField"
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>waiting</title>
+<script>
+// These functions use the Notification API as a web page does and report
+// what the page sees, so that the tests can compare it with the WHATWG
+// Notifications standard. Every function but notificationWithoutPermission
+// expects the page's origin to have permission already.
+
+// Asks for permission twice with the deprecated callback form, once while
+// the page may not yet know the permission and so asks the app, and once
+// when it knows the answer already. Resolves with the two promises' values
+// followed by every call of either callback, after giving any late call
+// the chance to happen.
+async function permissionAnswersAndCallbackCalls() {
+    const calls = [];
+    const first = await Notification.requestPermission(permission => calls.push('first ' + permission));
+    const second = await Notification.requestPermission(permission => calls.push('second ' + permission));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return [first, second].concat(calls).join(', ');
+}
+
+// Posts notifications with and without the data option and returns, as
+// JSON, what their data attributes read.
+function dataAttributes() {
+    const given = { list: [1, 2], nested: { word: 'value' } };
+    const withData = new Notification('with data', { data: given });
+    const withoutData = new Notification('without data');
+    let uncloneable;
+    try {
+        new Notification('with a function as its data', { data: () => 1 });
+        uncloneable = 'no exception';
+    } catch (error) {
+        uncloneable = error.name;
+    }
+    return JSON.stringify({
+        data: withData.data,
+        isACopy: withData.data !== given,
+        sameObjectEachTime: withData.data === withData.data,
+        dataWhenNotGiven: withoutData.data,
+        uncloneable: uncloneable
+    });
+}
+
+// Posts a notification with no options and one with every option that a
+// page may give, and returns, as JSON, what their other standard
+// attributes read.
+function otherAttributes() {
+    function attributes(notification) {
+        return {
+            dir: notification.dir,
+            lang: notification.lang,
+            image: notification.image,
+            badge: notification.badge,
+            vibrate: notification.vibrate,
+            vibrateIsFrozen: Object.isFrozen(notification.vibrate),
+            timestampIsANumber: typeof notification.timestamp === 'number',
+            renotify: notification.renotify,
+            requireInteraction: notification.requireInteraction,
+            actions: notification.actions,
+            actionsIsFrozen: Object.isFrozen(notification.actions),
+            isAnEventTarget: notification instanceof EventTarget
+        };
+    }
+    const plain = new Notification('plain');
+    const full = new Notification('full', {
+        dir: 'rtl',
+        lang: 'fr',
+        image: 'picture.png',
+        badge: '/badge.png',
+        vibrate: [100, 50],
+        timestamp: 1234,
+        tag: 'tagged',
+        renotify: true,
+        requireInteraction: true
+    });
+    const singleVibration = new Notification('single vibration', { vibrate: 200 });
+    let badDirection;
+    try {
+        new Notification('bad direction', { dir: 'sideways' });
+        badDirection = 'no exception';
+    } catch (error) {
+        badDirection = error.name;
+    }
+    const plainAttributes = attributes(plain);
+    plainAttributes.timestampIsRecent = Math.abs(plain.timestamp - Date.now()) < 60000;
+    return JSON.stringify({
+        plain: plainAttributes,
+        full: attributes(full),
+        fullTimestamp: full.timestamp,
+        singleVibration: singleVibration.vibrate,
+        badDirection: badDirection
+    });
+}
+
+// One line for each event of the watched notification that a handler or
+// listener received: its name, then whether `this`, the event's target and
+// the event's current target were each the notification.
+const eventRecords = [];
+let watchedNotification = null;
+
+function record(name, notification, self, event, records = eventRecords) {
+    records.push(name + ' ' + (self === notification) + ' ' +
+                 (event.target === notification) + ' ' +
+                 (event.currentTarget === notification));
+}
+
+// Posts a notification that records each of its events through both its
+// on-event handler and a listener, and resolves when it has been shown.
+// For the show and close events the handler is set before the listener is
+// added, and for the click event after, so the records also show the
+// order in which they ran. A click sets the document's title to "clicked".
+function postWatchedNotification() {
+    return new Promise(resolve => {
+        const notification = new Notification('watched');
+        watchedNotification = notification;
+        for (const type of ['show', 'click', 'close']) {
+            const setHandler = () => {
+                notification['on' + type] = function(event) {
+                    record('on' + type, notification, this, event);
+                    if (type === 'show') {
+                        setTimeout(() => resolve('shown'), 0);
+                    }
+                    if (type === 'click') {
+                        setTimeout(() => { document.title = 'clicked'; }, 0);
+                    }
+                };
+            };
+            const addListener = () => {
+                notification.addEventListener(type, function(event) {
+                    record(type, notification, this, event);
+                });
+            };
+            if (type === 'click') {
+                addListener();
+                setHandler();
+            } else {
+                setHandler();
+                addListener();
+            }
+        }
+    });
+}
+
+// Closes the watched notification and returns every record, in the order
+// in which they were made.
+function closeWatchedNotificationAndReportItsEvents() {
+    watchedNotification.close();
+    return eventRecords.join(', ');
+}
+
+// Creates a notification while the page lacks permission, records its
+// error and close events through its on-event handlers and listeners,
+// waits for the error event and one more turn of the event loop, closes
+// it, waits one more turn, and resolves with JSON describing what
+// happened. Resolves with a note instead if no error event came within
+// `milliseconds`.
+async function notificationWithoutPermission(milliseconds) {
+    const notification = new Notification('without permission', { tag: 'without permission' });
+    const records = [];
+    let errorFired;
+    const errorEvent = new Promise(resolve => { errorFired = resolve; });
+    for (const type of ['error', 'close']) {
+        notification['on' + type] = function(event) {
+            record('on' + type, notification, this, event, records);
+        };
+        notification.addEventListener(type, function(event) {
+            record(type, notification, this, event, records);
+            if (type === 'error') {
+                errorFired();
+            }
+        });
+    }
+    const outcome = await Promise.race([
+        errorEvent.then(() => 'error'),
+        new Promise(resolve => setTimeout(() => resolve('no error event'), milliseconds))
+    ]);
+    if (outcome !== 'error') {
+        return outcome;
+    }
+    await new Promise(resolve => setTimeout(resolve, 0));
+    notification.close();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    return JSON.stringify({
+        permission: Notification.permission,
+        isANotification: notification instanceof Notification,
+        records: records
+    });
+}
+</script>
+</head>
+<body>
+Web notification standard API test
+</body>
+</html>

@@ -192,6 +192,11 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
     NSMutableArray<PSMCachedTitle *> *_subtitleCache;
     NSTrackingArea *_cellTrackingArea;
     NSTrackingArea *_closeButtonTrackingArea;
+    // The views the tracking areas above were added to. Remembering these
+    // avoids searching view.trackingAreas, which copies an array and made
+    // relayout quadratic in the number of tabs.
+    __weak NSView *_cellTrackingAreaView;
+    __weak NSView *_closeButtonTrackingAreaView;
 }
 
 #pragma mark - Creation/Destruction
@@ -362,18 +367,34 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
     // building cached title inputs, so the cell's state stays valid across
     // style/height changes (e.g., Compact → Minimal at runtime).
     const NSRange newlineRange = [aString rangeOfString:@"\n"];
+    NSString *title = aString;
+    NSString *subtitle = nil;
     if (newlineRange.location != NSNotFound) {
-        NSString *firstLine = [aString substringToIndex:newlineRange.location];
-        NSString *subtitle = [aString substringFromIndex:NSMaxRange(newlineRange)];
-        [self reallySetStringValue:firstLine];
-        [self setSubtitleString:subtitle];
+        title = [aString substringToIndex:newlineRange.location];
+        subtitle = [aString substringFromIndex:NSMaxRange(newlineRange)];
+    }
+    // The label is bound to the tab's label, which programs that update their title often set
+    // to the same value again. Nothing changes then, so don't schedule a redraw.
+    //
+    // Skipping -updateStringValue: leaves _stringSize as it was, which is fine: nothing reads
+    // it except -encodeWithCoder: (-stringSize has no callers). Tab widths come from the
+    // style's -desiredWidthOfTabCell:, which measures the title itself. PSMYosemiteTabStyle and
+    // its subclasses remeasure whenever the attributed string differs, font included, and
+    // PSMTahoeTabStyle uses -cachedTitle, keyed on font size and its other inputs. So a font,
+    // style or height change never needs the label to be set again.
+    //
+    // Compare with the object value, not -stringValue, which is @"" for a cell that was never
+    // set: the first empty label must still be applied.
+    if ([title isEqual:[super objectValue]] &&
+        (subtitle == self.subtitleString || [subtitle isEqualToString:self.subtitleString])) {
         return;
     }
-    [self reallySetStringValue:aString];
-    [self setSubtitleString:nil];
+    [self reallySetStringValue:title];
+    [self setSubtitleString:subtitle];
 }
 
 - (void)reallySetStringValue:(NSString *)aString {
+    // This redraws through -[PSMTabBarControl updateCellInside:].
     [super setStringValue:aString];
 
     if (!_delayedStringValueTimer) {
@@ -390,7 +411,18 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
     _delayedStringValueTimer = nil;
     _stringSize = [[self cachedTitle] size];
     // need to redisplay now - binding observation was too quick.
-    [[self psmTabControlView] update:[[self psmTabControlView] automaticallyAnimates]];
+    [self contentsDidChange];
+}
+
+// Laying out and redrawing the whole bar is slow when there are many tabs, and programs that animate
+// their titles make it frequent. Don't do it for a change that shows only within this cell.
+- (void)contentsDidChange {
+    NSView<PSMTabBarControlProtocol> *control = [self psmTabControlView];
+    if ([control layoutDependsOnContentsOfCell:self]) {
+        [control update:[control automaticallyAnimates]];
+    } else {
+        [control redrawCell:self];
+    }
 }
 
 - (NSSize)stringSize {
@@ -491,7 +523,7 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
 
 - (void)setHasIcon:(BOOL)value {
     _hasIcon = value;
-    [[self psmTabControlView] update:[[self psmTabControlView] automaticallyAnimates]]; // binding notice is too fast
+    [self contentsDidChange]; // binding notice is too fast
 }
 
 - (BOOL)hasIcon {
@@ -650,19 +682,25 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
 }
 
 - (void)removeCloseButtonTrackingRectFrom:(NSView *)view {
-    [self removeTrackingArea:&_closeButtonTrackingArea from:view];
+    [self removeTrackingArea:&_closeButtonTrackingArea
+                     addedTo:&_closeButtonTrackingAreaView
+                        from:view];
 }
 
 - (void)removeCellTrackingRectFrom:(NSView *)view {
-    [self removeTrackingArea:&_cellTrackingArea from:view];
+    [self removeTrackingArea:&_cellTrackingArea
+                     addedTo:&_cellTrackingAreaView
+                        from:view];
 }
 
-- (void)removeTrackingArea:(NSTrackingArea * __strong *)areaPtr from:(NSView *)view {
+- (void)removeTrackingArea:(NSTrackingArea * __strong *)areaPtr
+                   addedTo:(NSView * __weak *)ownerPtr
+                      from:(NSView *)view {
     NSTrackingArea *area = *areaPtr;
     if (!area) {
         return;
     }
-    if (![view.trackingAreas containsObject:area]) {
+    if (view == nil || *ownerPtr != view) {
         return;
     }
     @try {
@@ -670,6 +708,7 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
     } @catch (NSException *exception) {
     }
     *areaPtr = nil;
+    *ownerPtr = nil;
 }
 
 - (void)setCellTrackingRect:(NSRect)rect
@@ -685,6 +724,7 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
                                                        userInfo:userData];
     [view addTrackingArea:area];
     _cellTrackingArea = area;
+    _cellTrackingAreaView = view;
 }
 
 - (void)setCloseButtonTrackingRect:(NSRect)rect
@@ -700,6 +740,7 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
                                                        userInfo:userData];
     [view addTrackingArea:area];
     _closeButtonTrackingArea = area;
+    _closeButtonTrackingAreaView = view;
 }
 
 - (void)moveCloseButtonTrackingRectTo:(NSRect)rect

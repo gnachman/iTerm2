@@ -46,6 +46,11 @@ static NSString *const kSavedArrangementWillChangeNotification = @"kSavedArrange
     IBOutlet NSButton *defaultButton_;
     IBOutlet iTermWorkgroupsEditingViewController *_workgroupsViewController;
     IBOutlet NSView *_workgroupsContainer;
+    // In PreferencePanel.xib: where the classic window's Arrangements tab shows the editor.
+    IBOutlet NSView *_arrangementsContainer;
+    // In WindowArrangementsEditor.xib: the editor.
+    IBOutlet NSView *_editorView;
+    BOOL _setUp;
 }
 
 + (WindowArrangements *)sharedInstance {
@@ -57,7 +62,35 @@ static NSString *const kSavedArrangementWillChangeNotification = @"kSavedArrange
     [defaultButton_ setEnabled:([WindowArrangements count] > 0) && ([tableView_ numberOfSelectedRows] == 1)];
 }
 
+- (void)loadEditorIntoContainer:(NSView *)container {
+    if (_editorView) {
+        return;
+    }
+    // Wakes this object up again, with the editor's outlets connected.
+    if (![[NSBundle bundleForClass:self.class] loadNibNamed:@"WindowArrangementsEditor" owner:self topLevelObjects:nil]) {
+        ITAssertWithMessage(NO, @"Couldn't load WindowArrangementsEditor");
+        return;
+    }
+    _editorView.frame = container.bounds;
+    _editorView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    container.autoresizesSubviews = YES;
+    [container addSubview:_editorView];
+    if (!self.isViewLoaded) {
+        // The new window's instance has no view of its own.
+        self.view = _editorView;
+    }
+}
+
 - (void)awakeFromNib {
+    if (_arrangementsContainer && !_editorView) {
+        // PreferencePanel.xib woke this up; the editor's nib wakes it again, connected.
+        [self loadEditorIntoContainer:_arrangementsContainer];
+        return;
+    }
+    if (_setUp || !tableView_) {
+        return;
+    }
+    _setUp = YES;
     [self updateActionsEnabled];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(updateTableView:)

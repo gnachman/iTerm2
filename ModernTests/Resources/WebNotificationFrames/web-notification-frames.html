@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>waiting</title>
+<script>
+// The page and its iframes talk only with postMessage, because a sandboxed
+// iframe has an origin of its own and cannot reach this page's objects.
+
+// Answers from the frames: a reply to a request to post goes to the waiting
+// promise, and an event (a click or close handler that ran) becomes the
+// document title, which the test watches.
+const pendingReplies = [];
+window.addEventListener('message', event => {
+    if (event.data && event.data.reply !== undefined) {
+        const resolve = pendingReplies.shift();
+        if (resolve) {
+            resolve(event.data.reply);
+        }
+    } else if (event.data && event.data.event !== undefined) {
+        document.title = event.data.event;
+    }
+});
+
+// Adds an iframe whose document is the frame-source template. A frame given
+// its document with srcdoc has this page's origin. With `sandboxed` true, the
+// frame is sandboxed without allow-same-origin, which gives it an opaque
+// origin of its own, like content embedded from another site. Resolves when
+// the frame has loaded.
+function addFrame(sandboxed) {
+    return new Promise(resolve => {
+        const frame = document.createElement('iframe');
+        if (sandboxed) {
+            frame.setAttribute('sandbox', 'allow-scripts');
+        }
+        frame.onload = () => resolve('loaded');
+        frame.srcdoc = document.getElementById('frame-source').innerHTML;
+        document.body.appendChild(frame);
+    });
+}
+
+// Asks the iframe to post a notification and resolves with its reply: the
+// notification's ID, or the permission if it was not granted.
+function postNotificationFromFrame() {
+    return new Promise(resolve => {
+        pendingReplies.push(resolve);
+        document.querySelector('iframe').contentWindow.postMessage('post', '*');
+    });
+}
+
+// Like postNotificationFromFrame, but resolves with a note instead if the
+// frame has not replied within `milliseconds`, as happens when its
+// permission request is never answered.
+function postNotificationFromFrameWithin(milliseconds) {
+    return Promise.race([
+        postNotificationFromFrame(),
+        new Promise(resolve => setTimeout(() => resolve('no answer to the permission request'), milliseconds))
+    ]);
+}
+
+// Asks the iframe to close the notification it posted last, as a page does
+// when it calls close().
+function closeNotificationInFrame() {
+    document.querySelector('iframe').contentWindow.postMessage('close', '*');
+}
+
+// Asks the iframe to post a notification while every timer that the page
+// script starts runs at once, and resolves with the notification's ID
+// followed by "closed" if the notification was closed by the time those
+// timers ran, or "open" if it was not.
+function postNotificationAndRunItsTimersFromFrame() {
+    return new Promise(resolve => {
+        pendingReplies.push(resolve);
+        document.querySelector('iframe').contentWindow.postMessage('post and run timers', '*');
+    });
+}
+
+// Asks the iframe to post two notifications with the same tag in one go, so
+// that the second replaces the first, and resolves with their IDs separated
+// by a space.
+function postTwoNotificationsWithTheSameTagFromFrame() {
+    return new Promise(resolve => {
+        pendingReplies.push(resolve);
+        document.querySelector('iframe').contentWindow.postMessage('post two with the same tag', '*');
+    });
+}
+
+// Asks the iframe to post `count` notifications and resolves with their IDs,
+// separated by spaces, in the order they were posted.
+function postNotificationsFromFrame(count) {
+    return new Promise(resolve => {
+        pendingReplies.push(resolve);
+        document.querySelector('iframe').contentWindow.postMessage({ postCount: count }, '*');
+    });
+}
+
+// Asks the iframe to call close() on the notification that it posted at
+// position `index` of its last postNotificationsFromFrame.
+function closeNotificationAtIndexInFrame(index) {
+    document.querySelector('iframe').contentWindow.postMessage({ closeIndex: index }, '*');
+}
+
+// Resolves with "granted" as soon as Notification.permission is "granted",
+// or with its value after `milliseconds`.
+function waitForGrantedPermission(milliseconds) {
+    return new Promise(resolve => {
+        const giveUp = setTimeout(() => resolve(Notification.permission), milliseconds);
+        const check = () => {
+            if (Notification.permission === 'granted') {
+                clearTimeout(giveUp);
+                resolve('granted');
+            } else {
+                setTimeout(check, 50);
+            }
+        };
+        check();
+    });
+}
+</script>
+</head>
+<body>
+<template id="frame-source">
+<script>
+// Asks for notification permission and posts one notification. Its click
+// and close handlers report to the parent page which ran, with the
+// notification's ID. The close handler records whether it ran within 25
+// seconds of posting, so that the test fails if the page script ever closes
+// the notification by itself after a delay instead of when the test asks.
+let lastNotification = null;
+// The notifications that postNotifications posted, in order.
+let postedNotifications = [];
+async function postFrameNotification() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    const postedAt = Date.now();
+    const notification = new Notification('Frame title', { body: 'Frame body' });
+    const id = notification._iTermNotificationId;
+    lastNotification = notification;
+    notification.onclick = () => {
+        parent.postMessage({ event: 'frame onclick ' + id }, '*');
+    };
+    notification.onclose = () => {
+        const when = Date.now() - postedAt < 25000 ? 'before' : 'after';
+        parent.postMessage({ event: 'frame onclose ' + id + ' ' + when + ' auto-close' }, '*');
+    };
+    return id;
+}
+// Posts one notification while every timer that is started meanwhile runs
+// at once instead of after its delay, waits for those timers to run, and
+// returns the notification's ID followed by "closed" if its close event
+// fired by then, or "open" if it did not.
+async function postNotificationAndRunItsTimers() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    const originalSetTimeout = window.setTimeout;
+    window.setTimeout = function(callback) {
+        return originalSetTimeout(callback, 0);
+    };
+    let notification;
+    try {
+        notification = new Notification('Frame title', { body: 'Frame body' });
+    } finally {
+        window.setTimeout = originalSetTimeout;
+    }
+    let closed = false;
+    notification.onclose = () => {
+        closed = true;
+    };
+    // A timer with no delay runs after every timer with no delay that was
+    // started before it.
+    await new Promise(resolve => originalSetTimeout(resolve, 0));
+    return notification._iTermNotificationId + (closed ? ' closed' : ' open');
+}
+
+// Asks for notification permission, posts `count` notifications, and
+// returns their IDs separated by spaces.
+async function postNotifications(count) {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    postedNotifications = [];
+    const ids = [];
+    for (let i = 0; i < count; i++) {
+        const notification = new Notification('Frame title ' + i, { body: 'Frame body' });
+        postedNotifications.push(notification);
+        ids.push(notification._iTermNotificationId);
+    }
+    return ids.join(' ');
+}
+
+// Asks for notification permission, then posts two notifications with the
+// same tag without waiting in between, and returns their IDs separated by a
+// space. Posting the second closes the first.
+async function postTwoNotificationsWithTheSameTag() {
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+        return 'permission ' + permission;
+    }
+    const first = new Notification('First', { tag: 'same' });
+    const second = new Notification('Second', { tag: 'same' });
+    return first._iTermNotificationId + ' ' + second._iTermNotificationId;
+}
+
+async function replyTo(makeReply) {
+    let reply;
+    try {
+        reply = await makeReply();
+    } catch (error) {
+        reply = 'error ' + error.name;
+    }
+    parent.postMessage({ reply: reply }, '*');
+}
+
+window.addEventListener('message', async event => {
+    if (event.data === 'post two with the same tag') {
+        await replyTo(postTwoNotificationsWithTheSameTag);
+    } else if (event.data === 'post and run timers') {
+        await replyTo(postNotificationAndRunItsTimers);
+    } else if (event.data && event.data.postCount !== undefined) {
+        await replyTo(() => postNotifications(event.data.postCount));
+    } else if (event.data && event.data.closeIndex !== undefined) {
+        postedNotifications[event.data.closeIndex].close();
+    } else if (event.data === 'post') {
+        let reply;
+        try {
+            reply = await postFrameNotification();
+        } catch (error) {
+            reply = 'error ' + error.name;
+        }
+        parent.postMessage({ reply: reply }, '*');
+    } else if (event.data === 'close' && lastNotification) {
+        lastNotification.close();
+    }
+});
+</script>
+</template>
+Web notification frame test
+</body>
+</html>

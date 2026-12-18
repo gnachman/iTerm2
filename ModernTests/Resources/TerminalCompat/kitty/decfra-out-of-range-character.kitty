@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/decfra-out-of-range-character.case. Do not edit by hand.
+# case-sha256: a69dee5ea4ad96abd600bc6ff9091ae37ab900bd2c0f02d852dbd1f8d6903ec0
+# DECFRA with character 65601 over rows 1-2, columns 1-5.
+size 20x6
+|abcdefghijklmnopqrst|
+|                    |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 1 col 21

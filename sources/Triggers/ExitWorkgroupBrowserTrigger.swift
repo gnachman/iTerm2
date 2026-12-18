@@ -15,7 +15,7 @@ class ExitWorkgroupBrowserTrigger: Trigger {
     }
 
     override var description: String {
-        return "Exit Workgroup"
+        return String(localized: "Trigger.ExitWorkgroupBrowser.Description", defaultValue: "Exit Workgroup", comment: "Description of an Exit Workgroup trigger on a browser session")
     }
 
     override func takesParameter() -> Bool {

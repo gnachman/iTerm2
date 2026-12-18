@@ -176,7 +176,7 @@
     }
 }
 
-- (nullable NSColor *)statusBarContainerBackgroundColorForTabColor:(NSColor *)tabColor
+- (nullable NSColor *)statusBarContainerBackgroundColorForTabColor:(nullable NSColor *)tabColor
                                                effectiveAppearance:(NSAppearance *)effectiveAppearance
                                                           tabStyle:(id<PSMTabStyle>)tabStyle
                                             sessionBackgroundColor:(NSColor *)sessionBackgroundColor
@@ -264,7 +264,7 @@
 
 #pragma mark Status Bar Edge Separator Color
 
-- (nullable NSColor *)statusBarEdgeSeparatorColorForTabStyle:(id<PSMTabStyle>)tabStyle {
+- (nullable NSColor *)statusBarEdgeSeparatorColorForTabStyle:(nullable id<PSMTabStyle>)tabStyle {
     if (!self.useMinimalStyle) {
         // Callers fall back to the system separator color, which matches the
         // workgroup toolbar's dividers in the non-minimal themes.

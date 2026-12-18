@@ -1,0 +1,207 @@
+Natural-width layout demo
+
+Display with: cat tests/natural-width-demo.txt
+Compare with “Draw Devanagari and similar scripts at their
+natural width” on and off. It is in the new Settings window,
+under General > Experimental. With it off, everything is
+drawn one cell at a time, as before.
+See docs/natural-width-layout.md.
+Drawing follows the setting right away, but which cell a
+vowel sign goes in is decided when the text arrives, so cat
+the file again after changing the setting.
+
+============================================================
+1. Words: drawn as the font lays them out
+============================================================
+With natural width on, each word has no gaps and its
+letters don’t collide. With it off, each letter and each
+spacing vowel sign is drawn in its own cell.
+
+पानी  किताब  ज्ञान  चाँद  नमस्ते  हिन्दुस्तानी
+
+============================================================
+2. Conjuncts: one cell per consonant either way
+============================================================
+Aggressive base character detection gives each consonant
+of a conjunct its own cell, as wcwidth does. Count the cells
+by selecting or with copy mode.
+
+क्ष  त्र  ज्ञ  श्र  द्ध  स्त्र
+
+============================================================
+3. Vowel signs: cell count depends on setting and host
+============================================================
+◌ा ◌ि ◌ी ◌ो are spacing vowel signs. With natural width on,
+each stays in its letter’s cell, so the word का is 1 cell,
+unless the session uses SSH integration with framing (the
+full kind) to a host that isn’t a Mac. Plain ssh counts as
+a Mac. Otherwise each vowel sign gets its own cell, so का
+is 2 cells.
+The x marks the cell after each word. With natural width on,
+longer words move left into the spaces before them, so the
+rows may not look aligned. Count cells by selecting.
+
+Cells with natural width on and a Mac host
+|   Cells otherwise
+|   |
+1   2   काx
+1   2   किx
+1   2   कीx
+1   2   कोx
+3   6   काकीकोx
+2   4   पानीx
+
+To test erasing: at a shell prompt, type the word कापी and
+press Delete until the line is empty. No pieces should be
+left behind and the cursor should not move past the prompt.
+This works when iTerm2 and the shell agree on cells: a shell
+on a Mac with natural width on, or a Linux shell where vowel
+signs get their own cell (see above). With natural width on,
+plain ssh or tmux integration to Linux leaves pieces behind,
+because iTerm2 assumes a Mac there.
+
+============================================================
+4. A verse: words in a run move to stay readable
+============================================================
+Words separated by spaces form a run. Each word starts at
+its own cell or a gap (usually half a cell) after the
+previous word, whichever is further right. If the run then
+reaches past the next text or the end of the row, words
+move left into the spaces before them.
+
+क्या बूद-ओ-बाश पूछो हो पूरब के साकिनो
+हम को ग़रीब जान के हँस हँस पुकार के
+
+दिल्ली जो एक शहर था ’आलम में इंतिख़ाब
+रहते थे मुंतख़ब ही जहाँ रोज़गार के
+
+उस को फ़लक ने लूट के वीरान कर दिया
+हम रहने वाले हैं उसी उजड़े दयार के
+
+============================================================
+5a. Table padded with macOS widths
+============================================================
+Made the way a macOS program that uses wcwidth pads it.
+With natural width on in a local session, the | and - stay
+aligned while the Hindi words keep their natural shape.
+With natural width off, rows with ◌ा ◌ि ◌ी ◌ो are too wide.
+
++-----------+-------+--------------------+
+| English   | Hindi | Note               |
++-----------+-------+--------------------+
+| water     | पानी    | vowel signs        |
+| book      | किताब   | sign before letter |
+| knowledge | ज्ञान   | conjunct           |
+| moon      | चाँद    | candrabindu        |
+| city      | शहर   | no vowel signs     |
+| selected  | मुंतख़ब  | nukta + anusvara   |
+| hello     | नमस्ते  | virama             |
++-----------+-------+--------------------+
+
+============================================================
+5b. Table padded with Linux (glibc) widths
+============================================================
+Made the way a Linux program pads it. Aligned with natural
+width off, or with it on in a session using SSH integration
+with framing to Linux, where vowel signs get their own cell.
+
++-----------+-------+--------------------+
+| English   | Hindi | Note               |
++-----------+-------+--------------------+
+| water     | पानी  | vowel signs        |
+| book      | किताब | sign before letter |
+| knowledge | ज्ञान  | conjunct           |
+| moon      | चाँद   | candrabindu        |
+| city      | शहर   | no vowel signs     |
+| selected  | मुंतख़ब  | nukta + anusvara   |
+| hello     | नमस्ते  | virama             |
++-----------+-------+--------------------+
+
+============================================================
+6. Other text next to words never moves
+============================================================
+Punctuation and other text stay in their cells, so a word
+between them can’t move. It is drawn at its natural width
+only if it fits, and otherwise one cell at a time.
+With natural width on, one cell at a time overlaps letters
+more than with it off, because vowel signs share their
+letter’s cell. That is expected. The digits count cells;
+with natural width on, the line ends at the last digit.
+
+(नमस्ते)   [पानी]   a/किताब/b   “दिल्ली”   -ओ-
+0123456789012345678901234567890123456
+
+============================================================
+7. Crowded runs: the gap shrinks, then falls back
+============================================================
+A | marks each end of a run. Words move right to keep half a
+cell between them, and left into the spaces before them so
+they end before the |. With less room the gaps shrink, down
+to a quarter of a cell, which is too small a change to see
+here. With even less, each word on its own may spread into
+the blank cells after it, and a word that still doesn’t fit
+is drawn one cell at a time. How much room each step needs
+depends on the font.
+
+|         पानी पानी पानी|  room on the left: moves left
+|   पानी पानी पानी       |  room on the right: wide gaps
+|दिल्ली दिल्ली |  less: each spreads on its own, may touch
+|काकीकोकोपानी|  no room: one cell at a time
+
+============================================================
+8. Right edge: words move left, then letters close up
+============================================================
+Turn natural width on and make the window 40 columns wide.
+(With it off these lines are too wide and wrap.) A word at
+the end of a row that is wider than its cells can move left
+only into spaces before it. Each word below appears with 0,
+1, 2 and 3 spaces before it. With no room it is drawn one
+cell at a time. With almost enough room its letters move
+slightly closer together, so it ends at the edge instead of
+being cut off; its letters may overlap a little. With enough
+room it just moves left, keeping its natural shape. How many
+spaces each step needs depends on the font, and a short word
+like पानी can skip a step.
+
+.....................................काकीको
+.................................... काकीको
+...................................  काकीको
+..................................   काकीको
+
+....................................इंतिख़ाब
+................................... इंतिख़ाब
+..................................  इंतिख़ाब
+.................................   इंतिख़ाब
+
+......................................पानी
+..................................... पानी
+....................................  पानी
+...................................   पानी
+
+0123456789012345678901234567890123456789
+
+============================================================
+9. Other scripts drawn at natural width
+============================================================
+Bengali    বাংলা ভাষা
+Gurmukhi   ਪੰਜਾਬੀ ਭਾਸ਼ਾ
+Gujarati   ગુજરાતી ભાષા
+Oriya      ଓଡ଼ିଆ ଭାଷା
+Tamil      தமிழ் மொழி
+Telugu     తెలుగు భాష
+Kannada    ಕನ್ನಡ ಭಾಷೆ
+Malayalam  മലയാളം ഭാഷ
+Sinhala    සිංහල භාෂාව
+Myanmar    မြန်မာဘာသာ
+Khmer      ភាសាខ្មែរ
+
+============================================================
+10. Not affected
+============================================================
+Other characters stay in their cells whatever the setting.
+
+English     The quick brown fox
+Chinese     中文字符宽度为二
+Tibetan     ཀཿ  (its spacing mark always gets its own cell)
+Emoji       👍🏽 🇺🇸 👨‍👩‍👧
+

@@ -31,23 +31,23 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (instancetype)initWithParsedExpression:(iTermParsedExpression *)parsedExpression
                               invocation:(nullable NSString *)invocation
-                                   scope:(iTermVariableScope *)scope NS_DESIGNATED_INITIALIZER;
+                                   scope:(nullable iTermVariableScope *)scope NS_DESIGNATED_INITIALIZER;
 
 - (instancetype)initWithExpressionString:(NSString *)expressionString
-                                   scope:(iTermVariableScope *)scope;
+                                   scope:(nullable iTermVariableScope *)scope;
 
 - (instancetype)initWithInterpolatedString:(nullable NSString *)interpolatedString
-                                     scope:(iTermVariableScope *)scope;
+                                     scope:(nullable iTermVariableScope *)scope;
 
 // Renders undefined variable references inline as "[undefined variable <path>]" instead of the
 // empty string. Useful for surfacing typos while authoring interpolated strings.
 - (instancetype)initWithInterpolatedString:(NSString *)interpolatedString
-                                     scope:(iTermVariableScope *)scope
+                                     scope:(nullable iTermVariableScope *)scope
                 annotateUndefinedVariables:(BOOL)annotateUndefinedVariables;
 
 // Fails on undefined references
 - (instancetype)initWithStrictInterpolatedString:(NSString *)interpolatedString
-                                           scope:(iTermVariableScope *)scope;
+                                           scope:(nullable iTermVariableScope *)scope;
 
 - (instancetype)init NS_UNAVAILABLE;
 

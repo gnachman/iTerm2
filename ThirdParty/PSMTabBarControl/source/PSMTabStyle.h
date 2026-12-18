@@ -180,6 +180,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSMutableArray *)cells;
 - (void)sanityCheck:(NSString *)callsite;
 - (void)sanityCheck:(NSString *)callsite force:(BOOL)force;
+// Why the cells don't match the tab view's items, or nil if they do.
+- (nullable NSString *)sanityCheckFailureReason;
 
 @end
 

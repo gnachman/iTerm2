@@ -1029,11 +1029,13 @@ test_dangling_image() {
 
 test_success_response_T() {
     local format=100
+    # A command with neither an image id nor an image number gets no reply, so name the image.
     build_start T
     build_arg f $format
+    build_arg i 1
     build_end $(cat dog.png.txt)
 
-    read_expecting_ok
+    read_expecting_ok "i=1;"
 }
 
 test_error_response_T() {
@@ -1063,7 +1065,7 @@ test_error_response_p() {
     build_arg i $id
     build_end ""
 
-    read_expecting $'\e_Gi=99;ENOENT:Put command refers to non-existent image\e\\'
+    read_expecting $'\e_Gi=99;ENOENT:Put command refers to non-existent image with id: 99 and number: 0\e\\'
 }
 
 test_success_response_p() {
@@ -1090,7 +1092,7 @@ test_shared_memory_fails() {
     build_arg t s
     build_end $(printf "/bogus/path" | base64)
 
-    read_expecting $'\e_Gi=31;EBADF:Unimplemented\e\\'
+    read_expecting $'\e_Gi=31;EBADF:Failed to read shared memory\e\\'
 }
 
 run_test() {

@@ -42,6 +42,8 @@ protocol iTermNonTextPasteHelperDelegate: AnyObject {
     func nonTextPasteHelper(_ sender: iTermNonTextPasteHelper, uploadFiles paths: [String])
     func nonTextPasteHelper(_ sender: iTermNonTextPasteHelper, uploadFileAndPastePath path: String)
     func nonTextPasteHelper(_ sender: iTermNonTextPasteHelper, uploadFilesAndPastePaths paths: [String])
+    func nonTextPasteHelperCanRunFileDropCoprocess(_ sender: iTermNonTextPasteHelper) -> Bool
+    func nonTextPasteHelper(_ sender: iTermNonTextPasteHelper, runFileDropCoprocessForPaths paths: [String])
 }
 
 @objc(iTermNonTextPasteHelper)
@@ -102,6 +104,7 @@ class iTermNonTextPasteHelper: NSObject {
         case upload = "Upload"
         case uploadAndPastePath = "Upload and Paste Path"
         case uploadAndPastePaths = "Upload and Paste Paths"
+        case runFileDropCoprocess = "Run File Drop Coprocess"
         case cancel = "Cancel"
 
         var displayName: String {
@@ -114,6 +117,7 @@ class iTermNonTextPasteHelper: NSObject {
             case .upload: return String(localized: "NonTextPaste.Upload", defaultValue: "Upload", comment: "Button to upload files")
             case .uploadAndPastePath: return String(localized: "NonTextPaste.UploadAndPastePath", defaultValue: "Upload and Paste Path", comment: "Button to upload a file and paste its path")
             case .uploadAndPastePaths: return String(localized: "NonTextPaste.UploadAndPastePaths", defaultValue: "Upload and Paste Paths", comment: "Button to upload several files and paste their paths")
+            case .runFileDropCoprocess: return String(localized: "NonTextPaste.RunFileDropCoprocess", defaultValue: "Run File Drop Coprocess", comment: "Button to run the configured file drop coprocess")
             case .cancel: return iTermLocalizedCancel()
             }
         }
@@ -132,8 +136,7 @@ class iTermNonTextPasteHelper: NSObject {
         //
         // pastePath/pastePaths and uploadAndPastePath/uploadAndPastePaths each share a selection.
         // Within a pair they are the same choice, the singular and plural forms never appear
-        // together, and seven selections is all iTermWarning defines while the one-file dialog uses
-        // every one of them.
+        // together, and eight selections cover every action including runFileDropCoprocess.
         var selection: iTermWarningSelection {
             switch self {
             case .pastePath, .pastePaths: return .kiTermWarningSelection0
@@ -143,6 +146,7 @@ class iTermNonTextPasteHelper: NSObject {
             case .upload: return .kiTermWarningSelection4
             case .uploadAndPastePath, .uploadAndPastePaths: return .kiTermWarningSelection5
             case .cancel: return .kiTermWarningSelection6
+            case .runFileDropCoprocess: return .kiTermWarningSelection7
             }
         }
     }
@@ -190,13 +194,17 @@ class iTermNonTextPasteHelper: NSObject {
     static func fileActions(singleFile: Bool,
                             destination: FilePasteDestination,
                             isDirectory: Bool,
-                            canPasteAsText: Bool) -> [FilePasteAction] {
+                            canPasteAsText: Bool,
+                            hasFileDropCoprocess: Bool = false) -> [FilePasteAction] {
         var actions = [FilePasteAction]()
         // The local path, offered as the default locally and after the uploads when remoteness is
         // only a guess, so Return still uploads on a host that really is remote.
         let offerLocalPath = (destination != .verifiedRemote)
         let canUpload = destination.canUpload
         if singleFile {
+            if canUpload && hasFileDropCoprocess {
+                actions.append(.runFileDropCoprocess)
+            }
             // Naming the file. This is the only part that depends on where the session is
             // connected: a local path means nothing on the far host, so offer to put the file
             // there instead of naming it.
@@ -209,6 +217,9 @@ class iTermNonTextPasteHelper: NSObject {
             if offerLocalPath {
                 actions.append(.pastePath)
             }
+            if !canUpload && hasFileDropCoprocess {
+                actions.append(.runFileDropCoprocess)
+            }
             // Sending the file's own bytes inline. These type into the tty, so they work the
             // same whether the far end is local or remote, and are offered either way.
             if isDirectory {
@@ -220,6 +231,9 @@ class iTermNonTextPasteHelper: NSObject {
                 }
             }
         } else {
+            if canUpload && hasFileDropCoprocess {
+                actions.append(.runFileDropCoprocess)
+            }
             // Multiple files, following the same rule as one: the local paths mean nothing on the
             // far host, so offer to put the files there and name them by where they landed.
             if canUpload {
@@ -228,6 +242,9 @@ class iTermNonTextPasteHelper: NSObject {
             }
             if offerLocalPath {
                 actions.append(.pastePaths)
+            }
+            if !canUpload && hasFileDropCoprocess {
+                actions.append(.runFileDropCoprocess)
             }
         }
         actions.append(.cancel)
@@ -256,13 +273,15 @@ class iTermNonTextPasteHelper: NSObject {
         let destination = delegate?.nonTextPasteHelperDestination(self) ?? .local
         let isDirectory = singleFile && isDirectoryPath(existingPaths.first!)
         let canPasteAsText = singleFile && !isDirectory && firstFileIsValidUTF8(existingPaths)
+        let hasFileDropCoprocess = delegate?.nonTextPasteHelperCanRunFileDropCoprocess(self) ?? false
 
-        RLog("handleFilePaste: singleFile=\(singleFile) destination=\(destination) isDirectory=\(isDirectory) canPasteAsText=\(canPasteAsText)")
+        RLog("handleFilePaste: singleFile=\(singleFile) destination=\(destination) isDirectory=\(isDirectory) canPasteAsText=\(canPasteAsText) hasFileDropCoprocess=\(hasFileDropCoprocess)")
 
         let actions = Self.fileActions(singleFile: singleFile,
                                        destination: destination,
                                        isDirectory: isDirectory,
-                                       canPasteAsText: canPasteAsText)
+                                       canPasteAsText: canPasteAsText,
+                                       hasFileDropCoprocess: hasFileDropCoprocess)
         DLog("handleFilePaste: actions=\(actions.map { $0.rawValue })")
 
         // Build description of files for the dialog
@@ -319,6 +338,9 @@ class iTermNonTextPasteHelper: NSObject {
             case .uploadAndPastePaths:
                 DLog("handleFilePaste: uploadAndPastePaths")
                 self.delegate?.nonTextPasteHelper(self, uploadFilesAndPastePaths: existingPaths)
+            case .runFileDropCoprocess:
+                DLog("handleFilePaste: runFileDropCoprocess")
+                self.delegate?.nonTextPasteHelper(self, runFileDropCoprocessForPaths: existingPaths)
             case .cancel:
                 DLog("handleFilePaste: cancelled")
                 break

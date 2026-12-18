@@ -1224,6 +1224,18 @@ private final class FakeTcshFromZshTerminal: FakeShellIntegrationTerminal {
     var userTypesAfter: (trigger: String, text: String)?
     // How many times exit reached the user's shell, which would end it.
     private(set) var exitsTypedIntoUserShell = 0
+    // Where the here-document being read is appended, if it is appended to a file.
+    private var heredocAppendPath: String?
+    // A here-document read inside an if statement that appends to a file, which happens only
+    // if sh reads the whole statement up to its fi.
+    private var pendingAppend: (path: String, text: String)?
+    // The lines of the if statement being read that are commands sh doesn't know, which it
+    // tries to run (and fails) only once it reads fi.
+    private var unknownCommandsInIfStatement = 0
+    // What sh appended to files, in order, each with the path it was appended to as typed.
+    private(set) var appends = [(path: String, text: String)]()
+    // How many times the helper sh ran a command that doesn't exist, such as a stray EOF line.
+    private(set) var commandsNotFound = 0
 
     var helperIsRunning: Bool {
         return depth > 0
@@ -1231,6 +1243,15 @@ private final class FakeTcshFromZshTerminal: FakeShellIntegrationTerminal {
 
     var helperDepth: Int {
         return depth
+    }
+
+    // The user types text into the terminal. While input is held, it waits behind what is held.
+    func userTypes(_ text: String) {
+        if !heldInput.isEmpty || holdInputContaining != nil {
+            heldInput += text
+        } else {
+            pendingInput += text
+        }
     }
 
     func releaseHeldInput() {
@@ -1392,6 +1413,15 @@ private final class FakeTcshFromZshTerminal: FakeShellIntegrationTerminal {
                     files[heredocPath] = lines.joined(separator: "\n") + "\n"
                     self.heredocPath = nil
                 }
+                if let heredocAppendPath {
+                    let append = (path: heredocAppendPath, text: lines.joined(separator: "\n") + "\n")
+                    if inIfStatement {
+                        pendingAppend = append
+                    } else {
+                        appends.append(append)
+                    }
+                    self.heredocAppendPath = nil
+                }
                 prompt = inIfStatement ? "> " : ">> "
                 if receivingUtilities {
                     receivingUtilities = false
@@ -1445,12 +1475,38 @@ private final class FakeTcshFromZshTerminal: FakeShellIntegrationTerminal {
             if line.hasPrefix("cat <<'EOF' > ") {
                 heredocPath = String(line.dropFirst("cat <<'EOF' > ".count))
             }
+            let trimmed = line.drop { $0 == " " }
+            if trimmed.hasPrefix("cat <<-EOF >> ") {
+                heredocAppendPath = String(trimmed.dropFirst("cat <<-EOF >> ".count))
+            }
             prompt = "> "
         } else if line.hasPrefix("if ") && line.hasSuffix("then") {
             inIfStatement = true
             prompt = "> "
-        } else if line == "fi" || line.hasPrefix("fi;") {
+        } else if line == ")" {
+            // A syntax error. In an interactive sh it discards the whole statement being read,
+            // which runs none of it, and sh reads commands again.
             inIfStatement = false
+            pendingAppend = nil
+            unknownCommandsInIfStatement = 0
+            prompt = ">> "
+            result.append("sh: syntax error near unexpected token `)'")
+        } else if line == "EOF" {
+            if inIfStatement {
+                unknownCommandsInIfStatement += 1
+            } else {
+                commandsNotFound += 1
+                result.append("sh: EOF: command not found")
+            }
+        } else if line == "fi" || line.hasPrefix("fi;") {
+            // sh runs the whole if statement now. The fake's conditions are always true.
+            inIfStatement = false
+            if let pendingAppend {
+                appends.append(pendingAppend)
+                self.pendingAppend = nil
+            }
+            commandsNotFound += unknownCommandsInIfStatement
+            unknownCommandsInIfStatement = 0
             prompt = ">> "
             if let range = line.range(of: "; echo ") {
                 result.append(line[range.upperBound...].replacingOccurrences(of: "\"", with: ""))
@@ -2146,6 +2202,121 @@ class ShellIntegrationOfflineTcshFromZshInstallerTests: XCTestCase {
         XCTAssertTrue(terminal.heredocBodies.last?.contains { $0.contains("source ~/.iterm2_shell_integration.tcsh") } == true,
                       "\(terminal.heredocBodies.last ?? [])")
         XCTAssertEqual(terminal.exitsTypedIntoUserShell, 0)
+    }
+
+    // What the dotfile step appends to ~/.login for tcsh when it runs to the end.
+    private static let dotfileAppend = "\ntest -e ~/.iterm2_shell_integration.tcsh && source ~/.iterm2_shell_integration.tcsh || true\n"
+
+    // The source line that the dotfile step types into its here-document.
+    private static let dotfileSourceLine = "test -e ~/.iterm2_shell_integration.tcsh"
+
+    // Starts the dotfile step and lets sh read what is typed only up to the first text that
+    // contains held, which waits, unread, as for a slow shell, until releaseHeldInput(). Rows sh
+    // printed before that answer the expectations of the next texts too (as in F-353), so the
+    // installer goes on typing up to the text containing lastTyped, and that is where the step
+    // stands.
+    private func startTheDotfileStepHolding(_ held: String, lastTyped: String) {
+        controller.shellIntegrationInstallerSkipStage()
+        controller.shellIntegrationInstallerSkipStage()
+        XCTAssertEqual(controller.sendShellCommandsStage, 3)
+        terminal.holdInputContaining = held
+        controller.shellIntegrationInstallerSendShellCommands(3)
+        terminal.run()
+        XCTAssertEqual(terminal.helperDepth, 1)
+        XCTAssertTrue(terminal.sentTexts.last?.contains(lastTyped) == true, "\(terminal.sentTexts.last ?? "")")
+    }
+
+    // Starts the dotfile step, as startTheDotfileStepHolding(_:lastTyped:) does, and cancels it
+    // there, then lets sh read everything.
+    private func cancelTheDotfileStepHolding(_ held: String, lastTyped: String) {
+        startTheDotfileStepHolding(held, lastTyped: lastTyped)
+        controller.cancel(nil)
+        terminal.run()
+        terminal.releaseHeldInput()
+        terminal.run()
+    }
+
+    private func assertTheDotfileIsUntouchedAndTheHelperExited(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(terminal.appends.map { $0.text }, [], file: file, line: line)
+        XCTAssertEqual(terminal.commandsNotFound, 0, file: file, line: line)
+        XCTAssertEqual(terminal.helperDepth, 0, file: file, line: line)
+        XCTAssertEqual(terminal.exitsTypedIntoUserShell, 0, file: file, line: line)
+    }
+
+    // Cancel right after the if statement's first line was typed leaves the helper sh, without
+    // running the statement.
+    func testCancelAfterTheDotfileIfLineLeavesTheDotfileAndExitsTheHelper() {
+        cancelTheDotfileStepHolding("if ! grep iterm2_shell_integration", lastTyped: "if ! grep iterm2_shell_integration")
+        assertTheDotfileIsUntouchedAndTheHelperExited()
+    }
+
+    // Cancel once the whole line to append was typed into the here-document, before the line
+    // that ends it, leaves the helper sh without appending anything.
+    func testCancelAfterTheDotfileSourceLineLeavesTheDotfileAndExitsTheHelper() {
+        cancelTheDotfileStepHolding("cat <<-EOF >> ", lastTyped: Self.dotfileSourceLine)
+        assertTheDotfileIsUntouchedAndTheHelperExited()
+    }
+
+    // Once fi was typed sh runs the whole statement, so the dotfile is amended completely, and
+    // the helper exits after that.
+    func testCancelAfterTheDotfileFiLineAmendsTheDotfileOnceAndExitsTheHelper() {
+        cancelTheDotfileStepHolding(Self.dotfileSourceLine, lastTyped: "fi; echo ")
+        XCTAssertEqual(terminal.appends.map { $0.path }, ["~/.login"])
+        XCTAssertEqual(terminal.appends.map { $0.text }, [Self.dotfileAppend])
+        XCTAssertEqual(terminal.commandsNotFound, 0)
+        XCTAssertEqual(terminal.helperDepth, 0)
+        XCTAssertEqual(terminal.exitsTypedIntoUserShell, 0)
+    }
+
+    // Text the user typed in the here-document after Cancel, with no newline, doesn't keep the
+    // line that ends it from being read as its end.
+    func testCancelInTheDotfileHereDocumentExitsTheHelperWhenTheUserTypes() {
+        startTheDotfileStepHolding("cat <<-EOF >> ", lastTyped: Self.dotfileSourceLine)
+        controller.cancel(nil)
+        terminal.userTypes("fi")
+        terminal.run()
+        terminal.releaseHeldInput()
+        terminal.run()
+        assertTheDotfileIsUntouchedAndTheHelperExited()
+    }
+
+    // A new installer opened after Cancel in the dotfile step waits for the old one's helper to
+    // exit, then asks the user's shell.
+    func testDiscoveryAfterCancelInTheDotfileStepAsksTheUserShell() {
+        startTheDotfileStepHolding("cat <<-EOF >> ", lastTyped: Self.dotfileSourceLine)
+        controller.cancel(nil)
+        terminal.run()
+
+        let next = makeNextInstaller()
+        next.shellIntegrationInstallerSendShellCommands(0)
+        terminal.run()
+        terminal.releaseHeldInput()
+        terminal.run()
+
+        XCTAssertEqual(terminal.sentTexts.last, ShellIntegrationOfflineInstallerTests.shellCommand)
+        XCTAssertEqual(next.shell, .tcsh)
+        XCTAssertEqual(next.sendShellCommandsStage, 1)
+        assertTheDotfileIsUntouchedAndTheHelperExited()
+        next.shellIntegrationInstallerCancelExpectations()
+        next.window?.orderOut(nil)
+    }
+
+    // Send Again in the dotfile step reuses the helper once it reads commands again and amends
+    // the dotfile once.
+    func testSendAgainInTheDotfileStepAmendsTheDotfileOnce() {
+        startTheDotfileStepHolding("cat <<-EOF >> ", lastTyped: Self.dotfileSourceLine)
+        controller.shellIntegrationInstallerCancelExpectations()
+        controller.shellIntegrationInstallerSendShellCommands(3)
+        terminal.run()
+        terminal.releaseHeldInput()
+        terminal.run()
+
+        XCTAssertEqual(launchesTyped, 1)
+        XCTAssertEqual(terminal.appends.map { $0.text }, [Self.dotfileAppend])
+        XCTAssertEqual(terminal.commandsNotFound, 0)
+        XCTAssertEqual(terminal.helperDepth, 0)
+        XCTAssertEqual(terminal.exitsTypedIntoUserShell, 0)
+        XCTAssertEqual(controller.sendShellCommandsStage, 4)
     }
 }
 

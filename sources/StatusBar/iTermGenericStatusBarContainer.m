@@ -10,7 +10,6 @@
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermNotificationCenter.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermPreferences.h"
 #import "NSView+iTerm.h"
 

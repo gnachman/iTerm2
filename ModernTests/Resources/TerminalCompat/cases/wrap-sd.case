@@ -1,0 +1,12 @@
+# wrap-sd
+description: SD (CSI T) with a wrap pending at the end of row 2, then a probe.
+# Row 1 holds lower-case letters and row 3 upper-case letters. Row 2 is printed
+# last, up to the last column, so a wrap is pending at the end of row 2.
+send: \e[1;1Habcdefghijklmnopqrst
+send: \e[3;1HABCDEFGHIJKLMNOPQRST
+send: \e[2;1H01234567890123456789
+# The sequence under test.
+send: \e[T
+# The probe: X lands in the last column of a row if the wrap was cleared, and
+# at the start of the following row if it was kept.
+send: X

@@ -252,7 +252,7 @@ fileprivate class ShellIntegrationInjectionFactory {
         }
         switch Shell(path: path, allowSystemBash: allowSystemBash) {
         case .none:
-            RLog("Don't know what shell \(path) is")
+            RLog("Don't know what shell \(redacted: path, or: "[path]") is")
             return nil
         case .bash:
             DLog("bash")

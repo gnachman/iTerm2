@@ -47,11 +47,24 @@ saying so, and how that was established. It lists:
   then causes.
 - Every implicit integer or floating-point conversion, and whether overflow or
   truncation can occur with real inputs.
-- The arithmetic table from [translation-rules.md §1](translation-rules.md): one row per arithmetic site that is
-  not provably bounded, with the chosen treatment and the reason.
+- The arithmetic table from [translation-rules.md §1](translation-rules.md): one row per site that uses an
+  arithmetic helper or a wrapping operator, with the reason. Sites written with the plain operator are not
+  listed.
 - Every implicit assumption that would make a good assertion.
-- Hot-path status: is any method called per character, per cell, per frame, or
-  per token? If yes, stop and move the unit to the hot-path list.
+- Each unsafe construct the port keeps (a pointer, a C array, a C library
+  call), with what forces it (a boundary or a measurement)
+  ([translation-rules.md §9](translation-rules.md)).
+- Hot-path status, by the test in [hot-paths.md](hot-paths.md), “What
+  counts as a hot path”: is any method called per character, per cell or
+  per token, or does it do real work once per visible or changed line of
+  a refresh? If yes, say so with the evidence; the orchestrator decides
+  whether the unit is deferred. A simple method reached once per line (a
+  lookup, a getter, a small loop) is not hot: the commit message gives a
+  before-and-after timing of the per-line call. A method called once per
+  refresh (per frame) is not hot by itself; the dossier then shows that
+  the port's added cost per refresh is at most about 10 microseconds, by
+  reasoning from the code for trivial work or by a measurement when in
+  doubt.
 - Dependencies that are not yet annotated (the on-demand list for [nullability.md](nullability.md)).
 - How runtime behavior will be verified where tests cannot reach it (see
   "Verifying runtime behavior" below).
@@ -65,7 +78,9 @@ never imports the unit's header: the port deletes the header, and
 `ModernTests` cannot import `iTerm2SharedARC-Swift.h`. Cover
 normal behavior, the nil-argument cases found in the dossier, boundary integer
 values, and round trips of stored state. Tests must be deterministic and must
-not depend on timing.
+not depend on timing. Each test is seen failing under a mutation of the
+code it covers, with all of the unit's mutations in one build behind a
+switch read at run time (§3, the light path's mutation bullet).
 
 **Step 4. Objective-C preparation**, each in its own commit and each passing
 the gate:
@@ -101,14 +116,21 @@ actually reaches it:
    a debug menu item or launch argument that calls the ported method, or a
    beta assertion forced to run, in a build that is never committed. The
    dossier records what was changed, what was run, and what was observed.
-3. **Hands-on QA on a test VM**, following `docs/vm-qa.md`, for the most
-   complex cases: units with First Responder actions, units with many xib
-   outlets or actions, window and tab lifecycle, drag and drop, and anything
-   where focus, timing, or the interplay of several windows matters. The VM
-   is vm1, which is assigned to the migration and is used without asking
-   which VM to use; it is not left running, so the orchestrator asks the
-   owner to start it ([workflow.md §3](workflow.md)). The dossier records
-   the actions taken, with screenshots.
+3. **Hands-on QA on a test VM**, following `docs/vm-qa.md`, only when the
+   orchestrator has a genuine concern that the tests do not cover what the
+   user would see ([orchestration.md §3](orchestration.md), step 8). Such
+   a concern is most likely for units with First Responder actions, units
+   with many xib outlets or actions, window and tab lifecycle, drag and
+   drop, and anything where focus, timing, or the interplay of several
+   windows matters, but those cases do not require it: the orchestrator
+   decides from the test coverage. The VM is VM2, which is permanently
+   assigned to the migration (the owner, 2026-12-10; it was vm1 before)
+   and is used without asking which VM to use; by day, if it is not
+   running, the orchestrator asks the owner to start it
+   ([workflow.md §3](workflow.md)); a night reaches it through
+   `tools/vm/qa.sh` with VM2's own key, and when VM2 is not running does
+   as orchestration.md §3, step 8 says. The dossier records the actions
+   taken, with screenshots.
 
 Agents do not drive the owner's computer. The plan for this check is part of
 the dossier and is reviewed with it.
@@ -125,7 +147,11 @@ receive the porter's reasoning or anything from earlier rounds. Its
 instruction is to find a behavioral difference, not to confirm equivalence.
 It walks each method side by side and reports every difference with an input
 that shows it. It also verifies that every procedure that applies to the
-commit was followed. The port is not committed until a review produces no
+commit was followed, and checks every unsafe marker and every pointer, C
+array and C library call in the port against
+[translation-rules.md §9](translation-rules.md): one that nothing forces
+(no boundary, and for `SWIFT-MIGRATION-UNSAFE(hot)` no measurement) is a
+blocking finding. The port is not committed until a review produces no
 blocking findings.
 
 **Step 7. Crash reports.** The port ships in nightly builds once the owner
@@ -139,7 +165,8 @@ A report is traced to a port through crash reports, which are acted on when
 they arrive ([README.md §7](README.md)). A crash in a file that has `Swift-Port:` trailers
 is attributed by line: `git blame` on the crashing line, at the build's
 commit, shows whether the line came from a migration commit, and the trailer
-names the unit and kind. A crash attributed to a port is logged in `bugs.md`,
+names the unit and kind. A crash attributed to a port is recorded as its own file in `bugs/`
+([README.md §7](README.md), “Bugs in the app”),
 and dependents of that unit are not ported until it is understood. Failures
 of beta assertions ([assertions.md](assertions.md)) from nightly builds are checked the same way;
 they are the main signal that an arithmetic site overflowed, a conversion
@@ -149,8 +176,9 @@ Reverting a port after dependents have been ported on top of it is decided
 case by case with the owner.
 
 **Step 8. Close.** New traps discovered go into the trap catalogue. Bugs found
-go into the bug ledger. The closing commit deletes the dossier, and the claim
-is released.
+go into the bug ledger. The dossier is deleted in the unit's last commit
+when there is one to carry it, such as the port, and otherwise in a closing
+commit; the claim is released.
 
 ## 2. Porting a large file incrementally
 
@@ -227,7 +255,8 @@ Tried first on the second pilot unit, `iTermColorSuggester` ("(pilot 2)"
 below). **Further units may start** (the owner, 2026-11-22: decisions.md);
 nights work under the ordinary usage rule ([workflow.md §4](workflow.md)).
 The trivial path's 50-line limit and what always forces the full path,
-the dossier caps (§4), the closing reserve of 75 minutes (§5), batches
+the dossier caps (§4), the closing reserve (§5; 75 minutes then, 120
+since 2026-12-10), batches
 smallest first with no limit but the clock, and the Apple event
 comparison by day for sdef-named units were chosen by the migration and
 confirmed by the owner on 2026-11-24 (“keep them as is”).
@@ -236,7 +265,9 @@ confirmed by the owner on 2026-11-24 (“keep them as is”).
 path ([phase0.md §12](phase0.md)); UNIT is a class, or `Class(Category)`
 for a category file. It needs only the repository and a current code
 database (`tools/swift_migration/codedb/refresh.sh --status` says
-whether it is current); for when units are qualified and briefed, follow
+whether it is current), or one behind only by commits that leave the
+unit alone, which `qualify_unit.py --db-base COMMIT UNIT` checks (any
+exit other than 0, 1 or 15 is no answer; decisions.md, 2026-12-09); for when units are qualified and briefed, follow
 orchestration.md §1, step 4: `refresh.sh --status` first. An author never
 refreshes the database; before it runs `qualify_unit.py` or a database
 query, it runs `refresh.sh --root <the checkout holding the database>
@@ -246,7 +277,7 @@ file its port would move under a prefix in [reserved.md](reserved.md) is not
 ported on any path: the tool prints `Path: reserved` and exits 15 whatever
 its conditions say.
 
-- **Trivial** when the trivial conditions T1 to T8 all PASS. Only the tool
+- **Trivial** when the trivial conditions T1 to T10 all PASS. Only the tool
   decides: a MANUAL is never settled by reading for this path. In short:
   the method and function bodies total at most 50 lines (counted from
   Clang's AST, brace to brace); no instance variable, property with
@@ -258,7 +289,27 @@ its conditions say.
   `__bridge_transfer` or `__bridge_retained` cast); no C++, C pointer or C
   array (a borrowed `...Ref` that only passes through, such as a
   `CGContextRef` handed to drawing calls, is allowed); no `+load`, `+initialize`,
-  associated object, swizzling or `-dealloc`. Being named in the sdef, a
+  associated object, swizzling or `-dealloc`; each implementation file
+  compiled in one target, and that target with a Swift bridging header (T9:
+  a file of `iTerm2Shared` counts as one of `iTerm2SharedARC`, where it
+  moves first; a second target, such as `pidinfo`, makes the Swift
+  `public` and needs conditional imports, and a target with no bridging
+  header cannot see the project's Objective-C from Swift);
+  and no Objective-C file under a prefix in [reserved.md](reserved.md)
+  that reads the unit's header, directly or through another header, and
+  uses something the header declares: one of its methods, its class, one
+  of its macros or one of its C functions (T10). When the port deletes the
+  header, such a file has to gain an import of the generated Swift header,
+  and possibly more for a macro or a C function; that edit to a reserved
+  file is the surprise T10 reports. A file that reads the header without
+  using anything in it needs at most an import line removed, which
+  reserved.md allows. The code database records every file each compiled
+  file reads, so an import through another header is seen. It records no
+  references to protocols, typedefs, enums or extern constants, so T10
+  does not see a reserved file that uses only those. The owner approved
+  both on 2026-12-08 (R8 in
+  owner-queue.md), after `NSString(CommonAdditions)` printed trivial and
+  met each in its port. Being named in the sdef, a
   xib, a selector string or the registry does not stop a trivial unit; the
   trivial path's runtime evidence covers it instead. Whatever its size, a
   unit takes the full path when it is a hot path, stores anything (user
@@ -284,13 +335,27 @@ The light conditions:
   count.
 - No class in it is named in a xib, a storyboard, the sdef, an archive, the
   reflective-site registry or a key-value coding or observing site (the
-  entry-point census finds nothing but ordinary sends).
+  entry-point census finds nothing but ordinary sends). A text match in a
+  file that is not the app's code does not count: a Python file anywhere,
+  or a file under the test folders or `tools/` that
+  `DB_BASE_NOT_APP_DIRS` in qualify_unit.py lists. The owner, 2026-12-12:
+  “Yes, of course. Python code is not compiled into the app.” A Python
+  script reaches the app only through the scripting API, which never
+  resolves a selector from a name, so such a match is not a caller.
 - It has no C++, no `+load` or `+initialize`, no `-dealloc` that does more
   than release, no atomic property, no associated object, no swizzling.
 - No instance variable of it is accessed from outside the unit (an
   `@public` ivar used through `->`): Swift cannot express a public ivar.
 - It takes no lock, uses no dispatch queue and no thread API, and every
-  caller is on one known thread.
+  caller is on one known thread. A class whose state is written once before
+  the object is handed to anyone else (in its initializer, or by its owner
+  before publication) and only read afterward also meets this, whatever
+  threads read it. One serial dispatch queue is not one known thread: such a
+  unit takes the full path. Two cases meet the condition all the same: an
+  instance touched by only one serial context for its whole life, with
+  none shared and no static state; and a unit holding no mutable state of
+  its own whose every call its caller's lock serializes. Each is shown in
+  the dossier and checked by the reviewer (decisions.md, 2026-12-14).
 - It is not on the hot-path list ([performance.md §2](performance.md)).
 - It stores nothing in user defaults, a profile, an arrangement or a file.
 
@@ -317,7 +382,12 @@ session may not run `osascript`, so at night such a unit stays *landed,
 closing checks pending* with the note "AppleScript comparison owed", and
 the orchestrator runs the comparison by day before the unit is called
 done. The first, for `iTermApplication+Scripting` on 2026-11-24 by hand,
-sent 16 commands and got identical answers before and after.
+sent 16 commands and got identical answers before and after. A claim
+that a scripting term has no implementation is checked the same way,
+with `osascript` against a build addressed by its full path, because
+Cocoa scripting can handle a key without any code in the app, and it is
+the term's cocoa key in the dictionary, not the term, that decides what
+is called (learned 2026-11-27 from `bugs/`'s AppleScript dictionary bug).
 
 ### The trivial path
 
@@ -332,17 +402,21 @@ sent 16 commands and got identical answers before and after.
    failing; a bridging probe for each parameter or result whose type
    changes meaning across the bridge (for example `NSString *` to
    `String?`; traps.md); for a thread assertion, which case of
-   [concurrency.md §9](concurrency.md) applies; anything surprising.
+   [concurrency.md §9](concurrency.md) applies; each unsafe construct
+   that remains, with what forces it
+   ([translation-rules.md §9](translation-rules.md)); anything
+   surprising.
 3. **One author, one lane, one `port` commit** holding the tests and the
    port together. Tests first still holds inside the lane: the author
    writes the characterization tests (§1, step 3), one per reflective
    entry going through the door the system uses (key-value coding, a
    selector built from a string, an object specifier), runs them against
    the Objective-C and sees them pass, then breaks each method's body
-   once by hand, rebuilds once and sees every test fail in that one run,
-   and reverts (one broken body per method, not one rebuild per test or
-   per kind of breakage; methods that call each other may need a run
-   each; no mutation script). A body is broken by returning a wrong
+   once by hand behind a scratch switch read at run time (the light
+   path's mutation bullet, below), builds once, sees every test fail with
+   the breaks switched on, in one run or, for methods that call each
+   other, one run per break, without rebuilding, and reverts (one broken
+   body per method, not one build per test or per kind of breakage). A body is broken by returning a wrong
    value, never by crashing, and each test's failure is checked to be its
    own method's wrong result. It takes the runtime
    snapshot of each class (`runtime_snapshot.sh`), ports, runs the same
@@ -355,8 +429,11 @@ sent 16 commands and got identical answers before and after.
    identical snapshots, and each CHECK AGAINST THE SOURCE line is answered
    in the unit notes. The bridging-header line the tests need against the
    Objective-C is added in the lane and removed by the port, so the commit
-   has none. The project file is swapped as below. It may run
-   `swift_lints.py --staged` (seconds); nothing else. The migration
+   has none. The project file is swapped as below. Its test runs use
+   `tools/run_tests.expect -nullability` ([README.md §5](README.md),
+   gate step 2), and after the last of them it runs
+   `tools/swift_migration/gate_lints.py --message <its message file>`
+   (gate step 4; under a minute) and fixes what it finds; nothing else. The migration
    expects (its own figures, not a hard rule, after an author took 38
    minutes for a three-line method on 2026-11-25) about 15 to 20 minutes of authoring
    and 5 to 10 of review for a trivial unit, mostly builds; an author past
@@ -366,24 +443,30 @@ sent 16 commands and got identical answers before and after.
    comparison, `traps.md` and `translation-rules.md`. Since the trivial
    path has no callers'-thread condition, the reviewer compares every
    block's captures (strong, weak, `self`) and every observer or
-   notification registration and removal with the Objective-C. It does not
+   notification registration and removal with the Objective-C, and checks
+   every unsafe marker, pointer and C library call against
+   [translation-rules.md §9](translation-rules.md). It does not
    rebuild or rerun tests unless something looks wrong; the gate runs
    them. Another round, with another fresh reviewer, only if a blocking
    finding stood.
 5. **The gate** per unit: the build and the unit's targeted tests
    ([README.md §5](README.md)). No whole suite (the owner, 2026-11-24,
    brought it back for light and full only), sanitizer run, `x86_64`
-   build or lint per unit: those are the session's closing checks (§5).
+   build or lint per unit: those are the closing checks (§5).
 6. **Commit**, then the unit is *landed, closing checks pending* until the
-   session's closing checks pass.
+   closing checks pass over it.
 
 Several trivial units may be done in one session, each its own commit
 with its own review, under one set of closing checks
-([orchestration.md §2](orchestration.md)). At night, units with no
-dependency on each other may be authored at once in separate lanes, at
-most three (the owner, 2026-11-24: “allow it”; the bound is the
-migration's); by day one at a time. Commits land one at a time, each
-gated on the tree it lands on.
+([orchestration.md §2](orchestration.md)). At night, up to four units
+with no dependency on each other are authored at once in separate
+lanes, and each that lands or is parked is replaced by the next (the
+owner, 2026-11-24: “allow it”, and 2026-12-09, as an instruction; the
+bound is the migration's, four since 2026-12-15); by day one at a time. Commits land one at a time,
+each gated on the tree it lands on, except that reviewed units waiting
+together are gated as one batch, whose last commit is
+the one that lands on the tree gated ([orchestration.md §3](orchestration.md),
+"Gating reviewed units in batches").
 
 Before a batch is briefed, follow [orchestration.md §1](orchestration.md),
 step 4: `refresh.sh --status` first. The check costs seconds; units
@@ -402,46 +485,81 @@ qualified on a stale database can cost a session.
   (for example `NSString *` to `String?`), with any difference declared in
   the commit message (traps.md).
 - One fresh reviewer, for the tests and the port together.
-- A build with no new warning, the plain whole suite on the `port` commit
-  ([README.md §5](README.md), step 3), and the unit's targeted tests also
-  pass under the nullability and integer sanitizers ([phase0.md §4](phase0.md);
-  [README.md §5](README.md), step 4).
+- A build with no new warning, the targeted tests with `-nullability`,
+  the lints, and the whole suite with `-nullability` on the unit's
+  commit ([README.md §5](README.md), steps 1 to 4). No thread or address
+  sanitizer runs for the unit; those verdicts, and its integer
+  information, come from the closing checks' runs (§5).
 
 **What it drops or defers.**
 
 - The dossier is one file of at most 60 lines (§4): what the unit is, who
   uses it, the output of the qualifying checks (generated by script), the
-  planned Swift declaration, the test list, and open questions. There is
-  no evidence file. It is added in the `test` commit and deleted in the
-  port commit.
+  planned Swift declaration, the test list, each unsafe construct that
+  remains with what forces it
+  ([translation-rules.md §9](translation-rules.md)), and open questions. There is
+  no evidence file. It is written for the reviewer and never committed.
 - No separate `annotate` commit: the header is deleted by the port, so its
-  nullability is stated once, in the Swift. The `test` commit adds the
-  header to the bridging header for the Swift tests, and the port removes
-  it (pilot 2).
-- Two commits, `test` then `port`. Several qualifying units with no
+  nullability is stated once, in the Swift. While the tests are run
+  against the Objective-C, the header is added to the bridging header in
+  the author's lane only; the port removes the line, so the commit never
+  holds it (pilot 2).
+- One commit holding the tests and the port, as on the trivial path (the
+  owner squashed the test commit of the first light unit into its port;
+  decisions.md, 2026-11-27). Several qualifying units with no
   dependency on each other may run at once in separate lanes (at night at
-  most three, by day one at a time: [orchestration.md §2](orchestration.md)).
-  The author
-  saves the `test` change set as a patch before starting the port, because
-  the port undoes the bridging-header line and one index cannot hold both.
+  most four, by day one at a time: [orchestration.md §2](orchestration.md)).
+  The author keeps the tests' run against the Objective-C as evidence for
+  the reviewer (its log and, if the reviewer needs it, a patch of that
+  state under `tmp/`).
 - A parameter or result the header called nonnull, or did not annotate,
   may be declared optional in the Swift when the Objective-C tolerated nil
   there; that is the safe direction, and the commit message says so. A
   nonnull claim the header did not make needs the full path's `annotate`
   evidence ([nullability.md §6](nullability.md); pilot 2).
-- No sanitizer suite, `x86_64` build or lint per unit: the session's
-  closing checks (§5) cover them.
+- Per unit, the tests run with the nullability sanitizer and the gate
+  runs the lints on the change (`gate_lints.py`; [README.md §5](README.md),
+  steps 2 to 4, since 2026-12-15). No thread or address sanitizer run,
+  no integer verdict and no `x86_64` build per unit: the closing checks
+  (§5) cover them, and lint every port commit again after the database
+  refresh.
 - Mutation to prove each test can fail covers the behaviors the dossier
-  lists, by script, not exhaustively.
+  lists, by script, not exhaustively. On every path, all of a unit's
+  mutations are compiled into one build behind a scratch switch read at
+  run time (for example an environment variable naming the active
+  mutation, set as `TEST_RUNNER_<NAME>` so that xcodebuild passes it to
+  the test host), and the tests are then run once per mutation without
+  rebuilding, by a scratch driver in one build queue job that records
+  which fail and with what message; only a mutation that cannot be
+  switched at run time (a change to a declaration) gets a build of its
+  own (decisions.md, 2026-12-14 and 2026-12-17: approved by the owner on
+  2026-12-16, after one build of about 3 minutes per mutation kept the
+  build queue full on the night of 2026-12-16). The run counts when every test passes with the switch
+  off in the same build, each mutation returns a wrong value and cannot
+  crash, and the log shows each test failing for its own method's
+  mutation; the switch and the driver are never staged and are gone
+  before hand-back.
 
 **The project file.** `tools/swift_migration/pbxproj_swap.py` replaces a
 `.m` and `.h` with a `.swift` and refuses anything it cannot match exactly.
+A port that keeps its `.m` (the `.m` still holds code that cannot move)
+adds its new `.swift` beside it with `--m <the .m> --add-swift <the
+.swift>`, naming the target with `--target` when the `.m`'s own target
+compiles no Swift, as iTerm2Shared does not.
 The author runs it in its lane, so that the port builds and is tested
 there. The orchestrator takes that change with the port (`collect
 --to-index --allow-project`) if no other port landed in between, and
 otherwise runs the swap again in its own checkout and stages it. Either
 way the swap is staged before the gate runs, so the tree gated is the tree
-committed.
+committed. Every unit is then gated and committed by
+`tools/swift_migration/batch_gate.py`, as a batch or a batch of one, from
+a tree assembled from its own saved patch, with its swap made again on a
+copy of the project file, since the staged project file may also hold
+other staged units' swaps; the tree gated is again the tree committed
+([orchestration.md §3](orchestration.md), "Gating reviewed units in
+batches"). The author reports the exact `pbxproj_swap.py` command it
+ran, the orchestrator records the unit with those arguments, and the tool
+refuses arguments that do not make the author's project-file change.
 
 Still needed: the triage of the nullability report that every test creating a `PTYSession` reaches
 (bugs.md; owner queue Q23 item 12).
@@ -458,18 +576,39 @@ first ten lines. `tools/swift_migration/dossier_cap.py DOSSIER --path
 light|full [--implementation FILE...]` checks it, in the gate of every
 commit that adds or changes a dossier ([README.md §5](README.md)).
 
-## 5. Closing checks, once per session
+## 5. Closing checks, after the session
 
-The heavy checks run once at the end of a session, over everything that
-landed in it, on every path. The owner decided on 2026-11-24 that the
-sanitizer suites, the `x86_64` build and the lints run once per session
-over everything that landed, and that light and full units' commits also
-pass the plain whole suite ([README.md §5](README.md), step 3; “Bring it
-back for light and full”); it runs here once more over everything,
-covering the trivial units. The orchestrator runs them in the full-suite lane on `HEAD`, in this order, one at a time, each
-under the whole-suite lock with its stall watchdog, waiting on each only
-with `suite_guard.py wait` ([orchestration.md §3](orchestration.md),
-"Heavy jobs and the machine"). Measured durations are in brackets.
+The heavy checks run once over everything that landed, on every path. The
+owner decided on 2026-11-24 that the sanitizer suites, the `x86_64` build
+and the lints run once per session over everything that landed, and that
+light and full units' commits also pass the whole suite
+([README.md §5](README.md), step 3; “Bring it back for light and full”),
+which since 2026-12-15 runs with the nullability sanitizer; the
+combined run below is then the whole suite once more over everything,
+with the address sanitizer too, covering the trivial units.
+
+They are run by `tools/swift_migration/closing_checks.py`, unattended
+and with no agent (its header is the manual), never by a session step by
+step: by the night's supervisor, `nightly_start.sh`, after the night
+session has ended, and by a day session that wants verdicts sooner, as
+its one heavy job (the owner, 2026-12-13, approving the proposal to move
+the closing checks out of the night session: “Do all six.”). The runner
+runs the checks below in this order, each through its checkout's build
+queue, skips any check that the ledger,
+`tools/swift_migration/closing_ledger.py`, shows already passed on the
+same code (its header defines “the same code”: documents such as
+`claims.md` do not count), records every result in the ledger, and
+writes `tmp/closing-checks/latest-result.txt` in the checkout it ran in:
+a summary, then, after a line `JSON:`, the details, with the reports
+outside a baseline and their frames, the failing tests, the build's
+warnings or the end of a lint's output. It refuses a checkout with a
+changed tracked file, and stops a check at its deadline or on a signal
+and says so in the result. The four tree-wide checks (the combined run,
+the thread run, the `x86_64` build and the database refresh) are never
+recorded by hand, since a run outside the runner proves nothing about the
+whole tree; `closing_checks.py --only CHECK` runs one again. The only
+record a person makes by hand is a waived lint (below). Measured durations are in
+brackets.
 
 Until 2026-11-26 the plain whole suite, the nullability suite and the
 integer suite were three runs, each from its own build. The owner asked
@@ -489,7 +628,24 @@ run, and said “Yes, please do”.
    failing on a nullability report outside the nullability baseline
    ([nullability.md §7](nullability.md); owner-queue.md Q26); and integer,
    collected and informational ([integer-findings.md](integer-findings.md)).
-   The script's header gives the exit statuses. A test that fails in it is
+   The script's header gives the exit statuses. Since 2026-12-15 each
+   gate runs its whole suite and its targeted tests with the nullability
+   sanitizer, failing by the same baseline ([README.md §5](README.md),
+   steps 2 and 3), so a report outside the baseline here is one that came with a trivial
+   unit, a commit gated before then, or a test that behaves differently
+   in a whole run. When the nullability verdict names a report
+   outside the baseline, the session that reads the result attributes it
+   to a unit from the report's stack and the tests it names, against the
+   files of the commits the run covered, and when that does not settle
+   it, by a targeted run in the same mode, `sanitizer_tests.sh combined
+   TEST ...`, of the tests of each suspected unit, one unit at a time,
+   through the build queue. An integer report that matters is attributed
+   the same way. It is then fixed or reverted as “A failure” below says. When
+   no unit's tests reproduce it (a report from the host's launch or from
+   another thread names no test, [nullability.md §7](nullability.md)),
+   the units it may concern stay *landed, closing checks pending*, the
+   session's report and [owner-queue.md](owner-queue.md) say so with the
+   report, and nothing is added to a baseline. A test that fails in it is
    run again alone in the plain suite (`tools/run_tests.expect CLASS`) and
    under each single sanitizer (`sanitizer_tests.sh nullability CLASS`,
    `integer CLASS`), since instrumentation changes code generation (on
@@ -501,16 +657,38 @@ run, and said “Yes, please do”.
    integer reports at 13 locations].
 2. `sanitizer_tests.sh thread`, serially, never `--parallel`
    ([thread-baseline.md](thread-baseline.md)) [17 min on 2026-11-24, plus
-   its build].
-3. The `x86_64` build, with no warnings ([README.md §5](README.md)) [1 to
-   8 min].
+   its build; 41 to 44 min on 2026-12-13]. A report outside the thread
+   baseline is attributed as in item 1, with `sanitizer_tests.sh thread
+   TEST ...`, and the same rule holds when nothing reproduces it. The
+   runner runs a stalled combined or thread run once more before it
+   records a failure.
+3. The `x86_64` build, with no warnings ([README.md §5](README.md)),
+   from nothing each time (its products and intermediates in a directory
+   the runner removes first), because `xcodebuild` prints a warning only
+   for a file it compiles [1 to 8 min].
 4. The code database and the lints: `tools/swift_migration/codedb/refresh.sh`
    (the capture, `codedb.py update --accept-removals` and
    `qualify_unit.py --classify` into `tmp/classify.txt` and
    `tmp/classify.json`, where the next session takes its first units
    from; orchestration.md §1, step 4), then, only if its exit status is
-   0, the lints of [phase0.md §6](phase0.md), "Where they run", over the
-   session's port commits [about 10 min]. Its exit status is read before
+   0, the lints of [phase0.md §6](phase0.md), "Where they run" [about 10
+   min]. Every `kind=port` commit on `HEAD`'s line authored on or after
+   2026-12-13, and not reverted, needs its own passing or waived
+   `swift_lints` and `swift_ast_lints` result; the runner finds those
+   commits itself (`closing_ledger.py`'s header, “Which commits owe
+   lints”), and pushing forgives nothing: a failed lint stays failed and
+   one that never ran stays owed, wherever the commit now is. A later
+   commit can clear a port's lint by fixing the finding: each lint reads
+   the port commit's own content (REV mode), so when `swift_ast_lints`
+   is incomplete because later commits changed the files, or when
+   `swift_lints` has findings only in the commit's migration files and a
+   later commit changed one of them, the runner judges those migration
+   files again as they are now (`swift_ast_lints.py --paths`, or
+   `swift_lints.py` in tree mode keeping only their findings) and records
+   that result, its note saying it was judged on the current content
+   (2026-12-15). A finding on ported lines of a file that is not a
+   migration file is judged in REV mode only, so it stands until fixed
+   and waived as below. Its exit status is read before
    anything else runs, because a failed or interrupted database refresh leaves the
    database behind: a nonzero status is a failed check, with the step and
    its log named in the verdict line (status 3, a file the build or the
@@ -518,34 +696,91 @@ run, and said “Yes, please do”.
    run again once nothing else changes such a file). No such file changes
    while it runs.
 
-In all, about 50 to 60 minutes: the combined run 9 to 13, the thread run
-about 20 plus its build, the `x86_64` build 1 to 8, the lints and the
-database about 10 to 15. The reserve the nightly script keeps for them is
-unchanged (`nightly_start.sh`, `CLOSING_RESERVE`).
+The files in `bugs/` are brought up to date by the session itself, at its
+end, before its report, since that depends on the source and not on the
+closing checks' verdicts, as [README.md §7](README.md), “Bugs in the app”, says
+(each file whose named source changed since its “Checked against the
+tree” date is read against the code again, then updated or deleted).
 
-A fix commit after a failed check re-runs that check and every check after
-it in this order. If the closing checks' start time has already passed when
-a session starts (a short night), the session runs only the pending
-closing checks and ports nothing. A unit named in the sdef also owes its
-Apple event comparison (§3), which only a day session can run.
+In all, about two hours when nothing is skipped and nothing stalls, and
+less when the ledger lets checks be skipped (a night whose only commits
+since the last pass are documents skips all four tree-wide checks): on
+the night of 2026-12-13 the combined run took 25 to 33 minutes, the
+thread run 41 to 44, the `x86_64` build 6 to 7 and the database refresh
+33. The night's supervisor runs them after the session and stops them at
+`NIGHTLY_CLOSING_DEADLINE` (default 11:00), so they no longer take the
+night's working hours: until 2026-12-13 the session kept 120 minutes
+before its clean stop for them, and that night they took nearly three
+hours of it. Their result, `tmp/closing-checks/latest-result.txt` in the
+nightly clone, and the supervisor's log say how they went.
+
+**At the start of every session**, night or day, the orchestrator runs
+`closing_ledger.py status` (exit 0 every check passed for `HEAD`'s code,
+1 a check failed, 3 checks are owed, 2 an error) and reads the newest
+`tmp/closing-checks/latest-result.txt` (in the nightly clone at night; a
+day session reads the clone's too). Passed: the pending states it covers
+are cleared in `claims.md`. Failed or stalled: it is handled first, as
+“A failure” below says, in parallel with other work that does not touch
+the same code. Owed or not run: nothing is done at the start; the next
+run of the runner covers every commit owed, so no session runs a check
+that is on record for the same code, and no session starts by running
+checks. A day session that wants the verdicts sooner runs
+`closing_checks.py` itself, as its one heavy job.
 
 **A failure** is attributed to a unit by its files: the failing test's
 subject, the warning's or the finding's file, against the files of the
-session's commits (`git log --grep 'Swift-Port:'`). It is fixed by a new
-commit of that unit through the loop and the gate, or the unit's commits
-are undone with `git revert`; never a reset or a rewrite of history. A
-failure that the session's baseline run also showed (orchestration.md §1,
-step 4) is not the session's: it goes to `bugs.md`.
+commits the run covered (`git log --grep 'Swift-Port:'`). It is fixed by a
+new commit of that unit through the loop and the gate, or the unit's
+commits are undone with `git revert`; never a reset or a rewrite of
+history. A sanitizer report attributed to a unit is such a failure, fixed
+by a new author and a fresh reviewer. The fix or revert is the first work
+of the session that reads the failure, in parallel with other work that
+does not touch the same code, and the next run of the runner checks it.
+One that cannot be fixed or reverted before the clean stop leaves the
+unit *landed, closing checks pending*, with the failed check named in
+`claims.md` and the report. A failure that the baseline run also showed
+(orchestration.md §1, step 4) is not the session's: it goes to `bugs.md`.
+A stall that recurs on its rerun and names no unit (such as the thread
+sanitizer's own deadlock of 2026-12-13, bugs.md) is recorded in `bugs.md`,
+and the next run of the runner runs the check again.
 
-**Until they pass, the units are pending.** Between a port's commit and the
+**Until they pass, the units are pending.** Between a commit and the
 closing checks the tree is gated only by the build, the unit's targeted
-tests and, off the trivial path, the whole suite. A unit committed in the
-session is *landed, closing checks pending* in `claims.md` and in the report until the checks pass over it. A session
-does not end, and the owner is not told a unit is done, before the closing
-checks ran. A session that cannot run them all (the clean stop, usage)
-leaves its units pending, says which checks did not run, and the next
-session runs the closing checks before it starts any unit.
+tests and, off the trivial path, the whole suite. A unit or fix committed
+in a session is *landed, closing checks pending* in `claims.md` and in the
+session's report until the checks have passed over it (the owner,
+2026-12-13, approving the proposal that units stay marked pending until
+then). Whether they passed is read from the ledger, not judged by hand:
+`closing_ledger.py status` names the checks that passed for `HEAD`'s code
+and the commits still owed, and the session that reads a passing result,
+or a status that owes none of the unit's commits, clears the unit's state
+in `claims.md`, citing the result file. `claims.md` also keeps what is not
+mechanical, such as “AppleScript comparison owed”. The owner is not told
+that a unit is done before the checks passed over it, and may review
+commits whose sanitizer verdict arrives later in the morning. A lint
+finding judged not the commit's (a tool defect, shown as
+[workflow.md §2](workflow.md) says) is recorded in `bugs.md` with the
+evidence and in the ledger as waived, `closing_ledger.py record --check
+swift_lints` (or `swift_ast_lints`) `--verdict waived --rev COMMIT --log
+LOG --note '<why, naming the bugs.md entry>'`, the one record of a lint
+the ledger takes by hand, so that the commit is clear and later commits
+are not held owed behind it; the session's report says so. A day
+session that lands a unit runs at least the
+combined run over its units (`closing_checks.py --only combined`, in a
+clean checkout or the full-suite lane) before it ends, unless the owner
+says otherwise, so that the day's nullability and integer verdicts are
+known the same day; a check it could not run is named in its report, and
+its units stay pending. A day session runs it as a background job, never in a foreground call,
+which the Bash tool ends after ten minutes: `nohup python3 -B
+tools/swift_migration/closing_checks.py --root <checkout> [--only CHECK]
+--deadline HH:MM > tmp/closing-checks-day.log 2>&1 & echo $!` prints its
+pid, and `python3 tools/swift_migration/suite_guard.py wait --pid PID
+--seconds 540`, with a Bash timeout of 600000 ms, is run again while it
+exits 3 (still running); when it exits 0, the result is in
+`tmp/closing-checks/latest-result.txt`.
 
-**The report** records each check with its result, duration and run
-directory, the units it covered, each failure with its fix or revert, and
-any check that did not run.
+**The report** of the session that reads a result records each check
+with its result, duration and run directory as the result file gives
+them, the units it covered, each failure with its fix or revert, and any
+check that did not run. The night's own report says that the checks run
+after it and where the result will be.

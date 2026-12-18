@@ -20,12 +20,14 @@
 @class iTermBoxedBackgroundColorRun;
 @class iTermButtonPillInfo;
 @class iTermColorMap;
+@class iTermColumnGeometry;
 @class iTermExternalAttribute;
 @class iTermExternalAttributeIndex;
 @class iTermFontTable;
 @protocol iTermExternalAttributeIndexReading;
 @class iTermFindOnPageHelper;
 @class iTermKittyImageDraw;
+@class iTermKittyLineSet;
 @class iTermOffscreenCommandLine;
 @class iTermRectArray;
 @class iTermSelection;
@@ -44,20 +46,6 @@ typedef NS_ENUM(NSUInteger, iTermMarkIndicatorType) {
     iTermMarkIndicatorTypeFoldedError,
     iTermMarkIndicatorTypeFoldedOther
 };
-
-typedef struct {
-    VT100GridCoord previousCoord;
-    int previousImageMSB;
-    int runLength;
-} iTermKittyUnicodePlaceholderState;
-
-typedef struct {
-    int row;
-    int column;
-    unsigned int imageID;
-    unsigned int placementID;
-    int runLength;
-} iTermKittyUnicodePlaceholderInfo;
 
 typedef struct {
     BOOL valid;
@@ -82,15 +70,64 @@ iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsCreat
                                                                                                 VT100GridCoord sourceCoord,
                                                                                                 NSPoint point,
                                                                                                 CGFloat virtualOffset);
-iTermKittyImageDraw *iTermFindKittyImageDrawForVirtualPlaceholder(NSArray<iTermKittyImageDraw *> *draws,
-                                                                  unsigned int placementID,
-                                                                  unsigned int imageID);
+// sourceCoord and point identify the top-left cell of a rectangular span.
+iTermKittyPlaceholderDrawInstructions iTermKittyPlaceholderDrawInstructionsForSpan(NSRect sourceFrame,
+                                                                                   VT100GridSize placementSize,
+                                                                                   NSSize cellSize,
+                                                                                   VT100GridCoord sourceCoord,
+                                                                                   VT100GridSize span,
+                                                                                   NSPoint point,
+                                                                                   CGFloat virtualOffset);
 
-void iTermKittyUnicodePlaceholderStateInit(iTermKittyUnicodePlaceholderState *state);
-BOOL iTermDecodeKittyUnicodePlaceholder(const screen_char_t *c,
-                                        iTermExternalAttribute *ea,
-                                        iTermKittyUnicodePlaceholderState *state,
-                                        iTermKittyUnicodePlaceholderInfo *info);
+// Finds the runs of kitty Unicode placeholder cells in one line, as kitty's
+// screen_render_line_graphics does. Start a scanner for each line and pass it the line's
+// placeholder cells from left to right; other cells need not be passed, because a cell that is
+// not in the column after the previous placeholder cell always starts a new run.
+typedef struct {
+    // The column of the previous placeholder cell, or -1 when there is none.
+    int previousColumn;
+    // The previous cell's image id without its most significant byte and its placement id, and
+    // the image row, image column and most significant byte that it resolved to.
+    unsigned int previousImageIDLowBits;
+    unsigned int previousPlacementID;
+    int previousImageRow;
+    int previousImageColumn;
+    int previousImageMSB;
+} iTermKittyPlaceholderScanner;
+
+// One placeholder cell as the scanner resolved it. The image row and column count from 0.
+typedef struct {
+    int imageRow;
+    int imageColumn;
+    unsigned int imageID;
+    unsigned int placementID;
+    // Whether this cell starts a new run instead of continuing the previous cell's.
+    BOOL startsRun;
+} iTermKittyPlaceholderCell;
+
+// A run of placeholder cells in one line that show consecutive columns of one row of an image.
+typedef struct {
+    int screenColumn;
+    int length;
+    int imageColumn;
+    int imageRow;
+    unsigned int imageID;
+    unsigned int placementID;
+} iTermKittyPlaceholderRun;
+
+void iTermKittyPlaceholderScannerInit(iTermKittyPlaceholderScanner *scanner);
+
+// Resolves the placeholder cell `c` in column `column` of the line. `ea` holds its underline
+// color and may be nil. Returns NO, and forgets the previous cell, when `c` is not a placeholder.
+// Callers pass only cells whose `image` and `virtualPlaceholder` flags are both set, and test
+// those flags themselves before calling: most cells are not placeholders, and rejecting them by
+// their flags is what keeps the scan cheap, because this function looks up the cell's string.
+BOOL iTermKittyPlaceholderScannerAddCell(iTermKittyPlaceholderScanner *scanner,
+                                         const screen_char_t *c,
+                                         iTermExternalAttribute *ea,
+                                         int column,
+                                         iTermKittyPlaceholderCell *cell);
+
 
 BOOL CheckFindMatchAtIndex(NSData *findMatches, int index);
 
@@ -111,13 +148,17 @@ CGFloat iTermLeftmostStringPosition(const CGFloat *positions, NSRange range);
 // Combines adjacent background runs whose text can be drawn together when the
 // text color does not depend on the background color. Runs that differ in
 // `selected` or `isMatch` are normally kept apart because those change the
-// text color. On a bidi line (`bidi` YES) they are combined too, because
-// shaping each part separately breaks an Arabic word's joining at a selection
-// edge; the caller must then decide selection and match colors per cell. The
-// combined run is marked selected (or a match) only if all its parts are.
-// Runs beneath faint text are never combined.
+// text color. On a bidi or complex-script line (`shapeAcrossHighlightEdges`
+// YES) they are combined too, because shaping each part separately breaks an
+// Arabic word's joining or a Devanagari conjunct at a selection edge; the
+// caller must then decide selection and match colors per cell. The combined
+// run is marked selected (or a match) only if all its parts are. Runs beneath
+// faint text are combined only if `shapeAcrossFaintEdges` is YES, for the same
+// reason on the same lines: faint text is blended with its background, so the
+// caller must then find each faint cell's background per cell.
 NSArray<iTermBoxedBackgroundColorRun *> *iTermCombineBackgroundRunsForUnprocessedForeground(NSArray<iTermBoxedBackgroundColorRun *> *runs,
-                                                                                            BOOL bidi);
+                                                                                            BOOL shapeAcrossHighlightEdges,
+                                                                                            BOOL shapeAcrossFaintEdges);
 NSColor *iTermTextDrawingHelperTextColorForMatch(NSColor *bgColor);
 
 extern const CGFloat iTermOffscreenCommandLineVerticalPadding;
@@ -182,6 +223,10 @@ extern const CGFloat iTermCursorGuideAlphaThreshold;
 // The profile's requested peak HDR cursor brightness (KEY_HDR_CURSOR_BRIGHTNESS),
 // in units of reference white. Clamped to the display's headroom when drawn.
 @property(nonatomic) CGFloat hdrCursorBrightness;
+
+// The potential extended dynamic range headroom of the display the view is on, which the HDR
+// cursor may use: the largest color component value it can show.
+@property(nonatomic, readonly) CGFloat potentialHDRHeadroom;
 
 // The profile's HDR-text hint (KEY_HDR_TEXT). When on, the focused pane's text is
 // drawn brighter than white on a display with EDR headroom and a dark background.
@@ -454,7 +499,12 @@ extern const CGFloat iTermCursorGuideAlphaThreshold;
 
 // Color for shade over deselected commands
 @property (nonatomic, readonly) NSColor *shadeColor;
-@property (nonatomic, copy) NSArray<iTermKittyImageDraw *> *kittyImageDraws;
+@property (nonatomic, readonly, copy) NSArray<iTermKittyImageDraw *> *kittyImageDraws;
+
+// Sets the kitty image draws, and the scrollback lines whose Unicode placeholders name the images
+// of the screen not shown (nil when there are none), from which the placeholder index is built.
+- (void)setKittyImageDraws:(NSArray<iTermKittyImageDraw *> *)kittyImageDraws
+placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScreen;
 @property (nonatomic, copy) NSIndexSet *folds;
 @property (nonatomic, readonly) iTermAttributedStringBuilder *attributedStringBuilder;
 @property (nonatomic) CGFloat rightExtra;
@@ -508,6 +558,24 @@ extern const CGFloat iTermCursorGuideAlphaThreshold;
                            pixelSize:(CGSize)size
                               folded:(BOOL)folded;
 
+// Where each column of a line is drawn, as of the last time this was configured, for converting
+// between columns and positions in the view. Nil when every column is one cell wide, which is
+// always the case unless complex-script words are laid out at their natural width. `line` is a
+// data source line number, counting scrollback, and `width` the data source's width now. When it
+// isn't the width this was configured with, the row hasn't been drawn at that width (and is a
+// different length), so this gives nil. `numberOfLines` is the data source's number of lines now.
+// A line at or past it gives nil, unless marked text was drawn on it.
+- (iTermColumnGeometry *)naturalWidthGeometryForLineNumber:(int)line
+                                                     width:(int)width
+                                             numberOfLines:(int)numberOfLines;
+
+// Like -naturalWidthGeometryForLineNumber:width:numberOfLines:, but for the data source's own line,
+// as an offscreen render such as a screenshot draws it: without the sticky command line or marked
+// text in place of it.
+- (iTermColumnGeometry *)naturalWidthGeometryForDataSourceLineNumber:(int)line
+                                                               width:(int)width
+                                                       numberOfLines:(int)numberOfLines;
+
 // Updates self.blinkingFound.
 - (void)drawTextViewContentInRect:(NSRect)rect
                          rectsPtr:(const NSRect *)rectArray
@@ -539,6 +607,9 @@ extern const CGFloat iTermCursorGuideAlphaThreshold;
 // copyModeCursorCoord is logical. This is where it is drawn: the same line,
 // with the column mapped through the line's bidi table.
 - (VT100GridCoord)visualCopyModeCursorCoord;
+// Whether the copy-mode cursor is drawn two cells wide: whether the character stored in its
+// cell, at its logical column, is double width.
+- (BOOL)copyModeCursorIsDoubleWidth;
 - (void)didFinishSetup;
 
 // Configure cached metrics for offscreen rendering without calling delegate methods.
@@ -546,6 +617,21 @@ extern const CGFloat iTermCursorGuideAlphaThreshold;
 - (void)configureForOffscreenRenderingWithFrame:(NSRect)frame
                                     visibleRect:(NSRect)visibleRect;
 
+@end
+
+// Exposed for tests: the legacy renderer asks for this color, the one the text pass draws the
+// character under the cursor in, only while a block cursor fades with Smooth Blink, so a test can
+// tell whether a frame takes that path.
+@interface iTermTextDrawingHelper (Testing)
+- (NSColor *)displayedTextColorOfCursorCell;
+
+// Whether text in `foregroundColor` over `backgroundColor` is drawn with thin strokes under the
+// helper's thin strokes setting. Exposed so a test can check the decision the text pass makes.
+- (BOOL)useThinStrokesAgainstBackgroundColor:(NSColor *)backgroundColor
+                             foregroundColor:(CGColorRef)foregroundColor;
+
+// The cells around the cursor that Smart Cursor Color contrasts with.
+- (iTermCursorNeighbors)cursorNeighbors;
 @end
 
 NS_INLINE BOOL iTermTextDrawingHelperIsCharacterDrawable(const screen_char_t *const c,

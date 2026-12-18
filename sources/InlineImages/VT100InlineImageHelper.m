@@ -228,7 +228,7 @@
 }
 
 - (BOOL)writeTextDocumentToGrid:(VT100Grid *)grid {
-    RLog(@"Write text document %@ at %@", _name, VT100GridCoordDescription(grid.cursor));
+    RLog(@"Write text document %@ at %@", RLogRedact(_name, @"[name]"), VT100GridCoordDescription(grid.cursor));
 
     NSData *data = [NSData dataWithBase64EncodedString:_base64String];
     if (!data) {
@@ -274,7 +274,7 @@
 }
 
 - (void)writeImage:(VT100DecodedImage *)decodedImage toGrid:(VT100Grid *)grid {
-    RLog(@"Write decoded image %@ named %@ at %@", decodedImage, _name, VT100GridCoordDescription(grid.cursor));
+    RLog(@"Write decoded image %@ named %@ at %@", decodedImage, RLogRedact(_name, @"[name]"), VT100GridCoordDescription(grid.cursor));
     screen_char_t c;
     int width;
     int height;

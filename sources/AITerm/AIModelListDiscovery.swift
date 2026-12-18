@@ -76,8 +76,10 @@ class AIModelListDiscovery: NSObject {
         }
         var data: [FailableModel]
 
+        // Some gateways repeat each id, so keep only the first occurrence.
         var ids: [String] {
-            return data.compactMap { $0.id }.filter { !$0.isEmpty }
+            var seen = Set<String>()
+            return data.compactMap { $0.id }.filter { !$0.isEmpty && seen.insert($0).inserted }
         }
     }
 

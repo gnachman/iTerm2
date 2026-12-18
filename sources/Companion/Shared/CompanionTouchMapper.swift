@@ -7,7 +7,9 @@
 //  image aspect-fit (letterboxed and centered, never distorted -- see
 //  CompanionVideoView's .resizeAspect), so the transform is: undo the letterbox
 //  and scale to get an encoded-image pixel, subtract the margin and divide by the
-//  cell size to get (column, row), then add liveTop to get the absolute line.
+//  cell size to get (column, row), then add liveTop to get the absolute line. A row
+//  whose columns are not one cell each (see CompanionRowLayout) maps through its
+//  column edges instead.
 //
 //  Pure and UI-free (operates on CGPoint/CGSize) so it is unit-tested directly;
 //  the phone supplies the current view size and touch location.
@@ -15,6 +17,79 @@
 
 import CoreGraphics
 import Foundation
+
+/// Converts between columns and horizontal positions on one row. Positions are in cells from the
+/// grid's left edge; multiply by the cell width for pixels or points. A row without a layout puts
+/// column c at c. A row with one (see CompanionRowLayout) puts its columns at its edges, and
+/// columns past either end of them continue one cell each.
+struct CompanionRowColumns {
+    private let edges: [Double]?
+
+    /// `edges` is a CompanionRowLayout's, or nil. Edges that are not a usable layout (fewer than
+    /// two, not finite, or decreasing) are ignored, so the row is treated as one cell per column.
+    init(edges: [Double]?) {
+        guard let edges, edges.count >= 2,
+              edges.allSatisfy({ $0.isFinite }),
+              zip(edges, edges.dropFirst()).allSatisfy({ $0 <= $1 }) else {
+            self.edges = nil
+            return
+        }
+        self.edges = edges
+    }
+
+    /// The left edge of `column`.
+    func x(ofColumn column: Int) -> Double {
+        guard let edges else {
+            return Double(column)
+        }
+        let last = edges.count - 1
+        if column < 0 {
+            return edges[0] + Double(column)
+        }
+        if column > last {
+            return edges[last] + Double(column - last)
+        }
+        return edges[column]
+    }
+
+    /// The column whose span holds `x`. Inside the layout a column of zero width is never
+    /// returned, since it holds no position.
+    func column(at x: Double) -> Int {
+        guard let edges else {
+            return Self.floorColumn(x)
+        }
+        let last = edges.count - 1
+        if x < edges[0] {
+            return Self.floorColumn(x - edges[0])
+        }
+        if x >= edges[last] {
+            return last + Self.floorColumn(x - edges[last])
+        }
+        // The last column whose left edge is at or before x.
+        var lo = 0
+        var hi = last - 1
+        while lo < hi {
+            let mid = (lo + hi + 1) / 2
+            if edges[mid] <= x {
+                lo = mid
+            } else {
+                hi = mid - 1
+            }
+        }
+        return lo
+    }
+
+    /// The boundary between columns nearest `x`, as the column it is the left edge of.
+    func nearestBoundary(to x: Double) -> Int {
+        let column = column(at: x)
+        return x - self.x(ofColumn: column) <= self.x(ofColumn: column + 1) - x ? column : column + 1
+    }
+
+    private static func floorColumn(_ x: Double) -> Int {
+        // Clamped so a wild position can't trap converting to Int.
+        return Int(min(max(x.rounded(.down), -1_000_000), 1_000_000))
+    }
+}
 
 struct CompanionTouchMapper {
     /// Encoded frame dimensions (the units of cellGeometry).
@@ -24,6 +99,13 @@ struct CompanionTouchMapper {
     let rows: Int
     /// Absolute line of the top visible row for the frame being touched.
     let liveTop: Int64
+    /// The column edges of a line, from its CompanionRowLayout, or nil if its columns are one cell
+    /// each.
+    var rowEdges: (Int64) -> [Double]? = { _ in nil }
+
+    private func rowColumns(_ absLine: Int64) -> CompanionRowColumns {
+        return CompanionRowColumns(edges: rowEdges(absLine))
+    }
 
     /// Map a touch at `viewPoint` in a view of `viewSize` to an absolute terminal
     /// point, clamped to the grid. Degenerate geometry returns the top-left cell.
@@ -41,11 +123,12 @@ struct CompanionTouchMapper {
         // View point -> encoded image pixel.
         let px = (viewPoint.x - offsetX) / scale
         let py = (viewPoint.y - offsetY) / scale
-        let col = Int(((px - cellGeometry.leftMargin) / cellGeometry.cellWidth).rounded(.down))
         let row = Int(((py - cellGeometry.topMargin) / cellGeometry.cellHeight).rounded(.down))
-        let clampedCol = min(max(col, 0), columns - 1)
         let clampedRow = min(max(row, 0), rows - 1)
-        return CompanionSelectionPoint(absLine: liveTop + Int64(clampedRow), column: clampedCol)
+        let absLine = liveTop + Int64(clampedRow)
+        let col = rowColumns(absLine).column(at: (px - cellGeometry.leftMargin) / cellGeometry.cellWidth)
+        let clampedCol = min(max(col, 0), columns - 1)
+        return CompanionSelectionPoint(absLine: absLine, column: clampedCol)
     }
 
     /// The view-space rectangle the video actually occupies (aspect-fit, centered)
@@ -66,7 +149,9 @@ struct CompanionTouchMapper {
     /// (the cell the selection is at) rather than the raw finger, so the magnified
     /// caret lines up with the selection instead of sitting at a sub-cell offset.
     func cellCenterImagePoint(column: Int, absLine: Int64) -> CGPoint {
-        let x = cellGeometry.leftMargin + (Double(column) + 0.5) * cellGeometry.cellWidth
+        let columns = rowColumns(absLine)
+        let center = (columns.x(ofColumn: column) + columns.x(ofColumn: column + 1)) / 2
+        let x = cellGeometry.leftMargin + center * cellGeometry.cellWidth
         let y = cellGeometry.topMargin + (Double(absLine - liveTop) + 0.5) * cellGeometry.cellHeight
         return CGPoint(x: x, y: y)
     }
@@ -114,7 +199,7 @@ struct CompanionTouchMapper {
         let offsetX = (viewSize.width - imageSize.width * scale) / 2
         let offsetY = (viewSize.height - imageSize.height * scale) / 2
         let row = Double(absLine - liveTop)
-        let imageX = cellGeometry.leftMargin + (Double(column) + (rightEdge ? 1 : 0)) * cellGeometry.cellWidth
+        let imageX = cellGeometry.leftMargin + rowColumns(absLine).x(ofColumn: column + (rightEdge ? 1 : 0)) * cellGeometry.cellWidth
         let imageY = cellGeometry.topMargin + (row + (bottomEdge ? 1 : 0)) * cellGeometry.cellHeight
         return CGPoint(x: imageX * scale + offsetX, y: imageY * scale + offsetY)
     }

@@ -81,6 +81,32 @@ func RLog(_ message: RLogMessage, file: String = #file, line: Int = #line, funct
     RetrospectiveLogImpl(file.cString(using: .utf8)!, Int32(line), function.cString(using: .utf8)!, message.rendered)
 }
 
+private let iTermSystemLogger = Logger(subsystem: "com.googlecode.iterm2", category: "SLog")
+
+// Backs the Objective-C SLog macro. Records the message as RLog does, then writes it to the
+// unified log at the default level so it survives the process. The message is public, so
+// callers must keep private information out of it.
+@_cdecl("iTermSystemLogImpl")
+func iTermSystemLogImpl(_ file: UnsafePointer<CChar>,
+                        _ line: Int32,
+                        _ function: UnsafePointer<CChar>,
+                        _ message: NSString) {
+    let text = message as String
+    RetrospectiveLogImpl(file, line, function, text)
+    let fileName = (String(cString: file) as NSString).lastPathComponent
+    let functionName = String(cString: function)
+    iTermSystemLogger.log("\(fileName, privacy: .public):\(line, privacy: .public) (\(functionName, privacy: .public)): \(text, privacy: .public)")
+}
+
+// System log. Like RLog, but also written to the macOS unified log (subsystem
+// com.googlecode.iterm2, category SLog), which persists across process exit. Use it for rare,
+// high-value events such as decisions made while quitting or upgrading. It takes a plain String,
+// not an RLogMessage, because there is no redacted form: the text is stored as public, so it must
+// never contain private information.
+func SLog(_ message: String, file: String = #file, line: Int = #line, function: String = #function) {
+    iTermSystemLogImpl(file, Int32(line), function, message as NSString)
+}
+
 // A returnable redactable, for the case a helper needs to hand back a value that
 // redacts itself when interpolated (the inline `\(redacted:)` form above can't be
 // returned from a function). Same rule: full when debug logging is on, redacted

@@ -56,8 +56,8 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol iTermRestorableStateSaver<NSObject>
 @property (nonatomic, weak) id<iTermRestorableStateSaving> delegate;
 // Returns NO if an async request couldn't be done because it's busy. Completion is not called in
-// that case.
-- (BOOL)saveSynchronously:(BOOL)synchronously withCompletion:(void (^)(void))completion;
+// that case. needsAnotherSave is YES if the save left nothing saved and another should run soon.
+- (BOOL)saveSynchronously:(BOOL)synchronously withCompletion:(void (^)(BOOL needsAnotherSave))completion;
 @end
 
 @interface iTermRestorableStateDriver : NSObject

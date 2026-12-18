@@ -114,6 +114,9 @@ extern NSString *const iTermTabContentFollowedProfileGUIDKey;
 @property(nonatomic, readonly) iTermSessionFactory *sessionFactory;
 @property(nonatomic, readonly) int number;
 @property(nonatomic, readonly) Profile *initialProfile;
+// The GUID of the profile whose rich tab content settings this window uses, or
+// nil if it has none yet.
+@property(nonatomic, readonly) NSString *richTabContentProfileGUID;
 @property(nonatomic, readonly) iTermVariableScope<iTermWindowScope> *scope;
 @property(nonatomic, readonly) NSWindowCollectionBehavior desiredWindowCollectionBehavior;
 @property(nonatomic, readonly) BOOL isReplacingWindow;
@@ -383,6 +386,10 @@ deferringExpansion:(BOOL)deferExpansion;
 // Return the smallest allowable width for this terminal.
 - (float)minWidth;
 
+// Window > Lock Size and Window > Lock Location.
+@property(nonatomic, readonly) BOOL sizeLocked;
+@property(nonatomic, readonly) BOOL locationLocked;
+
 + (BOOL)arrangement:(NSDictionary *)arrangement
          passesTest:(BOOL (^NS_NOESCAPE)(NSDictionary *candidate))closure;
 + (NSDictionary *)modifiedArrangement:(NSDictionary *)arrangement
@@ -430,12 +437,14 @@ deferringExpansion:(BOOL)deferExpansion;
 // Call after changing the tab order (or a tab's pinned/group state) to repair the
 // tab-group contiguity invariant and re-push membership to the tab bar.
 - (void)tabsDidReorder;
+// Gives the tab bar every tab's progress.
+- (void)updateTabProgress;
 // Whether the tab bar's search field is being typed in.
 - (BOOL)tabBarSearchFieldHasFocus;
 // Whether the tab bar's search has a query, so it hides tabs that don't match.
 - (BOOL)isSearchingTabBar;
-// Whether the tab bar shows tabs sorted by status or directory, without
-// their groups.
+// Whether the tab bar shows tabs in an order other than the window's: grouped
+// by status or directory, or sorted.
 - (BOOL)tabBarIsSorted;
 
 // The vertical tab bar's search field and order button, or nil if the bar
@@ -607,7 +616,8 @@ deferringExpansion:(BOOL)deferExpansion;
 
 - (void)addSessionInNewTab:(PTYSession *)object;
 // `groupID` is the tab group the drop landed inside (the tab joins it), or
-// nil when the tab arrived outside any group (menu/API moves pass nil).
+// nil when the tab arrived outside any group. The API passes nil and puts the
+// tab in the window's order itself, so a sorted bar's drop rules don't apply.
 - (void)didDonateTab:(PTYTab *)aTab
     toWindowController:(PseudoTerminal *)term
     joiningGroupWithID:(NSString *)groupID;

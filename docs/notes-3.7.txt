@@ -1,322 +1,704 @@
 Version TBD (unreleased; built off master)
 
 New Features:
-- Quick Look on a web link can use the built-in
-  browser, so sites you sign in to stay signed
-  in. It can also open when you hover over a
-  link (or hold ⌘ while hovering), for domains
-  you list. Set this up in Settings > Pointer >
-  Preview links on hover > Configure…, or add
-  a domain when iTerm2 offers to after you rest
-  on one of its links.
-- A workgroup’s browser session can follow a
-  variable: put \(user.browserURL) in its URL in
-  Settings > Arrangements > Workgroups, and the
-  browser goes wherever the variable points. A
-  program in another session of the workgroup
-  sets it with
-  “it2 session set-var --peer-name Browser
-  user.browserURL URL”. The Claude Code
-  Integration’s setup has a new optional step
-  that adds a browser to the Claude Code
-  workgroup, so Claude can show the issue or
-  pull request it is working on, including when
-  Claude runs on a host reached through SSH
-  Integration. Resuming the conversation brings
-  the page back.
-- With the Claude Code integration installed,
-  iTerm2 remembers which Claude Code or Codex
-  conversation was running in each session. If
-  a restart ends it, such as rebooting your Mac,
-  the restored session offers to resume the
-  conversation. Resume All resumes every one at
-  once. Issue 13171.
-- Tabs can show several lines of information,
-  such as the directory, the running job, and
-  its status. Turn on “Show rich tab content” in
-  Settings > Profiles > Window, then click Rich
-  Tab Content… to choose the lines. It applies
-  to windows created with that profile.
-- A new built-in function,
-  iterm2.escape_html(string:), makes text safe
-  to use in HTML, such as an HTML tab title.
-- A vertical tab bar has a search field at the
-  top. Typing in it hides tabs whose title,
-  lines, or tab group name don’t match. Return
-  selects the first match and Esc shows every
-  tab again.
-- A button beside that search field shows a
-  vertical tab bar’s tabs in your order, in a
-  section for each status, or in a section for
-  each working directory. Tab numbers, the
-  shortcuts to select a tab by number, and Next
-  and Previous Tab follow the order shown. The
-  window’s own tab order doesn’t change.
-- On an HDR display, text in the focused pane
-  can glow brighter than normal white so it
-  stands out, even in bright light. Turn on
-  “HDR text in focused pane” in Settings >
-  Profiles > Colors. It only applies over a
-  dark background.
-- Shift-click a tab to select it and every tab
-  between it and the current one, as in Chrome.
-  Right-click one of the selected tabs and choose
-  Add Tabs to Group to put them all in a new or
-  existing tab group.
+- A new Settings window. A sidebar lists every
+  page, search finds any setting, and the
+  profile being edited is chosen from a list
+  beside its pages. It’s on by default in betas.
+  Turn it on or off with “Use the new Settings
+  window?” in Settings > Advanced.
+- Linefeed mode (CSI 20 h) is supported: line
+  feeds also return to the start of the line,
+  as in kitty and xterm.
+- Window > Arrange Windows > Cascade Windows
+  makes the windows on the current screen the
+  same size and staggers them from its top left
+  corner, so you can reach any of them. Windows
+  that are full screen, have a locked size or
+  location, or whose style sets their position
+  (such as maximized or centered) aren’t moved,
+  but they go behind the cascade.
+- Drag one of several selected tabs to move them
+  all, side by side, to another place in the tab
+  bar, another window’s tab bar, or a new window.
+- A new session variable, note, holds the text
+  of the session’s Session Note, or is null when
+  it has none. Use it in titles, badges, the
+  status bar, or rich tab content.
+- Images shown with the kitty graphics protocol
+  can be animated. Programs can add frames,
+  compose them, and play the animation or step
+  through it, as in kitty.
+- A release or beta build can switch itself to
+  nightly builds: use “Switch to Nightly
+  Builds…” in Settings > General > Software
+  Update in the new Settings window.
+- An experimental option draws Devanagari,
+  Bengali, Tamil, and similar scripts at their
+  natural width: each word is drawn as the font
+  lays it out, without gaps or overlapping
+  letters, while other text stays in its cells.
+  Turn it on in the new Settings window, under
+  General > Experimental.
 
 Improvements:
-- Saving a window arrangement can remember
-  which desktop (Space) each window is on: turn
-  on “Reopen windows on the desktops they’re on
-  now” when you name it. Restoring it puts each
-  window back on its desktop, or on the desktop
-  with the same number if that one was closed.
-  If there aren’t enough desktops, iTerm2 waits
-  while you add them in Mission Control.
-  Issues 5741 and 11895.
-- Tab groups look quieter in the Minimal theme.
-  A group’s name sits in a small tinted capsule
-  instead of a solid full-height block, and a
-  thin strip in the group’s color runs under its
-  tabs. A collapsed group shows its tab count in
-  a badge.
-- Downloading and uploading files with scp and
-  the SSH integration now read your ssh config
-  the way ssh does, including Include and Match
-  lines, so hosts set up by tools like Lima
-  resolve correctly. Match exec blocks never
-  apply, because iTerm2 won’t run commands from
-  your config. Issue 13219.
-- You can now choose the colors of session
-  statuses, such as Claude Code’s “working”,
-  “waiting”, and “idle”. In the Session Status
-  tool’s settings, each priority pattern has a
-  Dot and a Text color well. Leave a well empty
-  to keep the color the program chose. Issue
-  13130.
-- Saved window state takes much less disk space
-  for sessions with long scrollback history, so
-  restoring windows at launch is faster. Issue
-  9360.
-- Switching away from iTerm2 no longer stalls
-  as long when you have many sessions or long
-  scrollback with Shell Integration. Saving
-  window state for restoration now skips what
-  hasn’t changed and writes less to disk.
-- HTML tab titles, and text that scripts show
-  in the status bar, can color text with
-  <font color=#rrggbb>, and understand &gt;,
-  &quot;, and &#39;.
-- A collapsed tab group shows an icon when one
-  of its tabs needs attention, such as a status
-  dot, a bell, or new output.
-- A tab’s context menu can snooze it, as the
-  Session Status tool can snooze a session: its
-  status dims and it stops asking for attention
-  until the status changes.
-- The GPU renderer uses much less CPU while a
-  session sits idle. Issue 8640.
-- Workgroups no longer check git status every
-  two seconds no matter what. A workgroup that
-  isn’t on screen doesn’t check at all until it
-  comes back. On screen, it checks every two
-  seconds while the agent is working, every
-  five seconds while a Diff session waits for
-  changes, and otherwise when you press Return,
-  when the agent’s turn ends, and every 30
-  seconds. This cuts CPU use in large
-  repositories. Issue 13243.
-- The built-in AI model list adds GPT-6.2
-  Astra, GPT-6.2 Sol, Gemini 4 Neon, Gemini 4
-  Carbon, Gemini 4 Hydrogen, and Claude Fable
-  5.2. GPT-6.2 Astra is now the recommended
-  OpenAI model and Gemini 4 Neon the
-  recommended Gemini model.
-- On macOS 27 the tab bar matches the system’s
-  own window tabs, as in Terminal: the selected
-  tab is darker than the bar in dark mode and
-  lighter in light mode, with the same glassy
-  edge and rounded ends, and the first and last
-  tabs sit evenly inside the bar.
-- Restored windows now go back to the Spaces
-  they were on when iTerm2 quit, instead of all
-  opening on the current Space. The first time
-  this moves a window to another Space, iTerm2
-  explains and offers to switch back. To change
-  it later, use “Restore windows to same
-  Spaces” in Settings > General > Startup.
-  Issue 13240.
+- A workgroup’s “Auto-request review when
+  idle” and “Auto-send clippings when idle”
+  buttons no longer act when a turn ends in an
+  error.
+- A workgroup’s “Auto-request review when
+  idle” button now waits for the session’s
+  status to become “done”, so interrupting a
+  turn no longer starts a review.
+- With iTerm2’s Claude Code or Codex hooks
+  installed, a workgroup on screen now checks git
+  status right after the agent edits files or
+  runs a command, and every ten seconds while it
+  works, instead of every two seconds.
+- When a program pauses its indeterminate
+  progress bar, or waits for your answer while
+  one is showing (as Claude Code does when it
+  asks a question), the bar turns solid orange
+  instead of looking like a spinner that froze.
+- Windows with many tabs use much less CPU when
+  tab titles change often, as when a program
+  animates its title, and respond faster to key
+  presses. A vertical tab bar, or one whose tabs
+  all have the same width, now only redraws the
+  tab whose title changed.
+- Tabs use less CPU when their title is set
+  again without changing, as when a program
+  sends the same title again, or its job or
+  directory changes but the title doesn’t.
+- The AI model editor’s presets include
+  AI/ML API, an OpenAI-compatible gateway.
+  Pick it, type a model name such as
+  openai/gpt-4.1-mini, and give the model your
+  AI/ML API key.
+- A scrollable tab bar at the top or bottom of
+  the window now scrolls with a mouse’s
+  vertical wheel, without holding Shift.
+  Issue 13257.
+- Save Retrospective Debug Logs leaves out more
+  private details, such as window and tab
+  titles, file paths, URLs, host names, tmux
+  commands, the output of password manager
+  tools and the start of pasted text.
+- Images that programs show with the kitty
+  graphics protocol are now restored with a
+  session’s contents when iTerm2 relaunches, so
+  they no longer disappear from restored windows.
+- The tags beside the profile list in Settings >
+  Profiles now reopen at the size you left them,
+  as long as the window has room.
+- Profile lists show each profile’s tags as
+  colored capsules under its name. A tag too long
+  to fit is shortened rather than hidden.
+- The Tip of the Day has new icons and uses
+  standard system colors in place of lavender.
+  In dark mode, the Learn More icon no longer
+  has a white background.
+- Global Search now searches every session in a
+  workgroup. Before, where several sessions
+  share one pane, it searched only the one that
+  was showing.
+- Custom Touch Bar buttons are listed in the
+  order Finder uses for names: capitals no
+  longer come before every lowercase letter,
+  “Item 2” comes before “Item 10”, and accented
+  letters sort with their plain letters.
+- Saving window state for restoration no longer
+  keeps a second copy of your windows’ contents
+  in memory, which lowers memory use when you
+  have a lot of scrollback.
+- A new button beside a vertical tab bar’s
+  search field sorts its tabs by name, recent
+  use, last output, creation time, or unread
+  first. Tabs are sorted within each section,
+  or within each tab group when they aren’t
+  grouped. Tab numbers, the shortcuts to
+  select a tab by number, and Next and
+  Previous Tab follow the order shown. The
+  window’s own tab order doesn’t change. The
+  grouping menu’s Tab Groups item is now None.
+- When a vertical tab bar is grouped by Status
+  or Directory, or sorted, tabs can now be
+  dragged to another window or out to a new
+  one, and tabs or tab groups from another
+  window can be dropped in it. A tab dropped in
+  such a bar goes last in the window’s own
+  order. Dropped inside a tab group the bar
+  shows, it joins that group.
+- A tab dragged well past the end of its window
+  along the tab bar now leaves the bar, so it
+  can reach a window above, below, or beside
+  it. Before, it only reordered in its bar.
+- The built-in AI model list adds GPT-6.3
+  Astra, which is now the recommended OpenAI
+  model. It drops GPT-5, GPT-5 mini, GPT-5
+  nano, o3, o3-pro, and Claude Sonnet 4.5,
+  which their vendors have retired.
+- Searching Settings finds words typed without
+  letters your keyboard lacks: “grosse” finds
+  “Größe”, “wlacz” finds “Włącz”, and “don't”
+  finds “Don’t”. Full-width and half-width
+  letters match too.
 
 Bug Fixes:
-- With tabs on the left or right, clicking a
-  collapsed tab group at the end of the tab bar
-  moved the window instead of expanding the
-  group. Fixed.
-- Paths and URLs no longer absorb the
-  full-width punctuation that follows them in
-  Chinese and Japanese text, so ⌘-click opens
-  the right file or link.
-- Since 3.7.8, an inline image could turn into
-  a brown rectangle once it scrolled into
-  history, if a lot of output arrived at once
-  (as when printing a long file) or the screen
-  was cleared or reset. Images now stay until
-  they leave the scrollback buffer. Issue
-  13235.
-- When a program turned on light/dark mode
-  change reports and exited without turning
-  them off, text like 997;1n appeared at the
-  prompt each time you switched between light
-  and dark mode. iTerm2 now offers to turn the
-  reports off, and turns them off when shell
-  integration sees the host change. Issue
-  13228.
-- A floating Session Note could be drawn behind
-  the Clippings panel. It now stays on top.
-- Saving settings to a custom folder and Export
-  All Settings and Data failed if any profile
-  had a hotkey of Control-Space recorded, even a
-  disabled one. Fixed.
-- With Find open, clicking a command in the
-  terminal no longer scrolls the view to the
-  first match in that command.
-- Double-click selection now finds a match for
-  the “Characters considered part of a word”
-  regular expression when it continues onto the
-  next line of soft-wrapped text.
-- Fix crashes and hangs caused by certain control
-  sequences and inline images with very large
-  counts or sizes. A program’s output could
-  crash iTerm2 or freeze its window. Sequences
-  that move the cursor, insert, delete, or erase
-  characters or lines, or fill or erase a
-  rectangle now stop at the edge of the screen
-  as they do for smaller counts.
-- The control sequence that deletes characters
-  now deletes the one under the cursor when the
-  cursor has been moved to the last column, and
-  the one that copies a rectangle puts the copy
-  at the requested row and column instead of
-  swapping them, measured from the margins when
-  origin mode is on.
-- The control sequence that reports a checksum
-  of part of the screen (off by default) now
-  always sends four hex digits; some checksums
-  came out as eight. It also no longer counts
-  the right half of a wide character or the
-  cells a tab skipped over, so screens with
-  those give different checksums than before.
-- An inline image more than 255 rows tall is
-  limited to 255 rows, and is now narrowed to
-  match. Before, it took up extra columns.
-- An inline image too wide for the space right
-  of the cursor is now shrunk to fit that
-  space. Before, it could be cut off.
-- Toasts, Global Search, Instant Replay,
-  autocomplete popups, and the About window now
-  follow the theme: light under the Light
-  themes, dark under the Dark themes, and under
-  the Minimal theme, light or dark to match the
-  current session’s background color. Toasts
-  used to always be dark.
-- If iTerm2 ran out of file descriptors, the
-  Python API stopped accepting connections until
-  you restarted it. Also, AI agent hooks no
-  longer open connections that iTerm2 will reject
-  when a busy Mac is slow to check their
-  permission. Issue 13230.
-- Checkmarks in the Captured Output tool are
-  now kept when windows are restored.
-- Double-clicking a line in the Captured Output
-  tool did nothing when the Capture Output
-  trigger’s command used session variables.
-- A program using the kitty image protocol could
-  have iTerm2 read files in /etc and /var/db,
-  which iTerm2 meant to refuse, and iTerm2’s
-  replies told the program, even one on a
-  remote host, why a file could not be shown,
-  such as that it did not exist. Those files
-  are now refused, and every file that can’t be
-  shown gets the same reply.
-- On a host where you installed the Claude Code
-  integration over SSH Integration, starting
-  Claude Code from any other terminal blocked
-  every prompt with “not running under iTerm2
-  SSH integration.” The status hook now does
-  nothing when it can’t reach iTerm2. Reconnect
-  to the host with SSH Integration to get the
-  fix. Issue 13236.
-- A Select Menu Item key binding whose menu
-  item was disabled could fire a different menu
-  item with the same title, such as an Action
-  named after it. It now does nothing.
-- A program using the kitty image or kitty drag
-  and drop protocol could make iTerm2 type text
-  of its choosing at the shell prompt, which
-  ran as a command if you pressed Return.
-  iTerm2’s replies to these programs no longer
-  include text the program sent.
-- With “Terminal may report window title”
-  turned on, a program could set a title that,
-  when reported back, left a command such as
-  “x && rm file” at the shell prompt, which ran
-  if you pressed Return. Reported titles now
-  have shell punctuation such as &, $, and
-  quotes replaced with spaces.
-- If a profile was missing one of its text,
-  background, or selection colors, colors
-  changed during an SSH Integration session
-  were not put back when it ended, and a
-  restored session lost the colors saved with
-  XTPUSHCOLORS.
-- Right-to-left text no longer flashes
-  unreordered while a program that uses
-  synchronized updates (such as Claude Code)
-  repaints the screen. Thanks to Nimanou
-  (nuved) for the fix.
-- Changing the theme could freeze iTerm2 for a
-  long time after many tabs had been opened,
-  even ones already closed. Issue 13233.
-- A background color with separate light and
-  dark mode values (SGR 48:12 or 48:13) used
-  the light value in dark mode in cells that
-  were erased, scrolled in, or added by making
-  the window bigger. Issue 13231.
-- In protected mode, erasing a line or the
-  screen skipped the last column, and erasing
-  up to the cursor left the cursor’s cell.
-- When an AI agent hook was stopped before it
-  finished, its entry in the Script Console
-  stayed “running” forever, so with many busy
-  sessions they piled up without limit.
-  Issue 13183.
-- Installing Shell Integration again after
-  switching away from the session’s tab while the
-  Internet-Free install was still running now
-  stops the earlier install and lets it return
-  you to your own shell first, as clicking
-  Cancel does, instead of running alongside it
-  and finding you inside its helper shells.
-- When a restored session’s saved profile was
-  damaged (by the bug in iTerm2 3.5.7), iTerm2
-  offered Assign Profile even when there was no
-  saved arrangement to repair, and choosing a
-  profile then crashed iTerm2. The offer now
-  appears only for sessions restored from a
-  saved arrangement.
-- Programs that track the mouse, such as
-  Claude Code, now get the right cell when you
-  click or drag on right-to-left text. Before,
-  they got the column the mouse was in, so
-  selecting Persian text selected something
-  else. Thanks to Nimanou (nuved) for the fix.
-- With the GPU renderer, part of an inline
-  image, such as the blue line in the
-  “Session Restarted” banner, could stay a
-  brown block after the image became
-  available.
-- The background helper that reports git status
-  could crash when several tabs checked git at
-  once, so the git information in the status
-  bar and tab titles stopped updating until it
-  restarted. Issue 13250.
+- A key binding on a dead key (such as ⌘` on a
+  French keyboard) did nothing. Fixed.
+- All sessions could end at once after iTerm2
+  had been quit and reopened many times, or when
+  many sessions were open. Fixed.
+- When a new session couldn’t be started, for
+  example because the system had run out of
+  terminals, iTerm2 could repeatedly lose and
+  remake its connection to the process that runs
+  your sessions instead of reporting the error.
+  Fixed.
+- iTerm2 could crash when a function call in an
+  interpolated string, such as a badge or title,
+  passed the result of a script function that
+  failed. Fixed.
+- When restoring a window with many tabs after
+  iTerm2 restarted, some tabs could open new
+  shells while their original sessions appeared
+  in a separate window. Fixed.
+- Web pages in a browser session could learn
+  the secret that iTerm2’s notification and
+  location scripts use to talk to iTerm2, and
+  then call them as if iTerm2 had. Fixed.
+- With the Dark High Contrast theme on macOS 26
+  and later, once any tab had a color, the other
+  tabs’ titles were dark gray on a nearly black
+  tab in the active window and hard to read.
+  They are now white. Issue 13286.
+- With the Dark High Contrast theme on macOS 26
+  and later, tab titles were white in inactive
+  windows too, making it hard to tell which
+  window was active. They are now light gray.
+- With the Light High Contrast theme on macOS 26
+  and later, tab titles in an inactive window
+  were white on a light tab bar. They are now
+  dark gray.
+- iTerm2 could stop responding to the keyboard
+  and mouse after a download or upload started
+  while another app was in front, until you quit
+  it. iTerm2 now opens the Downloads or Uploads
+  menu for a new transfer only when it is the
+  active app, and closes the menu if it gets
+  stuck. Issue 13290.
+- If iTerm2 was updated while an older copy kept
+  running, the hotkey could stop working after
+  you switched to iTerm2, and iTerm2 asked for
+  Accessibility permission again. It now keeps
+  using the hotkey’s existing keyboard monitor
+  and no longer asks. Relaunch iTerm2 after an
+  update to be sure everything works. Issue
+  12645.
+- The screen could flicker when a program changed
+  the cursor color often, because iTerm2 turned
+  the GPU renderer off for a moment each time.
+  Fixed. Issue 13281.
+- The reasons listed under “Why am I being
+  prompted?” when quitting iTerm2 were always in
+  English. They are now translated.
+- Much of the web browser’s built-in pages was
+  always in English: settings, history,
+  bookmarks, site permissions, the welcome page
+  and the introduction. So were the Companion
+  Device Settings window, many status bar
+  components, the indicators in a session’s
+  corner, the controls for editing named marks
+  on web pages, and various messages and
+  tooltips.
+  They are now translated.
+- Clear Cookies and Clear All Data in the web
+  browser’s settings page did nothing.
+  Clear All Data removes cookies, caches, local
+  storage and browsing history, and keeps your
+  bookmarks.
+- The web browser’s history page could show the
+  wrong dates when your region does not write
+  dates with the month first.
+- Detaching from tmux integration could still
+  occasionally crash the tmux server, ending
+  all of its sessions. This affected tmux 3.6
+  and earlier. Fixed. To avoid the crash, with
+  tmux older than 3.7, Workgroups in tmux
+  integration no longer pick up changes made by
+  another attached client, such as another Mac,
+  until you detach and attach again. Upgrade to
+  tmux 3.7 or later to keep them in sync.
+- With “HDR text in focused pane” on, its
+  brightness set high and the GPU renderer off,
+  text was dimmer than with the GPU renderer on.
+- With the HDR cursor and Smooth Blink on and
+  the GPU renderer on, the letter under a fading
+  block cursor could start from its bold color,
+  then jump to its own color.
+- With “HDR text in focused pane” and Smooth
+  Blink on and the GPU renderer on, the part of
+  a letter reaching outside a fading block
+  cursor could jump between normal and HDR
+  brightness partway through the fade.
+- With the Tahoe tab style on macOS 26, a tab’s
+  subtitle could run past the bottom of the
+  tab, and tabs on the left or right were too
+  short to show one. Subtitles now fit, and
+  side tabs are taller. In the Compact theme,
+  a tab bar too short for a subtitle no longer
+  squeezes it onto the title line.
+- CSI 16 t (report character cell size) now
+  replies in device pixels, as other terminals
+  do, instead of points. It was half the right
+  size on Retina displays, so programs that
+  sized images from it drew them too small.
+  Issue 13267.
+- In programs like less and vim, iTerm2 had
+  stopped offering to make the scroll wheel move
+  the cursor when you scroll and then press an
+  arrow key. The offer appears again, unless you
+  chose “Don’t Ask Again” earlier.
+- When picking a session in the Script
+  Console’s Inspector, the hint that explains
+  the stop icon in the menu bar never appeared.
+  It now appears below the icon, and its
+  wording is corrected.
+- When a program moved the cursor above a
+  fold of command output to repaint, a kitty
+  graphics image on the fold’s line could be
+  left half in the scrollback and half on the
+  screen. It now goes into the scrollback
+  whole with the fold.
+- A kitty graphics image deleted while its
+  lines were in folded command output could
+  come back when the output was unfolded.
+- Kitty graphics images shown with Unicode
+  placeholders in the scrollback could be
+  missing or show the wrong image while a
+  full-screen program such as vim was running,
+  or, for images the program had shown, after
+  it exited.
+- A key bound to Change Profile left the
+  session with the old profile’s name. A session
+  you have not renamed now takes the new
+  profile’s name, as Open Quickly’s Change
+  Profile does.
+- Making text smaller could make a special
+  exception font with its own size suddenly
+  large. Its size now stops at 2 points.
+- In a browser session, an iframe could not
+  post notifications, because its request for
+  permission never got an answer. It now can if
+  it is from the page’s own site, and a click on
+  its notification runs its handler; an iframe
+  from another site is refused, as in other
+  browsers. A page that was already allowed to
+  post notifications is now told so when it
+  loads.
+- After a program applied a color preset that
+  turned separate colors for light and dark
+  mode on or off, a color reset such as OSC 112
+  kept the preset’s color, and resetting every
+  color never brought the profile’s colors
+  back. Each reset now shows the profile’s
+  color (if the preset turned separate colors
+  off, the one for the current appearance),
+  and once every color a program can reset
+  has been reset, the profile’s colors and
+  setting are back.
+- Clear to Start of Selection or Clear to Last
+  Mark, started inside a command line that
+  wrapped onto several rows, showed the start
+  of that line twice.
+- After the scrollback was cleared, the Python
+  API’s information about a prompt still on
+  the screen gave the wrong lines for its
+  prompt, command and output.
+- With the GPU renderer on, “Use built-in
+  Powerline glyphs” on and a translucent cursor
+  guide, the guide was drawn over the block
+  cursor. The cursor is now drawn over the
+  guide, as with the GPU renderer off.
+- In copy mode, on a line with right-to-left
+  text, the copy mode cursor could take its
+  width from a different character than the one
+  under it. With the GPU renderer on, it was also
+  never widened for a double-width character as
+  it is with the GPU renderer off.
+- With Smart Cursor Color on, the cell to the
+  right of the cursor was left out when choosing
+  a block cursor’s color, so the cursor could
+  blend into that cell’s background.
+- With the GPU renderer and Smart Cursor Color
+  on, a block cursor took its color from the
+  wrong rows while the view was scrolled back.
+- With the GPU renderer on, in dark mode, a
+  cell whose background has separate light and
+  dark mode colors was treated as having its
+  light color under the cursor: the password
+  key could be drawn for a light background,
+  and the letter under a fading block cursor
+  could get light fringes.
+- With Thin Strokes set for dark backgrounds
+  only, text on a saturated background such as
+  pure red or blue could get thin strokes with
+  the GPU renderer on and normal strokes with it
+  off. Both now judge the background by its
+  perceived brightness, so light text on such
+  colors is drawn thin either way.
+- With the GPU renderer off, images shown by
+  kitty Unicode placeholders covered the badge,
+  the broadcast stripes, the cursor guide and
+  the edges of neighboring letters. They are now
+  drawn under them, as with the GPU renderer on.
+- The offer to make the scroll wheel move the
+  cursor could appear at the shell prompt after
+  a full-screen program exited on its own, or
+  stay up after the program exited. Fixed.
+- After Clear to Start of Selection or Clear to
+  Last Mark moved the command line being typed
+  up, the Python API gave no lines for its
+  prompt and command.
+- With Shell Integration, after you erased a
+  command that wrapped onto several rows and
+  typed another at the same prompt, the Python
+  API’s information about that prompt said the
+  prompt reached into the command, and folding
+  that command left some of its rows showing.
+- Annotations on the screen were not shown
+  after restoring a session that was saved
+  while a full-screen program such as vim was
+  running, and if the program did not survive
+  the restart, marks on the screen could not be
+  found and the program’s annotations were
+  drawn over the screen.
+- A notification that a web page in a browser
+  session posted disappeared from Notification
+  Center 30 seconds later, and the page was told
+  it had been closed. It now stays until you
+  click or clear it, or its page closes it or
+  goes away.
+- With “Restrict alternate mouse scroll to
+  vertical scrolling” on in a profile, sideways
+  trackpad movement in programs like vim still
+  sent left and right arrow keys if you had
+  answered Yes to the offer to make the scroll
+  wheel move the cursor. The restriction now
+  applies then too.
+- When the window’s width changes, kitty
+  graphics images now keep their place on the
+  screen, as in kitty, instead of jumping up or
+  down by the lines the rewrapped text gained or
+  lost above them.
+- With Smart Cursor Color on, in dark mode, a
+  block cursor’s color was chosen against the
+  light mode color of the cells around it when
+  their background has separate light and dark
+  mode colors, so the cursor could blend into
+  them.
+- With the GPU renderer off and Smart Cursor
+  Color on, a block cursor on the bottom row of
+  a view scrolled back took its color partly
+  from the hidden row below it.
+- With Smart Cursor Color on, on a line with
+  right-to-left text, a block cursor’s color
+  was chosen against cells that are not drawn
+  next to it.
+- With the GPU renderer off and an underline or
+  bar cursor, the key shown at a password
+  prompt was drawn under the letter in its cell
+  and under the cursor guide.
+- When pages in two browser sessions, or a page
+  and its iframe, used your location at the
+  same time, one could stop getting location
+  updates or never get an answer, and stopping
+  one could stop the other.
+- When a web page in a browser session posted a
+  notification that replaced an earlier one with
+  the same tag right away, the earlier one could
+  stay in Notification Center next to the new
+  one.
+- When the GPU renderer was off (as it is by
+  default on battery power), the cursor did not
+  turn into a key at a password prompt until
+  something else redrew the window. Fixed.
+- Right after a program printed a character in
+  the last column, a line feed, Reverse Index or
+  a move to another row kept the next character
+  waiting to wrap, so it could land on the wrong
+  row. Backspace moved back two columns instead
+  of one. Both now behave as in kitty.
+- With left and right margins set, iTerm2 could
+  not tell a character just printed at the right
+  margin from the cursor being moved to the
+  column after it. Text printed in that column
+  wrapped instead, and erasing, inserting,
+  deleting and cursor reports acted on the wrong
+  column. They now behave as in xterm.
+- The parentSession variable, which lets a
+  session read the variables of the session it
+  was opened from, now survives restarting
+  iTerm2. It is cleared when that session
+  closes instead of keeping old values.
+- In Settings > Profiles, a setting that is only
+  available when another is turned on (such as
+  Progress Bar Height and Enable Progress Bars)
+  now updates for every profile when you change
+  the other one, and when you select a profile.
+  A field’s stepper now turns off along with the
+  field.
+- When a session offers to show one of its
+  settings, for example after a program’s
+  attempt to resize the window was denied, it
+  now opens Edit Session only if the session has
+  its own value for that setting. Otherwise it
+  opens the session’s profile in Settings, where
+  the change takes effect.
+- Choosing some Settings search results, such as
+  Profile Key Bindings or Triggers, highlights
+  the setting again after the Settings window
+  has been closed and reopened.
+- The margin fields in Settings > Appearance >
+  Panes now go up to 100, as their steppers do,
+  rather than accepting any number.
+- The Page Zoom slider in Settings > Profiles >
+  Web no longer shows a tooltip meant for
+  another slider.
+- The donation link in the Settings window’s
+  title bar is now readable in dark mode.
+- The profile list in Settings > Profiles no
+  longer leaves a gap with a stray handle on its
+  left while its tags are hidden.
+- Search fields in the Toolbelt and in Settings >
+  Profiles now scroll to keep up with your typing
+  when the text is longer than the field.
+- Turning off “Use separate colors for light
+  and dark mode” in Settings > Profiles > Colors
+  now keeps the colors of the mode you were
+  editing, instead of going back to the colors
+  from before you turned it on.
+- In browser sessions, a web page that asks for
+  notification permission the old way no longer
+  gets its answer twice, and a page without
+  permission that creates a notification gets
+  an error event, as in Safari, instead of an
+  exception. Fixed.
+- In browser sessions, web pages can read a
+  notification’s data and other options, its
+  events have it as their target, and location
+  errors have their standard constants. Fixed.
+- After a program marked protected text with
+  ESC V and ESC W, a terminal reset did not end
+  protection. Erasing then left spaces instead
+  of empty cells, so copied text could end with
+  extra spaces.
+- When a program asked for the colors of text
+  on the screen (XTREPORTSGR) or the current
+  colors (DECRQSS), a bright background color
+  was reported with the wrong code.
+- In those reports, a 24-bit color named
+  color space 1, which is not a valid color
+  space. It is now left empty, as in xterm.
+- After a program set VT100 conformance
+  (CSI 61 " p), it could not set a higher level
+  again, so later features such as reading the
+  screen's checksum stopped answering until the
+  terminal was reset.
+- In origin mode, filling, erasing or changing
+  the attributes of a rectangle could reach
+  outside the scrolling margins.
+- Filling a rectangle (DECFRA) with the
+  character left out or 0 did nothing. It now
+  fills with spaces, as in xterm.
+- Asking for the colors of empty cells
+  (XTREPORTSGR) gave a malformed reply. Empty
+  cells are now reported like any other, as in
+  xterm.
+- Changing the attributes of a range of text
+  (DECCARA, DECRARA) also changed empty cells,
+  unless rectangle mode was on.
+- Reversing attributes in a rectangle (DECRARA)
+  with 0 did nothing. It now reverses bold,
+  underline, blink and inverse, as in xterm.
+- Switching to another session in a workgroup
+  did nothing while the one showing was filtered
+  or in Instant Replay. Now the filter or replay
+  ends and the other session is shown.
+- With the GPU renderer off, curly, dotted and
+  dashed underlines were blurry and the gaps in
+  underlines around letters like g and y were too
+  wide. They now look the same as with the GPU
+  renderer.
+- Double underlines could be blurry with the GPU
+  renderer on. With it off, the two lines could
+  touch when using a small font on a non-Retina
+  display. Fixed.
+- On non-Retina displays, curly underlines were
+  blurry with the GPU renderer on, and other
+  underlines and strikethroughs were dim when
+  using a small font. Fixed.
+- A vowel sign followed by another mark, as in
+  Hindi “जहाँ”, was drawn apart from its letter
+  with dotted circles. So were many vowel signs
+  in Kaithi, Sharada, Grantha and similar
+  scripts.
+- With GPU rendering, vowel signs in Hindi and
+  other Indic scripts were drawn one cell to the
+  right of their letter when ligatures were on
+  or the line also had right-to-left text.
+- In Hindi and other Indic scripts, a vowel sign
+  after a combined letter (as in “क्या”) was drawn
+  on top of it, and a vowel sign written before
+  its letter (as in “दिल्ली”) spilled into the
+  previous character. This happened with GPU
+  rendering off, or with ligatures on.
+- With GPU rendering on and ligatures off,
+  letters in Hindi and other Indic scripts did
+  not join into combined letters, as in “क्या”.
+  Khmer, Myanmar and Mongolian text did not
+  join either.
+- With GPU rendering off, underlined or struck-
+  through Hindi and other Indic words with a
+  vowel sign that takes its own cell, as in
+  “का”, were underlined only partway.
+- With GPU rendering off, text being composed
+  with an input method was drawn apart from the
+  text next to it, so Hindi and other Indic
+  letters did not join with it.
+- On right-to-left text, several mouse actions
+  used the wrong cell: the context menu for an
+  image or link, Copy Link Address, clicking a
+  note, Option-click to move the cursor, and
+  Shift-click to extend a selection, which
+  stopped one letter short. With GPU rendering
+  off, a note's underline was also drawn under
+  the wrong cells.
+- An additional hotkey for a hotkey window was
+  discarded if it used a dead key, such as
+  Option-` on a German keyboard. Fixed. The
+  warning that another profile already uses the
+  same hotkey now also appears for dead keys.
+- If you recorded a common keystroke over an
+  additional hotkey of a hotkey window, or over
+  the hotkey that shows and hides all windows,
+  the Open Quickly hotkey or the leader in
+  Settings > Keys, and then chose Cancel, the
+  hotkey looked as though it had been removed,
+  although it still worked. Fixed.
+- If two hotkey windows were opened only by
+  double-tapping different modifiers, opening one
+  didn’t hide the other. Fixed.
+- If two hotkey windows shared one hotkey but
+  had different other hotkeys, moving from one
+  to the other after that hotkey opened both
+  hid the first. Fixed.
+- Settings didn’t warn you when the hotkey you
+  chose for a hotkey window was already an
+  additional hotkey of another profile. Fixed.
+- When macOS was in a language other than English,
+  a floating hotkey window could cover the
+  Character Viewer (Emoji & Symbols) about a
+  second after you opened it. Fixed.
+- Closing the Find Globally window could hide a
+  full-screen program such as vim and show the
+  shell instead, if you had clicked results in
+  both. Fixed.
+- Closing the Find Globally window could show a
+  full-screen program’s old screen after the
+  program had exited, if you had clicked a
+  result while it was running. Fixed.
+- An action you added in Settings > Actions or
+  in the toolbelt, or one you dragged to a new
+  position in either list, was disabled in the
+  Edit > Actions menu until you relaunched, and
+  a key binding that selected it from the menu
+  didn’t work. Fixed.
+- In Settings > Profiles > Advanced, clicking
+  the button to remove an Automatic Profile
+  Switching rule while you were editing it,
+  after clearing its text or typing a rule the
+  profile already had, also removed the rule
+  below it. Fixed.
+- A fold in a session restored at launch could
+  no longer be expanded, or showed another
+  fold’s lines, if you closed the session and
+  iTerm2 saved its window state before you
+  undid the close. Fixed.
+- With the Light theme on macOS 27, the titles
+  of tabs other than the selected one were a
+  pale gray that was hard to read in the active
+  window, and lighter than in inactive windows.
+  They now match Terminal. Issue 13291.
+- A floating hotkey window attached to an edge
+  of the screen no longer shrinks to leave room
+  for the Dock after you open and close a tab.
+  Issue 13253.
+- A window attached to an edge of the screen at
+  a percentage of its width or height keeps
+  that size after you change the font size. A
+  Left or Right of Screen window no longer
+  moves down after you close a tab, and a Right
+  of Screen window reaches the edge of the
+  screen.
+- iTerm2 crashed at launch, or when importing
+  actions in Settings > Actions, when a saved
+  action had text where a number belongs, as
+  happens when actions are set with “defaults
+  write”. Such an action is now skipped, and an
+  import reports the file as malformed.
+- In copy mode, Control-D moved the cursor down
+  a whole screen instead of half a screen, and
+  scrolled the view up as it went. Fixed.
+- iTerm2 crashed when it read saved snippets,
+  or when importing snippets in Settings >
+  Snippets, if a snippet had text where a
+  number belongs, as happens when snippets are
+  set with “defaults write”. Such a snippet is
+  now skipped, and an import reports the file
+  as malformed.
+- A floating hotkey window can now cover a Dock
+  at the bottom of the screen. One attached to
+  the left or right edge of the screen reaches
+  the bottom of the screen, and no longer moves
+  down after you resize it.
+- iTerm2 could take minutes to open a window
+  after launch, and hang if quit in the
+  meantime, when its saved state held many links
+  printed by version 3.4 or earlier. Fixed.
+- With the Claude Code integration, a session
+  that had published an artifact kept showing
+  background tasks running after it finished,
+  so it never showed done. Connections Claude
+  Code keeps open to wait for events, such as
+  comments on an artifact, no longer count as
+  background tasks. Issue 13158.
+- With Quick Look on hover turned on, a
+  Cmd-click on a link in a program that reports
+  mouse clicks, such as Claude Code, could open
+  the link twice. Fixed.
+- In a window with split panes, changing the
+  font size of a pane and then changing it back
+  no longer leaves the window bigger each time.
+- iTerm2 no longer crashes when a Python script
+  opens a popover for a status bar component
+  that isn’t on screen, such as one in a tab
+  that isn’t selected. Issue 13295.
+- iTerm2 no longer crashes when a Python script
+  shows a PolyModalAlert with a combo box item
+  that isn’t a string, or a checkbox default
+  that isn’t a number, such as None. The script
+  gets an error instead.
+- Clicking a status bar component that a
+  Python script registered with HTML format now
+  runs the script’s click handler, or shows the
+  component’s error if it has one.
+- When iTerm2 was in a language other than
+  English, searching Settings could find
+  unrelated settings, because it shortened
+  words as though they were English. Fixed.
+- Searching Settings in Chinese, Japanese or Thai
+  could miss a setting even when you typed text
+  that appears in it, such as “背景色” for
+  “背景色を変更”. Fixed.

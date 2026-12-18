@@ -14,7 +14,6 @@
 #import "iTermScriptsMenuController.h"
 #import "iTermExpressionEvaluator.h"
 #import "iTermExpressionParser.h"
-#import "iTermParsedExpression.h"
 #import "NSFileManager+iTerm.h"
 
 @implementation iTermLaunchAPIScriptCommand
@@ -67,7 +66,7 @@
 
 - (void)launchPythonScript:(NSString *)script arguments:(NSArray<NSString *> *)arguments {
     // arguments are user-supplied and passed to a launched script; keep them out of the ring.
-    RLog(@"script=%@ arguments=%@", script, RLogRedact(arguments, @(arguments.count)));
+    RLog(@"script=%@ arguments=%@", RLogRedact(script, @"[path]"), RLogRedact(arguments, @(arguments.count)));
     if (![[NSFileManager defaultManager] homeDirectoryDotDir]) {
         DLog(@"Not homeDirectoryDotDir");
         return;

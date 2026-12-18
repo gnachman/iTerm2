@@ -44,7 +44,7 @@ class iTermAITermGatekeeper: NSObject {
                                                   heading: String(localized: "AITermGatekeeper.PluginMissing", defaultValue: "Plugin Missing", comment: "Heading for a warning that the AI plugin is not installed"),
                                                   window: nil)
                 if selection == .kiTermWarningSelection0 {
-                    PreferencePanel.sharedInstance().openToPreference(withKey: kPhonyPreferenceKeyInstallAIPlugin)
+                    SettingsRouter.revealSetting(key: kPhonyPreferenceKeyInstallAIPlugin)
                 }
             }
             return false
@@ -59,7 +59,7 @@ class iTermAITermGatekeeper: NSObject {
                                                   heading: String(localized: "AITermGatekeeper.FeatureUnavailable", defaultValue: "Feature Unavailable", comment: "Heading for a warning that an AI feature cannot be used"),
                                                   window: nil)
                 if selection == .kiTermWarningSelection0 {
-                    PreferencePanel.sharedInstance().openToPreference(withKey: kPreferenceKeyEnableAI)
+                    SettingsRouter.revealSetting(key: kPreferenceKeyEnableAI)
                 }
             }
             return false

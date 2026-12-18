@@ -15,6 +15,7 @@
 #import "iTermParser.h"
 
 @class LineBuffer;
+@class VT100Grid;
 @class VT100LineInfo;
 @class VT100Terminal;
 @class iTermBidiDisplayInfo;
@@ -31,6 +32,13 @@
 // lineBuffer. Not called when there are none. lineBuffer may be a temporary copy made only to
 // read the grid's contents.
 - (void)gridDidAppendImageCodes:(NSIndexSet *)codes toLineBuffer:(LineBuffer *)lineBuffer;
+// Called before the rows from top through bottom scroll up one line, when the scroll is not of
+// the whole screen into the line buffer. intoLineBuffer says whether the top row will be added
+// to the line buffer.
+- (void)gridWillScrollUpRowsFrom:(int)top
+                         through:(int)bottom
+                            grid:(VT100Grid *)grid
+                  intoLineBuffer:(BOOL)intoLineBuffer;
 @end
 
 @protocol VT100GridReading<NSCopying, NSObject>
@@ -38,6 +46,18 @@
 @property(nonatomic, readonly) int cursorX;
 @property(nonatomic, readonly) int cursorY;
 @property(nonatomic, readonly) VT100GridCoord cursor;
+// A pending wrap is the state after printing in the last column, or at the right margin when left
+// and right margins are in use: the next printed character wraps to the next line. The cursor is
+// then one column past the last character printed, so cursorX is size.width at the right edge
+// and rightMargin + 1 at a right margin left of the last column. The second is also a real column
+// outside the margins, so wrapPendingAtMargin tells them apart. It is set only when cursorX is
+// less than size.width; at the right edge cursorX alone says that a wrap is pending.
+@property(nonatomic, readonly) BOOL wrapPendingAtMargin;
+// Whether the next printed character wraps to the next line.
+@property(nonatomic, readonly) BOOL wrapPending;
+// The column holding the last character printed while a wrap is pending, and otherwise cursorX.
+// Cursor reports and editing act on this column.
+@property(nonatomic, readonly) int pendingWrapAwareCursorX;
 @property(nonatomic, readonly) BOOL haveScrollRegion;  // is there a left-right or top-bottom margin?
 @property(nonatomic, readonly) BOOL haveRowScrollRegion;  // is there a top-bottom margin?
 @property(nonatomic, readonly) BOOL haveColumnScrollRegion;  // is there a left-right margin?
@@ -264,9 +284,23 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft;
 // Returns YES if the line at the cursor has a double-width attribute (DECDWL/DECDHL).
 - (BOOL)currentLineIsDoubleWidth;
 
+// Returns YES if the line has a double-width attribute (DECDWL/DECDHL).
+- (BOOL)lineIsDoubleWidth:(int)lineNumber;
+
 // Set both x and y coord of cursor at once. Cursor positions are clamped to legal values. The cursor
-// may extend into the right edge (cursorX == size.width is allowed).
+// may extend into the right edge (cursorX == size.width is allowed). Setting the cursor or its x
+// coordinate clears wrapPendingAtMargin. Setting only the y coordinate cancels a wrap pending at a
+// margin, leaving the cursor on the margin's column.
 - (void)setCursor:(VT100GridCoord)coord;
+
+// If a wrap is pending, moves the cursor back onto the column holding the last character printed
+// (pendingWrapAwareCursorX) so that nothing is pending. Otherwise does nothing.
+- (void)cancelPendingWrap;
+
+// Makes a wrap pending as though a character had just been printed at the cursor, if the cursor
+// is on the last column or on the right margin inside the margins. Otherwise does nothing. Used to
+// restore the pending wrap that a cursor information report (DECCIR) described.
+- (void)makeWrapPendingAtCursor;
 - (void)setCursorWithoutInvalidatingDWCFreeLineCount:(VT100GridCoord)coord;
 
 // Mark a specific character dirty. If updateTimestamp is set, then the line's last-modified time is
@@ -353,8 +387,10 @@ makeCursorLineSoft:(BOOL)makeCursorLineSoft;
 // Same as above, but for runs.
 - (void)setCharsInRun:(VT100GridRun)run toChar:(unichar)c externalAttributes:(iTermExternalAttribute *)ea;
 
-// Copy everything from another grid if needed.
-- (void)copyDirtyFromGrid:(VT100Grid *)otherGrid didScroll:(BOOL)didScroll;
+// Copy everything from another grid if needed. Returns whether this grid's
+// lines may have changed: a line was dirty, the size changed, or the content
+// changed since the previous copy.
+- (BOOL)copyDirtyFromGrid:(VT100Grid *)otherGrid didScroll:(BOOL)didScroll;
 
 // Codes of the inline images with a cell on screen. Only lines whose mayContainImage is set are
 // examined.

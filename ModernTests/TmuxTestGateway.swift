@@ -80,7 +80,8 @@ final class TmuxRecordingGateway: TmuxTestGatewayDelegate {
         feed(["%begin 1 \(replyNumber) 1"] + lines + [(error ? "%error" : "%end") + " 1 \(replyNumber) 1"])
     }
 
-    private func feed(_ lines: [String]) {
+    /// Feed lines to the gateway as if tmux had sent them.
+    func feed(_ lines: [String]) {
         for line in lines {
             let token = VT100Token()
             token.type = TMUX_LINE

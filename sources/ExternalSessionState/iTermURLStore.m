@@ -11,7 +11,7 @@
 #import "DebugLogging.h"
 #import "NSObject+iTerm.h"
 #import "NSURL+iTerm.h"
-#import "iTermChangeTrackingDictionary.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermGeneration.h"
 #import "iTermGraphEncoder.h"
 #import "iTermTuple.h"
@@ -20,12 +20,13 @@
 
 @implementation iTermURLStore {
     // { "url": NSURL.absoluteString, "params": NSString } -> @(NSInteger)
-    iTermChangeTrackingDictionary<iTermTuple<NSString *, NSString *> *, NSNumber *> *_store;
+    iTermChangeTrackingDictionary *_store;
 
     // @(unsigned int) -> { "url": NSURL, "params": NSString }
     NSMutableDictionary<NSNumber *, iTermTuple<NSURL *, NSString *> *> *_reverseStore;
 
-    iTermChangeTrackingDictionary<NSNumber *, NSNumber *> *_referenceCounts;
+    // @(unsigned int) -> @(NSInteger)
+    iTermChangeTrackingDictionary *_referenceCounts;
 
     // Will never be zero.
     NSInteger _nextCode;
@@ -66,8 +67,8 @@
         });
         DLog(@"Retain %@. New rc=%@",
               [_reverseStore[@(code)] firstObject],
-              @(_referenceCounts[@(code)].integerValue + 1));
-        _referenceCounts[@(code)] = @(_referenceCounts[@(code)].integerValue + 1);
+              @([_referenceCounts[@(code)] integerValue] + 1));
+        _referenceCounts[@(code)] = @([_referenceCounts[@(code)] integerValue] + 1);
     }
 }
 
@@ -79,7 +80,7 @@
         });
         DLog(@"Release %@. New rc=%@",
               [_reverseStore[@(code)] firstObject],
-              @(_referenceCounts[@(code)].integerValue - 1));
+              @([_referenceCounts[@(code)] integerValue] - 1));
         NSNumber *count = _referenceCounts[@(code)];
         if (count.integerValue <= 1) {
             [_referenceCounts removeObjectForKey:@(code)];
@@ -99,7 +100,7 @@
 - (unsigned int)codeForURL:(NSURL *)url withParams:(NSString *)params {
     @synchronized (self) {
         if (!url.absoluteString || !params) {
-            RLog(@"codeForURL:%@ withParams:%@ returning 0 because of nil value", RLogRedact(url.absoluteString, url.it_redactedDescription), params);
+            RLog(@"codeForURL:%@ withParams:%@ returning 0 because of nil value", RLogRedact(url.absoluteString, url.it_redactedDescription), RLogRedact(params, params ? @"[params]" : @"(null)"));
             return 0;
         }
         iTermTuple<NSString *, NSString *> *key = [iTermTuple tupleWithObject:url.absoluteString andObject:params];
@@ -196,8 +197,7 @@ static NSString *iTermURLStoreGetParamForKey(NSString *params, NSString *key) {
                   keyClass:[iTermTuple class]
                 valueClass:[NSNumber class]];
     [_store enumerateKeysAndObjectsUsingBlock:^(iTermTuple<NSString *,NSString *> *key,
-                                                NSNumber *obj,
-                                                BOOL *stop) {
+                                                NSNumber *obj) {
         _reverseStore[obj] = [iTermTuple tupleWithObject:[NSURL URLWithString:key.firstObject]
                                                andObject:key.secondObject];
     }];
@@ -242,7 +242,7 @@ static NSString *iTermURLStoreGetParamForKey(NSString *params, NSString *key) {
             }
             NSURL *url = [NSURL URLWithString:key.firstObject];
             if (url == nil) {
-                RLog(@"Bogus key not a URL: %@", url);
+                RLog(@"Bogus key not a URL: %@", RLogRedact(url, @"[url]"));
                 return;
             }
             self->_store[key] = obj;

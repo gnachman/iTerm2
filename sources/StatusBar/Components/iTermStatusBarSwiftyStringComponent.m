@@ -7,6 +7,7 @@
 
 #import "iTermStatusBarSwiftyStringComponent.h"
 
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermScriptHistory.h"
 #import "iTermStatusBarComponentKnob.h"
 #import "iTermVariableScope.h"

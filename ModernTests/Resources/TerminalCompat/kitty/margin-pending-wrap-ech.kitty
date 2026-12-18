@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/margin-pending-wrap-ech.case. Do not edit by hand.
+# case-sha256: e4aea6d84068343f3d9d3d2a4df199d8390bf9d939bad88c30149e5e66543eaa
+# Text printed up to a right margin at column 6 (margins 3 to 6), then ECH and a probe.
+size 20x6
+|01abcdZ7890123456789|
+|                    |
+|                    |
+|                    |
+|                    |
+|                    |
+cursor row 1 col 8

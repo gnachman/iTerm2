@@ -24,7 +24,10 @@ typedef enum {
 }
 
 - (NSString *)description {
-    return [NSString stringWithFormat:@"Set Mark and %@ scrolling", [self shouldStopScrolling] ? @"stop" : @"continue"];
+    if ([self shouldStopScrolling]) {
+        return NSLocalizedStringWithDefaultValue(@"Trigger.Mark.DescriptionStopScrolling", nil, [NSBundle mainBundle], @"Set Mark and stop scrolling", @"Description of a Set Mark trigger that also stops scrolling");
+    }
+    return NSLocalizedStringWithDefaultValue(@"Trigger.Mark.DescriptionContinueScrolling", nil, [NSBundle mainBundle], @"Set Mark and continue scrolling", @"Description of a Set Mark trigger that keeps scrolling");
 }
 
 - (NSString *)triggerOptionalParameterPlaceholderWithInterpolation:(BOOL)interpolation {
@@ -98,7 +101,7 @@ typedef enum {
 }
 
 - (NSAttributedString *)paramAttributedString {
-    NSString *message = self.shouldStopScrolling ? @"and stop scrolling" : @"";
+    NSString *message = self.shouldStopScrolling ? NSLocalizedStringWithDefaultValue(@"Trigger.Mark.ParamStopScrolling", nil, [NSBundle mainBundle], @"and stop scrolling", @"Shown in the trigger list right after the action name “Set Mark”, so together they read “Set Mark and stop scrolling”. Translate so it reads naturally after the translated action name.") : @"";
     return [[NSAttributedString alloc] initWithString:message attributes:self.regularAttributes];
 }
 

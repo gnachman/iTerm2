@@ -24,9 +24,11 @@ typedef struct {
 } iTermControlCodeAttribute;
 
 // Immutable
-@interface iTermExternalAttribute: NSObject<NSCopying>
+@interface iTermExternalAttribute: NSObject<NSCopying, NSMutableCopying>
 @property (atomic, readonly) BOOL hasUnderlineColor;
 @property (atomic, readonly) VT100TerminalColorValue underlineColor;
+// SGR 53 (set) / SGR 55 (reset).
+@property (atomic, readonly) BOOL overline;
 @property (atomic, copy, readonly, nullable) NSString *blockIDList;  // comma delimited
 @property (nonatomic, readonly) NSString *humanReadableDescription;
 @property (atomic, readonly) iTermControlCodeAttribute controlCode;
@@ -48,6 +50,16 @@ typedef struct {
 
 + (iTermExternalAttribute * _Nullable)attributeHavingUnderlineColor:(BOOL)hasUnderlineColor
                                                      underlineColor:(VT100TerminalColorValue)underlineColor
+                                                           overline:(BOOL)overline
+                                                                url:(iTermURL * _Nullable)url
+                                                        blockIDList:(NSString * _Nullable)blockIDList
+                                                        controlCode:(NSNumber * _Nullable)code
+                                                 dualModeForeground:(iTermDualModeColor)dualFg
+                                                 dualModeBackground:(iTermDualModeColor)dualBg;
+
+// Same as above with overline:NO.
++ (iTermExternalAttribute * _Nullable)attributeHavingUnderlineColor:(BOOL)hasUnderlineColor
+                                                     underlineColor:(VT100TerminalColorValue)underlineColor
                                                                 url:(iTermURL * _Nullable)url
                                                         blockIDList:(NSString * _Nullable)blockIDList
                                                         controlCode:(NSNumber * _Nullable)code
@@ -65,9 +77,9 @@ isEqualToExternalAttribute:(iTermExternalAttribute * _Nullable)rhs;
 - (instancetype _Nullable)initWithDictionary:(NSDictionary *)dict;
 - (BOOL)isEqualToExternalAttribute:(iTermExternalAttribute * _Nullable)rhs;
 - (NSData *)data;
-// Returns a copy with lineAttribute set. If the receiver is nil and attr is
-// non-singleWidth, creates a new minimal attribute.
-- (iTermExternalAttribute *)copyWithLineAttribute:(iTermLineAttribute)attr;
+// Returns a new attribute like the receiver but with lineAttribute set, or nil if that attribute
+// would be the default. Use +attributeWithLineAttribute: when there is no receiver.
+- (iTermExternalAttribute * _Nullable)copyWithLineAttribute:(iTermLineAttribute)attr;
 + (iTermExternalAttribute * _Nullable)attributeWithLineAttribute:(iTermLineAttribute)attr;
 @end
 
@@ -118,6 +130,10 @@ isEqualToExternalAttribute:(iTermExternalAttribute * _Nullable)rhs;
           source:(int)source
      destination:(int)destination
            count:(int)count;
+// A copy that can be changed, with the same attributes in columns 0..<length. Unlike
+// -mutableCopy, this works for a uniform index, which covers every column and so can't be
+// copied into a sparse one without knowing how many columns there are.
+- (iTermExternalAttributeIndex *)mutableCopyWithLength:(int)length;
 - (void)mutateAttributesFrom:(int)start
                           to:(int)end
                        block:(iTermExternalAttribute * _Nullable(^)(iTermExternalAttribute * _Nullable))block;
@@ -149,6 +165,14 @@ isEqualToExternalAttribute:(iTermExternalAttribute * _Nullable)rhs;
 - (NSMutableData *)migrateV2ToV3;
 - (NSData *)legacyScreenCharArrayWithExternalAttributes:(iTermExternalAttributeIndex * _Nullable)eaIndex;
 @end
+
+// `c` with its background color replaced by the variant of its dual-mode background (kept in
+// its external attribute, `ea`) for the current appearance, dark when `darkMode` is YES. A cell
+// without a dual-mode background is returned unchanged. Both renderers use it for the cells
+// whose backgrounds they judge outside the drawing of the rows' backgrounds.
+screen_char_t iTermMetalCellWithResolvedBackground(screen_char_t c,
+                                                   iTermExternalAttribute *_Nullable ea,
+                                                   BOOL darkMode);
 
 // Represents an OSC 8 URL.
 @interface iTermURL: NSObject

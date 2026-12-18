@@ -25,7 +25,17 @@ typedef NS_OPTIONS(int, kTmuxGatewayCommandOptions) {
     // state, but should always be able to run it, so an error saying it couldn't (a parse error,
     // an unknown flag) is a bug in iTerm2 and is reported. Don't use this on commands that are
     // expected to fail that way, such as the phony command or probes for newer tmux features.
-    kTmuxGatewayCommandReportMalformedCommandErrors = (1 << 3)
+    kTmuxGatewayCommandReportMalformedCommandErrors = (1 << 3),
+
+    // The selector is run with nil output, as for an error, when tmux will never answer:
+    // sendCommand: refuses the command because detach was already sent or the connection is gone,
+    // or the connection is lost before tmux finishes its reply and the gateway or its owner
+    // calls failCommandsThatWillNeverBeAnswered. The selector may then run before sendCommand:
+    // returns, or while the gateway or its session is disconnecting. Use it with
+    // kTmuxGatewayCommandShouldTolerateErrors so that an error from tmux also reaches the
+    // selector instead of ending the connection. When sendCommandList: refuses a list, it runs
+    // no selector, whatever this flag says.
+    kTmuxGatewayCommandFailIfNeverAnswered = (1 << 4)
 };
 
 @class TmuxController;
@@ -197,16 +207,30 @@ typedef NS_ENUM(NSInteger, ControlCommand) {
 - (BOOL)serverEncodesAllKeys;
 - (void)detach;
 - (void)forceDetach;
+
+// Call this when the connection is over, or when the gateway is about to be dropped, so that
+// nothing will read tmux's replies any more.
+// Runs the selector of each pending command sent with kTmuxGatewayCommandFailIfNeverAnswered with
+// nil output, at most once per command, and leaves every other command as it is. Calling this
+// again does nothing for a command already answered this way.
+- (void)failCommandsThatWillNeverBeAnswered;
 - (void)doubleAttachDetectedForSessionGUID:(NSString *)sessionGuid;
 - (BOOL)havePendingCommandEqualTo:(NSString *)command;
 
+// target is %N, @N, %* (every pane), @* (every window) or empty (the session). Before 3.7, tmux
+// keeps checking subscriptions after a detaching client has left its session but before it has
+// closed its connection, and a check then crashes the server for %* and @*, and for the session
+// when the format comes out differently with no session (as #{pane_id} does). Use %* and @* only
+// with tmux 3.7 or later.
 - (iTermTmuxSubscriptionHandle *)subscribeToFormat:(NSString *)format
                                             target:(NSString *)target
                                              block:(void (^)(NSString *, NSArray<NSString *> *))block;
 - (void)unsubscribe:(iTermTmuxSubscriptionHandle *)handle;
 - (BOOL)supportsSubscriptions;
 // Follows every window's layout through a subscription, for changes tmux sends no %layout-change
-// for. Each change reaches the delegate as a layout change.
+// for. Each change reaches the delegate as a layout change. Call it only once the server is known
+// to send JSON layouts: before 3.7, tmux crashes if a client with an every-window subscription
+// detaches at the wrong moment.
 - (void)subscribeToWindowLayouts;
 - (void)enableWritesAfterDelay;
 // Cancels a pending -enableWritesAfterDelay and drops what was waiting to be written, e.g. when a

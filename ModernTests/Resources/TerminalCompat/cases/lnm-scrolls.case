@@ -1,0 +1,7 @@
+# lnm-scrolls
+description: LF in linefeed mode (SM 20) on the bottom row from column 5, then a probe.
+send: \e[1;1Htop
+send: \e[20h
+send: \e[6;5Hbottom
+send: \n
+send: X

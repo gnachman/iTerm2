@@ -28,6 +28,9 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol iTermWidthSavingMark <iTermMark>
 @property (nonatomic, readonly) int savedWidth;
 @property (nonatomic, readonly, nullable) NSArray<ScreenCharArray *> *savedLines;
+// The kitty image placements that were on the lines this mark replaced, to be put back when the
+// lines are restored. Kept in memory only: they are neither saved nor copied to a doppelganger.
+@property (nonatomic, strong, nullable) NSArray<NSObject *> *kittySavedPlacements;
 @end
 
 // This is a base class for marks but should never be used directly.

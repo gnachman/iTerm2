@@ -103,5 +103,18 @@
     }
 }
 
+- (iTermColumnEdges)columnEdgesForPixelCellWidth:(CGFloat)pixelCellWidth {
+    iTermColumnGeometry *geometry = _columnGeometry;
+    if (!geometry) {
+        return iTermColumnEdgesNone();
+    }
+    NSData *data = geometry.edgeData;
+    return (iTermColumnEdges){
+        .edges = (const float *)data.bytes,
+        .count = (int)(data.length / sizeof(float)),
+        .scale = (float)(pixelCellWidth / geometry.cellWidth)
+    };
+}
+
 @end
 

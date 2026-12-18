@@ -27,6 +27,7 @@ typedef NS_ENUM(NSInteger, iTermWarningSelection) {
     kiTermWarningSelection4,  // Fifth passed-in action
     kiTermWarningSelection5,  // Sixth passed-in action
     kiTermWarningSelection6,  // Seventh passed-in action
+    kiTermWarningSelection7,  // Eighth passed-in action
     kItermWarningSelectionError,  // Something went wrong.
 };
 
@@ -327,11 +328,17 @@ typedef void(^iTermWarningActionBlock)(iTermWarningSelection);
 
 @property(nonatomic, retain) NSWindow * _Nullable window;
 @property(nonatomic, retain) NSView * _Nullable initialFirstResponder;
+// The alert window's appearance, when it shouldn't follow the system's.
+@property(nonatomic, retain) NSAppearance * _Nullable appearance;
 
 // Set to YES when this warning is being shown because "always show alerts with remembered selections" is on (a checkbox in the Suppressed Alerts panel).
 @property(nonatomic) BOOL shownDueToRememberedAlertsMode;
 // The label of the saved selection (set when shownDueToRememberedAlertsMode is YES).
 @property(nonatomic, copy) NSString * _Nullable savedSelectionLabel;
+
+// The alert while it's shown as a sheet by -runModalAsync:, and nil otherwise. A warning that
+// shows progress ends itself with -press(actionAt:) (in Swift) when the work is done.
+@property(nonatomic, weak, readonly, nullable) NSAlert *presentedAlert;
 
 // Modally show the alert. Returns the selection.
 - (iTermWarningSelection)runModal;
@@ -339,7 +346,7 @@ typedef void(^iTermWarningActionBlock)(iTermWarningSelection);
 // main queue after the sheet has fully ended, so it may show another sheet on the same window.
 // If the window closes first, the completion never runs. Without a window, or when the warning is
 // silenced, the completion runs before this returns.
-- (void)runModalAsync:(void (^)(iTermWarningSelection result, iTermWarning *warning))completion;
+- (void)runModalAsync:(void (NS_SWIFT_UI_ACTOR ^)(iTermWarningSelection result, iTermWarning *warning))completion;
 
 // How this warning would be described to iTermModalAlertRegistry if it were shown now. Builds the
 // alert without showing it. Nil when the warning is not remotelyAnswerable. For tests.

@@ -171,6 +171,40 @@ final class PortholeFoldClearTests: XCTestCase {
                       "the porthole must not be unhidden by a clear")
     }
 
+    /// A fold that is itself folded into a larger fold is carried by the
+    /// larger fold. Clearing the buffer destroys both, so the porthole the
+    /// inner fold carried must be reclaimed too.
+    func test_clearBuffer_reclaimsPortholeInFoldNestedInFold() {
+        let (harness, spy) = makeHarness(lines: 12)
+        addPortholeMark(absLine: 5, id: "p1", harness: harness)
+        fold(startLine: 4, endLine: 7, harness: harness)
+        XCTAssertEqual(spy.hidden, ["p1"], "setup: the inner fold should have hidden the porthole")
+        fold(startLine: 2, endLine: 8, harness: harness)
+
+        var outerFoldCarriesAFold = false
+        harness.screen.performBlock(joinedThreads: { _, mutableState, _ in
+            for obj in mutableState.mutableIntervalTree().allObjects() {
+                guard let foldMark = obj as? FoldMark else {
+                    continue
+                }
+                if foldMark.savedITOs?.contains(where: { $0.object is FoldMark }) == true {
+                    outerFoldCarriesAFold = true
+                }
+            }
+        })
+        XCTAssertTrue(outerFoldCarriesAFold, "setup: the outer fold should carry the inner fold")
+
+        harness.screen.performBlock(joinedThreads: { _, mutableState, _ in
+            mutableState.clearBufferSavingPrompt(false)
+        })
+        harness.sync()
+
+        XCTAssertEqual(spy.permanentlyRemovedHidden, ["p1"],
+                       "clearing a buffer must reclaim a porthole in a fold nested in a fold")
+        XCTAssertTrue(spy.unhidden.isEmpty,
+                      "the porthole must not be unhidden by a clear")
+    }
+
     // MARK: - Regressions: non-folded removal still uses the normal path
 
     /// A porthole that is NOT inside a fold, when cleared, must go through the

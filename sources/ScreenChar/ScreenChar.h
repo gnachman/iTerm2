@@ -33,6 +33,7 @@
 #import "iTermTriState.h"
 #import "NSStringITerm.h"
 #import "VT100GridTypes.h"
+#import "iTermCharacterSets.h"
 
 @class iTermImage;
 @class iTermImageInfo;
@@ -592,6 +593,10 @@ void DumpScreenCharArray(screen_char_t* screenChars, int lineLength);
 // A good choice for ambiguousIsDoubleWidth is [SESSION treatAmbiguousWidthAsDoubleWidth].
 // If not null, *cursorIndex gives an index into s and is changed into the
 //   corresponding index into buf.
+// joinCrossCellSpacingMarks says whether a spacing combining mark in a script that needs
+//   cross-cell shaping (such as Devanagari's ा) stays in its base letter's cell. It should match
+//   the wcwidth of the host whose programs write the text: see
+//   iTermDefaultJoinCrossCellSpacingMarks.
 void StringToScreenChars(NSString *s,
                          screen_char_t *buf,
                          screen_char_t fg,
@@ -603,7 +608,20 @@ void StringToScreenChars(NSString *s,
                          iTermUnicodeNormalization normalization,
                          NSInteger unicodeVersion,
                          BOOL softAlternateScreenMode,
+                         BOOL joinCrossCellSpacingMarks,
                          BOOL *rtlFound);
+
+// Whether spacing combining marks in scripts that need cross-cell shaping stay in their base
+// letter's cell, for text whose host is not known. That happens only with natural-width layout,
+// and only on a host whose wcwidth gives such marks no width, as macOS's does. glibc and most
+// other libcs give them a column, so a session that knows its host is one of those passes NO
+// to StringToScreenChars instead. Without a known host this assumes macOS.
+BOOL iTermDefaultJoinCrossCellSpacingMarks(void);
+
+// Whether a host whose `uname -s` is unameSystem gives spacing combining marks no width, given
+// whether natural-width layout is on. A nil unameSystem means the host is unknown, which is
+// taken to be macOS.
+BOOL iTermJoinCrossCellSpacingMarksForHost(BOOL naturalWidth, NSString *unameSystem);
 
 // Copy attributes from fg and bg, and zero out other fields. Text attributes like bold, italic, etc.
 // come from fg.
@@ -668,6 +686,16 @@ screen_char_t *ScreenCharLineCopyWithBoldCursorCell(const screen_char_t *line,
                                                     int cursorX,
                                                     BOOL doubleWidth);
 
+// Whether setting the bold bit on `c` can change how its cell is drawn. An empty cell or a plain
+// space draws nothing in its text color unless it is underlined, struck through, or a hyperlink
+// (`hasURL`), whose underline can be drawn, so bolding it changes nothing.
+NS_INLINE BOOL ScreenCharBoldCanChangeDrawing(screen_char_t c, BOOL hasURL) {
+    if (c.complexChar || c.image || c.underline || c.strikethrough || hasURL) {
+        return YES;
+    }
+    return !(c.code == 0 || c.code == ' ');
+}
+
 // Returns true if any RTL was found. Sets the rtlState on all characters in c.
 BOOL AnnotateRightToLeftInScreenChars(screen_char_t *c, int len);
 
@@ -689,6 +717,14 @@ NS_INLINE BOOL ScreenCharIsDWC_SKIP(screen_char_t c) {
         return NO;
     }
     return c.code == DWC_SKIP;
+}
+
+// NO means the cell can't be part of shaping that spans cells: it holds a single code point
+// below the first one that needs it, so it is neither in such a script nor a spacing mark (which
+// is always stored as a complex char). YES means it might be, and needs a full check
+// (ComplexShapingDetector). Inline so hot loops can rule out ordinary text with one comparison.
+NS_INLINE BOOL ScreenCharMayNeedCrossCellShaping(screen_char_t c) {
+    return c.complexChar || c.code >= iTermMinimumCrossCellShapingCodePoint;
 }
 
 NS_INLINE BOOL ScreenCharIsDWC_RIGHT(screen_char_t c) {

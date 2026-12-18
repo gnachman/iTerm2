@@ -18,7 +18,7 @@
 #import "NSURL+iTerm.h"
 #import "RegexKitLite.h"
 #import "SmartSelectionController.h"
-#import "SCPPath.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @interface URLAction ()
 

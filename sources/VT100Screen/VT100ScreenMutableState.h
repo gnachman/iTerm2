@@ -15,8 +15,10 @@
 @class iTermEchoProbe;
 @class iTermFramerFlowLedger;
 @class iTermExecutorUpdateTickerClient;
+@class iTermKittyImageController;
 @class iTermMutationQueueJoinState;
 @protocol iTermEchoProbeDelegate;
+@protocol iTermEncoderAdapter;
 @protocol iTermLargeContentProvider;
 @protocol iTermOrderedToken;
 @class iTermTokenExecutor;
@@ -138,6 +140,25 @@ NS_ASSUME_NONNULL_BEGIN
 // mutation thread. A burst of OSC 4 color queries should advance this by 1.
 @property (nonatomic, readonly) NSInteger reportSyncCount;
 
+// Exposed so tests can inspect the kitty graphics placements. Use it only on the mutation queue or
+// in a block run with joined threads.
+@property (nonatomic, readonly) iTermKittyImageController *kittyImageController;
+
+// Called while the threads are joined, before a frame is drawn: kitty images in the indexed
+// color formats take on the colors that changed since the last frame. Returns whether any drawn
+// image must be made again, in which case the whole view must be repainted.
+- (BOOL)applyPendingKittyIndexedColorChanges;
+
+// Called while the threads are joined, before a frame is drawn: running kitty graphics
+// animations whose images are visible move on to the frame due now. `firstLine` is the absolute
+// line at the top of the view and `lineCount` the number of lines it shows. Returns whether an
+// image now shows another frame, in which case the whole view must be repainted. Sets
+// `secondsUntilNextFrame` to how long from now the next frame is due, or INFINITY when none is,
+// so that the view is refreshed again in time to draw it.
+- (BOOL)advanceKittyAnimationsWithFirstVisibleLine:(long long)firstLine
+                                         lineCount:(long long)lineCount
+                             secondsUntilNextFrame:(NSTimeInterval *)secondsUntilNextFrame;
+
 // This is how mutation code schedules work to be done on the main thread later. In particular, this
 // is the only way for it to call delegate methods. It will be performed asynchronously at some
 // later time.
@@ -150,7 +171,8 @@ NS_ASSUME_NONNULL_BEGIN
                                 name:(NSString *)name;
 
 - (void)setNeedsRedraw;
-- (iTermTokenExecutorUnpauser *)pauseTokenExecution;
+// `reason` is a fixed string naming what is pausing. See -[iTermTokenExecutor pauseWithReason:].
+- (iTermTokenExecutorUnpauser *)pauseTokenExecutionWithReason:(NSString *)reason;
 
 #pragma mark - Scrollback
 
@@ -182,7 +204,24 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)backTab:(int)n;
 - (void)advanceCursorPastLastColumn;
 
+// After a character is printed in the last column, the cursor is held one past the right edge so
+// that the next printed character wraps. Delete Character, Insert Character and Erase Character
+// act on the last column in that state and cancel the pending wrap, as xterm does. This moves the
+// cursor back onto the last column and returns YES. When `respectingMargins` is YES and left and
+// right margins are in use with the last column outside them, it leaves the cursor and the
+// pending wrap alone and returns NO, because Delete Character and Insert Character do nothing
+// outside the margins. It also returns NO for a grid with no columns. With no wrap pending it
+// changes nothing and returns YES.
+- (BOOL)cancelPendingWrapRespectingMargins:(BOOL)respectingMargins;
+
 #pragma mark Alternate Screen
+
+// Set whenever the terminal is told to show the main or alternate screen: by a program's escape
+// sequence, by a reset, or by the menu item that toggles the alternate screen. The flag is set
+// even when the screen asked for was already showing. -[PTYSession setShowAlternateScreen:announce:]
+// clears this after it switches screens, so that Find Globally can tell whether the screen it
+// switched away from is still the one the program wants.
+@property (nonatomic) BOOL screenChosenSinceSessionSwitched;
 
 - (void)showAltBuffer;
 - (void)showPrimaryBuffer;
@@ -665,6 +704,10 @@ lengthExcludingInBandSignaling:(int)lengthExcludingInBandSignaling
                    reattached:(BOOL)reattached
                     isArchive:(BOOL)isArchive
          largeContentProvider:(id<iTermLargeContentProvider> _Nullable)largeContentProvider;
+
+// Saves the kitty graphics images and placements of both screens. `lineOffset` is the absolute
+// line number of the first line of the saved contents. Call with joined threads.
+- (void)encodeKittyGraphicsWithEncoder:(id<iTermEncoderAdapter>)encoder lineOffset:(long long)lineOffset;
 
 // Sets the primary grid's contents and scrollback history. `history` is an array of NSData
 // containing screen_char_t's. It contains a bizarre workaround for tmux bugs.

@@ -25,6 +25,11 @@
 // NSDraggingInfo instead of querying the shared drag assistant.
 extern NSString *const PSMTabDragIsGroupPasteboardType;
 
+// Present on a tab-bar drag's pasteboard when several selected tabs are being
+// dragged together. Like PSMTabDragIsGroupPasteboardType, it lets a drop target
+// that can take only one tab refuse the drag.
+extern NSString *const PSMTabDragIsSelectionPasteboardType;
+
 @interface PSMTabDragAssistant : NSObject
 
 @property (nonatomic, readonly) BOOL dropping;
@@ -84,6 +89,15 @@ extern NSString *const PSMTabDragIsGroupPasteboardType;
                            members:(NSArray<PSMTabBarCell *> *)members
                         fromTabBar:(PSMTabBarControl *)control
                 withMouseDownEvent:(NSEvent *)event;
+// Start dragging the tabs of a multiple selection together. `members` are
+// their cells in bar order (at least two, none pinned) and `pressedCell` is the
+// one the drag began on, which stays under the pointer. They are dropped next
+// to each other, joining the tab group they land inside, if any (see the
+// delegate's -tabView:dropTabViewItems:inTabBar:beforeTabViewItem:joiningGroupWithID:).
+- (void)startDraggingSelectedCells:(NSArray<PSMTabBarCell *> *)members
+                       pressedCell:(PSMTabBarCell *)pressedCell
+                        fromTabBar:(PSMTabBarControl *)control
+                withMouseDownEvent:(NSEvent *)event;
 - (void)draggingEnteredTabBar:(PSMTabBarControl *)control atPoint:(NSPoint)mouseLoc;
 - (void)draggingUpdatedInTabBar:(PSMTabBarControl *)control atPoint:(NSPoint)mouseLoc;
 - (void)draggingExitedTabBar:(PSMTabBarControl *)control;
@@ -140,6 +154,8 @@ extern NSString *const PSMTabDragIsGroupPasteboardType;
 
 // Whether the drag is of a whole tab group (by its chip).
 - (BOOL)isDraggingTabGroup;
+// Whether the drag is of several selected tabs together.
+- (BOOL)isDraggingSelectedTabs;
 
 // With chips present in `control`, the group id the just-dropped cell landed
 // inside, or nil if it landed outside every group. Reads targetCell and

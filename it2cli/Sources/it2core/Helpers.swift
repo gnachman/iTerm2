@@ -115,6 +115,14 @@ func jsonString(_ s: String) -> String {
     return "\"\(escaped)\""
 }
 
+/// Escape literal text so that an iTerm2 interpolated string evaluates to exactly
+/// that text. In the literal part of an interpolated string a backslash starts an
+/// escape (`\(` begins an expression, `\n` is a newline, `\\` is a backslash), so
+/// doubling every backslash is enough.
+func interpolatedStringEscaping(_ text: String) -> String {
+    return text.replacingOccurrences(of: "\\", with: "\\\\")
+}
+
 /// Quote the body of an interpolated string (such as `\(session.path) "x"`) as a
 /// string literal for an iTerm2 expression. A bare `"` or a trailing `\` in the
 /// literal text is escaped so it can't end the literal early. `\(...)` is copied

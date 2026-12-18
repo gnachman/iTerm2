@@ -35,22 +35,25 @@ final class iTermNonTextPasteHelperTests: XCTestCase {
             for destination in [FileDestination.local, .verifiedRemote, .unverifiedRemote] {
                 for isDirectory in [true, false] {
                     for canPasteAsText in [true, false] {
-                        // handleFilePaste only reports these for a single regular file.
-                        if !singleFile && (isDirectory || canPasteAsText) {
-                            continue
+                        for hasFileDropCoprocess in [true, false] {
+                            // handleFilePaste only reports these for a single regular file.
+                            if !singleFile && (isDirectory || canPasteAsText) {
+                                continue
+                            }
+                            if isDirectory && canPasteAsText {
+                                continue
+                            }
+                            let actions = iTermNonTextPasteHelper.fileActions(singleFile: singleFile,
+                                                                              destination: destination,
+                                                                              isDirectory: isDirectory,
+                                                                              canPasteAsText: canPasteAsText,
+                                                                              hasFileDropCoprocess: hasFileDropCoprocess)
+                            result.append(
+                                Dialog(name: "singleFile=\(singleFile) destination=\(destination) isDirectory=\(isDirectory) canPasteAsText=\(canPasteAsText) hasFileDropCoprocess=\(hasFileDropCoprocess)",
+                                       actions: actions,
+                                       identifier: iTermNonTextPasteHelper.fileWarningIdentifier(for: actions),
+                                       options: Set(actions.filter { $0 != .cancel && $0 != .pasteAsText })))
                         }
-                        if isDirectory && canPasteAsText {
-                            continue
-                        }
-                        let actions = iTermNonTextPasteHelper.fileActions(singleFile: singleFile,
-                                                                          destination: destination,
-                                                                          isDirectory: isDirectory,
-                                                                          canPasteAsText: canPasteAsText)
-                        result.append(
-                            Dialog(name: "singleFile=\(singleFile) destination=\(destination) isDirectory=\(isDirectory) canPasteAsText=\(canPasteAsText)",
-                                   actions: actions,
-                                   identifier: iTermNonTextPasteHelper.fileWarningIdentifier(for: actions),
-                                   options: Set(actions.filter { $0 != .cancel && $0 != .pasteAsText })))
                     }
                 }
             }
@@ -121,7 +124,7 @@ final class iTermNonTextPasteHelperTests: XCTestCase {
     func testFileActionTokensAreUnique() {
         let participating: [FileAction] = [.pastePath, .pastePaths, .pasteBase64,
                                            .pasteBase64Archive, .upload, .uploadAndPastePath,
-                                           .uploadAndPastePaths]
+                                           .uploadAndPastePaths, .runFileDropCoprocess]
         let identifiers = participating.map {
             iTermNonTextPasteHelper.fileWarningIdentifier(for: [$0, .cancel])
         }
@@ -170,11 +173,12 @@ final class iTermNonTextPasteHelperTests: XCTestCase {
         }
     }
 
-    // iTermWarning only defines selections 0 through 6; anything else is kItermWarningSelectionError.
+    // iTermWarning defines selections 0 through 7; anything else is kItermWarningSelectionError.
     func testSelectionsAreRepresentable() {
-        let valid = Set(0...6)
+        let valid = Set(0...7)
         for action in [FileAction.pastePath, .pastePaths, .pasteBase64, .pasteBase64Archive,
-                       .pasteAsText, .upload, .uploadAndPastePath, .uploadAndPastePaths, .cancel] {
+                       .pasteAsText, .upload, .uploadAndPastePath, .uploadAndPastePaths,
+                       .runFileDropCoprocess, .cancel] {
             XCTAssertTrue(valid.contains(action.selection.rawValue),
                           "\(action.rawValue) has out-of-range selection \(action.selection.rawValue)")
         }
@@ -409,5 +413,44 @@ final class iTermNonTextPasteHelperTests: XCTestCase {
         XCTAssertNotEqual(unverifiedKey, iTermNonTextPasteHelper.imageWarningIdentifier(for: verified))
         XCTAssertNotEqual(unverifiedKey, iTermNonTextPasteHelper.imageWarningIdentifier(for: local))
         XCTAssertNil(verified.first { $0.selection == ImageAction.saveTempAndPastePath.selection })
+    }
+
+    // MARK: - File drop coprocess (issue 13254)
+
+    func testFileDropCoprocessOfferedForFilesAndFolders() {
+        let remoteFile = iTermNonTextPasteHelper.fileActions(singleFile: true,
+                                                             destination: .verifiedRemote,
+                                                             isDirectory: false,
+                                                             canPasteAsText: false,
+                                                             hasFileDropCoprocess: true)
+        XCTAssertEqual(remoteFile.first, .runFileDropCoprocess)
+        XCTAssertTrue(remoteFile.contains(.uploadAndPastePath))
+
+        let unverifiedFolder = iTermNonTextPasteHelper.fileActions(singleFile: true,
+                                                                   destination: .unverifiedRemote,
+                                                                   isDirectory: true,
+                                                                   canPasteAsText: false,
+                                                                   hasFileDropCoprocess: true)
+        XCTAssertEqual(unverifiedFolder.first, .runFileDropCoprocess)
+        XCTAssertTrue(unverifiedFolder.contains(.pasteBase64Archive))
+
+        // Locally, Paste Path stays first; Run File Drop Coprocess is offered after it.
+        let localFile = iTermNonTextPasteHelper.fileActions(singleFile: true,
+                                                            destination: .local,
+                                                            isDirectory: false,
+                                                            canPasteAsText: false,
+                                                            hasFileDropCoprocess: true)
+        XCTAssertEqual(localFile, [.pastePath, .runFileDropCoprocess, .pasteBase64, .cancel])
+
+        // Clearing fileDropCoprocess switches to a distinct identifier so a remembered coprocess
+        // choice does not linger when the coprocess is removed.
+        let withoutCoprocess = iTermNonTextPasteHelper.fileActions(singleFile: true,
+                                                                   destination: .verifiedRemote,
+                                                                   isDirectory: false,
+                                                                   canPasteAsText: false,
+                                                                   hasFileDropCoprocess: false)
+        XCTAssertNotEqual(iTermNonTextPasteHelper.fileWarningIdentifier(for: remoteFile),
+                          iTermNonTextPasteHelper.fileWarningIdentifier(for: withoutCoprocess))
+        XCTAssertNil(withoutCoprocess.first { $0.selection == FileAction.runFileDropCoprocess.selection })
     }
 }

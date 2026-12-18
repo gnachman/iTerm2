@@ -48,9 +48,7 @@ void iTermAsciiDataFree(AsciiData *asciiData) {
 }
 
 void iTermPreconvertedStringDataFree(PreconvertedStringData *data) {
-    if (data->buffer && data->buffer != data->staticBuffer) {
-        free(data->buffer);
-    }
+    free(data->buffer);
     data->buffer = NULL;
     data->valid = NO;
 }
@@ -221,6 +219,8 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
                 @(XTERMCC_XTPOPCOLORS):             @"XTERMCC_XTPOPCOLORS",
                 @(XTERMCC_XTREPORTCOLORS):          @"XTERMCC_XTREPORTCOLORS",
                 @(XTERMCC_XTSMGRAPHICS):            @"XTERMCC_XTSMGRAPHICS",
+                @(XTERMCC_XTSAVE):                  @"XTERMCC_XTSAVE",
+                @(XTERMCC_XTRESTORE):               @"XTERMCC_XTRESTORE",
                 @(VT100CSI_DECSLRM):                @"VT100CSI_DECSLRM",
                 @(VT100CSI_DECRQM_DEC):             @"VT100CSI_DECRQM_DEC",
                 @(VT100CSI_DECRQM_ANSI):            @"VT100CSI_DECRQM_ANSI",
@@ -334,6 +334,7 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
                 @(DCS_DECRSPS_DECCIR):              @"DCS_DECRSPS_DECCIR",
                 @(DCS_DECRSPS_DECTABSR):            @"DCS_DECRSPS_DECTABSR",
                 @(DCS_XTSETTCAP):                   @"DCS_XTSETTCAP",
+                @(DCS_XTGETXRES):                   @"DCS_XTGETXRES",
                 @(DCS_SSH_HOOK):                    @"DCS_SSH_HOOK",
                 @(SSH_INIT):                        @"SSH_INIT",
                 @(SSH_LINE):                        @"SSH_LINE",
@@ -565,12 +566,7 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
     NSString *augmented = [@" " stringByAppendingString:normalized];
     const int capacity = (int)iTermStringToScreenCharsCapacity(augmented.length);
 
-    if (capacity <= kStaticPreconvertedScreenCharsCount) {
-        pre->buffer = pre->staticBuffer;
-        memset(pre->buffer, 0, capacity * sizeof(screen_char_t));
-    } else {
-        pre->buffer = (screen_char_t *)iTermCalloc(capacity, sizeof(screen_char_t));
-    }
+    pre->buffer = (screen_char_t *)iTermCalloc(capacity, sizeof(screen_char_t));
 
     int len = capacity;
     BOOL dwc = NO;
@@ -578,7 +574,8 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
     StringToScreenChars(augmented, pre->buffer, fg, bg, &len,
                         config.ambiguousIsDoubleWidth, NULL, &dwc,
                         config.normalization, config.unicodeVersion,
-                        config.softAlternateScreenMode, &rtlFound);
+                        config.softAlternateScreenMode, config.joinCrossCellSpacingMarks,
+                        &rtlFound);
 
     pre->length = len;
     pre->foundDwc = dwc;
@@ -586,7 +583,8 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
     pre->config = config;
     // The space is at index 0, so everything past it in that cluster came from the string.
     // Segment the way StringToScreenChars does, since that decides which cells get written.
-    pre->firstClusterLengthInString = (int)[augmented rangeOfFirstComposedCharacter].length - 1;
+    pre->firstClusterLengthInString =
+        (int)[augmented rangeOfFirstComposedCharacterJoiningCrossCellSpacingMarks:config.joinCrossCellSpacingMarks].length - 1;
     pre->valid = YES;
 }
 

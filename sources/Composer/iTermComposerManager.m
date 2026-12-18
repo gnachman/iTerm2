@@ -557,10 +557,14 @@
 }
 
 - (void)reset {
+    [self resetKeepingSavedText];
+    _saved = nil;
+}
+
+- (void)resetKeepingSavedText {
     DLog(@"Reset composer from\n%@", [NSThread callStackSymbols]);
     [_minimalViewController setPrefix:nil];
     [_minimalViewController setString:@"" includingPrefix:YES];
-    _saved = nil;
     _prefixUserData = nil;
 }
 

@@ -1,0 +1,10 @@
+# su-count-one
+description: SU 1 (CSI 1 S) with the cursor on row 2, column 5.
+# Four rows of text, then the cursor goes to row 2, column 5 (the E).
+send: \e[1;1Habcdefghijklmnopqrst
+send: \e[2;1HABCDEFGHIJKLMNOPQRST
+send: \e[3;1H01234567890123456789
+send: \e[4;1Huvwxyzuvwxyzuvwxyzuv
+send: \e[2;5H
+# The sequence under test.
+send: \e[1S

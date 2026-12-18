@@ -26,31 +26,31 @@ static NSString *const iTermStatusBarTimeoutKey = @"timeout";
 
 - (NSArray<iTermStatusBarComponentKnob *> *)statusBarComponentKnobs {
     iTermStatusBarComponentKnob *labelKnob =
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Label:"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarFunctionCall.Label", nil, [NSBundle mainBundle], @"Label:", @"Label for a status bar component setting: the text on the button")
                                                           type:iTermStatusBarComponentKnobTypeText
-                                                   placeholder:@"Button Label"
+                                                   placeholder:NSLocalizedStringWithDefaultValue(@"StatusBarFunctionCall.LabelPlaceholder", nil, [NSBundle mainBundle], @"Button Label", @"Placeholder in the field for the text on a status bar button")
                                                   defaultValue:nil
                                                            key:iTermStatusBarLabelKey];
     iTermStatusBarComponentKnob *invocationKnob =
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Function call:"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarFunctionCall.Invocation", nil, [NSBundle mainBundle], @"Function call:", @"Label for a status bar component setting: the script function to call")
                                                           type:iTermStatusBarComponentKnobTypeInvocation
                                                    placeholder:@"foo(bar: \"baz\")"
                                                   defaultValue:nil
                                                            key:iTermStatusBarFunctionInvocationKey];
     iTermStatusBarComponentKnob *timeoutKnob =
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Timeout (seconds):"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarFunctionCall.Timeout", nil, [NSBundle mainBundle], @"Timeout (seconds):", @"Label for a status bar component setting: how long to wait for the script function")
                                                           type:iTermStatusBarComponentKnobTypeDouble
                                                    placeholder:nil
                                                   defaultValue:self.class.statusBarComponentDefaultKnobs[iTermStatusBarTimeoutKey]
                                                            key:iTermStatusBarTimeoutKey];
     iTermStatusBarComponentKnob *backgroundColorKnob =
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Background Color:"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarAttributedText.BackgroundColorLabel", nil, [NSBundle mainBundle], @"Background Color:", @"Label for the background color knob in the attributed text status bar component")
                                                           type:iTermStatusBarComponentKnobTypeColor
                                                    placeholder:nil
                                                   defaultValue:nil
                                                            key:iTermStatusBarSharedBackgroundColorKey];
     iTermStatusBarComponentKnob *textColorKnob =
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Text Color:"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarAttributedText.TextColorLabel", nil, [NSBundle mainBundle], @"Text Color:", @"Label for the text color knob in the attributed text status bar component")
                                                           type:iTermStatusBarComponentKnobTypeColor
                                                    placeholder:nil
                                                   defaultValue:nil
@@ -142,7 +142,7 @@ static NSString *const iTermStatusBarTimeoutKey = @"timeout";
 }
 
 - (NSString *)statusBarComponentShortDescription {
-    return @"Call Script Function";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarFunctionCall.ShortDescription", nil, [NSBundle mainBundle], @"Call Script Function", @"Name of a status bar component");
 }
 
 - (BOOL)statusBarComponentCanStretch {
@@ -150,7 +150,7 @@ static NSString *const iTermStatusBarTimeoutKey = @"timeout";
 }
 
 - (NSString *)statusBarComponentDetailedDescription {
-    return @"Adds a button that invokes a script function with a user-provided invocation.";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarFunctionCall.DetailedDescription", nil, [NSBundle mainBundle], @"Adds a button that invokes a script function with a user-provided invocation.", @"Description of the “Call Script Function” status bar component");
 }
 
 - (id)statusBarComponentExemplarWithBackgroundColor:(NSColor *)backgroundColor

@@ -775,7 +775,7 @@ class CodeciergeOnboardingView: NSView {
     }
 
     @objc private func revealButtonPressed() {
-        PreferencePanel.sharedInstance().openToPreference(withKey: kPreferenceKeyEnableAI)
+        SettingsRouter.revealSetting(key: kPreferenceKeyEnableAI)
     }
 }
 

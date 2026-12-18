@@ -10,7 +10,7 @@
 
 #import "DebugLogging.h"
 #import "FutureMethods.h"
-#import "iTermTmuxSessionObject.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "NSArray+iTerm.h"
 
 extern NSString *kWindowPasteboardType;
@@ -61,7 +61,7 @@ extern NSString *kWindowPasteboardType;
 
 - (void)setSessionObjects:(NSArray<iTermTmuxSessionObject *> *)sessions
 {
-    RLog(@"dashboard: setSessionObjects:%@", sessions);
+    RLog(@"dashboard: setSessionObjects:%@", RLogRedact(sessions, [NSString stringWithFormat:@"[%@ sessions]", @(sessions.count)]));
     _changingSelectionProgrammatically = YES;
     // Reload in case a cell is being edited. Otherwise NSTableView asks for its row.
     [tableView_ reloadData];

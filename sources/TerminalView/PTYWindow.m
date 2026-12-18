@@ -62,56 +62,6 @@ const NSTimeInterval iTermWindowTitleChangeMinimumInterval = 0.1;
                                         completion:(id)completion NS_AVAILABLE_MAC(15_0);
 @end
 
-@interface NSFrameView : NSView
-@end
-
-@interface NSTitledFrame : NSFrameView
-// From class-dump
-+ (float)_titlebarHeight:(unsigned int)fp8;
-@end
-
-@interface NSThemeFrame : NSTitledFrame
-@end
-
-@interface NSThemeFrame (Private)
-- (CGFloat)_titlebarHeight;
-@end
-
-@interface iTermThemeFrame : NSThemeFrame
-@end
-
-@implementation iTermThemeFrame
-
-// Height of built-in titlebar to create.
-- (CGFloat)_titlebarHeight {
-    switch ([self.window.ptyWindow.ptyDelegate ptyWindowTitleBarFlavor]) {
-        case PTYWindowTitleBarFlavorDefault:
-            if ([[[self class] superclass] instancesRespondToSelector:_cmd]) {
-                return [super _titlebarHeight];
-            }
-            return 1;
-        case PTYWindowTitleBarFlavorOnePoint:
-            return 1;
-        case PTYWindowTitleBarFlavorZeroPoints:
-            return 0;
-    }
-    assert(NO);
-}
-
-@end
-
-@implementation NSWindow(iTermWindow)
-
-- (id<PTYWindow>)ptyWindow {
-    if ([self conformsToProtocol:@protocol(PTYWindow)]) {
-        return (id<PTYWindow>)self;
-    } else {
-        return nil;
-    }
-}
-
-@end
-
 #define THE_CLASS iTermWindow
 #include "iTermWindowImpl.m"
 #undef THE_CLASS

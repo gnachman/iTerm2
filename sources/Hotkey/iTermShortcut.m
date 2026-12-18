@@ -193,8 +193,13 @@ const NSEventModifierFlags kHotKeyModifierMask = (NSEventModifierFlagCommand |
 }
 
 - (iTermKeystroke *)keystroke {
+    // A shortcut read from its dictionary value or filled in by -setFromEvent: does not have
+    // hasKeyCode set. When it is a dead key it may have no charactersIgnoringModifiers (see
+    // -stringValue), and then its key code is the only thing that says which key it is.
+    const BOOL onlyKeyCodeIdentifiesKey = (self.charactersIgnoringModifiers.length == 0 &&
+                                           self.keyCode != 0);
     return [[iTermKeystroke alloc] initWithVirtualKeyCode:self.keyCode
-                                               hasKeyCode:self.hasKeyCode
+                                               hasKeyCode:self.hasKeyCode || onlyKeyCodeIdentifiesKey
                                             modifierFlags:self.modifiers
                                                 character:[self.charactersIgnoringModifiers it_firstCharacter]
                                         modifiedCharacter:[self.characters it_firstCharacter]];
@@ -217,7 +222,7 @@ const NSEventModifierFlags kHotKeyModifierMask = (NSEventModifierFlagCommand |
 }
 
 - (iTermHotKeyDescriptor *)descriptor {
-    return _charactersIgnoringModifiers.length > 0 ? [NSDictionary descriptorWithKeyCode:self.keyCode modifiers:self.modifiers] : nil;
+    return self.isAssigned ? [NSDictionary descriptorWithKeyCode:self.keyCode modifiers:self.modifiers] : nil;
 }
 
 - (void)setModifiers:(NSEventModifierFlags)modifiers {

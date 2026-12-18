@@ -621,6 +621,11 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
             return;
         }
 
+        case MAKE_COMPACT_SEQUENCE(0, '+', 'Q'):  // ESC P + Q Param ST (XTGETXRES)
+            token->type = DCS_XTGETXRES;
+            token.string = [_data substringFromIndex:1];
+            return;
+
         case MAKE_COMPACT_SEQUENCE(0, 0, 'p'):  // ESC P 1000 p
             if ([[self parameters] isEqual:@[ @"1000" ]]) {
                 // This shouldn't happen.

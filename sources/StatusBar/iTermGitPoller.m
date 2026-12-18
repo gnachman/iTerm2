@@ -196,7 +196,7 @@ static NSTimeInterval iTermGitPollerAbandonInFlightPollAfter(void) {
             // Directory changed while the poll was in flight; the result is for a stale path
             // and must not update our per-directory flags or state.
             RLog(@"%@: Discarding stale poll result for %@ (current is %@)",
-                 strongSelf, polledPath, strongSelf.currentDirectory);
+                 strongSelf, RLogRedact(polledPath, @"[path]"), RLogRedact(strongSelf.currentDirectory, @"[path]"));
             return;
         }
         strongSelf->_deliveredPollNumber = pollNumber;
@@ -231,7 +231,7 @@ static NSTimeInterval iTermGitPollerAbandonInFlightPollAfter(void) {
 }
 
 - (void)setGitBase:(NSString * _Nullable)gitBase {
-    RLog(@"%@: Set gitBase to %@", self, gitBase);
+    RLog(@"%@: Set gitBase to %@", self, RLogRedact(gitBase, @"[path]"));
     NSString *normalizedNew = gitBase.length > 0 ? gitBase : nil;
     NSString *normalizedOld = _gitBase.length > 0 ? _gitBase : nil;
     // -isEqualToString: is declared nonnull. Exactly one nil base means the base changed.

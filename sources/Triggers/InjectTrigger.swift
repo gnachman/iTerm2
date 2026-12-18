@@ -10,7 +10,7 @@ import Foundation
 @objc(iTermInjectTrigger)
 class InjectTrigger: Trigger {
     override var description: String {
-        return "Inject Data “\(self.param ?? "")”"
+        return String(localized: "Trigger.Inject.Description", defaultValue: "Inject Data “\(String(describing: self.param ?? ""))”", comment: "Description of an Inject Data trigger. The placeholder is the data to inject.")
     }
 
     override static var title: String {
@@ -29,7 +29,7 @@ class InjectTrigger: Trigger {
     }
 
     override func triggerOptionalParameterPlaceholder(withInterpolation interpolation: Bool) -> String? {
-        return "Use \\e for esc, \\a for ^G."
+        return String(localized: "Trigger.Inject.Placeholder", defaultValue: "Use \\e for esc, \\a for ^G.", comment: "Placeholder for the parameter field of an Inject Data trigger. Keep the escape sequences \\e and \\a and ^G exactly as written.")
     }
 
     override func performAction(withCapturedStrings strings: [String],

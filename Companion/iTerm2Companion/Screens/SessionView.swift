@@ -813,7 +813,13 @@ private struct LiveSessionView: View {
     private var showKeyboardTip: Bool {
         // A web page raises the keyboard itself when a text field gets focus.
         model.keyInputSupported && !model.didRevealSessionKeyboard && endedReason == nil
-            && !model.activeStreamIsBrowser
+            && !model.activeStreamIsBrowser && launchPrompt == nil
+    }
+
+    /// The panel the session shows on the Mac before its program starts, which
+    /// the video does not show.
+    private var launchPrompt: CompanionLaunchPrompt? {
+        endedReason == nil ? model.activeStreamLaunchPrompt : nil
     }
 
     var body: some View {
@@ -843,6 +849,30 @@ private struct LiveSessionView: View {
                 // here (mirroring the nav bar's .toolbarColorScheme) so they stay
                 // light on the black background.
                 .environment(\.colorScheme, .dark)
+            }
+            if let launchPrompt {
+                ZStack {
+                    // Blocks touches to the blank terminal behind the card.
+                    Color.black.opacity(0.4)
+                        .ignoresSafeArea()
+                    ScrollView {
+                        LaunchPromptCard(prompt: launchPrompt,
+                                         isSending: model.answeringLaunchPromptID == launchPrompt.id,
+                                         onAnswer: { buttonID, text in
+                                             model.answerLaunchPrompt(shownPromptID: launchPrompt.id,
+                                                                      buttonID: buttonID,
+                                                                      text: text)
+                                         })
+                            // A different prompt is a different card: drop what
+                            // was typed into the last one.
+                            .id(launchPrompt.id)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .defaultScrollAnchor(.center)
+                    .scrollDismissesKeyboard(.interactively)
+                }
+                .transition(.opacity)
             }
             if showKeyboardTip {
                 VStack {
@@ -889,6 +919,7 @@ private struct LiveSessionView: View {
             .ignoresSafeArea()
         }
         .animation(.easeInOut(duration: 0.25), value: showKeyboardTip)
+        .animation(.easeInOut(duration: 0.25), value: launchPrompt?.id)
         // A left-edge drag would otherwise trigger the swipe-back gesture instead
         // of starting a selection there. Disable swipe-back while selection is
         // available; the back button still works.
@@ -1559,6 +1590,14 @@ private struct LiveCanvas: UIViewRepresentable {
         }
 
         @objc private func keyboardWillHideNote(_ note: Notification) {
+            companionLog("keyboardWillHide: keyInput.isFirstResponder=\(keyInput.isFirstResponder) mode=\(keyInput.mode)")
+            // Still focused means the keyboard is not really going away: Send briefly
+            // resigns and retakes first responder to stop iOS dictation, and UIKit may
+            // post this hide for that blip (possibly a runloop turn later). Decide on
+            // the actual responder state rather than a timing window. Leave the
+            // keyboard inset alone too: any real keyboard movement also arrives via
+            // keyboardFrameWillChange, which sets it.
+            if keyInput.isFirstResponder { layoutComposer(); return }
             keyboardTopInContainer = container.bounds.height
             applyLayout()   // drop the keyboard inset now that it is gone
             // A modal we put up (e.g. the enable-dictation alert) hides the keyboard
@@ -1594,6 +1633,10 @@ private struct LiveCanvas: UIViewRepresentable {
                 if model.dictation.owns(dictationToken) {
                     await finishWhisperDictation()
                 }
+                // Stop iOS keyboard dictation, which otherwise keeps listening after
+                // the composer collapses. keyboardWillHideNote ignores the resulting
+                // responder blip because keyInput is first responder again.
+                keyInput.endSystemDictation()
                 keyInput.sendComposerDraft()
                 animateComposerDismiss(initialVelocity: 0) { [weak self] in
                     self?.keyInput.exitComposer(clearDraft: true)
@@ -1814,17 +1857,20 @@ private struct LiveCanvas: UIViewRepresentable {
             // sibling coordinator (e.g. the session-mention preview) may have claimed it.
             if model.historyTileSlotOwner == ObjectIdentifier(self) {
                 model.onHistoryTileSlotAvailable = nil
+                model.onRowLayoutsChanged = nil
                 model.historyTileSlotOwner = nil
             }
         }
 
-        /// Claim the shared slot-available callback for this coordinator. Called from
+        /// Claim the shared slot-available and row-layout callbacks for this coordinator. Called from
         /// updateUIView so a reused coordinator reappearing (a TabView switch back) that
         /// a sibling had overwritten reinstalls its own; makeContainer runs only once and
         /// so cannot.
         func installTileSlotCallback() {
             model.historyTileSlotOwner = ObjectIdentifier(self)
             model.onHistoryTileSlotAvailable = { [weak self] in self?.scheduleTileRefresh() }
+            // The handles sit at column edges, which a row's layout can move.
+            model.onRowLayoutsChanged = { [weak self] in self?.repositionHandles() }
         }
 
         func makeContainer() -> UIView {
@@ -2533,6 +2579,8 @@ private struct LiveCanvas: UIViewRepresentable {
                             self.tileFetchedLines[index] = expected
                             view.frame = self.tileFrame(index: index)
                             view.show(image: image)
+                            // The tile may have brought row layouts that move the handles.
+                            self.repositionHandles()
                             // A rendered tile may have grown (live tail) since we asked;
                             // catch up. Gated to .image so a saturated .throttled does not
                             // trigger a re-request loop, and a .failed is not silently
@@ -2709,17 +2757,30 @@ private struct LiveCanvas: UIViewRepresentable {
         /// the available lines/columns. Works for both history and the live band.
         private func selectionPoint(atContent p: CGPoint) -> CompanionSelectionPoint? {
             guard let layout, pointsPerLine > 0, cellWidthPoints > 0 else { return nil }
-            let col = min(max(Int(((p.x - leftMarginPoints) / cellWidthPoints).rounded(.down)), 0), layout.columns - 1)
             let line = Int((p.y / pointsPerLine).rounded(.down))
             let lastLine = max(0, historyLines + layout.rows - 1)
             let clampedLine = min(max(line, 0), lastLine)
-            return CompanionSelectionPoint(absLine: layout.firstAbsLine + Int64(clampedLine), column: col)
+            let absLine = layout.firstAbsLine + Int64(clampedLine)
+            let col = min(max(rowColumns(absLine).column(at: cellsFromLeftMargin(p.x)), 0), layout.columns - 1)
+            return CompanionSelectionPoint(absLine: absLine, column: col)
+        }
+
+        /// Maps columns to positions on a line, following its layout when its columns are not
+        /// one cell each.
+        private func rowColumns(_ absLine: Int64) -> CompanionRowColumns {
+            return CompanionRowColumns(edges: model.rowLayoutEdges(forAbsLine: absLine))
+        }
+
+        /// A content x position in cells from the grid's left edge.
+        private func cellsFromLeftMargin(_ x: CGFloat) -> Double {
+            return Double((x - leftMarginPoints) / cellWidthPoints)
         }
 
         /// The content-space point of a cell corner, for placing handles / highlights.
         private func contentPoint(absLine: Int64, column: Int, rightEdge: Bool, bottomEdge: Bool) -> CGPoint {
             let line = CGFloat(absLine - (layout?.firstAbsLine ?? 0))
-            return CGPoint(x: leftMarginPoints + (CGFloat(column) + (rightEdge ? 1 : 0)) * cellWidthPoints,
+            let x = rowColumns(absLine).x(ofColumn: column + (rightEdge ? 1 : 0))
+            return CGPoint(x: leftMarginPoints + CGFloat(x) * cellWidthPoints,
                            y: (line + (bottomEdge ? 1 : 0)) * pointsPerLine)
         }
 
@@ -2793,14 +2854,15 @@ private struct LiveCanvas: UIViewRepresentable {
         /// handle one cell/line too far, growing the selection by one on a grab.
         private func handleSelectionPoint(atContent p: CGPoint, isStart: Bool) -> CompanionSelectionPoint? {
             guard let layout, pointsPerLine > 0, cellWidthPoints > 0 else { return nil }
-            let colBoundary = Int(((p.x - leftMarginPoints) / cellWidthPoints).rounded())
             let lineBoundary = Int((p.y / pointsPerLine).rounded())
-            let col = isStart ? colBoundary : colBoundary - 1
             let line = isStart ? lineBoundary : lineBoundary - 1
-            let clampedCol = min(max(col, 0), layout.columns - 1)
             let lastLine = max(0, historyLines + layout.rows - 1)
             let clampedLine = min(max(line, 0), lastLine)
-            return CompanionSelectionPoint(absLine: layout.firstAbsLine + Int64(clampedLine), column: clampedCol)
+            let absLine = layout.firstAbsLine + Int64(clampedLine)
+            let colBoundary = rowColumns(absLine).nearestBoundary(to: cellsFromLeftMargin(p.x))
+            let col = isStart ? colBoundary : colBoundary - 1
+            let clampedCol = min(max(col, 0), layout.columns - 1)
+            return CompanionSelectionPoint(absLine: absLine, column: clampedCol)
         }
 
         // MARK: Selection

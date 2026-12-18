@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/huge-hpr.case. Do not edit by hand.
+# case-sha256: 60c4c6e720d7bde53e5a8f5e181179718bf722d3ab649723ecb77cb836705191
+# HPR with the largest count (2147483639) with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|ABCDEFGHIJKLMNOPQRSX|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 2 col 21

@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/zero-cbt.case. Do not edit by hand.
+# case-sha256: 6e5b1e65ab90477c52b931e60d77ed7476ae76287b16664b996503a4e92c2471
+# CBT 0 (CSI 0 Z) with the cursor on row 2, column 12.
+size 20x6
+|abcdefghijklmnopqrst|
+|ABCDEFGHXJKLMNOPQRST|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 2 col 10

@@ -26,6 +26,22 @@ class ConditionVariable<T> {
         }
     }
 
+    // Like wait(test:) but gives up at `deadline`, returning nil if `test` never succeeded.
+    func wait<U>(until deadline: Date, test: (inout T) -> U?) -> U? {
+        condition.lock()
+        defer {
+            condition.unlock()
+        }
+        while true {
+            if let result = test(&value) {
+                return result
+            }
+            if !condition.wait(until: deadline) {
+                return test(&value)
+            }
+        }
+    }
+
     func mutate<U>(_ closure: (inout T) -> U) -> U {
         condition.lock()
         defer {

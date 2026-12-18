@@ -151,7 +151,7 @@ class AIModelCatalogUpdater: NSObject {
         // then burning the rate-limit window on a no-op).
         let urlString = iTermAdvancedSettingsModel.aiModelCatalogURL() ?? ""
         guard !urlString.isEmpty, let manifestURL = URL(string: urlString) else {
-            RLog("AI model catalog update disabled or URL invalid: \(urlString)")
+            RLog("AI model catalog update disabled or URL invalid: \(redacted: urlString, or: "[url]")")
             completion?(.disabled)
             return
         }
@@ -241,7 +241,7 @@ class AIModelCatalogUpdater: NSObject {
         // tasks, so clearing it in the manifest handler would leave the payload
         // window unserialized.
         checking = true
-        RLog("Checking for AI model catalog update at \(manifestURL)")
+        RLog("Checking for AI model catalog update at \(redacted: manifestURL, or: "[url]")")
         let task = URLSession.shared.dataTask(with: manifestURL) { [weak self] data, _, error in
             guard let self else {
                 return
@@ -309,7 +309,7 @@ class AIModelCatalogUpdater: NSObject {
         }
         let entry = candidates[index]
         guard let payloadURL = URL(string: entry.url) else {
-            RLog("AI catalog payload URL invalid: \(entry.url)")
+            RLog("AI catalog payload URL invalid: \(redacted: entry.url, or: "[url]")")
             tryCandidates(candidates, index: index + 1, completion: completion)
             return
         }
@@ -331,7 +331,7 @@ class AIModelCatalogUpdater: NSObject {
                                  signature: String,
                                  version: Int,
                                  completion: @escaping (Bool) -> Void) {
-        RLog("Downloading AI catalog payload version \(version) from \(url)")
+        RLog("Downloading AI catalog payload version \(version) from \(redacted: url, or: "[url]")")
         let task = URLSession.shared.downloadTask(with: url) { [weak self] tempURL, _, error in
             guard let self else {
                 completion(false)

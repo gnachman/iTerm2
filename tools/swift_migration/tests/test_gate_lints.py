@@ -1,0 +1,204 @@
+"""Tests for tools/swift_migration/gate_lints.py: the two Swift lints on a
+staged change, as the gate and the authors run them.
+
+Run from the repository root:
+    python3 -B -m unittest tools/swift_migration/tests/test_gate_lints.py
+
+SWIFT_MIGRATION_GATE_LINTS_TOOLS names a directory of stand-ins for
+swift_lints.py and swift_ast_lints.py, which record their arguments and
+print what the test gives them. Nothing is compiled.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SCRIPT = os.path.join(os.path.dirname(HERE), 'gate_lints.py')
+
+STUB = '''import json, os, sys
+name = os.path.basename(sys.argv[0])
+with open(os.path.join(os.environ['STUB_DIR'], name + '.args'), 'w') as f:
+    json.dump(sys.argv[1:], f)
+if '--message' in sys.argv:
+    with open(sys.argv[sys.argv.index('--message') + 1]) as m, \\
+            open(os.path.join(os.environ['STUB_DIR'], name + '.message'), 'w') as f:
+        f.write(m.read())
+key = 'STUB_TOKEN' if name == 'swift_lints.py' else 'STUB_AST'
+sys.stdout.write(os.environ.get(key + '_OUT', ''))
+sys.exit(int(os.environ.get(key + '_STATUS', '0')))
+'''
+
+
+def ast_report(findings=(), ported=(), incomplete=()):
+    def finding(path, line):
+        return {'path': path, 'line': line, 'column': 3, 'lint': 'integer-init-nonliteral', 'message': 'Int32(Int)'}
+    return json.dumps({'findings': [finding(*f) for f in findings],
+                       'ported_lines': [{'path': p, 'findings': [finding(p, n)]} for p, n in ported],
+                       'incomplete': [{'path': p, 'reason': r} for p, r in incomplete],
+                       'capture_root_note': 'The capture is somewhere.'})
+
+
+class GateLintsTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = os.path.realpath(tempfile.mkdtemp(prefix='gate_lints_test.'))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.tools = os.path.join(self.tmp, 'tools')
+        os.makedirs(self.tools)
+        for name in ('swift_lints.py', 'swift_ast_lints.py'):
+            with open(os.path.join(self.tools, name), 'w') as f:
+                f.write(STUB)
+        # The main checkout, with a capture, and a lane: a worktree of it, which has none.
+        self.main = os.path.join(self.tmp, 'main')
+        os.makedirs(os.path.join(self.main, 'tmp', 'codedb', 'cdb-fragments', 'swift'))
+        self.git(self.main, 'init', '-q')
+        self.git(self.main, 'commit', '-q', '--allow-empty', '-m', 'start')
+        self.lane = os.path.join(self.tmp, 'lane')
+        self.git(self.main, 'worktree', 'add', '-q', '--detach', self.lane)
+        self.env = dict(os.environ, SWIFT_MIGRATION_GATE_LINTS_TOOLS=self.tools, STUB_DIR=self.tmp,
+                        STUB_AST_OUT=ast_report())
+
+    def git(self, cwd, *args):
+        subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t'] + list(args), cwd=cwd, check=True,
+                       stdout=subprocess.DEVNULL)
+
+    def message(self, name, text):
+        path = os.path.join(self.tmp, name)
+        with open(path, 'w') as f:
+            f.write(text)
+        return path
+
+    def run_script(self, *args, cwd=None, bare=False, **env):
+        # Every run names its change: a port's message unless the test gives its own arguments or asks for none.
+        if not bare and '--message' not in args and '--not-a-port' not in args:
+            args = ('--message', self.message('port.txt', 'Port Foo to Swift\n\nSwift-Port: Foo kind=port\n')) + args
+        e = dict(self.env)
+        e.update(env)
+        p = subprocess.run([sys.executable, '-B', SCRIPT] + list(args), cwd=cwd or self.lane, env=e,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True, timeout=60)
+        return p.returncode, p.stdout
+
+    def args(self, name):
+        with open(os.path.join(self.tmp, name + '.args')) as f:
+            return json.load(f)
+
+    def test_both_lints_pass(self):
+        status, out = self.run_script('--message', self.message('a.txt', 'Port Foo\n\nSwift-Port: Foo kind=port\n'))
+        self.assertEqual(status, 0, out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: PASS'), out)
+        self.assertNotIn('--not-a-port', self.args('swift_lints.py'))
+
+    def test_no_message_is_refused(self):
+        # Without its message a port's new files are not linted as migration files, so a run without one could
+        # pass without looking for what the gate looks for.
+        status, out = self.run_script(bare=True)
+        self.assertEqual(status, 2, out)
+        self.assertIn('--message', out)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, 'swift_lints.py.args')), out)
+
+    def test_an_explicit_not_a_port_lints_with_no_migration_files(self):
+        status, out = self.run_script('--not-a-port')
+        self.assertEqual(status, 0, out)
+        self.assertIn('--not-a-port', self.args('swift_lints.py'))
+        self.assertIn('--not-a-port', self.args('swift_ast_lints.py'))
+
+    def test_a_build_older_than_a_staged_file_is_warned_about(self):
+        build = os.path.join(self.lane, 'tmp', 'sanitizers', 'nullability', 'Build')
+        os.makedirs(build)
+        os.utime(build, (1000000000, 1000000000))
+        with open(os.path.join(self.lane, 'New.swift'), 'w') as f:
+            f.write('let x = 1\n')
+        self.git(self.lane, 'add', 'New.swift')
+        status, out = self.run_script()
+        self.assertEqual(status, 0, out)
+        self.assertIn('warning: the build directory %s is older than the staged file New.swift' % build, out)
+        os.utime(build, None)
+        status, out = self.run_script()
+        self.assertNotIn('warning:', out)
+
+    def test_the_trailers_of_every_message_make_one_message(self):
+        first = self.message('a.txt', 'Port Foo to Swift\n\nBody.\n\nSwift-Port: Foo kind=port\n')
+        second = self.message('b.txt', 'Fix a bug\n\nSwift-Port: 2-wrong-behavior-x kind=fix\n')
+        status, out = self.run_script('--message', first, '--message', second)
+        self.assertEqual(status, 0, out)
+        for name in ('swift_lints.py', 'swift_ast_lints.py'):
+            with open(os.path.join(self.tmp, name + '.message')) as f:
+                text = f.read()
+            self.assertEqual(text.split('\n\n', 1)[1],
+                             'Swift-Port: Foo kind=port\nSwift-Port: 2-wrong-behavior-x kind=fix\n')
+            self.assertIn('--staged', self.args(name))
+
+    def test_no_trailer_is_not_a_port(self):
+        status, out = self.run_script('--message', self.message('a.txt', 'Tidy a tool\n'))
+        self.assertEqual(status, 0, out)
+        self.assertIn('--not-a-port', self.args('swift_lints.py'))
+        self.assertIn('--not-a-port', self.args('swift_ast_lints.py'))
+
+    def test_a_lane_uses_the_main_capture_and_its_own_nullability_build(self):
+        build = os.path.join(self.lane, 'tmp', 'sanitizers', 'nullability', 'Build')
+        os.makedirs(build)
+        status, out = self.run_script()
+        self.assertEqual(status, 0, out)
+        args = self.args('swift_ast_lints.py')
+        self.assertEqual(args[args.index('--capture-root') + 1], os.path.realpath(self.main))
+        self.assertEqual(args[args.index('--build-dir') + 1], build)
+
+    def test_without_a_build_the_lane_still_uses_the_main_capture(self):
+        status, out = self.run_script()
+        self.assertEqual(status, 0, out)
+        self.assertNotIn('--build-dir', self.args('swift_ast_lints.py'))
+        self.assertIn('--capture-root', self.args('swift_ast_lints.py'))
+
+    def test_the_main_checkout_lints_with_its_own_capture(self):
+        status, out = self.run_script(cwd=self.main)
+        self.assertEqual(status, 0, out)
+        self.assertNotIn('--capture-root', self.args('swift_ast_lints.py'))
+
+    def test_token_lint_findings_fail(self):
+        status, out = self.run_script(STUB_TOKEN_STATUS='1', STUB_TOKEN_OUT='a.swift:1:1: c-string-function: x\n')
+        self.assertEqual(status, 1, out)
+        self.assertIn('a.swift:1:1: c-string-function: x', out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: FAIL (findings)'), out)
+
+    def test_type_aware_findings_fail_even_when_a_file_was_not_checked(self):
+        # swift_ast_lints.py exits 3 when any file is incomplete, even if others had findings.
+        report = ast_report(findings=[('ModernTests/FooTests.swift', 39)],
+                            incomplete=[('sources/Foo.swift', 'the compiler exited with status 1')])
+        status, out = self.run_script(STUB_AST_STATUS='3', STUB_AST_OUT=report)
+        self.assertEqual(status, 1, out)
+        self.assertIn('ModernTests/FooTests.swift:39:3: integer-init-nonliteral: Int32(Int)', out)
+        self.assertIn('not checked: sources/Foo.swift: the compiler exited with status 1', out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: FAIL (findings)'), out)
+
+    def test_findings_on_ported_lines_fail(self):
+        report = ast_report(ported=[('sources/Old.swift', 12)])
+        status, out = self.run_script(STUB_AST_STATUS='1', STUB_AST_OUT=report)
+        self.assertEqual(status, 1, out)
+        self.assertIn('sources/Old.swift:12:3', out)
+
+    def test_a_file_not_checked_is_said_plainly(self):
+        report = ast_report(incomplete=[('ModernTests/FooTests.swift', 'the compiler exited with status 1')])
+        status, out = self.run_script(STUB_AST_STATUS='3', STUB_AST_OUT=report)
+        self.assertEqual(status, 3, out)
+        self.assertIn('not checked: ModernTests/FooTests.swift: the compiler exited with status 1', out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: NOT CHECKED (1 file(s)), no findings'), out)
+        self.assertNotIn('Gate lints: PASS', out)
+
+    def test_a_lint_error_is_an_error(self):
+        status, out = self.run_script(STUB_AST_STATUS='2', STUB_AST_OUT='')
+        self.assertEqual(status, 2, out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: ERROR'), out)
+        status, out = self.run_script(STUB_TOKEN_STATUS='2')
+        self.assertEqual(status, 2, out)
+
+    def test_type_aware_output_that_is_not_json_is_an_error(self):
+        status, out = self.run_script(STUB_AST_STATUS='0', STUB_AST_OUT='not json')
+        self.assertEqual(status, 2, out)
+
+
+if __name__ == '__main__':
+    unittest.main()

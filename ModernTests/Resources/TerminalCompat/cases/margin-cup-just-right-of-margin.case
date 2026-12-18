@@ -1,0 +1,5 @@
+# margin-cup-just-right-of-margin
+description: CUP to the column just right of the right margin (margins 3 to 6), then a probe.
+send: \e[1;1H01234567890123456789
+send: \e[?69h\e[3;6s
+send: \e[1;7HZ

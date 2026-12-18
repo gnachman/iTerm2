@@ -59,6 +59,10 @@ if [[ $# -lt 2 ]]; then
     exit 2
 fi
 
+# Hold the checkout's build queue for the whole run (build_queue_take.sh).
+source "$(cd "$(dirname "$0")" && pwd)/build_queue_take.sh"
+build_queue_take "$0" "$@"
+
 # Resolve the output path against the caller's directory before changing
 # to the repository root.
 OUTPUT="$1"

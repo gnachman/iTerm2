@@ -41,6 +41,7 @@
 @property (nonatomic, readwrite) float faintTextAlpha;
 @property (nonatomic, readwrite) double mutingAmount;
 @property (nonatomic, readwrite) iTermUnicodeNormalization normalization;
+@property (nonatomic, readwrite) BOOL joinCrossCellSpacingMarks;
 @property (nonatomic, readwrite) BOOL appendToScrollbackWithStatusBar;
 @property (nonatomic, readwrite) BOOL saveToScrollbackInAlternateScreen;
 @property (nonatomic, readwrite) BOOL unlimitedScrollback;
@@ -59,6 +60,8 @@
 @property (nonatomic, readwrite) BOOL wantsCommandChangeNotifications;
 @property (nonatomic, readwrite) BOOL osc52;
 @property (nonatomic, readwrite) BOOL sessionIsVisible;
+@property (nonatomic, readwrite) BOOL smartCursorColor;
+@property (nonatomic, readwrite) BOOL selectedTextKeepsItsColor;
 @property (nonatomic, readwrite) BOOL audibleBell;
 @property (nonatomic, readwrite) BOOL showBellIndicator;
 @property (nonatomic, readwrite) BOOL flashBell;
@@ -101,6 +104,7 @@
 @synthesize faintTextAlpha = _faintTextAlpha;
 @synthesize mutingAmount = _mutingAmount;
 @synthesize normalization = _normalization;
+@synthesize joinCrossCellSpacingMarks = _joinCrossCellSpacingMarks;
 @synthesize appendToScrollbackWithStatusBar = _appendToScrollbackWithStatusBar;
 @synthesize saveToScrollbackInAlternateScreen = _saveToScrollbackInAlternateScreen;
 @synthesize unlimitedScrollback = _unlimitedScrollback;
@@ -118,6 +122,8 @@
 @synthesize wantsCommandChangeNotifications = _wantsCommandChangeNotifications;
 @synthesize osc52 = _osc52;
 @synthesize sessionIsVisible = _sessionIsVisible;
+@synthesize smartCursorColor = _smartCursorColor;
+@synthesize selectedTextKeepsItsColor = _selectedTextKeepsItsColor;
 @synthesize audibleBell = _audibleBell;
 @synthesize showBellIndicator = _showBellIndicator;
 @synthesize flashBell = _flashBell;
@@ -163,6 +169,7 @@
         _faintTextAlpha = other.faintTextAlpha;
         _mutingAmount = other.mutingAmount;
         _normalization = other.normalization;
+        _joinCrossCellSpacingMarks = other.joinCrossCellSpacingMarks;
         _appendToScrollbackWithStatusBar = other.appendToScrollbackWithStatusBar;
         _saveToScrollbackInAlternateScreen = other.saveToScrollbackInAlternateScreen;
         _unlimitedScrollback = other.unlimitedScrollback;
@@ -181,6 +188,8 @@
         _wantsCommandChangeNotifications = other.wantsCommandChangeNotifications;
         _osc52 = other.osc52;
         _sessionIsVisible = other.sessionIsVisible;
+        _smartCursorColor = other.smartCursorColor;
+        _selectedTextKeepsItsColor = other.selectedTextKeepsItsColor;
         _audibleBell = other.audibleBell;
         _showBellIndicator = other.showBellIndicator;
         _flashBell = other.flashBell;
@@ -234,6 +243,7 @@
                             @"faintTextAlpha": @(_faintTextAlpha),
                             @"mutingAmount": @(_mutingAmount),
                             @"normalization": @(_normalization),
+                            @"joinCrossCellSpacingMarks": @(_joinCrossCellSpacingMarks),
                             @"appendToScrollbackWithStatusBar": @(_appendToScrollbackWithStatusBar),
                             @"saveToScrollbackInAlternateScreen": @(_saveToScrollbackInAlternateScreen),
                             @"unlimitedScrollback": @(_unlimitedScrollback),
@@ -252,6 +262,8 @@
                             @"wantsCommandChangeNotifications": @(_wantsCommandChangeNotifications),
                             @"osc52": @(_osc52),
                             @"sessionIsVisible": @(_sessionIsVisible),
+                            @"smartCursorColor": @(_smartCursorColor),
+                            @"selectedTextKeepsItsColor": @(_selectedTextKeepsItsColor),
                             @"audibleBell": @(_audibleBell),
                             @"showBellIndicator": @(_showBellIndicator),
                             @"flashBell": @(_flashBell),
@@ -308,6 +320,7 @@
 @dynamic faintTextAlpha;
 @dynamic mutingAmount;
 @dynamic normalization;
+@dynamic joinCrossCellSpacingMarks;
 @dynamic appendToScrollbackWithStatusBar;
 @dynamic saveToScrollbackInAlternateScreen;
 @dynamic unlimitedScrollback;
@@ -326,6 +339,8 @@
 @dynamic wantsCommandChangeNotifications;
 @dynamic osc52;
 @dynamic sessionIsVisible;
+@dynamic smartCursorColor;
+@dynamic selectedTextKeepsItsColor;
 @dynamic audibleBell;
 @dynamic showBellIndicator;
 @dynamic flashBell;

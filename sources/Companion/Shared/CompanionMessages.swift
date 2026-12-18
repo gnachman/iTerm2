@@ -177,6 +177,37 @@ struct CompanionHistoryTile: Codable, Equatable {
     /// Total available lines right now (scrollback + screen).
     var windowLineCount: Int
     var pngData: Data
+    /// The rendered lines whose columns are not one cell each (revision 17+). Nil from an older
+    /// mac, which never draws such rows. When present, it lists every such line in the tile, so
+    /// the tile's other lines are one cell per column.
+    var rowLayouts: [CompanionRowLayout]? = nil
+}
+
+/// Where one row puts its columns, when they are not one cell each. With the mac's
+/// naturalWidthComplexScripts setting, a word in a script like Devanagari is drawn as the font
+/// lays it out, so its columns can be narrower or wider than a cell. Column c spans
+/// [edges[c], edges[c + 1]), measured in cells from the grid's left edge (multiply by the cell
+/// width for pixels), so edges has one more entry than the row has columns. A row with no layout
+/// puts column c at c.
+struct CompanionRowLayout: Codable, Equatable {
+    var absLine: Int64
+    var edges: [Double]
+}
+
+/// A change to the row layouts of a stream's live lines (revision 17+). The mac sends only what
+/// changed, so scrolling costs only the lines that came into view.
+struct CompanionRowLayoutUpdate: Codable, Equatable {
+    /// The live lines when this was sent: [firstAbsLine, firstAbsLine + lineCount).
+    var firstAbsLine: Int64
+    var lineCount: Int
+    /// Forget every layout learned from earlier updates before applying this one, which then
+    /// lists every live line that has a layout. Sent after a config, or when clearing scrollback
+    /// renumbered the lines. Layouts that came with history tiles are not affected.
+    var reset: Bool
+    /// Lines whose layout is new or changed.
+    var rows: [CompanionRowLayout]
+    /// Lines that had a layout and no longer do.
+    var cleared: [Int64]
 }
 
 /// A codec for a live session stream.
@@ -616,6 +647,99 @@ struct CompanionBrowserNavigationState: Codable, Equatable {
     }
 }
 
+/// A streamed session that is waiting for the user to start its program
+/// (revision 16+): a workgroup's Diff member waiting for changes, or its Code
+/// Review member waiting for a prompt. On the mac this is a panel over the
+/// session; the phone shows it as a card with the same controls. The mac's own
+/// strings, already localized: show them verbatim.
+struct CompanionLaunchPrompt: Codable, Equatable {
+    struct Button: Codable, Equatable {
+        /// Echoed as `buttonID` in `.answerLaunchPrompt`.
+        var id: String
+        var title: String
+        /// The panel's default action.
+        var isDefault: Bool
+        /// Backs out without starting anything.
+        var isCancel: Bool
+
+        init(id: String, title: String, isDefault: Bool, isCancel: Bool) {
+            self.id = id
+            self.title = title
+            self.isDefault = isDefault
+            self.isCancel = isCancel
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = try c.decode(String.self, forKey: .id)
+            title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+            isDefault = try c.decodeIfPresent(Bool.self, forKey: .isDefault) ?? false
+            isCancel = try c.decodeIfPresent(Bool.self, forKey: .isCancel) ?? false
+        }
+    }
+
+    /// A saved text the user can fill the text field with.
+    struct SavedText: Codable, Equatable {
+        var name: String
+        var text: String
+
+        init(name: String, text: String) {
+            self.name = name
+            self.text = text
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+            text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
+        }
+    }
+
+    /// Identifies this showing of the panel. Echoed in `.answerLaunchPrompt`, so
+    /// an answer meant for a panel that has since been replaced is refused.
+    var id: String
+    /// May be empty.
+    var title: String
+    /// May be empty.
+    var body: String
+    /// The label of the panel's text field, or nil if it has none.
+    var textLabel: String?
+    /// What the panel's text field holds on the mac right now.
+    var text: String
+    /// Saved texts for the text field, in the mac's order. Usually empty.
+    var savedTexts: [SavedText]
+    /// In the mac's order.
+    var buttons: [Button]
+
+    init(id: String,
+         title: String,
+         body: String,
+         textLabel: String?,
+         text: String,
+         savedTexts: [SavedText],
+         buttons: [Button]) {
+        self.id = id
+        self.title = title
+        self.body = body
+        self.textLabel = textLabel
+        self.text = text
+        self.savedTexts = savedTexts
+        self.buttons = buttons
+    }
+
+    // Lenient decode so a field can be added later without breaking older peers.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        body = try c.decodeIfPresent(String.self, forKey: .body) ?? ""
+        textLabel = try c.decodeIfPresent(String.self, forKey: .textLabel)
+        text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
+        savedTexts = try c.decodeIfPresent([SavedText].self, forKey: .savedTexts) ?? []
+        buttons = try c.decodeIfPresent([Button].self, forKey: .buttons) ?? []
+    }
+}
+
 /// Why a live stream ended.
 enum CompanionStreamEndReason: String, Codable, Equatable {
     case stoppedByClient
@@ -944,6 +1068,15 @@ enum CompanionClientMessage: Codable, CompanionMessagePayload {
     /// for with the configured search engine. No reply.
     case browserLoad(streamID: UInt32, text: String)
 
+    /// Press a button on the launch prompt of a streamed session (revision 16+).
+    /// `promptID` is the `id` of the `CompanionLaunchPrompt` being answered and
+    /// `buttonID` the `id` of one of its buttons. `text` is what the user entered
+    /// in its text field, or nil if it has none. No reply. On success the prompt
+    /// goes away and the mac sends `.launchPromptChanged` with nil. If that
+    /// prompt is no longer showing, the mac ignores the answer and sends
+    /// `.launchPromptChanged` with whatever is showing now.
+    case answerLaunchPrompt(streamID: UInt32, promptID: String, buttonID: String, text: String?)
+
     /// Discriminators this build knows. MUST list every case above (except
     /// `.unsupported` is included so a peer that literally sends it round-trips).
     /// Add a line here whenever a case is added.
@@ -961,7 +1094,7 @@ enum CompanionClientMessage: Codable, CompanionMessagePayload {
         "selectAllInStream", "pasteText", "sendKey", "resizeSession",
         "fetchAutoProvideConsent", "grantAutoProvideConsent", "answerModalAlert",
         "browserTap", "browserScroll", "browserGoBack", "browserGoForward",
-        "browserReload", "browserStopLoading", "browserLoad",
+        "browserReload", "browserStopLoading", "browserLoad", "answerLaunchPrompt",
     ]
 }
 
@@ -1165,6 +1298,15 @@ enum CompanionHostMessage: Codable, CompanionMessagePayload {
     /// change, and only to a phone at revision 15+.
     case browserNavigationChanged(streamID: UInt32, state: CompanionBrowserNavigationState)
 
+    /// Unsolicited (revision 16+): the launch prompt of a streamed session
+    /// appeared, changed, or went away (nil). Sent when a stream starts if one is
+    /// showing, then on every change, and only to a phone at revision 16+.
+    case launchPromptChanged(streamID: UInt32, prompt: CompanionLaunchPrompt?)
+    /// Unsolicited (revision 17+): the row layouts of a stream's live lines changed. Sent after the
+    /// stream config it belongs with and before the frame it describes, and only to a phone at
+    /// revision 17+.
+    case streamRowLayouts(streamID: UInt32, update: CompanionRowLayoutUpdate)
+
     /// Discriminators this build knows. Add a line here whenever a case is added.
     static let knownPayloadKeys: Set<String> = [
         "unsupported", "hello", "chatsAndSessions", "chatCreated", "history",
@@ -1176,6 +1318,8 @@ enum CompanionHostMessage: Codable, CompanionMessagePayload {
         "selectionRange", "historyTile", "streamExtent", "autoProvideConsent",
         "turnLifecycle", "aiAvailabilityChanged", "macStatusChanged",
         "modalAlertAnswerRejected", "browserEditingChanged", "browserNavigationChanged",
+        "launchPromptChanged",
+        "streamRowLayouts",
     ]
 }
 

@@ -262,7 +262,7 @@ respectingTimeoutSetting:(BOOL)respectingTimeoutSetting
     __block NSData *data = nil;
 
     dispatch_semaphore_t sema = dispatch_semaphore_create(0);
-    RLog(@"Create task for %@", url);
+    RLog(@"Create task for %@", RLogRedact(url, @"[url]"));
     NSURLSessionDataTask *task = [[NSURLSession sharedSession] dataTaskWithRequest:req completionHandler:^(NSData * _Nullable taskData,
                                                                              NSURLResponse * _Nullable taskResponse,
                                                                              NSError * _Nullable taskError) {
@@ -303,7 +303,7 @@ respectingTimeoutSetting:(BOOL)respectingTimeoutSetting
                                                                        heading:heading
                                                                         window:nil];
     if (selection == kiTermWarningSelection1) {
-        [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyLoadPrefsFromCustomFolder];
+        [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyLoadPrefsFromCustomFolder];
     } else if (selection == kiTermWarningSelection2) {
         NSError *innerError = nil;
         NSData *data = [self loadFromURL:url respectingTimeoutSetting:NO error:&innerError];
@@ -372,6 +372,7 @@ respectingTimeoutSetting:(BOOL)respectingTimeoutSetting
             remotePrefs = [iTermPlistNULCodec decodedDictionary:remotePrefs];
         }
     } else {
+        // Not private: the file name is a path.
         RLog(@"Will load dictionary from %@", filename);
         remotePrefs = [iTermRemotePreferences prefsFromFile:filename];
         DLog(@"Did load dictionary from %@", filename);
@@ -594,6 +595,7 @@ static NSDictionary *iTermRemotePreferencesSave(NSDictionary *myDict, NSString *
     NSError *error = nil;
     const BOOL ok = [data writeToFile:[filename stringByResolvingSymlinksInPath] options:NSDataWritingAtomic error:&error];
     if (!ok) {
+        // Not private: the file name is a path.
         RLog(@"Failed to save to %@: %@", filename, error);
         return nil;
     }

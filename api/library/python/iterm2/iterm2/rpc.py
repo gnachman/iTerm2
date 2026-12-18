@@ -155,6 +155,7 @@ async def async_split_pane(
     before: bool,
     profile: str | None = None,
     profile_customizations: Mapping[str, str | None] | None = None,
+    profile_guid: str | None = None,
 ) -> api_pb2.ServerOriginatedMessage:
     """
     Splits a session into two.
@@ -166,6 +167,9 @@ async def async_split_pane(
         one.
     profile: The profile name to use. None for the default profile.
     profile_customizations: None, or a dictionary of overrides.
+    profile_guid: None, or the GUID of the profile to use: a profile in
+        Settings or a session's own copy of its profile. Mutually exclusive
+        with profile.
 
     Returns: iterm2.api_pb2.ServerOriginatedMessage
     """
@@ -180,6 +184,8 @@ async def async_split_pane(
     request.split_pane_request.before = before
     if profile is not None:
         request.split_pane_request.profile_name = profile
+    if profile_guid is not None:
+        request.split_pane_request.profile_guid = profile_guid
     if profile_customizations is not None:
         request.split_pane_request.custom_profile_properties.extend(
             _profile_properties_from_dict(profile_customizations)
@@ -207,6 +213,7 @@ async def async_create_tab(
     command: str | None = None,
     profile_customizations: Mapping[str, str | None] | None = None,
     select: bool = True,
+    profile_guid: str | None = None,
 ) -> api_pb2.ServerOriginatedMessage:
     """
     Creates a new tab or window.
@@ -222,6 +229,9 @@ async def async_create_tab(
     select: If True (the default), select the new tab and order its window to
         the front. If False, create the tab in the background without moving
         keyboard focus. A brand-new window is always ordered front.
+    profile_guid: None, or the GUID of the profile to use: a profile in
+        Settings or a session's own copy of its profile. Mutually exclusive
+        with profile.
 
     Returns: iterm2.api_pb2.ServerOriginatedMessage
     """
@@ -230,6 +240,8 @@ async def async_create_tab(
     request.create_tab_request.select_tab = select
     if profile is not None:
         request.create_tab_request.profile_name = profile
+    if profile_guid is not None:
+        request.create_tab_request.profile_guid = profile_guid
     if window is not None:
         request.create_tab_request.window_id = window
     if index is not None:

@@ -145,12 +145,12 @@ class UnixDomainSocketMux {
 
         // Clean up any existing socket file
         if FileManager.default.fileExists(atPath: self.socketPath) {
-            RLog("Unlinking existing socket at \(self.socketPath)")
+            RLog("Unlinking existing socket at \(redacted: self.socketPath, or: "[path]")")
             try? FileManager.default.removeItem(atPath: self.socketPath)
         }
 
         // Bind socket
-        RLog("Binding to \(self.socketPath)")
+        RLog("Binding to \(redacted: self.socketPath, or: "[path]")")
         var addr = sockaddr_un()
         addr.sun_family = sa_family_t(AF_UNIX)
 

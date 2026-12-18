@@ -41,6 +41,28 @@ class DiffWaitingPromptView: iTermLayerBackedSolidColorView {
     // the title label.
     @objc var promptResponder: NSView { runAnywayButton }
 
+    /// Identifies this showing of the overlay, so an answer from the companion
+    /// app meant for an earlier one is not applied to it.
+    let showingID = UUID()
+
+    var title: String { titleLabel.stringValue }
+    var body: String { bodyLabel.stringValue }
+    var runAnywayTitle: String { runAnywayButton.title }
+    /// nil when the overlay has no Cancel button.
+    var cancelTitle: String? { cancelButton.isHidden ? nil : cancelButton.title }
+
+    /// Press Run Anyway, as if the user had clicked it.
+    func runAnyway() {
+        runAnywayClicked(self)
+    }
+
+    /// Press Cancel, as if the user had clicked it. Does nothing when there is
+    /// no Cancel button.
+    func cancel() {
+        guard !cancelButton.isHidden else { return }
+        cancelClicked(self)
+    }
+
     private let titleLabel: NSTextField
     private let bodyLabel: NSTextField
     private let runAnywayButton: NSButton

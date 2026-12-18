@@ -21,6 +21,14 @@
 
 @implementation EditSessionNameTitleComponentsTests
 
+// The title components menu (Swift) can't see the macro, so it repeats it.
+- (void)testSwiftNameGroupMatchesTheMacro {
+    Class menu = NSClassFromString(@"iTermTitleComponentsMenu");
+    XCTAssertNotNil(menu);
+    XCTAssertEqual([[menu valueForKey:@"nameGroupRawValue"] unsignedIntegerValue],
+                   (NSUInteger)iTermTitleComponentsNameGroup);
+}
+
 - (NSUInteger)componentsAfterEditingName:(NSUInteger)components {
     return [ProfilesGeneralPreferencesViewController titleComponentsShowingSessionName:components];
 }

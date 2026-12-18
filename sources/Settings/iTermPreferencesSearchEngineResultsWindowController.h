@@ -6,7 +6,9 @@
 //
 
 #import <Cocoa/Cocoa.h>
-#import "iTermPreferencesSearch.h"
+#import "ProfileModel.h"
+
+@class iTermPreferencesSearchDocument;
 
 NS_ASSUME_NONNULL_BEGIN
 

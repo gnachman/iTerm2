@@ -27,7 +27,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface iTermVariableScope (Tab)<iTermTabScope>
 
-+ (instancetype)newTabScopeWithVariables:(iTermVariables *)variables;
+// With no variables (a session not in a tab, say) the scope has none of its own.
++ (instancetype)newTabScopeWithVariables:(nullable iTermVariables *)variables;
 
 @end
 

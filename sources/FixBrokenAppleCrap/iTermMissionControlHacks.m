@@ -56,7 +56,7 @@
 + (void)complainThatCantSwitchToSpace:(int)spaceNum fix:(NSString *)fix {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        [[iTermNotificationController sharedInstance] notify:[NSString stringWithFormat:@"Can’t switch to desktop %d", spaceNum]
+        [[iTermNotificationController sharedInstance] notify:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"MissionControl.CantSwitch", nil, [NSBundle mainBundle], @"Can’t switch to desktop %d", @"Notification title; %d is the desktop (Mission Control space) number"), spaceNum]
                                              withDescription:fix];
     });
 }
@@ -64,14 +64,14 @@
 + (void)switchToSpace:(int)spaceNum {
     if (![[iTermPermissionsHelper accessibility] request]) {
         [self complainThatCantSwitchToSpace:spaceNum
-                                        fix:@"You must grant iTerm2 accessibility permission in System Settings > Security & Privacy."];
+                                        fix:NSLocalizedStringWithDefaultValue(@"MissionControl.NeedsAccessibility", nil, [NSBundle mainBundle], @"You must grant iTerm2 accessibility permission in System Settings > Privacy & Security.", @"Notification body. System Settings > Privacy & Security is a path in macOS System Settings.")];
         return;
     }
     CGEventRef keyDownEvent = [self newEventToSwitchToSpace:spaceNum down:YES];
     CGEventRef keyUpEvent = [self newEventToSwitchToSpace:spaceNum down:NO];
     if (!keyDownEvent || !keyUpEvent) {
         [self complainThatCantSwitchToSpace:spaceNum
-                                        fix:@"You must enable shortcuts to switch desktops in System Settings > Keyboard."];
+                                        fix:NSLocalizedStringWithDefaultValue(@"MissionControl.NeedsShortcuts", nil, [NSBundle mainBundle], @"You must enable shortcuts to switch desktops in System Settings > Keyboard.", @"Notification body. System Settings > Keyboard is a path in macOS System Settings.")];
         if (keyDownEvent) {
             CFRelease(keyDownEvent);
         }

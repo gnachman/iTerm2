@@ -8,6 +8,8 @@
 
 #import "iTermImageWell.h"
 
+#import "DebugLogging.h"
+
 @interface iTermImageWell () {
     NSVisualEffectView *_effectView;
     NSTextField       *_overlayLabel;
@@ -87,6 +89,11 @@
     if (_acceptsFolders && [self draggedFolderURL:sender] != nil) {
         return NSDragOperationCopy;
     }
+    if (![self hasFileURL:sender]) {
+        // Image data alone (or a file promise) would change the picture with no file for the
+        // delegate to store.
+        return NSDragOperationNone;
+    }
     return [super draggingEntered:sender];
 }
 
@@ -94,7 +101,43 @@
     if (_acceptsFolders && [self draggedFolderURL:sender] != nil) {
         return YES;
     }
+    if (![self hasFileURL:sender]) {
+        return NO;
+    }
     return [super prepareForDragOperation:sender];
+}
+
+- (void)concludeDragOperation:(id<NSDraggingInfo>)sender {
+    // NSImageView would show the dropped image here, after the delegate has shown what it
+    // stored for it (fitted to the window, say). Its delegate shows what's dropped, so the
+    // picture is left as the delegate made it.
+}
+
+- (BOOL)hasFileURL:(id<NSDraggingInfo>)draggingInfo {
+    return [[draggingInfo draggingPasteboard] canReadObjectForClasses:@[[NSURL class]]
+                                                              options:@{ NSPasteboardURLReadingFileURLsOnlyKey: @YES }];
+}
+
+#pragma mark - Editing
+
+// The picture shows what the delegate stored, so it isn't edited in place: an editable image
+// view would otherwise clear or replace it with no file for the delegate to store.
+
+- (void)delete:(id)sender {
+}
+
+- (void)cut:(id)sender {
+}
+
+- (void)paste:(id)sender {
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)menuItem {
+    const SEL action = menuItem.action;
+    if (action == @selector(delete:) || action == @selector(cut:) || action == @selector(paste:)) {
+        return NO;
+    }
+    return [self respondsToSelector:action];
 }
 
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)draggingInfo {
@@ -110,20 +153,14 @@
         return NO;
     }
 
-    NSPasteboard *pasteboard = [draggingInfo draggingPasteboard];
-    NSString *theString = [pasteboard stringForType:NSPasteboardTypeFileURL];
-
-    if (theString) {
-        NSData *data = [theString dataUsingEncoding:NSUTF8StringEncoding];
-        NSArray *filenames =
-            [NSPropertyListSerialization propertyListWithData:data
-                                                      options:NSPropertyListImmutable
-                                                       format:nil
-                                                        error:nil];
-
-        if (filenames.count) {
-            [_delegate imageWellDidPerformDropOperation:self filename:filenames[0]];
-        }
+    // The pasteboard holds file URLs, not the property list of filenames the old filenames
+    // pasteboard type had.
+    NSArray<NSURL *> *urls = [[draggingInfo draggingPasteboard] readObjectsForClasses:@[[NSURL class]]
+                                                                              options:@{ NSPasteboardURLReadingFileURLsOnlyKey: @YES }];
+    NSString *filename = urls.firstObject.path;
+    DLog(@"Dropped %@", filename);
+    if (filename) {
+        [_delegate imageWellDidPerformDropOperation:self filename:filename];
     }
 
     return YES;

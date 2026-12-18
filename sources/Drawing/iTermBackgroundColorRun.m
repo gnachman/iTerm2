@@ -62,6 +62,23 @@ static void iTermMakeBackgroundColorRun(iTermBackgroundColorRun *run,
     }
 }
 
+void iTermBackgroundColorRunSetFromCell(iTermBackgroundColorRun *run,
+                                        const screen_char_t *line,
+                                        int x,
+                                        NSIndexSet *selectedIndexes,
+                                        NSData *matches,
+                                        id<iTermExternalAttributeIndexReading> eaIndex,
+                                        BOOL darkMode) {
+    iTermMakeBackgroundColorRun(run,
+                                line,
+                                VT100GridCoordMake(x, 0),
+                                selectedIndexes,
+                                matches,
+                                0,
+                                eaIndex,
+                                darkMode);
+}
+
 @implementation iTermBackgroundColorRunsInLine
 
 static NSRange NSMakeRangeFromEndpointsInclusive(NSUInteger start, NSUInteger inclusiveEnd) {
@@ -116,8 +133,12 @@ static NSRange NSMakeRangeFromEndpointsInclusive(NSUInteger start, NSUInteger in
 
     int lastVisualColumn = -1;
     int visualColumn = -1;
+    BOOL mayHaveKittyPlaceholder = (bidi != nil);
     for (j = charRange.location; j < charRange.location + charRange.length; j++) {
         lastVisualColumn = visualColumn;
+        if (theLine[j].image && theLine[j].virtualPlaceholder) {
+            mayHaveKittyPlaceholder = YES;
+        }
         int x = j;
         if (ScreenCharIsDWC_RIGHT(theLine[j]) || ScreenCharIsDWL_SPACER(theLine[j])) {
             // Back up to the real character. On double-width lines, DWL_SPACER
@@ -179,6 +200,7 @@ static NSRange NSMakeRangeFromEndpointsInclusive(NSUInteger start, NSUInteger in
     backgroundColorRuns.y = y;
     backgroundColorRuns.line = displayLineNumber;
     backgroundColorRuns.sourceLine = sourceLineNumber;
+    backgroundColorRuns.mayHaveKittyPlaceholder = mayHaveKittyPlaceholder;
     return backgroundColorRuns;
 }
 
@@ -224,8 +246,17 @@ static NSRange NSMakeRangeFromEndpointsInclusive(NSUInteger start, NSUInteger in
     return backgroundColorRuns;
 }
 
+- (instancetype)init {
+    self = [super init];
+    if (self) {
+        _complexRange = NSMakeRange(NSNotFound, 0);
+    }
+    return self;
+}
+
 - (void)dealloc {
     [_array release];
+    [_columnGeometry release];
     [super dealloc];
 }
 

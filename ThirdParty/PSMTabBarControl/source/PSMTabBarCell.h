@@ -10,6 +10,7 @@
 #import "PSMTabBarControl.h"
 #import "PSMProgressIndicator.h"
 
+@class PSMTabBarCell;
 @class PSMTabBarControl;
 @protocol PSMTabStyle;
 
@@ -25,6 +26,9 @@
 - (NSTabView *)tabView;
 - (BOOL)supportsMultiLineLabels;
 - (BOOL)shouldShowActivityIndicators;
+- (BOOL)layoutDependsOnContentsOfCell:(PSMTabBarCell *)cell;
+// Redraws whatever shows the cell's contents.
+- (void)redrawCell:(PSMTabBarCell *)cell;
 @end
 
 @interface PSMTabBarCell : NSActionCell <NSCoding>
@@ -119,6 +123,9 @@
 @property(nonatomic, readonly) float desiredWidthOfCell;
 @property(nonatomic, readonly) id<PSMTabStyle> style;
 @property(nonatomic, assign) NSLineBreakMode truncationStyle;  // How to truncate title.
+// The parts of the title that smart truncation counted when it last chose truncationStyle, so a
+// title change that leaves them alone can skip recounting every tab. nil if it hasn't counted them.
+@property(nonatomic, copy) NSArray *smartTruncationKey;
 @property(nonatomic, readonly) NSAccessibilityElement *element;
 @property(nonatomic, copy) NSString *subtitleString;
 @property(nonatomic, readonly) CGFloat highlightAmount;

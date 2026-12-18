@@ -1,0 +1,8 @@
+# past-edge-cup
+description: CUP to column 99 (CSI 2;99 H), then the probe XY.
+# Row 2 holds digits so that the probe's position is easy to read.
+send: \e[2;1H01234567890123456789
+# The sequence under test.
+send: \e[2;99H
+# The probe.
+send: XY

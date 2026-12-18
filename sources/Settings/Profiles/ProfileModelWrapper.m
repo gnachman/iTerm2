@@ -21,7 +21,9 @@
     self = [super init];
     if (self) {
         _profileTypes = profileTypes;
-        underlyingModel = model;
+        // Retained: a list view can outlive the code that made it (a delayed reload or a
+        // notification keeps it going), and it reads the model whenever it reloads.
+        underlyingModel = [model retain];
         bookmarks = [[NSMutableArray alloc] init];
         filter = [[NSMutableString alloc] init];
         [self sync];
@@ -34,6 +36,7 @@
     [bookmarks release];
     [filter release];
     [_lockedGuid release];
+    [underlyingModel release];
     [super dealloc];
 }
 

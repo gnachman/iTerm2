@@ -1,0 +1,59 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "key:DisableFullscreenTransparency",
+      "key:MenuBarItemString",
+      "key:PreserveWindowSizeToKeepOnScreenWhenTabBarVisibilityChanges",
+      "key:UIElementRequiresHotkeys"
+    ],
+    "hidden" : [
+      "NSButton toggle:"
+    ],
+    "tabs" : {
+      "tabView 1" : [
+        "General",
+        "Windows",
+        "Tabs",
+        "Panes",
+        "Dimming"
+      ]
+    }
+  },
+  "changes" : {
+    "PreserveWindowSizeWhenTabBarVisibilityChanges=on" : {
+      "enabled" : [
+        "key:PreserveWindowSizeToKeepOnScreenWhenTabBarVisibilityChanges"
+      ]
+    },
+    "ShowPaneTitles=off" : {
+      "disabled" : [
+        "key:ShowPaneTitlesEvenIfOnlyOnePane"
+      ]
+    },
+    "UseLionStyleFullscreen=off" : {
+      "enabled" : [
+        "key:DisableFullscreenTransparency"
+      ]
+    }
+  },
+  "dependencies" : {
+    "DisableFullscreenTransparency" : [
+      "UseLionStyleFullscreen"
+    ],
+    "MenuBarItemString" : [
+      "HideFromDockAndAppSwitcher",
+      "ShowMenuBarItem",
+      "UIElementRequiresHotkeys"
+    ],
+    "PreserveWindowSizeToKeepOnScreenWhenTabBarVisibilityChanges" : [
+      "PreserveWindowSizeWhenTabBarVisibilityChanges"
+    ],
+    "ShowMenuBarItem" : [
+      "HideFromDockAndAppSwitcher",
+      "UIElementRequiresHotkeys"
+    ],
+    "ShowPaneTitlesEvenIfOnlyOnePane" : [
+      "ShowPaneTitles"
+    ]
+  }
+}

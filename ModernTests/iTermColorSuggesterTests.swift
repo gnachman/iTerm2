@@ -45,14 +45,12 @@ final class iTermColorSuggesterTests: XCTestCase {
     }
 
     // Lightness as -[NSColor labColor] computes it, which is what the class
-    // uses for the default background. It swaps green and blue
-    // (docs/swift-migration/bugs.md), which does not matter for the gray
-    // defaults used here.
+    // uses for the default background.
     private func defaultLightness(_ color: NSColor) -> CGFloat {
         return color.labColor().l
     }
 
-    // Lightness of a result, from its sRGB components in order. The class
+    // Lightness of a result, from its sRGB components. The class
     // compared the lightness of the L*a*b* color it then converted to sRGB.
     private func resultLightness(_ color: NSColor) -> CGFloat {
         let c = components(color)
@@ -141,6 +139,20 @@ final class iTermColorSuggesterTests: XCTestCase {
                                                 "seed \(seed) minimum \(minimum) default L \(defaultL)")
                 }
             }
+        }
+    }
+
+    // The class keeps every suggested background at least 25 L* away from
+    // the default background's lightness. Pure green has an L* of about 88;
+    // with its green and blue exchanged it would be about 32 (pure blue), so
+    // this fails if the conversion mixes up those two components.
+    func testBackgroundLightnessIsFarEnoughFromAGreenDefault() {
+        let green = NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1)
+        XCTAssertEqual(defaultLightness(green), 87.73, accuracy: 0.5)
+        for seed in 0..<50 {
+            let cs = suggest(background: green, minimumDifference: 0.25, seed: seed)
+            let l = resultLightness(cs.suggestedBackgroundColor)
+            XCTAssertGreaterThanOrEqual(abs(l - 87.73), 25 - 0.5, "seed \(seed)")
         }
     }
 

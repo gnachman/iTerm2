@@ -7,6 +7,8 @@
 //
 
 #import "FileTransferManager.h"
+#import "DebugLogging.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermWarning.h"
 #import "iTermApplicationDelegate.h"
 #import "iTermPasswordManagerWindowController.h"
@@ -28,6 +30,8 @@ static const NSTimeInterval kMaximumTimeToKeepFinishedDownload = 24 * 60 * 60;
     // The Uploads menu is inserted once per launch and never removed, so once it has been opened
     // its title has been drawn.
     BOOL _hasRefreshedMenuBar;
+    // Ends the tracking session of a menu we pressed if it gets stuck.
+    iTermMenuTrackingWatchdog *_menuTrackingWatchdog;
     iTermPasswordManagerWindowController *_passwordManagerWindowController;
     void (^_passwordCompletion)(NSString *password);
 }
@@ -60,6 +64,7 @@ static const NSTimeInterval kMaximumTimeToKeepFinishedDownload = 24 * 60 * 60;
     [_files release];
     [_viewControllers release];
     [_passwordCompletion release];
+    [_menuTrackingWatchdog release];
     [super dealloc];
 }
 
@@ -165,10 +170,6 @@ static const NSTimeInterval kMaximumTimeToKeepFinishedDownload = 24 * 60 * 60;
     return [self menuElementWithAXIdentifier:iTermDownloadsMenuAXIdentifier];
 }
 
-- (AXUIElementRef)uploadsMenuElement {
-    return [self menuElementWithAXIdentifier:iTermUploadsMenuAXIdentifier];
-}
-
 // Find a top-level menu bar element by its accessibility identifier. We match on the
 // identifier rather than the title because titles are localizable but identifiers are not,
 // so this keeps working when the menu bar is translated.
@@ -255,22 +256,36 @@ static BOOL gFileTransferManagerOpensMenus = YES;
 }
 
 - (void)pressDownloadsMenu {
-    AXUIElementRef menuElement = [self downloadsMenuElement];
-    if (menuElement) {
-        AXUIElementPerformAction(menuElement, kAXPressAction);
-        CFRelease(menuElement);
-    }
+    [self pressMenu:[self downloadsMenu] accessibilityIdentifier:iTermDownloadsMenuAXIdentifier];
 }
 
 - (void)pressUploadsMenu {
-    AXUIElementRef menuElement = [self uploadsMenuElement];
-    if (menuElement) {
-        if (AXUIElementPerformAction(menuElement, kAXPressAction) == kAXErrorSuccess) {
-            // Opening the menu draws its title, so it needs no refresh.
-            _hasRefreshedMenuBar = YES;
-        }
-        CFRelease(menuElement);
+    if ([self pressMenu:[self uploadsMenu] accessibilityIdentifier:iTermUploadsMenuAXIdentifier]) {
+        // Opening the menu draws its title, so it needs no refresh.
+        _hasRefreshedMenuBar = YES;
     }
+}
+
+// Opens a menu-bar menu and watches its tracking session, ending it if it gets stuck. The press
+// returns before AppKit opens the menu from a run-loop block, but the watchdog starts first so
+// it is watching however the press behaves.
+- (BOOL)pressMenu:(NSMenu *)menu accessibilityIdentifier:(NSString *)identifier {
+    // A press that is still opening or open has its own watchdog. Pressing again would replace
+    // it, leaving that session unwatched, and the menu bar would get a second press. Poll it first
+    // so a menu that closed since its last poll doesn't hold up this press.
+    [_menuTrackingWatchdog tick];
+    if (_menuTrackingWatchdog && !_menuTrackingWatchdog.isFinished) {
+        DLog(@"Not pressing menu %@ because a menu iTerm2 pressed is still being watched", identifier);
+        return NO;
+    }
+    iTermMenuTrackingWatchdog *watchdog = [[[iTermMenuTrackingWatchdog alloc] initWithMenu:menu] autorelease];
+    [watchdog start];
+    if (![self pressMenuBarItemWithAXIdentifier:identifier]) {
+        return NO;
+    }
+    [_menuTrackingWatchdog autorelease];
+    _menuTrackingWatchdog = [watchdog retain];
+    return YES;
 }
 
 - (void)refreshMenuBarNow {
@@ -290,11 +305,6 @@ static BOOL gFileTransferManagerOpensMenus = YES;
 // See https://github.com/AvaloniaUI/Avalonia/issues/22285.
 // Call only after pending pastes drain: menu tracking pauses their default-mode timers.
 - (BOOL)brieflyOpenMenu:(NSMenu *)menu accessibilityIdentifier:(NSString *)identifier {
-    AXUIElementRef menuElement = [self menuElementWithAXIdentifier:identifier];
-    if (!menuElement) {
-        DLog(@"Can't briefly open menu %@: no menu-bar element", identifier);
-        return NO;
-    }
     NSTimer *closeTimer = [NSTimer timerWithTimeInterval:0.01 repeats:NO block:^(NSTimer *timer) {
         DLog(@"Closing briefly opened menu %@", identifier);
         [menu cancelTrackingWithoutAnimation];
@@ -305,12 +315,34 @@ static BOOL gFileTransferManagerOpensMenus = YES;
     [runLoop addTimer:closeTimer forMode:NSEventTrackingRunLoopMode];
     [runLoop addTimer:closeTimer forMode:NSDefaultRunLoopMode];
     DLog(@"Briefly opening menu %@ for 10 ms", identifier);
-    const AXError error = AXUIElementPerformAction(menuElement, kAXPressAction);
-    DLog(@"Brief menu %@ press returned %d", identifier, (int)error);
-    if (error != kAXErrorSuccess) {
+    const BOOL pressed = [self pressMenuBarItemWithAXIdentifier:identifier];
+    if (!pressed) {
         [closeTimer invalidate];
     }
+    return pressed;
+}
+
+// Pressing a menu while another app is active starts a menu tracking session the user can't
+// reach, and it may never end, which leaves iTerm2 ignoring all input (issue 13290). Pressing
+// one while the user is in another menu would take that menu away from them. So the press
+// happens only when iTerm2 is active and no menu-bar menu is open.
+- (BOOL)pressMenuBarItemWithAXIdentifier:(NSString *)identifier {
+    if (![NSApp isActive]) {
+        DLog(@"Not pressing menu %@ because iTerm2 is not the active app", identifier);
+        return NO;
+    }
+    if ([[NSApp mainMenu] highlightedItem]) {
+        DLog(@"Not pressing menu %@ because a menu-bar menu is open", identifier);
+        return NO;
+    }
+    AXUIElementRef menuElement = [self menuElementWithAXIdentifier:identifier];
+    if (!menuElement) {
+        DLog(@"Can't press menu %@: no menu-bar element", identifier);
+        return NO;
+    }
+    const AXError error = AXUIElementPerformAction(menuElement, kAXPressAction);
     CFRelease(menuElement);
+    DLog(@"Press of menu %@ returned %d", identifier, (int)error);
     return error == kAXErrorSuccess;
 }
 
@@ -346,6 +378,19 @@ static BOOL gFileTransferManagerOpensMenus = YES;
         }
     }
     return nil;
+}
+
+- (BOOL)pressMenuForTesting:(NSMenu *)menu accessibilityIdentifier:(NSString *)identifier {
+    return [self pressMenu:menu accessibilityIdentifier:identifier];
+}
+
+- (iTermMenuTrackingWatchdog *)menuTrackingWatchdogForTesting {
+    return _menuTrackingWatchdog;
+}
+
+- (void)setMenuTrackingWatchdogForTesting:(iTermMenuTrackingWatchdog *)watchdog {
+    [_menuTrackingWatchdog autorelease];
+    _menuTrackingWatchdog = [watchdog retain];
 }
 
 - (BOOL)isListingTransferrableFileForTesting:(TransferrableFile *)transferrableFile {

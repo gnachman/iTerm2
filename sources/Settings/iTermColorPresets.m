@@ -9,6 +9,7 @@
 #import "iTermProfilePreferences.h"
 #import "iTermUserDefaults.h"
 #import "iTermWarning.h"
+#import "iTerm2SharedARC-Swift.h"
 
 NSString *const kCustomColorPresetsKey = @"Custom Color Presets";
 NSString *const kRebuildColorPresetsMenuNotification = @"kRebuildColorPresetsMenuNotification";
@@ -30,6 +31,7 @@ NSString *const kRebuildColorPresetsMenuNotification = @"kRebuildColorPresetsMen
 }
 
 + (BOOL)importColorPresetFromFile:(NSString *)filename {
+    // Not private: the file name is a path.
     RLog(@"Colors VC importing presets from %@", filename);
     NSDictionary *aDict = [NSDictionary dictionaryWithContentsOfFile:filename];
     if (!aDict) {
@@ -75,7 +77,8 @@ NSString *const kRebuildColorPresetsMenuNotification = @"kRebuildColorPresetsMen
 }
 
 + (void)deletePresetWithName:(NSString *)name {
-    NSDictionary* customPresets = [iTermColorPresets customColorPresets];
+    // The user defaults hold no custom presets until the first one is added, so the value read here can be nil, and the copy below needs a dictionary.
+    NSDictionary* customPresets = [iTermColorPresets customColorPresets] ?: @{};
     NSMutableDictionary* newCustom = [NSMutableDictionary dictionaryWithDictionary:customPresets];
     [newCustom removeObjectForKey:name];
     [[iTermUserDefaults userDefaults] setObject:newCustom
@@ -112,12 +115,12 @@ NSString *const kRebuildColorPresetsMenuNotification = @"kRebuildColorPresetsMen
 }
 
 + (void)addColorPreset:(NSString *)presetName withColors:(NSDictionary *)theDict {
-    RLog(@"Add color preset with name %@ and dictionary %@", presetName, theDict);
-    NSDictionary *presets = [[iTermUserDefaults userDefaults] objectForKey:kCustomColorPresetsKey];
+    RLog(@"Add color preset with name %@ and dictionary %@",
+         RLogRedact(presetName, @"[name]"),
+         RLogRedact(theDict, [NSString stringWithFormat:@"[%@ colors]", @(theDict.count)]));
+    // The user defaults hold no custom presets until the first one is added, so the value read here can be nil, and the copy below needs a dictionary.
+    NSDictionary *presets = [[iTermUserDefaults userDefaults] objectForKey:kCustomColorPresetsKey] ?: @{};
     NSMutableDictionary* customPresets = [NSMutableDictionary dictionaryWithDictionary:presets];
-    if (!customPresets) {
-        customPresets = [NSMutableDictionary dictionaryWithCapacity:1];
-    }
     int i = 1;
     NSString* temp = presetName;
     while ([customPresets objectForKey:temp]) {

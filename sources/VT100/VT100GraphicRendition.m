@@ -153,6 +153,16 @@ VT100GraphicRenditionSideEffect VT100GraphicRenditionExecuteSGR(VT100GraphicRend
             rendition->hasUnderlineColor = NO;
             return VT100GraphicRenditionSideEffectUpdateExternalAttributes;
 
+        case VT100CHARATTR_OVERLINE:
+        case VT100CHARATTR_NOT_OVERLINE: {
+            const BOOL overline = (code == VT100CHARATTR_OVERLINE);
+            if (rendition->overline == overline) {
+                return VT100GraphicRenditionSideEffectNone;
+            }
+            rendition->overline = overline;
+            return VT100GraphicRenditionSideEffectUpdateExternalAttributes;
+        }
+
         case VT100CHARATTR_UNDERLINE_COLOR: {
             int j = i;
             const VT100TerminalColorValue value = VT100TerminalColorValueFromCSI(csi, &j);
@@ -451,6 +461,7 @@ iTermExternalAttribute *VT100GraphicRenditionEraseExternalAttribute(const VT100G
     // which is how the terminal's default (erase) character gets its colors.
     return [iTermExternalAttribute attributeHavingUnderlineColor:NO
                                                   underlineColor:(VT100TerminalColorValue){ 0 }
+                                                        overline:NO
                                                              url:nil
                                                      blockIDList:nil
                                                      controlCode:nil
@@ -482,6 +493,7 @@ VT100GraphicRendition VT100GraphicRenditionFromCharacter(const screen_char_t *c,
 
         .hasUnderlineColor = attr.hasUnderlineColor,
         .underlineColor = attr.underlineColor,
+        .overline = attr.overline,
     };
     // If the cell is flagged External, the EA carries the authoritative light
     // and dark variants. Prefer those over the cell's bytes (which are a stale

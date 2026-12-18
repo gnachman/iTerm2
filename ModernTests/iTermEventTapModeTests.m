@@ -70,6 +70,54 @@
     XCTAssertFalse(iTermEventTapInstallsListenOnly(iTermEventTapModeFilter, NO));
 }
 
+- (void)testOffReplacesAnyTap {
+    for (int i = 0; i < 4; i++) {
+        XCTAssertTrue(iTermEventTapShouldReplaceInstalledTap(iTermEventTapModeOff, !!(i & 1), !!(i & 2)));
+    }
+}
+
+// A listen-only tap can't rewrite or order events, so filtering needs a new tap.
+- (void)testFilterReplacesOnlyListenOnlyTap {
+    XCTAssertTrue(iTermEventTapShouldReplaceInstalledTap(iTermEventTapModeFilter, YES, YES));
+    XCTAssertTrue(iTermEventTapShouldReplaceInstalledTap(iTermEventTapModeFilter, YES, NO));
+    XCTAssertFalse(iTermEventTapShouldReplaceInstalledTap(iTermEventTapModeFilter, NO, YES));
+    XCTAssertFalse(iTermEventTapShouldReplaceInstalledTap(iTermEventTapModeFilter, NO, NO));
+}
+
+// After the app is replaced on disk the permission check fails, but the existing listen-only tap
+// may still work and a new tap couldn't be created. See issue 12645.
+- (void)testListenOnlyTapSurvivesFailedPermissionCheck {
+    XCTAssertFalse(iTermEventTapShouldReplaceInstalledTap(iTermEventTapModeListenOnly, YES, NO));
+    XCTAssertFalse(iTermEventTapShouldReplaceInstalledTap(iTermEventTapModeListenOnly, YES, YES));
+}
+
+// The first attempt to replace a listen-only tap happens whether or not Accessibility is granted.
+- (void)testFirstFilteringTapAttemptAlwaysHappens {
+    for (int i = 0; i < 4; i++) {
+        XCTAssertTrue(iTermEventTapShouldAttemptFilteringTap(NO, !!(i & 1), !!(i & 2)));
+    }
+}
+
+// Retrying on every activation can't succeed until Accessibility is granted.
+- (void)testFailedFilteringTapRetriesForObserversOnlyWithAccessibility {
+    XCTAssertFalse(iTermEventTapShouldAttemptFilteringTap(YES, NO, NO));
+    XCTAssertTrue(iTermEventTapShouldAttemptFilteringTap(YES, YES, NO));
+}
+
+// After observers kept a listen-only tap, a remapper becoming the delegate must get a filtering tap
+// or none at all. A kept listen-only tap would look enabled while remapping nothing, so the remapper
+// wouldn't fall back to remapping in the app.
+- (void)testDelegateThatModifiesEventsAlwaysAttemptsFilteringTap {
+    XCTAssertTrue(iTermEventTapShouldAttemptFilteringTap(YES, NO, YES));
+    XCTAssertTrue(iTermEventTapShouldAttemptFilteringTap(YES, YES, YES));
+}
+
+// A filtering tap serving listen-only mode is upgraded only when listen-only is permitted.
+- (void)testFilteringTapUpgradesToListenOnlyOnlyWithPermission {
+    XCTAssertTrue(iTermEventTapShouldReplaceInstalledTap(iTermEventTapModeListenOnly, NO, YES));
+    XCTAssertFalse(iTermEventTapShouldReplaceInstalledTap(iTermEventTapModeListenOnly, NO, NO));
+}
+
 // A key that reached the system before the remapping taps existed (e.g., typed while iTerm2 was
 // activating) must be remapped by the app.
 - (void)testUnhandledEventFromBeforeTapsWereInstalledNeedsAppRemapping {

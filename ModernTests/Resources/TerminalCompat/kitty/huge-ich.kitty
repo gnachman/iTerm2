@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/huge-ich.case. Do not edit by hand.
+# case-sha256: 467fc2409a40f73c0efdb2fd31ae980ff595a6d950d9261f09f5be330b24cd2c
+# ICH with the largest count (2147483639) with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|ABCD                |
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 2 col 5

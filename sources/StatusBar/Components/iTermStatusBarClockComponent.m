@@ -102,35 +102,35 @@ static NSString *const iTermStatusBarClockComponentSSHSyncTimeZoneKey = @"ssh_tz
 }
 
 - (NSString *)statusBarComponentShortDescription {
-    return @"Clock";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarClock.ShortDescription", nil, [NSBundle mainBundle], @"Clock", @"Name of a status bar component");
 }
 
 - (NSString *)statusBarComponentDetailedDescription {
-    return @"Shows current date and time with a configurable format.";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarClock.DetailedDescription", nil, [NSBundle mainBundle], @"Shows current date and time with a configurable format.", @"Description of the “Clock” status bar component");
 }
 
 - (NSArray<iTermStatusBarComponentKnob *> *)statusBarComponentKnobs {
     iTermStatusBarComponentKnob *formatKnob =
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Date Format:"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarClock.DateFormat", nil, [NSBundle mainBundle], @"Date Format:", @"Label for a status bar component setting: the date format of the clock component")
                                                           type:iTermStatusBarComponentKnobTypeText
-                                                   placeholder:@"Date Format (Unicode TR 35)"
+                                                   placeholder:NSLocalizedStringWithDefaultValue(@"StatusBarClock.DateFormatPlaceholder", nil, [NSBundle mainBundle], @"Date Format (Unicode TR 35)", @"Placeholder in the clock component’s date format field. Unicode TR 35 is the name of a standard.")
                                                   defaultValue:self.class.statusBarComponentDefaultKnobs[iTermStatusBarClockComponentFormatKey]
                                                            key:iTermStatusBarClockComponentFormatKey];
     formatKnob.helpURL = [NSURL URLWithString:@"https://iterm2.com/clock-status-bar-component-help"];
     iTermStatusBarComponentKnob *dateFormatIsTemplate =
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Localize Date Format"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarClock.LocalizeDateFormat", nil, [NSBundle mainBundle], @"Localize Date Format", @"Label for a status bar component setting: whether the clock adapts the date format to the user’s locale")
                                                           type:iTermStatusBarComponentKnobTypeCheckbox
                                                    placeholder:nil
                                                   defaultValue:@YES
                                                            key:iTermStatusBarClockComponentLocalizeKey];
     iTermStatusBarComponentKnob *syncKnob =
-    [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Show server time in SSH integration?"
+    [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarClock.ShowServerTime", nil, [NSBundle mainBundle], @"Show server time in SSH integration?", @"Label for a status bar component setting: whether the clock shows the remote server’s time when SSH integration is in use")
                                                       type:iTermStatusBarComponentKnobTypeCheckbox
                                                placeholder:nil
                                               defaultValue:@YES
                                                        key:iTermStatusBarClockComponentSSHSyncKey];
     iTermStatusBarComponentKnob *syncTimeZoneKnob =
-    [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Use server time zone in SSH integration?"
+    [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarClock.UseServerTimeZone", nil, [NSBundle mainBundle], @"Use server time zone in SSH integration?", @"Label for a status bar component setting: whether the clock uses the remote server’s time zone when SSH integration is in use")
                                                       type:iTermStatusBarComponentKnobTypeCheckbox
                                                placeholder:nil
                                               defaultValue:@YES

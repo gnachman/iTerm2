@@ -425,4 +425,12 @@
     [self setValue:statusDetail forVariableNamed:iTermVariableKeyStatusDetail];
 }
 
+- (NSString *)note {
+    return [self valueForVariableName:iTermVariableKeySessionNote];
+}
+
+- (void)setNote:(NSString *)note {
+    [self setValue:note forVariableNamed:iTermVariableKeySessionNote];
+}
+
 @end

@@ -178,7 +178,7 @@ class GlobalJobMonitor: NSObject {
         let removed = oldJobs.subtracting(newJobs)
         let added = newJobs.subtracting(oldJobs)
 
-        RLog("GlobalJobMonitor ancestorsChanged for \(guid): \(oldAncestors) -> \(newAncestors) (added=\(added), removed=\(removed))")
+        RLog("GlobalJobMonitor ancestorsChanged for \(guid): \(redacted: oldAncestors, or: "[\(oldAncestors.count) names]") -> \(redacted: newAncestors, or: "[\(newAncestors.count) names]") (added=\(redacted: added, or: "[\(added.count) names]"), removed=\(redacted: removed, or: "[\(removed.count) names]"))")
 
         for job in removed {
             removeGUID(guid, fromJob: job)
@@ -209,7 +209,7 @@ class GlobalJobMonitor: NSObject {
 
     private func postNotification(jobName: String) {
         let guids = guidsByJob[jobName] ?? []
-        RLog("GlobalJobMonitor posting notification for \(jobName): \(guids.count) session(s)")
+        RLog("GlobalJobMonitor posting notification for \(redacted: jobName, or: "[command]"): \(guids.count) session(s)")
         NotificationCenter.default.post(
             name: GlobalJobMonitor.didChangeNotification,
             object: self,

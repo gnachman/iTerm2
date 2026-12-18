@@ -9,10 +9,10 @@
 
 #import "DebugLogging.h"
 
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermCommandRunner.h"
 #import "iTermCommandRunnerPool.h"
-#import "iTermGitState+MainApp.h"
 #import "iTermSlowOperationGateway.h"
 #import "iTermTuple.h"
 #import "NSArray+iTerm.h"

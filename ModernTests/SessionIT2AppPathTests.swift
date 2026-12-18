@@ -44,6 +44,30 @@ final class SessionIT2AppPathTests: XCTestCase {
         XCTAssertNil(resolved(inherited: stale, settingEnabled: false, suiteName: nil))
     }
 
+    // Where the inherited value really lives: iTerm2's own environment, which a job's (and a
+    // coprocess's) environment starts from before the session's overrides are laid over it.
+    // Removing the key from the overrides can't clear it there, so the base must leave it out.
+    func testBaseEnvironmentLeavesOutPerSessionVariables() {
+        let names = ["IT2_APP_PATH"]
+        let saved = names.map { getenv($0).map { String(cString: $0) } }
+        defer {
+            for (name, value) in zip(names, saved) {
+                if let value {
+                    setenv(name, value, 1)
+                } else {
+                    unsetenv(name)
+                }
+            }
+        }
+        for name in names {
+            setenv(name, "inherited", 1)
+        }
+        let base = PTYTask.mutableEnvironmentDictionary() ?? NSMutableDictionary()
+        for name in names {
+            XCTAssertNil(base[name], name)
+        }
+    }
+
     // A suite name means more than one instance is running by definition, so the
     // ambiguity the setting exists to resolve is always present. Set it without
     // being asked.

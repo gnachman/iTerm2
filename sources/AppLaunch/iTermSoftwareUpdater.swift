@@ -47,6 +47,31 @@ class SoftwareUpdater: NSObject {
     // warning is shown earlier in launch than the updater starts).
     private var checkRequestedBeforeStart = false
 
+    // An update cycle the user started to switch to nightly builds.
+    private struct NightlyCheck {
+        // Sparkle's skipped-version state when the check began, so that skipping the nightly
+        // build can be undone. Values are nil for keys that were not set.
+        var skippedVersionsBefore: [String: Any?]
+        // The cycle loaded the nightly appcast. It doesn't when Sparkle resumes an update it had
+        // already downloaded, and then whatever the user skips is not a nightly build.
+        var appcastLoaded = false
+        // The user chose “Skip This Version” for the nightly build.
+        var nightlySkipped = false
+    }
+
+    // Non-nil while a nightly check's update cycle runs. Every feed lookup in that cycle reads the
+    // nightly appcast, and the cycle's end clears it, so later checks go back to this build's own
+    // appcast. If the user installs the nightly build, its Info.plist keeps it on the nightly
+    // appcast from then on.
+    private var nightlyCheck: NightlyCheck?
+    private static let nightlyFeedURLString = "https://iterm2.com/appcasts/nightly_modern.xml"
+
+    // Keys Sparkle (SPUSkippedUpdate) writes when the user skips a version. In iTerm2's fork of
+    // Sparkle they live in the same defaults as iTermUserDefaults, including under -suite.
+    private static let sparkleSkippedVersionKeys = ["SUSkippedVersion",
+                                                    "SUSkippedMajorVersion",
+                                                    "SUSkippedMajorSubreleaseVersion"]
+
     private override init() {
         super.init()
         controller = SPUStandardUpdaterController(startingUpdater: false,
@@ -119,8 +144,45 @@ class SoftwareUpdater: NSObject {
         controller.checkForUpdates(sender)
     }
 
+    // User-initiated check of the nightly appcast instead of this build's own, for one update
+    // cycle. See UpdateTrack.
+    func checkForNightlyBuild() {
+        guard canCheckForNightlyBuild else {
+            DLog("Can't check for a nightly build now")
+            return
+        }
+        RLog("Checking the nightly appcast at the user's request")
+        let defaults = iTermUserDefaults.userDefaults()
+        nightlyCheck = NightlyCheck(skippedVersionsBefore: Dictionary(uniqueKeysWithValues: Self.sparkleSkippedVersionKeys.map {
+            ($0, defaults.object(forKey: $0))
+        }))
+        // With no session in progress, this starts one synchronously, and its end clears
+        // nightlyCheck.
+        controller.checkForUpdates(nil)
+    }
+
+    // False while Sparkle is busy: checking, showing an update, or asking permission to check.
+    // The feed must not change under a session that is already running.
+    var canCheckForNightlyBuild: Bool {
+        return started && !updater.sessionInProgress
+    }
+
+    // A nightly build the user declined with “Skip This Version” has a higher version than any
+    // 3.7 release or beta, so leaving it skipped would hide every one of them from scheduled
+    // checks. Put Sparkle's skip state back the way it was.
+    private func restoreSkippedVersions(_ skippedVersions: [String: Any?]) {
+        let defaults = iTermUserDefaults.userDefaults()
+        for (key, value) in skippedVersions {
+            if let value {
+                defaults.set(value, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+    }
+
     private func willInstallAndRelaunch(reason: String) {
-        RLog("Sparkle will install an update and relaunch (\(reason))")
+        SLog("Sparkle will install an update and relaunch (\(reason))")
         delegate?.softwareUpdaterWillInstallUpdateAndRelaunch()
     }
 }
@@ -129,10 +191,11 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
     // Stable releases read the final appcast. Users who opted in to test releases read the
     // testing appcast, and nightly builds point both keys at the nightly appcast. The shard
     // lets the server stage a rollout. Returning nil would fall back to SUFeedURL in Info.plist.
+    // A check started by checkForNightlyBuild reads the nightly appcast instead.
     func feedURLString(for updater: SPUUpdater) -> String? {
         let key = iTermPreferences.bool(forKey: kPreferenceKeyCheckForTestReleases) ? "SUFeedURLForTesting" : "SUFeedURLForFinal"
-        guard let base = Bundle.main.object(forInfoDictionaryKey: key) as? String,
-              let url = NSURL(string: base) else {
+        let base = nightlyCheck != nil ? Self.nightlyFeedURLString : Bundle.main.object(forInfoDictionaryKey: key) as? String
+        guard let base, let url = NSURL(string: base) else {
             DLog("No usable appcast URL for \(key)")
             return nil
         }
@@ -178,7 +241,7 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
     // if the user never presses Install and Relaunch. If launching the installer fails (for
     // example, authorization is declined) didAbortWithError clears this again.
     func updater(_ updater: SPUUpdater, didExtractUpdate item: SUAppcastItem) {
-        RLog("Update \(item.displayVersionString) extracted; it will install after the next quit")
+        SLog("Update \(item.displayVersionString) extracted; it will install after the next quit")
         installPendingOnQuit = true
     }
 
@@ -186,7 +249,7 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
                  userDidMake choice: SPUUserUpdateChoice,
                  forUpdate updateItem: SUAppcastItem,
                  state: SPUUserUpdateState) {
-        RLog("User chose \(choice.rawValue) for update \(updateItem.displayVersionString) at stage \(state.stage.rawValue)")
+        SLog("User chose \(choice.rawValue) for update \(updateItem.displayVersionString) at stage \(state.stage.rawValue)")
         switch choice {
         case .dismiss:
             if state.stage == .installing {
@@ -196,6 +259,10 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
             }
         case .skip:
             installPendingOnQuit = false
+            // Sparkle records the skip after this returns, so the restore waits for the cycle's end.
+            if nightlyCheck?.appcastLoaded == true {
+                nightlyCheck?.nightlySkipped = true
+            }
         case .install:
             break
         @unknown default:
@@ -209,12 +276,32 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
     func updater(_ updater: SPUUpdater,
                  willInstallUpdateOnQuit item: SUAppcastItem,
                  immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
-        RLog("Update \(item.displayVersionString) was downloaded automatically and will install on quit")
+        SLog("Update \(item.displayVersionString) was downloaded automatically and will install on quit")
         installPendingOnQuit = true
         return false
     }
 
+    func updater(_ updater: SPUUpdater, didFinishLoading appcast: SUAppcast) {
+        nightlyCheck?.appcastLoaded = true
+    }
+
+    func updater(_ updater: SPUUpdater,
+                 didFinishUpdateCycleFor updateCheck: SPUUpdateCheck,
+                 error: Error?) {
+        guard let nightlyCheck else {
+            return
+        }
+        DLog("Nightly check's update cycle finished; back to this build's own appcast")
+        self.nightlyCheck = nil
+        if nightlyCheck.nightlySkipped {
+            SLog("User skipped the nightly build; restoring the previously skipped versions")
+            restoreSkippedVersions(nightlyCheck.skippedVersionsBefore)
+        }
+    }
+
     func updater(_ updater: SPUUpdater, failedToDownloadUpdate item: SUAppcastItem, error: Error) {
+        let nsError = error as NSError
+        SLog("Failed to download update \(item.displayVersionString): \(nsError.domain) \(nsError.code)")
         RLog("Failed to download update \(item.displayVersionString): \(error)")
         installPendingOnQuit = false
     }
@@ -227,9 +314,13 @@ extension SoftwareUpdater: SPUUpdaterDelegate {
     func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
         // SUNoUpdateError and SUInstallationCanceledError are routine; log them all anyway so a
         // field report shows the whole update cycle.
+        // The full error can name files under the home directory, so only its domain and code
+        // go to the system log.
+        let nsError = error as NSError
+        SLog("Update cycle ended: \(nsError.domain) \(nsError.code)")
         RLog("Update cycle ended: \(error)")
         if installPendingOnQuit {
-            RLog("Clearing pending install because the update cycle aborted")
+            SLog("Clearing pending install because the update cycle aborted")
             installPendingOnQuit = false
         }
     }

@@ -12,7 +12,23 @@
 #import <XCTest/XCTest.h>
 
 #import "Api.pbobjc.h"
-#import "iTermAPICreateTabFocusDeferral.h"
+
+// Swift classes (sources/API/iTermAPICreateTabFocusDeferral.swift). ModernTests
+// cannot import iTerm2SharedARC-Swift.h, so declare what these tests call.
+@interface iTermAPICreateTabFocusDeferralToken : NSObject
+@end
+
+@interface iTermAPICreateTabFocusDeferral : NSObject
++ (BOOL)libraryVersionIsAffected:(nullable NSString *)libraryVersion;
+- (nullable iTermAPICreateTabFocusDeferralToken *)beginCreateTabForConnectionGuid:(nullable NSString *)connectionGuid
+                                                                   libraryVersion:(nullable NSString *)libraryVersion;
+- (BOOL)shouldHoldFocusNotificationForConnectionGuid:(nullable NSString *)connectionGuid;
+- (void)endCreateTabWithToken:(nullable iTermAPICreateTabFocusDeferralToken *)token
+                selectedTabId:(nullable NSString *)selectedTabId
+              activeSessionId:(nullable NSString *)activeSessionId
+                       replay:(void (^ _Nonnull)(ITMFocusChangedNotification * _Nonnull notification,
+                                                 NSString * _Nullable connectionGuid))replay;
+@end
 
 @interface APICreateTabFocusDeferralTests : XCTestCase
 @end

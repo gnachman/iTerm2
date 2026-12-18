@@ -27,11 +27,11 @@ static NSString *const iTermRPCTriggerPathLineNumber = @"trigger.line_number";
 }
 
 - (NSString *)description {
-    return [NSString stringWithFormat:@"Invoke Script Function “%@”", self.param];
+    return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"Trigger.RPC.Description", nil, [NSBundle mainBundle], @"Invoke Script Function “%@”", @"Description of an Invoke Script Function trigger. The placeholder is the function call."), self.param];
 }
 
 - (NSString *)triggerOptionalParameterPlaceholderWithInterpolation:(BOOL)interpolation {
-    return @"Function call";
+    return NSLocalizedStringWithDefaultValue(@"Trigger.RPC.Placeholder", nil, [NSBundle mainBundle], @"Function call", @"Placeholder for the parameter field of an Invoke Script Function trigger: a script function call expression");
 }
 
 - (BOOL)takesParameter {

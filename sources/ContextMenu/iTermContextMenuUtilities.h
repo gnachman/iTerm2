@@ -11,7 +11,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @interface NSString(ContextMenu)
-@property (nonatomic, readonly) NSArray<iTermTuple<NSString *, NSString *> *> *helpfulSynonyms;
+@property (nonatomic, readonly, nullable) NSArray<iTermTuple<NSString *, NSString *> *> *helpfulSynonyms;
 @end
 
 @interface iTermContextMenuUtilities: NSObject

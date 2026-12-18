@@ -973,14 +973,15 @@ final class InlineImageReleaseTests: XCTestCase {
         })
         XCTAssertTrue(softWrapped, "premise: rows 10 through 12 should be one wrapped paragraph")
 
-        // Clear from row 11 (the cursor is on row 12), so the paragraph comes back starting on
-        // row 11 and the image's cells land on row 12, neither its first nor its last row.
+        // Clear from row 11 (the cursor is on row 12). The paragraph holding the cursor is kept
+        // whole, so it comes back where it was, on rows 10 to 12, and the image's cells land on
+        // row 11, neither its first nor its last row.
         screen.performBlock(joinedThreads: { _, mutableState, _ in
             mutableState.clearFromAbsoluteLine(toEnd: mutableState.cumulativeScrollbackOverflow
                                                + Int64(mutableState.numberOfScrollbackLines) + 11)
         })
         let top = screenTop(screen)
-        XCTAssertEqual(linesContaining(screen, code: code), [top + 12],
+        XCTAssertEqual(linesContaining(screen, code: code), [top + 11],
                        "premise: the image should be on the paragraph's middle row")
 
         inject(screen, scrollWholeScreen(40) + "hello")

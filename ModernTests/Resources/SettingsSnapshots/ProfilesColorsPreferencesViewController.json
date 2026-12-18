@@ -1,0 +1,1149 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "class" : "NSPopUpButton",
+      "items" : "dynamic",
+      "nextKeyView" : "key:Ansi 0 Color"
+    },
+    {
+      "action" : "modeDidChange:",
+      "class" : "NSPopUpButton",
+      "items" : [
+        "Light Mode [0]",
+        "Dark Mode [1]"
+      ]
+    },
+    {
+      "action" : "showModeWarning:",
+      "class" : "NSButton",
+      "title" : "⚠️"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "ANSI Colors:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Background"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Background"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Background"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Badge:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Black & White Text Only"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Black"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Blue"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Bold:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Bright"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Color Preset:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Cursor Boost:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Cursor Guide:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Cursor:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Cyan"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Defaults:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Editing:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Faint text:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Foreground"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Foreground"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Foreground"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Green"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Input Method Editor:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Links:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Magenta"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Marks:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Minimum Contrast:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Modes:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Normal"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Opaque"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Pane:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Red"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Search results:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Selection:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Tab:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Transparent"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Underlines:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "White"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Yellow"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "⚠️"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "1 color",
+      "identifier" : "Selected Text Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Background color",
+      "identifier" : "Background Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Badge: color",
+      "identifier" : "Badge Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Black color",
+      "identifier" : "Ansi 0 Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Blue color",
+      "identifier" : "Ansi 4 Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Border around active pane",
+      "identifier" : "Use Active Pane Border",
+      "keywordPhrases" : [
+        "Border around active pane"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Brighten bold text",
+      "identifier" : "Brighten Bold Text",
+      "keywordPhrases" : [
+        "Brightens text for \"normal\" ANSI colors. Does not affect \"bright\" ANSI colors, 8-bit colors, 24-bit colors, or the default foreground color.",
+        "Use bright version of ANSI colors for bold text"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Color presets",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Context-aware cursor color (affects box cursor only)",
+      "identifier" : "Smart Cursor Color",
+      "keywordPhrases" : [
+        "Context-aware cursor color (affects box cursor only)"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Cursor Boost",
+      "identifier" : "Cursor Boost",
+      "keywordPhrases" : [
+        "This dims all colors except that of the cursor. A pure white cursor with Smart Cursor Color off is recommended when using cursor boost.",
+        "slider",
+        "Cursor Boost"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Cursor: color",
+      "identifier" : "Cursor Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Custom color for bold text",
+      "identifier" : "Use Bright Bold",
+      "keywordPhrases" : [
+        "Enables the specified color for bold text. Also has the side-effect of using the bright version of ANSI colors for bold text in a ”normal“ ANSI color.",
+        "Use custom color for bold text"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Cyan color",
+      "identifier" : "Ansi 6 Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Defaults: color",
+      "identifier" : "Foreground Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Faint text",
+      "identifier" : "Faint Text Alpha",
+      "keywordPhrases" : [
+        "Controls the opacity of faint (dim) text produced by SGR 2. Lower values make faint text fade further toward the background; at 1, it has no effect.",
+        "slider",
+        "Faint text"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Foreground color",
+      "identifier" : "Cursor Text Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Green color",
+      "identifier" : "Ansi 2 Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "HDR cursor brightness",
+      "identifier" : "HDR Cursor Brightness",
+      "keywordPhrases" : [
+        "Peak brightness of the HDR cursor, as a multiple of normal white. The display shows at most what its current HDR headroom allows, so higher values may look the same.",
+        "slider"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "HDR text brightness",
+      "identifier" : "HDR Text Brightness",
+      "keywordPhrases" : [
+        "Brightness of HDR text, as a multiple of normal white. Dim colors get brighter by the same factor. The display shows at most what its HDR headroom allows.",
+        "slider"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "HDR text in focused pane",
+      "identifier" : "HDR Text",
+      "keywordPhrases" : [
+        "When enabled, and when the current display can use HDR (High Dynamic Range), text in the focused pane is drawn brighter than any white that normally appears in an application. Only applies over a dark background.",
+        "HDR text in focused pane"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Input Method Editor: color",
+      "identifier" : "IME Cursor Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Magenta color",
+      "identifier" : "Ansi 5 Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Minimum Contrast",
+      "identifier" : "Minimum Contrast",
+      "keywordPhrases" : [
+        "This boosts the contrast of text when its color is close to that of the background color by moving the text color towards black or white.",
+        "slider",
+        "Minimum Contrast"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Red color",
+      "identifier" : "Ansi 1 Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Select 8-bit colors to match ANSI colors",
+      "identifier" : "Harmonize 256 Colors",
+      "keywordPhrases" : [
+        "When enabled the 256-color mode colors (aside from the 16 ANSI colors) will be selected to visually match well with the 8 \"normal\" ANSI colors. Otherwise, the standard RGB cube is used. Changes to this setting take effect when new sessions are created or existing sessions are reset.",
+        "Select 8-bit colors to match ANSI colors"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Selection: color",
+      "identifier" : "Selection Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use ANSI colors for mark indicators",
+      "identifier" : "Use Theme Mark Colors",
+      "keywordPhrases" : [
+        "When enabled, ANSI red, yellow, and blue colors are used by mark indicators. Otherwise, the hardcoded default colors are used.",
+        "Use ANSI colors for mark indicators"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use HDR cursor when available",
+      "identifier" : "HDR Cursor",
+      "keywordPhrases" : [
+        "When enabled, and when the current display can use HDR (High Dynamic Range), the cursor is drawn at maximum brightness white, brighter than any white that normally appears in an application.",
+        "Use HDR cursor when available"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use cursor guide",
+      "identifier" : "Use Cursor Guide",
+      "keywordPhrases" : [
+        "Use cursor guide"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use custom color for selected text",
+      "identifier" : "Use Selected Text Color",
+      "keywordPhrases" : [
+        "Use custom color for selected text"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use custom tab color",
+      "identifier" : "Use Tab Color",
+      "keywordPhrases" : [
+        "Use custom tab color"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Use custom underline color",
+      "identifier" : "Use Underline Color",
+      "keywordPhrases" : [
+        "Use custom underline color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Use separate colors for light and dark mode",
+      "identifier" : "Use Separate Colors for Light and Dark Mode",
+      "keywordPhrases" : [
+        "Use separate colors for light and dark mode"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "White color",
+      "identifier" : "Ansi 7 Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    },
+    {
+      "displayName" : "Yellow color",
+      "identifier" : "Ansi 3 Color",
+      "keywordPhrases" : [
+        "color"
+      ],
+      "profileTypes" : 1
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "alphaAllowed" : true,
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Badge Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "alphaAllowed" : true,
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Cursor Guide Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "alphaAllowed" : true,
+        "class" : "SettingsColorWell"
+      },
+      "key" : "IME Cursor Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "nextKeyView" : "id:<uuid>",
+        "range" : [
+          "0.0",
+          "0.8"
+        ],
+        "toolTip" : "This dims all colors except that of the cursor. A pure white cursor with Smart Cursor Color off is recommended when using cursor boost."
+      },
+      "key" : "Cursor Boost",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Cursor Boost:"
+      },
+      "type" : "slider"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "nextKeyView" : "id:<uuid>",
+        "range" : [
+          "0.0",
+          "1.0"
+        ],
+        "toolTip" : "This boosts the contrast of text when its color is close to that of the background color by moving the text color towards black or white."
+      },
+      "key" : "Minimum Contrast",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Minimum Contrast:"
+      },
+      "type" : "slider"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "nextKeyView" : "id:<uuid>",
+        "range" : [
+          "0.1",
+          "1.0"
+        ],
+        "toolTip" : "Controls the opacity of faint (dim) text produced by SGR 2. Lower values make faint text fade further toward the background; at 1, it has no effect."
+      },
+      "key" : "Faint Text Alpha",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Faint text:"
+      },
+      "type" : "slider"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "range" : [
+          "1.5",
+          "16.0"
+        ],
+        "tickMarks" : 30,
+        "toolTip" : "Brightness of HDR text, as a multiple of normal white. Dim colors get brighter by the same factor. The display shows at most what its HDR headroom allows."
+      },
+      "key" : "HDR Text Brightness",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "slider"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSSlider",
+        "continuous" : true,
+        "range" : [
+          "2.0",
+          "16.0"
+        ],
+        "tickMarks" : 15,
+        "toolTip" : "Peak brightness of the HDR cursor, as a multiple of normal white. The display shows at most what its current HDR headroom allows, so higher values may look the same."
+      },
+      "key" : "HDR Cursor Brightness",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "slider"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Blink Allowed",
+        "title" : "Use bright version of ANSI colors for bold text",
+        "toolTip" : "Brightens text for \"normal\" ANSI colors. Does not affect \"bright\" ANSI colors, 8-bit colors, 24-bit colors, or the default foreground color."
+      },
+      "key" : "Brighten Bold Text",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Blink Allowed",
+        "title" : "Use custom color for bold text",
+        "toolTip" : "Enables the specified color for bold text. Also has the side-effect of using the bright version of ANSI colors for bold text in a ”normal“ ANSI color."
+      },
+      "key" : "Use Bright Bold",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Minimum Contrast",
+        "title" : "Border around active pane"
+      },
+      "key" : "Use Active Pane Border",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Minimum Contrast",
+        "title" : "Context-aware cursor color (affects box cursor only)"
+      },
+      "key" : "Smart Cursor Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Minimum Contrast",
+        "title" : "Select 8-bit colors to match ANSI colors",
+        "toolTip" : "When enabled the 256-color mode colors (aside from the 16 ANSI colors) will be selected to visually match well with the 8 \"normal\" ANSI colors. Otherwise, the standard RGB cube is used. Changes to this setting take effect when new sessions are created or existing sessions are reset."
+      },
+      "key" : "Harmonize 256 Colors",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Minimum Contrast",
+        "title" : "Use ANSI colors for mark indicators",
+        "toolTip" : "When enabled, ANSI red, yellow, and blue colors are used by mark indicators. Otherwise, the hardcoded default colors are used."
+      },
+      "key" : "Use Theme Mark Colors",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Minimum Contrast",
+        "title" : "Use HDR cursor when available",
+        "toolTip" : "When enabled, and when the current display can use HDR (High Dynamic Range), the cursor is drawn at maximum brightness white, brighter than any white that normally appears in an application."
+      },
+      "key" : "HDR Cursor",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Minimum Contrast",
+        "title" : "Use cursor guide"
+      },
+      "key" : "Use Cursor Guide",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Minimum Contrast",
+        "title" : "Use custom color for selected text"
+      },
+      "key" : "Use Selected Text Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Minimum Contrast",
+        "title" : "Use custom tab color"
+      },
+      "key" : "Use Tab Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "nextKeyView" : "key:Minimum Contrast",
+        "title" : "Use custom underline color"
+      },
+      "key" : "Use Underline Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "HDR text in focused pane",
+        "toolTip" : "When enabled, and when the current display can use HDR (High Dynamic Range), text in the focused pane is drawn brighter than any white that normally appears in an application. Only applies over a dark background."
+      },
+      "key" : "HDR Text",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsCheckbox",
+        "title" : "Use separate colors for light and dark mode"
+      },
+      "key" : "Use Separate Colors for Light and Dark Mode",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Active Pane Border Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 0 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 1 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 10 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 11 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 12 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 13 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 14 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 15 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 2 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 3 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 4 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 5 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 6 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 7 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 8 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Ansi 9 Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Background Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Bold Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Cursor Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Cursor Text Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Foreground Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Link Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Match Background Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Selected Text Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Selection Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Tab Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "SettingsColorWell"
+      },
+      "key" : "Underline Color",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "colorWell"
+    }
+  ]
+}

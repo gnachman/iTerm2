@@ -182,19 +182,19 @@ final class SwiftyStringTextFieldRenameTests: XCTestCase, iTermObject {
 private final class LateReadEvaluator: iTermGenericEvaluator {
     override func evaluateSynchronously(_ synchronously: Bool,
                                         sideEffectsAllowed: Bool,
-                                        with scope: iTermVariableScope,
-                                        completion: @escaping (Any?, Error?, Set<String>) -> Void) {
-        _ = scope.value(forVariableName: iTermVariableKeySessionID)
+                                        with scope: iTermVariableScope?,
+                                        completion: @escaping (Any?, Error?, Set<String>?) -> Void) {
+        _ = scope?.value(forVariableName: iTermVariableKeySessionID)
         if synchronously {
             completion("sync", nil, [])
             return
         }
         DispatchQueue.main.async {
-            completion(scope.value(forVariableName: iTermVariableKeySessionName), nil, [])
+            completion(scope?.value(forVariableName: iTermVariableKeySessionName), nil, [])
         }
     }
 
-    override func expressionEvaluator(using scope: iTermVariableScope) -> iTermExpressionEvaluator {
+    override func expressionEvaluator(using scope: iTermVariableScope?) -> iTermExpressionEvaluator {
         it_fatalError("Not used")
     }
 }

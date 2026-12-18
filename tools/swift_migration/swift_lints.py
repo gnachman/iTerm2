@@ -153,6 +153,45 @@ of an as or is cast are reported too, even in a property's type: Swift does
 not allow an implicitly unwrapped type there, so such code does not compile.
 An implicitly unwrapped @IBOutlet is reported by iuo-outlet instead.
 
+The lint unsafe-pointer-unmarked does not report a pointer type in the
+signature of a declaration marked override (func, init, subscript or var):
+its parameter list without default argument values, its result or property
+type, and its where clause, up to the opening brace. The body, accessors and
+default argument values are linted as usual. Tokens do not say where the
+overridden member is declared, so an override of the app's own Swift or
+Objective-C member is exempt too; the pointer is already in that member's
+declaration. An @objc method that witnesses a protocol requirement is not
+exempt, because its conformance may be declared in another file.
+
+The lint c-library-call (translation-rules.md section 9; decisions.md,
+2026-12-11) reports a call of one of the C library's string, memory and
+number-parsing functions in C_LIBRARY_FUNCTIONS (strlen, strncmp, memcpy,
+snprintf, atoi and their relatives), written with the C name and followed by
+"(", unqualified or qualified with Darwin, Glibc or Foundation; a member of
+another type with the same name, and a function being declared, are not
+reported. It also reports a string literal containing a "%s" or "%S"
+conversion ("%%s" is not one) written as a format string: the argument
+labeled format:, or the first argument of appendFormat, appendingFormat,
+localizedStringWithFormat or NSLog. Such a conversion always takes a C
+string pointer. The literal's segments around interpolations, and
+literals joined to it with "+", are read too, without their quotes; an
+interpolation is read as if it were absent, so a conversion split by one is
+reported, and rarely a false one too. A format held in a variable is not
+seen. Any argument labeled format:
+is taken for a printf format, even on an API whose format is something
+else. System calls (bind, read, ioctl) are not reported. Any of the three
+unsafe markers, "// SWIFT-MIGRATION-SHIM: <reason>",
+"// SWIFT-MIGRATION-UNSAFE(system): <reason>" or
+"// SWIFT-MIGRATION-UNSAFE(hot): <reason>", on the line above exempts the
+use, with the placement unsafe-pointer-unmarked accepts, and the use is
+listed under "Marked unsafe uses"; whether the reason names what really
+forces the use is the reviewer's question.
+
+The marker SWIFT-MIGRATION-UNSAFE(system) (translation-rules.md section 8)
+marks a use that a system or C API with no Swift equivalent forces. It
+exempts every lint that SWIFT-MIGRATION-SHIM and
+SWIFT-MIGRATION-UNSAFE(hot) exempt.
+
 The lint file-scope-var (decisions.md, 2026-11-20) reports every var declared
 at file scope, stored or computed: a var keyword outside every bracket (no
 enclosing type body, function, closure, accessor, parenthesis or bracket; a
@@ -217,6 +256,15 @@ MARKER_EXCLUDED_PREFIXES = ('docs/swift-migration/', 'tools/swift_migration/')
 LIST_IUO_EXCLUDED_PREFIXES = ('submodules/',) + MARKER_EXCLUDED_PREFIXES
 FROZEN_MARKER = 'SWIFT-MIGRATION-FROZEN-REFERENCE'
 MARKER_PREFIX = 'SWIFT-MIGRATION-'
+# A directory with one of these names, or one whose name ends in "Tests", holds test code: ModernTests,
+# ColorPicker/ColorPickerTests, it2cli/Tests. AILiveHarness holds the live AI tests. qualify_unit.py's condition
+# 3f uses a narrower definition on purpose (see is_not_app_text there).
+TEST_DIRECTORY_NAMES = frozenset(['AILiveHarness'])
+# Lints not reported in test code. stage-one-concurrency is here only for now (the owner, 2026-12-12, "I expect
+# we will eventually fix these things to be properly annotated. You can skip the tests for now"): tests call
+# classes that are @MainActor and override methods whose completion handlers are @MainActor, so they cannot
+# compile without the attributes until the app's own code is annotated. Remove it from this list then.
+LINTS_SKIPPED_IN_TEST_CODE = frozenset(['stage-one-concurrency'])
 TEST_PRODUCT_TYPES = ('com.apple.product-type.bundle.unit-test',
                       'com.apple.product-type.bundle.ui-testing')
 
@@ -266,7 +314,14 @@ DECIDED_NOT_IMPLEMENTED = (
 LINTS = OrderedDict([
     ('unsafe-pointer-unmarked',
      'phase0.md section 6; translation-rules.md section 8: an unsafe pointer API needs '
-     '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>" or "// SWIFT-MIGRATION-SHIM: <reason>" on the line above'),
+     '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>", "// SWIFT-MIGRATION-UNSAFE(system): <reason>" or '
+     '"// SWIFT-MIGRATION-SHIM: <reason>" on the line above, except a pointer type in the signature of an override'),
+    ('c-library-call',
+     'translation-rules.md section 9; phase0.md section 6; decisions.md 2026-12-11: no C library string, memory or '
+     'number-parsing function (strlen, strncmp, memcpy, snprintf, atoi and the others) and no "%s" or "%S" in a '
+     'format string, unless "// SWIFT-MIGRATION-SHIM: <reason>", "// SWIFT-MIGRATION-UNSAFE(system): <reason>" or '
+     '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>" on the line above names what forces it. System calls are not '
+     'reported'),
     ('force-unwrap', 'phase0.md section 6: no "!" force unwrap'),
     ('forced-cast', 'phase0.md section 6: no "as!"'),
     ('forced-try', 'phase0.md section 6: no "try!"'),
@@ -291,7 +346,7 @@ LINTS = OrderedDict([
                        'computed (a global variable); a static or global variable from Objective-C becomes a static '
                        'property of a type. A file-scope let is not reported'),
     ('marker-format', 'translation-rules.md sections 7 and 8; objc-state.md sections 1 and 2; large-code.md section '
-                      '2.3: a SWIFT-MIGRATION- marker (SHIM, UNSAFE(hot), IUO, FROZEN-REFERENCE) is a line comment in its '
+                      '2.3: a SWIFT-MIGRATION- marker (SHIM, UNSAFE(hot), UNSAFE(system), IUO, FROZEN-REFERENCE) is a line comment in its '
                       'documented form with its explanation; SWIFT-MIGRATION-IUO is "// SWIFT-MIGRATION-IUO: <reason>"'),
     ('frozen-reference-target', 'large-code.md section 2.3: a file containing '
                                 'SWIFT-MIGRATION-FROZEN-REFERENCE is a member of no target other than a '
@@ -303,8 +358,9 @@ NOT_CHECKED = [
      'phase0.md section 6; translation-rules.md section 1',
      'needs the compiler: whether the argument is an integer or floating-point value (banned) or a String, '
      'Substring or NSNumber (another initializer) is a question of types'),
-    ('Plain +, -, *, unary - or << on a fixed-width integer without a helper or "// bounded-by-type:"',
-     'phase0.md section 6; translation-rules.md section 1',
+    ('Plain +, -, *, unary - or << on a fixed-width integer where overflow is plausible, without a helper, '
+     '"// bounded-by-type:" or "// bounded-by-guard:"',
+     'phase0.md section 6; translation-rules.md section 1; swift_ast_lints.py integer-arithmetic checks it',
      'needs the compiler: the operand types decide whether an operator is integer arithmetic'),
     ('Calling an imported API whose signature takes a pointer (for example &x to an out-parameter) '
      'needs the unsafe marker', 'translation-rules.md section 8; owner-queue.md Q20 item 6',
@@ -381,6 +437,23 @@ NOT_CHECKED = [
     ('A SWIFT-MIGRATION-UNSAFE(hot) marker names the measurement that justifies it',
      'README.md section 2; translation-rules.md section 8',
      'a question of meaning; the lint requires a non-empty reason'),
+    ('A SWIFT-MIGRATION-SHIM or SWIFT-MIGRATION-UNSAFE(system) marker names the boundary that forces the unsafe '
+     'construct below it',
+     'translation-rules.md section 9; objc-state.md section 1; decisions.md 2026-12-11',
+     'a question of meaning; the lint requires a non-empty reason, and the reviewer judges it'),
+    ('A C library function called under another name (a local alias, a function value), or a Swift function that '
+     'shadows one', 'translation-rules.md section 9',
+     'needs resolved names: c-library-call reports a call written with the C name, unqualified or qualified with '
+     'Darwin, Glibc or Foundation, and nothing else'),
+    ('A "%s" or "%S" format string that is not a literal written as the format argument',
+     'translation-rules.md section 9',
+     'needs data flow: c-library-call reads the string literal written as the format: argument, or as the first '
+     'argument of appendFormat, appendingFormat, localizedStringWithFormat or NSLog, with its interpolated '
+     'segments and literals joined to it with "+". A format held in a variable is not seen; an interpolation is '
+     'read as if it were absent, so a conversion split by one is reported, and rarely a false one too. It also '
+     'takes any argument labeled format: for a printf format'),
+    ('A stored or returned pointer that no unported Objective-C caller requires', 'translation-rules.md section 9',
+     'needs the callers; unsafe-pointer-unmarked requires a marker, and the reviewer judges its reason'),
     ('A port of a function over about 150 lines carries an Oversize-Port trailer', 'large-code.md section 2',
      'a commit and review requirement, not a property of a Swift file'),
     ('Methods called off the main thread in AppKit subclasses are nonisolated', 'concurrency.md section 8',
@@ -403,6 +476,29 @@ UNSAFE_PREFIX = 'withUnsafe'
 # Members of the pointer types that have no other common meaning, so that a pointer whose type is inferred
 # (a closure parameter: stop.pointee = true) is still found. Only after a dot.
 UNSAFE_MEMBERS = frozenset(['pointee', 'baseAddress'])
+# The C library's string, memory and number-parsing functions, which Swift replaces (translation-rules.md section 9;
+# the owner, 2026-12-11). System calls (bind, read, ioctl) are not among them.
+C_LIBRARY_FUNCTIONS = frozenset([
+    'strlen', 'strnlen', 'strcmp', 'strncmp', 'strcasecmp', 'strncasecmp', 'strcpy', 'strncpy', 'strlcpy', 'strcat',
+    'strncat', 'strlcat', 'strchr', 'strrchr', 'strstr', 'strcasestr', 'strpbrk', 'strspn', 'strcspn', 'strtok',
+    'strsep', 'strdup', 'strndup', 'memmem', 'memcpy', 'memmove', 'memcmp', 'memset',
+    'memchr', 'bzero', 'bcopy', 'bcmp', 'sprintf', 'snprintf', 'vsprintf', 'vsnprintf', 'asprintf', 'atoi', 'atol',
+    'atoll', 'atof', 'strtol', 'strtoll', 'strtoul', 'strtoull', 'strtod', 'strtof', 'strtoimax', 'strtoumax',
+    'sscanf', 'stpcpy', 'stpncpy', 'memccpy', 'wcslen'])
+# Modules a C library function can be qualified with: Darwin.strlen(p).
+C_LIBRARY_MODULES = frozenset(['Darwin', 'Glibc', 'Foundation'])
+# Functions and methods whose first, unlabeled argument is a format string. Elsewhere a format string is the
+# argument labeled format: (String(format:), NSString(format:)).
+FORMAT_FIRST_ARGUMENT = frozenset(['appendFormat', 'appendingFormat', 'localizedStringWithFormat', 'NSLog'])
+# One conversion specification of a format string, or "%%". Group 1 is the conversion character, absent for "%%".
+# The quotes (and the # of a raw string) that open or close a string literal's token.
+_LITERAL_DELIMITERS_RE = re.compile(r'^#*"+|"+#*$')
+# The three markers and what each names, for the c-library-call messages (translation-rules.md section 8).
+_FORCING_MARKERS = ('"// SWIFT-MIGRATION-SHIM: <reason>" (an unported Objective-C boundary), '
+                    '"// SWIFT-MIGRATION-UNSAFE(system): <reason>" (a system or C API with no Swift equivalent) or '
+                    '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>" (a measured hot path) on the line above')
+_FORMAT_SPEC_RE = re.compile(r"%(?:%|(?:\d+\$)?[-+ #0']*(?:\d+|\*(?:\d+\$)?)?(?:\.(?:\d+|\*(?:\d+\$)?)?)?"
+                             r"(?:hh|h|ll|l|L|q|j|z|t)?([A-Za-z@]))")
 TRAP_CALLS = frozenset(['fatalError', 'assert', 'precondition', 'assertionFailure', 'preconditionFailure'])
 # What each banned call is replaced with (assertions.md section 1; decisions.md 2026-11-20).
 TRAP_REPLACEMENTS = {
@@ -422,6 +518,10 @@ DECL_MODIFIERS = frozenset([
     'indirect', 'optional', 'prefix', 'postfix', 'infix', 'package'])
 NOT_A_TYPE_NAME_AFTER_CLASS = DECL_MODIFIERS | frozenset(['func', 'var', 'let', 'subscript', 'init', 'deinit',
                                                           'typealias'])
+# Words that begin a declaration and cannot appear in a type, so that one ends the signature of a declaration
+# without a body.
+SIGNATURE_ENDING_WORDS = NOT_A_TYPE_NAME_AFTER_CLASS | TYPE_DECL_KEYWORDS | frozenset([
+    'let', 'deinit', 'associatedtype', 'actor', 'case', 'import', 'operator', 'precedencegroup', 'macro'])
 CLOSURE_SIGNATURE_FOLLOWERS = frozenset(['in', '->', 'throws', 'rethrows', 'async'])
 # A word after one of these is a name being declared, not a keyword.
 DECLARING_WORDS = frozenset(['let', 'var', 'func', 'case'])
@@ -438,11 +538,12 @@ TYPE_NAMING_WORDS = frozenset(['class', 'struct', 'enum', 'protocol', 'typealias
 _MARKER_FORMS = (
     ('SWIFT-MIGRATION-SHIM', re.compile(r'// SWIFT-MIGRATION-SHIM: (\S.*?)\s*')),
     ('SWIFT-MIGRATION-UNSAFE(hot)', re.compile(r'// SWIFT-MIGRATION-UNSAFE\(hot\): (\S.*?)\s*')),
+    ('SWIFT-MIGRATION-UNSAFE(system)', re.compile(r'// SWIFT-MIGRATION-UNSAFE\(system\): (\S.*?)\s*')),
     ('SWIFT-MIGRATION-FROZEN-REFERENCE',
      re.compile(r'// SWIFT-MIGRATION-FROZEN-REFERENCE: (\S+ [^\s:]+:\S.*?)\s*')),
     ('SWIFT-MIGRATION-IUO', re.compile(r'// SWIFT-MIGRATION-IUO: (\S.*?)\s*')),
 )
-_UNSAFE_MARKER_KINDS = ('SWIFT-MIGRATION-SHIM', 'SWIFT-MIGRATION-UNSAFE(hot)')
+_UNSAFE_MARKER_KINDS = ('SWIFT-MIGRATION-SHIM', 'SWIFT-MIGRATION-UNSAFE(hot)', 'SWIFT-MIGRATION-UNSAFE(system)')
 IUO_MARKER = 'SWIFT-MIGRATION-IUO'
 
 
@@ -766,9 +867,17 @@ def marker_form(comment_token):
     return None
 
 
+def is_test_path(path):
+    """Whether path, relative to the repository, is test code: a file in a directory named in
+    TEST_DIRECTORY_NAMES or whose name ends in "Tests"."""
+    directories = path.split('/')[:-1]
+    return any(d.endswith('Tests') or d in TEST_DIRECTORY_NAMES for d in directories)
+
+
 class _FileLinter(object):
     def __init__(self, path, lexed):
         self.path = path
+        self.skipped = LINTS_SKIPPED_IN_TEST_CODE if is_test_path(path) else frozenset()
         self.lx = lexed
         self.toks = [t for t in lexed.tokens if t.kind not in ('line_comment', 'block_comment')]
         self.findings = []
@@ -781,6 +890,8 @@ class _FileLinter(object):
         self.iuo_unused = []
 
     def add(self, tok, lint, message):
+        if lint in self.skipped:
+            return
         line, col = self.lx.line_col(tok.start)
         self.findings.append(Finding(self.path, line, col, lint, message))
 
@@ -847,7 +958,8 @@ class _FileLinter(object):
                 self.findings.append(Finding(
                     self.path, line, col, 'marker-format',
                     'marker not in a documented form: "// SWIFT-MIGRATION-SHIM: <reason>", '
-                    '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>", "// SWIFT-MIGRATION-IUO: <reason>" or '
+                    '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>", "// SWIFT-MIGRATION-UNSAFE(system): <reason>", '
+                    '"// SWIFT-MIGRATION-IUO: <reason>" or '
                     '"// SWIFT-MIGRATION-FROZEN-REFERENCE: <unit> <original file>:<function>", as a line comment, '
                     'with its explanation'))
             elif form[0] in _UNSAFE_MARKER_KINDS:
@@ -863,8 +975,123 @@ class _FileLinter(object):
 
     # -- single tokens -----------------------------------------------------
 
+    def override_signature_tokens(self):
+        """The indices of the tokens in the signature of each declaration marked override (func, init, subscript,
+        var): its parameter list without default argument values, its effects, its result or property type and
+        its where clause. The signature ends at the declaration's opening brace (or at "=", ";" or a closing
+        brace before one); the body, accessors and observers are not part of it.
+
+        An override restates its superclass member's signature, which the compiler requires to match. A pointer
+        type there was already in that member's declaration: an SDK declaration, Objective-C code, or Swift that
+        is linted where it is declared. This is read from tokens, and tokens do not say where the overridden
+        member is declared, so every override is treated the same way. An @objc method that witnesses a protocol
+        requirement is not exempt: whether it does depends on conformances that may be declared in other files."""
+        out = set()
+        toks = self.toks
+        for k, t in enumerate(toks):
+            if not self.is_ident(k, 'override') or self.lx.text[t.start] == '`' or \
+                    not self.can_start_declaration(k):
+                continue
+            j = k + 1
+            while j < len(toks):
+                if toks[j].kind == 'attr':
+                    j += 1
+                    if self.is_punct(j, '('):
+                        j = self.matching_close(j) + 1
+                elif toks[j].kind == 'ident' and toks[j].text in DECL_MODIFIERS:
+                    j += 1
+                    if self.is_punct(j, '(') and self.text(j + 1) == 'set' and self.is_punct(j + 2, ')'):
+                        j += 3
+                else:
+                    break
+            if not (self.is_ident(j, 'func') or self.is_ident(j, 'init') or self.is_ident(j, 'subscript') or
+                    self.is_ident(j, 'var')):
+                continue
+            # The name of a func or var is declared here, so it is not read as a word that starts a declaration.
+            j += 2 if toks[j].text in ('func', 'var') else 1
+            while j < len(toks):
+                tok = toks[j]
+                if tok.kind == 'punct' and tok.text in ('{', '}', ';') or tok.kind == 'op' and tok.text == '=':
+                    break
+                # A requirement in a protocol has no body; the next declaration ends its signature.
+                if tok.kind == 'ident' and tok.text in SIGNATURE_ENDING_WORDS:
+                    break
+                if tok.kind == 'punct' and tok.text == '(':
+                    close = self.matching_close(j)
+                    out.update(self.parameter_list_type_tokens(j, close))
+                    j = close + 1
+                    continue
+                if tok.kind == 'punct' and tok.text == '[':
+                    close = self.matching_close(j)
+                    out.update(range(j, close + 1))
+                    j = close + 1
+                    continue
+                out.add(j)
+                j += 1
+        return out
+
+    def can_start_declaration(self, k):
+        """Whether the token at k is where a declaration or one of its modifiers can be. It can be after "{", "}"
+        or ";", after an attribute or a modifier (with its arguments, as in @objc(name) or private(set)), or first
+        on its line. It cannot be after an operator (including "="), "(", "," or ".", which make it part of an
+        expression or a list even on a later line."""
+        if k == 0:
+            return True
+        prev = self.toks[k - 1]
+        if prev.kind == 'op' or prev.kind == 'punct' and prev.text in ('(', ',', '.'):
+            return False
+        if prev.kind == 'punct' and prev.text in ('{', '}', ';') or prev.kind == 'attr':
+            return True
+        if prev.kind == 'ident' and prev.text in DECL_MODIFIERS:
+            return True
+        if prev.kind == 'punct' and prev.text == ')':
+            opener = self.matching_open(k - 1)
+            if opener > 0 and (self.kind(opener - 1) == 'attr' or
+                               self.kind(opener - 1) == 'ident' and self.text(opener - 1) in DECL_MODIFIERS):
+                return True
+        return self.lines[k - 1] < self.lines[k]
+
+    def matching_open(self, k):
+        """Index of the token that opens the bracket closed at k (brackets balance: lint_source checked)."""
+        depth = 0
+        for j in range(k, -1, -1):
+            t = self.toks[j]
+            key = t.text if t.kind == 'punct' else t.kind
+            if key in (')', ']', '}', 'interp_close'):
+                depth += 1
+            elif key in ('(', '[', '{', 'interp_open'):
+                depth -= 1
+                if depth == 0:
+                    return j
+        it_never = 'brackets were checked by lint_source'
+        raise AssertionError(it_never)
+
+    def parameter_list_type_tokens(self, open_index, close_index):
+        """The tokens of the bracketed list from open_index to close_index except each default value: from an "="
+        at the list's own depth to the next "," at that depth or to the closing bracket."""
+        out = set()
+        j = open_index + 1
+        in_default = False
+        while j < close_index:
+            tok = self.toks[j]
+            if tok.kind == 'punct' and tok.text in ('(', '[', '{'):
+                close = self.matching_close(j)
+                if not in_default:
+                    out.update(range(j, close + 1))
+                j = close + 1
+                continue
+            if tok.kind == 'op' and tok.text == '=':
+                in_default = True
+            elif tok.kind == 'punct' and tok.text == ',':
+                in_default = False
+            elif not in_default:
+                out.add(j)
+            j += 1
+        return out
+
     def lint_tokens(self):
         toks = self.toks
+        override_signature = self.override_signature_tokens()
         for k, t in enumerate(toks):
             if t.kind == 'kw':
                 if t.text == 'as!':
@@ -876,15 +1103,30 @@ class _FileLinter(object):
                 if t.text == '@MainActor':
                     self.add(t, 'stage-one-concurrency', '@MainActor in a stage-one file')
                 continue
+            if t.kind == 'string':
+                if self.is_format_argument(k) and self.has_c_string_conversion(self.format_literal_text(k)):
+                    self.c_library_use(k, '%s', '"%s" or "%S" in a format string reads a C string through a pointer '
+                                                'and decodes it in the default C string encoding; make a Swift '
+                                                'String at the boundary instead (translation-rules.md section 9), '
+                                                'or name what forces it in ' + _FORCING_MARKERS)
+                continue
             if t.kind != 'ident':
                 continue
             w = t.text
+            if w in C_LIBRARY_FUNCTIONS and self.is_c_library_call(k):
+                self.c_library_use(k, w, '%s is a C library string, memory or number-parsing function; use Swift '
+                                         '(translation-rules.md section 9), or name what forces it in %s'
+                                         % (w, _FORCING_MARKERS))
+                continue
             if w in UNSAFE_NAMES or w.startswith(UNSAFE_PREFIX) or (w in UNSAFE_MEMBERS and self.after_dot(k)):
                 line = self.lines[k]
                 form = self.unsafe_marker_lines.get(line - 1)
+                if form is None and k in override_signature:
+                    continue
                 if form is None:
                     self.add(t, 'unsafe-pointer-unmarked',
-                             '%s without "// SWIFT-MIGRATION-UNSAFE(hot): <reason>" or '
+                             '%s without "// SWIFT-MIGRATION-UNSAFE(hot): <reason>", '
+                             '"// SWIFT-MIGRATION-UNSAFE(system): <reason>" or '
                              '"// SWIFT-MIGRATION-SHIM: <reason>" on the line above' % w)
                 else:
                     ln, col = self.lx.line_col(t.start)
@@ -920,6 +1162,52 @@ class _FileLinter(object):
                         self.text(k + 1) not in ('in', 'as', 'is') and \
                         self.text(k - 1) not in DECLARING_WORDS and self.text(k - 1) != 'for':
                     self.add(t, 'stage-one-concurrency', 'actor in a stage-one file')
+
+    def is_c_library_call(self, k):
+        """Whether the C library function name at k is called: followed by "(", and either unqualified (not a
+        member of something else, not a name being declared) or qualified with a module (Darwin.strlen)."""
+        if not self.is_punct(k + 1, '(') or self.text(k - 1) in DECLARING_WORDS:
+            return False
+        if not self.after_dot(k):
+            return True
+        return self.text(k - 2) in C_LIBRARY_MODULES and self.kind(k - 2) == 'ident' and not self.after_dot(k - 2)
+
+    def is_format_argument(self, k):
+        """Whether the string literal at k is written as a format string: the argument labeled format:, or the
+        first argument of one of FORMAT_FIRST_ARGUMENT."""
+        if self.is_punct(k - 1, ':'):
+            return self.is_ident(k - 2, 'format')
+        return self.is_punct(k - 1, '(') and self.kind(k - 2) == 'ident' and self.text(k - 2) in FORMAT_FIRST_ARGUMENT
+
+    def format_literal_text(self, k):
+        """The text of the string literal that starts at k, without its quotes: every segment of an interpolated
+        literal, and of each literal joined to it with "+". The interpolated expressions are left out, so a
+        conversion split by one ("%\\(w)s") is read as whole, and rarely one is seen that is not there
+        ("100%\\(x)sure")."""
+        parts = []
+        j = k
+        while self.kind(j) == 'string':
+            parts.append(_LITERAL_DELIMITERS_RE.sub('', self.text(j)))
+            j += 1
+            if self.kind(j) == 'interp_open':
+                j = self.matching_close(j) + 1
+            elif self.kind(j) == 'op' and self.text(j) == '+' and self.kind(j + 1) == 'string':
+                j += 1
+        return ''.join(parts)
+
+    @staticmethod
+    def has_c_string_conversion(literal):
+        return any(m.group(1) in ('s', 'S') for m in _FORMAT_SPEC_RE.finditer(literal))
+
+    def c_library_use(self, k, api, message):
+        """Reports the C library use at k, or lists it as marked when an unsafe marker is on the line above."""
+        form = self.unsafe_marker_lines.get(self.lines[k] - 1)
+        if form is None:
+            self.add(self.toks[k], 'c-library-call', message)
+            return
+        ln, col = self.lx.line_col(self.toks[k].start)
+        self.marked.append(OrderedDict([('path', self.path), ('line', ln), ('column', col), ('api', api),
+                                        ('marker', form[0]), ('reason', form[1])]))
 
     def await_is_keyword(self, k):
         """Whether the await at k (not after a dot) is the keyword: not a label, a declared name or an operand."""

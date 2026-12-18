@@ -7,6 +7,8 @@
 
 #import "iTermSessionNameController.h"
 
+#import "iTerm2SharedARC-Swift.h"
+
 #import "DebugLogging.h"
 #import "ITAddressBookMgr.h"
 #import "iTermAdvancedSettingsModel.h"
@@ -41,6 +43,9 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
     NSString *_cachedEvaluation;
     NSString *_cachedBuiltInWindowTitleEvaluation;
     NSString *_lastPublishedPresentationName;
+    // Set by -setNeedsUpdate so that the next evaluation publishes even if nothing
+    // changed. Cleared by any publish.
+    BOOL _needsRepublish;
     BOOL _needsUpdate;
     // YES while the delegate is being told about a new name. Observers of the
     // session's name variable can read a title accessor synchronously from inside
@@ -212,7 +217,7 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
     }
     [entry addOutput:message completion:^{}];
     if ([self errorIsUnregisteredFunctionCall:error]) {
-        [self logMessage:[NSString stringWithFormat:@"Could not make a function call into a script. Either its unique identifier changed (in which case you should update your settings in Settings > Profiles > General > Title) or the script is not running. The failed invocation was:\n%@", invocation]
+        [self logMessage:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"SessionNameController.UnregisteredFunctionCall", nil, [NSBundle mainBundle], @"Could not make a function call into a script. Either its unique identifier changed (in which case you should update your settings in “%1$@”) or the script is not running. The failed invocation was:\n%2$@", @"Shown in the Script Console when a session title calls a script function that isn’t registered. The second placeholder is the failed function call. The first placeholder is the path to a setting in Settings, such as “Settings › Profiles › General › Title”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathWithoutLoadingSettingsToReference:iTermSettingsPathReferenceTitleComponents], invocation]
               invocation:invocation];
     } else {
         [self logMessage:error.localizedDescription
@@ -274,6 +279,33 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
         DLog(@"Ignore blank evaluation result; keep %@", _cachedEvaluation);
         return;
     }
+    if ([NSObject object:result isEqualToObject:_cachedEvaluation] &&
+        [self publishedNameIsCurrentForEvaluation:result]) {
+        // Nothing the delegate shows has changed, so skip its publish path, which
+        // redraws the tab and posts notifications. Periodic reevaluation lands here
+        // often: a job or path variable that the title observes changes without
+        // changing the title.
+        //
+        // The window title isn't compared. The publish path doesn't set it:
+        // -[PseudoTerminal setWindowTitle] reads -presentationWindowTitle when
+        // -[PTYSession updateTitles] asks, and posts
+        // PseudoTerminal.windowTitleDidChangeNotification once it is set.
+        //
+        // Skipping is safe because nothing relies on a repeated publish to catch up,
+        // and -setNeedsUpdate (a new provider, delegate or profile) still forces one:
+        // - session.name and session.presentationName already hold these values.
+        // - The badge has its own observer on its inputs (-[PTYSession setBadgeFormat:]).
+        // - iTermNameOfSessionDidChange rebuilds Window > Select Tab, which is also
+        //   rebuilt whenever a window becomes key.
+        // - Observers of PTYSessionPresentationNameDidChangeNotification (the Cockpit,
+        //   the companion's session tree) read the session's current name. What else
+        //   they show has its own notification: the window's title, a tab's title
+        //   and a session's subtitle each change without the session's name.
+        // - PTYTab recomputes its title from session.presentationName when its active
+        //   session or its title override changes (-updateTabTitle).
+        DLog(@"evaluation unchanged; not republishing %@", self.delegate);
+        return;
+    }
     _cachedEvaluation = [result copy];
     const BOOL wasPublishing = _publishing;
     _publishing = YES;
@@ -290,10 +322,20 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
 - (void)publishPresentationName {
     NSString *presentationName = [self formattedName:_cachedEvaluation];
     _lastPublishedPresentationName = [presentationName copy];
+    _needsRepublish = NO;
     const BOOL wasPublishing = _publishing;
     _publishing = YES;
     [_delegate sessionNameControllerPresentationNameDidChangeTo:presentationName];
     _publishing = wasPublishing;
+}
+
+// YES if the delegate already shows the name that publishing this evaluation would
+// give it, and nothing has asked for a publish regardless.
+- (BOOL)publishedNameIsCurrentForEvaluation:(NSString *)evaluation {
+    if (_needsRepublish || !_lastPublishedPresentationName) {
+        return NO;
+    }
+    return [[self formattedName:evaluation] isEqualToString:_lastPublishedPresentationName];
 }
 
 - (NSString *)presentationWindowTitle {
@@ -425,8 +467,7 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
         // Nothing to re-format. The first evaluation will use the new descriptor.
         return;
     }
-    NSString *presentationName = [self formattedName:_cachedEvaluation];
-    if ([NSObject object:presentationName isEqualToObject:_lastPublishedPresentationName]) {
+    if ([self publishedNameIsCurrentForEvaluation:_cachedEvaluation]) {
         // Installing a tmux controller on every pane of a freshly loaded layout
         // comes through here once per pane; don't run the delegate's publish
         // path when nothing visible changed.
@@ -438,6 +479,9 @@ NSString *const iTermSessionNameControllerSystemTitleUniqueIdentifier = @"com.it
 
 // Forces sync followed by async eval. Use this when the invocation changes.
 - (void)setNeedsUpdate {
+    // Whatever changed may be something the delegate reads while publishing (a new
+    // delegate, profile or provider), so publish once even if the title is the same.
+    _needsRepublish = YES;
     [self evaluateInvocationSynchronously:YES];
     [self setNeedsReevaluation];
 }

@@ -17,7 +17,7 @@ class EnterWorkgroupBrowserTrigger: Trigger {
     }
 
     override var description: String {
-        return "Enter Workgroup “\(displayLabel(forID: effectiveID))”"
+        return String(localized: "Trigger.EnterWorkgroup.Description", defaultValue: "Enter Workgroup “\(displayLabel(forID: effectiveID))”", comment: "Description of an Enter Workgroup trigger. The placeholder is the workgroup’s name.")
     }
 
     override func takesParameter() -> Bool {
@@ -63,17 +63,17 @@ class EnterWorkgroupBrowserTrigger: Trigger {
     }
 
     private func displayLabel(forID id: String?) -> String {
-        guard let id, !id.isEmpty else { return "(unset)" }
+        guard let id, !id.isEmpty else { return String(localized: "Trigger.EnterWorkgroup.Unset", defaultValue: "(unset)", comment: "Shown in place of a workgroup name in an Enter Workgroup trigger when no workgroup has been chosen") }
         if let wg = availableWorkgroups.first(where: { $0.uniqueIdentifier == id }) {
-            return wg.name.isEmpty ? "Untitled" : wg.name
+            return wg.name.isEmpty ? String(localized: "Trigger.EnterWorkgroup.Untitled", defaultValue: "Untitled", comment: "Shown in place of a workgroup name in an Enter Workgroup trigger when the workgroup has an empty name") : wg.name
         }
-        return "(missing)"
+        return String(localized: "Trigger.EnterWorkgroup.Missing", defaultValue: "(missing)", comment: "Shown in place of a workgroup name in an Enter Workgroup trigger when the chosen workgroup no longer exists")
     }
 
     override func menuItemsForPoupupButton() -> [AnyHashable: Any]? {
         var dict: [AnyHashable: Any] = [:]
         for wg in availableWorkgroups {
-            let label = wg.name.isEmpty ? "Untitled" : wg.name
+            let label = wg.name.isEmpty ? String(localized: "Trigger.EnterWorkgroup.Untitled", defaultValue: "Untitled", comment: "Shown in place of a workgroup name in an Enter Workgroup trigger when the workgroup has an empty name") : wg.name
             dict[wg.uniqueIdentifier] = label
         }
         return dict

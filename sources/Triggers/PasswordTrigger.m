@@ -25,9 +25,9 @@ static NSString *PasswordTriggerPlaceholderString = @"Open Password Manager to U
 
 - (NSString *)description {
     if ([NSString castFrom:self.param].length > 0) {
-        return [NSString stringWithFormat:@"Open Password Manager to “%@”", self.param];
+        return [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"Trigger.Password.DescriptionWithAccount", nil, [NSBundle mainBundle], @"Open Password Manager to “%@”", @"Description of an Open Password Manager trigger. The placeholder is the account name to select."), self.param];
     } else {
-        return @"Open Password Manager";
+        return NSLocalizedStringWithDefaultValue(@"Trigger.Password.Description", nil, [NSBundle mainBundle], @"Open Password Manager", @"Description of an Open Password Manager trigger with no account selected");
     }
 }
 

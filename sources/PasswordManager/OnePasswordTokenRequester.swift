@@ -397,7 +397,7 @@ class OnePasswordTokenRequester {
                 DLog("But the return code is nonzero")
                 DLog("signin failed")
                 let reason = String(data: output.stderr, encoding: .utf8) ?? "An unknown error occurred."
-                RLog("Failure reason is: \(reason)")
+                RLog("Failure reason is: \(redacted: reason, or: "[\(reason.count) characters]")")
                 if reason.contains("connecting to desktop app timed out") {
                     completion(.failure(OnePasswordDataSource.OPError.unusableCLI))
                     return
@@ -455,7 +455,7 @@ class OnePasswordTokenRequester {
             DLog("garbage output")
             return false
         }
-        RLog("op signin returned \(string)")
+        RLog("op signin returned \(redacted: string, or: "[\(string.count) characters]")")
         if string.contains("error initializing client: authorization prompt dismissed, please try again") {
             return nil
         }
@@ -492,7 +492,7 @@ class OnePasswordTokenRequester {
                     completion(false)
                     return
                 }
-                RLog("op signin returned \(string)")
+                RLog("op signin returned \(redacted: string, or: "[\(string.count) characters]")")
                 if string.contains("error initializing client: authorization prompt dismissed, please try again") {
                     completion(nil)
                     return

@@ -72,6 +72,10 @@ static inline BOOL iTermCharacterSupportsFastPath(unichar code, BOOL asciiLigatu
 - (void)disableFastPath;
 - (void)enableExplicitDirectionControls;
 
+// Returns the builder to the state of a newly initialized one, so it can build another string.
+// Strings it already returned are not affected.
+- (void)reset;
+
 @end
 
 @interface iTermCheapAttributedString : NSObject<iTermAttributedString>
@@ -80,6 +84,10 @@ static inline BOOL iTermCharacterSupportsFastPath(unichar code, BOOL asciiLigatu
 - (void)addAttribute:(NSString *)name value:(id)value;
 - (iTermCheapAttributedString *)copyWithAttributes:(NSDictionary *)attributes;
 @end
+
+// The string as an NSAttributedString: itself, or for a cheap string a new attributed string with
+// the same characters and attributes.
+NSAttributedString *iTermAttributedStringAsNSAttributedString(id<iTermAttributedString> string);
 
 @interface NSMutableAttributedString(iTermMutableAttributedStringBuilder) <iTermAttributedString>
 // Adds the attribute across the whole length of the string. For compat with

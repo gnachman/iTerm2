@@ -32,6 +32,31 @@ final class TokenBudgetTests: XCTestCase {
         XCTAssertTrue(budget.tryAcquire())
     }
 
+    func testAcquireWithStallReportingDoesNotReportWhenFree() {
+        let budget = TokenBudget(capacity: 1)
+        var stalls = 0
+        budget.acquire(reportingStallsEvery: 0.001) { _ in stalls += 1 }
+        XCTAssertEqual(stalls, 0)
+        XCTAssertFalse(budget.tryAcquire())
+    }
+
+    // The slot frees only from inside onStall, so acquiring can't finish unless onStall was called,
+    // and called without the lock held (release takes it).
+    func testAcquireWithStallReportingReportsUntilASlotFrees() {
+        let budget = TokenBudget(capacity: 1)
+        XCTAssertTrue(budget.tryAcquire())
+        var waits = [TimeInterval]()
+        budget.acquire(reportingStallsEvery: 0.001) { waited in
+            waits.append(waited)
+            if waits.count == 2 {
+                budget.release()
+            }
+        }
+        XCTAssertEqual(waits.count, 2)
+        XCTAssertGreaterThan(waits[1], waits[0])
+        XCTAssertFalse(budget.tryAcquire())
+    }
+
     func testNonPositiveCapacityStillAllowsOne() {
         let budget = TokenBudget(capacity: 0)
         XCTAssertTrue(budget.tryAcquire())

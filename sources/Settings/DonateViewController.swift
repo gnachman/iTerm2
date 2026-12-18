@@ -28,7 +28,7 @@ class DonateViewController: NSTitlebarAccessoryViewController {
 
     // Room the accessory needs beyond its text: the link view's own padding
     // plus a gap before the centered window title.
-    private static let overhead = 44.0
+    static let overhead = 44.0
 
     // The widest call to action that leaves the centered title of a window
     // this wide untruncated.

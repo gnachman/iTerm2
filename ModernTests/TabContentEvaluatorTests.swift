@@ -64,6 +64,16 @@ final class TabContentEvaluatorTests: XCTestCase {
         waitForTexts(["plain", "/tmp/project"])
     }
 
+    func testMarkedFormatCannotCallFunction() {
+        session.genericScope.setValue("/tmp/project", forVariableNamed: iTermVariableKeySessionPath)
+        // This function is built in, so unmarked it gives a value.
+        let format = #"\(path) \(iterm2.escape_html(string: path))"#
+        evaluator.update(lines: [line("a", format),
+                                 line("b", iTermExpressionParser.interpolatedString(byDisablingFunctionCalls: format))])
+        let error = "🐞 Function calls are not allowed here"
+        waitForTexts(["/tmp/project /tmp/project", "/tmp/project " + error])
+    }
+
     func testCarriesStyleToTheRichLine() {
         let red = NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
         evaluator.update(lines: [line("a", "x", size: .large) { style in

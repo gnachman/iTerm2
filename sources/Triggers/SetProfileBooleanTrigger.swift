@@ -24,16 +24,16 @@ class SetProfileBooleanTrigger: Trigger {
 
     // Cache the key->label map once per trigger instance. `localizedParamDescription` (via
     // paramAttributedString) runs per trigger row on every trigger-table reload, and ProfileBoolSettingCatalog.entries()
-    // does a full allSettings() scan; caching avoids rescanning on each row render.
+    // defines every Settings page; caching avoids doing that on each row render.
     private let labelsLock = NSLock()
     private var cachedLabelsByKey: [String: String]?
 
     // Resolve a friendly label for a profile key. IMPORTANT: `description` is also called off the
     // main thread -- Trigger.tryString runs on the trigger mutation queue and DLogs `self` with
-    // %@, which invokes -description there. ProfileBoolSettingCatalog.entries() reads
-    // main-thread-only AppKit (NSButton titles) via PreferencePanel.allSettings(), so it must only
-    // be built on the main thread. Off-main we use any cache already built on main, else the raw
-    // key (which is itself reasonably readable, e.g. "Prevent Sleep").
+    // %@, which invokes -description there. ProfileBoolSettingCatalog.entries() defines the
+    // Settings pages, which is main-thread only, so it must only be built on the main thread.
+    // Off-main we use any cache already built on main, else the raw key (which is itself
+    // reasonably readable, e.g. "Prevent Sleep").
     private func label(forKey key: String) -> String {
         labelsLock.lock()
         let cached = cachedLabelsByKey
@@ -48,14 +48,9 @@ class SetProfileBooleanTrigger: Trigger {
         for entry in ProfileBoolSettingCatalog.entries() {
             map[entry.key] = entry.label
         }
-        // Do NOT cache an empty map. entries() is empty until the shared Preferences window has
-        // loaded; caching {} here would be non-nil and permanently short-circuit the rebuild,
-        // leaving the row showing raw keys forever. Only memoize once a real result is available.
-        if !map.isEmpty {
-            labelsLock.lock()
-            cachedLabelsByKey = map
-            labelsLock.unlock()
-        }
+        labelsLock.lock()
+        cachedLabelsByKey = map
+        labelsLock.unlock()
         return map[key] ?? key
     }
 
@@ -65,12 +60,9 @@ class SetProfileBooleanTrigger: Trigger {
         return String(localized: "Trigger.SetProfileBoolean.Title", defaultValue: "Set Profile Setting…", comment: "Trigger action name: set a session-local profile boolean setting")
     }
 
+    // Shown when importing triggers and in the Triggers menu, so it is localized.
     override var description: String {
-        // Localization unneeded: debug description; the trigger list uses localizedParamDescription.
-        if let (key, value) = keyAndValue(param as? String) {
-            return "Set “\(label(forKey: key))” to \(value ? "On" : "Off")"
-        }
-        return "Set Profile Setting"
+        return localizedParamDescription ?? String(localized: "Trigger.SetProfileBoolean.Description", defaultValue: "Set Profile Setting", comment: "Description of a Set Profile Setting trigger with no setting chosen")
     }
 
     override func takesParameter() -> Bool {
@@ -105,8 +97,7 @@ class SetProfileBooleanTrigger: Trigger {
         return NSAttributedString(string: text, attributes: regularAttributes())
     }
 
-    // The user-visible parameter text for the trigger list. `description` stays English because
-    // it is also used for debug logging.
+    // The user-visible parameter text for the trigger list.
     var localizedParamDescription: String? {
         guard let (key, value) = keyAndValue(param as? String) else {
             return nil

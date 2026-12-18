@@ -58,6 +58,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) float faintTextAlpha;
 @property (nonatomic, readonly) double mutingAmount;
 @property (nonatomic, readonly) iTermUnicodeNormalization normalization;
+// Does a spacing combining mark in a script that needs cross-cell shaping (such as Devanagari's ा)
+// stay in its base letter's cell? Only with natural-width layout on a host whose wcwidth gives
+// such marks no width. See iTermJoinCrossCellSpacingMarksForHost.
+@property (nonatomic, readonly) BOOL joinCrossCellSpacingMarks;
 @property (nonatomic, readonly) BOOL appendToScrollbackWithStatusBar;
 @property (nonatomic, readonly) BOOL saveToScrollbackInAlternateScreen;
 @property (nonatomic, readonly) BOOL unlimitedScrollback;
@@ -76,6 +80,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) BOOL wantsCommandChangeNotifications;
 @property (nonatomic, readonly) BOOL osc52;
 @property (nonatomic, readonly) BOOL sessionIsVisible;
+// The profile's Smart Cursor Color setting, which takes the cursor colors from the cell.
+@property (nonatomic, readonly) BOOL smartCursorColor;
+// The opposite of the profile's Use Selected Text Color setting: selected text keeps its color.
+@property (nonatomic, readonly) BOOL selectedTextKeepsItsColor;
 
 // Bell and notification settings
 @property (nonatomic, readonly) BOOL audibleBell;
@@ -135,6 +143,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readwrite) float faintTextAlpha;
 @property (nonatomic, readwrite) double mutingAmount;
 @property (nonatomic, readwrite) iTermUnicodeNormalization normalization;
+@property (nonatomic, readwrite) BOOL joinCrossCellSpacingMarks;
 @property (nonatomic, readwrite) BOOL appendToScrollbackWithStatusBar;
 @property (nonatomic, readwrite) BOOL saveToScrollbackInAlternateScreen;
 @property (nonatomic, readwrite) BOOL unlimitedScrollback;
@@ -154,6 +163,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readwrite) BOOL wantsCommandChangeNotifications;
 @property (nonatomic, readwrite) BOOL osc52;
 @property (nonatomic, readwrite) BOOL sessionIsVisible;
+@property (nonatomic, readwrite) BOOL smartCursorColor;
+@property (nonatomic, readwrite) BOOL selectedTextKeepsItsColor;
 
 // Bell and notification settings
 @property (nonatomic, readwrite) BOOL audibleBell;

@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/zero-cub.case. Do not edit by hand.
+# case-sha256: 9e1396495c9888647023727ee86348c2f9b81088d8d264e6ed22d188b4f3d4e6
+# CUB 0 (CSI 0 D) with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|ABCXEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 2 col 5

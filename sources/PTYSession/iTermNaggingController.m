@@ -47,7 +47,7 @@ static NSString *const iTermNaggingControllerDidChangeTmuxWindowsShouldCloseAfte
 static NSString *const iTermNaggingControllerArrangementTextReplacements = @"TextReplacements";
 static NSString *const iTermNaggingControllerArrangementSetProfileProperty = @"SetProfileProperty";
 static NSString *const iTermNaggingControllerClaudeCodeStatusToolIdentifier = @"ClaudeCodeStatusTool";
-static NSString *const iTermNaggingControllerClaudeCodeStatusToolDismissedNotification = @"iTermNaggingControllerClaudeCodeStatusToolDismissed";
+NSString *const iTermNaggingControllerClaudeCodeStatusToolDismissedNotification = @"iTermNaggingControllerClaudeCodeStatusToolDismissed";
 static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceNotification = @"iTermNaggingControllerRestoreIconAndWindowNameChoice";
 static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlwaysKey = @"always";
 
@@ -289,7 +289,7 @@ static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlway
 - (void)arrangementWithName:(NSString *)savedArrangementName
         missingProfileNamed:(NSString *)missingProfileName
                        guid:(NSString *)guid {
-    RLog(@"Can’t find profile %@ guid %@", missingProfileName, guid);
+    RLog(@"Can’t find profile %@ guid %@", RLogRedact(missingProfileName, @"[name]"), guid);
     NSString *notice;
     NSArray<NSString *> *actions = @[ NSLocalizedStringWithDefaultValue(@"NaggingController.DontWarnAgain", nil, [NSBundle mainBundle], @"Don’t Warn Again", @"Button that suppresses future warnings") ];
     if ([[ProfileModel sharedInstance] bookmarkWithName:missingProfileName]) {
@@ -327,7 +327,7 @@ static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlway
 - (void)arrangementWithName:(NSString *)arrangementName
               hasInvalidPWD:(NSString *)badPWD
          forSessionWithGuid:(NSString *)sessionGUID {
-    RLog(@"Arrangement %@ has bad pwd of %@ for session guid %@", arrangementName, badPWD, sessionGUID);
+    RLog(@"Arrangement %@ has bad pwd of %@ for session guid %@", RLogRedact(arrangementName, @"[name]"), RLogRedact(badPWD, @"[path]"), sessionGUID);
     NSString *notice = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"NaggingController.ArrangementBadPWD", nil, [NSBundle mainBundle], @"The saved arrangement “%1$@” has a bad initial directory of “%2$@” for this session.", @"Announcement that a saved arrangement has an invalid initial directory; first placeholder is the arrangement name, second is the directory"), arrangementName, badPWD];
     // One choice covers every arrangement, so the panel uses a fixed title rather than this one.
     iTermAnnouncementSuppression *suppression = [iTermAnnouncementSuppression suppressionWithUserDefaultsKey:[iTermAdvancedSettingsModel noSyncSuppressBadPWDInArrangementWarningUserDefaultsKey]
@@ -383,14 +383,14 @@ static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlway
     }];
 }
 
-- (void)sessionEndedWithExecFailure:(BOOL)execDidFail {
+- (BOOL)sessionEndedWithExecFailure:(BOOL)execDidFail {
     NSString *message = execDidFail ? NSLocalizedStringWithDefaultValue(@"NaggingController.SessionFailedToStart", nil, [NSBundle mainBundle], @"Session failed to start.", @"Announcement that a session failed to start") : NSLocalizedStringWithDefaultValue(@"NaggingController.SessionEndedRestart", nil, [NSBundle mainBundle], @"Session ended (command exited). Restart it?", @"Prompt asking whether to restart a session whose command exited");
     // One choice covers both messages, so the panel always shows the restart prompt.
     iTermAnnouncementSuppression *suppression = [iTermAnnouncementSuppression suppressionWithUserDefaultsKey:[iTermAdvancedSettingsModel suppressRestartAnnouncementUserDefaultsKey]
                                                                                                          title:NSLocalizedStringWithDefaultValue(@"NaggingController.SessionEndedRestart", nil, [NSBundle mainBundle], @"Session ended (command exited). Restart it?", @"Prompt asking whether to restart a session whose command exited")];
     if ([iTermAdvancedSettingsModel suppressRestartAnnouncement] &&
         [suppression shouldSuppressWithResponse:nil]) {
-        return;
+        return NO;
     }
     [self.delegate naggingControllerShowMessage:message
                                      isQuestion:!execDidFail
@@ -403,6 +403,7 @@ static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlway
             [suppression recordChoiceWithResponse:nil];
         }
     }];
+    return YES;
 }
 
 - (void)askAboutAbortingDownload {
@@ -826,7 +827,7 @@ static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlway
                 break;
             }
 
-            case 4: // Help
+            case 3: // Help
                 [[NSWorkspace sharedWorkspace] it_openURL:[NSURL URLWithString:@"https://iterm2.com/slow_triggers"]
                                                    target:nil
                                                     style:iTermOpenStyleTab

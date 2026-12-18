@@ -8,13 +8,13 @@
 #import <Cocoa/Cocoa.h>
 #import "ProfileModel.h"
 #import "iTermInitialDirectory.h"
-#import "iTermTmuxSessionObject.h"
 #import "TmuxGateway.h"
 #import "TmuxLayoutParser.h"
 #import "WindowControllerInterface.h"
 
 @class iTermFontTable;
 @class iTermTmuxClientTracker;
+@class iTermTmuxSessionObject;
 @class iTermTmuxWorkgroupAttacher;
 @class iTermVariableScope;
 @class PTYSession;

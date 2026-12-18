@@ -1308,11 +1308,17 @@ struct SetStatusOptions: ParsableArguments {
     @Option(name: .long, help: ArgumentHelp("Which agent's hook is writing this status (claude or codex). Set by handle-agent-hook.", visibility: .hidden))
     var agent: String?
 
+    @Flag(name: .long, help: ArgumentHelp("Say that the session’s agent just ran a tool that may have changed files, so a workgroup showing its git state refreshes. Set by handle-agent-hook.", visibility: .hidden))
+    var treeChanged = false
+
     /// The keyword arguments for iterm2.set_session_status, minus session_id.
     var invocationArguments: [String] {
         var args: [String] = []
         if let agent {
             args.append("agent: \(jsonString(agent))")
+        }
+        if treeChanged {
+            args.append("tree_changed: true")
         }
         if let status {
             args.append("status: \(jsonString(status))")

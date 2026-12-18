@@ -1,0 +1,803 @@
+{
+  "otherControls" : [
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "addTouchBarItem:",
+      "class" : "NSButton",
+      "nextKeyView" : "key:LanguageAgnosticKeyBindings",
+      "title" : "Add Touch Bar Item"
+    },
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "loadPresets:",
+      "class" : "NSPopUpButton",
+      "items" : [
+        "---",
+        "Export… [0]",
+        "Factory Defaults [0]",
+        "Import… [0]",
+        "Presets… [0] (hidden)"
+      ],
+      "nextKeyView" : "id:<uuid>"
+    },
+    {
+      "accessibilityIdentifier" : "<uuid>",
+      "action" : "showTouchBarMitigationsPanel:",
+      "class" : "NSButton",
+      "nextKeyView" : "id:<uuid>",
+      "title" : "Touch Bar Mitigations"
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "action" : "emulateUsKeyboardHelp:",
+      "class" : "NSButton",
+      "helpButton" : true
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "action" : "showLeaderHelp:",
+      "class" : "NSButton",
+      "helpButton" : true,
+      "nextKeyView" : "NSButton “Repair Broken Bindings”"
+    },
+    {
+      "accessibilityLabel" : "Help",
+      "class" : "PopoverHelpButton",
+      "helpButton" : true,
+      "helpText" : "When enabled, modifiers are remapped in a way that affects system shortcuts and third-party apps that receive keystrokes in the background. For example, if you remap the  ⌥ to ⌘ and **Remap modifiers globally** is enabled then you could press ⌥-Tab to switch apps."
+    },
+    {
+      "action" : "addNewMapping:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton"
+    },
+    {
+      "action" : "clear:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSButton",
+      "tag" : -1
+    },
+    {
+      "action" : "clear:",
+      "class" : "NSButton",
+      "tag" : -1
+    },
+    {
+      "action" : "clear:",
+      "class" : "NSButton",
+      "tag" : -1
+    },
+    {
+      "action" : "configureHotKeyWindow:",
+      "class" : "NSButton",
+      "title" : "Create a Dedicated Hotkey Window…"
+    },
+    {
+      "action" : "removeMapping:",
+      "class" : "NSButton",
+      "keyEquivalent" : "\b",
+      "nextKeyView" : "id:<uuid>"
+    },
+    {
+      "action" : "repairKeyMappings:",
+      "class" : "NSButton",
+      "nextKeyView" : "NSTableView",
+      "title" : "Repair Broken Bindings"
+    },
+    {
+      "action" : "resetModifierRemapping:",
+      "class" : "NSButton",
+      "title" : "Reset to Defaults"
+    },
+    {
+      "class" : "NSTableView",
+      "columns" : [
+        "1: Action",
+        "0: Key Combination"
+      ],
+      "nextKeyView" : "NSButton"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "App Hotkey:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Hotkey Window:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Leader:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Open Quickly Hotkey:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Portability:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Remap fn key to:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Remap left command (⌘) key to:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Remap left control (⌃) key to:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Remap left option (⌥) key to:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Remap right command (⌘) key to:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Remap right control (⌃) key to:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Remap right option (⌥) key to:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Shortcut to activate a window:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Shortcut to choose a split pane:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "Shortcut to select a tab:"
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "This will force iTerm2 to use the specified keyboard locale\ninstead of the system keyboard."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "When set, the Open Quickly window can be opened even when another app is active."
+    },
+    {
+      "class" : "NSTextField",
+      "label" : "⚠️ A profile also uses this shortcut"
+    }
+  ],
+  "searchDocuments" : [
+    {
+      "displayName" : "Add touch bar item",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Emulate U.S. Keyboard",
+      "identifier" : "UseVirtualKeyCodesForDetectingDigits",
+      "keywordPhrases" : [
+        "Emulate U.S. Keyboard"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Force keyboard",
+      "identifier" : "ForceKeyboard",
+      "keywordPhrases" : [
+        "Force keyboard"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Global key bindings",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+        "mapping",
+        "shortcuts",
+        "touch bar",
+        "preset",
+        "xterm",
+        "natural",
+        "terminal.app compatibility",
+        "numeric keypad"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Interpret key bindings based on physical key, ignoring input language",
+      "identifier" : "LanguageAgnosticKeyBindings",
+      "keywordPhrases" : [
+        "Interpret key bindings based on physical key, ignoring input language"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Key binding presets",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Keyboard locale",
+      "identifier" : "KeyboardLocale",
+      "keywordPhrases" : "dynamic",
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Only force once per session when it first receives keyboard focus",
+      "identifier" : "ForceKeyboardOncePerSession",
+      "keywordPhrases" : [
+        "When “Force keyboard” is on, iTerm2 continuously forces the selected layout while it is active, so you cannot switch to another layout within a session. Turn this on to force the layout only once, the first time a newly created terminal receives keyboard focus, leaving you free to change it afterward.",
+        "Only force once per session when it first receives keyboard focus"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Remap fn key to",
+      "identifier" : "FunctionKey",
+      "keywordPhrases" : [
+        "⌃ Left Control",
+        "⌃ Left Control",
+        "⌃ Right Control",
+        "⌥ Left Option",
+        "⌥ Right Option",
+        "⌘ Left Command",
+        "⌘ Right Command",
+        "fn Function",
+        "⌃ Left Control",
+        "Remap fn key to"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Remap left command (⌘) key to",
+      "identifier" : "LeftCommand",
+      "keywordPhrases" : [
+        "⌃ Left Control",
+        "⌃ Left Control",
+        "⌃ Right Control",
+        "⌥ Left Option",
+        "⌥ Right Option",
+        "⌘ Left Command",
+        "⌘ Right Command",
+        "fn Function",
+        "⌃ Left Control",
+        "Remap left command (⌘) key to"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Remap left control (⌃) key to",
+      "identifier" : "LeftControl",
+      "keywordPhrases" : [
+        "⌃ Left Control",
+        "⌃ Left Control",
+        "⌃ Right Control",
+        "⌥ Left Option",
+        "⌥ Right Option",
+        "⌘ Left Command",
+        "⌘ Right Command",
+        "fn Function",
+        "⌃ Left Control",
+        "Remap left control (⌃) key to"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Remap left option (⌥) key to",
+      "identifier" : "LeftOption",
+      "keywordPhrases" : [
+        "⌃ Left Control",
+        "⌃ Left Control",
+        "⌃ Right Control",
+        "⌥ Left Option",
+        "⌥ Right Option",
+        "⌘ Left Command",
+        "⌘ Right Command",
+        "fn Function",
+        "⌃ Left Control",
+        "Remap left option (⌥) key to"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Remap modifiers globally",
+      "identifier" : "RemapModifiersGlobally",
+      "keywordPhrases" : [
+        "Remap modifiers globally"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Remap right command (⌘) key to",
+      "identifier" : "RightCommand",
+      "keywordPhrases" : [
+        "⌃ Left Control",
+        "⌃ Left Control",
+        "⌃ Right Control",
+        "⌥ Left Option",
+        "⌥ Right Option",
+        "⌘ Left Command",
+        "⌘ Right Command",
+        "fn Function",
+        "⌃ Left Control",
+        "Remap right command (⌘) key to"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Remap right control (⌃) key to",
+      "identifier" : "RightControl",
+      "keywordPhrases" : [
+        "⌃ Left Control",
+        "⌃ Left Control",
+        "⌃ Right Control",
+        "⌥ Left Option",
+        "⌥ Right Option",
+        "⌘ Left Command",
+        "⌘ Right Command",
+        "fn Function",
+        "⌃ Left Control",
+        "Remap right control (⌃) key to"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Remap right option (⌥) key to",
+      "identifier" : "RightOption",
+      "keywordPhrases" : [
+        "⌃ Left Control",
+        "⌃ Left Control",
+        "⌃ Right Control",
+        "⌥ Left Option",
+        "⌥ Right Option",
+        "⌘ Left Command",
+        "⌘ Right Command",
+        "fn Function",
+        "⌃ Left Control",
+        "Remap right option (⌥) key to"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Respect shortcuts from System Settings > Keyboard > Keyboard Shortcuts > Keyboard",
+      "identifier" : "AllowSymbolicHotKeys",
+      "keywordPhrases" : [
+        "Respect shortcuts from System Settings > Keyboard > Keyboard Shortcuts > Keyboard"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Shortcut to activate a window",
+      "identifier" : "SwitchWindowModifier",
+      "keywordPhrases" : [
+        "No Shortcut",
+        "No Shortcut",
+        "⌥ Number",
+        "⌘ Number",
+        "⌥⌘ Number",
+        "^ Number",
+        "No Shortcut",
+        "Shortcut to activate a window"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Shortcut to choose a split pane",
+      "identifier" : "SwitchPaneModifier",
+      "keywordPhrases" : [
+        "No Shortcut",
+        "No Shortcut",
+        "⌥ Number",
+        "⌘ Number",
+        "⌥⌘ Number",
+        "^ Number",
+        "No Shortcut",
+        "Shortcut to choose a split pane"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Shortcut to select a tab",
+      "identifier" : "SwitchTabModifier",
+      "keywordPhrases" : [
+        "No Shortcut",
+        "No Shortcut",
+        "⌥ Number",
+        "⌘ Number",
+        "⌥⌘ Number",
+        "^ Number",
+        "No Shortcut",
+        "Shortcut to select a tab"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Show/hide all windows with a system-wide hotkey",
+      "identifier" : "Hotkey",
+      "keywordPhrases" : [
+        "Show/hide all windows with a system-wide hotkey"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Touch bar mitigations",
+      "identifier" : "<uuid>",
+      "keywordPhrases" : [
+        "Haptic feedback for esc key",
+        "Key click sound for esc key",
+        "Visual indicator for esc key"
+      ],
+      "profileTypes" : 3
+    }
+  ],
+  "settings" : [
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "NSButton",
+        "title" : "Interpret key bindings based on physical key, ignoring input language"
+      },
+      "key" : "LanguageAgnosticKeyBindings",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Emulate U.S. Keyboard"
+      },
+      "key" : "UseVirtualKeyCodesForDetectingDigits",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Force keyboard"
+      },
+      "key" : "ForceKeyboard",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Only force once per session when it first receives keyboard focus",
+        "toolTip" : "When “Force keyboard” is on, iTerm2 continuously forces the selected layout while it is active, so you cannot switch to another layout within a session. Turn this on to force the layout only once, the first time a newly created terminal receives keyboard focus, leaving you free to change it afterward."
+      },
+      "key" : "ForceKeyboardOncePerSession",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Remap modifiers globally"
+      },
+      "key" : "RemapModifiersGlobally",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Respect shortcuts from System Settings > Keyboard > Keyboard Shortcuts > Keyboard"
+      },
+      "key" : "AllowSymbolicHotKeys",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "title" : "Show/hide all windows with a system-wide hotkey"
+      },
+      "key" : "Hotkey",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : "dynamic"
+      },
+      "key" : "KeyboardLocale",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "stringPopup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "No Shortcut [9]",
+          "⌥ Number [5]",
+          "⌘ Number [4]",
+          "⌥⌘ Number [6]",
+          "^ Number [1]"
+        ],
+        "nextKeyView" : "key:Hotkey"
+      },
+      "key" : "SwitchWindowModifier",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Shortcut to activate a window:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "No Shortcut [9]",
+          "⌥ Number [5]",
+          "⌘ Number [4]",
+          "⌥⌘ Number [6]",
+          "^ Number [1]"
+        ],
+        "nextKeyView" : "key:SwitchWindowModifier"
+      },
+      "key" : "SwitchPaneModifier",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Shortcut to choose a split pane:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "No Shortcut [9]",
+          "⌥ Number [5]",
+          "⌘ Number [4]",
+          "⌥⌘ Number [6]",
+          "^ Number [1]"
+        ],
+        "nextKeyView" : "key:SwitchWindowModifier"
+      },
+      "key" : "SwitchTabModifier",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Shortcut to select a tab:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "⌃ Left Control [11]",
+          "⌃ Right Control [12]",
+          "⌥ Left Option [2]",
+          "⌥ Right Option [3]",
+          "⌘ Left Command [7]",
+          "⌘ Right Command [8]",
+          "fn Function [10]"
+        ]
+      },
+      "key" : "FunctionKey",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Remap fn key to:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "⌃ Left Control [11]",
+          "⌃ Right Control [12]",
+          "⌥ Left Option [2]",
+          "⌥ Right Option [3]",
+          "⌘ Left Command [7]",
+          "⌘ Right Command [8]",
+          "fn Function [10]"
+        ]
+      },
+      "key" : "LeftCommand",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Remap left command (⌘) key to:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "⌃ Left Control [11]",
+          "⌃ Right Control [12]",
+          "⌥ Left Option [2]",
+          "⌥ Right Option [3]",
+          "⌘ Left Command [7]",
+          "⌘ Right Command [8]",
+          "fn Function [10]"
+        ],
+        "nextKeyView" : "key:LeftCommand"
+      },
+      "key" : "RightOption",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Remap right option (⌥) key to:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "⌃ Left Control [11]",
+          "⌃ Right Control [12]",
+          "⌥ Left Option [2]",
+          "⌥ Right Option [3]",
+          "⌘ Left Command [7]",
+          "⌘ Right Command [8]",
+          "fn Function [10]"
+        ],
+        "nextKeyView" : "key:LeftOption"
+      },
+      "key" : "LeftControl",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Remap left control (⌃) key to:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "⌃ Left Control [11]",
+          "⌃ Right Control [12]",
+          "⌥ Left Option [2]",
+          "⌥ Right Option [3]",
+          "⌘ Left Command [7]",
+          "⌘ Right Command [8]",
+          "fn Function [10]"
+        ],
+        "nextKeyView" : "key:LeftOption"
+      },
+      "key" : "RightControl",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Remap right control (⌃) key to:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "⌃ Left Control [11]",
+          "⌃ Right Control [12]",
+          "⌥ Left Option [2]",
+          "⌥ Right Option [3]",
+          "⌘ Left Command [7]",
+          "⌘ Right Command [8]",
+          "fn Function [10]"
+        ],
+        "nextKeyView" : "key:RightOption"
+      },
+      "key" : "LeftOption",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Remap left option (⌥) key to:"
+      },
+      "type" : "popup"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "⌃ Left Control [11]",
+          "⌃ Right Control [12]",
+          "⌥ Left Option [2]",
+          "⌥ Right Option [3]",
+          "⌘ Left Command [7]",
+          "⌘ Right Command [8]",
+          "fn Function [10]"
+        ],
+        "nextKeyView" : "key:SwitchTabModifier"
+      },
+      "key" : "RightCommand",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "Remap right command (⌘) key to:"
+      },
+      "type" : "popup"
+    }
+  ]
+}

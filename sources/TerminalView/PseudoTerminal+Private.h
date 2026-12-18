@@ -13,6 +13,9 @@
 @class iTermTitlebarAccessoryNanny;
 @class iTermWindowInitialPositioner;
 @class iTermWindowLocationLockController;
+@class iTermTabBarOrderController;
+@class iTermTabBarOrderResult;
+@class iTermTabBarSearchResult;
 
 // Constants for saved window arrangement key names.
 extern NSString *const TERMINAL_ARRANGEMENT_OLD_X_ORIGIN;
@@ -162,6 +165,49 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 - (NSArray *)screenConfiguration;
 - (void)safelySetSessionSize:(PTYSession*)aSession rows:(int)rows columns:(int)columns;
 
+// For the window size limit in PseudoTerminal.swift.
+- (NSRect)maxFrame;
+- (NSRect)visibleFrameForScreen:(NSScreen *)screen NS_SWIFT_NAME(visibleFrame(forScreen:));
+- (NSRect)screenFrameForEdgeSpanningWindows:(NSScreen *)screen NS_SWIFT_NAME(screenFrameForEdgeSpanningWindows(_:));
+
+// For the multi-tab selection actions in PseudoTerminal+MultiTabActions.swift.
+- (NSArray<PTYTab *> *)tabsForTabViewItems:(NSArray<NSTabViewItem *> *)items NS_SWIFT_NAME(tabsForTabViewItems(_:));
+- (void)reconcileTabGroupDefinitionForTab:(PTYTab *)tab NS_SWIFT_NAME(reconcileTabGroupDefinition(for:));
+- (void)expandTabGroupIfSelectedTabIsCollapsed;
+- (void)settleTabGroupCollapsedStateAfterReorder;
+- (void)performWithTabGroupAutoExpandSuppressed:(void (NS_NOESCAPE ^)(void))block NS_SWIFT_NAME(performWithTabGroupAutoExpandSuppressed(_:));
+- (void)closeTabs:(NSArray<PTYTab *> *)tabsToClose
+      confirmWith:(NSString *)question
+   skippingPinned:(BOOL)skipPinned
+    alwaysConfirm:(BOOL)alwaysConfirm
+    beforeClosing:(void (^)(void))beforeClosing NS_SWIFT_NAME(closeTabs(_:confirmWith:skippingPinned:alwaysConfirm:beforeClosing:));
+- (NSDictionary *)arrangementWithTabs:(NSArray<PTYTab *> *)tabs
+                    includingContents:(BOOL)includeContents
+                 representsThisWindow:(BOOL)representsThisWindow;
+- (PTYTab *)openTabWithArrangement:(NSDictionary *)arrangement
+                             named:(NSString *)arrangementName
+                   hasFlexibleView:(BOOL)hasFlexible
+                           viewMap:(NSDictionary<NSNumber *, SessionView *> *)viewMap
+                        sessionMap:(NSDictionary<NSString *, PTYSession *> *)sessionMap
+                partialAttachments:(NSDictionary *)partialAttachments
+                           options:(NSDictionary *)options;
+- (PseudoTerminal *)it_moveTabToNewWindow:(PTYTab *)aTab ungroup:(BOOL)ungroup NS_SWIFT_NAME(it_moveTab(toNewWindow:ungroup:));
+// For dragging several selected tabs together.
+- (NSArray<PTYTab *> *)tabOrderMovingTabs:(NSArray<PTYTab *> *)tabs beforeTabViewItem:(NSTabViewItem *)anchor NS_SWIFT_NAME(tabOrder(moving:before:));
+- (void)applyTabOrder:(NSArray<PTYTab *> *)target;
+- (PseudoTerminal *)terminalForTabBar:(PSMTabBarControl *)bar NS_SWIFT_NAME(terminal(forTabBar:));
+- (void)resolveDroppedTabGroupMembership:(PTYTab *)droppedTab
+                       insideGroupWithID:(NSString *)insideGroup
+                    placedInDisplayOrder:(BOOL)placedInDisplayOrder;
+// The vertical tab bar's order (see TabBarOrder).
+- (iTermTabBarOrderController *)tabBarOrderController;
+- (iTermTabBarOrderResult *)tabBarOrderResultForTabs:(NSArray<PTYTab *> *)tabs store:(BOOL)store;
+- (iTermTabBarSearchResult *)tabBarSearchResultForTabs:(NSArray<PTYTab *> *)tabs;
+
 @end
+
+// An -openTabWithArrangement:... option: the window index at which to insert
+// the tab.
+extern NSString *const iTermOpenTabArrangementInsertionIndexKey;
 
 

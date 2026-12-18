@@ -177,6 +177,64 @@ final class GraphDatabaseCodingTests: XCTestCase {
         XCTAssertEqual(graph.record, expected)
     }
 
+    func testDropsURLStoreValuesSavedByVersion3_4() throws {
+        // 3.4 merged the URL store's dictionary into its node. Its keys are dictionaries, which
+        // all hash alike, so unarchiving a large one is quadratic. Opening the database empties it.
+        let legacyStore: [String: Any] = [
+            "store": [["url": "https://example.com/", "param": "id=1"] as NSDictionary: 1] as NSDictionary,
+            "refcounts": Data([1, 2, 3])
+        ]
+        let otherPOD: [String: Any] = ["color": "red"]
+        do {
+            let raw = iTermSqliteDatabaseImpl(url: databaseURL, lockName: nil)
+            XCTAssertTrue(raw.lock())
+            XCTAssertTrue(raw.open())
+            try raw.executeUpdate("create table Node (key text not null, identifier text not null, parent integer not null, data blob)",
+                                  withArguments: [])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["", "", 0, Data()])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["app", "", 1, Data()])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["kURLStoreRestorableStateKey", "", 2, try serialize(legacyStore)])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["kScreenCharRestorableStateKey", "", 2, try serialize(otherPOD)])
+            raw.close()
+        }
+
+        let graph = openGraphDatabase()
+
+        let app = try XCTUnwrap(graph.record?.childRecord(withKey: "app", identifier: ""))
+        let urlStore = try XCTUnwrap(app.childRecord(withKey: "kURLStoreRestorableStateKey", identifier: ""))
+        XCTAssertEqual(urlStore.pod as NSDictionary, [:])
+        let screenChar = try XCTUnwrap(app.childRecord(withKey: "kScreenCharRestorableStateKey", identifier: ""))
+        XCTAssertEqual(screenChar.pod as NSDictionary, otherPOD as NSDictionary)
+        XCTAssertEqual(try nodeRows().map(\.pod), [[:], [:], [:], otherPOD as NSDictionary])
+    }
+
+    func testDropsURLStoreValuesOnlyOnFirstOpen() throws {
+        _ = openGraphDatabase()
+        closeGraphDatabase()
+
+        let laterPOD: [String: Any] = ["written": "after the migration"]
+        do {
+            let raw = iTermSqliteDatabaseImpl(url: databaseURL, lockName: nil)
+            XCTAssertTrue(raw.lock())
+            XCTAssertTrue(raw.open())
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["", "", 0, Data()])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["app", "", 1, Data()])
+            try raw.executeUpdate("insert into Node (key, identifier, parent, data) values (?, ?, ?, ?)",
+                                  withArguments: ["kURLStoreRestorableStateKey", "", 2, try serialize(laterPOD)])
+            raw.close()
+        }
+
+        _ = openGraphDatabase()
+
+        XCTAssertEqual(try nodeRows().map(\.pod), [[:], [:], laterPOD as NSDictionary])
+    }
+
     // MARK: - Incremental saves
 
     func testFirstSaveInsertsEveryNode() throws {
@@ -305,7 +363,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
         }
 
         let reopened = openGraphDatabase()
-        XCTAssertEqual(reopened.record.propertyListValue as? NSDictionary, dict)
+        XCTAssertEqual(reopened.record?.propertyListValue as? NSDictionary, dict)
     }
 
     func testManualArrayRoundTripsAndAppliesDeltaAfterReload() throws {
@@ -345,10 +403,9 @@ final class GraphDatabaseCodingTests: XCTestCase {
             ],
             "root" + iTermEncoderGraphRecordGenerationKeySuffix: 2,
         ]
-        XCTAssertEqual(reopened.record.propertyListValue as? NSDictionary, expected)
-
+        // The save dropped the in-memory pods, so check what it wrote.
         let reloaded = openGraphDatabase()
-        XCTAssertEqual(reloaded.record.propertyListValue as? NSDictionary, expected)
+        XCTAssertEqual(reloaded.record?.propertyListValue as? NSDictionary, expected)
     }
 
     private func journalMode() throws -> String {
@@ -407,7 +464,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
 
         XCTAssertEqual(try walSize(), 0)
         let reopened = openGraphDatabase()
-        let plist = try XCTUnwrap(reopened.record.propertyListValue as? NSDictionary)
+        let plist = try XCTUnwrap(reopened.record?.propertyListValue as? NSDictionary)
         XCTAssertEqual((plist["big"] as? String)?.count, 2 * 1024 * 1024)
     }
 
@@ -437,7 +494,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
         }
 
         let reopened = openGraphDatabase()
-        let plist = try XCTUnwrap(reopened.record.propertyListValue as? NSDictionary)
+        let plist = try XCTUnwrap(reopened.record?.propertyListValue as? NSDictionary)
         XCTAssertEqual(plist["myArray"] as? NSArray, myArray)
         XCTAssertEqual(plist["arrayOfDicts"] as? NSArray, arrayOfDicts)
     }
@@ -469,7 +526,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
         }
 
         let reopened = openGraphDatabase()
-        let plist = try XCTUnwrap(reopened.record.propertyListValue as? NSDictionary)
+        let plist = try XCTUnwrap(reopened.record?.propertyListValue as? NSDictionary)
         let tabs = try XCTUnwrap(plist["Tabs"] as? [NSDictionary])
         let tab = try XCTUnwrap(tabs.first)
         let root = try XCTUnwrap(tab["Root"] as? NSDictionary)
@@ -529,7 +586,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
         let syncAccepted = graph.updateSynchronously(true, block: { encoder in
             // By the time the sync save builds its delta, the async save must have published
             // its tree, rowids included, as the base.
-            let wrapper = graph.record.childRecord(withKey: "wrapper", identifier: "")
+            let wrapper = graph.record?.childRecord(withKey: "wrapper", identifier: "")
             let newnode = wrapper?.childRecord(withKey: "newnode", identifier: "")
             baseHadNewNode = (newnode?.rowid != nil)
             self.encodeWrapperWithNewNode(encoder, generation: 3)
@@ -541,7 +598,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
 
         // Duplicate rows would survive a relaunch as two siblings for one node.
         let reopened = openGraphDatabase()
-        let wrapper = try XCTUnwrap(reopened.record.childRecord(withKey: "wrapper", identifier: ""))
+        let wrapper = try XCTUnwrap(reopened.record?.childRecord(withKey: "wrapper", identifier: ""))
         XCTAssertEqual(wrapper.graphRecords.filter { $0.key == "newnode" }.count, 1)
     }
 }

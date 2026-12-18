@@ -47,7 +47,7 @@ class LastPassDataSource: CommandLinePasswordDataSource {
                 return nil
             }
             requestedAuthentication = true
-            guard let password = ModalPasswordAlert("Enter your LastPass master password:").run(window: nil) else {
+            guard let password = ModalPasswordAlert(String(localized: "LastPass.EnterMasterPassword", defaultValue: "Enter your LastPass master password:", comment: "Prompt for the user’s LastPass master password")).run(window: nil) else {
                 throw LPError.canceledByUser
             }
             return (password + "\n").data(using: .utf8)
@@ -504,7 +504,7 @@ class LastPassUtils {
     private static let usernameUserDefaultsKey = "LastPassUserName"
 
     static func showLoginUI() throws {
-        let alert = ModalPasswordAlert("Please log in to LastPass")
+        let alert = ModalPasswordAlert(String(localized: "LastPass.PleaseLogIn", defaultValue: "Please log in to LastPass", comment: "Prompt asking the user to log in to LastPass"))
         alert.username = iTermUserDefaults.userDefaults().string(forKey: usernameUserDefaultsKey) ?? ""
         if let password = alert.run(window: nil), let username = alert.username {
             iTermUserDefaults.userDefaults().set(alert.username, forKey: usernameUserDefaultsKey)

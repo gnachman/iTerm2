@@ -81,6 +81,7 @@ class TokenArray: IteratorProtocol, CustomDebugStringConvertible {
     }
 
     var peekRemaining: [VT100Token] {
+        it_assert(nextIndex <= count, "Token array consumed past its end: \(nextIndex) of \(count)")
         return (nextIndex..<count).map {
             CVectorGetVT100Token(&cvector, $0)
         }
@@ -116,13 +117,18 @@ class TokenArray: IteratorProtocol, CustomDebugStringConvertible {
         return hasNext
     }
 
-    func skipToEnd() {
-        DLog("skipToEnd")
+    // Marks every remaining token consumed, as after a gang token that held all of them executed.
+    func consumeAll() {
         if nextIndex >= count {
             return
         }
         nextIndex = count
         releaseBudget()
+    }
+
+    func skipToEnd() {
+        DLog("skipToEnd")
+        consumeAll()
     }
 
     private var dirty = true

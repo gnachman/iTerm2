@@ -108,7 +108,14 @@ for unrelated reasons, 519 of 1079 units not current; the dynamic rows were
 checked one by one against the current source). Line numbers are current at
 the commit “Add a sanitized stored-state corpus and the tools that make and check it”; where they differ from the database row the entry says so (two
 rows in `iTermUserDefaultsObserver.m` moved by one line). Every row was
-found in the current source; none is missing.
+found in the current source; none is missing. On 2026-12-14 the
+registry was brought to the commit “Record the migration work of the day of
+2026-12-14” and its database: eleven rows it lacked were read and entered
+(four of them sites that had moved to another file or method, seven new),
+the entry for `NSUserDefaults+iTerm.m` was removed with that file, the
+status bar class lookup moved to section 9 with its move to Swift, and
+`reflective_registry.py update` brought every section 3 bullet line and the
+summary table to that database.
 
 **How to regenerate the list of sites.** Either
 `python3 tools/swift_migration/codedb/codedb.py reflective` (dynamic rows
@@ -148,14 +155,14 @@ argument; lines drift.
 
 | Mechanism | CLOSED | GENERIC | OPEN-INTERNAL | OPEN-EXTERNAL | NOT-REFLECTIVE | UNRESOLVED | Total |
 |---|---|---|---|---|---|---|---|
-| Selector from a string | 11 | 0 | 0 | 0 | 0 | 0 | 11 |
+| Selector from a string | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
 | Calling by selector | 12 | 13 | 1 | 2 | 0 | 0 | 28 |
-| Responds-to checks and forwarding | 10 | 14 | 0 | 5 | 0 | 0 | 29 |
-| Target-action (menu items and controls) | 10 | 16 | 0 | 0 | 13 | 0 | 39 |
-| Class from a string or made at run time | 5 | 0 | 0 | 6 | 0 | 0 | 11 |
-| Key-value coding, observing, bindings and sort keys | 9 | 0 | 0 | 5 | 0 | 0 | 14 |
-| Runtime method and property functions | 23 | 8 | 0 | 0 | 0 | 0 | 31 |
-| **Total** | **80** | **51** | **1** | **18** | **13** | **0** | **163** |
+| Responds-to checks and forwarding | 11 | 16 | 0 | 5 | 0 | 0 | 32 |
+| Target-action (menu items and controls) | 11 | 16 | 0 | 0 | 13 | 0 | 40 |
+| Class from a string or made at run time | 5 | 0 | 0 | 5 | 0 | 0 | 10 |
+| Key-value coding, observing, bindings and sort keys | 8 | 0 | 0 | 5 | 0 | 0 | 13 |
+| Runtime method and property functions | 23 | 10 | 0 | 0 | 0 | 0 | 33 |
+| **Total** | **82** | **55** | **1** | **17** | **13** | **0** | **168** |
 
 Callers of generic helpers (section 4, not database rows): 12 sites; CLOSED 12, GENERIC 0.
 
@@ -181,7 +188,7 @@ A selector is written as the runtime spells it; `Class.key` is a key-value codin
 | `add:` | selector |  |  | Toolbelt/iTermToolActions.m in iTermToolActionsNewButton, Toolbelt/iTermToolSnippets.m in iTermToolSnippetsNewButton |
 | `addAndCommit:` | selector |  |  | StatusBar/Components/iTermStatusBarGitComponent.m in -[iTermStatusBarGitComponent openMenuWithView:] |
 | `addAnnotationWithCompletion:startX:startY:endX:endY:text:` | selector |  |  | Language/iTermBuiltInFunctions.m in -[iTermBuiltInMethod callWithArguments:connectionKey:cancellation:completion:], Language/iTermReflection.m in -[iTermReflection reflectedArguments] |
-| `addDeleteClicked:` | selector |  |  | Settings/GeneralPreferencesViewController.m in -[iTermManualAIModelsPanelController makeSegmentedControlWithSegments:action:] |
+| `addDeleteClicked:` | selector |  |  | Settings/iTermManualAIModelsPanelController.m in -[iTermManualAIModelsPanelController makeSegmentedControlWithSegments:action:] |
 | `addNote:` | selector |  |  | ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:] |
 | `addTrigger:` | selector |  |  | ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:] |
 | `adjustBottom:` | selector |  |  | Settings/iTermBadgeConfigurationWindowController.m in -[iTermBadgeConfigurationBadgeView mouseDragged:] |
@@ -216,8 +223,10 @@ A selector is written as the runtime spells it; `Class.key` is a key-value codin
 | `checkout:` | selector |  |  | StatusBar/Components/iTermStatusBarGitComponent.m in -[iTermStatusBarGitComponent openMenuWithView:] |
 | `clearTextViewBuffer:` | selector |  |  | ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:] |
 | `closeCurrentSession:` | selector |  |  | Companion/CompanionWizardWindowController.swift in CompanionWizardWindowController.validateMenuItem(_:) |
+| `closeOtherTabs:` | selector |  |  | TerminalView/PseudoTerminal.m in -[PseudoTerminal tabView:menuForTabViewItem:] |
 | `closeTabGroup:` | selector |  |  | TerminalView/PseudoTerminal.m in -[PseudoTerminal reconcileTabGroupDefinitionForTab:] |
 | `closeTabsOutsideGroup:` | selector |  |  | TerminalView/PseudoTerminal.m in -[PseudoTerminal reconcileTabGroupDefinitionForTab:] |
+| `closeTabsOutsideSelection:` | selector |  |  | TerminalView/PseudoTerminal.m in -[PseudoTerminal tabView:menuForTabViewItem:] |
 | `closeTabsRightOfGroup:` | selector |  |  | TerminalView/PseudoTerminal.m in -[PseudoTerminal reconcileTabGroupDefinitionForTab:] |
 | `closeTextViewSession:` | selector |  |  | ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:] |
 | `collapseTabGroupFromMenu:` | selector |  |  | TerminalView/PseudoTerminal.m in -[PseudoTerminal reconcileTabGroupDefinitionForTab:] |
@@ -273,7 +282,7 @@ A selector is written as the runtime spells it; `Class.key` is a key-value codin
 | `dumpStateResponse:pane:` | selector |  |  | tmux/TmuxController.m in -[TmuxController listWindowsInSessionNumber:target:selector:object:] (also TmuxGateway.m in -[TmuxGateway dictionaryForCommand:responseTarget:responseSelector:responseObject:flags:]), tmux/TmuxGateway.m in -[TmuxGateway currentCommandSelector] |
 | `duplicateTabGroup:` | selector |  |  | TerminalView/PseudoTerminal.m in -[PseudoTerminal reconcileTabGroupDefinitionForTab:] |
 | `edit:` | selector |  |  | Toolbelt/iTermToolActions.m in iTermToolActionsNewButton, Toolbelt/iTermToolSnippets.m in iTermToolSnippetsNewButton |
-| `editControlClicked:` | selector |  |  | Settings/GeneralPreferencesViewController.m in -[iTermManualAIModelsPanelController makeSegmentedControlWithSegments:action:] |
+| `editControlClicked:` | selector |  |  | Settings/iTermManualAIModelsPanelController.m in -[iTermManualAIModelsPanelController makeSegmentedControlWithSegments:action:] |
 | `editTextViewSession:` | selector |  |  | ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:] |
 | `effectiveAppearance` | not in database: SDK or AppKit-private name |  | SDK or AppKit-private | Language/iTermGlobalScopeController.m in -[iTermGlobalScopeControllerModernImpl init] |
 | `executeShellCommand:args:dir:env:reply:` | selector |  | XPC wire format (selector sent by name) | SlowOperationXPC/iTermSlowOperationGateway.m in -[iTermSlowOperationGateway connect] |
@@ -326,7 +335,7 @@ A selector is written as the runtime spells it; `Class.key` is a key-value codin
 | `imageRectForBounds:` | not in database: SDK or AppKit-private name |  | SDK or AppKit-private | Categories/NSTableView+iTerm.m in -[iTermToolbeltOutlineView makeViewWithIdentifier:owner:] |
 | `importColorPreset:` | selector |  |  | Settings/ProfilesColorsPreferencesViewController.m in -[ProfilesColorsPreferencesViewController addPresetItemWithTitle:action:] |
 | `initialListWindowsResponse:` | selector |  |  | tmux/TmuxController.m in -[TmuxController listWindowsInSessionNumber:target:selector:object:] (also TmuxGateway.m in -[TmuxGateway dictionaryForCommand:responseTarget:responseSelector:responseObject:flags:]), tmux/TmuxGateway.m in -[TmuxGateway currentCommandSelector] |
-| `initWithConfiguration:scope:` | selector |  |  | StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:] |
+| `initWithConfiguration:scope:` | selector |  |  | StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:) |
 | `initWithDictionary:` | selector |  |  | DataStructuresAlgorithms/IntervalTree.m in -[IntervalTree restoreFromDictionary:], Marks/iTermMark.m in +[iTermMark intervalTreeObjectWithDictionaryWithTypeInformation:] |
 | `InjectJavascriptContentTrigger` | class | `InjectJavascriptContentTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
 | `InjectJavascriptURLTrigger` | class | `InjectJavascriptURLTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
@@ -368,6 +377,7 @@ A selector is written as the runtime spells it; `Class.key` is a key-value codin
 | `iTermProfilesWindowRestorer` | class | `iTermProfilesWindowRestorer` | persisted by name by AppKit (saved application state) | Settings/Profiles/iTermProfilesWindowController.m in -[iTermProfilesWindowController initWithWindowNibName:] |
 | `iTermRPCTrigger` | class | `iTermRPCTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
 | `iTermScriptCallCancellation` | class | `iTermScriptCallCancellation` | class name read from a type encoding | Language/iTermBuiltInFunctions.m in +[iTermBuiltInMethod argumentDictionaryFromArray:] |
+| `iTermSemanticHistoryPrefsControllerCaveatTextField` | class | `iTermSemanticHistoryPrefsControllerCaveatTextField` | also a xib custom class | Settings/Pages/ProfilesSemanticHistoryPage.swift in SemanticHistoryEditor.init(context:) |
 | `iTermSetNamedMarkTrigger` | class | `iTermSetNamedMarkTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
 | `iTermSetProfileBooleanTrigger` | class | `iTermSetProfileBooleanTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
 | `iTermSetTabStatusTrigger` | class | `iTermSetTabStatusTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
@@ -375,40 +385,40 @@ A selector is written as the runtime spells it; `Class.key` is a key-value codin
 | `iTermSetUserVariableTrigger` | class | `iTermSetUserVariableTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
 | `iTermSGRTrigger` | class | `iTermSGRTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
 | `iTermShellPromptTrigger` | class | `iTermShellPromptTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
-| `iTermStatusBarActionComponent` | class | `iTermStatusBarActionComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarActionMenuComponent` | class | `iTermStatusBarActionMenuComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarAttributedTextComponent` | class | `iTermStatusBarAttributedTextComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarBatteryComponent` | class | `iTermStatusBarBatteryComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarActionComponent` | class | `iTermStatusBarActionComponent` | persisted by name | PTYSession/UntrustedProfileProperties.swift in UntrustedProfileProperties.forbiddenComponentClasses, StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarActionMenuComponent` | class | `iTermStatusBarActionMenuComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarAttributedTextComponent` | class | `iTermStatusBarAttributedTextComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarBatteryComponent` | class | `iTermStatusBarBatteryComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
 | `iTermStatusBarBuiltInComponentFactory` | class | `iTermStatusBarBuiltInComponentFactory` | crosses a process boundary by name (pasteboard archive) | Categories/NSData+iTerm.m in +[NSData(iTerm) it_dataWithArchivedObject:] |
-| `iTermStatusBarClockComponent` | class | `iTermStatusBarClockComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarComposerComponent` | class | `iTermStatusBarComposerComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarCPUUtilizationComponent` | class | `iTermStatusBarCPUUtilizationComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarFilterComponent` | class | `iTermStatusBarFilterComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarFixedSpacerComponent` | class | `iTermStatusBarFixedSpacerComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarFunctionCallComponent` | class | `iTermStatusBarFunctionCallComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarGitComponent` | class | `iTermStatusBarGitComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarHostnameComponent` | class | `iTermStatusBarHostnameComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarJobComponent` | class | `iTermStatusBarJobComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarMemoryUtilizationComponent` | class | `iTermStatusBarMemoryUtilizationComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarNetworkUtilizationComponent` | class | `iTermStatusBarNetworkUtilizationComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarPlaceholderComponent` | class | `iTermStatusBarPlaceholderComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarProgressComponent` | class | `iTermStatusBarProgressComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarClockComponent` | class | `iTermStatusBarClockComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarComposerComponent` | class | `iTermStatusBarComposerComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarCPUUtilizationComponent` | class | `iTermStatusBarCPUUtilizationComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarFilterComponent` | class | `iTermStatusBarFilterComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarFixedSpacerComponent` | class | `iTermStatusBarFixedSpacerComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarFunctionCallComponent` | class | `iTermStatusBarFunctionCallComponent` | persisted by name | PTYSession/UntrustedProfileProperties.swift in UntrustedProfileProperties.forbiddenComponentClasses, StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarGitComponent` | class | `iTermStatusBarGitComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarHostnameComponent` | class | `iTermStatusBarHostnameComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarJobComponent` | class | `iTermStatusBarJobComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarMemoryUtilizationComponent` | class | `iTermStatusBarMemoryUtilizationComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarNetworkUtilizationComponent` | class | `iTermStatusBarNetworkUtilizationComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarPlaceholderComponent` | class | `iTermStatusBarPlaceholderComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarProgressComponent` | class | `iTermStatusBarProgressComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
 | `iTermStatusBarRPCComponentFactory` | class | `iTermStatusBarRPCComponentFactory` | crosses a process boundary by name (pasteboard archive) | Categories/NSData+iTerm.m in +[NSData(iTerm) it_dataWithArchivedObject:] |
-| `iTermStatusBarRPCProvidedAttributedTextComponent` | class | `iTermStatusBarRPCProvidedAttributedTextComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarRPCProvidedTextComponent` | class | `iTermStatusBarRPCProvidedTextComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarSearchFieldComponent` | class | `iTermStatusBarSearchFieldComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarRPCProvidedAttributedTextComponent` | class | `iTermStatusBarRPCProvidedAttributedTextComponent` | persisted by name | PTYSession/UntrustedProfileProperties.swift in UntrustedProfileProperties.forbiddenComponentClasses, StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarRPCProvidedTextComponent` | class | `iTermStatusBarRPCProvidedTextComponent` | persisted by name | PTYSession/UntrustedProfileProperties.swift in UntrustedProfileProperties.forbiddenComponentClasses, StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarSearchFieldComponent` | class | `iTermStatusBarSearchFieldComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
 | `iTermStatusBarSetupElement` | class | `iTermStatusBarSetupElement` | crosses a process boundary by name (pasteboard archive) | Categories/NSData+iTerm.m in +[NSData(iTerm) it_dataWithArchivedObject:] |
-| `iTermStatusBarSnippetMenuComponent` | class | `iTermStatusBarSnippetMenuComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarSparklinesComponent` | class | `iTermStatusBarSparklinesComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarSpringComponent` | class | `iTermStatusBarSpringComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarSwiftyStringComponent` | class | `iTermStatusBarSwiftyStringComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarTextComponent` | class | `iTermStatusBarTextComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarTmuxLeftComponent` | class | `iTermStatusBarTmuxLeftComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarTmuxRightComponent` | class | `iTermStatusBarTmuxRightComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarTriggersComponent` | class | `iTermStatusBarTriggersComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarUsernameComponent` | class | `iTermStatusBarUsernameComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarVariableBaseComponent` | class | `iTermStatusBarVariableBaseComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
-| `iTermStatusBarWorkingDirectoryComponent` | class | `iTermStatusBarWorkingDirectoryComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarSnippetMenuComponent` | class | `iTermStatusBarSnippetMenuComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarSparklinesComponent` | class | `iTermStatusBarSparklinesComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarSpringComponent` | class | `iTermStatusBarSpringComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarSwiftyStringComponent` | class | `iTermStatusBarSwiftyStringComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarTextComponent` | class | `iTermStatusBarTextComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarTmuxLeftComponent` | class | `iTermStatusBarTmuxLeftComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarTmuxRightComponent` | class | `iTermStatusBarTmuxRightComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarTriggersComponent` | class | `iTermStatusBarTriggersComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarUsernameComponent` | class | `iTermStatusBarUsernameComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarVariableBaseComponent` | class | `iTermStatusBarVariableBaseComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
+| `iTermStatusBarWorkingDirectoryComponent` | class | `iTermStatusBarWorkingDirectoryComponent` | persisted by name | StatusBar/Components/iTermStatusBarBaseComponent.m in +[iTermStatusBarBaseComponent statusBarComponentIdentifier], StatusBar/Components/iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory initWithCoder:], StatusBar/Core/StatusBarComponentClass.swift in StatusBarComponentClass.named(_:), StatusBar/Core/iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (also iTermStatusBarBaseComponent.m in -[iTermStatusBarBuiltInComponentFactory encodeWithCoder:]) |
 | `iTermTuple` | class | `iTermTuple` | persisted by name (allowed when reading state-restoration archives) | Categories/NSData+iTerm.m in -[NSData(iTerm) it_unarchivedObjectOfBasicClassesWithError:] |
 | `iTermUserNotificationTrigger` | class | `iTermUserNotificationTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
 | `listedWindowsToOpenOne:forWindowIdAndAffinities:` | selector |  |  | tmux/TmuxController.m in -[TmuxController listWindowsInSessionNumber:target:selector:object:] (also TmuxGateway.m in -[TmuxGateway dictionaryForCommand:responseTarget:responseSelector:responseObject:flags:]), tmux/TmuxGateway.m in -[TmuxGateway currentCommandSelector] |
@@ -511,7 +521,7 @@ A selector is written as the runtime spells it; `Class.key` is a key-value codin
 | `sendFloatingPaneToBackFromContextMenu:` | selector |  |  | ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:] |
 | `sendSelection:` | selector |  |  | ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:] |
 | `SendTextTrigger` | class | `SendTextTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
-| `sendTmuxCommandMethodDidComplete:completion:` | selector |  |  | tmux/TmuxController.m in -[TmuxController listWindowsInSessionNumber:target:selector:object:] (also TmuxGateway.m in -[TmuxGateway dictionaryForCommand:responseTarget:responseSelector:responseObject:flags:]), tmux/TmuxGateway.m in -[TmuxGateway currentCommandSelector] |
+| `sendTmuxCommandMethodDidComplete:completion:` | selector |  |  | tmux/TmuxController.m in -[TmuxController listWindowsInSessionNumber:target:selector:object:] (also TmuxGateway.m in -[TmuxGateway dictionaryForCommand:responseTarget:responseSelector:responseObject:flags:]), tmux/TmuxGateway.m in -[TmuxGateway currentCommandSelector], tmux/TmuxGateway.m in -[TmuxGateway failCommandThatWillNeverBeAnswered:] |
 | `sendTmuxCommandWithCompletion:command:` | selector |  |  | Language/iTermBuiltInFunctions.m in -[iTermBuiltInMethod callWithArguments:connectionKey:cancellation:completion:], Language/iTermReflection.m in -[iTermReflection reflectedArguments] |
 | `setDelegate:` | selector |  | SDK or AppKit-private; defined on: the key mapper chosen at PTYSession.m in -[PTYSession updateKeyMapper], if it responds: `iTermStandardKeyMapper`, `iTermModernKeyMapper`, `iTermTermkeyKeyMapper`, `iTermModifyOtherKeysMapper1`, `iTermModifyOtherKeysMapper2` (property inherited from `iTermModifyOtherKeysMapper`); `iTermRawKeyMapper` has none | Categories/NSObject+iTerm.m in -[NSObject(iTerm) it_performNonObjectReturningSelector:withObject:] |
 | `SetDirectoryTrigger` | class | `SetDirectoryTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
@@ -642,8 +652,8 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/ContextMenu/iTermTextViewContextMenuHelper.m`
 
-- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:877` in `-[iTermTextViewContextMenuHelper selectorForSmartSelectionAction:]`: `NSSelectorFromString` on `dictionary[@(contextMenuAction)]`
-- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:920` in `-[iTermTextViewContextMenuHelper addCustomActionsToMenu:matchingText:line:]`: `initWithTitle:action:keyEquivalent:` on `mySelector`
+- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:881` in `-[iTermTextViewContextMenuHelper selectorForSmartSelectionAction:]`: `NSSelectorFromString` on `dictionary[@(contextMenuAction)]`
+- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:924` in `-[iTermTextViewContextMenuHelper addCustomActionsToMenu:matchingText:line:]`: `initWithTitle:action:keyEquivalent:` on `mySelector`
 
   **CLOSED.** `smartSelectionActionSelectorDictionary` (iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper smartSelectionActionSelectorDictionary]) maps each `ContextMenuActions` value to `NSStringFromSelector(@selector(...))`; an action dict whose kind is not in the table gives nil (no action). Reach: `contextMenuActionOpenFile:`, `contextMenuActionOpenURL:`, `contextMenuActionRunCommand:`, `contextMenuActionRunCoprocess:`, `contextMenuActionSendText:`, `contextMenuActionRunCommandInWindow:`, `contextMenuActionCopy:`. `validateMenuItem:` compares `NSStringFromSelector(item.action)` against the same table, so these names must also stay in that table.
 
@@ -651,8 +661,8 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/SemanticHistory/iTermURLActionFactory.m`
 
-- `sources/SemanticHistory/iTermURLActionFactory.m:584` in `-[iTermURLActionFactory computeURLActionForSmartSelection:]`: `NSSelectorFromString` on `self.selectors[@(value)]`
-- `sources/SemanticHistory/iTermURLActionFactory.m:584` in `-[iTermURLActionFactory computeURLActionForSmartSelection:]`: `setSelector:` on `NSSelectorFromString(self.selectors[@(value)])`
+- `sources/SemanticHistory/iTermURLActionFactory.m:583` in `-[iTermURLActionFactory computeURLActionForSmartSelection:]`: `NSSelectorFromString` on `self.selectors[@(value)]`
+- `sources/SemanticHistory/iTermURLActionFactory.m:583` in `-[iTermURLActionFactory computeURLActionForSmartSelection:]`: `setSelector:` on `NSSelectorFromString(self.selectors[@(value)])`
 
   **CLOSED.** `self.selectors` is passed in at iTermURLActionHelper.m in -[iTermURLActionHelper urlActionForClickAtCoord:respectingHardNewlines:alternate:completion:], which asks the helper's delegate; the only implementation (PTYTextView+ARC.m in -[PTYTextView(ARC) urlActionHelperSmartSelectionRules:]) returns `-[iTermTextViewContextMenuHelper smartSelectionActionSelectorDictionary]`, the table at iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper smartSelectionActionSelectorDictionary]. The selector is performed later at iTermURLActionHelper.m in -[iTermURLActionHelper finishOpeningTargetWithEvent:coord:inBackground:style:action:generation:smartSelectionActionsOnly:] on `smartSelectionActionTarget`, which is the context menu helper (PTYTextView.m in -[PTYTextView initWithFrame:]). Reach: the seven `contextMenuAction...:` selectors of that table.
 
@@ -669,12 +679,12 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Settings/iTermAdvancedSettingsViewController.m`
 
-- `sources/Settings/iTermAdvancedSettingsViewController.m:354` in `-[iTermAdvancedSettingsViewController toggleOnOff:]`: `NSSelectorFromString` on `selectorName`
-- `sources/Settings/iTermAdvancedSettingsViewController.m:355` in `-[iTermAdvancedSettingsViewController toggleOnOff:]`: `performSelector:withObject:` on `selector`
-- `sources/Settings/iTermAdvancedSettingsViewController.m:593` in `-[iTermAdvancedSettingsViewController valueInDictionary:]`: `NSSelectorFromString` on `getter`
-- `sources/Settings/iTermAdvancedSettingsViewController.m:594` in `-[iTermAdvancedSettingsViewController valueInDictionary:]`: `performSelector:` on `selector`
-- `sources/Settings/iTermAdvancedSettingsViewController.m:603` in `iTermAdvancedSettingsSaveSecureString`: `NSSelectorFromString` on `selectorName`
-- `sources/Settings/iTermAdvancedSettingsViewController.m:604` in `iTermAdvancedSettingsSaveSecureString`: `performSelector:withObject:` on `selector`
+- `sources/Settings/iTermAdvancedSettingsViewController.m:378` in `-[iTermAdvancedSettingsViewController toggleOnOff:]`: `NSSelectorFromString` on `selectorName`
+- `sources/Settings/iTermAdvancedSettingsViewController.m:379` in `-[iTermAdvancedSettingsViewController toggleOnOff:]`: `performSelector:withObject:` on `selector`
+- `sources/Settings/iTermAdvancedSettingsViewController.m:630` in `-[iTermAdvancedSettingsViewController valueInDictionary:]`: `NSSelectorFromString` on `getter`
+- `sources/Settings/iTermAdvancedSettingsViewController.m:631` in `-[iTermAdvancedSettingsViewController valueInDictionary:]`: `performSelector:` on `selector`
+- `sources/Settings/iTermAdvancedSettingsViewController.m:640` in `iTermAdvancedSettingsSaveSecureString`: `NSSelectorFromString` on `selectorName`
+- `sources/Settings/iTermAdvancedSettingsViewController.m:641` in `iTermAdvancedSettingsSaveSecureString`: `performSelector:withObject:` on `selector`
 
   **CLOSED.** Getter and setter names come from the setting dictionary keys `kAdvancedSettingGetter` and `kAdvancedSettingSetter`, which only `DEFINE_SECURE_BOILERPLATE` sets (iTermAdvancedSettingsModel.m in the DEFINE_SECURE_BOILERPLATE macro: `object_<name>` and `setFromObject_<CapitalizedName>:`). It is used twice: `DEFINE_SECURE_BOOL(enableSecureKeyboardEntryAutomatically, ...)` and `DEFINE_SECURE_STRING(browserBundleID, ...)`. Reach: `+object_enableSecureKeyboardEntryAutomatically`, `+setFromObject_EnableSecureKeyboardEntryAutomatically:`, `+object_browserBundleID`, `+setFromObject_BrowserBundleID:`.
 
@@ -682,7 +692,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/tmux/TmuxController.m`
 
-- `sources/tmux/TmuxController.m:4660` in `-[TmuxController didListWindows:userData:]`: `NSSelectorFromString` on `userData[1]`
+- `sources/tmux/TmuxController.m:4684` in `-[TmuxController didListWindows:userData:]`: `NSSelectorFromString` on `userData[1]`
 
   **CLOSED.** `userData[1]` is `NSStringFromSelector(selector)` stored by `-listWindowsInSessionNumber:target:selector:object:` (TmuxController.m in -[TmuxController listWindowsInSessionNumber:target:selector:object:]) and carried through `listWindowsTimerFired:` (internal string round trip). Callers pass `@selector(setWindows:forSession:)` (TmuxDashboardController.m in -[TmuxDashboardController reloadWindows], iTermTmuxWindowCache.m in -[iTermTmuxWindowCache tmuxControllerSessionsDidChange:] and -[iTermTmuxWindowCache tmuxControllerWindowsDidChange:]) and `@selector(didListWindows:forSession:)` (iTermTmuxWindowCache.m in -[iTermTmuxWindowCache tmuxControllerRegistryDidChange:]). No Swift callers (database Swift rows). Reach: `-[TmuxDashboardController setWindows:forSession:]`, `-[iTermTmuxWindowCache setWindows:forSession:]`, `-[iTermTmuxWindowCache didListWindows:forSession:]`.
 
@@ -690,11 +700,17 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/tmux/TmuxGateway.m`
 
-- `sources/tmux/TmuxGateway.m:581` in `-[TmuxGateway currentCommandSelector]`: `NSSelectorFromString` on `theString`
+- `sources/tmux/TmuxGateway.m:625` in `-[TmuxGateway currentCommandSelector]`: `NSSelectorFromString` on `theString`
 
   **CLOSED.** `currentCommandSelector` converts back the string stored by `-dictionaryForCommand:responseTarget:responseSelector:responseObject:flags:` (TmuxGateway.m in -[TmuxGateway dictionaryForCommand:responseTarget:responseSelector:responseObject:flags:], `NSStringFromSelector`), then `invokeCurrentCallbackWithError:` (TmuxGateway.m in -[TmuxGateway invokeCurrentCallbackWithError:]) calls it with `it_performNonObjectReturningSelector:withObject:withObject:`. The selectors are the `responseSelector:` arguments of `sendCommand:...`, `sendGuardedCommand:...` and `dictionaryForCommand:...`. A `git grep` of every `responseSelector:` argument finds only `@selector`/`#selector` literals, `nil`/`NULL`, and TmuxGateway.m in -[TmuxGateway sendCommand:responseTarget:responseSelector:], -[TmuxGateway sendCommand:responseTarget:responseSelector:responseObject:flags:] and -[TmuxGateway sendGuardedCommand:responseTarget:responseSelector:responseObject:flags:], which forward the parameter. Reach (by that scheme, 68 names): `checkForUTF8Response:`, `didChangeWhetherPaneFloats:request:`, `didFetch:`, `didFetchDefaultTerminal:`, `didFetchNow:completion:`, `didFetchTmuxPid:`, `didGetCurrentWindow:beforeSelecting:`, `didListPanes:forBuriedPanes:`, `didListWindows:userData:`, `didListWindowsSubsequentToSettingLayout:`, `didLoadServerIdentity:`, `didLoadTmuxClientName:`, `didMakeFloatingPane:completion:`, `didPause:panes:`, `didSelectWindow:selection:`, `didSetLayout:`, `didSetLayoutWithMovedDivider:`, `didSplit:state:`, `didSubscribe:handleID:`, `didSwapWindows:`, `dumpHistoryResponse:paneAndAlternate:`, `dumpStateResponse:pane:`, `getAffinitiesResponse:`, `getBuriedIndexesResponse:`, `getHiddenWindowsResponse:`, `getHotkeysResponse:`, `getOriginsResponse:`, `getPaneIDsResponseAndSetHotkeys:`, `getPaneIDsResponseAndSetTabColors:`, `getPendingOutputResponse:pane:`, `getPerTabSettingsResponse:`, `getPerWindowSettingsResponse:`, `getSessionGuidResponse:`, `getTabColorsResponse:`, `getTabGroupParentsResponse:`, `getTabGroupsResponse:`, `getUserVarsResponse:pane:`, `guessVersion18Response:`, `guessVersion21Response:`, `guessVersion22Response:`, `guessVersion23Response:`, `handleDisplayMessageVersion:`, `handleListKeys:`, `handlePingResponse:`, `handleResizeWindowResponse:`, `handleShowBuffer:`, `handleShowSetTitles:`, `handleShowSize:`, `handleStatusIntervalResponse:`, `handleStatusResponse:`, `initialListWindowsResponse:`, `listedWindowsToOpenOne:forWindowIdAndAffinities:`, `listSessionsResponse:`, `listWindowsResponse:`, `newWindowWithAffinityCreated:affinityWindowAndCompletion:`, `parseListWindowsResponseAndUpdateLayouts:`, `phonyCommandDidComplete:`, `printTmuxCommandOutputToScreen:`, `recordPanes:state:`, `requestDidComplete`, `responseForListWindows:toSetPartialOrder:`, `saveWindowOriginsResponse:`, `selector:`, `sendTmuxCommandMethodDidComplete:completion:`, `showWindowOptionsResponse:`, `windowPaneBrokeOutWithWindowId:setAffinityTo:`, `handle:`, `didListClients:completion:`. Swift: `#selector(TmuxGatewayReply.handle(_:))` (TmuxGateway+Replies.swift) and `#selector(didListClients(_:completion:))` (iTermTmuxClientTracker.swift in TmuxClientTracker.updateClients(completion:)). Tests also pass `TmuxTestReply.handle(_:)` and, in Objective-C tests, `recordReply:`, `handleResponse:`, `handleOtherReply:` and `handleGuardReply:` (ModernTests only, not listed as names). Rechecked against the database: the `@selector` arguments of all 145 sends of the four selectors and the Swift calls (TmuxGateway+Replies.swift in TmuxGateway.send(_:reply:), TmuxGateway.sendList(_:replies:) and TmuxGateway.sendGuardedForBranchReply(_:reply:), iTermTmuxClientTracker.swift in TmuxClientTracker.updateClients(completion:)) give exactly this set plus the test names. Regenerate with `git grep -h -o 'responseSelector: *@selector([^)]*)' -- sources` plus the Swift `#selector` form.
 
   Names: `checkForUTF8Response:`, `didChangeWhetherPaneFloats:request:`, `didFetch:`, `didFetchDefaultTerminal:`, `didFetchNow:completion:`, `didFetchTmuxPid:`, `didGetCurrentWindow:beforeSelecting:`, `didListPanes:forBuriedPanes:`, `didListWindows:userData:`, `didListWindowsSubsequentToSettingLayout:`, `didLoadServerIdentity:`, `didLoadTmuxClientName:`, `didMakeFloatingPane:completion:`, `didPause:panes:`, `didSelectWindow:selection:`, `didSetLayout:`, `didSetLayoutWithMovedDivider:`, `didSplit:state:`, `didSubscribe:handleID:`, `didSwapWindows:`, `dumpHistoryResponse:paneAndAlternate:`, `dumpStateResponse:pane:`, `getAffinitiesResponse:`, `getBuriedIndexesResponse:`, `getHiddenWindowsResponse:`, `getHotkeysResponse:`, `getOriginsResponse:`, `getPaneIDsResponseAndSetHotkeys:`, `getPaneIDsResponseAndSetTabColors:`, `getPendingOutputResponse:pane:`, `getPerTabSettingsResponse:`, `getPerWindowSettingsResponse:`, `getSessionGuidResponse:`, `getTabColorsResponse:`, `getTabGroupParentsResponse:`, `getTabGroupsResponse:`, `getUserVarsResponse:pane:`, `guessVersion18Response:`, `guessVersion21Response:`, `guessVersion22Response:`, `guessVersion23Response:`, `handleDisplayMessageVersion:`, `handleListKeys:`, `handlePingResponse:`, `handleResizeWindowResponse:`, `handleShowBuffer:`, `handleShowSetTitles:`, `handleShowSize:`, `handleStatusIntervalResponse:`, `handleStatusResponse:`, `initialListWindowsResponse:`, `listedWindowsToOpenOne:forWindowIdAndAffinities:`, `listSessionsResponse:`, `listWindowsResponse:`, `newWindowWithAffinityCreated:affinityWindowAndCompletion:`, `parseListWindowsResponseAndUpdateLayouts:`, `phonyCommandDidComplete:`, `printTmuxCommandOutputToScreen:`, `recordPanes:state:`, `requestDidComplete`, `responseForListWindows:toSetPartialOrder:`, `saveWindowOriginsResponse:`, `selector:`, `sendTmuxCommandMethodDidComplete:completion:`, `showWindowOptionsResponse:`, `windowPaneBrokeOutWithWindowId:setAffinityTo:`, `handle:`, `didListClients:completion:`.
+
+- `sources/tmux/TmuxGateway.m:601` in `-[TmuxGateway failCommandThatWillNeverBeAnswered:]`: `NSSelectorFromString` on `selectorName`
+
+  **CLOSED.** The method converts back the same stored selector string as the entry above (the `kCommandSelector` value of a command dictionary made by TmuxGateway.m in -[TmuxGateway dictionaryForCommand:responseTarget:responseSelector:responseObject:flags:]) and calls it with nil output through `it_performNonObjectReturningSelector:withObject:withObject:` (mentioned, not reached), but only for a command whose flags include `kTmuxGatewayCommandFailIfNeverAnswered`. Its callers are TmuxGateway.m in -[TmuxGateway failCommandsThatWillNeverBeAnswered] (commands still pending at a detach or disconnect) and -[TmuxGateway sendCommand:responseTarget:responseSelector:responseObject:flags:] (a command sent after the detach). A `git grep` for `kTmuxGatewayCommandFailIfNeverAnswered` finds one sender that sets the flag, PTYSession.m in -[PTYSession sendTmuxCommandWithCompletion:command:], with `@selector(sendTmuxCommandMethodDidComplete:completion:)`; every other `flags:` argument of a tmux command is a literal without that bit, and no Swift code names the flag. Reach: `-[PTYSession sendTmuxCommandMethodDidComplete:completion:]`, a subset of the entry above.
+
+  Names: `sendTmuxCommandMethodDidComplete:completion:`.
 
 #### `sources/tmux/TmuxStateParser.m`
 
@@ -709,7 +725,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `ThirdParty/PSMTabBarControl/source/PSMTabBarCell.m`
 
-- `ThirdParty/PSMTabBarControl/source/PSMTabBarCell.m:166` in `-[PSMWeakTimer timerDidFire:]`: `methodForSelector:` on `_selector`
+- `ThirdParty/PSMTabBarControl/source/PSMTabBarCell.m:171` in `-[PSMWeakTimer timerDidFire:]`: `methodForSelector:` on `_selector`
 
   **GENERIC.** Private weak timer in PSMTabBarCell.m. One caller: `-[PSMTabBarCell reallySetStringValue:]` (PSMTabBarCell.m in -[PSMTabBarCell reallySetStringValue:]) passes `@selector(updateStringValue:)`, static. Reach: `-[PSMTabBarCell updateStringValue:]`.
 
@@ -717,7 +733,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/API/iTermAPIHelper.m`
 
-- `sources/API/iTermAPIHelper.m:3698` in `-[iTermAPIHelper apiServerMenuItem:handler:]`: `sendAction:to:from:` on `menuItem.action`
+- `sources/API/iTermAPIHelper.m:3751` in `-[iTermAPIHelper apiServerMenuItem:handler:]`: `sendAction:to:from:` on `menuItem.action`
 
   **OPEN-EXTERNAL.** Python API `MenuItemRequest`: the client names a main-menu item by identifier; the action of that live `NSMenuItem` is sent. Allowlist: only items found in `[NSApp mainMenu]` by `menuItemWithIdentifier:inMenu:` and enabled after `[menu update]`. Reach: every action selector of a main-menu item (MainMenu.xib plus menu items built in code); enumerated by the entry-point census and xib binding tests, not here.
 
@@ -725,8 +741,8 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/AppKit/iTermApplicationDelegate.m`
 
-- `sources/AppKit/iTermApplicationDelegate.m:3428` in `-[iTermApplicationDelegate performUndoRedoSelector:sender:]`: `performSelector:withObject:` on `selector`
-- `sources/AppKit/iTermApplicationDelegate.m:3449` in `-[iTermApplicationDelegate responderForUndoRedoSelector:menuItem:]`: `respondsToSelector:` on `selector`
+- `sources/AppKit/iTermApplicationDelegate.m:3441` in `-[iTermApplicationDelegate performUndoRedoSelector:sender:]`: `performSelector:withObject:` on `selector`
+- `sources/AppKit/iTermApplicationDelegate.m:3462` in `-[iTermApplicationDelegate responderForUndoRedoSelector:menuItem:]`: `respondsToSelector:` on `selector`
 
   **CLOSED.** `performUndoRedoSelector:sender:` is called only with `@selector(undo:)` and `@selector(redo:)` (iTermApplicationDelegate.m in -[iTermApplicationDelegate performUndo:] and -[iTermApplicationDelegate performRedo:]); `responderForUndoRedoSelector:menuItem:` also from `validateUndoRedoMenuItem:selector:allowMigration:` with the same two selectors. Reach: `undo:` and `redo:` on any responder in the key window chain that also conforms to NSMenuItemValidation (for example settings window controllers with private undo managers).
 
@@ -734,7 +750,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Categories/NSMenu+iTerm.m`
 
-- `sources/Categories/NSMenu+iTerm.m:64` in `-[NSMenu(iTermAdditions) it_selectMenuItemWithTitle:identifier:]`: `sendAction:to:from:` on `[target action]`
+- `sources/Categories/NSMenu+iTerm.m:57` in `-[NSMenu(iTermAdditions) it_selectMenuItemWithTitle:identifier:]`: `sendAction:to:from:` on `[target action]`
 
   **OPEN-EXTERNAL.** Fires a main-menu item chosen by title and identifier. Callers: `+[PTYSession selectMenuItem:]` (PTYSession.m in +[PTYSession selectMenuItem:]), reached from key binding actions of type Select Menu Item (PTYSession.m in +[PTYSession performKeyBindingAction:event:] and -[PTYSession reallyPerformKeyBindingAction:event:]; the parameter comes from the user's key mappings in preferences), `-[PTYSession textViewSelectMenuItemWithIdentifier:title:]` (PTYSession.m in -[PTYSession textViewSelectMenuItemWithIdentifier:title:], called from `-[PTYTextView(PointerDelegate) selectMenuItemWithIdentifier:title:event:]`, PTYTextView.m in -[PTYTextView(PointerDelegate) selectMenuItemWithIdentifier:title:event:], a pointer action from the user's pointer bindings), and in Swift `iTermBrowserPointerActionPerformer.selectMenuItem(withIdentifier:title:event:)` (iTermBrowserPointerActionPerformer.swift in iTermBrowserPointerActionPerformer.selectMenuItem(withIdentifier:title:event:), `NSApp.mainMenu?.it_selectItem(withTitle:identifier:)`, the Swift name of the same method; the browser's pointer actions). Allowlist: only items that exist in `NSApp.mainMenu`, with a recursion guard. Reach: every main-menu action selector (MainMenu.xib plus code-built items); see the entry-point census.
 
@@ -762,7 +778,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/FileTransfer/FileTransferManager.m`
 
-- `sources/FileTransfer/FileTransferManager.m:254` in `-[FileTransferManager performMenuActionOnRunLoop:inModes:]`: `performSelector:withObject:afterDelay:inModes:` on `selector`
+- `sources/FileTransfer/FileTransferManager.m:255` in `-[FileTransferManager performMenuActionOnRunLoop:inModes:]`: `performSelector:withObject:afterDelay:inModes:` on `selector`
 
   **GENERIC.** `performMenuActionOnRunLoop:inModes:` callers (database send rows) pass `@selector(pressDownloadsMenu)` (FileTransferManager.m in -[FileTransferManager openDownloadsMenu]), `@selector(pressUploadsMenu)` (-[FileTransferManager openUploadsMenu]) and `@selector(refreshMenuBarNow)` (-[FileTransferManager refreshMenuBarIfNeeded]). No Swift callers.
 
@@ -802,13 +818,13 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/PTYSession/PTYSession.m`
 
-- `sources/PTYSession/PTYSession.m:5545` in `+[PTYSession _recursiveSelectMenuWithSelector:inMenu:]`: `sendAction:to:from:` on `[item action]`
+- `sources/PTYSession/PTYSession.m:5686` in `+[PTYSession _recursiveSelectMenuWithSelector:inMenu:]`: `sendAction:to:from:` on `[item action]`
 
   **CLOSED.** `+_recursiveSelectMenuWithSelector:inMenu:` is called only from `+selectMenuItemWithSelector:` (PTYSession.m in +[PTYSession selectMenuItemWithSelector:]), whose callers pass `@selector(undo:)` (PTYSession.m in +[PTYSession performKeyBindingAction:event:] and -[PTYSession reallyPerformKeyBindingAction:event:]). Reach: the main-menu item whose action is `undo:`.
 
   Names: `undo:`.
 
-- `sources/PTYSession/PTYSession.m:26735` in `-[PTYSession composerManager:forwardMenuItem:]`: `performSelector:withObject:` on `menuItem.action`
+- `sources/PTYSession/PTYSession.m:27597` in `-[PTYSession composerManager:forwardMenuItem:]`: `performSelector:withObject:` on `menuItem.action`
 
   **CLOSED.** The menu item is the sender of `copy:`, `copyWithStyles:` or `copyWithControlSequences:` on `ComposerTextView` (ComposerTextView.swift in ComposerTextView.copy(_:), ComposerTextView.copyWithStyles(_:) and ComposerTextView.copyWithControlSequences(_:)), forwarded through `iTermMinimalComposerViewController` and `iTermComposerManager`. Its action is the method that received it. Reach on `PTYTextView`: `copy:`, `copyWithStyles:`, `copyWithControlSequences:`.
 
@@ -824,7 +840,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/iTermController/iTermController.m`
 
-- `sources/iTermController/iTermController.m:918` in `-[iTermController addBookmarksToMenu:supermenu:withSelector:openAllSelector:startingAt:]`: `setSelector:` on `selector`
+- `sources/iTermController/iTermController.m:943` in `-[iTermController addBookmarksToMenu:supermenu:withSelector:openAllSelector:startingAt:]`: `setSelector:` on `selector`
 
   **GENERIC.** `addBookmarksToMenu:supermenu:withSelector:openAllSelector:startingAt:` callers: iTermApplicationDelegate.m in -[iTermApplicationDelegate newSessionMenu:title:selector:openAllSelector:] (from `newSessionMenu:...`, whose callers in -[iTermApplicationDelegate applicationDockMenu:] pass `newSessionInWindowAtIndex:`/`newSessionsInNewWindow:` and `newSessionInTabAtIndex:`/`newSessionsInWindow:`), PseudoTerminal.m in -[PseudoTerminal menuForEvent:menu:] (same selectors). Reach: those four.
 
@@ -843,7 +859,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/AppKit/iTermApplicationDelegate.m`
 
-- `sources/AppKit/iTermApplicationDelegate.m:647` in `-[iTermApplicationDelegate firstResponderForMenuItem:]`: `respondsToSelector:` on `menuItem.action`
+- `sources/AppKit/iTermApplicationDelegate.m:648` in `-[iTermApplicationDelegate firstResponderForMenuItem:]`: `respondsToSelector:` on `menuItem.action`
 
   **CLOSED.** Only caller is `-[iTermApplicationDelegate toggleTriggerEnabled:]` (iTermApplicationDelegate.m in -[iTermApplicationDelegate toggleTriggerEnabled:]), whose sender is the menu item built at iTermApplicationDelegate.m in -[iTermApplicationDelegate menuNeedsUpdate:] with `@selector(toggleTriggerEnabled:)`. Reach: `toggleTriggerEnabled:` on the first responder chain (implemented by `PseudoTerminal`, declared in NSResponder+iTerm.h).
 
@@ -851,11 +867,11 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/ExternalSessionState/iTermColorMap.m`
 
-- `sources/ExternalSessionState/iTermColorMap.m:863` in `-[iTermColorMapSanitizingAdapter forwardingTargetForSelector:]`: `respondsToSelector:` on `aSelector`
-- `sources/ExternalSessionState/iTermColorMap.m:870` in `-[iTermColorMapSanitizingAdapter respondsToSelector:]`: `respondsToSelector:` on `aSelector`
-- `sources/ExternalSessionState/iTermColorMap.m:870` in `-[iTermColorMapSanitizingAdapter respondsToSelector:]`: `respondsToSelector:` on `aSelector`
-- `sources/ExternalSessionState/iTermColorMap.m:874` in `-[iTermColorMapSanitizingAdapter methodSignatureForSelector:]`: `methodSignatureForSelector:` on `aSelector`
-- `sources/ExternalSessionState/iTermColorMap.m:878` in `-[iTermColorMapSanitizingAdapter forwardInvocation:]`: `respondsToSelector:` on `anInvocation.selector`
+- `sources/ExternalSessionState/iTermColorMap.m:898` in `-[iTermColorMapSanitizingAdapter forwardingTargetForSelector:]`: `respondsToSelector:` on `aSelector`
+- `sources/ExternalSessionState/iTermColorMap.m:905` in `-[iTermColorMapSanitizingAdapter respondsToSelector:]`: `respondsToSelector:` on `aSelector`
+- `sources/ExternalSessionState/iTermColorMap.m:905` in `-[iTermColorMapSanitizingAdapter respondsToSelector:]`: `respondsToSelector:` on `aSelector`
+- `sources/ExternalSessionState/iTermColorMap.m:909` in `-[iTermColorMapSanitizingAdapter methodSignatureForSelector:]`: `methodSignatureForSelector:` on `aSelector`
+- `sources/ExternalSessionState/iTermColorMap.m:913` in `-[iTermColorMapSanitizingAdapter forwardInvocation:]`: `respondsToSelector:` on `anInvocation.selector`
 
   **GENERIC.** `iTermColorMapSanitizingAdapter` is an NSProxy (declared `NSProxy<iTermColorMapReading>`) that forwards to `_impl` or `_source`. The selector is whatever is sent to the proxy; senders are compiler-visible sends on `id<iTermColorMapReading>`. Reach: methods of `iTermColorMapReading` on `iTermColorMapSanitizingAdapterImpl` and `iTermColorMap`. The proxy must stay Objective-C ([hidden-callers.md section 5](hidden-callers.md)); its targets keep their selectors and type encodings.
 
@@ -863,11 +879,19 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Infrastructure/Views/iTermFocusReportingTextField.m`
 
-- `sources/Infrastructure/Views/iTermFocusReportingTextField.m:40` in `-[iTermTextView validateMenuItem:]`: `respondsToSelector:` on `menuItem.action`
+- `sources/Infrastructure/Views/iTermFocusReportingTextField.m:39` in `-[iTermTextView validateMenuItem:]`: `respondsToSelector:` on `menuItem.action`
 
   **CLOSED.** Guarded by `menuItem.action == @selector(performFindPanelAction:)`. Reach: `performFindPanelAction:` and `validateMenuItem:` on responders after the text view.
 
   Names: `performFindPanelAction:`, `validateMenuItem:`.
+
+#### `sources/Infrastructure/Views/iTermImageWell.m`
+
+- `sources/Infrastructure/Views/iTermImageWell.m:140` in `-[iTermImageWell validateMenuItem:]`: `respondsToSelector:` on `action`
+
+  **CLOSED.** In the sense of the Toolbelt `validateMenuItem:` entries: the image well enables a menu item when it responds to the item's action. The well builds no menu of its own, so the actions are those of menu items validated against the well as first responder: the main-menu actions, which the census owns (section 2's rule), and the editing actions that `NSImageView` implements in AppKit, which are not app code. The well's own empty overrides of `delete:`, `cut:` and `paste:` (mentioned, not reached) are answered NO by an `@selector` comparison before the check; a port must keep those three overrides and the comparison, or an editable well would again change its picture without telling its delegate.
+
+  Names: none.
 
 #### `sources/Infrastructure/Views/iTermKeyboardNavigatableTableView.m`
 
@@ -894,6 +918,17 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
   **GENERIC.** `iTermWeakReference` NSProxy: forwards to the weakly held object; `respondsToSelector:` special-cases `weaklyReferencedObject` by name (`NSStringFromSelector` comparison). Senders are compiler-visible sends on the generic `ObjectType`.
 
   Names: `weaklyReferencedObject`.
+
+#### `sources/MetalRenderer/iTermMetalPerFrameStateTestHelper.m`
+
+- `sources/MetalRenderer/iTermMetalPerFrameStateTestHelper.m:15` in `iTermMetalPerFrameStateTestHelperDelegateMethod`: `protocol_getMethodDescription` on `sel`
+- `sources/MetalRenderer/iTermMetalPerFrameStateTestHelper.m:19` in `iTermMetalPerFrameStateTestHelperDelegateMethod`: `protocol_getMethodDescription` on `sel`
+- `sources/MetalRenderer/iTermMetalPerFrameStateTestHelper.m:39` in `-[iTermMetalPerFrameStateTestHelperFocusedDelegate respondsToSelector:]`: `respondsToSelector:` on `aSelector`
+- `sources/MetalRenderer/iTermMetalPerFrameStateTestHelper.m:46` in `-[iTermMetalPerFrameStateTestHelperFocusedDelegate methodSignatureForSelector:]`: `methodSignatureForSelector:` on `aSelector`
+
+  **GENERIC.** `iTermMetalPerFrameStateTestHelperFocusedDelegate` is a stand-in text view delegate that only the tests use (through `iTermMetalPerFrameStateTestHelper`, from ModernTests/MetalPerFrameStateHarness.swift and ModernTests/HDRCursorFadeOverBoldColorTests.swift). It implements two methods and answers YES to `respondsToSelector:` for every required and optional method of the `PTYTextViewDelegate` protocol, which the C function `iTermMetalPerFrameStateTestHelperDelegateMethod` looks up with `protocol_getMethodDescription`; it builds a method signature from the protocol's type encoding, and its `forwardInvocation:` returns zero without calling anything. The selector is whatever `PTYTextView` and the per-frame state send to their delegate, which are compiler-visible sends on `id<PTYTextViewDelegate>`. No app method is called by name. A port of `PTYTextViewDelegate` must keep it an Objective-C protocol with its selectors and type encodings, or this stand-in stops answering for the methods that move.
+
+  Names: none.
 
 #### `sources/SearchingFiltering/iTermFindDriver.m`
 
@@ -930,7 +965,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/StatusBar/Setup/iTermStatusBarSetupDestinationCollectionViewController.m`
 
-- `sources/StatusBar/Setup/iTermStatusBarSetupDestinationCollectionViewController.m:53` in `-[iTermStatusBarSetupDestinationCollectionView doCommandBySelector:]`: `respondsToSelector:` on `selector`
+- `sources/StatusBar/Setup/iTermStatusBarSetupDestinationCollectionViewController.m:54` in `-[iTermStatusBarSetupDestinationCollectionView doCommandBySelector:]`: `respondsToSelector:` on `selector`
 
   **OPEN-EXTERNAL.** Override of `-[NSResponder doCommandBySelector:]` on the collection view; forwards the key-binding command selector to its delegate if the delegate `respondsToSelector:`. Input: Cocoa text system key bindings. Check: `respondsToSelector:` only. Intended reach: `deleteBackward:` on the delegate (`iTermStatusBarSetupDestinationCollectionViewController`).
 
@@ -946,7 +981,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Toolbelt/ToolDirectoriesView.m`
 
-- `sources/Toolbelt/ToolDirectoriesView.m:333` in `-[ToolDirectoriesView validateMenuItem:]`: `respondsToSelector:` on `[item action]`
+- `sources/Toolbelt/ToolDirectoriesView.m:331` in `-[ToolDirectoriesView validateMenuItem:]`: `respondsToSelector:` on `[item action]`
 
   **CLOSED.** Same pattern; context menu (ToolDirectoriesView.m in -[ToolDirectoriesView initWithFrame:]) has `toggleStar:`.
 
@@ -954,7 +989,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Toolbelt/ToolPasteHistory.m`
 
-- `sources/Toolbelt/ToolPasteHistory.m:125` in `-[ToolPasteHistory validateMenuItem:]`: `respondsToSelector:` on `[item action]`
+- `sources/Toolbelt/ToolPasteHistory.m:123` in `-[ToolPasteHistory validateMenuItem:]`: `respondsToSelector:` on `[item action]`
 
   **CLOSED.** Same pattern; context menu (ToolPasteHistory.m in -[ToolPasteHistory initWithFrame:]) has `copySelection:` and `openInAdvancedPaste:`.
 
@@ -962,11 +997,11 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m`
 
-- `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m:108` in `-[VT100ScreenStateSanitizingAdapter forwardingTargetForSelector:]`: `respondsToSelector:` on `aSelector`
-- `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m:115` in `-[VT100ScreenStateSanitizingAdapter respondsToSelector:]`: `respondsToSelector:` on `aSelector`
-- `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m:115` in `-[VT100ScreenStateSanitizingAdapter respondsToSelector:]`: `respondsToSelector:` on `aSelector`
-- `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m:119` in `-[VT100ScreenStateSanitizingAdapter methodSignatureForSelector:]`: `methodSignatureForSelector:` on `aSelector`
-- `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m:123` in `-[VT100ScreenStateSanitizingAdapter forwardInvocation:]`: `respondsToSelector:` on `anInvocation.selector`
+- `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m:109` in `-[VT100ScreenStateSanitizingAdapter forwardingTargetForSelector:]`: `respondsToSelector:` on `aSelector`
+- `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m:116` in `-[VT100ScreenStateSanitizingAdapter respondsToSelector:]`: `respondsToSelector:` on `aSelector`
+- `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m:116` in `-[VT100ScreenStateSanitizingAdapter respondsToSelector:]`: `respondsToSelector:` on `aSelector`
+- `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m:120` in `-[VT100ScreenStateSanitizingAdapter methodSignatureForSelector:]`: `methodSignatureForSelector:` on `aSelector`
+- `sources/VT100Screen/VT100ScreenStateSanitizingAdapter.m:124` in `-[VT100ScreenStateSanitizingAdapter forwardInvocation:]`: `respondsToSelector:` on `anInvocation.selector`
 
   **GENERIC.** `VT100ScreenStateSanitizingAdapter` is an NSProxy, cast to `VT100ScreenState *` at VT100ScreenMutableState.m in -[VT100ScreenMutableState initWithSideEffectPerformer:queue:ownsQueue:], forwarding to `_impl` or `_impl.source`. Senders are compiler-visible sends on `VT100ScreenState`. Reach: methods of `VT100ScreenState` and `VT100ScreenStateSanitizingAdapterImpl`. Same rule as the color map adapter.
 
@@ -991,27 +1026,27 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/ContextMenu/iTermTextViewContextMenuHelper.m`
 
-- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:444` in `-[iTermTextViewContextMenuHelper menuAtCoord:]`: `initWithTitle:action:keyEquivalent:` on `NSSelectorFromString(entryDict[@"selector"])`
-- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:445` in `-[iTermTextViewContextMenuHelper menuAtCoord:]`: `NSSelectorFromString` on `entryDict[@"selector"]`
+- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:448` in `-[iTermTextViewContextMenuHelper menuAtCoord:]`: `initWithTitle:action:keyEquivalent:` on `NSSelectorFromString(entryDict[@"selector"])`
+- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:449` in `-[iTermTextViewContextMenuHelper menuAtCoord:]`: `NSSelectorFromString` on `entryDict[@"selector"]`
 
   **CLOSED.** `entryDict[@"selector"]` comes from dictionary literals a few lines above in the same method, each built with `NSStringFromSelector(@selector(...))`. Reach: `saveImageAs:`, `copyImage:`, `openImage:`, `inspectImage:`, `togglePauseAnimatingImage:` on `iTermTextViewContextMenuHelper` (target is `self`).
 
   Names: `saveImageAs:`, `copyImage:`, `openImage:`, `inspectImage:`, `togglePauseAnimatingImage:`.
 
-- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:563` in `-[iTermTextViewContextMenuHelper menuAtCoord:]`: `addItemWithTitle:action:keyEquivalent:` on `selector`
+- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:567` in `-[iTermTextViewContextMenuHelper menuAtCoord:]`: `addItemWithTitle:action:keyEquivalent:` on `selector`
 
   **CLOSED.** Local block `add(title, selector)`; every call passes `@selector(...)` (iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:] and the file's imports calls). No string-built selectors. Reach: `addNote:`, `addTrigger:`, `bringFloatingPaneToFrontFromContextMenu:`, `browse:`, `bury:`, `clearTextViewBuffer:`, `closeTextViewSession:`, `dockFloatingPaneFromContextMenu:`, `downloadWithSCP:`, `editTextViewSession:`, `mail:`, `movePane:`, `moveSessionToFloatingPaneFromContextMenu:`, `openURLInFloatingPane:`, `openURLInHorizontalSplitPane:`, `openURLInVerticalSplitPane:`, `quickLook:`, `restartSession:`, `saveSelectionAsSnippet:`, `searchInBrowser:`, `sendFloatingPaneToBackFromContextMenu:`, `sendSelection:`, `showNotes:`, `splitTextViewHorizontally:`, `splitTextViewVertically:`, `stopCoprocess:`, `swapSessions:`, `toggleBroadcastingInput:`.
 
   Names: `addNote:`, `addTrigger:`, `bringFloatingPaneToFrontFromContextMenu:`, `browse:`, `bury:`, `clearTextViewBuffer:`, `closeTextViewSession:`, `dockFloatingPaneFromContextMenu:`, `downloadWithSCP:`, `editTextViewSession:`, `mail:`, `movePane:`, `moveSessionToFloatingPaneFromContextMenu:`, `openURLInFloatingPane:`, `openURLInHorizontalSplitPane:`, `openURLInVerticalSplitPane:`, `quickLook:`, `restartSession:`, `saveSelectionAsSnippet:`, `searchInBrowser:`, `sendFloatingPaneToBackFromContextMenu:`, `sendSelection:`, `showNotes:`, `splitTextViewHorizontally:`, `splitTextViewVertically:`, `stopCoprocess:`, `swapSessions:`, `toggleBroadcastingInput:`.
 
-- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:811` in `-[iTermTextViewContextMenuHelper menuAtCoord:]`: `addItemWithTitle:action:keyEquivalent:` on `terminalStateDecls[i].action`
-- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:839` in `-[iTermTextViewContextMenuHelper menuAtCoord:]`: `addItemWithTitle:action:keyEquivalent:` on `emulationLevelDecls[i].action`
+- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:815` in `-[iTermTextViewContextMenuHelper menuAtCoord:]`: `addItemWithTitle:action:keyEquivalent:` on `terminalStateDecls[i].action`
+- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:843` in `-[iTermTextViewContextMenuHelper menuAtCoord:]`: `addItemWithTitle:action:keyEquivalent:` on `emulationLevelDecls[i].action`
 
   **CLOSED.** C arrays `terminalStateDecls` and `emulationLevelDecls` in the same method, written with `@selector(...)`. No strings. Reach: `terminalStateDecls` has `terminalStateToggleAlternateScreen:`, `terminalStateToggleApplicationCursor:`, `terminalStateToggleApplicationKeypad:`, `terminalStateToggleFocusReporting:`, `terminalStateToggleLiteralMode:`, `terminalStateToggleMouseReporting:`, `terminalStateTogglePasteBracketing:`, `terminalToggleKeyboardMode:`; every entry of `emulationLevelDecls` is `terminalStateSetEmulationLevel:`.
 
   Names: `terminalStateToggleAlternateScreen:`, `terminalStateToggleApplicationCursor:`, `terminalStateToggleApplicationKeypad:`, `terminalStateToggleFocusReporting:`, `terminalStateToggleLiteralMode:`, `terminalStateToggleMouseReporting:`, `terminalStateTogglePasteBracketing:`, `terminalToggleKeyboardMode:`, `terminalStateSetEmulationLevel:`.
 
-- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:969` in `+[iTermTextViewContextMenuHelper menuItemsForAPIRegistrationRequests:scope:target:action:]`: `initWithTitle:action:keyEquivalent:` on `action`
+- `sources/ContextMenu/iTermTextViewContextMenuHelper.m:973` in `+[iTermTextViewContextMenuHelper menuItemsForAPIRegistrationRequests:scope:target:action:]`: `initWithTitle:action:keyEquivalent:` on `action`
 
   **GENERIC.** `+menuItemsForAPIRegistrationRequests:scope:target:action:` has one caller, iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper addAPIProvidedMenuItems:], passing `@selector(apiMenuItem:)`.
 
@@ -1019,7 +1054,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/OpenQuickly/iTermOpenQuicklyModel.m`
 
-- `sources/OpenQuickly/iTermOpenQuicklyModel.m:685` in `-[iTermOpenQuicklyModel actionItemForAction:matcher:]`: `setAction:` on `action`
+- `sources/OpenQuickly/iTermOpenQuicklyModel.m:682` in `-[iTermOpenQuicklyModel actionItemForAction:matcher:]`: `setAction:` on `action`
 
   **NOT-REFLECTIVE.** `actionItem.action` is an `iTermAction *` property of `iTermOpenQuicklyActionItem`, not a selector. Extractor false positive (`setAction:` on a non-selector property).
 
@@ -1027,9 +1062,9 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/PTYSession/PTYSession.m`
 
-- `sources/PTYSession/PTYSession.m:12783` in `-[PTYSession sendKeystrokeNotificationForEvent:advanced:]`: `setAction:` on `ITMKeystrokeNotification_Action_KeyDown`
-- `sources/PTYSession/PTYSession.m:12786` in `-[PTYSession sendKeystrokeNotificationForEvent:advanced:]`: `setAction:` on `ITMKeystrokeNotification_Action_KeyUp`
-- `sources/PTYSession/PTYSession.m:12789` in `-[PTYSession sendKeystrokeNotificationForEvent:advanced:]`: `setAction:` on `ITMKeystrokeNotification_Action_FlagsChanged`
+- `sources/PTYSession/PTYSession.m:13219` in `-[PTYSession sendKeystrokeNotificationForEvent:advanced:]`: `setAction:` on `ITMKeystrokeNotification_Action_KeyDown`
+- `sources/PTYSession/PTYSession.m:13222` in `-[PTYSession sendKeystrokeNotificationForEvent:advanced:]`: `setAction:` on `ITMKeystrokeNotification_Action_KeyUp`
+- `sources/PTYSession/PTYSession.m:13225` in `-[PTYSession sendKeystrokeNotificationForEvent:advanced:]`: `setAction:` on `ITMKeystrokeNotification_Action_FlagsChanged`
 
   **NOT-REFLECTIVE.** `keystrokeNotification.action` is a protobuf enum field (`ITMKeystrokeNotification_Action_*`). Extractor false positive.
 
@@ -1043,11 +1078,11 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
   Names: `reallyAdd:`, `cancelNewAccount:`.
 
-#### `sources/Settings/GeneralPreferencesViewController.m`
+#### `sources/Settings/iTermManualAIModelsPanelController.m`
 
-- `sources/Settings/GeneralPreferencesViewController.m:577` in `-[iTermManualAIModelsPanelController makeSegmentedControlWithSegments:action:]`: `setAction:` on `action`
+- `sources/Settings/iTermManualAIModelsPanelController.m:416` in `-[iTermManualAIModelsPanelController makeSegmentedControlWithSegments:action:]`: `setAction:` on `action`
 
-  **GENERIC.** `makeSegmentedControlWithSegments:action:` callers pass `@selector(addDeleteClicked:)` and `@selector(editControlClicked:)` (GeneralPreferencesViewController.m in -[iTermManualAIModelsPanelController buildWindow]).
+  **GENERIC.** `makeSegmentedControlWithSegments:action:` callers pass `@selector(addDeleteClicked:)` and `@selector(editControlClicked:)` (iTermManualAIModelsPanelController.m in -[iTermManualAIModelsPanelController buildWindow]).
 
   Names: `addDeleteClicked:`, `editControlClicked:`.
 
@@ -1071,7 +1106,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Settings/ProfilesColorsPreferencesViewController.m`
 
-- `sources/Settings/ProfilesColorsPreferencesViewController.m:620` in `-[ProfilesColorsPreferencesViewController addPresetItemWithTitle:action:]`: `addItemWithTitle:action:keyEquivalent:` on `action`
+- `sources/Settings/ProfilesColorsPreferencesViewController.m:613` in `-[ProfilesColorsPreferencesViewController addPresetItemWithTitle:action:]`: `addItemWithTitle:action:keyEquivalent:` on `action`
 
   **GENERIC.** `addPresetItemWithTitle:action:` callers pass `@selector`: `importColorPreset:`, `exportColorPreset:`, `saveColorPreset:`, `deleteColorPreset:`, `visitGallery:` (ProfilesColorsPreferencesViewController.m in -[ProfilesColorsPreferencesViewController rebuildColorPresetsMenu]).
 
@@ -1079,7 +1114,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Settings/WindowArrangements.m`
 
-- `sources/Settings/WindowArrangements.m:195` in `+[WindowArrangements refreshRestoreArrangementsMenu:withSelector:defaultShortcut:identifier:]`: `addItemWithTitle:action:keyEquivalent:` on `selector`
+- `sources/Settings/WindowArrangements.m:228` in `+[WindowArrangements refreshRestoreArrangementsMenu:withSelector:defaultShortcut:identifier:]`: `addItemWithTitle:action:keyEquivalent:` on `selector`
 
   **GENERIC.** `refreshRestoreArrangementsMenu:withSelector:...` has one caller, iTermApplicationDelegate.m in -[iTermApplicationDelegate updateRestoreWindowArrangementsMenu:asTabs:fromDock:], whose selector comes from `restoreWindowArrangementSelectorAsTabs:fromDock:`, which returns one of `@selector(restoreWindowArrangementAfterDelayAsTabs:)`, `restoreWindowArrangementAfterDelay:`, `restoreWindowArrangementAsTabs:`, `restoreWindowArrangement:`.
 
@@ -1111,12 +1146,12 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/TerminalView/PTYTextView.m`
 
-- `sources/TerminalView/PTYTextView.m:3639` in `-[PTYTextView makeBlockCopyButtonForLine:block:]`: `setAction:` on `^(NSPoint locationInWindow) { [weakSelf copyBlock:block absLine:line+offset screenCoord...`
-- `sources/TerminalView/PTYTextView.m:3681` in `-[PTYTextView makeOrUpdateBlockFoldButtonForLine:block:absLineRange:changed:]`: `setAction:` on `^(NSPoint locationInWindow) { if (wasFolded) { [weakSelf unfoldBlock:block]; } else { [...`
-- `sources/TerminalView/PTYTextView.m:6893` in `-[PTYTextView terminalButtons]`: `setAction:` on `^(NSPoint locationInWindow) { [weakSelf copyBlock:blockID absLine:-1 screenCoordinate:[...`
-- `sources/TerminalView/PTYTextView.m:6908` in `-[PTYTextView terminalButtons]`: `setAction:` on `^(NSPoint locationInWindow) { [weakSelf.delegate textViewSendCustomButtonCode:code]; }`
-- `sources/TerminalView/PTYTextView.m:6915` in `-[PTYTextView terminalButtons]`: `setAction:` on `^(NSPoint locationInWindow) { [weakSelf revealChannelWithUID:uid]; }`
-- `sources/TerminalView/PTYTextView.m:6970` in `-[PTYTextView commandButtonsForMark:line:shouldFloat:offByOne:]`: `setAction:` on `^(NSPoint locationInWindow) { actionBlock(locationInWindow, weakMark); }`
+- `sources/TerminalView/PTYTextView.m:3638` in `-[PTYTextView makeBlockCopyButtonForLine:block:]`: `setAction:` on `^(NSPoint locationInWindow) { [weakSelf copyBlock:block absLine:line+offset screenCoord...`
+- `sources/TerminalView/PTYTextView.m:3680` in `-[PTYTextView makeOrUpdateBlockFoldButtonForLine:block:absLineRange:changed:]`: `setAction:` on `^(NSPoint locationInWindow) { if (wasFolded) { [weakSelf unfoldBlock:block]; } else { [...`
+- `sources/TerminalView/PTYTextView.m:6959` in `-[PTYTextView computeTerminalButtons]`: `setAction:` on `^(NSPoint locationInWindow) { [weakSelf copyBlock:blockID absLine:-1 screenCoordinate:[...`
+- `sources/TerminalView/PTYTextView.m:6974` in `-[PTYTextView computeTerminalButtons]`: `setAction:` on `^(NSPoint locationInWindow) { [weakSelf.delegate textViewSendCustomButtonCode:code]; }`
+- `sources/TerminalView/PTYTextView.m:6981` in `-[PTYTextView computeTerminalButtons]`: `setAction:` on `^(NSPoint locationInWindow) { [weakSelf revealChannelWithUID:uid]; }`
+- `sources/TerminalView/PTYTextView.m:7036` in `-[PTYTextView commandButtonsForMark:line:shouldFloat:offByOne:]`: `setAction:` on `^(NSPoint locationInWindow) { actionBlock(locationInWindow, weakMark); }`
 
   **NOT-REFLECTIVE.** `button.action` is a block property of the terminal button class (`^(NSPoint locationInWindow) {...}`), not a selector. Extractor false positive.
 
@@ -1124,8 +1159,14 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/TerminalView/PseudoTerminal.m`
 
-- `sources/TerminalView/PseudoTerminal.m:10477` in `-[PseudoTerminal tabView:menuForTabGroup:]`: `initWithTitle:action:keyEquivalent:` on `NSSelectorFromString(spec[1])`
-- `sources/TerminalView/PseudoTerminal.m:10478` in `-[PseudoTerminal tabView:menuForTabGroup:]`: `NSSelectorFromString` on `spec[1]`
+- `sources/TerminalView/PseudoTerminal.m:9895` in `-[PseudoTerminal tabView:menuForTabViewItem:]`: `initWithTitle:action:keyEquivalent:` on `selection ? @selector(closeTabsOutsideSelection:) : @selector(closeOtherTabs:)`
+
+  **CLOSED.** The action is one of two `@selector` literals, chosen by whether the tab's context menu acts on a selection of several tabs; the extractor counts a conditional expression as dynamic. The item has no target, so the action goes up the responder chain to the window controller. Reach: `-[PseudoTerminal closeOtherTabs:]` (PseudoTerminal.m) and `-[PseudoTerminal closeTabsOutsideSelection:]` (PseudoTerminal+MultiTabActions.swift, `@objc(closeTabsOutsideSelection:)`).
+
+  Names: `closeTabsOutsideSelection:`, `closeOtherTabs:`.
+
+- `sources/TerminalView/PseudoTerminal.m:12021` in `-[PseudoTerminal tabView:menuForTabGroup:]`: `initWithTitle:action:keyEquivalent:` on `NSSelectorFromString(spec[1])`
+- `sources/TerminalView/PseudoTerminal.m:12022` in `-[PseudoTerminal tabView:menuForTabGroup:]`: `NSSelectorFromString` on `spec[1]`
 
   **CLOSED.** `spec[1]` comes from the `specs` array literal in the same method (string literals). Target is `self` (PseudoTerminal). Reach: `newTabInGroup:`, `expandTabGroupFromMenu:`, `collapseTabGroupFromMenu:`, `renameTabGroupFromMenu:`, `duplicateTabGroup:`, `moveTabGroupToNewWindow:`, `saveTabGroupAsWindowArrangement:`, `ungroupTabGroup:`, `closeTabGroup:`, `closeTabsOutsideGroup:`, `closeTabsRightOfGroup:`. Line 10416 also compares `spec[1]` with `@"collapseTabGroupFromMenu:"`.
 
@@ -1133,7 +1174,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Toolbelt/iTermToolActions.m`
 
-- `sources/Toolbelt/iTermToolActions.m:53` in `iTermToolActionsNewButton`: `setAction:` on `selector`
+- `sources/Toolbelt/iTermToolActions.m:52` in `iTermToolActionsNewButton`: `setAction:` on `selector`
 
   **GENERIC.** `iTermToolActionsNewButton` callers pass `@selector`: `apply:`, `add:`, `remove:`, `edit:` (iTermToolActions.m in -[iTermToolActions initWithFrame:]; C function, found with `git grep`).
 
@@ -1159,12 +1200,12 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Categories/NSTableView+iTerm.m`
 
-- `sources/Categories/NSTableView+iTerm.m:196` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `NSClassFromString` on `subclassName`
-- `sources/Categories/NSTableView+iTerm.m:198` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `objc_allocateClassPair` on `[subclassName UTF8String]`
-- `sources/Categories/NSTableView+iTerm.m:200` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `class_getInstanceMethod` on `sel`
-- `sources/Categories/NSTableView+iTerm.m:202` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `method_getImplementation` on `method`
-- `sources/Categories/NSTableView+iTerm.m:207` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `class_addMethod` on `sel`
-- `sources/Categories/NSTableView+iTerm.m:211` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `object_setClass` on `subclass`
+- `sources/Categories/NSTableView+iTerm.m:195` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `NSClassFromString` on `subclassName`
+- `sources/Categories/NSTableView+iTerm.m:197` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `objc_allocateClassPair` on `[subclassName UTF8String]`
+- `sources/Categories/NSTableView+iTerm.m:199` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `class_getInstanceMethod` on `sel`
+- `sources/Categories/NSTableView+iTerm.m:201` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `method_getImplementation` on `method`
+- `sources/Categories/NSTableView+iTerm.m:206` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `class_addMethod` on `sel`
+- `sources/Categories/NSTableView+iTerm.m:210` in `-[iTermToolbeltOutlineView makeViewWithIdentifier:owner:]`: `object_setClass` on `subclass`
 
   **CLOSED.** Creates subclass `NSOutlineButtonCell_iTermCustomImageRect` (string literal) of the disclosure button cell's class and adds `imageRectForBounds:` and `original_imageRectForBounds:` (both `@selector`). Reach: those names on AppKit's private `NSOutlineButtonCell`; the class name is created here, not looked up from data.
 
@@ -1172,13 +1213,13 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/DataStructuresAlgorithms/IntervalTree.m`
 
-- `sources/DataStructuresAlgorithms/IntervalTree.m:517` in `-[IntervalTree restoreFromDictionary:]`: `NSClassFromString` on `className`
+- `sources/DataStructuresAlgorithms/IntervalTree.m:530` in `-[IntervalTree restoreFromDictionary:]`: `NSClassFromString` on `className`
 
   **OPEN-EXTERNAL.** Class name from a saved interval-tree dictionary (window arrangements and session restoration written by this or another version; `restoreFromDictionary:` via `initWithDictionary:`, reached from `-[PTYSession ...]` restore through VT100Screen). Writers store `NSStringFromClass(object.class)` (IntervalTree.m in -[IntervalTree encodeWithEncoder:offset:]). Check: `conformsToProtocol:@protocol(IntervalTreeObject)` (a class that does not conform is skipped), then `instancesRespondToSelector:@selector(initWithDictionary:)`, as the graph-record path does (added 2026-11-21, owner queue Q21 item 3; before, only the responds-to check). Names the app writes: interval-tree object classes `iTermMark`, `VT100ScreenMark`, `iTermCapturedOutputMark`, `iTermImageMark`, `iTermBlockMark`, `iTermButtonMark`, `iTermFoldMark`, `iTermPathMark`, the Swift `PortholeMark` (module-qualified runtime name, no `@objc(Name)`), `PTYAnnotation`, `VT100RemoteHost`, `VT100WorkingDirectory` (writers: IntervalTree.m in -[IntervalTree encodeWithEncoder:offset:] and the `dictionaryValueWithTypeInformation` methods, section 5). Names written by older versions: `iTermURLMark` was an interval-tree object until it was deleted (commit c4b3c4830, issue 11697); saved state that still contains it is skipped here because the class no longer exists. No rename table exists; no other class of this list was renamed (git history of the class files shows only moves).
 
   Names: `initWithDictionary:`, `iTermMark`, `VT100ScreenMark`, `iTermCapturedOutputMark`, `iTermImageMark`, `iTermBlockMark`, `iTermButtonMark`, `iTermFoldMark`, `iTermPathMark`, `PortholeMark`, `PTYAnnotation`, `VT100RemoteHost`, `VT100WorkingDirectory`.
 
-- `sources/DataStructuresAlgorithms/IntervalTree.m:1440` in `-[IntervalTree restoreFromGraphRecord:offset:largeContentProvider:]`: `NSClassFromString` on `className`
+- `sources/DataStructuresAlgorithms/IntervalTree.m:1463` in `-[IntervalTree restoreFromGraphRecord:offset:largeContentProvider:]`: `NSClassFromString` on `className`
 
   **OPEN-EXTERNAL.** Class name from a graph record of saved state (same writers as the entry of -[IntervalTree restoreFromDictionary:]). Check: `conformsToProtocol:@protocol(IntervalTreeObject)`. Names: the same interval-tree object classes as IntervalTree.m in -[IntervalTree restoreFromDictionary:], and the same history (`iTermURLMark` is skipped).
 
@@ -1186,7 +1227,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Language/iTermBuiltInFunctions.m`
 
-- `sources/Language/iTermBuiltInFunctions.m:464` in `+[iTermBuiltInMethod argumentDictionaryFromArray:]`: `NSClassFromString` on `obj.className`
+- `sources/Language/iTermBuiltInFunctions.m:465` in `+[iTermBuiltInMethod argumentDictionaryFromArray:]`: `NSClassFromString` on `obj.className`
 
   **CLOSED.** `obj.className` is parsed by `iTermReflection` from the type encoding of an argument of a registered built-in method (see iTermBuiltInFunctions.m in -[iTermBuiltInMethod callWithArguments:connectionKey:cancellation:completion:]). Reach: the classes of the object arguments of the 16 registered methods listed there, read from their declarations: `NSString`, `NSNumber`, `NSArray` and our own `iTermScriptCallCancellation` (the `cancellation:` argument of `loadURLWithCompletion:url:connectionKey:cancellation:` and `browserEvalJSWithCompletion:js:connectionKey:cancellation:`). If a method moves to Swift its type encoding loses the class name, and a Swift `iTermScriptCallCancellation` without `@objc(iTermScriptCallCancellation)` has a module-qualified name, so this lookup changes behavior.
 
@@ -1202,7 +1243,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Settings/TriggerController.m`
 
-- `sources/Settings/TriggerController.m:385` in `-[TriggerController indexOfAction:]`: `NSClassFromString` on `className`
+- `sources/Settings/TriggerController.m:374` in `-[TriggerController indexOfAction:]`: `NSClassFromString` on `className`
 
   **CLOSED.** `className` is `NSStringFromClass(classes[i])` over `+triggerClassesForTerminal:` (TriggerController.m in +[TriggerController triggerClassesForTerminal:]), a round trip of known classes, used to call `+synonyms`. Reach: the trigger classes in that list (see Trigger.m in +[Trigger triggerFromUntrustedDict:]). The same name is also compared with `action`, which `-triggerWithAction:` passes from a stored trigger dictionary's `kTriggerActionKey` (in -[TriggerController actionDidChange:], -[TriggerController parameterPopUpButtonDidChange:] and -[TriggerController comboBoxSelectionDidChange:]): the class name that `-[Trigger dictionaryValue]` wrote (section 5, Trigger.m in -[Trigger dictionaryValue]). A stored name therefore matches only a class whose runtime name is still exactly that string (or one of its `+synonyms`); this is the section 5 use of `NSStringFromClass(classes[i])`, covered here.
 
@@ -1216,17 +1257,9 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
   Names: `iTermStatusBarActionComponent`, `iTermStatusBarActionMenuComponent`, `iTermStatusBarAttributedTextComponent`, `iTermStatusBarBatteryComponent`, `iTermStatusBarClockComponent`, `iTermStatusBarComposerComponent`, `iTermStatusBarCPUUtilizationComponent`, `iTermStatusBarFixedSpacerComponent`, `iTermStatusBarFunctionCallComponent`, `iTermStatusBarGitComponent`, `iTermStatusBarHostnameComponent`, `iTermStatusBarJobComponent`, `iTermStatusBarMemoryUtilizationComponent`, `iTermStatusBarNetworkUtilizationComponent`, `iTermStatusBarPlaceholderComponent`, `iTermStatusBarProgressComponent`, `iTermStatusBarRPCProvidedAttributedTextComponent`, `iTermStatusBarRPCProvidedTextComponent`, `iTermStatusBarSearchFieldComponent`, `iTermStatusBarSnippetMenuComponent`, `iTermStatusBarSparklinesComponent`, `iTermStatusBarSpringComponent`, `iTermStatusBarSwiftyStringComponent`, `iTermStatusBarTextComponent`, `iTermStatusBarTmuxLeftComponent`, `iTermStatusBarTmuxRightComponent`, `iTermStatusBarUsernameComponent`, `iTermStatusBarVariableBaseComponent`, `iTermStatusBarWorkingDirectoryComponent`, `iTermStatusBarFilterComponent`, `iTermStatusBarTriggersComponent`, `initWithConfiguration:scope:`.
 
-#### `sources/StatusBar/Core/iTermStatusBarLayout.m`
-
-- `sources/StatusBar/Core/iTermStatusBarLayout.m:112` in `+[iTermStatusBarLayout componentsArrayFromDictionary:scope:]`: `NSClassFromString` on `className`
-
-  **OPEN-EXTERNAL.** Class name from a status bar layout dictionary in a profile (user defaults, Dynamic Profiles, the Python API). Check: `conformsToProtocol:@protocol(iTermStatusBarComponent)`, then `initWithConfiguration:scope:`. Names the app writes: the component classes, `iTermStatusBarActionComponent`, `iTermStatusBarActionMenuComponent`, `iTermStatusBarAttributedTextComponent`, `iTermStatusBarBatteryComponent`, `iTermStatusBarClockComponent`, `iTermStatusBarComposerComponent`, `iTermStatusBarCPUUtilizationComponent`, `iTermStatusBarFixedSpacerComponent`, `iTermStatusBarFunctionCallComponent`, `iTermStatusBarGitComponent`, `iTermStatusBarHostnameComponent`, `iTermStatusBarJobComponent`, `iTermStatusBarMemoryUtilizationComponent`, `iTermStatusBarNetworkUtilizationComponent`, `iTermStatusBarPlaceholderComponent`, `iTermStatusBarProgressComponent`, `iTermStatusBarRPCProvidedAttributedTextComponent`, `iTermStatusBarRPCProvidedTextComponent`, `iTermStatusBarSearchFieldComponent`, `iTermStatusBarSnippetMenuComponent`, `iTermStatusBarSparklinesComponent`, `iTermStatusBarSpringComponent`, `iTermStatusBarSwiftyStringComponent`, `iTermStatusBarTextComponent`, `iTermStatusBarTmuxLeftComponent`, `iTermStatusBarTmuxRightComponent`, `iTermStatusBarUsernameComponent`, `iTermStatusBarVariableBaseComponent`, `iTermStatusBarWorkingDirectoryComponent`, `iTermStatusBarFilterComponent`, `iTermStatusBarTriggersComponent` (from `@interface ... : ...Component` in sources and the two Swift classes with `@objc(Name)`). Writers: iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (section 5). Names written by older versions: git history of the component files shows only moves, no renamed or deleted component class, and there is no rename table. Persisted by name.
-
-  Names: `iTermStatusBarActionComponent`, `iTermStatusBarActionMenuComponent`, `iTermStatusBarAttributedTextComponent`, `iTermStatusBarBatteryComponent`, `iTermStatusBarClockComponent`, `iTermStatusBarComposerComponent`, `iTermStatusBarCPUUtilizationComponent`, `iTermStatusBarFixedSpacerComponent`, `iTermStatusBarFunctionCallComponent`, `iTermStatusBarGitComponent`, `iTermStatusBarHostnameComponent`, `iTermStatusBarJobComponent`, `iTermStatusBarMemoryUtilizationComponent`, `iTermStatusBarNetworkUtilizationComponent`, `iTermStatusBarPlaceholderComponent`, `iTermStatusBarProgressComponent`, `iTermStatusBarRPCProvidedAttributedTextComponent`, `iTermStatusBarRPCProvidedTextComponent`, `iTermStatusBarSearchFieldComponent`, `iTermStatusBarSnippetMenuComponent`, `iTermStatusBarSparklinesComponent`, `iTermStatusBarSpringComponent`, `iTermStatusBarSwiftyStringComponent`, `iTermStatusBarTextComponent`, `iTermStatusBarTmuxLeftComponent`, `iTermStatusBarTmuxRightComponent`, `iTermStatusBarUsernameComponent`, `iTermStatusBarVariableBaseComponent`, `iTermStatusBarWorkingDirectoryComponent`, `iTermStatusBarFilterComponent`, `iTermStatusBarTriggersComponent`, `initWithConfiguration:scope:`.
-
 #### `sources/Triggers/Trigger.m`
 
-- `sources/Triggers/Trigger.m:77` in `+[Trigger triggerFromUntrustedDict:]`: `NSClassFromString` on `className`
+- `sources/Triggers/Trigger.m:78` in `+[Trigger triggerFromUntrustedDict:]`: `NSClassFromString` on `className`
 
   **OPEN-EXTERNAL.** Class name from a trigger dictionary's action key (`kTriggerActionKey`): profiles in user defaults, Dynamic Profiles files, the Python API, and pasteboard imports. Check: `isSubclassOfClass:[Trigger class]` and not `Trigger` itself. Names the app writes: the classes of `+[TriggerController triggerClassesForTerminal:]` (TriggerController.m in +[TriggerController triggerClassesForTerminal:]): `AlertTrigger`, `AnnotateTrigger`, `BellTrigger`, `BounceTrigger`, `iTermRPCTrigger`, `CaptureTrigger`, `iTermBufferInputTrigger`, `iTermFoldTrigger`, `iTermInjectTrigger`, `iTermEnterWorkgroupTrigger`, `iTermExitWorkgroupTrigger`, `iTermHighlightLineTrigger`, `iTermUserNotificationTrigger`, `iTermSetUserVariableTrigger`, `iTermSetProfileBooleanTrigger`, `iTermShellPromptTrigger`, `iTermSetTitleTrigger`, `iTermSetNamedMarkTrigger`, `iTermSGRTrigger`, `SendTextTrigger`, `ScriptTrigger`, `CoprocessTrigger`, `MuteCoprocessTrigger`, `HighlightTrigger`, `MarkTrigger`, `PasswordTrigger`, `iTermHyperlinkTrigger`, `SetDirectoryTrigger`, `SetHostnameTrigger`, `StopTrigger`, `iTermSetTabStatusTrigger`, `ReaderModeBrowserTrigger`, `HighlightBrowserTrigger`, `HyperlinkBrowserTrigger`, `ReloadBrowserTrigger`, `InjectJavascriptURLTrigger`, `InjectJavascriptContentTrigger`, `iTermEnterWorkgroupBrowserTrigger`, `iTermExitWorkgroupBrowserTrigger`. Of the Swift ones, `HighlightBrowserTrigger`, `HyperlinkBrowserTrigger` (no `@objc`) and `ReaderModeBrowserTrigger` (`@objc` without a name) have module-qualified runtime names, so the stored name depends on the Swift module name. `GrowlTrigger` is a real class: an empty subclass of `iTermUserNotificationTrigger` (iTermUserNotificationTrigger.m in the GrowlTrigger class) kept so that triggers saved under that name still load here, and also a synonym (`+synonyms`) used by `-[TriggerController indexOfAction:]`. Names written by older versions, from the comment at iTermUserNotificationTrigger.m in the comment above the GrowlTrigger class and git history: `GrowlTrigger` (all versions before 3.2.1 and from 3.2.2 on), `iTermUserNotificationTrigger` (3.2.1 and the 3.3.0 betas); `InteractiveScriptTrigger` was renamed to `CoprocessTrigger` long ago (commit bf9dc0159) with no compatibility class, so triggers saved under it no longer load; `iTermPromptStartTrigger` became `iTermShellPromptTrigger` (commits 2cf5a5904 to 7d07124e2, apparently before release). Persisted by name: every class in this list and `GrowlTrigger`.
 
@@ -1247,18 +1280,10 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
   Names: none.
 
-#### `sources/Categories/NSUserDefaults+iTerm.m`
-
-- `sources/Categories/NSUserDefaults+iTerm.m:36` in `-[NSUserDefaults(iTerm) it_addObserverForKey:block:]`: `addObserver:forKeyPath:options:context:` on `key`
-
-  **CLOSED.** KVO on `NSUserDefaults` for a user-defaults key. Callers pass `kPreferenceKeyTabStyle` (iTermApplicationDelegate.m in -[iTermApplicationDelegate applicationWillFinishLaunching:], iTermGlobalScopeController.m in -[iTermGlobalScopeController init], PTYSession.m in -[PTYSession initSynthetic:]). The key names a defaults entry, not a method; no app method is reached.
-
-  Names: none.
-
 #### `sources/Settings/Profiles/ProfileListView.m`
 
-- `sources/Settings/Profiles/ProfileListView.m:784` in `-[ProfileListView tableView:didClickTableColumn:]`: `initWithKey:ascending:` on `[aTableColumn identifier]`
-- `sources/Settings/Profiles/ProfileListView.m:794` in `-[ProfileListView tableView:didClickTableColumn:]`: `initWithKey:ascending:` on `[aTableColumn identifier]`
+- `sources/Settings/Profiles/ProfileListView.m:843` in `-[ProfileListView tableView:didClickTableColumn:]`: `initWithKey:ascending:` on `[aTableColumn identifier]`
+- `sources/Settings/Profiles/ProfileListView.m:853` in `-[ProfileListView tableView:didClickTableColumn:]`: `initWithKey:ascending:` on `[aTableColumn identifier]`
 
   **CLOSED.** Sort key is the clicked column's identifier. ProfileListView creates exactly three columns, with identifiers `name`, `shortcut` and `command`. The descriptors sort `ProfileTableRow` objects (ProfileModelWrapper.m in -[ProfileModelWrapper sort]). Reach: `-[ProfileTableRow name]`, `-[ProfileTableRow shortcut]`, `-[ProfileTableRow command]`.
 
@@ -1266,8 +1291,8 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/Settings/iTermUserDefaultsObserver.m`
 
-- `sources/Settings/iTermUserDefaultsObserver.m:39` in `-[iTermUserDefaultsObserver dealloc]`: `removeObserver:forKeyPath:context:` on `key`
-- `sources/Settings/iTermUserDefaultsObserver.m:49` in `-[iTermUserDefaultsObserver observeKey:block:]`: `addObserver:forKeyPath:options:context:` on `key`
+- `sources/Settings/iTermUserDefaultsObserver.m:40` in `-[iTermUserDefaultsObserver dealloc]`: `removeObserver:forKeyPath:context:` on `key`
+- `sources/Settings/iTermUserDefaultsObserver.m:55` in `-[iTermUserDefaultsObserver observeKey:block:]`: `addObserver:forKeyPath:options:context:` on `key`
 
   **CLOSED.** KVO on `NSUserDefaults` for user-defaults keys passed to `-observeKey:block:` (iTermKeyMappings.m, PTYSession.m, GeneralPreferencesViewController.m, PreferenceInfo.m, ProfilesSessionPreferencesViewController.m, iTermAdvancedSettingsModel.m in +[iTermAdvancedSettingsModel initialize], iTermPreferences.m, and Swift callers). Keys are defaults keys (some from data such as advanced-setting identifiers), not methods; no app method is reached.
 
@@ -1275,8 +1300,8 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/TIps/iTermTipCardActionButton.m`
 
-- `sources/TIps/iTermTipCardActionButton.m:255` in `-[iTermTipCardActionButton mouseDragged:]`: `setValue:forKey:` on `kCATransactionDisableActions`
-- `sources/TIps/iTermTipCardActionButton.m:274` in `-[iTermTipCardActionButton mouseDown:]`: `setValue:forKey:` on `kCATransactionDisableActions`
+- `sources/TIps/iTermTipCardActionButton.m:277` in `-[iTermTipCardActionButton mouseDragged:]`: `setValue:forKey:` on `kCATransactionDisableActions`
+- `sources/TIps/iTermTipCardActionButton.m:296` in `-[iTermTipCardActionButton mouseDown:]`: `setValue:forKey:` on `kCATransactionDisableActions`
 
   **CLOSED.** `+[CATransaction setValue:forKey:]` with the SDK constant `kCATransactionDisableActions`. No app method is reached.
 
@@ -1284,8 +1309,8 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/VT100Screen/VT100ScreenConfiguration.m`
 
-- `sources/VT100Screen/VT100ScreenConfiguration.m:347` in `-[VT100MutableScreenConfiguration init]`: `addObserver:forKeyPath:options:context:` on `name`
-- `sources/VT100Screen/VT100ScreenConfiguration.m:358` in `-[VT100MutableScreenConfiguration dealloc]`: `removeObserver:forKeyPath:` on `selectorString`
+- `sources/VT100Screen/VT100ScreenConfiguration.m:357` in `-[VT100MutableScreenConfiguration init]`: `addObserver:forKeyPath:options:context:` on `name`
+- `sources/VT100Screen/VT100ScreenConfiguration.m:368` in `-[VT100MutableScreenConfiguration dealloc]`: `removeObserver:forKeyPath:` on `selectorString`
 
   **CLOSED.** KVO on self for every `@dynamic` property of `VT100MutableScreenConfiguration` (via `it_enumerateDynamicProperties:`). The set is the 57 `@dynamic` declarations at VT100ScreenConfiguration.m in the @dynamic declarations of @implementation VT100MutableScreenConfiguration: `shouldPlacePromptAtFirstColumn`, `sessionGuid`, `stableID`, `treatAmbiguousCharsAsDoubleWidth`, `unicodeVersion`, `enableTriggersInInteractiveApps`, `triggerParametersUseInterpolatedStrings`, `triggerProfileDicts`, `isTmuxClient`, `printingAllowed`, `clipboardAccessAllowed`, `miniaturized`, `windowFrame`, `globalWindowFrame`, `screenFrames`, `theoreticalGridSize`, `iconTitle`, `windowTitle`, `clearScrollbackAllowed`, `profileName`, `cellSize`, `backingScaleFactor`, `maximumTheoreticalImageDimension`, `dimOnlyText`, `darkMode`, `useSeparateColorsForLightAndDarkMode`, `minimumContrast`, `faintTextAlpha`, `mutingAmount`, `normalization`, `appendToScrollbackWithStatusBar`, `saveToScrollbackInAlternateScreen`, `unlimitedScrollback`, `reduceFlicker`, `maxScrollbackLines`, `loggingEnabled`, `terminfoValues`, `alertOnNextMark`, `dimmingAmount`, `publishing`, `terminalCanChangeBlink`, `desiredComposerRows`, `autoComposerEnabled`, `useLineStyleMarks`, `optionIsMetaForSpecialChars`, `wantsCommandChangeNotifications`, `osc52`, `sessionIsVisible`, `audibleBell`, `showBellIndicator`, `flashBell`, `postUserNotifications`, `cursorBlinks`, `allowTitleReporting`, `allowTitleSetting`, `allowAlternateMouseScroll`, `isDirty`. Each must stay a KVO-observable property of that class with the `@dynamic` (D) attribute; a Swift port that drops the attribute silently stops the observation (no dirty tracking).
 
@@ -1295,7 +1320,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/AppKit/iTermApplication.m`
 
-- `sources/AppKit/iTermApplication.m:119` in `iTermInstallCrashOnExceptionHook`: `method_setImplementation` on `method`
+- `sources/AppKit/iTermApplication.m:115` in `iTermInstallCrashOnExceptionHook`: `method_setImplementation` on `method`
 
   **CLOSED.** Replaces the IMP of `+[NSApplication _crashOnException:]`, looked up with `NSSelectorFromString(@"_crashOnException:")` (string literal). Reach: that private AppKit class method only. Not our code.
 
@@ -1303,7 +1328,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 #### `sources/AppKit/iTermApplicationDelegate.m`
 
-- `sources/AppKit/iTermApplicationDelegate.m:303` in `-[iTermApplicationDelegate init]`: `method_setImplementation` on `m`
+- `sources/AppKit/iTermApplicationDelegate.m:296` in `-[iTermApplicationDelegate init]`: `method_setImplementation` on `m`
 
   **CLOSED.** Replaces `-[NSAlert runModal]` (`@selector(runModal)`) in compare-rendering mode. Reach: AppKit only.
 
@@ -1363,8 +1388,8 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 - `sources/Language/iTermReflection.m:152` in `-[iTermReflection reflectedArguments]`: `class_getInstanceMethod` on `_selector`
 - `sources/Language/iTermReflection.m:154` in `-[iTermReflection reflectedArguments]`: `method_getName` on `method`
-- `sources/Language/iTermBuiltInFunctions.m:558` in `-[iTermBuiltInMethod callWithArguments:connectionKey:cancellation:completion:]`: `instanceMethodSignatureForSelector:` on `_action`
-- `sources/Language/iTermBuiltInFunctions.m:561` in `-[iTermBuiltInMethod callWithArguments:connectionKey:cancellation:completion:]`: `setSelector:` on `_action`
+- `sources/Language/iTermBuiltInFunctions.m:559` in `-[iTermBuiltInMethod callWithArguments:connectionKey:cancellation:completion:]`: `instanceMethodSignatureForSelector:` on `_action`
+- `sources/Language/iTermBuiltInFunctions.m:562` in `-[iTermBuiltInMethod callWithArguments:connectionKey:cancellation:completion:]`: `setSelector:` on `_action`
 
   **CLOSED.** `_action` is the selector given to `-[iTermBuiltInMethod initWithName:...action:...]`; `iTermReflection` reads the same method's argument count and names from the runtime (`class_getInstanceMethod`, `method_getName`, split on `:`). Registrations (all `@selector`): PTYSession.m in -[PTYSession objectMethodRegistry], PTYTab.m in -[PTYTab objectMethodRegistry], PseudoTerminal.m in -[PseudoTerminal broadcastInputHelper:sessionsInTabWithSession:includeExited:] and -[PseudoTerminal broadcastInputHelperDidUpdate:]; ModernTests/ScriptCallCancellationTests.swift in ScriptCallCancellationTestTarget.init() registers a test method. Reach: `setNameWithCompletion:name:`, `sendTmuxCommandWithCompletion:command:`, `setStatusBarComponentUnreadCountWithCompletion:identifier:count:`, `stopCoprocessWithCompletion:`, `getCoprocessWithCompletion:`, `runCoprocessWithCompletion:commandLine:mute:`, `addAnnotationWithCompletion:startX:startY:endX:endY:text:`, `fetchTimeOffsetWithCompletion:`, `loadURLWithCompletion:url:connectionKey:cancellation:`, `browserSetToolbarHiddenWithCompletion:hidden:`, `browserEvalJSWithCompletion:js:connectionKey:cancellation:`, `setTitleWithCompletion:title:`, `selectPaneInDirectionWithCompletion:direction:`, `apiCreateTabGroupWithCompletion:tab_ids:name:color:parent_group_id:`, `apiAddTabToGroupWithCompletion:tab_id:group_id:`, `apiRemoveTabFromGroupWithCompletion:tab_id:`. The selector keywords after the first are the scripting-function argument names, so these selectors are part of the scripting API; the methods also depend on their type encodings (argument classes, see iTermBuiltInFunctions.m in +[iTermBuiltInMethod argumentDictionaryFromArray:]).
 
@@ -1375,8 +1400,8 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 - `sources/Settings/iTermAdvancedSettingsModel.m:352` in `+[iTermAdvancedSettingsModel enumerateMethods:]`: `class_copyMethodList` on `object_getClass([iTermAdvancedSettingsModel class])`
 - `sources/Settings/iTermAdvancedSettingsModel.m:355` in `+[iTermAdvancedSettingsModel enumerateMethods:]`: `method_getName` on `method`
 - `sources/Settings/iTermAdvancedSettingsModel.m:366` in `+[iTermAdvancedSettingsModel enumerateDictionaries:]`: `method_getImplementation` on `method`
-- `sources/Settings/iTermAdvancedSettingsModel.m:1131` in `+[iTermAdvancedSettingsModel initialize]`: `method_getImplementation` on `method`
-- `sources/Settings/iTermAdvancedSettingsModel.m:1154` in `+[iTermAdvancedSettingsModel loadAdvancedSettingsFromUserDefaults]`: `method_getImplementation` on `method`
+- `sources/Settings/iTermAdvancedSettingsModel.m:1137` in `+[iTermAdvancedSettingsModel initialize]`: `method_getImplementation` on `method`
+- `sources/Settings/iTermAdvancedSettingsModel.m:1160` in `+[iTermAdvancedSettingsModel loadAdvancedSettingsFromUserDefaults]`: `method_getImplementation` on `method`
 
   **CLOSED.** Walks the class method list of `iTermAdvancedSettingsModel` and calls methods by name prefix: `advancedSettingsModelDictionary_` (enumerateDictionaries:) and `load_` (+initialize, +loadAdvancedSettingsFromUserDefaults). Those methods are generated by the `DEFINE_*` macros (532 uses in iTermAdvancedSettingsModel.m): `DEFINE_BOILERPLATE` defines `advancedSettingsModelDictionary_<name>`, `<name>UserDefaultsKey`, `load_<name>` and `<name>` for each setting. Reach: every class method of the class with those prefixes (one pair per `DEFINE_*` use). The class must not be ported without the owner-reviewed design required by [hidden-callers.md section 5](hidden-callers.md).
 
@@ -1394,7 +1419,7 @@ Sites that are not database rows: they pass a computed selector to an app helper
 
 - `sources/Notifications/iTermNotificationCenter.m:52` in `+[iTermBaseNotification subscribe:selector:]`: `it_performNonObjectReturningSelector:withObject: [selector]`
 
-  **CLOSED.** Callers pass `@selector`: iTermActionsMenuController.m in -[iTermActionsMenuController awakeFromNib] `actionsDidChange:`, iTermSnippetsMenuController.m in -[iTermSnippetsMenuController awakeFromNib] `snippetsDidChange:`, PTYTab.m in -[PTYTab commonInit] `preferenceDidChange:`. No Swift callers.
+  **CLOSED.** Callers pass `@selector`: iTermSnippetsMenuController.m in -[iTermSnippetsMenuController awakeFromNib] `snippetsDidChange:`, PTYTab.m in -[PTYTab commonInit] `preferenceDidChange:`. Swift caller: iTermActionsMenuController.swift in `awakeFromNib()` passes `#selector(actionsDidChange(_:))`, a method declared `@objc(actionsDidChange:)`.
 
   Names: `actionsDidChange:`, `snippetsDidChange:`, `preferenceDidChange:`.
 
@@ -1653,7 +1678,7 @@ The sites that create an archive in the scope (`git grep` for `NSKeyedArchiver` 
 | `pidinfo/PIDInfoGitState.m` in PIDInfoGetGitState | `iTermGitState` (root, key `state`), `iTermGitFileStatus`, `NSArray`, `NSString` | **another process (same build)**: a pipe: standard output of a child pidinfo process, read by the parent pidinfo process (XPC entry above) | pidinfo.m in -[pidinfo requestGitStateForPath:gitBase:timeout:includeDiffStats:completion:] |
 | `sources/Categories/NSColor+iTerm.m` in -[NSColor(iTerm) stringValue] | `-[NSColor encodeWithCoder:]` sent directly; AppKit's own objects only | **disk or user defaults (persisted across versions)**: base64 string read back by `+colorWithString:` (NSColor+iTerm.m in +[NSColor(iTerm) colorWithString:]), which the highlight triggers use for their stored parameters (HighlightTrigger.m in +[HighlightTrigger colorsPreservingColorSpace:param:], iTermHighlightLineTrigger.m in -[iTermHighlightLineTrigger colorsPreservingColorSpace:param:]) | NSColor+iTerm.m in +[NSColor(iTerm) colorWithString:] |
 | `sources/Categories/NSData+iTerm.m` in +[NSData(iTerm) it_dataWithArchivedObject:] | `+it_dataWithArchivedObject:` (key `object`). Callers: iTermRecordingCodec.m in +[iTermRecordingCodec exportRecording:from:to:window:], an `NSDictionary` of the recording and its profile; iTermStatusBarSetupElement.m in -[iTermStatusBarSetupElement pasteboardPropertyListForType:], iTermStatusBarSetupViewController.m in -[iTermStatusBarSetupViewController collectionView:pasteboardWriterForItemAtIndex:] and iTermStatusBarSetupDestinationCollectionViewController.m in -[iTermStatusBarSetupDestinationCollectionViewController collectionView:pasteboardWriterForItemAtIndex:], an `iTermStatusBarSetupElement`, which encodes an `iTermStatusBarBuiltInComponentFactory` or `iTermStatusBarRPCComponentFactory` and a knob dictionary (iTermStatusBarSetupElement.m in -[iTermStatusBarSetupElement encodeWithCoder:]) | **persisted and pasteboard (one helper, several callers)**: the recording: a file the user saves; the status bar element: type `iTermStatusBarElementPasteboardType` | iTermRecordingCodec.m in +[iTermRecordingCodec loadRecording:]; iTermStatusBarSetupDestinationCollectionViewController.m in -[iTermStatusBarSetupDestinationCollectionViewController collectionView:acceptDrop:indexPath:dropOperation:]; iTermStatusBarSetupElement.m in -[iTermStatusBarSetupElement initWithPasteboardPropertyList:ofType:] |
-| `sources/Categories/NSData+iTerm.m` in +[NSData(iTerm) it_dataWithSecurelyArchivedObject:error:] | `+it_dataWithSecurelyArchivedObject:error:`. Callers: iTermEncoderGraphRecord.m in -[iTermEncoderGraphRecord data], iTermGraphEncoder.m in -[iTermGraphEncoder encodePropertyList:withKey:] and -[iTermGraphEncoder encodeObject:key:], property-list values of the state-restoration graph | **disk or user defaults (persisted across versions)**: the state-restoration graph database | `-it_unarchivedObjectOfBasicClassesWithError:` (NSData+iTerm.m in -[NSData(iTerm) it_unarchivedObjectOfBasicClassesWithError:]; iTermGraphDatabase.m in -[iTermGraphDatabase loadLargeDataForRowID:], iTermGraphTableTransformer.m in iTermGraphDeltaEncoderMakeGraphRecord), which also allows `iTermTuple` |
+| `sources/Categories/NSData+iTerm.m` in +[NSData(iTerm) it_dataWithSecurelyArchivedObject:error:] | `+it_dataWithSecurelyArchivedObject:error:`. Callers: iTermEncoderGraphRecord.m in -[iTermEncoderGraphRecord data], iTermGraphEncoder.m in -[iTermGraphEncoder encodePropertyList:withKey:] and -[iTermGraphEncoder encodeObject:key:], property-list values of the state-restoration graph | **disk or user defaults (persisted across versions)**: the state-restoration graph database | `-it_unarchivedObjectOfBasicClassesWithError:` (NSData+iTerm.m in -[NSData(iTerm) it_unarchivedObjectOfBasicClassesWithError:]; iTermGraphDatabase.m in -[iTermGraphDatabase loadLargeDataForRowID:], iTermGraphTableTransformer.swift in iTermGraphTableTransformer.makeGraphRecord(nodeID:nodes:)), which also allows `iTermTuple` |
 | `sources/Categories/NSObject+iTerm.m` in -[NSObject(iTerm) it_keyValueCodedData] | `-it_keyValueCodedData` (key `root`). Caller: PTYSession.m in -[PTYSession encodeArrangementWithContents:encoder:replacementProfile:saveProgram:pendingJumps:options:], `_conductor.tree`, an `NSDictionary` (Conductor.swift in Conductor.tree) | **disk or user defaults (persisted across versions)**: session arrangement (window arrangements and state restoration) | PTYSession.m in +[PTYSession sessionFromArrangement:named:inView:withDelegate:forObjectType:partialAttachments:options:], through NSObject+iTerm.m in +[NSObject(iTerm) it_fromKeyValueCodedData:] (allows `NSArray`, `NSDictionary`, `NSString`, `NSNumber`, `NSDate`) |
 | `sources/Codecs/CodableColor.swift` in CodableColor.encode(to:) | `NSColor.encode(with:)` sent directly; AppKit's own objects only | **disk or user defaults (persisted across versions)**: inside the property-list encoding of saved colors (VT100SavedColors.swift in SavedColors.plist and SavedColorsSlot.plist), stored in terminal state (VT100Terminal.m in -[VT100Terminal stateDictionary], VT100ScreenState.m in -[VT100ScreenState savedState]) | CodableColor.swift in CodableColor.init(from:) |
 | `sources/Language/CPParser+Cache.m` in -[CPShiftReduceParser(Cache) it_writeToFile:] | the CoreParse parser's `-encodeWithCoder:` sent directly; CoreParse classes (ThirdParty/CoreParse, outside the scope) | **disk or user defaults (persisted across versions)**: a cache file; its key includes the app version (section 5, CPParser+Cache.m in +[CPShiftReduceParser(Cache) it_keyWithBNF:start:]), so a new build does not read an old file | CPParser+Cache.m in +[CPShiftReduceParser(Cache) it_cachedFromFile:] |
@@ -1737,7 +1762,7 @@ assessment.
 | `sources/StatusBar/Setup/iTermStatusBarSetupDestinationCollectionViewController.m` in -[iTermStatusBarSetupDestinationCollectionView doCommandBySelector:] | Same key bindings | `respondsToSelector:` on the collection view's delegate |
 
 The other OPEN-EXTERNAL sites check a class against a protocol or base class
-(`Trigger.m` in +[Trigger triggerFromUntrustedDict:], `iTermStatusBarLayout.m` in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], `IntervalTree.m` in -[IntervalTree restoreFromGraphRecord:offset:largeContentProvider:],
+(`Trigger.m` in +[Trigger triggerFromUntrustedDict:], `StatusBarComponentClass.swift` in StatusBarComponentClass.named(_:), `IntervalTree.m` in -[IntervalTree restoreFromGraphRecord:offset:largeContentProvider:],
 `iTermMark.m` in +[iTermMark intervalTreeObjectWithDictionaryWithTypeInformation:]), resolve names only against the sdef (`iTermScriptingWindow`),
 or only fire items that already exist in the main menu (`NSMenu+iTerm.m` in -[NSMenu(iTermAdditions) it_selectMenuItemWithTitle:identifier:],
 `iTermAPIHelper.m` in -[iTermAPIHelper apiServerMenuItem:handler:]). The trigger action and status bar identifier entries
@@ -1866,6 +1891,24 @@ The dynamic-looking ones; their names are in the names table:
   **GENERIC.** The action is whatever the button's owner sets.
 
   Names: none.
+
+- `sources/StatusBar/Core/StatusBarComponentClass.swift:21` in `StatusBarComponentClass.named(_:)`: `NSClassFromString(name)`, then `class_conformsToProtocol` on the class and each superclass
+
+  **OPEN-EXTERNAL.** Class name from a status bar layout dictionary in a profile (user defaults, Dynamic Profiles, the Python API, and control sequences that set a profile property). The lookup moved to Swift on 2026-12-11. It has two callers: iTermStatusBarLayout.m in +[iTermStatusBarLayout componentsArrayFromDictionary:scope:], which sends `initWithConfiguration:scope:` to the class it returns, and UntrustedProfileProperties.swift in UntrustedProfileProperties.safeStatusBarComponent(_:), which only tests the class against the forbidden component classes (the next entry) and sends it nothing. Check: a name that is not a string gives nil, and so does a class that neither it nor a superclass conforms to `iTermStatusBarComponent` (tested with `class_conformsToProtocol`, which sends no message, so a root class that does not implement `conformsToProtocol:` cannot crash it). Names the app writes: the component classes, `iTermStatusBarActionComponent`, `iTermStatusBarActionMenuComponent`, `iTermStatusBarAttributedTextComponent`, `iTermStatusBarBatteryComponent`, `iTermStatusBarClockComponent`, `iTermStatusBarComposerComponent`, `iTermStatusBarCPUUtilizationComponent`, `iTermStatusBarFixedSpacerComponent`, `iTermStatusBarFunctionCallComponent`, `iTermStatusBarGitComponent`, `iTermStatusBarHostnameComponent`, `iTermStatusBarJobComponent`, `iTermStatusBarMemoryUtilizationComponent`, `iTermStatusBarNetworkUtilizationComponent`, `iTermStatusBarPlaceholderComponent`, `iTermStatusBarProgressComponent`, `iTermStatusBarRPCProvidedAttributedTextComponent`, `iTermStatusBarRPCProvidedTextComponent`, `iTermStatusBarSearchFieldComponent`, `iTermStatusBarSnippetMenuComponent`, `iTermStatusBarSparklinesComponent`, `iTermStatusBarSpringComponent`, `iTermStatusBarSwiftyStringComponent`, `iTermStatusBarTextComponent`, `iTermStatusBarTmuxLeftComponent`, `iTermStatusBarTmuxRightComponent`, `iTermStatusBarUsernameComponent`, `iTermStatusBarVariableBaseComponent`, `iTermStatusBarWorkingDirectoryComponent`, `iTermStatusBarFilterComponent`, `iTermStatusBarTriggersComponent` (from `@interface ... : ...Component` in sources and the two Swift classes with `@objc(Name)`). Writers: iTermStatusBarLayout.m in -[iTermStatusBarLayout arrayValue] (section 5). Names written by older versions: git history of the component files shows only moves, no renamed or deleted component class, and there is no rename table. Persisted by name.
+
+  Names: `iTermStatusBarActionComponent`, `iTermStatusBarActionMenuComponent`, `iTermStatusBarAttributedTextComponent`, `iTermStatusBarBatteryComponent`, `iTermStatusBarClockComponent`, `iTermStatusBarComposerComponent`, `iTermStatusBarCPUUtilizationComponent`, `iTermStatusBarFixedSpacerComponent`, `iTermStatusBarFunctionCallComponent`, `iTermStatusBarGitComponent`, `iTermStatusBarHostnameComponent`, `iTermStatusBarJobComponent`, `iTermStatusBarMemoryUtilizationComponent`, `iTermStatusBarNetworkUtilizationComponent`, `iTermStatusBarPlaceholderComponent`, `iTermStatusBarProgressComponent`, `iTermStatusBarRPCProvidedAttributedTextComponent`, `iTermStatusBarRPCProvidedTextComponent`, `iTermStatusBarSearchFieldComponent`, `iTermStatusBarSnippetMenuComponent`, `iTermStatusBarSparklinesComponent`, `iTermStatusBarSpringComponent`, `iTermStatusBarSwiftyStringComponent`, `iTermStatusBarTextComponent`, `iTermStatusBarTmuxLeftComponent`, `iTermStatusBarTmuxRightComponent`, `iTermStatusBarUsernameComponent`, `iTermStatusBarVariableBaseComponent`, `iTermStatusBarWorkingDirectoryComponent`, `iTermStatusBarFilterComponent`, `iTermStatusBarTriggersComponent`, `initWithConfiguration:scope:`.
+
+- `sources/PTYSession/UntrustedProfileProperties.swift:45` in `UntrustedProfileProperties.forbiddenComponentClasses`: `NSClassFromString(name)` over four string literals, with `it_fatalError` when one names no class
+
+  **CLOSED.** The status bar component classes a control sequence may not add to a profile, looked up once by name: `iTermStatusBarActionComponent`, `iTermStatusBarFunctionCallComponent`, `iTermStatusBarRPCProvidedTextComponent`, `iTermStatusBarRPCProvidedAttributedTextComponent`. A port that renames one of these classes, or drops its `@objc(Name)` when it moves to Swift, makes the lookup fail and the app crash the first time the list is read. Found in the review of the registry update of 2026-12-14.
+
+  Names: `iTermStatusBarActionComponent`, `iTermStatusBarFunctionCallComponent`, `iTermStatusBarRPCProvidedTextComponent`, `iTermStatusBarRPCProvidedAttributedTextComponent`.
+
+- `sources/Settings/Pages/ProfilesSemanticHistoryPage.swift:66` in `SemanticHistoryEditor.init(context:)`: `NSClassFromString("iTermSemanticHistoryPrefsControllerCaveatTextField")`, cast to `NSTextField.Type`
+
+  **CLOSED.** One literal: the Objective-C text field class of the classic settings window (iTermSemanticHistoryPrefsController.m, also named as a custom class in PreferencePanel.xib) whose link click posts the notification that shows the Learn More help. When the lookup fails the new settings page falls back to a plain `NSTextField` and the link silently stops working, so a port that renames the class or drops its Objective-C name breaks it without a crash. The code database has no row for it: Swift calls of `NSClassFromString` are not recorded (neither `reflective_call`, which is Objective-C only, nor `swift_ref`, which records no free-function calls), so this entry was added by reading, on 2026-12-15.
+
+  Names: `iTermSemanticHistoryPrefsControllerCaveatTextField`.
 
 - `sources/Browser/Core/iTermBrowserManager.swift:920 (also iTermBrowserWebView.swift:1011)`: `receiver.doCommand(by: sel)` replays a key-binding command selector
 

@@ -3527,7 +3527,9 @@ final class OrchestratorDispatcher {
         var mutable = baseProfile
         if let cwd = args.cwd, !cwd.isEmpty {
             mutable[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryCustomValue
-            mutable[KEY_WORKING_DIRECTORY] = cwd
+            // This setting is an interpolated string but the path should be taken literally.
+            let directory: String = iTermExpressionParser.directory(forLiteralPath: cwd)
+            mutable[KEY_WORKING_DIRECTORY] = directory
         }
         if let cmd = args.command, !cmd.isEmpty {
             mutable[KEY_RUN_COMMAND_IN_LOGIN_SHELL] = true

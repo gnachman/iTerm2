@@ -1,0 +1,12 @@
+# wrap-dl
+description: DL (CSI M) with a wrap pending at the end of row 2, then a probe.
+# Rows 1, 3 and 4 hold text. Row 2 is printed last, up to the last column, so
+# a wrap is pending at the end of row 2.
+send: \e[1;1Habcdefghijklmnopqrst
+send: \e[3;1HABCDEFGHIJKLMNOPQRST
+send: \e[4;1Huvwxyzuvwxyzuvwxyzuv
+send: \e[2;1H01234567890123456789
+# The sequence under test.
+send: \e[M
+# The probe: X shows where the cursor is after the deletion.
+send: X

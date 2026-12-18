@@ -313,7 +313,7 @@ static void HandleSigChld(int n) {
     // Keep argv and env out of the always-on ring (argv can carry passwords, env
     // can carry exported secrets); the opt-in debug log still gets the full values.
     RLog(@"launchWithPath:%@ args:%@ env:%@ grisSize:%@ isUTF8:%@",
-         progpath, RLogRedact(args, @(args.count)), RLogRedact(env, @(env.count)),
+         RLogRedact(progpath, @"[path]"), RLogRedact(args, @(args.count)), RLogRedact(env, @(env.count)),
          VT100GridSizeDescription(gridSize), @(isUTF8));
 
     if ([iTermAdvancedSettingsModel runJobsInServers] && ![iTermMultiServerJobManager available]) {
@@ -784,7 +784,14 @@ static void HandleSigChld(int n) {
     extern char **environ;
     if (environ != NULL) {
         NSSet<NSString *> *forbiddenKeys = [NSSet setWithArray:@[ @"NSZombieEnabled",
-                                                                  @"MallocStackLogging"]];
+                                                                  @"MallocStackLogging",
+                                                                  // Set per session by iTerm2 when
+                                                                  // wanted. A value inherited from
+                                                                  // whatever started iTerm2 (say, a
+                                                                  // session of another instance)
+                                                                  // names that instance, so it
+                                                                  // must not reach a job here.
+                                                                  @"IT2_APP_PATH" ]];
         for (int i = 0; environ[i]; i++) {
             NSString *kvp = [NSString stringWithUTF8String:environ[i]];
             NSRange equalsRange = [kvp rangeOfString:@"=" options:NSLiteralSearch];
@@ -965,7 +972,7 @@ static void HandleSigChld(int n) {
             break;
 
         case iTermJobManagerForkAndExecStatusFailedToFork: {
-            RLog(@"Unable to fork %@: %s", progpath, strerror(optionalErrorCode.intValue));
+            RLog(@"Unable to fork %@: %s", RLogRedact(progpath, @"[path]"), strerror(optionalErrorCode.intValue));
             NSString *error = NSLocalizedStringWithDefaultValue(@"PTYTask.UnableToForkMessage", nil, [NSBundle mainBundle], @"Unable to fork child process: you may have too many processes already running.", @"Message shown when the app cannot fork a child process.");
             if (optionalErrorCode) {
                 error = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYTask.ForkErrorWithSystemError", nil, [NSBundle mainBundle], @"%1$@ The system error was: %2$s", @"Appends the system error to a fork-failure message. First %@ is the base message, %s is the system error string."), error, strerror(optionalErrorCode.intValue)];
@@ -1031,6 +1038,13 @@ static void HandleSigChld(int n) {
         return YES;
     }
     return [delegate taskHasReadCapacity];
+}
+
+- (void)logReadStallAfter:(NSTimeInterval)seconds {
+    id<PTYTaskDelegate> delegate = self.delegate;
+    if ([delegate respondsToSelector:@selector(taskLogReadStallAfter:)]) {
+        [delegate taskLogReadStallAfter:seconds];
+    }
 }
 
 - (void)notifyWhenReadCapacityAvailableOnQueue:(dispatch_queue_t)queue block:(void (^)(void))block {

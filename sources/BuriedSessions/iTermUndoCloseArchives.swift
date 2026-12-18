@@ -93,12 +93,12 @@ class iTermUndoCloseArchives: NSObject {
     private static func tabArrangement(forSessionWithGUID guid: String,
                                        archivePath path: String) -> [AnyHashable: Any]? {
         guard let windowArrangement = NSDictionary(contentsOfFile: path) as? [AnyHashable: Any] else {
-            RLog("Could not read archive at \(path) for undo close")
+            RLog("Could not read archive at \(redacted: path, or: "[\(path.count) characters]") for undo close")
             return nil
         }
         let tabs = windowArrangement[TERMINAL_ARRANGEMENT_TABS] as? [[AnyHashable: Any]] ?? []
         guard let tab = tabs.first(where: { PTYTab.arrangementForSession(withGUID: guid, inArrangement: $0) != nil }) else {
-            RLog("Archive at \(path) does not contain session \(guid)")
+            RLog("Archive at \(redacted: path, or: "[\(path.count) characters]") does not contain session \(guid)")
             return nil
         }
         return tab

@@ -10,15 +10,12 @@
 #
 # Possible outcomes for the first (upper) square:
 #   - STAYS RED   => the terminal treats a non-virtual placement as a snapshot and does not rewrite
-#                    already-drawn pictures. This is what fixed iTerm2 does (repointPlacements only
-#                    re-points virtual placements).
+#                    already-drawn pictures. iTerm2 did this for a while.
 #   - TURNS GREEN => the terminal re-points every placement of the id to the newest bitmap, collapsing
-#                    scrollback history. This was iTerm2's behavior before the fix.
+#                    scrollback history. iTerm2 did this before issue 13028 was fixed.
 #   - DISAPPEARS  => the terminal frees the old image on retransmit (kitty's handle_add_command frees
 #                    the previous image for an existing id), so old placements can no longer render.
-#
-# If kitty 0.46 DISAPPEARS the first square, repointPlacements should REMOVE non-virtual placements of
-# a retransmitted id rather than leave them showing the old bitmap.
+#                    kitty 0.51.1 does this, and so does iTerm2 now.
 #
 # The two PNGs are precomputed and embedded so this stays a pure shell script.
 

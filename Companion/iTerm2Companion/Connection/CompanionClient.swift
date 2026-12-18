@@ -363,6 +363,15 @@ actor CompanionClient {
         try await session.send(.browserLoad(streamID: streamID, text: text))
     }
 
+    /// Press a button on a streamed session's launch prompt. Requires a mac at
+    /// `launchPromptRevision`; the result arrives as launchPromptChanged.
+    func answerLaunchPrompt(streamID: UInt32, promptID: String, buttonID: String, text: String?) async throws {
+        try await session.send(.answerLaunchPrompt(streamID: streamID,
+                                                   promptID: promptID,
+                                                   buttonID: buttonID,
+                                                   text: text))
+    }
+
     /// Select the entire terminal content.
     func selectAll(streamID: UInt32) async throws {
         try await session.send(.selectAllInStream(streamID: streamID))

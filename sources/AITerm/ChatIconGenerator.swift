@@ -139,7 +139,7 @@ class ChatIconGenerator {
                     }
                 }
             case .failure(let error):
-                RLog("Chat icon generation for \u{201C}\(subject)\u{201D} failed: \(error)")
+                RLog("Chat icon generation for \u{201C}\(redacted: subject, or: "[title]")\u{201D} failed: \(error)")
                 DispatchQueue.main.async {
                     self?.finish(chatID: chatID, data: nil, completion: completion)
                 }
@@ -165,7 +165,7 @@ class ChatIconGenerator {
 
     // MARK: - Prompt template
 
-    // The template lives in Settings > General > AI > Prompts (Chat List
+    // The template lives in Settings › AI › Prompts (Chat List
     // Icon) and is an interpolated string; the chat's title is exposed to
     // it as \(ai.subject), like \(ai.prompt) in the Engage AI prompt.
     // Evaluation is asynchronous so templates may call registered

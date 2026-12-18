@@ -22,7 +22,10 @@ NS_ASSUME_NONNULL_BEGIN
 @class iTermVariableScope;
 
 @protocol iTermStatusBarViewControllerDelegate<NSObject>
-- (NSColor *)statusBarDefaultTextColor;
+// Returns nil when the session has no default text color to offer. This
+// happens in the minimal theme when the session's view is not in a terminal
+// window. Components then use their own fallback color.
+- (nullable NSColor *)statusBarDefaultTextColor;
 - (nullable NSColor *)statusBarSeparatorColor;
 // Color for the separator line drawn between the status bar and the terminal
 // content. nil means use the system separator color (matches the workgroup

@@ -1,0 +1,15 @@
+{
+  "cwd": "/Users/user/github/cc-status",
+  "hook_event_name": "PostToolUse",
+  "model": "gpt-6-astra",
+  "permission_mode": "bypassPermissions",
+  "session_id": "01a248d3-4074-7e41-b207-8afa3cdfc901",
+  "tool_input": {
+    "command": "*** Begin Patch\n*** Update File: /Users/user/github/cc-status/a.txt\n@@\n-hello\n+goodbye\n*** End Patch"
+  },
+  "tool_name": "apply_patch",
+  "tool_response": "Exit code: 0\nWall time: 0 seconds\nOutput:\nSuccess. Updated the following files:\nM /Users/user/github/cc-status/a.txt\n",
+  "tool_use_id": "exec-5a260941-2081-4a2a-9115-8554883caf47",
+  "transcript_path": "/Users/user/.codex/sessions/2026/12/05/rollout-2026-12-05T16-48-53-01a248d3-4074-7e41-b207-8afa3cdfc901.jsonl",
+  "turn_id": "01a248d3-418b-7961-9df9-b0f6969f55c5"
+}

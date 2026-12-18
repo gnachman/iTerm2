@@ -14,8 +14,10 @@
 #import "iTermBackgroundColorRun.h"
 #import "iTermBoxDrawingBezierCurveFactory.h"
 #import "iTermCharacterSets.h"
+#import "iTermMalloc.h"
 #import "iTermExternalAttributeIndex.h"
 #import "iTermColorMap.h"
+#import "iTermCoreTextLineRenderingHelper.h"
 #import "iTermMutableAttributedStringBuilder.h"
 
 #define likely(x) __builtin_expect(!!(x), 1)
@@ -46,6 +48,17 @@ typedef struct iTermTextColorContext {
     NSColor *previousBackgroundColor;
     CGFloat minimumContrast;
     NSColor *previousForegroundColor;
+    // Faint text is blended with the background behind it. When highlighting is decided per cell,
+    // the range may span background runs with different colors (see
+    // iTermCombineBackgroundRunsForUnprocessedForeground), so each faint cell's background is
+    // found from the cell itself rather than from the range's color run. These describe the line,
+    // and faintBackgroundRun caches the last cell's background.
+    BOOL resolveFaintBackgroundPerCell;
+    const screen_char_t *line;
+    id<iTermExternalAttributeIndexReading> eaIndex;
+    BOOL darkMode;
+    BOOL haveFaintBackgroundRun;
+    iTermBackgroundColorRun faintBackgroundRun;
 } iTermTextColorContext;
 
 typedef NS_ENUM(unsigned char, iTermCharacterAttributesUnderline) {
@@ -74,6 +87,7 @@ typedef struct {
     BOOL fakeItalic;
     iTermCharacterAttributesUnderline underlineType;
     BOOL strikethrough;
+    BOOL overline;
     BOOL isURL;
     NSInteger ligatureLevel;
     BOOL drawable;
@@ -94,12 +108,11 @@ NSString *const iTermImageLineAttribute = @"iTermImageLineAttribute";
 NSString *const iTermImageDisplayColumnAttribute = @"iTermImageDisplayColumnAttribute";
 NSString *const iTermIsBoxDrawingAttribute = @"iTermIsBoxDrawingAttribute";
 NSString *const iTermUnderlineLengthAttribute = @"iTermUnderlineLengthAttribute";
+NSString *const iTermUnderlineWidthAttribute = @"iTermUnderlineWidthAttribute";
 NSString *const iTermHasUnderlineColorAttribute = @"iTermHasUnderlineColorAttribute";
+NSString *const iTermOverlineAttribute = @"iTermOverlineAttribute";
 NSString *const iTermUnderlineColorAttribute = @"iTermUnderlineColorAttribute";  // @[r,g,b,mode]
-NSString *const iTermKittyImageRowAttribute = @"iTermKittyImageRowAttribute";
-NSString *const iTermKittyImageColumnAttribute = @"iTermKittyImageColumnAttribute";
-NSString *const iTermKittyImageIDAttribute = @"iTermKittyImageIDAttribute";
-NSString *const iTermKittyImagePlacementIDAttribute = @"iTermKittyImagePlacementIDAttribute";
+NSString *const iTermKittyPlaceholderAttribute = @"iTermKittyPlaceholderAttribute";
 
 // Cache key capturing exactly the fields that determine
 // -dictionaryForCharacterAttributes:'s output, so identical attribute
@@ -168,6 +181,23 @@ static inline BOOL iTermCharacterAttributesUnderlineColorEqual(iTermCharacterAtt
            a->blueDark == b->blueDark;
 }
 
+// Whether cell i must stay in the same attributed string as cell i - 1 (see
+// +[iTermComplexShapingDetector rangeOfCellsShapingWithPredecessorsFromIndex:line:limit:]).
+// `run` caches the last run found, so a word with a color change in every cell asks the detector
+// once. Ordinary text is ruled out inline without calling the detector.
+static BOOL iTermCellShapesWithPredecessor(const screen_char_t *line, int i, NSRange indexRange, NSRange *run) {
+    if (NSLocationInRange(i, *run)) {
+        return YES;
+    }
+    if (i <= (int)indexRange.location || !ScreenCharMayNeedCrossCellShaping(line[i])) {
+        return NO;
+    }
+    *run = [iTermComplexShapingDetector rangeOfCellsShapingWithPredecessorsFromIndex:i
+                                                                                 line:line
+                                                                                limit:NSMaxRange(indexRange)];
+    return run->location != NSNotFound;
+}
+
 static inline BOOL iTermTextColorContextCellIsSelected(const iTermTextColorContext *context, int index) {
     return context->hasSelectedText || (context->selectedIndexes != nil && index >= 0 && [context->selectedIndexes containsIndex:index]);
 }
@@ -212,7 +242,23 @@ static NSColor *iTermTextDrawingHelperGetTextColor(screen_char_t *c,
     NSColor *rawColor = nil;
     BOOL isMatch = NO;
     const BOOL selected = iTermTextColorContextCellIsSelected(context, index);
-    if (c->faint && colorRun && !context->backgroundColor) {
+    if (c->faint && colorRun && context->resolveFaintBackgroundPerCell) {
+        iTermBackgroundColorRun cellRun = *colorRun;
+        iTermBackgroundColorRunSetFromCell(&cellRun,
+                                           context->line,
+                                           index,
+                                           context->selectedIndexes,
+                                           context->findMatches,
+                                           context->eaIndex,
+                                           context->darkMode);
+        if (!context->haveFaintBackgroundRun ||
+            !iTermBackgroundColorRunsEqual(&cellRun, &context->faintBackgroundRun)) {
+            context->faintBackgroundRun = cellRun;
+            context->haveFaintBackgroundRun = YES;
+            context->backgroundColor = [context->delegate unprocessedColorForBackgroundRun:&cellRun
+                                                                   enableBlending:YES];
+        }
+    } else if (c->faint && colorRun && !context->backgroundColor) {
         context->backgroundColor = [context->delegate unprocessedColorForBackgroundRun:colorRun
                                                            enableBlending:YES];
     }
@@ -335,6 +381,15 @@ enum {
     kDictCacheMinHitRateDivisor = 4,
 };
 
+NSRange iTermRangeOfCellsNeedingShaping(const screen_char_t *line, int width) {
+    for (int i = 0; i < width; i++) {
+        if (ScreenCharMayNeedCrossCellShaping(line[i])) {
+            return [iTermComplexShapingDetector rangeOfCellsNeedingShapingInLine:line width:width];
+        }
+    }
+    return NSMakeRange(NSNotFound, 0);
+}
+
 @implementation iTermAttributedStringBuilder {
     int _statsCount;
     // Interns -dictionaryForCharacterAttributes: results across runs and frames.
@@ -347,6 +402,10 @@ enum {
     NSInteger _dictCacheHits;
     BOOL _dictCacheDisabled;  // Set when the hit rate is too low to be worth the overhead.
     BOOL _timersEnabled;  // Snapshot of logDrawingPerformance, taken per line.
+    // The settings that affect a natural-width layout, for naturalWidthGeometryCache, and the
+    // same with blinking text hidden. Built lazily and cleared whenever a setting changes.
+    NSArray *_naturalWidthConfiguration;
+    NSArray *_naturalWidthConfigurationWithBlinkingTextHidden;
 }
 
 - (instancetype)initWithStats:(iTermAttributedStringBuilderStatsPointers)stats {
@@ -403,6 +462,60 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
     _fontProvider = fontProvider;
     _fontTable = fontTable;
     _delegate = delegate;
+    [self naturalWidthConfigurationDidChange];
+}
+
+- (void)setFontTable:(iTermFontTable *)fontTable {
+    _fontTable = fontTable;
+    [self naturalWidthConfigurationDidChange];
+}
+
+- (void)naturalWidthConfigurationDidChange {
+    _naturalWidthConfiguration = nil;
+    _naturalWidthConfigurationWithBlinkingTextHidden = nil;
+}
+
+// Does the range have text that blinking hides right now? Hidden text isn't drawn, so it isn't
+// shaped, and the row lays out differently.
+- (BOOL)rangeHasHiddenBlinkingText:(NSRange)range inLine:(const screen_char_t *)line {
+    if (!_blinkAllowed || _blinkingItemsVisible) {
+        return NO;
+    }
+    for (NSUInteger i = range.location; i < NSMaxRange(range); i++) {
+        if (line[i].blink) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+// Equal for two builders exactly when they lay a row's text out the same way: the fonts, the
+// settings that choose fonts or segment text into strings, and the cell width. Colors don't
+// matter. A row with hidden blinking text uses the variant, so the blink phase doesn't change the
+// key of rows without blinking text.
+- (NSArray *)naturalWidthConfigurationHidingBlinkingText:(BOOL)hidingBlinkingText {
+    if (hidingBlinkingText) {
+        if (!_naturalWidthConfigurationWithBlinkingTextHidden) {
+            _naturalWidthConfigurationWithBlinkingTextHidden =
+                [[self naturalWidthConfigurationHidingBlinkingText:NO] arrayByAddingObject:@"blinking text hidden"];
+        }
+        return _naturalWidthConfigurationWithBlinkingTextHidden;
+    }
+    if (!_naturalWidthConfiguration) {
+        _naturalWidthConfiguration = @[ _fontTable ?: [NSNull null],
+                                        @(_cellSize.width),
+                                        @(_zippy),
+                                        @(_asciiLigaturesAvailable),
+                                        @(_asciiLigatures),
+                                        @(_nonAsciiLigatures),
+                                        @(_preferSpeedToFullLigatureSupport),
+                                        @(_lowFiCombiningMarks),
+                                        @(_useNonAsciiFont),
+                                        @(_boldAllowed),
+                                        @(_italicAllowed),
+                                        @(_useNativePowerlineGlyphs) ];
+    }
+    return _naturalWidthConfiguration;
 }
 
 - (NSArray<id<iTermAttributedString>> *)attributedStringsForLine:(const screen_char_t *)line
@@ -442,6 +555,153 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                                                      findMatches:(NSData *)findMatches
                                                  underlinedRange:(NSRange)underlinedRange
                                                        positions:(CTVector(CGFloat) *)positions {
+    return [self attributedStringsForLine:line
+                                 bidiInfo:bidiInfo
+                       externalAttributes:eaIndex
+                                    range:indexRange
+                          hasSelectedText:hasSelectedText
+                          selectedIndexes:selectedIndexes
+                          backgroundColor:backgroundColor
+                           forceTextColor:forceTextColor
+                                 colorRun:colorRun
+                              findMatches:findMatches
+                          underlinedRange:underlinedRange
+                                positions:positions
+                           columnGeometry:nil];
+}
+
+- (iTermColumnGeometry *)naturalWidthGeometryForLine:(const screen_char_t *)line
+                                               width:(int)width
+                                        complexRange:(NSRange)complexRange
+                                  externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex {
+    if (complexRange.location == NSNotFound) {
+        return nil;
+    }
+    if (!_naturalWidthGeometryCache) {
+        return [self computeNaturalWidthGeometryForLine:line
+                                                  width:width
+                                           complexRange:complexRange
+                                     externalAttributes:eaIndex];
+    }
+    return [_naturalWidthGeometryCache geometryForLine:line
+                                                 width:width
+                                    externalAttributes:eaIndex
+                                         configuration:[self naturalWidthConfigurationHidingBlinkingText:[self rangeHasHiddenBlinkingText:complexRange inLine:line]]
+                                               compute:^iTermColumnGeometry *{
+        return [self computeNaturalWidthGeometryForLine:line
+                                                  width:width
+                                           complexRange:complexRange
+                                     externalAttributes:eaIndex];
+    }];
+}
+
+// Whether a renderer draws this cheap string one glyph per cell without shaping it, which it does
+// when its font has a glyph for each character. The legacy renderer's
+// drawFastPathStringWithoutUnderlineOrStrikethrough and the GPU renderer's
+// iTermGlyphKeyEmitDecomposedFromCheap make the same test.
+static BOOL iTermCheapAttributedStringIsDrawnPerCell(iTermCheapAttributedString *cheapString) {
+    const NSUInteger length = cheapString.length;
+    if (length == 0) {
+        return YES;
+    }
+    NSFont *font = [NSFont castFrom:cheapString.attributes[NSFontAttributeName]];
+    if (!font) {
+        return NO;
+    }
+    CGGlyph *glyphs = iTermMalloc(sizeof(CGGlyph) * length);
+    const BOOL ok = CTFontGetGlyphsForCharacters((CTFontRef)font, cheapString.characters, glyphs, length);
+    free(glyphs);
+    return ok;
+}
+
+- (iTermColumnGeometry *)computeNaturalWidthGeometryForLine:(const screen_char_t *)line
+                                                      width:(int)width
+                                               complexRange:(NSRange)complexRange
+                                         externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex {
+    // Colors don't affect shaping, so the range is built with default colors and no highlights.
+    iTermBackgroundColorRun run = {
+        .modelRange = complexRange,
+        .visualRange = complexRange,
+        .bgColor = ALTSEM_DEFAULT,
+        .bgColorMode = ColorModeAlternate,
+    };
+    CTVector(CGFloat) positions;
+    CTVectorCreate(&positions, width);
+    NSArray<id<iTermAttributedString>> *strings = [self attributedStringsForLine:line
+                                                                        bidiInfo:nil
+                                                              externalAttributes:eaIndex
+                                                                           range:complexRange
+                                                                 hasSelectedText:NO
+                                                                 selectedIndexes:nil
+                                                                 backgroundColor:nil
+                                                                  forceTextColor:nil
+                                                                        colorRun:&run
+                                                                     findMatches:nil
+                                                                 underlinedRange:NSMakeRange(0, 0)
+                                                                       positions:&positions
+                                                                  columnGeometry:nil];
+    CTVectorDestroy(&positions);
+    NSMutableArray<iTermCoreTextLineRenderingHelper *> *helpers = [NSMutableArray array];
+    for (id<iTermAttributedString> string in strings) {
+        // With zippy drawing, a run of characters that are one UTF-16 unit each (साकिनो, say)
+        // gets a cheap string too. Both renderers draw a cheap string one glyph per cell if its
+        // font has all of its glyphs, and otherwise convert it and shape it with Core Text, so
+        // do the same here. Skipping the ones drawn per cell also skips ASCII without converting.
+        iTermCheapAttributedString *cheapString = [iTermCheapAttributedString castFrom:string];
+        if (cheapString && iTermCheapAttributedStringIsDrawnPerCell(cheapString)) {
+            continue;
+        }
+        NSAttributedString *attributedString = iTermAttributedStringAsNSAttributedString(string);
+        if (attributedString.length == 0) {
+            continue;
+        }
+        NSDictionary *attributes = [attributedString attributesAtIndex:0 effectiveRange:nil];
+        NSData *drawInCellIndex = [NSData castFrom:attributes[iTermDrawInCellIndexAttribute]];
+        if (drawInCellIndex.length == 0 ||
+            attributes[iTermImageCodeAttribute] ||
+            [attributes[iTermIsBoxDrawingAttribute] boolValue]) {
+            continue;
+        }
+        CTLineRef lineRef = CTLineCreateWithAttributedString((CFAttributedStringRef)attributedString);
+        [helpers addObject:[[iTermCoreTextLineRenderingHelper alloc] initWithLine:lineRef
+                                                                           string:attributedString.string
+                                                                  drawInCellIndex:drawInCellIndex]];
+        CFRelease(lineRef);
+    }
+    return [iTermNaturalWidthLayout geometryForLine:line
+                                              width:width
+                                       complexRange:complexRange
+                                          cellWidth:_cellSize.width
+                                   renderingHelpers:helpers];
+}
+
+// Records how far a segment's underline or strikethrough extends: `cells` cells, which on a row
+// with a column geometry is where the segment's columns are drawn.
+static void iTermAddUnderlineLength(id<iTermAttributedString> string,
+                                    int cells,
+                                    iTermMutableAttributedStringBuilder *builder,
+                                    iTermColumnGeometry *columnGeometry) {
+    [string addAttribute:iTermUnderlineLengthAttribute value:@(cells)];
+    if (columnGeometry) {
+        const CGFloat width = ([columnGeometry xForColumn:(int)builder.endColumn] -
+                               [columnGeometry xForColumn:(int)builder.startColumn]);
+        [string addAttribute:iTermUnderlineWidthAttribute value:@(width)];
+    }
+}
+
+- (NSArray<id<iTermAttributedString>> *)attributedStringsForLine:(const screen_char_t *)line
+                                                        bidiInfo:(iTermBidiDisplayInfo *)bidiInfo
+                                              externalAttributes:(id<iTermExternalAttributeIndexReading>)eaIndex
+                                                           range:(NSRange)indexRange
+                                                 hasSelectedText:(BOOL)hasSelectedText
+                                                 selectedIndexes:(NSIndexSet *)selectedIndexes
+                                                 backgroundColor:(NSColor *)backgroundColor
+                                                  forceTextColor:(NSColor *)forceTextColor
+                                                        colorRun:(const iTermBackgroundColorRun *)colorRun
+                                                     findMatches:(NSData *)findMatches
+                                                 underlinedRange:(NSRange)underlinedRange
+                                                       positions:(CTVector(CGFloat) *)positions
+                                                  columnGeometry:(iTermColumnGeometry *)columnGeometry {
     _timersEnabled = [iTermAdvancedSettingsModel logDrawingPerformance];
     NSMutableArray<id<iTermAttributedString>> *attributedStrings = [NSMutableArray array];
     iTermColorMap *colorMap = self.colorMap;
@@ -459,6 +719,12 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
         .backgroundColor = backgroundColor,
         .minimumContrast = _minimumContrast,
         .previousForegroundColor = nil,
+        // A caller that gives the background color has a range on one background.
+        .resolveFaintBackgroundPerCell = (backgroundColor == nil && selectedIndexes != nil),
+        .line = line,
+        .eaIndex = eaIndex,
+        .darkMode = colorMap.backgroundIsDark,
+        .haveFaintBackgroundRun = NO,
     };
     NSDictionary *previousImageAttributes = nil;
     iTermMutableAttributedStringBuilder *builder = [[iTermMutableAttributedStringBuilder alloc] initWithPreferSpeedToFullLigatureSupport:_preferSpeedToFullLigatureSupport
@@ -479,8 +745,8 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
     iTermExternalAttribute *prevEa = nil;
     // The cell whose attributes are in characterAttributes.
     int attributesIndex = -1;
-    iTermKittyUnicodePlaceholderState kittyPlaceholderState;
-    iTermKittyUnicodePlaceholderStateInit(&kittyPlaceholderState);
+    // Cells that must be shaped with their predecessors, for iTermCellShapesWithPredecessor.
+    NSRange shapingRun = NSMakeRange(NSNotFound, 0);
 
     // Only defined if not preferring speed to full ligature support.
     BOOL lastWasNull = NO;
@@ -542,7 +808,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
         } else {
             cellDraw = i;
         }
-        xPosition = cellDraw * _cellSize.width;
+        xPosition = columnGeometry ? [columnGeometry xForColumn:cellDraw] : cellDraw * _cellSize.width;
 
         if (isComplex && !c.image) {
             charAsString = ComplexCharToStr(code);
@@ -583,6 +849,8 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                 for (int i = 0; i < charAsString.length; i++) {
                     CTVectorAppend(positions, lastValue);
                 }
+                // The mark's cell is part of the segment, so its underline reaches it.
+                ++segmentLength;
                 continue;
             }
             const UTF32Char base = [charAsString it_firstCharacter];
@@ -618,8 +886,13 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                                                                         _useNativePowerlineGlyphs);
         predecessor = c;
         if (!drawable) {
+            // Overline and underline color live only in the external attribute, so identical
+            // cells may still differ there. Compare it too, or an overlined blank after a plain
+            // one would join the plain one's run and lose its overline.
             if ((characterAttributes.drawable && ScreenCharIsDWC_RIGHT(c)) ||
-                (i > indexRange.location && !memcmp(&c, &line[i - 1], sizeof(c)))) {
+                (i > indexRange.location &&
+                 !memcmp(&c, &line[i - 1], sizeof(c)) &&
+                 [iTermExternalAttribute externalAttribute:ea isEqualToExternalAttribute:eaIndex[i - 1]])) {
                 // This optimization short-circuits long runs of terminal nulls.
                 ++segmentLength;
                 characterAttributes.drawable = NO;
@@ -637,6 +910,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
             if (drawable ||
                 ((characterAttributes.underlineType ||
                   characterAttributes.strikethrough ||
+                  characterAttributes.overline ||
                   characterAttributes.isURL) && segmentLength == 1)) {
                 [self updateBuilder:builder
                          withString:drawable ? charAsString : @" "
@@ -678,8 +952,6 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
         iTermASBTimerStart(_stats.shouldSegment);
 
         NSDictionary *imageAttributes = [self imageAttributesForCharacter:&c
-                                                       externalAttributes:ea
-                                                                    state:&kittyPlaceholderState
                                                             displayColumn:i];
         BOOL combinedAttributesChanged = NO;
 
@@ -691,16 +963,17 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                               imageAttributes:imageAttributes
                            previousAttributes:&previousCharacterAttributes
                       previousImageAttributes:previousImageAttributes
-                        mergeColorOnlyChanges:(bidiInfo != nil)
+                        mergeColorOnlyChanges:(bidiInfo != nil ||
+                                               iTermCellShapesWithPredecessor(line, i, indexRange, &shapingRun))
                      combinedAttributesChanged:&combinedAttributesChanged]) {
             iTermASBTimerStart(_stats.buildMutableAttributedString);
             builder.endColumn = i;
             id<iTermAttributedString> builtString = builder.attributedString;
             if (previousCharacterAttributes.underlineType ||
                 previousCharacterAttributes.strikethrough ||
+                previousCharacterAttributes.overline ||
                 previousCharacterAttributes.isURL) {
-                [builtString addAttribute:iTermUnderlineLengthAttribute
-                                    value:@(segmentLength)];
+                iTermAddUnderlineLength(builtString, segmentLength, builder, columnGeometry);
             }
             segmentLength = 0;
             iTermASBTimerAccumulate(_stats.buildMutableAttributedString);
@@ -708,8 +981,8 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
             if (builtString.length > 0) {
                 [attributedStrings addObject:builtString];
             }
-            builder = [[iTermMutableAttributedStringBuilder alloc] initWithPreferSpeedToFullLigatureSupport:_preferSpeedToFullLigatureSupport
-                                                                    lowFiCombiningMarks:_lowFiCombiningMarks];
+            // Reuse the builder rather than making one per segment; a segment is often one word.
+            [builder reset];
             builder.hasBidi = bidiInfo != nil;
             builder.startColumn = i;
             builder.zippy = self.zippy;
@@ -744,6 +1017,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
 
         if (drawable || ((characterAttributes.underlineType ||
                           characterAttributes.strikethrough ||
+                          characterAttributes.overline ||
                           characterAttributes.isURL) && segmentLength == 1)) {
             // Use " " when not drawable to prevent 0-length attributed strings when an underline/strikethrough is
             // present. If we get here's because there's an underline/strikethrough (which isn't quite obvious
@@ -764,9 +1038,9 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
         id<iTermAttributedString> builtString = builder.attributedString;
         if (previousCharacterAttributes.underlineType ||
             previousCharacterAttributes.strikethrough ||
+            previousCharacterAttributes.overline ||
             previousCharacterAttributes.isURL) {
-            [builtString addAttribute:iTermUnderlineLengthAttribute
-                                            value:@(segmentLength)];
+            iTermAddUnderlineLength(builtString, segmentLength, builder, columnGeometry);
         }
         iTermASBTimerAccumulate(_stats.buildMutableAttributedString);
 
@@ -914,9 +1188,11 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
             ? [textColorContext->colorMap resolvedColorValue:ea.underlineColor]
             : (VT100TerminalColorValue){ 0 };
         attributes->isURL = (ea.url != nil);
+        attributes->overline = ea.overline;
     } else {
         attributes->hasUnderlineColor = NO;
         attributes->isURL = NO;
+        attributes->overline = NO;
         memset(&attributes->underlineColor, 0, sizeof(attributes->underlineColor));
     }
 }
@@ -952,6 +1228,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                                           newAttributes->fakeItalic != previousAttributes->fakeItalic ||
                                           newAttributes->underlineType != previousAttributes->underlineType ||
                                           newAttributes->strikethrough != previousAttributes->strikethrough ||
+                                          newAttributes->overline != previousAttributes->overline ||
                                           newAttributes->isURL != previousAttributes->isURL ||
                                           newAttributes->drawable != previousAttributes->drawable ||
                                           newAttributes->rtlStatus != previousAttributes->rtlStatus ||
@@ -964,9 +1241,12 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                 // joining: selecting «کامل» out of «کاملاً» redrew the letters in
                 // their isolated forms. Instead the caller keeps appending to the
                 // same builder and just swaps its attributes, producing one shaped
-                // string with per-range colors. Underline/strikethrough/URL runs
+                // string with per-range colors. The same goes for a word in a
+                // script whose shaping spans cells, where a split breaks a
+                // Devanagari conjunct. Underline/strikethrough/URL runs
                 // are excluded because iTermUnderlineLengthAttribute is applied
-                // per built string.
+                // per built string. Faintness counts as a color: it changes only
+                // the text color and, with an underline, the underline's color.
                 const BOOL onlyColorDiffers = (newAttributes->shouldAntiAlias == previousAttributes->shouldAntiAlias &&
                                                newAttributes->boxDrawing == previousAttributes->boxDrawing &&
                                                newAttributes->contrastIneligible == previousAttributes->contrastIneligible &&
@@ -974,12 +1254,13 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                                                newAttributes->metalFontID == previousAttributes->metalFontID &&
                                                newAttributes->ligatureLevel == previousAttributes->ligatureLevel &&
                                                newAttributes->bold == previousAttributes->bold &&
-                                               newAttributes->faint == previousAttributes->faint &&
                                                newAttributes->fakeItalic == previousAttributes->fakeItalic &&
                                                newAttributes->underlineType == iTermCharacterAttributesUnderlineNone &&
                                                previousAttributes->underlineType == iTermCharacterAttributesUnderlineNone &&
                                                !newAttributes->strikethrough &&
                                                !previousAttributes->strikethrough &&
+                                               !newAttributes->overline &&
+                                               !previousAttributes->overline &&
                                                !newAttributes->isURL &&
                                                !previousAttributes->isURL &&
                                                newAttributes->drawable == previousAttributes->drawable &&
@@ -1024,6 +1305,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
                             ((uint64_t)attributes->fakeItalic << 11) |
                             ((uint64_t)attributes->hasUnderlineColor << 12) |
                             ((uint64_t)attributes->rtlStatus << 13) |
+                            ((uint64_t)attributes->overline << 15) |
                             ((uint64_t)(attributes->ligatureLevel & 0xffff) << 16));
         if (attributes->hasUnderlineColor) {
             scalars |= (((uint64_t)(attributes->underlineColor.red & 0xff) << 32) |
@@ -1125,6 +1407,7 @@ preferSpeedToFullLigatureSupport:(BOOL)preferSpeedToFullLigatureSupport
               iTermUnderlineColorAttribute: underlineColor,
               NSUnderlineStyleAttributeName: @(underlineStyle),
               NSStrikethroughStyleAttributeName: @(strikethroughStyle),
+              iTermOverlineAttribute: @(attributes->overline),
               NSParagraphStyleAttributeName: paragraphStyle,
               NSWritingDirectionAttributeName: writingDirection,
     };
@@ -1210,21 +1493,17 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
 }
 
 - (NSDictionary *)imageAttributesForCharacter:(screen_char_t *)c
-                           externalAttributes:(iTermExternalAttribute *)ea
-                                        state:(iTermKittyUnicodePlaceholderState *)state
                                 displayColumn:(int)displayColumn {
     if (c->image) {
         if (c->virtualPlaceholder) {
-            iTermKittyUnicodePlaceholderInfo info;
-            if (!iTermDecodeKittyUnicodePlaceholder(c, ea, state, &info)) {
-                return nil;
-            }
-            return @{ iTermKittyImageRowAttribute: @(info.row),
-                      iTermKittyImageColumnAttribute: @(info.column),
-                      iTermKittyImageIDAttribute: @(info.imageID),
-                      iTermKittyImagePlacementIDAttribute: @(info.placementID),
-                      iTermImageDisplayColumnAttribute: @(displayColumn)
-            };
+            // The image a kitty Unicode placeholder shows is drawn with the images under the
+            // text, so the cell only needs to be marked as having nothing to draw.
+            static NSDictionary *placeholderAttributes;
+            static dispatch_once_t onceToken;
+            dispatch_once(&onceToken, ^{
+                placeholderAttributes = @{ iTermKittyPlaceholderAttribute: @YES };
+            });
+            return placeholderAttributes;
         } else {
             return @{ iTermImageCodeAttribute: @(c->code),
                       iTermImageColumnAttribute: @(c->foregroundColor),
@@ -1232,7 +1511,6 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
                       iTermImageDisplayColumnAttribute: @(displayColumn) };
         }
     } else {
-        iTermKittyUnicodePlaceholderStateInit(state);
         return nil;
     }
 }
@@ -1278,6 +1556,8 @@ withExtendedAttributes:(iTermExternalAttribute *)ea2 {
     _fontProvider = [other.fontProvider cloneFontProvider];
     _fontTable = other.fontTable;
     _delegate = delegate;
+    _naturalWidthGeometryCache = other.naturalWidthGeometryCache;
+    [self naturalWidthConfigurationDidChange];
 }
 
 - (NSString *)statisticsString {

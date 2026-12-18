@@ -63,18 +63,28 @@ typedef struct {
     BOOL hasUnderlineColor;
     vector_float4 underlineColor;
     iTermMetalGlyphAttributesUnderline underlineStyle : 4;
+    unsigned int overline : 1;  // SGR 53. Drawn by the underline renderer's strikethrough pass.
     BOOL annotation;  // affects underline color
 } iTermMetalGlyphAttributes;
 
 // Bit flag OR'd into iTermMetalUnderlineSpan.style to indicate the span covers ASCII text.
 // Determines which underline descriptor (offset/thickness) to use.
 #define iTermMetalUnderlineSpanASCIIFlag 0x100
+// Base style of an overline span. Overline spans travel with the strikethrough spans because both
+// are plain lines drawn straight to the render target. Chosen to be outside
+// iTermMetalGlyphAttributesUnderline's range.
+#define iTermMetalUnderlineSpanStyleOverline 0x40
 
 // A contiguous run of cells sharing the same underline (or strikethrough) style and color.
 typedef struct {
     int row;
     int startColumn;  // visual column
     int endColumn;    // visual column (inclusive)
+    // Where the span's columns are drawn, in pixels from the grid's left edge.
+    // These differ from the columns times the cell width on a row with a
+    // natural-width column geometry.
+    float left;
+    float right;
     // Base style in low bits, iTermMetalUnderlineSpanASCIIFlag in high bit.
     int style;
     vector_float4 color;

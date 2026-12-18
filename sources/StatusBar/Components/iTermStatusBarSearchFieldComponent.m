@@ -44,16 +44,16 @@ NSString *iTermStatusBarSearchComponentIsTemporaryKey = @"search: temporary";
 #pragma mark - iTermStatusBarComponent
 
 - (NSString *)statusBarComponentShortDescription {
-    return @"Search Tool";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarSearch.ShortDescription", nil, [NSBundle mainBundle], @"Search Tool", @"Name of a status bar component");
 }
 
 - (NSString *)statusBarComponentDetailedDescription {
-    return @"Search tool to find text in the terminal window.";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarSearch.DetailedDescription", nil, [NSBundle mainBundle], @"Search tool to find text in the terminal window.", @"Description of the “Search Tool” status bar component");
 }
 
 - (NSArray<iTermStatusBarComponentKnob *> *)statusBarComponentKnobs {
     return @[
-        [[iTermStatusBarComponentKnob alloc] initWithLabelText:@"Color"
+        [[iTermStatusBarComponentKnob alloc] initWithLabelText:NSLocalizedStringWithDefaultValue(@"StatusBarKnob.Color", nil, [NSBundle mainBundle], @"Color", @"Label for a status bar component setting: the component’s color")
                                                           type:iTermStatusBarComponentKnobTypeColor
                                                    placeholder:nil
                                                   defaultValue:nil
@@ -63,7 +63,7 @@ NSString *iTermStatusBarSearchComponentIsTemporaryKey = @"search: temporary";
 
 - (id)statusBarComponentExemplarWithBackgroundColor:(NSColor *)backgroundColor
                                           textColor:(NSColor *)textColor {
-    return @"🔎 Search";
+    return NSLocalizedStringWithDefaultValue(@"StatusBarSearch.Exemplar", nil, [NSBundle mainBundle], @"🔎 Search", @"Sample appearance of the “Search Tool” status bar component");
 }
 
 - (NSView *)statusBarComponentView {

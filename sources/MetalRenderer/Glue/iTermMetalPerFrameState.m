@@ -23,6 +23,7 @@
 #import "iTermController.h"
 #import "iTermCoreTextLineRenderingHelper.h"
 #import "iTermData.h"
+#import "iTermExternalAttributeIndex.h"
 #import "iTermImageInfo.h"
 #import "iTermLRUDictionary.h"
 #import "iTermRowOutputCache.h"
@@ -120,6 +121,14 @@ typedef struct {
 
     // Cursor
     BOOL _cursorVisible;
+    // The column of the cursor's own cell in the line as it is stored. On a line with
+    // right-to-left text this differs from _cursorInfo.coord.x, the column where the cell is
+    // displayed.
+    int _cursorLogicalColumn;
+    // Whether an HDR cursor drawn at this frame's Smooth Blink alpha is bright enough for its
+    // character to be bold (see iTermHDRCursorBoldCharacter). The row builder also requires a
+    // visible, filled box cursor on the row.
+    BOOL _hdrCursorBrightEnoughForBold;
     BOOL _cursorBlinking;
     iTermMetalCursorInfo *_cursorInfo;
     NSTimeInterval _timeSinceCursorMoved;
@@ -158,6 +167,7 @@ typedef struct {
     NSEdgeInsets _extraMargins;
     BOOL _haveOffscreenCommandLine;
     NSArray<iTermKittyImageDraw *> *_kittyImageDraws;
+    iTermKittyPlaceholderDrawIndex *_kittyPlaceholderDrawIndex;
 
     VT100GridRange _linesToSuppressDrawing;
     CGFloat _pointsOnBottomToSuppressDrawing;
@@ -167,6 +177,7 @@ typedef struct {
 
 @implementation iTermMetalPerFrameState {
     CGContextRef _metalContext;
+    // For DECDWL and DECDHL glyphs. NULL unless this frame has a double-width row.
     CGContextRef _metalContextDoubleWidth;
     // Nil unless the row-output cache is enabled. Persists across frames (owned by
     // the glue), so on a hit we can skip rebuilding an unchanged row.
@@ -182,7 +193,6 @@ typedef struct {
                           screen:(VT100Screen *)screen
                             glue:(id<iTermMetalPerFrameStateDelegate>)glue
                          context:(CGContextRef)context
-              doubleWidthContext:(CGContextRef)doubleWidthContext
          attributedStringBuilder:(iTermAttributedStringBuilder *)attributedStringBuilder
                   rowOutputCache:(nullable iTermRowOutputCache *)rowOutputCache {
     assert([NSThread isMainThread]);
@@ -195,15 +205,26 @@ typedef struct {
         _rows = [NSMutableArray array];
         _startTime = [NSDate timeIntervalSinceReferenceDate];
         _metalContext = CGContextRetain(context);
-        if (doubleWidthContext) {
-            _metalContextDoubleWidth = CGContextRetain(doubleWidthContext);
-        }
         _attributedStringBuilder = attributedStringBuilder;
         [textView performBlockWithFlickerFixerGrid:^{
             [self loadAllWithTextView:textView screen:screen glue:glue];
         }];
+        if ([self hasDoubleWidthRow]) {
+            // The glue keeps the context across frames. Retain it because the glue may replace it
+            // while this frame is still drawing.
+            _metalContextDoubleWidth = CGContextRetain([glue metalPerFrameStateDoubleWidthContext]);
+        }
     }
     return self;
+}
+
+- (BOOL)hasDoubleWidthRow {
+    for (iTermMetalPerFrameStateRow *row in _rows) {
+        if (iTermLineAttributeIsDoubleWidth(row->_screenCharLine.metadata.lineAttribute)) {
+            return YES;
+        }
+    }
+    return NO;
 }
 
 - (void)dealloc {
@@ -258,6 +279,10 @@ typedef struct {
 
 - (void)loadImagesFromTextView:(PTYTextView *)textView {
     _kittyImageDraws = [textView.dataSource.kittyImageDraws copy];
+    if (_kittyImageDraws.count) {
+        _kittyPlaceholderDrawIndex = [[iTermKittyPlaceholderDrawIndex alloc] initWithDraws:_kittyImageDraws
+                                                                         hiddenScreenLines:textView.dataSource.kittyPlaceholderLinesOfHiddenScreen];
+    }
     DLog(@"loadImagesFromTextView: loaded %lu kitty image draws", (unsigned long)_kittyImageDraws.count);
     for (iTermKittyImageDraw *draw in _kittyImageDraws) {
         DLog(@"  draw: %@", draw);
@@ -357,13 +382,21 @@ typedef struct {
     return [_configuration->_colorMap fastProcessedBackgroundColorForBackgroundColor:unprocessedBackgroundColor];
 
 }
+- (CGFloat)potentialEDRHeadroomForTextView:(PTYTextView *)textView {
+    return textView.window.screen.maximumPotentialExtendedDynamicRangeColorComponentValue;
+}
+
+- (CGFloat)cursorBlinkFadeAlphaWithDrawingHelper:(iTermTextDrawingHelper *)drawingHelper {
+    return [drawingHelper cursorBlinkFadeAlphaForBlinking:[self cursorBlinkConditionActive]];
+}
+
 // Decide whether this frame's text is drawn as HDR. Only the focused pane (the
 // active session in the key window, the same test the cursor uses to decide
 // between a filled and a hollow box) is boosted, so switching tabs, panes, or
 // apps moves the glow with focus.
 - (void)loadHDRTextWithDrawingHelper:(iTermTextDrawingHelper *)drawingHelper
                             textView:(PTYTextView *)textView {
-    const CGFloat potentialEDR = textView.window.screen.maximumPotentialExtendedDynamicRangeColorComponentValue;
+    const CGFloat potentialEDR = [self potentialEDRHeadroomForTextView:textView];
     const BOOL focused = (_configuration->_isInKeyWindow && _configuration->_textViewIsActiveSession);
     _hdrTextHeadroom = MAX(1.0, potentialEDR);
     _hdrTextGain = iTermHDRTextGain(drawingHelper.hdrTextBrightness,
@@ -375,11 +408,12 @@ typedef struct {
 
 - (void)loadCursorInfoWithDrawingHelper:(iTermTextDrawingHelper *)drawingHelper
                                textView:(PTYTextView *)textView {
-    const CGFloat potentialEDR = textView.window.screen.maximumPotentialExtendedDynamicRangeColorComponentValue;
+    const CGFloat potentialEDR = [self potentialEDRHeadroomForTextView:textView];
     _cursorVisible = drawingHelper.isCursorVisible;
     const int offset = _visibleRange.start.y - _numberOfScrollbackLines;
     _cursorInfo = [[iTermMetalCursorInfo alloc] init];
     _cursorInfo.fadeAlpha = 1.0;
+    _cursorInfo.scale = _configuration->_scale;
     _cursorInfo.slideAnimationInProgress = textView.slideAnimationInProgress;
     // Decide the HDR-cursor treatment once, where the profile hint, headroom, and
     // background are all known, so the cursor renderer and the bold path agree.
@@ -394,7 +428,9 @@ typedef struct {
     _cursorInfo.copyModeCursorCoord = VT100GridCoordMake(visualCopyModeCursorCoord.x,
                                                          visualCopyModeCursorCoord.y - _visibleRange.start.y);
     _cursorInfo.copyModeCursorSelecting = drawingHelper.copyModeSelecting;
-    VT100GridCoord cursorCoord = [drawingHelper coordinateByTransformingScreenCoordinateForRTL:VT100GridCoordMake(textView.dataSource.cursorX - 1,
+    _cursorInfo.copyModeCursorDoubleWidth = drawingHelper.copyMode && drawingHelper.copyModeCursorIsDoubleWidth;
+    _cursorLogicalColumn = textView.dataSource.cursorX - 1;
+    VT100GridCoord cursorCoord = [drawingHelper coordinateByTransformingScreenCoordinateForRTL:VT100GridCoordMake(_cursorLogicalColumn,
                                                                                                                   textView.dataSource.cursorY - 1)];
     cursorCoord.y -= offset;
     _cursorInfo.coord = cursorCoord;
@@ -418,7 +454,7 @@ typedef struct {
     CGFloat fadeAlpha = 1.0;
     BOOL cursorPassesBlinkGate;
     if (smoothBlink) {
-        fadeAlpha = [drawingHelper cursorBlinkFadeAlphaForBlinking:[self cursorBlinkConditionActive]];
+        fadeAlpha = [self cursorBlinkFadeAlphaWithDrawingHelper:drawingHelper];
         cursorPassesBlinkGate = (fadeAlpha > 0.001) && [self shouldDrawCursorIgnoringBlink];
         if (drawingHelper.cursorBlinkFadeWantsRedraw) {
             // Keep the smooth-blink cycle going. Like the cursor slide animator
@@ -435,14 +471,25 @@ typedef struct {
     } else {
         cursorPassesBlinkGate = [self shouldDrawCursor];
     }
-    if (cursorPassesBlinkGate &&
-        (!drawingHelper.hideCursorWhenUnfocused || focused) &&
-        _cursorVisible &&
-        _visibleRange.start.y <= lineWithCursor &&
-        lineWithCursor < _visibleRange.end.y) {
+    const BOOL cursorVisibleOutsideCopyMode = (cursorPassesBlinkGate &&
+                                               (!drawingHelper.hideCursorWhenUnfocused || focused) &&
+                                               _cursorVisible &&
+                                               _visibleRange.start.y <= lineWithCursor &&
+                                               lineWithCursor < _visibleRange.end.y);
+    if ([iTermRegularCursorVisibility regularCursorIsVisible:cursorVisibleOutsideCopyMode
+                                                  inCopyMode:drawingHelper.copyMode]) {
 
         _cursorInfo.cursorVisible = YES;
         _cursorInfo.fadeAlpha = fadeAlpha;
+        // The cursor renderer draws the HDR white with this component value, from the same
+        // brightness and potential headroom, at this fade alpha. The legacy renderer asks the
+        // same question with the same inputs.
+        if (_cursorInfo.useHDRWhite) {
+            const CGFloat hdrComponentValue = [iTermCursor hdrCursorComponentValueForRequestedBrightness:_cursorInfo.hdrBrightness
+                                                                                               headroom:potentialEDR];
+            _hdrCursorBrightEnoughForBold = [iTermHDRCursorBoldCharacter isBoldForComponentValue:hdrComponentValue
+                                                                                       fadeAlpha:fadeAlpha];
+        }
         _cursorInfo.type = drawingHelper.cursorType;
         _cursorInfo.cursorColor = [self backgroundColorForCursor];
         // An unfocused box is drawn as a hollow frame by _frameCursorRenderer using
@@ -461,24 +508,30 @@ typedef struct {
             _cursorInfo.cursorColor = [[NSColor whiteColor] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
         }
         {
+            // The line is stored in logical order, so the cursor's own character is at its
+            // logical column. The box is drawn at the visual column, _cursorInfo.coord.x.
+            const int column = _cursorLogicalColumn;
             const screen_char_t *const line = _rows[_cursorInfo.coord.y]->_screenCharLine.line;
-            const screen_char_t screenChar = _cursorInfo.coord.x < _rows[_cursorInfo.coord.y]->_screenCharLine.length ? line[_cursorInfo.coord.x] : (screen_char_t){0};
-            
+            const screen_char_t screenChar = (column >= 0 && column < _rows[_cursorInfo.coord.y]->_screenCharLine.length) ? line[column] : (screen_char_t){0};
+
             if (ScreenCharIsDWC_RIGHT(screenChar) || ScreenCharIsDWL_SPACER(screenChar)) {
                 _cursorInfo.doubleWidth = NO;
             } else if (iTermLineAttributeIsDoubleWidth(_rows[_cursorInfo.coord.y]->_screenCharLine.metadata.lineAttribute)) {
                 _cursorInfo.doubleWidth = YES;
             } else if (screenChar.code) {
-                const int column = _cursorInfo.coord.x;
                 _cursorInfo.doubleWidth = (column < _configuration->_gridSize.width - 1) &&
                     ScreenCharIsDWC_RIGHT(line[column + 1]);
             } else {
                 _cursorInfo.doubleWidth = NO;
             }
             iTermMetalPerFrameStateRow *row = _rows[_cursorInfo.coord.y];
-            _cursorInfo.backgroundColor = [self backgroundColorForCharacter:screenChar
-                                                                   selected:[row->_selectedIndexSet containsIndex:_cursorInfo.coord.x]
-                                                                  findMatch:row->_matches && CheckFindMatchAtIndex(row->_matches, _cursorInfo.coord.x)];
+            iTermExternalAttribute *ea = (screenChar.backgroundColorMode == ColorModeExternal) ? row->_eaIndex[column] : nil;
+            const screen_char_t backgroundChar = iTermMetalCellWithResolvedBackground(screenChar,
+                                                                                      ea,
+                                                                                      _configuration->_colorMap.backgroundIsDark);
+            _cursorInfo.backgroundColor = [self backgroundColorForCharacter:backgroundChar
+                                                                   selected:[row->_selectedIndexSet containsIndex:column]
+                                                                  findMatch:row->_matches && CheckFindMatchAtIndex(row->_matches, column)];
             if (_cursorInfo.type == CURSOR_BOX) {
                 _cursorInfo.shouldDrawText = YES;
                 iTermSmartCursorColor *smartCursorColor = nil;
@@ -707,26 +760,6 @@ typedef struct {
     [textView.indicatorsHelper didDraw];
 }
 
-- (screen_char_t)screenCharStyledForMarkedText:(screen_char_t)input {
-    screen_char_t c = input;
-    c.foregroundColor = ALTSEM_DEFAULT;
-    c.fgGreen = 0;
-    c.fgBlue = 0;
-    c.foregroundColorMode = ColorModeAlternate;
-
-    c.backgroundColor = ALTSEM_DEFAULT;
-    c.bgGreen = 0;
-    c.bgBlue = 0;
-    c.backgroundColorMode = ColorModeAlternate;
-
-    c.underline = YES;
-    ScreenCharSetUnderlineStyle(&c, VT100UnderlineStyleSingle);
-    c.strikethrough = NO;
-    c.rtlStatus = RTLStatusUnknown;
-
-    return c;
-}
-
 - (void)copyMarkedText:(NSString *)str
         cursorLocation:(int)cursorLocation
                     to:(VT100GridCoord)startCoord
@@ -736,85 +769,46 @@ ambiguousIsDoubleWidth:(BOOL)ambiguousIsDoubleWidth
              gridWidth:(int)gridWidth
       numberOfIMELines:(int)numberOfIMELines
    softAlternateScreen:(BOOL)softAlternateScreen {
-    const int maxLen = [str length] * kMaxParts;
-    screen_char_t buf[maxLen];
-    screen_char_t fg = {0}, bg = {0};
-    int len;
-    int cursorIndex = cursorLocation;
-    StringToScreenChars(str,
-                        buf,
-                        fg,
-                        bg,
-                        &len,
-                        ambiguousIsDoubleWidth,
-                        &cursorIndex,
-                        NULL,
-                        normalization,
-                        unicodeVersion,
-                        softAlternateScreen,
-                        NULL);
     VT100GridCoord coord = startCoord;
     coord.y -= numberOfIMELines;
-    BOOL foundCursor = NO;
-    BOOL justWrapped = NO;
-    BOOL foundStart = NO;
-    if (coord.x == gridWidth) {
-        coord.x = 0;
-        coord.y++;
-        justWrapped = YES;
-    }
-
+    NSArray<iTermMetalPerFrameStateRow *> *rows = _rows;
+    iTermMarkedTextLayout *layout = [[iTermMarkedTextLayout alloc] initWithString:str
+                                                                 selectedLocation:cursorLocation
+                                                                            start:coord
+                                                                        gridWidth:gridWidth
+                                                           ambiguousIsDoubleWidth:ambiguousIsDoubleWidth
+                                                                    normalization:normalization
+                                                                   unicodeVersion:unicodeVersion
+                                                              softAlternateScreen:softAlternateScreen
+                                                                         baseLine:^ScreenCharArray *(int y) {
+        if (y < 0 || y >= (int)rows.count) {
+            return nil;
+        }
+        // The row's external attributes are kept apart from its characters, so put them together.
+        iTermMetalPerFrameStateRow *row = rows[y];
+        MutableScreenCharArray *base = [row->_screenCharLine mutableCopy];
+        [base setExternalAttributesIndex:[row->_eaIndex mutableCopyWithZone:nil]];
+        return base;
+    }];
     _imeInfo = [[iTermMetalIMEInfo alloc] init];
     _imeInfo.cursorColor = [_configuration->_colorMap colorForKey:kColorMapIMECursor];
-    // i indexes into buf.
-    for (int i = 0; i < len; i++) {
-        if (coord.y >= 0 && coord.y < _rows.count) {
-            if (i == cursorIndex) {
-                foundCursor = YES;
-                _imeInfo.cursorCoord = coord;
-            }
-
-            const BOOL wouldSplit = (i + 1 < len &&
-                                     coord.x == gridWidth - 1 &&
-                                     (ScreenCharIsDWC_RIGHT(buf[i+1]) || ScreenCharIsDWL_SPACER(buf[i+1])) &&
-                                     !buf[i+1].complexChar);
-            if (wouldSplit) {
-                // Bump DWC to start of next line instead of splitting it
-                i--;
-            } else {
-                if (!foundStart) {
-                    foundStart = YES;
-                    [_imeInfo setRangeStart:coord];
-                }
-                ScreenCharArray *sca = _rows[coord.y]->_screenCharLine;
-                const screen_char_t styled = [self screenCharStyledForMarkedText:buf[i]];
-                _rows[coord.y]->_screenCharLine = [sca screenCharArrayBySettingCharacterAtIndex:coord.x
-                                                                                             to:styled];
-                // Marked text is not committed to the grid, so the underlying
-                // line's generation is frozen during composition while the row's
-                // content changes each keystroke. Mark the row uncacheable (as the
-                // offscreen-command-line path does) so the cache can't serve a
-                // stale pre-composition or earlier-composition blob under the same
-                // content identity.
-                _rows[coord.y]->_contentIdentity.generation = iTermRowContentGenerationUncacheable;
-            }
-        }
-        justWrapped = NO;
-        coord.x++;
-        if (coord.x == gridWidth) {
-            coord.x = 0;
-            coord.y++;
-            justWrapped = YES;
-        }
-        [_imeInfo setRangeEnd:coord];
-    }
-
-    if (!foundCursor) {
-        if (justWrapped) {
-            _imeInfo.cursorCoord = VT100GridCoordMake(gridWidth, coord.y - 1);
-        } else {
-            _imeInfo.cursorCoord = coord;
-        }
+    // A visual column, so it lands with its text on a row with right-to-left text.
+    _imeInfo.cursorCoord = layout.visualCursorCoord;
+    [_imeInfo setRangeStart:layout.markedRange.start];
+    [_imeInfo setRangeEnd:layout.markedRange.end];
+    const int lastRow = MIN(layout.lastRow, (int)_rows.count - 1);
+    for (int y = MAX(0, layout.firstRow); y <= lastRow; y++) {
+        ScreenCharArray *line = [layout lineOnRow:y];
+        _rows[y]->_screenCharLine = line;
+        // The marked text's cells don't take the external attributes of the cells it covers.
+        _rows[y]->_eaIndex = line.eaIndex;
+        // Marked text is not committed to the grid, so the underlying
+        // line's generation is frozen during composition while the row's
+        // content changes each keystroke. Mark the row uncacheable (as the
+        // offscreen-command-line path does) so the cache can't serve a
+        // stale pre-composition or earlier-composition blob under the same
+        // content identity.
+        _rows[y]->_contentIdentity.generation = iTermRowContentGenerationUncacheable;
     }
 }
 
@@ -1148,7 +1142,7 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromCheap(iTermCachedGlyphKeysBuffer *b
                                                    int logicalIndex,
                                                    iTermCheapAttributedString *cheapString,
                                                    BOOL thinStrokes,
-                                                   const int *bidiLUT,
+                                                   const int * _Nullable bidiLUT,
                                                    int bidiLUTLength,
                                                    iTermLineAttribute lineAttribute) {
     CGGlyph glyphs[cheapString.length];
@@ -1195,7 +1189,7 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromGlyphs(iTermCachedGlyphKeysBuffer *
                                                     CGGlyph *glyphs,
                                                     NSUInteger length,
                                                     BOOL thinStrokes,
-                                                    const int *bidiLUT,
+                                                    const int * _Nullable bidiLUT,
                                                     int bidiLUTLength,
                                                     const int *characterIndexToSourceCell,
                                                     iTermLineAttribute lineAttribute) {
@@ -1230,7 +1224,7 @@ NS_INLINE void iTermGlyphKeyEmitDecomposedForSingleGlyph(iTermCachedGlyphKeysBuf
                                                          int gk,
                                                          CFIndex logicalIndex,
                                                          BOOL thinStrokes,
-                                                         const int *bidiLUT,
+                                                         const int * _Nullable bidiLUT,
                                                          int bidiLUTLength,
                                                          iTermLineAttribute lineAttribute) {
     iTermCachedGlyphKeysBufferEnsureSize(buf, gk);
@@ -1261,7 +1255,7 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromNSAttributedString(iTermCachedGlyph
                                                                 NSAttributedString *attributedString,
                                                                 BOOL thinStrokes,
                                                                 const CTVector(CGFloat) *positions,
-                                                                const int *bidiLUT,
+                                                                const int * _Nullable bidiLUT,
                                                                 int bidiLUTLength,
                                                                 const int *characterIndexToSourceCell,
                                                                 iTermLineAttribute lineAttribute) {
@@ -1296,19 +1290,23 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromNSAttributedString(iTermCachedGlyph
         CFRelease(lineRef);
     }
 
+    // The display (visual) cell the builder assigned to each character. A spacing mark is drawn
+    // in its base's cell, not its own.
+    NSData *drawInCellData = [NSData castFrom:attributes[iTermDrawInCellIndexAttribute]];
+    const int *characterIndexToDrawCell = (const int *)drawInCellData.bytes;
     iTermCoreTextLineRenderingHelper *helper = [[iTermCoreTextLineRenderingHelper alloc] initWithLine:lineRef
                                                                                                string:attributedString.string
-                                                                                      drawInCellIndex:attributes[iTermDrawInCellIndexAttribute]];
+                                                                                      drawInCellIndex:drawInCellData];
     __block int o = gk;
-    [helper enumerateGridAlignedRunsWithColumnPositions:CTVectorElementsFromIndex(positions, logicalIndex)
-                                            alignToZero:YES
-                                                closure:^(CTRunRef run,
-                                                          CTFontRef font,
-                                                          const CGGlyph *glyphs,
-                                                          const NSPoint *positions,
-                                                          const CFIndex *glyphIndexToCharacterIndex,
-                                                          size_t length,
-                                                          BOOL *stop) {
+    [helper enumerateCellRelativeRunsWithColumnPositions:CTVectorElementsFromIndex(positions, logicalIndex)
+                                                 closure:^(CTRunRef run,
+                                                           CTFontRef font,
+                                                           const CGGlyph *glyphs,
+                                                           const NSPoint *positions,
+                                                           const CFIndex *glyphIndexToCharacterIndex,
+                                                           const CFIndex *glyphIndexToAnchorCharacterIndex,
+                                                           size_t length,
+                                                           BOOL *stop) {
         iTermCachedGlyphKeysBufferEnsureSize(buf, o + length);
         // A run's font is the string's own font unless CoreText substituted a fallback font
         // (e.g., for emoji or CJK), which needs a real lookup.
@@ -1330,6 +1328,12 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromNSAttributedString(iTermCachedGlyph
                                                       bidiLUT,
                                                       bidiLUTLength,
                                                       lineAttribute);
+            if (characterIndexToDrawCell) {
+                // `positions` is relative to the anchor's display cell, so draw the glyph there.
+                // The source cell stays the logical index. Placing it at its own source cell
+                // drew every spacing vowel sign one cell too far right (साकिनो as स ाकि न ो).
+                buf->buffer[o + i].visualColumn = characterIndexToDrawCell[glyphIndexToAnchorCharacterIndex[i]];
+            }
         }
         o += length;
     }];
@@ -1344,7 +1348,7 @@ NS_INLINE int iTermGlyphKeyEmitDecomposed(iTermCachedGlyphKeysBuffer *buf,
                                           id<iTermAttributedString> attributedString,
                                           BOOL thinStrokes,
                                           const CTVector(CGFloat) *positions,
-                                          const int *bidiLUT,
+                                          const int * _Nullable bidiLUT,
                                           int bidiLUTLength,
                                           iTermLineAttribute lineAttribute) {
     iTermCheapAttributedString *cheapString = [iTermCheapAttributedString castFrom:attributedString];
@@ -1363,14 +1367,8 @@ NS_INLINE int iTermGlyphKeyEmitDecomposed(iTermCachedGlyphKeysBuffer *buf,
         if (result >= 0) {
             return result;
         }
-        NSString *string = [NSString stringWithCharacters:cheapString.characters
-                                                   length:cheapString.length];
-        nsAttributedString = [NSAttributedString attributedStringWithString:string
-                                                                 attributes:cheapString.attributes];
     }
-    if (!nsAttributedString) {
-        nsAttributedString = [NSAttributedString castFrom:attributedString];
-    }
+    nsAttributedString = iTermAttributedStringAsNSAttributedString(attributedString);
     if (!nsAttributedString) {
         assert(false);
         return gk;
@@ -1398,38 +1396,30 @@ NS_INLINE int iTermGlyphKeyEmitDecomposed(iTermCachedGlyphKeysBuffer *buf,
 NS_INLINE void iTermGlyphKeyEmitImage(const screen_char_t *const line,
                                       int logicalIndex,
                                       int row,
+                                      long long absLine,
                                       iTermExternalAttribute *ea,
-                                      iTermKittyUnicodePlaceholderState *kittyPlaceholderStatePtr,
+                                      iTermKittyPlaceholderScanner *kittyPlaceholderScannerPtr,
                                       NSMutableArray<iTermKittyImageRun *> *kittyImageRuns,
-                                      NSArray<iTermKittyImageDraw *> *kittyImageDraws,
+                                      iTermKittyPlaceholderDrawIndex *kittyPlaceholderDrawIndex,
                                       int *previousImageCodePtr,
                                       VT100GridCoord *previousImageCoordPtr,
                                       NSMutableArray<iTermMetalImageRun *> *imageRuns) {
     if (line[logicalIndex].virtualPlaceholder) {
-        iTermKittyUnicodePlaceholderInfo info;
-        if (iTermDecodeKittyUnicodePlaceholder(&line[logicalIndex], ea, kittyPlaceholderStatePtr, &info)) {
-            DLog(@"Metal: decoded virtual placeholder at logicalIndex=%d row=%d: imageID=%u (0x%x) placementID=%u sourceRow=%d sourceCol=%d runLength=%d",
-                 logicalIndex, row, info.imageID, info.imageID, info.placementID, info.row, info.column, info.runLength);
-            if (info.runLength > 1) {
-                kittyImageRuns.lastObject.length += 1;
-                DLog(@"Metal: extending existing run, new length=%d", (int)kittyImageRuns.lastObject.length);
-            } else {
-                iTermKittyImageDraw *draw = iTermFindKittyImageDrawForVirtualPlaceholder(kittyImageDraws,
-                                                                                         info.placementID,
-                                                                                         info.imageID);
-                if (draw) {
-                    DLog(@"Metal: found draw for virtual placeholder: %@", draw);
-                    iTermKittyImageRun *run =
-                    [[iTermKittyImageRun alloc] initWithDraw:draw
-                                                 sourceCoord:VT100GridCoordMake(info.column,
-                                                                                info.row)
-                                                   destCoord:VT100GridCoordMake(logicalIndex, row)
-                                                      length:1];
-                    [kittyImageRuns addObject:run];
-                } else {
-                    DLog(@"Metal: NO DRAW FOUND for virtual placeholder imageID=%u (0x%x) placementID=%u",
-                         info.imageID, info.imageID, info.placementID);
-                }
+        iTermKittyPlaceholderCell cell;
+        if (iTermKittyPlaceholderScannerAddCell(kittyPlaceholderScannerPtr, &line[logicalIndex], ea, logicalIndex, &cell)) {
+            DLog(@"Metal: decoded virtual placeholder at logicalIndex=%d row=%d: imageID=%u (0x%x) placementID=%u sourceRow=%d sourceCol=%d startsRun=%d",
+                 logicalIndex, row, cell.imageID, cell.imageID, cell.placementID, cell.imageRow, cell.imageColumn, (int)cell.startsRun);
+            iTermKittyImageDraw *draw = [kittyPlaceholderDrawIndex drawForImageID:cell.imageID
+                                                                      placementID:cell.placementID
+                                                                          absLine:absLine];
+            const VT100GridCoord source = VT100GridCoordMake(cell.imageColumn, cell.imageRow);
+            const VT100GridCoord dest = VT100GridCoordMake(logicalIndex, row);
+            // A cell that continues a run is in the next column and shows the next column of the
+            // same image, so it extends the run's last draw when the run has one.
+            if (draw && (cell.startsRun || ![kittyImageRuns.lastObject extendWithDraw:draw sourceCoord:source destCoord:dest])) {
+                [kittyImageRuns addObject:[[iTermKittyImageRun alloc] initWithDraw:draw
+                                                                       sourceCoord:source
+                                                                         destCoord:dest]];
             }
         } else {
             DLog(@"Metal: failed to decode virtual placeholder at logicalIndex=%d row=%d", logicalIndex, row);
@@ -1675,6 +1665,7 @@ static BOOL iTermMetalSetUnderline(iTermMetalPerFrameState *self,
         // This right here is why strikethrough and underline is mutually exclusive
         attributes[visualX].underlineStyle |= iTermMetalGlyphAttributesUnderlineStrikethroughFlag;
     }
+    attributes[visualX].overline = ea.overline ? 1 : 0;
     if (ea) {
         attributes[visualX].hasUnderlineColor = ea.hasUnderlineColor;
         if (attributes[visualX].hasUnderlineColor) {
@@ -1692,11 +1683,17 @@ static BOOL iTermMetalSetUnderline(iTermMetalPerFrameState *self,
     } else {
         attributes[visualX].hasUnderlineColor = NO;
     }
-    return attributes[visualX].underlineStyle != iTermMetalGlyphAttributesUnderlineNone;
+    return (attributes[visualX].underlineStyle != iTermMetalGlyphAttributesUnderlineNone ||
+            attributes[visualX].overline);
 }
 
+// `line` gives the glyphs and `colorLine` the text colors. They differ only in the cell or cells
+// under an HDR block cursor (both halves of a double-width character), which `line` marks bold so
+// that the glyph is drawn bold while its color stays the one it has without the cursor. Both are
+// in logical order and cover `width` cells.
 static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                            const screen_char_t *const line,
+                                           const screen_char_t *const colorLine,
                                            int row,
                                            int width,
                                            NSArray<id<iTermAttributedString>> * _Nullable attributedStrings,
@@ -1709,7 +1706,6 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                            iTermExternalAttributeIndex * _Nullable eaIndex,
                                            iTermMetalPerFrameStateConfiguration *_configuration,
                                            NSMutableArray<iTermKittyImageRun *> *kittyImageRuns,
-                                           NSArray<iTermKittyImageDraw *> * _Nullable kittyImageDraws,
                                            NSMutableArray<iTermMetalImageRun *> *imageRuns,
                                            iTermLineAttribute lineAttribute,
                                            // out parameters:
@@ -1750,8 +1746,8 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     VT100GridCoord previousImageCoord = VT100GridCoordMake(-1, -1);
     int lastDrawableGlyph = -1;
 
-    iTermKittyUnicodePlaceholderState kittyPlaceholderState;
-    iTermKittyUnicodePlaceholderStateInit(&kittyPlaceholderState);
+    iTermKittyPlaceholderScanner kittyPlaceholderScanner;
+    iTermKittyPlaceholderScannerInit(&kittyPlaceholderScanner);
 
     iTermMetalPerFrameStateCaches caches;
     memset(&caches, 0, sizeof(caches));
@@ -1847,14 +1843,14 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                 selected,
                                 isBlockCharacter,
                                 bgColor,
-                                &line[logicalIndex],
+                                &colorLine[logicalIndex],
                                 ea,
                                 darkMode,
                                 currentColorKey);
         if (logicalIndex > 0 && iTermColorKeysEqual(currentColorKey, previousColorKey)) {
             attributes[visualX].foregroundColor = attributes[previousVisualX].foregroundColor;
         } else {
-            vector_float4 textColor = [self textColorForCharacter:&line[logicalIndex]
+            vector_float4 textColor = [self textColorForCharacter:&colorLine[logicalIndex]
                                                 externalAttribute:ea
                                                              line:row
                                                   backgroundColor:attributes[visualX].unprocessedBackgroundColor
@@ -1889,10 +1885,11 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
             iTermGlyphKeyEmitImage(line,
                                    logicalIndex,
                                    row,
+                                   self->_firstVisibleAbsoluteLineNumber + row,
                                    ea,
-                                   &kittyPlaceholderState,
+                                   &kittyPlaceholderScanner,
                                    kittyImageRuns,
-                                   kittyImageDraws,
+                                   self->_kittyPlaceholderDrawIndex,
                                    &previousImageCode,
                                    &previousImageCoord,
                                    imageRuns);
@@ -1955,7 +1952,9 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                drawableGlyphs:(int *)drawableGlyphsPtr
                          date:(out NSDate **)datePtr
                belongsToBlock:(out BOOL *)belongsToBlockPtr
-  hasUnderlineOrStrikethrough:(out BOOL *)hasUnderlineOrStrikethroughPtr {
+  hasUnderlineOrStrikethrough:(out BOOL *)hasUnderlineOrStrikethroughPtr
+               columnGeometry:(out iTermColumnGeometry **)columnGeometryPtr {
+    *columnGeometryPtr = nil;
     iTermCachedGlyphKeysBuffer buf = { 0 };
     iTermCachedGlyphKeysBufferInit(&buf, glyphKeysData);
     if (_configuration->_timestampsEnabled) {
@@ -1977,23 +1976,64 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
         annotatedIndexes = nil;
     }
     const screen_char_t *line = (const screen_char_t *)lineData.line;
+    // The cells the text colors come from. This stays the real line when `line` is replaced below
+    // by a copy in which the HDR cursor's cell is bold.
+    const screen_char_t *const colorLine = line;
     const iTermLineAttribute rowLineAttribute = _rows[row]->_screenCharLine.metadata.lineAttribute;
 
-    // An HDR box cursor draws its character bold so it stays legible over the
-    // much-brighter-than-white block. Do it at the source (mark the cell bold and
+    // While an HDR box cursor is brighter than white at its Smooth Blink alpha, its character is
+    // drawn bold so it stays legible over the bright block. Do it at the source (mark the cell bold and
     // let the normal glyph pipeline resolve weight) so decomposed, regular, and
     // ASCII glyphs all get the same treatment, real bold font if the font has one,
     // otherwise a synthetic strike, independent of whether RTL/ligatures decompose
     // the glyph. This mirrors the legacy renderer.
+    // Bolding an empty cell or a plain space changes nothing, so then the row is left alone.
+    iTermExternalAttributeIndex *eaIndex = _rows[row]->_eaIndex;
     const BOOL hdrBoldCursorOnRow = (_cursorInfo != nil &&
                                      _cursorInfo.useHDRWhite &&
+                                     _hdrCursorBrightEnoughForBold &&
                                      _cursorInfo.cursorVisible &&
                                      !_cursorInfo.frameOnly &&
                                      _cursorInfo.type == CURSOR_BOX &&
                                      _cursorInfo.coord.y == row &&
-                                     _cursorInfo.coord.x >= 0 &&
-                                     _cursorInfo.coord.x < width);
-    iTermExternalAttributeIndex *eaIndex = _rows[row]->_eaIndex;
+                                     _cursorLogicalColumn >= 0 &&
+                                     _cursorLogicalColumn < width &&
+                                     ScreenCharBoldCanChangeDrawing(line[_cursorLogicalColumn],
+                                                                    eaIndex[_cursorLogicalColumn].url != nil));
+
+    // Laid out from the row's content before the HDR cursor cell is made bold below, so the
+    // cursor doesn't move the words around it. The legacy renderer chooses rows with the same
+    // predicate. The range is kept for shaping below; making a cell bold doesn't change it.
+    NSRange complexRange = NSMakeRange(NSNotFound, 0);
+    BOOL haveComplexRange = NO;
+    if (iTermNaturalWidthLayoutAppliesToRow(_configuration->_naturalWidthComplexScripts,
+                                            bidiInfo != nil,
+                                            rowLineAttribute)) {
+        complexRange = iTermRangeOfCellsNeedingShaping(line, width);
+        haveComplexRange = YES;
+        if (complexRange.location != NSNotFound) {
+            *columnGeometryPtr = [_attributedStringBuilder naturalWidthGeometryForLine:line
+                                                                                 width:width
+                                                                          complexRange:complexRange
+                                                                    externalAttributes:eaIndex];
+        }
+    }
+    iTermColumnGeometry *columnGeometry = *columnGeometryPtr;
+    if (columnGeometry) {
+        // The cursors follow the row's geometry, as in the legacy renderer.
+        if (row == _cursorInfo.coord.y) {
+            [_cursorInfo setColumnGeometry:columnGeometry line:line width:width];
+        }
+        const VT100GridCoord copyModeCoord = _cursorInfo.copyModeCursorCoord;
+        if (_cursorInfo.copyMode && row == copyModeCoord.y) {
+            _cursorInfo.copyModeColumnShift = [columnGeometry xForColumn:copyModeCoord.x] - copyModeCoord.x * columnGeometry.cellWidth;
+        }
+        // Marked text is already in the row, so its cursor follows the geometry too.
+        const VT100GridCoord imeCoord = _imeInfo.cursorCoord;
+        if (_imeInfo && row == imeCoord.y) {
+            _imeInfo.columnShift = [columnGeometry xForColumn:imeCoord.x] - imeCoord.x * columnGeometry.cellWidth;
+        }
+    }
 
     *hoverStatePtr =_rows[row]->_hoverState;
     *markStylePtr = [_rows[row]->_markStyle intValue];
@@ -2006,6 +2046,10 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     // annotation), not suppressed, and a real (non-sentinel) content identity.
     // The box-cursor text-color tweak below is a per-frame effect applied on top
     // of the cached attributes, so it does not make a row uncacheable.
+    // A row with the HDR cursor's bold character is neither looked up nor stored,
+    // so every cached row is built from the plain line. That matters because the
+    // bold decision changes during a Smooth Blink fade while the row's content,
+    // and so its cache key, stays the same.
     // The "no underline" sentinel is a zero LENGTH, not a NSNotFound location:
     // underlinedRangeOnLine: returns NSMakeRange(0, 0) for an un-underlined row,
     // and the build decides to underline via NSLocationInRange (length-based).
@@ -2013,7 +2057,9 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                              findMatches != nil ||
                              underlinedRange.length > 0 ||
                              annotatedIndexes.count > 0);
+    // The cache doesn't store a row's column geometry, so a row with one always rebuilds.
     const BOOL cacheable = (_rowOutputCache != nil &&
+                            *columnGeometryPtr == nil &&
                             !suppressed &&
                             !hasOverlay &&
                             !hdrBoldCursorOnRow &&
@@ -2041,6 +2087,11 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
             *drawableGlyphsPtr = hitDrawableGlyphs;
             *hasUnderlineOrStrikethroughPtr = hitUnderline;
             [self applyBoxCursorTextColorTweakForRow:row width:width attributes:attributes];
+            [self applyBoxCursorThinStrokesToGlyphKeys:(iTermMetalGlyphKey *)glyphKeysData.mutableBytes
+                                                 count:hitGlyphKeyCount
+                                                   row:row
+                                                 width:width
+                                            attributes:attributes];
             return;
         }
         _rowCacheMisses++;
@@ -2052,14 +2103,16 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     // in place because lineData may be the shared per-frame snapshot
     // (paddedToAtLeastLength returns self when already wide enough); an in-place
     // edit could corrupt it or a concurrent read. This is an O(width) copy per
-    // frame while an HDR box cursor is visible, acceptable for one cursor row.
+    // frame while the character is bold, acceptable for one cursor row.
     screen_char_t *hdrBoldLine = NULL;
     if (hdrBoldCursorOnRow) {
         // lineData is paddedToAtLeastLength:width, so its buffer covers the full
-        // drawn range; copy that many cells.
+        // drawn range; copy that many cells. The line is in logical order, so the cursor's
+        // cell is at its logical column, which differs from the column where it is displayed
+        // on a line with right-to-left text.
         hdrBoldLine = ScreenCharLineCopyWithBoldCursorCell(line,
                                                            (size_t)lineData.length,
-                                                           _cursorInfo.coord.x,
+                                                           _cursorLogicalColumn,
                                                            _cursorInfo.doubleWidth);
         line = hdrBoldLine;
     }
@@ -2085,7 +2138,17 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 
     NSMutableArray<id<iTermAttributedString>> *allAttributedStrings = nil;
 
-    if (bidiInfo || _configuration->_renderInputs.ligaturesEnabled) {
+    const BOOL shapeWholeRow = (bidiInfo || _configuration->_renderInputs.ligaturesEnabled);
+    // Otherwise only the cells from the first to the last character in a script whose shaping
+    // spans cells (a Devanagari conjunct) are shaped. The rest of the row, and every row without
+    // such characters, keeps the per-cell path. With the row output cache off (the default) a
+    // shaped range is rebuilt every frame; Core Text's layout is cached, but building the
+    // attributed string and aligning its glyphs are not.
+    if (!shapeWholeRow && !haveComplexRange) {
+        complexRange = iTermRangeOfCellsNeedingShaping(line, width);
+    }
+    const BOOL shapeComplexRange = (!shapeWholeRow && complexRange.location != NSNotFound);
+    if (shapeWholeRow || shapeComplexRange) {
         allAttributedStrings = [NSMutableArray array];
 
         // On a bidi line, build the whole row in ONE call instead of one call
@@ -2097,16 +2160,31 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
         // but this path ignores them: glyph tinting is per cell from the
         // attributes buffer. Only the shaping matters, so one representative
         // background color is fine.
-        const int rleCountForStrings = (bidiInfo && rles > 0) ? 1 : rles;
+        // A complex-script range is likewise built in one call, so a background change inside a
+        // word doesn't split a conjunct between two separately shaped strings.
+        const BOOL singleCall = (bidiInfo || shapeComplexRange);
+        const int rleCountForStrings = (singleCall && rles > 0) ? 1 : rles;
         for (int i = 0; i < rleCountForStrings; i++) {
             const iTermMetalBackgroundColorRLE *bgrle = &backgroundRLE[i];
             NSColor *bgColor = [NSColor colorWithDisplayP3Red:bgrle->color.x
                                                         green:bgrle->color.y
                                                          blue:bgrle->color.z
                                                         alpha:bgrle->color.w];
+            NSRange modelRange;
+            NSRange visualRange;
+            if (bidiInfo) {
+                modelRange = NSMakeRange(0, width);
+                visualRange = modelRange;
+            } else if (shapeComplexRange) {
+                modelRange = complexRange;
+                visualRange = complexRange;
+            } else {
+                modelRange = NSMakeRange(bgrle->logicalOrigin, bgrle->count);
+                visualRange = NSMakeRange(bgrle->origin, bgrle->count);
+            }
             iTermBackgroundColorRun run = {
-                .modelRange = bidiInfo ? NSMakeRange(0, width) : NSMakeRange(bgrle->logicalOrigin, bgrle->count),
-                .visualRange = bidiInfo ? NSMakeRange(0, width) : NSMakeRange(bgrle->origin, bgrle->count),
+                .modelRange = modelRange,
+                .visualRange = visualRange,
                 .bgColor = line[bgrle->origin].backgroundColor,
                 .bgGreen = line[bgrle->origin].bgGreen,
                 .bgBlue = line[bgrle->origin].bgBlue,
@@ -2140,6 +2218,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     BOOL rowContentIsVolatile = NO;
     *glyphKeyCountPtr = iTermEmitGlyphsAndSetAttributes(self,
                                                         line,
+                                                        colorLine,
                                                         row,
                                                         width,
                                                         allAttributedStrings,
@@ -2152,7 +2231,6 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
                                                         eaIndex,
                                                         _configuration,
                                                         kittyImageRuns,
-                                                        _kittyImageDraws,
                                                         imageRuns,
                                                         rowLineAttribute,
                                                         &buf,
@@ -2185,6 +2263,11 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     }
 
     [self applyBoxCursorTextColorTweakForRow:row width:width attributes:attributes];
+    [self applyBoxCursorThinStrokesToGlyphKeys:(iTermMetalGlyphKey *)glyphKeysData.mutableBytes
+                                         count:*glyphKeyCountPtr
+                                           row:row
+                                         width:width
+                                    attributes:attributes];
     CTVectorDestroy(&positions);
     if (hdrBoldLine) {
         free(hdrBoldLine);
@@ -2257,29 +2340,59 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 }
 
 - (BOOL)useThinStrokesWithAttributes:(iTermMetalGlyphAttributes *)attributes {
-    switch (_configuration->_renderInputs.thinStrokes) {
-        case iTermThinStrokesSettingAlways:
-            return YES;
+    return [iTermBoxCursorThinStrokes useThinStrokesWithSetting:_configuration->_renderInputs.thinStrokes
+                                                       isRetina:_configuration->_renderInputs.isRetina
+                                                     background:attributes->backgroundColor
+                                                     foreground:attributes->foregroundColor];
+}
 
-        case iTermThinStrokesSettingDarkBackgroundsOnly:
-            break;
-
-        case iTermThinStrokesSettingNever:
-            return NO;
-
-        case iTermThinStrokesSettingRetinaDarkBackgroundsOnly:
-            if (!_configuration->_renderInputs.isRetina) {
-                return NO;
-            }
-            break;
-
-        case iTermThinStrokesSettingRetinaOnly:
-            return _configuration->_renderInputs.isRetina;
+// The glyph keys of the cursor's row were built with thin strokes decided from the cells' own
+// colors. A filled block cursor changes the colors of the cells it covers afterwards (the text
+// color above, the background in the driver), so the thin strokes of the glyphs in those cells
+// are decided again from the colors the cursor gives them: the text color crossfaded above and
+// the cell's background crossfaded toward the cursor's color, as the driver crossfades it. The
+// legacy renderer draws the character on its cursor against the same colors; the thin strokes
+// rule applied to them is this renderer's own.
+- (void)applyBoxCursorThinStrokesToGlyphKeys:(iTermMetalGlyphKey *)glyphKeys
+                                       count:(NSUInteger)count
+                                         row:(int)row
+                                       width:(int)width
+                                  attributes:(const iTermMetalGlyphAttributes *)attributes {
+    if (!(row == _cursorInfo.coord.y &&
+          _cursorInfo.type == CURSOR_BOX &&
+          _cursorInfo.cursorVisible &&
+          !_cursorInfo.frameOnly)) {
+        return;
     }
-
-    const float backgroundBrightness = SIMDPerceivedBrightness(attributes->backgroundColor);
-    const float foregroundBrightness = SIMDPerceivedBrightness(attributes->foregroundColor);
-    return backgroundBrightness < foregroundBrightness;
+    int columns[iTermBoxCursorMaxColumns];
+    float coverages[iTermBoxCursorMaxColumns];
+    int *columnsPointer = columns;
+    float *coveragesPointer = coverages;
+    __block int columnCount = 0;
+    [_cursorInfo enumerateBoxCoverageInRowOfWidth:width block:^(int x, CGFloat coverage) {
+        if (columnCount >= iTermBoxCursorMaxColumns) {
+            return;
+        }
+        columnsPointer[columnCount] = x;
+        coveragesPointer[columnCount] = coverage;
+        columnCount += 1;
+    }];
+    NSColor *cursorColor = _cursorInfo.cursorColor;
+    [iTermBoxCursorThinStrokes applyToGlyphKeys:glyphKeys
+                                          count:count
+                                        columns:columns
+                                      coverages:coverages
+                                    columnCount:columnCount
+                                           fade:_cursorInfo.fadeAlpha
+                                    cursorColor:simd_make_float4(cursorColor.redComponent,
+                                                                 cursorColor.greenComponent,
+                                                                 cursorColor.blueComponent,
+                                                                 1)
+                                   cursorColumn:_cursorInfo.coord.x
+                           cursorCellBackground:_cursorInfo.backgroundColor
+                                     attributes:attributes
+                                        setting:_configuration->_renderInputs.thinStrokes
+                                       isRetina:_configuration->_renderInputs.isRetina];
 }
 
 - (vector_float4)selectionColorForCurrentFocus {
@@ -2494,10 +2607,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
     [iTermCharacterSourceAttributes characterSourceAttributesWithThinStrokes:glyphKey->thinStrokes
                                                                         bold:bold
                                                                       italic:italic];
-    CGContextRef ctx = _metalContext;
-    if (isDoubleWidth && _metalContextDoubleWidth) {
-        ctx = _metalContextDoubleWidth;
-    }
+    CGContextRef ctx = (isDoubleWidth && _metalContextDoubleWidth) ? _metalContextDoubleWidth : _metalContext;
     iTermCharacterSource *characterSource =
     [[iTermCharacterSource alloc] initWithFontID:glyphKey->payload.decomposed.fontID
                                         fakeBold:glyphKey->payload.decomposed.fakeBold
@@ -2561,10 +2671,7 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
             string = [string stringByAppendingString:successorString];
         }
     }
-    CGContextRef ctx = _metalContext;
-    if (isDoubleWidth && _metalContextDoubleWidth) {
-        ctx = _metalContextDoubleWidth;
-    }
+    CGContextRef ctx = (isDoubleWidth && _metalContextDoubleWidth) ? _metalContextDoubleWidth : _metalContext;
     iTermCharacterSource *characterSource =
     [[iTermCharacterSource alloc] initWithCharacter:string
                                          descriptor:descriptor
@@ -2811,16 +2918,21 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 #pragma mark - iTermSmartCursorColorDelegate
 
 - (iTermCursorNeighbors)cursorNeighbors {
-    return [iTermSmartCursorColor neighborsForCursorAtCoord:_cursorInfo.coord
-                                                   gridSize:_configuration->_gridSize
-                                                 lineSource:^const screen_char_t *(int y) {
-        const int i = y + self->_numberOfScrollbackLines - self->_visibleRange.start.y;
-        if (i >= 0 && i < self->_rows.count) {
-            return (const screen_char_t *)self->_rows[i]->_screenCharLine.line;
-        } else {
-            return nil;
-        }
-    }];
+    return iTermMetalCursorNeighbors(VT100GridCoordMake(_cursorLogicalColumn, _cursorInfo.coord.y),
+                                     _cursorInfo.coord.x,
+                                     _visibleRange.start.y - _numberOfScrollbackLines,
+                                     _configuration->_gridSize,
+                                     (int)_rows.count,
+                                     _configuration->_colorMap.backgroundIsDark,
+                                     ^const screen_char_t *(int i) {
+        return (const screen_char_t *)self->_rows[i]->_screenCharLine.line;
+    },
+                                     ^id<iTermExternalAttributeIndexReading>(int i) {
+        return self->_rows[i]->_eaIndex;
+    },
+                                     ^iTermBidiDisplayInfo *(int i) {
+        return self->_rows[i]->_screenCharLine.bidiInfo;
+    });
 }
 
 - (vector_float4)fastCursorColorForCharacter:(screen_char_t)screenChar
@@ -2976,3 +3088,37 @@ static int iTermEmitGlyphsAndSetAttributes(iTermMetalPerFrameState *self,
 @end
 
 NS_ASSUME_NONNULL_END
+
+iTermCursorNeighbors iTermMetalCursorNeighbors(VT100GridCoord visibleCoord,
+                                               int visualColumn,
+                                               int firstVisibleScreenRow,
+                                               VT100GridSize gridSize,
+                                               int numberOfVisibleRows,
+                                               BOOL darkMode,
+                                               const screen_char_t *(^NS_NOESCAPE lineForVisibleRow)(int),
+                                               id<iTermExternalAttributeIndexReading> _Nullable (^NS_NOESCAPE _Nullable externalAttributesForVisibleRow)(int),
+                                               iTermBidiDisplayInfo * _Nullable (^NS_NOESCAPE _Nullable bidiInfoForVisibleRow)(int)) {
+    // The neighbors are found by screen row, as the legacy renderer finds them, so that rows
+    // outside the screen (the scrollback) are not read. Each screen row is then looked up among
+    // the visible rows.
+    const VT100GridCoord screenCoord = VT100GridCoordMake(visibleCoord.x, visibleCoord.y + firstVisibleScreenRow);
+    return [iTermSmartCursorColor neighborsForCursorAtCoord:screenCoord
+                                               visualColumn:visualColumn
+                                                   gridSize:gridSize
+                                                   darkMode:darkMode
+                                                 lineSource:^const screen_char_t *(int y) {
+        const int i = y - firstVisibleScreenRow;
+        if (i >= 0 && i < numberOfVisibleRows) {
+            return lineForVisibleRow(i);
+        }
+        return nil;
+    }
+                                   externalAttributesSource:^id<iTermExternalAttributeIndexReading>(int y) {
+        // Only rows the line source returned are asked for, so y is a visible row.
+        return externalAttributesForVisibleRow ? externalAttributesForVisibleRow(y - firstVisibleScreenRow) : nil;
+    }
+                                             bidiInfoSource:^iTermBidiDisplayInfo *(int y) {
+        // Only rows the line source returned are asked for, so y is a visible row.
+        return bidiInfoForVisibleRow ? bidiInfoForVisibleRow(y - firstVisibleScreenRow) : nil;
+    }];
+}

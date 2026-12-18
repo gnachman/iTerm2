@@ -146,7 +146,7 @@ final class iTermWorkgroupInstance: NSObject {
     // Human-readable workgroup name for user-facing messages, with the
     // same empty-name fallback the Workgroups menu uses.
     @objc var workgroupDisplayName: String {
-        return workgroup.name.isEmpty ? "Untitled" : workgroup.name
+        return workgroup.name.isEmpty ? String(localized: "Workgroup.Untitled", defaultValue: "Untitled", comment: "Shown in place of the name of a workgroup that has no name") : workgroup.name
     }
 
     // Every live session teardown would terminate: the main session,
@@ -383,6 +383,16 @@ final class iTermWorkgroupInstance: NSObject {
     private var gitPollLastContext: String?
     // Set by requestFreshGitState so the policy doesn't decline the poll.
     private var gitPollRequested = false
+    // When an agent in a member last reported a tool call that may have
+    // changed files. See memberReportedTreeChange.
+    private var gitPollLastTreeChangeReport: Date?
+    // When the leader's own agent last reported a tree change, so its
+    // tool calls trigger polls and the policy can slow the working tick.
+    // A report from another member says nothing about the leader. Cleared
+    // when the leader stops working, so whatever works in it next, which
+    // may be another agent or one that doesn't report, has to show that
+    // it reports before the tick slows again.
+    private var gitPollLeaderLastTreeChangeReport: Date?
     // Whether the poller's state is current enough to launch a diff.
     private var gitStateFreshness = WorkgroupGitStateFreshness()
 
@@ -686,8 +696,8 @@ final class iTermWorkgroupInstance: NSObject {
         guard session.delegate?.realParentWindow() is PseudoTerminal else { return }
         var values: [AnyHashable: Any] = [:]
         if let profile = session.profile {
-            if let currentName = profile[KEY_NAME] {
-                values[KEY_NAME] = currentName
+            for (key, value) in SubstitutedProfileName.nameValues(in: profile) {
+                values[key] = value
             }
             if let currentComponents = profile[KEY_TITLE_COMPONENTS] {
                 values[KEY_TITLE_COMPONENTS] = currentComponents
@@ -888,8 +898,9 @@ final class iTermWorkgroupInstance: NSObject {
         // in (visible when that tab is already frontmost); it deliberately does
         // NOT order the window front, activate the app, or change the selected
         // tab, so the auto-request doesn't yank the user's window/tab focus away
-        // from whatever they're doing.
-        session.revealAsPeerWithoutActivatingWindow()
+        // from whatever they're doing. For the same reason it doesn't switch
+        // while a filter, Instant Replay, or a screenshot is showing.
+        session.revealAsPeerAutomatically()
         return true
     }
 
@@ -1932,6 +1943,54 @@ final class iTermWorkgroupInstance: NSObject {
         return true
     }
 
+    // An agent running in a member just finished a tool call that may
+    // have changed files, as its hook reported through set_status. Poll
+    // now if the policy agrees (it won't while the workgroup is off
+    // screen). A burst of reports costs at most one extra scan, since a
+    // bump during a poll only polls once more after it.
+    @objc func memberReportedTreeChange(_ session: PTYSession) {
+        guard let poller = gitPoller else {
+            return
+        }
+        DLog("Workgroup \(instanceUniqueIdentifier): \(session) reported a tree change")
+        let now = Date()
+        gitPollLastTreeChangeReport = now
+        if session === mainSession {
+            gitPollLeaderLastTreeChangeReport = now
+        }
+        poller.bumpAfterTreeChange()
+    }
+
+    // A peer was just swapped into its tab. Give a deferred Diff launch
+    // its chance to fire, then poll now if the peer is on screen. The
+    // poll policy would poll on the next tick anyway, because the peer
+    // just became visible; this only saves up to one tick of latency.
+    // It's a plain bump rather than requestFreshGitState: the worker
+    // caches results for only a second, so a bump can't get meaningfully
+    // stale state, and invalidating the cache would also restart fetches
+    // that other pollers of this path are waiting on.
+    @objc func peerDidSwapIn(_ session: PTYSession) {
+        let startedBefore = gitPoller?.startedPollCount
+        session.fireDeferredDiffLaunchIfVisibleNow()
+        guard let poller = gitPoller,
+              poller.enabled,
+              !poller.currentDirectory.isEmpty,
+              Self.isOnScreen(session) else {
+            return
+        }
+        // The deferred launch may already have asked for fresh state, and
+        // a poll that is still running delivers soon. Bumping now would
+        // make the poller scan the tree a second time when it finishes.
+        if poller.startedPollCount != startedBefore || poller.hasPollInFlight {
+            return
+        }
+        // Make the policy say yes even if a quick swap back to the
+        // previous peer left the visible set unchanged since the last
+        // tick.
+        gitPollRequested = true
+        poller.bump()
+    }
+
     // Public entry point to drain any pending diff launches if the
     // poller already reports diffable changes. The non-peer
     // (.split/.tab) spawn path sets pendingDiffLaunch inside an async
@@ -2002,6 +2061,9 @@ extension iTermWorkgroupInstance: iTermGitPollerDelegate {
             gitPollLeaderQuietSince = now
         }
         gitPollLeaderState = leaderState
+        if leaderState != .working {
+            gitPollLeaderLastTreeChangeReport = nil
+        }
 
         let context = Self.gitPollContext(poller)
 
@@ -2018,7 +2080,9 @@ extension iTermWorkgroupInstance: iTermGitPollerDelegate {
             lastNewline: members.map { $0.activityInfo.lastNewline }.max().map {
                 NSDate.it_dateWithTime(sinceBoot: $0)
             },
-            lastPollTimedOut: poller.lastPollTimedOut)
+            lastPollTimedOut: poller.lastPollTimedOut,
+            lastTreeChangeReport: gitPollLastTreeChangeReport,
+            leaderLastTreeChangeReport: gitPollLeaderLastTreeChangeReport)
         let result = WorkgroupGitPollPolicy.shouldPoll(inputs)
         DLog("Workgroup git poll for \(instanceUniqueIdentifier): \(result) leader=\(leaderState) visible=\(visible.count) becameVisible=\(memberBecameVisible) awaitsChanges=\(visibleMemberAwaitsChanges) lastPoll=\(lastPoll.d)")
         if result {
@@ -2029,8 +2093,15 @@ extension iTermWorkgroupInstance: iTermGitPollerDelegate {
     }
 
     // Whether the session's pane is in the selected tab of a window
-    // that is at least partly on screen.
+    // that is at least partly on screen, or the companion app is
+    // streaming it.
     private static func isOnScreen(_ session: PTYSession) -> Bool {
+        let watchedFromCompanion = MainActor.assumeIsolated {
+            CompanionWatchedSessions.contains(session)
+        }
+        if watchedFromCompanion {
+            return true
+        }
         guard session.isVisibleForDeferredDiff,
               let view = session.view,
               !view.isHiddenOrHasHiddenAncestor,

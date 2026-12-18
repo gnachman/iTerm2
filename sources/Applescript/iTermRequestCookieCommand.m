@@ -8,11 +8,12 @@
 #import "iTermRequestCookieCommand.h"
 
 #import "iTermAnnouncementViewController.h"
-#import "iTermAPIConnectionIdentifierController.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermAPIHelper.h"
 #import "iTermController.h"
 #import "iTermScriptHistory.h"
 #import "iTermWebSocketCookieJar.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "PseudoTerminal.h"
 #import "PTYSession.h"
 
@@ -34,7 +35,15 @@ static NSString *const kReusableCookieAnnouncementIdentifier = @"ReusableCookieA
         return nil;
     }
 
-    return [self issueResultWithCookie:[[iTermWebSocketCookieJar sharedInstance] randomStringForCookie]];
+    // The event got here, so macOS lets its sender ask for cookies. If the sender is it2, the
+    // program that ran it may run more it2 that connects without asking. Checking that costs a
+    // code signature check, which is done off the main thread while the reply waits.
+    NSAppleEventDescriptor *senderToken = [self.appleEvent attributeDescriptorForKeyword:keySenderAuditTokenAttr];
+    [self suspendExecution];
+    [[iTermIT2ParentGrants shared] noteCookieRequestFromSenderWithAuditToken:senderToken.data completion:^{
+        [self resumeExecutionWithResult:[self issueResultWithCookie:[[iTermWebSocketCookieJar sharedInstance] randomStringForCookie]]];
+    }];
+    return nil;
 }
 
 #pragma mark - Reusable Cookie Flow

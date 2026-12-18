@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-lf.case. Do not edit by hand.
+# case-sha256: 14e2bce05b4fd267a511df1dd756376080f4f987ebe3cd0c0162dcb55452af3b
+# LF with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|01234567890123456789|
+|ABCDEFGHIJKLMNOPQRSX|
+|                    |
+|                    |
+|                    |
+cursor row 3 col 21

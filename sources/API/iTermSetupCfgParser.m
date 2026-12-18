@@ -25,7 +25,7 @@
         ensureiTerm2Present:(BOOL)ensureiTerm2Present
               pythonVersion:(NSString *)pythonVersion
          environmentVersion:(NSInteger)environmentVersion {
-    RLog(@"file=%@ name=%@ deps=%@", file, name, dependencies);
+    RLog(@"file=%@ name=%@ deps=%@", RLogRedact(file, @"[path]"), name, dependencies);
     assert(pythonVersion);
 
     NSString *sanitizedPythonVersion = pythonVersion;
@@ -118,7 +118,7 @@ static int iTermSetupCfgParserIniHandler(void *user,
     NSString *version = [expression substringFromIndex:1];
     NSArray<NSString *> *parts = [version componentsSeparatedByString:@"."];
     if ([parts anyWithBlock:^BOOL(NSString *anObject) {
-        return ![anObject isNumeric];
+        return ![anObject it_isNumeric];
     }]) {
         // Contains a non-numeric value
         return;

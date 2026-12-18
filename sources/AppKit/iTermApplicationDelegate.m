@@ -25,6 +25,7 @@
  **  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+#import "iTermExpressionParser.h"
 #import "iTermApplicationDelegate.h"
 
 #import "AppearancePreferencesViewController.h"
@@ -62,27 +63,22 @@
 #import "ToastWindowController.h"
 #import "VT100Terminal.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermAPIConnectionIdentifierController.h"
 #import "iTermGraphDatabase.h"
 #import "iTermAPIHelper.h"
 #import "iTermAboutWindowController.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermAppHotKeyProvider.h"
 #import "iTermBuiltInFunctions.h"
 #import "iTermBuriedSessions.h"
 #import "iTermColorPresets.h"
 #import "iTermController.h"
 #import "iTermDependencyEditorWindowController.h"
-#import "iTermDisclosableView.h"
 #import "iTermFileDescriptorSocketPath.h"
-#import "iTermFontPanel.h"
 #import "iTermFullScreenWindowManager.h"
 #import "iTermGlobalScopeController.h"
 #import "iTermGlobalSearchWindowController.h"
 #import "iTermHotKeyController.h"
 #import "iTermHotKeyProfileBindingController.h"
-#import "iTermIntegerNumberFormatter.h"
 #import "iTermLSOF.h"
 #import "iTermLaunchExperienceController.h"
 #import "iTermLaunchServices.h"
@@ -118,7 +114,6 @@
 #import "iTermScriptsMenuController.h"
 #import "iTermSecureKeyboardEntryController.h"
 #import "SFSymbolEnum/SFSymbolEnum.h"
-#import "iTermServiceProvider.h"
 #import "iTermSessionFactory.h"
 #import "iTermSessionLauncher.h"
 #import "iTermSubpixelModelBuilder.h"
@@ -479,6 +474,12 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
     if (action == @selector(checkForUpdatesFromMenu:)) {
         return [iTermSoftwareUpdater shared].canCheckForUpdates;
     }
+    if (action == @selector(moveSelectedTabsToNewWindow:)) {
+        // A terminal window names the count while it has a selection. Without
+        // one in the responder chain, don't leave its last count showing.
+        menuItem.title = [PseudoTerminal titleForMovingSelectedTabsToNewWindow];
+        return NO;
+    }
     if ([menuItem action] == @selector(toggleUseBackgroundPatternIndicator:)) {
       [menuItem setState:[self useBackgroundPatternIndicator]];
       return YES;
@@ -588,6 +589,8 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
     } else if (menuItem.action == @selector(arrangeSplitPanesEvenly:)) {
         PTYTab *tab = [[[iTermController sharedInstance] currentTerminal] currentTab];
         return (tab.tiledSessions.count > 0 && !tab.isMaximized);
+    } else if (menuItem.action == @selector(cascadeWindows:)) {
+        return [[iTermController sharedInstance] canCascadeWindows];
     } else if (menuItem.action == @selector(makeScreenshot:)) {
         PTYTab *tab = [[[iTermController sharedInstance] currentTerminal] currentTab];
         return tab != nil;
@@ -814,7 +817,7 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
  * end tell
  */
 - (BOOL)application:(NSApplication *)theApplication openFile:(NSString *)filename {
-    RLog(@"application:%@ openFile:%@", theApplication, filename);
+    RLog(@"application:%@ openFile:%@", theApplication, RLogRedact(filename, @"[path]"));
     if ([[filename pathExtension] isEqualToString:@"its"]) {
         if (![[NSFileManager defaultManager] homeDirectoryDotDir]) {
             return NO;
@@ -840,9 +843,9 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
         return YES;
     }
     if ([filename hasSuffix:@".itermcolors"]) {
-        RLog(@"Importing color presets from %@", filename);
+        RLog(@"Importing color presets from %@", RLogRedact(filename, @"[path]"));
         if ([iTermColorPresets importColorPresetFromFile:filename]) {
-            [iTermWarning showWarningWithTitle:NSLocalizedStringWithDefaultValue(@"ColorPreset.ImportedMessage", nil, [NSBundle mainBundle], @"The color scheme was imported and added to presets. You can find it under Settings > Profiles > Colors > Load Presets….", @"Message telling the user where to find the imported color scheme")
+            [iTermWarning showWarningWithTitle:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"ColorPreset.ImportedMessageIn", nil, [NSBundle mainBundle], @"The color scheme was imported and added to presets. You can find it in “%@”.", @"Message telling the user where to find the imported color scheme. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."), [iTermSettingsPath pathToReference:iTermSettingsPathReferenceColorPresets]]
                                        actions:@[ iTermLocalizedOK() ]
                                      accessory:nil
                                     identifier:nil
@@ -883,7 +886,8 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
         NSMutableDictionary *bookmark = [[[controller defaultBookmark] mutableCopy] autorelease];
 
         if (isDir) {
-            bookmark[KEY_WORKING_DIRECTORY] = filename;
+            // This setting is an interpolated string but the path should be taken literally.
+            bookmark[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:filename];
             bookmark[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryCustomValue;
         } else {
             // escape filename
@@ -1080,7 +1084,7 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
     if (!_sparkleRestarting && [self quitWasRequestedBySparkle]) {
         // Sparkle's agent sent this quit but we never heard the warning. Treat it
         // exactly like a Sparkle restart.
-        RLog(@"Quit requested by Sparkle without prior notice; forcing state save");
+        SLog(@"Quit requested by Sparkle without prior notice; forcing state save");
         [self sparkleWillRestartApp:nil];
     } else if (!_sparkleRestarting && [iTermSoftwareUpdater shared].installPendingOnQuit) {
         // The user chose to install on quit, so this ordinary quit becomes an
@@ -1088,7 +1092,7 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
         // confirmation since the user asked to quit. Jobs are killed as on any
         // other quit unless the keepJobsRunningWhenQuitInstallsUpdate advanced
         // setting is on (see shouldLeaveSessionsRunningOnQuit).
-        RLog(@"An update will install after this quit; forcing state save");
+        SLog(@"An update will install after this quit; forcing state save");
         [NSApp invalidateRestorableState];
         [[NSApp windows] makeObjectsPerformSelector:@selector(invalidateRestorableState)];
         _quitInstallsUpdate = YES;
@@ -1561,8 +1565,9 @@ void TurnOnDebugLoggingAutomatically(void) {
 
     DLog(@"Add observers");
     [iTermLoggingHelper observeNotificationsWithHandler:^(NSString * _Nonnull guid) {
-        [[PreferencePanel sharedInstance] openToProfileWithGuid:guid
-                                                            key:KEY_AUTOLOG];
+        [iTermSettingsRouter revealSettingWithKey:KEY_AUTOLOG
+                                inProfileWithGuid:guid
+                                          makeKey:NO];
     }];
 
     if ([iTermPreferences boolForKey:kPreferenceKeyOpenArrangementAtStartup] ||
@@ -1717,6 +1722,7 @@ void TurnOnDebugLoggingAutomatically(void) {
     // Give the Companion Device Settings menu item its glyph and hide it when
     // the feature is disabled; keep it in sync if the setting changes.
     [self updateCompanionMenuItem];
+    [[iTermAIMenuItemVisibilityController shared] start];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(updateCompanionMenuItem)
                                                  name:iTermAdvancedSettingsDidChange
@@ -2047,7 +2053,7 @@ static iTermKeyEventReplayer *gReplayer;
 // to quit for an update. Either one is enough; both run so that a change in one
 // path cannot silently stop state from being saved.
 - (void)sparkleWillRestartApp:(NSNotification *)notification {
-    RLog(@"Sparkle is about to restart the app");
+    SLog(@"Sparkle is about to restart the app");
     [NSApp invalidateRestorableState];
     [[NSApp windows] makeObjectsPerformSelector:@selector(invalidateRestorableState)];
     _sparkleRestarting = YES;
@@ -2065,6 +2071,7 @@ static iTermKeyEventReplayer *gReplayer;
 - (BOOL)quitWasRequestedBySparkle {
     NSAppleEventDescriptor *event = [[NSAppleEventManager sharedAppleEventManager] currentAppleEvent];
     if (!event || event.eventClass != kCoreEventClass || event.eventID != kAEQuitApplication) {
+        SLog(@"Quit was not requested by a Quit Apple event");
         return NO;
     }
     // keyAddressAttr is the target (us), not the sender. The sender's pid is
@@ -2080,17 +2087,17 @@ static iTermKeyEventReplayer *gReplayer;
         NSAppleEventDescriptor *original = [event attributeDescriptorForKeyword:keyOriginalAddressAttr];
         NSAppleEventDescriptor *pidDescriptor = [original coerceToDescriptorType:typeKernelProcessID];
         if (pidDescriptor.data.length != sizeof(pid_t)) {
-            DLog(@"Quit event has no sender pid: spid=%@ from=%@", senderPID, original);
+            SLog(@"Quit event has no sender pid: spid=%@ from=%@", senderPID, original);
             return NO;
         }
         [pidDescriptor.data getBytes:&pid length:sizeof(pid)];
     }
     if (pid <= 0) {
-        DLog(@"Quit event has an invalid sender pid %d", pid);
+        SLog(@"Quit event has an invalid sender pid %d", pid);
         return NO;
     }
     NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
-    DLog(@"Quit event came from pid %d, %@", pid, app.bundleIdentifier);
+    SLog(@"Quit event came from pid %d, %@", pid, app.bundleIdentifier);
     return [app.bundleIdentifier hasPrefix:@"org.sparkle-project.Sparkle"];
 }
 
@@ -2161,6 +2168,7 @@ static iTermKeyEventReplayer *gReplayer;
     [iTermSpacesRestorationNotice windowsDidFinishRestoring:[self restorableStateWindows]];
     [iTermChatTimerLaunch sessionsDidFinishRestoring];
     [[iTermAgentConversationResumeOffers shared] sessionsDidFinishRestoring];
+    [iTermLaunchExperienceController sessionsDidFinishRestoring];
 }
 
 - (void)dynamicToolsDidChange:(NSNotification *)notification {
@@ -2283,7 +2291,7 @@ static iTermKeyEventReplayer *gReplayer;
 
 - (void)disableCommandSelection {
     [iTermPreferences setBool:NO forKey:kPreferenceKeyClickToSelectCommand];
-    [[PreferencePanel sharedInstance] openToPreferenceWithKey:kPreferenceKeyClickToSelectCommand];
+    [iTermSettingsRouter revealSettingWithKey:kPreferenceKeyClickToSelectCommand];
 }
 
 - (void)revealChatForSessionFromURL:(NSURL *)url {
@@ -3322,13 +3330,11 @@ static iTermKeyEventReplayer *gReplayer;
 }
 
 - (IBAction)showPrefWindow:(id)sender {
-    [[PreferencePanel sharedInstance] run];
-    [[[PreferencePanel sharedInstance] window] makeKeyAndOrderFront:self];
+    [iTermSettingsRouter showSettings];
 }
 
 - (IBAction)showAndOrderFrontRegardlessPrefWindow:(id)sender {
-    [self showPrefWindow:sender];
-    [[[PreferencePanel sharedInstance] window] orderFrontRegardless];
+    [iTermSettingsRouter showSettingsInFrontOfOtherApps];
 }
 
 - (IBAction)showBookmarkWindow:(id)sender {

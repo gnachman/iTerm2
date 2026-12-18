@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-decsed0.case. Do not edit by hand.
+# case-sha256: dfcd0adc29cfa975ac056a3015ff7cbdfe263cefa509f108413df75fb5f44248
+# DECSED 0 (CSI ? J) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|01234567890123456789| wrapped
+|X                   |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 2

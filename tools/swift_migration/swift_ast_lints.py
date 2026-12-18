@@ -17,7 +17,8 @@ THE LINTS
       &x to an Unsafe(Mutable)(Raw)Pointer or AutoreleasingUnsafeMutablePointer
       parameter (inout_to_pointer), an array or &array (array_to_pointer), a
       string (string_to_pointer). It needs "// SWIFT-MIGRATION-UNSAFE(hot):
-      <reason>" or "// SWIFT-MIGRATION-SHIM: <reason>" on the line above, with
+      <reason>", "// SWIFT-MIGRATION-UNSAFE(system): <reason>" or
+      "// SWIFT-MIGRATION-SHIM: <reason>" on the line above, with
       exactly the placement swift_lints.py accepts for unsafe-pointer-unmarked
       (a marker comment, alone or at the end of a line, covers the line below
       it; a marker at the end of the converting line does not cover that
@@ -39,11 +40,22 @@ THE LINTS
       the standard library, on a fixed-width integer type (Int, UInt, Int8 to
       Int128, UInt8 to UInt128, whatever typealias names it), unless every
       operand is an integer literal (overflow there is a compile-time error)
-      or a "// bounded-by-type: <reason>" comment covers the line (at the end
-      of the line, or alone on the line above). Use the helpers (phase0.md
-      section 7) or, where wrapping is relied on, &+, &-, &*, &<<.
-      translation-rules.md section 1; phase0.md section 6. The compound
-      assignments are included because they are the same operators.
+      or a "// bounded-by-type: <reason>" or "// bounded-by-guard: <reason>"
+      comment covers the line (at the end of the line, or alone on the line
+      above). bounded-by-type says no values of the operand types can
+      overflow; bounded-by-guard names a guard or early return just above
+      the site, in the same function, that makes overflow impossible. Use the
+      helpers (phase0.md section 7) or, where wrapping is relied on, &+, &-,
+      &*, &<<. translation-rules.md section 1; phase0.md section 6. The
+      compound assignments are included because they are the same operators.
+      Not reported (the owner, 2026-12-09): + and += on a 64-bit type (Int,
+      UInt, Int64, UInt64), and - and -= on a signed one (Int, Int64); a
+      subtraction on an unsigned type is still reported, since it wraps below
+      zero. Nothing in test code is reported: a file with a directory named
+      AILiveHarness or ending in "Tests" in its path (ModernTests,
+      ColorPicker/ColorPickerTests, it2cli/Tests). Whether a value comes from
+      outside the program, where the helper is still required for + and -,
+      is the reviewer's question; this lint cannot tell.
   integer-init-nonliteral
       A call of an unlabeled initializer of a fixed-width integer type with
       one argument of a fixed-width integer or floating-point type that is
@@ -81,6 +93,32 @@ HOW THE AST IS OBTAINED
   process dumps only the selected files as primary files, with the rest of
   the module as secondary inputs. The reader runs that process under
   codedb/guard.sh (a memory cap) in its own process group with a time limit.
+
+  A lane has no capture of its own. Run there with --capture-root naming
+  the main checkout, whose capture --fragments then defaults to: the
+  capture's paths in the main checkout are taken as the same paths in the
+  lane, so the lane's own files and headers are compiled, except paths
+  under the main checkout's Build/ (header maps, generated sources, the
+  other targets' last-built Swift modules), which only it has. Headers the
+  build finds through its header maps therefore come from the main
+  checkout, as the report says. The lane's own project file decides the
+  rest: a Swift file the lane compiles in a captured module's target is
+  compiled with that module, a listed file the lane deleted or no longer
+  compiles in that target is left out, and a file in no target is in no
+  captured file list (incomplete, as below).
+
+  The main checkout's Build/ describes its own tree as it was when it was
+  last built, so a module whose bridging header imports a header added
+  since then does not compile (every file of it is incomplete), and a test
+  file that names a class a lane's change added to another target does not
+  either. --build-dir DIR names a build of the lane itself made with the
+  ModernTests scheme into a directory of its own, such as the one
+  `tools/run_tests.expect -nullability` leaves in
+  tmp/sanitizers/nullability/Build: the capture's paths under Build/ are
+  then taken under DIR (its Intermediates.noindex/Variant-<name>/ level
+  dropped, since such a build has none), so the lane's own header maps,
+  generated files and Swift modules are used. The build must be of the
+  tree being linted: an older one is read as it is.
 
 COMPLETENESS
 
@@ -126,6 +164,7 @@ for _d in (TOOL_DIR, CODEDB_DIR):
 
 import swift_lints as sl  # noqa: E402  (selection, the lexer and the marker rules)
 import swiftdb  # noqa: E402  (read only: the capture, command translation, the frontend job)
+import codedb  # noqa: E402  (read only: the Swift files each target of a project compiles)
 
 READER_DIR = os.path.join(CODEDB_DIR, 'swiftreader')
 READER_BUILD_SCRIPT = os.path.join(READER_DIR, 'build_ast_facts.sh')
@@ -156,14 +195,16 @@ WRITTEN_AGAINST = _written_against()
 LINTS = OrderedDict([
     ('unsafe-pointer-arg-unmarked',
      'translation-rules.md section 8; owner-queue.md Q20 item 6: an argument converted implicitly to an unsafe '
-     'pointer (&x, an array or &array, a string) needs "// SWIFT-MIGRATION-UNSAFE(hot): <reason>" or '
-     '"// SWIFT-MIGRATION-SHIM: <reason>" on the line above, placed as swift_lints.py requires'),
+     'pointer (&x, an array or &array, a string) needs "// SWIFT-MIGRATION-UNSAFE(hot): <reason>", '
+     '"// SWIFT-MIGRATION-UNSAFE(system): <reason>" or "// SWIFT-MIGRATION-SHIM: <reason>" on the line above, '
+     'placed as swift_lints.py requires'),
     ('iuo-objc-implicit-unwrap',
      'phase0.md section 6; nullability.md section 4: an implicitly unwrapped value from Objective-C or C used '
      'without binding it first (the compiler force-unwraps it)'),
     ('integer-arithmetic',
-     'phase0.md section 6; translation-rules.md section 1: plain +, -, *, <<, unary - (or +=, -=, *=, <<=) on a '
-     'fixed-width integer without a helper or "// bounded-by-type: <reason>"'),
+     'phase0.md section 6; translation-rules.md section 1: plain *, <<, unary - (or *=, <<=) on a fixed-width '
+     'integer, + or += on one narrower than 64 bits, or - or -= on one narrower than 64 bits or unsigned, without a '
+     'helper, "// bounded-by-type: <reason>" or "// bounded-by-guard: <reason>"; never in test code'),
     ('integer-init-nonliteral',
      'phase0.md section 6; translation-rules.md section 1: an integer initializer applied to a non-literal integer or '
      'floating-point value; use numericCast, init(truncatingIfNeeded:), init(bitPattern:), init(exactly:), '
@@ -175,8 +216,10 @@ LINTS = OrderedDict([
 # this unit), 'needs facts the dump lacks', or 'review' (a question of meaning).
 CLASSIFICATION = [
     ('Integer initializer applied to a non-literal', 'implemented', 'integer-init-nonliteral'),
-    ('Plain +, -, *, unary - or << on a fixed-width integer without a helper or "// bounded-by-type:"',
-     'implemented', 'integer-arithmetic (also +=, -=, *=, <<=)'),
+    ('Plain +, -, *, unary - or << on a fixed-width integer where overflow is plausible, without a helper, '
+     '"// bounded-by-type:" or "// bounded-by-guard:"',
+     'implemented', 'integer-arithmetic (also +=, -=, *=, <<=), except + and - on 64-bit types (- only signed) and '
+     'anything in test code; whether an operand comes from outside the program is review'),
     ('&x (or an array or string) passed to a pointer parameter needs the unsafe marker', 'implemented',
      'unsafe-pointer-arg-unmarked'),
     ('Use of an implicitly unwrapped value from Objective-C without binding it first', 'implemented',
@@ -259,8 +302,15 @@ FLOAT_TYPES = {
     '$s14CoreFoundation7CGFloatVD': 'CGFloat',
 }
 LITERAL_KINDS = frozenset(['integer_literal_expr', 'float_literal_expr'])
+# translation-rules.md section 1 (the owner, 2026-12-09): a + on these types, and a - on the signed ones, is
+# written with the plain operator unless its operands come from outside the program, which only a reviewer can
+# tell. The lint reports a - on UInt and UInt64, which wraps below zero.
+SIXTY_FOUR_BIT_TYPES = frozenset(['Int', 'UInt', 'Int64', 'UInt64'])
+UNSIGNED_TYPES = frozenset(['UInt', 'UInt8', 'UInt16', 'UInt32', 'UInt64', 'UInt128'])
+ADDITIVE_OPERATORS = frozenset(['+', '+=', '-', '-='])
+SUBTRACTION_OPERATORS = frozenset(['-', '-='])
 CONVERSION_WORDS = {'inout_to_pointer': '&x', 'string_to_pointer': 'string'}
-_BOUNDED_RX = re.compile(r'// bounded-by-type: (\S.*?)\s*')
+_BOUNDED_RX = re.compile(r'// bounded-by-(?:type|guard): (\S.*?)\s*')
 
 Finding = namedtuple('Finding', 'path line col lint message')
 Fact = namedtuple('Fact', 'kind start fields in_macro implicit')
@@ -430,9 +480,9 @@ class LineIndex(object):
         return i + 1, len(self.data[start:offset].decode('utf-8', 'replace')) + 1
 
 
-def bounded_by_type_lines(lexed):
-    """The lines a "// bounded-by-type: <reason>" line comment covers: its own line when code precedes it on that
-    line, otherwise the next line."""
+def bounded_comment_lines(lexed):
+    """The lines a "// bounded-by-type: <reason>" or "// bounded-by-guard: <reason>" line comment covers: its own
+    line when code precedes it on that line, otherwise the next line."""
     code_ends = [lexed.line(t.end - 1) for t in lexed.tokens if t.kind not in ('line_comment', 'block_comment')]
     code_starts = [t.start for t in lexed.tokens if t.kind not in ('line_comment', 'block_comment')]
     covered = set()
@@ -497,14 +547,27 @@ def is_stdlib_usr(usr):
     return usr.startswith('s:s') or bool(re.match(r's:S[A-Za-z]', usr))
 
 
-def lint_document(path, data, facts, demangler):
+# Test code is defined once, in swift_lints.py, for both sets of lints.
+is_test_path = sl.is_test_path
+
+
+def arithmetic_is_reported(op_name, type_name):
+    """Whether integer-arithmetic reports the operator op_name ('+', '-=', 'prefix-' and so on) on the integer type
+    type_name in app code (translation-rules.md section 1)."""
+    if op_name in ADDITIVE_OPERATORS and type_name in SIXTY_FOUR_BIT_TYPES:
+        return op_name in SUBTRACTION_OPERATORS and type_name in UNSIGNED_TYPES
+    return True
+
+
+def lint_document(path, data, facts, demangler, test_code=False):
     """(findings, notes, skipped) for one file: data is its bytes (the content the compiler read), facts the
-    reader's facts for it. path is the name used in findings. Raises sl.LexError when the token lexer cannot read
-    the file (its markers and comments cannot be found)."""
+    reader's facts for it. path is the name used in findings. test_code says the file is test code, where
+    integer-arithmetic reports nothing. Raises sl.LexError when the token lexer cannot read the file (its markers
+    and comments cannot be found)."""
     text = data.decode('utf-8')
     lexed = sl.lex(text)
     markers = unsafe_marker_lines(path, lexed)
-    bounded = bounded_by_type_lines(lexed)
+    bounded = bounded_comment_lines(lexed)
     index = LineIndex(data)
     demangler.prime([f.fields[1] for f in facts if f.kind == 'P'] + [f.fields[0] for f in facts if f.kind == 'U'])
     findings = OrderedDict()
@@ -530,8 +593,9 @@ def lint_document(path, data, facts, demangler):
             marker = markers.get(line - 1)
             if marker is None:
                 add(f, 'unsafe-pointer-arg-unmarked',
-                    '%s converted to %s (%s) without "// SWIFT-MIGRATION-UNSAFE(hot): <reason>" or '
-                    '"// SWIFT-MIGRATION-SHIM: <reason>" on the line above'
+                    '%s converted to %s (%s) without "// SWIFT-MIGRATION-UNSAFE(hot): <reason>", '
+                    '"// SWIFT-MIGRATION-UNSAFE(system): <reason>" or "// SWIFT-MIGRATION-SHIM: <reason>" on the '
+                    'line above'
                     % (what, demangler.name(ptype), conversion))
             elif (line, col, 'P') not in seen_notes:
                 seen_notes.add((line, col, 'P'))
@@ -551,16 +615,21 @@ def lint_document(path, data, facts, demangler):
         elif f.kind == 'A':
             op, operand_type, kinds, usr = f.fields
             ty = INTEGER_TYPES.get(strip_inout(operand_type))
-            if ty is None or not is_stdlib_usr(usr):
+            if test_code or ty is None or not is_stdlib_usr(usr):
                 continue
             if all(k in LITERAL_KINDS for k in kinds.split(',')):
                 continue
             if line in bounded:
                 continue
+            if not arithmetic_is_reported(op, ty):
+                continue
             prefix = op.startswith('prefix')
             name = op[len('prefix'):] if prefix else op
-            add(f, 'integer-arithmetic', '%s"%s" on %s without a helper or "// bounded-by-type: <reason>"'
-                % ('unary ' if prefix else '', name, ty))
+            unsigned_subtraction = name in SUBTRACTION_OPERATORS and ty in UNSIGNED_TYPES and not prefix
+            add(f, 'integer-arithmetic', '%s"%s" on %s%s without a helper, "// bounded-by-type: <reason>" or '
+                '"// bounded-by-guard: <reason>"'
+                % ('unary ' if prefix else '', name, ty,
+                   ' (unsigned subtraction, which wraps below zero)' if unsigned_subtraction else ''))
         elif f.kind == 'I':
             result, label, arg_type, arg_kind, count = f.fields
             ty = INTEGER_TYPES.get(result)
@@ -689,9 +758,10 @@ def _count_assertions(path):
 
 
 def lint_standalone(reader, files, header=None, module_cache=None, work=None, limit_kb=DEFAULT_LIMIT_KB,
-                    timeout=600):
+                    timeout=600, test_code=frozenset()):
     """Lints files (absolute paths) compiled together as one module without a capture: fixtures, and files that
-    type-check on their own. Returns a Result whose files is {path: (findings, notes)}."""
+    type-check on their own. test_code holds the paths among them to treat as test code. Returns a Result whose
+    files is {path: (findings, notes)}."""
     own = work is None
     work = work or tempfile.mkdtemp(prefix='swift-ast-lints-')
     try:
@@ -704,7 +774,7 @@ def lint_standalone(reader, files, header=None, module_cache=None, work=None, li
             with open(p, 'rb') as f:
                 data = f.read()
             try:
-                findings, notes, sk = lint_document(p, data, facts, demangler)
+                findings, notes, sk = lint_document(p, data, facts, demangler, test_code=p in test_code)
             except sl.LexError as e:
                 incomplete.append((p, 'the token lexer cannot read it: %s' % e.message))
                 continue
@@ -715,6 +785,67 @@ def lint_standalone(reader, files, header=None, module_cache=None, work=None, li
         if own:
             import shutil
             shutil.rmtree(work, ignore_errors=True)
+
+
+# Printed with every run that uses --capture-root.
+CAPTURE_ROOT_NOTE = ('The capture is %s\'s: its source paths were taken as this repository\'s, but headers the '
+                     'build finds through its header maps, and other files under its Build/, come from that '
+                     'checkout, so a header, or a declaration of another target\'s Swift module, changed only here '
+                     'is not seen.')
+# Printed instead when --build-dir is given too.
+BUILD_DIR_NOTE = ('The capture is %s\'s: its source paths were taken as this repository\'s, and its paths under '
+                  'Build/ as the same paths in %s, so headers found through the header maps, generated files and '
+                  'other targets\' Swift modules come from that build, as it was when it was last built.')
+
+
+def map_capture_module(module, capture_root, root, work, lane_sources=None, build_dir=None):
+    """The captured module with its paths in capture_root (the checkout the capture was made in) taken as the same
+    paths in root, so that a lane, which has no capture of its own, compiles its own files with another checkout's
+    capture. A path under capture_root/Build/ is kept: build products (header maps, generated sources, the
+    products of other targets) exist only in the checkout that was built. When build_dir names a build of root
+    made with the ModernTests scheme into a directory of its own (sanitizer_tests.sh's
+    tmp/sanitizers/<mode>/Build), a path under capture_root/Build/ is taken under build_dir instead, so that the
+    header maps, generated sources and other targets' Swift modules are root's own: such a build has no variant
+    directories, so capture_root/Build/Intermediates.noindex/Variant-<name>/X becomes
+    build_dir/Intermediates.noindex/X, and any other capture_root/Build/X becomes build_dir/X. lane_sources, when
+    known, is the set of
+    Swift files (relative paths) that root's project compiles in the module's target: a file of it that exists and
+    is not listed (added in the lane since the capture) is added, and a listed file of root that is not in it
+    (deleted in the lane, or no longer compiled in this target) is left out. A file in no target is never added.
+    The file list is written anew in work."""
+    # The lookahead ignores case: the volume is case-insensitive, and captured commands name the same build
+    # directory as both Build/ and build/.
+    prefix_rx = re.escape(capture_root.rstrip(os.sep) + os.sep)
+    sep = re.escape(os.sep)
+    source = re.compile(prefix_rx + r'(?![Bb][Uu][Ii][Ll][Dd]' + sep + r')')
+    variant = re.compile(prefix_rx + r'[Bb][Uu][Ii][Ll][Dd]' + sep + r'Intermediates\.noindex' + sep
+                         + r'Variant-[^' + sep + r']+' + sep)
+    products = re.compile(prefix_rx + r'[Bb][Uu][Ii][Ll][Dd]' + sep)
+
+    def mapped(text):
+        if text == capture_root:
+            return root
+        if build_dir:
+            base = build_dir.rstrip(os.sep) + os.sep
+            text = variant.sub(lambda m: base + 'Intermediates.noindex' + os.sep, text)
+            text = products.sub(lambda m: base, text)
+        return source.sub(lambda m: root.rstrip(os.sep) + os.sep, text)
+    files = [mapped(x) for x in module.files]
+    if lane_sources is not None:
+        prefix = root.rstrip(os.sep) + os.sep
+
+        def relative(path):
+            return path[len(prefix):] if path.startswith(prefix) else None
+        files = [x for x in files if relative(x) is None or relative(x) in lane_sources]
+        listed = set(relative(x) for x in files)
+        files += [os.path.join(root, rel) for rel in sorted(lane_sources)
+                  if not os.path.isabs(rel) and not rel.lower().startswith('build' + os.sep) and rel not in listed
+                  and os.path.isfile(os.path.join(root, rel))]
+    os.makedirs(work, exist_ok=True)
+    file_list = os.path.join(work, '%s.SwiftFileList' % module.target)
+    with open(file_list, 'w', encoding='utf-8') as f:
+        f.write(''.join(x + '\n' for x in files))
+    return module._replace(driver_args=[mapped(x) for x in module.driver_args], file_list=file_list, files=files)
 
 
 def module_jobs(capture_modules, wanted, root):
@@ -817,7 +948,15 @@ def run(argv):
     parser.add_argument('--json', action='store_true', help='print JSON')
     parser.add_argument('--repo', metavar='DIR', help='the repository (default: the one containing the cwd)')
     parser.add_argument('--fragments', metavar='DIR',
-                        help='the capture of compile commands (default: REPO/tmp/codedb/cdb-fragments)')
+                        help='the capture of compile commands (default: tmp/codedb/cdb-fragments in the '
+                             '--capture-root checkout, or else in REPO)')
+    parser.add_argument('--capture-root', metavar='DIR',
+                        help='the checkout the capture was made in, when it is not REPO (a lane): its paths are '
+                             'taken as the same paths in REPO, except those under its Build/')
+    parser.add_argument('--build-dir', metavar='DIR',
+                        help='with --capture-root: a ModernTests build of REPO in a directory of its own, such as '
+                             'REPO/tmp/sanitizers/nullability/Build, whose paths replace those under the capture '
+                             'root\'s Build/ (header maps, generated files, other targets\' Swift modules)')
     parser.add_argument('--work', metavar='DIR', help='scratch directory (default: REPO/tmp/swift_ast_lints)')
     parser.add_argument('--reader', metavar='PATH', help='the reader binary (default: WORK/bin/swift_ast_facts, '
                                                          'built when its sources changed)')
@@ -876,7 +1015,14 @@ def run(argv):
 def lint_repo(repo, args):
     root = repo.root
     work = os.path.realpath(args.work or os.path.join(root, 'tmp', 'swift_ast_lints'))
-    fragments = args.fragments or os.path.join(root, 'tmp', 'codedb', 'cdb-fragments')
+    fragments = args.fragments or os.path.join(args.capture_root or root, 'tmp', 'codedb', 'cdb-fragments')
+    if args.capture_root and not os.path.isdir(args.capture_root):
+        raise UsageError('--capture-root is not a directory: %s' % args.capture_root)
+    if args.build_dir:
+        if not args.capture_root or os.path.realpath(args.capture_root) == root:
+            raise UsageError('--build-dir needs --capture-root naming another checkout')
+        if not os.path.isdir(args.build_dir):
+            raise UsageError('--build-dir is not a directory: %s' % args.build_dir)
     if args.paths:
         source = sl.Source(repo, 'worktree')
         files = []
@@ -920,7 +1066,15 @@ def lint_repo(repo, args):
     results = OrderedDict()
     skipped = collections.Counter()
     if texts:
-        capture = swiftdb.read_swift_capture(fragments, root) if os.path.isdir(fragments) else None
+        capture_root = os.path.realpath(args.capture_root) if args.capture_root else root
+        capture = swiftdb.read_swift_capture(fragments, capture_root) if os.path.isdir(fragments) else None
+        if capture is not None and capture_root != root:
+            mapped_work = os.path.join(work, 'capture-root')
+            lane_sources = codedb.project_swift_sources(root) or {}
+            build_dir = os.path.realpath(args.build_dir) if args.build_dir else None
+            capture = tuple([map_capture_module(m, capture_root, root, mapped_work, lane_sources.get(m.target),
+                                                build_dir=build_dir)
+                             for m in part] for part in capture)
         if capture is None:
             for rel in texts:
                 incomplete.append((rel, 'there is no capture of compile commands in %s (build the app with '
@@ -969,6 +1123,13 @@ def lint_repo(repo, args):
         ('legend', LINTS),
         ('classification', [OrderedDict([('rule', r), ('status', s), ('how', h)]) for r, s, h in CLASSIFICATION]),
     ])
+    if args.capture_root and os.path.realpath(args.capture_root) != root:
+        report['capture_root'] = os.path.realpath(args.capture_root)
+        if args.build_dir:
+            report['build_dir'] = os.path.realpath(args.build_dir)
+            report['capture_root_note'] = BUILD_DIR_NOTE % (report['capture_root'], report['build_dir'])
+        else:
+            report['capture_root_note'] = CAPTURE_ROOT_NOTE % report['capture_root']
     import resource
     report['tool_peak_kb'] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024
     if args.examples:
@@ -1028,7 +1189,8 @@ def run_modules(repo, args, modules, texts, work, results, incomplete, modules_i
         for x, facts in docs.items():
             rel = rels[x]
             try:
-                findings, notes, sk = lint_document(rel, texts[rel], facts, demangler)
+                findings, notes, sk = lint_document(rel, texts[rel], facts, demangler,
+                                                    test_code=is_test_path(rel))
             except sl.LexError as e:
                 incomplete.append((rel, 'the token lexer of swift_lints.py cannot read it, so its markers are '
                                         'unknown: %s' % e.message))
@@ -1084,6 +1246,9 @@ def print_text(r):
                    % (len(r['incomplete']), '' if len(r['incomplete']) == 1 else 's'))
         for i in r['incomplete']:
             out.append('  %s: %s' % (i['path'], i['reason']))
+    if r.get('capture_root_note'):
+        out.append('')
+        out.append(r['capture_root_note'])
     out.append('')
     out.append('Counts: ' + ', '.join('%s %d' % kv for kv in r['counts'].items()))
     if r['note_counts']:

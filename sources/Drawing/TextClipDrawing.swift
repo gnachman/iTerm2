@@ -105,29 +105,42 @@ class TextClipDrawing: NSObject {
         }
     }
 
+    // Draws the text in `range` and returns where columns [leftColumn, rightColumn) were drawn,
+    // as the union over its lines of their x extents, in the drawing helper's coordinates
+    // (including the side margin). Only the returned rect's x and width are meaningful. A line
+    // laid out at natural width draws its columns elsewhere than one cell each, and the clip's
+    // lines are blanked outside the range, so they can be laid out differently than in the view.
     @objc
     static func drawClip(drawingHelper: iTermTextDrawingHelper,
                          numHistoryLines: Int32,
-                         range: VT100GridCoordRange) {
+                         range: VT100GridCoordRange,
+                         leftColumn: Int32,
+                         rightColumn: Int32) -> NSRect {
         DLog("Want to draw a clip for range \(VT100GridCoordRangeDescription(range)) with \(numHistoryLines) history lines)")
+        let cellWidth = drawingHelper.cellSize.width
+        let sideMargins = CGFloat(iTermPreferences.sideMargins())
+        let gridExtent = NSRect(x: sideMargins + CGFloat(leftColumn) * cellWidth,
+                                y: 0,
+                                width: CGFloat(rightColumn - leftColumn) * cellWidth,
+                                height: 0)
         guard let delegate = drawingHelper.delegate else {
             DLog("No delegate")
-            return
+            return gridExtent
         }
         let width = drawingHelper.gridSize.width
         DLog("width=\(width)")
         guard width > 0 else {
-            return
+            return gridExtent
         }
         guard range.start.x >= 0 && range.end.x >= 0 else {
             DLog("bogus range")
-            return
+            return gridExtent
         }
         // A stale range (e.g., computed before the session got narrower) starts past the end
         // of the lines copied below.
         guard range.start.x <= width else {
             RLog("Find indicator range \(VT100GridCoordRangeDescription(range)) starts past width \(width)")
-            return
+            return gridExtent
         }
 
         var lines = range.closedRangeForY.map { i -> ScreenCharArray in
@@ -141,7 +154,7 @@ class TextClipDrawing: NSObject {
         }
         if lines.isEmpty {
             DLog("No lines")
-            return
+            return gridExtent
         }
         if let leadingRange = Range<Int32>(safeLowerBound: 0, upperBound: range.start.x) {
             DLog("Zero out \(leadingRange) of the first line")
@@ -152,13 +165,41 @@ class TextClipDrawing: NSObject {
             lines[lines.count - 1] = lines[lines.count - 1].copy(byZeroingVisibleRange: NSRange(trailingRange))
         }
         DLog("Final lines:\n\(lines)")
+        var extent = gridExtent
         SavedState.perform(drawingHelper) {
             let instance = TextClipDrawing(drawingHelper: drawingHelper,
                                            firstLine: range.start.y,
                                            numHistoryLines: numHistoryLines,
                                            lines: lines)
             instance.draw(range: range)
+            extent = instance.extent(range: range, leftColumn: leftColumn, rightColumn: rightColumn) ?? gridExtent
         }
+        return extent
+    }
+
+    // Where columns [leftColumn, rightColumn) are drawn on the clip's lines. Call it while this is
+    // the drawing helper's delegate, so the helper lays out the clip's lines rather than the view's.
+    private func extent(range: VT100GridCoordRange, leftColumn: Int32, rightColumn: Int32) -> NSRect? {
+        let cellWidth = drawingHelper.cellSize.width
+        let sideMargins = CGFloat(iTermPreferences.sideMargins())
+        var left = CGFloat.infinity
+        var right = -CGFloat.infinity
+        for line in range.closedRangeForY {
+            let geometry = drawingHelper.naturalWidthGeometry(forLineNumber: line,
+                                                              width: width,
+                                                              numberOfLines: range.end.y + 1)
+            let x = ColumnGeometry.x(forColumn: leftColumn, geometry: geometry, cellWidth: cellWidth)
+            let w = ColumnGeometry.width(ofColumns: leftColumn,
+                                         count: rightColumn - leftColumn,
+                                         geometry: geometry,
+                                         cellWidth: cellWidth)
+            left = min(left, sideMargins + x)
+            right = max(right, sideMargins + x + w)
+        }
+        guard left.isFinite, right.isFinite else {
+            return nil
+        }
+        return NSRect(x: left, y: 0, width: right - left, height: 0)
     }
 
     private init(drawingHelper: iTermTextDrawingHelper,

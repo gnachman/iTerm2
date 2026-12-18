@@ -1,0 +1,3 @@
+# el-then-text-last-column
+description: Text to the last column, ESC[K, then more text without CR LF.
+send: abcdefghijklmnopqrst\e[Kuvw

@@ -11,13 +11,12 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermBuildingScriptWindowController.h"
 #import "iTermCommandRunner.h"
-#import "iTermDisclosableView.h"
 #import "iTermNotificationController.h"
 #import "iTermOptionalComponentDownloadWindowController.h"
 #import "iTermPreferences.h"
 #import "iTermRateLimitedUpdate.h"
 #import "iTermSetupCfgParser.h"
-#import "iTermSignatureVerifier.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermWarning.h"
 #import "NSArray+iTerm.h"
 #import "NSDictionary+iTerm.h"
@@ -567,7 +566,7 @@ NSString *const iTermPythonRuntimeDownloaderDidInstallRuntimeNotification = @"iT
         NSString *file = url.path.lastPathComponent;
         NSArray<NSString *> *parts = [file componentsSeparatedByString:@"."];
         const BOOL allNumeric = [parts allWithBlock:^BOOL(NSString *anObject) {
-            return [anObject isNumeric];
+            return [anObject it_isNumeric];
         }];
         if (allNumeric) {
             [result addObject:file];
@@ -908,7 +907,7 @@ static NSArray<NSString *> *iTermConvertThreePartVersionNumbersToTwoPart(NSArray
                                                         attributes:nil
                                                              error:&error];
         if (!ok) {
-            RLog(@"Failed to create %@: %@", container, error);
+            RLog(@"Failed to create %@: %@", RLogRedact(container, @"[path]"), error);
         }
 
         DLog(@"Will create hard links at %@ to %@", source, destination);
@@ -918,7 +917,7 @@ static NSArray<NSString *> *iTermConvertThreePartVersionNumbersToTwoPart(NSArray
         DLog(@"Done creating hard links. error=%@", error);
         dispatch_async(dispatch_get_main_queue(), ^{
             if (!ok) {
-                RLog(@"Failed to link %@ to %@: %@", source, destination, error);
+                RLog(@"Failed to link %@ to %@: %@", RLogRedact(source, @"[path]"), RLogRedact(destination, @"[path]"), error);
                 completion([iTermPythonRuntimeDownloader errorWithCode:iTermInstallPythonStatusGeneralFailure
                                                                 reason:[NSString stringWithFormat:@"Failed to link from %@ to %@: %@", source, destination, error.localizedDescription]]);
                 return;
@@ -1087,7 +1086,7 @@ static NSArray<NSString *> *iTermConvertThreePartVersionNumbersToTwoPart(NSArray
     };
     runner.completion = ^(int status) {
         if (status != 0) {
-            RLog(@"Runner %@ FAILED with %@", identifier, [[NSString alloc] initWithData:output encoding:NSUTF8StringEncoding]);
+            RLog(@"Runner %@ FAILED with %@", identifier, RLogRedact([[NSString alloc] initWithData:output encoding:NSUTF8StringEncoding], [NSString stringWithFormat:@"[%@ bytes]", @(output.length)]));
         }
         completion(status == 0, output);
     };

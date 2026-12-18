@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Facts about one Objective-C implementation file from Clang's AST, for the
 trivial path's qualifying checks (docs/swift-migration/lifecycle.md section
-3, qualify_unit.py conditions T1, T4 and T6).
+3, qualify_unit.py conditions T1, T4, T6 and T10).
 
 The file is parsed by upstream clang (the LLVM the code database's extractor
 uses, as extraction/extract_check.py finds it) with its command from the
 compile database and -fsyntax-only -Xclang -ast-dump=json. The dump is
 streamed to a temporary file outside the repository and read one top-level
-declaration at a time; only declarations written in the main file are parsed
-as JSON. Nothing here lexes C: every extent, kind, type and selector is the
+declaration at a time; only declarations written in the main file, or in
+the header beside it, are parsed as JSON. Nothing here lexes C: every extent, kind, type and selector is the
 compiler's.
 
 Reported, for the declarations of the main file:
@@ -37,6 +37,11 @@ Reported, for the declarations of the main file:
   functions   every C function the code refers to, with its line, macro
               expansions included (qualify_unit.py looks for associated
               objects, swizzling, locks and queues among them);
+  header_functions
+              the names of the C functions declared or defined at the top
+              level of the header beside the file (its name with .h), from
+              the same dump (qualify_unit.py's condition T10 looks for their
+              callers);
   unsafe      C pointers and C arrays: a variable, parameter, field, method
               result, function type or cast whose type is a pointer to
               anything but an Objective-C object, a pointer to a pointer, a
@@ -174,16 +179,29 @@ def resolve(node, state):
             resolve(v, state)
 
 
-def main_file_decls(stream, main_file):
+def main_file_decls(stream, main_file, header=None, header_functions=None, cwd=None):
     """The top-level declarations of a JSON AST dump (a file object of its
     lines) whose location is in main_file, parsed, with locations
-    resolved."""
+    resolved. With header (an absolute path) and header_functions (a list),
+    the names of the C functions declared or defined at the top level of
+    header are appended to header_functions; a file name in the dump that is
+    not absolute is taken relative to cwd."""
     state = [None, None]
-    buf, start, in_included, mentions = None, None, False, False
+    buf, start, in_included, mentions, in_header = None, None, False, False, False
+    is_header = {}
+
+    def header_file(f):
+        if header is None or f is None:
+            return False
+        if f not in is_header:
+            full = f if os.path.isabs(f) else os.path.join(cwd or os.getcwd(), f)
+            is_header[f] = os.path.realpath(full) == os.path.realpath(header)
+        return is_header[f]
     for line in stream:
         text = line.rstrip('\n')
         if buf is None and text == _TOP_START:
             buf, start, mentions = [text], list(state), False
+            in_header = header_file(state[0])
             continue
         if buf is not None:
             buf.append(text)
@@ -197,16 +215,27 @@ def main_file_decls(stream, main_file):
             else:
                 state[0] = json.loads(m.group(1))
                 mentions = mentions or state[0] == main_file
+                in_header = in_header or header_file(state[0])
             continue
         m = _LINE_LINE.match(text)
         if m:
             state[1] = int(m.group(1))
         if buf is not None and text in _TOP_ENDS:
+            decl = None
             if mentions or start[0] == main_file:
                 decl = json.loads('\n'.join(buf).rstrip(','))
                 resolve(decl, list(start))
                 if node_file(decl) == main_file:
                     yield decl
+                    decl, in_header = None, False
+            # A declaration of the header can follow one of the main file, so
+            # it is looked at whether or not the branch above parsed it.
+            if in_header and header_functions is not None:
+                if decl is None:
+                    decl = json.loads('\n'.join(buf).rstrip(','))
+                    resolve(decl, list(start))
+                if decl.get('kind') == 'FunctionDecl' and decl.get('name') and header_file(node_file(decl)):
+                    header_functions.append(decl['name'])
             buf = None
 
 
@@ -425,9 +454,13 @@ def _file_facts(cmd, main_abs, classes, arc, cwd, timeout):
                 main_abs, status, ' | '.join((err or '').strip().splitlines()[:3]) or 'no message'))
         out.seek(0)
         facts = Facts(main_abs, classes, arc)
-        for decl in main_file_decls(out, main_abs):
+        header_functions = []
+        for decl in main_file_decls(out, main_abs, header=os.path.splitext(main_abs)[0] + '.h',
+                                    header_functions=header_functions, cwd=cwd):
             facts.top(decl)
-    return facts.result()
+    result = facts.result()
+    result['header_functions'] = sorted(set(header_functions))
+    return result
 
 
 def compile_command(root, relpath, cdb, like=None):

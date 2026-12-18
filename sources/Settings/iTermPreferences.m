@@ -21,7 +21,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermNotificationCenter.h"
-#import "iTermPreferenceDidChangeNotification.h"
 #import "iTermPreferences.h"
 #import "iTermRemotePreferences.h"
 #import "iTermUserDefaults.h"
@@ -108,6 +107,8 @@ NSString *const kPhonyPreferenceKeyInstallAIPlugin = @"NoUserDefault Install AI 
 
 NSString *const kPreferenceKeyBidi = @"Bidi";  // Bool
 NSString *const kPreferenceKeySshIntegrationForURLs = @"SshIntegrationForURLs";  // Bool
+// Formerly an advanced setting with the same key, so turning it on there carries over.
+NSString *const kPreferenceKeyNaturalWidthComplexScripts = @"NaturalWidthComplexScripts";  // Bool
 
 NSString *const kPreferenceKeyTabStyle_Deprecated = @"TabStyle";  // Pre-10.14
 NSString *const kPreferenceKeyTabStyle = @"TabStyleWithAutomaticOption";  // Pre-10.14
@@ -791,6 +792,7 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
                   kPreferenceKeyEnableAI: @NO,  // ignored - synthetic value
                   kPreferenceKeyBidi: @YES,
                   kPreferenceKeySshIntegrationForURLs: @NO,
+                  kPreferenceKeyNaturalWidthComplexScripts: @NO,
                   kPreferenceKeyOpenAIAPIKey: @"",
                   kPreferenceKeyAIAPIKey: @"",
                   kPreferenceKeyAIPrompt: iTermDefaultAIPrompt,
@@ -1270,9 +1272,10 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
         return value;
     }
     value = [[iTermUserDefaults userDefaults] objectForKey:kPreferenceKeyControlRemapping_Deprecated];
-    if (value) {
+    if (value && value.intValue != kPreferencesModifierTagLegacyRightControl) {
         return @(value.intValue);
     }
+    // The legacy setting's default means Control is not remapped.
     return [self defaultObjectForKey:kPreferenceKeyLeftControlRemapping];
 }
 
@@ -1300,9 +1303,10 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
         return value;
     }
     value = [[iTermUserDefaults userDefaults] objectForKey:kPreferenceKeyControlRemapping_Deprecated];
-    if (value) {
+    if (value && value.intValue != kPreferencesModifierTagLegacyRightControl) {
         return @(value.intValue);
     }
+    // The legacy setting's default means Control is not remapped.
     return [self defaultObjectForKey:kPreferenceKeyRightControlRemapping];
 }
 + (NSNumber *)computedTabsHaveCloseButton {
@@ -1555,6 +1559,7 @@ FAST_BOOL_ACCESSOR(hideTabActivityIndicator, kPreferenceKeyHideTabActivityIndica
 FAST_BOOL_ACCESSOR(maximizeThroughput, kPreferenceKeyMaximizeThroughput)
 FAST_BOOL_ACCESSOR(useTmuxProfile, kPreferenceKeyUseTmuxProfile)
 FAST_BOOL_ACCESSOR(bidiEnabled, kPreferenceKeyBidi)
+FAST_BOOL_ACCESSOR(naturalWidthComplexScripts, kPreferenceKeyNaturalWidthComplexScripts)
 FAST_BOOL_ACCESSOR(allowClipboardAccessFromTerminal, kPreferenceKeyAllowClipboardAccessFromTerminal)
 FAST_BOOL_ACCESSOR(dimOnlyText, kPreferenceKeyDimOnlyText)
 

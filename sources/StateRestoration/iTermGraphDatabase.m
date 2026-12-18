@@ -15,7 +15,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermGeneration.h"
 #import "iTermGraphDeltaEncoder.h"
-#import "iTermGraphTableTransformer.h"
 #import "iTermWarning.h"
 #import "iTermPromise.h"
 #import "iTermThreadSafety.h"
@@ -42,11 +41,17 @@
 @end
 
 @interface iTermGraphDatabase()
-@property (atomic, readwrite) iTermEncoderGraphRecord *record;
+@property (nullable, atomic, readwrite) iTermEncoderGraphRecord *record;
+@property (atomic, readwrite) NSInteger epoch;
+@property (atomic, readwrite) BOOL needsFullSave;
 @end
 
 @implementation iTermGraphDatabase {
     NSInteger _recoveryCount;
+    // Database thread only. YES once a save has dropped the pods of the tree loaded at launch.
+    // After that each save drops only the pods it wrote: the records it reused were dropped by
+    // an earlier save.
+    BOOL _droppedLoadedPods;
     _Atomic int _updating;
     _Atomic int _invalid;
 
@@ -138,7 +143,7 @@
 - (BOOL)reallyFinishInitialization:(iTermGraphDatabaseState *)state {
     if (![self openAndInitializeDatabase:state]) {
         DLogCyclic(_log, @"openAndInitialize failed. Attempt recovery.");
-        return [self attemptRecovery:state encoder:nil];
+        return [self attemptRecovery:state];
     }
     DLogCyclic(_log, @"Opened ok.");
 
@@ -146,7 +151,7 @@
     self.record = [self load:state error:&error];
     if (error) {
         DLogCyclic(_log, @"load failed. Attempt recovery. %@", error);
-        return [self attemptRecovery:state encoder:nil];
+        return [self attemptRecovery:state];
     }
     DLogCyclic(_log, @"Loaded ok. Root record: key=%@ id=%@ gen=%@ rowid=%@",
                self.record.key, self.record.identifier, @(self.record.generation), self.record.rowid);
@@ -179,6 +184,13 @@
 - (BOOL)updateSynchronously:(BOOL)sync
                       block:(void (^ NS_NOESCAPE)(iTermGraphEncoder * _Nonnull))block
                  completion:(nullable iTermCallback *)completion {
+    return [self updateSynchronously:sync block:block completion:completion retryAfterRecovery:YES];
+}
+
+- (BOOL)updateSynchronously:(BOOL)sync
+                      block:(void (^ NS_NOESCAPE)(iTermGraphEncoder * _Nonnull))block
+                 completion:(nullable iTermCallback *)completion
+         retryAfterRecovery:(BOOL)retryAfterRecovery {
     DLogCyclic(_log, @"updateSynchronously:%@", @(sync));
     assert([NSThread isMainThread]);
     if (_invalid) {
@@ -215,14 +227,24 @@
     void (^perform)(iTermGraphDatabaseState *) = ^(iTermGraphDatabaseState *state) {
         DLogCyclic(log, @"Perform weakSelf=%@", weakSelf);
         if (!self->_invalid) {
-            [weakSelf trySaveEncoder:encoder state:state completion:completion];
+            [weakSelf trySaveEncoder:encoder state:state];
         }
         DLogCyclic(log, @"endUpdate");
         [weakSelf endUpdate];
+        // After endUpdate, so a save the completion starts isn't refused as overlapping this one.
+        // The next save can't reset needsFullSave until this block returns.
+        [completion invokeWithObject:@(weakSelf.needsFullSave)];
     };
     if (sync) {
         DLogCyclic(_log, @"dispatch sync");
         [_thread dispatchSync:perform];
+        if (self.needsFullSave && retryAfterRecovery) {
+            // The synchronous save is the last one at quit, so nothing would make the save that
+            // recovery asks for. Make it now, once: it's a full encode on the main thread.
+            // Recovery cleared self.record, so this encodes everything.
+            RLog(@"A synchronous save recovered. Save everything into the new database.");
+            return [self updateSynchronously:YES block:block completion:nil retryAfterRecovery:NO];
+        }
     } else {
         DLogCyclic(_log, @"dispatch async");
         [_thread dispatchAsync:perform];
@@ -247,6 +269,14 @@
     [state.db executeUpdate:@"delete from Node"];
     [state.db close];
     state.db = nil;
+}
+
+- (id<iTermDatabase>)db {
+    __block id<iTermDatabase> db = nil;
+    [_thread dispatchSync:^(iTermGraphDatabaseState *state) {
+        db = state.db;
+    }];
+    return db;
 }
 
 - (void)whenReady:(void (^)(void))readyBlock {
@@ -275,55 +305,43 @@
 }
 
 // This will mutate encoder.record.
-// NOTE: It is critical that the completion block not be called synchronously.
-- (void)trySaveEncoder:(iTermGraphDeltaEncoder *)originalEncoder
-                 state:(iTermGraphDatabaseState *)state
-            completion:(nullable iTermCallback *)completion {
+- (void)trySaveEncoder:(iTermGraphDeltaEncoder *)encoder
+                 state:(iTermGraphDatabaseState *)state {
     DLogCyclic(_log, @"trySaveEncoder");
-    iTermGraphDeltaEncoder *encoder = originalEncoder;
+    NSMutableArray<iTermEncoderGraphRecord *> *written = [NSMutableArray array];
     BOOL ok = YES;
+    // Only a save that recovers asks for another. Once recovery stops being attempted, asking
+    // would just repeat a save that fails.
+    self.needsFullSave = NO;
     @try {
         if (!state.db) {
             ok = NO;
             DLogCyclic(_log, @"I have no db");
             return;
         }
-        if ([self save:encoder state:state]) {
+        if ([self save:encoder state:state written:written]) {
             _recoveryCount = 0;
             DLogCyclic(_log, @"Save succeeded");
             return;
         }
 
         DLogCyclic(_log, @"save failed: %@ with recovery count %@", state.db.lastError, @(_recoveryCount));
+        ok = NO;
         if (_recoveryCount >= 3) {
             DLogCyclic(_log, @"Not attempting recovery.");
-            ok = NO;
             return;
         }
         _recoveryCount += 1;
-        DLogCyclic(_log, @"Starting recovery attempt %@. originalEncoder.record rowid=%@ ptr=%p",
-                   @(_recoveryCount), originalEncoder.record.rowid, originalEncoder.record);
-        // For recovery, create a fresh encoder with no previous revision.
-        // This treats everything as inserts, avoiding the need for valid
-        // rowIDs in "before" state.
-        //
-        // We deep-copy originalEncoder.record so the recovery encoder owns
-        // its tree exclusively. Aliasing it directly (and then calling
-        // eraseRowIDs in place) would mutate record instances that other
-        // code still holds, including descendants of the previous-revision
-        // tree, since unchanged-generation children get aliased into the
-        // failed save's tree by iTermGraphDeltaEncoder.m:67-71. The deep
-        // copy also dedupes siblings by (key, identifier) so reallySave's
-        // INSERT pass, which keys on (key, identifier) via
-        // iTermOrderedDictionary byMapping: and silently drops duplicates,
-        // assigns a fresh rowid to every record this recovery publishes.
-        iTermEncoderGraphRecord *recoveryTree = [originalEncoder.record deepCopyForRecovery];
-        encoder = [[iTermGraphDeltaEncoder alloc] initWithPreviousRevision:nil];
-        [encoder encodeGraph:recoveryTree];
-        DLogCyclic(_log, @"Recovery: After encodeGraph, encoder.record rowid=%@ ptr=%p children=%@",
-                   encoder.record.rowid, encoder.record, @(encoder.record.graphRecords.count));
-        ok = [self attemptRecovery:state encoder:encoder];
-        DLogCyclic(_log, @"Recovery attempt %@ result: %@", @(_recoveryCount), @(ok));
+        // Start over with an empty database. The tree that failed to save can't be written
+        // instead: the records it reused from earlier saves have dropped their pods. The next
+        // save has no previous revision, so it encodes everything from live objects.
+        DLogCyclic(_log, @"Starting recovery attempt %@", @(_recoveryCount));
+        const BOOL recovered = [self attemptRecovery:state];
+        DLogCyclic(_log, @"Recovery attempt %@ result: %@", @(_recoveryCount), @(recovered));
+        if (recovered) {
+            _droppedLoadedPods = YES;
+            self.needsFullSave = YES;
+        }
     } @catch (NSException *exception) {
         NSString *description = [NSString stringWithFormat:@"%@:\n%@\n%@",
                                  exception.name,
@@ -333,17 +351,15 @@
         [_log fatalError];
         ok = NO;
     } @finally {
-        [completion invokeWithObject:@(ok)];
         if (ok) {
-            // If we were able to save, then use this record as the new baseline. Note that we
-            // very carefully take it from encoder, not originalEncoder, because regardless of
-            // whether a recovery was attempted `encoder.record` has the correct rowids.
+            // Use this record as the new baseline.
             DLogCyclic(_log, @"Save succeeded. Setting self.record from encoder.record: rowid=%@ ptr=%p",
                        encoder.record.rowid, encoder.record);
             self.record = encoder.record;
+            [self dropPodsAfterSavingRecord:encoder.record written:written];
         } else {
-            // Recovery failed. Clear self.record so the next save attempt won't have a corrupted
-            // "before" state with missing rowIDs.
+            // Clear self.record so the next save encodes everything rather than diffing against
+            // a state the database doesn't have.
             DLogCyclic(_log, @"Save failed. Clearing self.record (was ptr=%p rowid=%@)",
                        self.record, self.record.rowid);
             self.record = nil;
@@ -368,15 +384,16 @@
     }
 }
 
-// On failure, the db will be closed.
-- (BOOL)attemptRecovery:(iTermGraphDatabaseState *)state
-                encoder:(iTermGraphDeltaEncoder *)encoder {
+// Replaces the database with an empty one. On failure, the db will be closed.
+- (BOOL)attemptRecovery:(iTermGraphDatabaseState *)state {
     if (!state.db) {
         return NO;
     }
     // Close and unlink the old database.
     [state.db close];
     [state.db unlink];
+    // Rowids handed out before now don't name rows in whatever database comes next.
+    self.epoch = self.epoch + 1;
 
     // Save the URL before releasing the old instance.
     NSURL *url = [state.db url];
@@ -399,26 +416,19 @@
         DLogCyclic(_log, @"Failed to open and initialize datbase after deleting it.");
         return NO;
     }
-    if (!encoder) {
-        DLogCyclic(_log, @"Opened database after deleting it. There is no record to save.");
-        return YES;
-    }
-    DLogCyclic(_log, @"Save record after deleting and creating database.");
-    const BOOL ok = [self save:encoder state:state];
-    if (!ok) {
-        [state.db close];
-        return NO;
-    }
+    DLogCyclic(_log, @"Opened database after deleting it.");
     return YES;
 }
 
+// Adds the records whose rows it writes to `written`.
 - (BOOL)save:(iTermGraphDeltaEncoder *)encoder
-       state:(iTermGraphDatabaseState *)state {
+       state:(iTermGraphDatabaseState *)state
+     written:(NSMutableArray<iTermEncoderGraphRecord *> *)written {
     DLogCyclic(_log, @"save");
     assert(state.db);
 
     const BOOL ok = [state.db transaction:^BOOL{
-        return [self reallySave:encoder state:state];
+        return [self reallySave:encoder state:state written:written];
     }];
     if (!ok) {
         DLogCyclic(_log, @"Commit transaction failed: %@", state.db.lastError);
@@ -428,7 +438,8 @@
 
 // Runs within a transaction.
 - (BOOL)reallySave:(iTermGraphDeltaEncoder *)encoder
-             state:(iTermGraphDatabaseState *)state {
+             state:(iTermGraphDatabaseState *)state
+           written:(NSMutableArray<iTermEncoderGraphRecord *> *)written {
     DLog(@"Start saving");
     NSDate *start = [NSDate date];
     const BOOL ok =
@@ -454,6 +465,16 @@
                                          userInfo:nil];
         }
         if (before && !after) {
+            if (before.hasLargeData && before.database == self) {
+                // Keep fold content loaded at launch until the next launch: a fold restored from
+                // this row reads it lazily and may outlive the record, as when its session is
+                // closed but can still be undone. Folds created since hold their content in
+                // memory. Opening deletes rows without a parent.
+                if (![state.db executeUpdate:@"update Node set parent=-1 where rowid=?", before.rowid]) {
+                    *stop = YES;
+                }
+                return;
+            }
             if (![state.db executeUpdate:@"delete from Node where rowid=?", before.rowid]) {
                 *stop = YES;
                 return;
@@ -482,6 +503,8 @@
             }
             NSNumber *lastInsertRowID = state.db.lastInsertRowId;
             if (parent.integerValue == 0) {
+                // Not private: the path is a key path within the saved-state graph, not a
+                // file path.
                 RLog(@"Insert root node with path %@, rowid %@", path, lastInsertRowID);
             }
             assert(lastInsertRowID);
@@ -491,16 +514,20 @@
             } @catch (NSException *exception) {
                 @throw [exception it_rethrowWithMessage:@"after.key=%@ after.identifier=%@", after.key, after.identifier];
             }
+            [written addObject:after];
             return;
         }
         if (before && after) {
             if (before.parent == nil) {
+                // Not private: the path is a key path within the saved-state graph, not a
+                // file path.
                 RLog(@"Updating root with path %@, rowid %@", path, before.rowid);
             }
             if (after.rowid == nil) {
                 after.rowid = before.rowid;
             } else {
-                if (before.generation == after.generation && !after.alwaysEncoded) {
+                // A reused record (before == after) was saved already and may have dropped its pod.
+                if (before == after || (before.generation == after.generation && !after.alwaysEncoded)) {
                     DLog(@"Don't update rowid %@ %@[%@] because it is unchanged", before.rowid, after.key, after.identifier);
                     return;
                 }
@@ -522,6 +549,7 @@
                     [before.writtenDigest isEqual:digest]) {
                     DLog(@"Don't update rowid %@ %@[%@] because its data is unchanged", before.rowid, after.key, after.identifier);
                     after.writtenDigest = digest;
+                    [written addObject:after];
                     return;
                 }
             }
@@ -540,6 +568,7 @@
                 return;
             }
             after.writtenDigest = digest;
+            [written addObject:after];
             return;
         }
         assert(NO);
@@ -592,6 +621,8 @@
      @"        parentNode.rowid is NULL and "
      @"        child.parent != 0"
      @"  )"];
+
+    [self migrateDatabase:state.db];
     return YES;
 }
 
@@ -726,36 +757,68 @@
     if (!rowid) {
         return nil;
     }
-    return [self loadLargeDataForRowID:rowid];
-}
-
-- (NSDictionary<NSString *, id> *)loadLargeDataForRowID:(NSNumber *)rowid {
-    if (!rowid) {
-        return @{};
-    }
-
-    __block NSDictionary *result = @{};
+    const NSInteger epoch = [iTermLargeContentMetadata epochFromMetadata:metadata];
+    __block NSDictionary *result = nil;
     [_thread dispatchSync:^(iTermGraphDatabaseState *state) {
-        if (!state.db) {
-            RLog(@"Database is nil, cannot load large data for rowid %@", rowid);
+        // Check on the database thread so recovery can't change the epoch in between.
+        if (epoch != self.epoch) {
+            RLog(@"Not loading large data for rowid %@ from epoch %@ in epoch %@", rowid, @(epoch), @(self.epoch));
             return;
         }
-        FMResultSet *rs = [state.db executeQuery:@"SELECT large_data FROM Node WHERE rowid = ?", rowid];
-        if ([rs next]) {
-            NSData *data = [rs dataForColumn:@"large_data"];
-            if (data.length > 0) {
-                NSError *error = nil;
-                NSDictionary *pod = [data it_unarchivedObjectOfBasicClassesWithError:&error];
-                if (pod && !error) {
-                    result = pod;
-                } else {
-                    RLog(@"Failed to unarchive large_data for rowid %@: %@", rowid, error);
-                }
-            }
-        }
-        [rs close];
+        result = [self loadLargeDataForRowID:rowid state:state];
     }];
     return result;
+}
+
+// Database thread.
+- (NSDictionary<NSString *, id> *)loadLargeDataForRowID:(NSNumber *)rowid
+                                                  state:(iTermGraphDatabaseState *)state {
+    if (!state.db) {
+        RLog(@"Database is nil, cannot load large data for rowid %@", rowid);
+        return nil;
+    }
+    NSDictionary *result = nil;
+    FMResultSet *rs = [state.db executeQuery:@"SELECT large_data FROM Node WHERE rowid = ?", rowid];
+    if ([rs next]) {
+        NSData *data = [rs dataForColumn:@"large_data"];
+        if (data.length > 0) {
+            NSError *error = nil;
+            NSDictionary *pod = [data it_unarchivedObjectOfBasicClassesWithError:&error];
+            if (pod && !error) {
+                result = pod;
+            } else {
+                RLog(@"Failed to unarchive large_data for rowid %@: %@", rowid, error);
+            }
+        }
+    }
+    [rs close];
+    return result;
+}
+
+#pragma mark - Dropping pods
+
+// Database thread, after a save succeeded. Nothing reads a saved pod again: later saves skip
+// unchanged records and encode changed ones afresh, and restoration, which reads the loaded tree,
+// finishes before the first save.
+- (void)dropPodsAfterSavingRecord:(iTermEncoderGraphRecord *)root
+                          written:(NSArray<iTermEncoderGraphRecord *> *)written {
+    if (_droppedLoadedPods) {
+        for (iTermEncoderGraphRecord *record in written) {
+            [record dropPod];
+        }
+        return;
+    }
+    // The first save reuses records from the loaded tree without writing them.
+    _droppedLoadedPods = YES;
+    NSMutableArray<iTermEncoderGraphRecord *> *stack = [NSMutableArray arrayWithObject:root];
+    while (stack.count) {
+        iTermEncoderGraphRecord *record = stack.lastObject;
+        [stack removeLastObject];
+        if (record.rowid) {
+            [record dropPod];
+        }
+        [stack addObjectsFromArray:record.graphRecords];
+    }
 }
 
 @end

@@ -24,8 +24,9 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface iTermVariableScope(Window)<iTermWindowScope>
 
-+ (instancetype)newWindowScopeWithVariables:(iTermVariables *)variables
-                               tabVariables:(iTermVariables *)tabVariables;
+// With no variables (a tab not in a window, say) the scope has none of its own.
++ (instancetype)newWindowScopeWithVariables:(nullable iTermVariables *)variables
+                               tabVariables:(nullable iTermVariables *)tabVariables;
 @end
 
 NS_ASSUME_NONNULL_END

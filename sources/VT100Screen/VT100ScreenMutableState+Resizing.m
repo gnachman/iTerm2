@@ -1414,6 +1414,7 @@ static void SwapInt(int *a, int *b) {
 
     const BOOL couldHaveSelection = hasView && selection.hasSelection;
     const int usedHeight = [self.currentGrid numberOfLinesUsed];
+    const long long kittyScreenTopBefore = self.kittyScreenTopAbsLine;
 
     VT100Grid *copyOfAltGrid = [self.altGrid copy];
     LineBuffer *realLineBuffer = self.linebuffer;
@@ -1501,6 +1502,20 @@ static void SwapInt(int *a, int *b) {
             }
             return VT100GridAbsCoordFromCoord(result, overflow);
         };
+
+    // A new width rewraps the scrollback and the main screen, which moves their text to new
+    // absolute lines. The kitty stores keep their placements where they are relative to the
+    // screen, as kitty does, and move the records of which screen wrote each scrollback line
+    // with the text. The line buffer holds the main screen's rows at this point, whichever screen
+    // is shown.
+    iTermKittyReflow *primaryKittyReflow = nil;
+    iTermKittyReflow *alternateKittyReflow = nil;
+    if (oldWidth != newSize.width) {
+        primaryKittyReflow = [_primaryKittyImageController reflowWithScreenTop:kittyScreenTopBefore
+                                                                     converter:resizeConverter];
+        alternateKittyReflow = [_alternateKittyImageController reflowWithScreenTop:kittyScreenTopBefore
+                                                                         converter:resizeConverter];
+    }
 
     // Alt screen was showing, so the visible marks are alt-content marks
     // now held in altScreenNotes, still bound to the primary RC pool.
@@ -1629,6 +1644,16 @@ static void SwapInt(int *a, int *b) {
                    newTop:newTop
                  delegate:delegate];
     [altScreenLineBuffer endResizing];
+    if (primaryKittyReflow && alternateKittyReflow) {
+        const long long kittyScreenTopAfter = self.kittyScreenTopAbsLine;
+        [_primaryKittyImageController finishReflow:primaryKittyReflow newScreenTop:kittyScreenTopAfter];
+        [_alternateKittyImageController finishReflow:alternateKittyReflow newScreenTop:kittyScreenTopAfter];
+    } else if (wasShowingAltScreen) {
+        // A resize while the alternate screen is shown moves lines into or out of the scrollback
+        // without the alternate screen writing them.
+        [self.kittyImageController screenTopMovedWithoutWritingFrom:kittyScreenTopBefore
+                                                                 to:self.kittyScreenTopAbsLine];
+    }
     self.commandStartCoord = [self startCoordOfCurrentCommand];
     [self sanityCheckIntervalsFrom:oldSize note:@"post-hoc"];
     DLog(@"After:\n%@", [self.currentGrid compactLineDumpWithContinuationMarks]);

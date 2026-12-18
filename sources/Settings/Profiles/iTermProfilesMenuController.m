@@ -250,7 +250,7 @@ static id gAltOpenAllRepresentedObject;
     }
 
     // Add to tag submenus
-    for (NSString *tag in [NSSet setWithArray:tags]) {
+    for (NSString *tag in [NSSet setWithArray:tags ?: @[]]) {
         NSMenu *tagSubMenu = [self.class findOrCreateTagSubmenuInMenu:menu
                                                        startingAtItem:skip
                                                              withName:tag
@@ -376,7 +376,7 @@ static id gAltOpenAllRepresentedObject;
                              params:(iTermProfileModelJournalParams *)params {
 }
 
-+ (NSDictionary<NSString *, NSNumber *> *)applyJournal:(NSDictionary *)journalDict
++ (NSDictionary<NSString *, NSNumber *> *)applyJournal:(nullable NSDictionary *)journalDict
                                                 toMenu:(NSMenu *)menu
                                         startingAtItem:(int)skip
                                                 params:(iTermProfileModelJournalParams *)params {

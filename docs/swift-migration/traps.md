@@ -183,6 +183,101 @@ Each entry says:
   practice these are the same but the original code was robust to
   subclassing while this one is not.”).
 
+### A shared instance made with `[[self alloc] init]` belongs to the receiver only in a class with subclasses
+
+- **Pattern:** a class method that makes a shared instance under
+  `dispatch_once` with `[[self alloc] init]` or `[self new]` and returns
+  `instancetype`. In a class that has subclasses, the first class to ask,
+  possibly a subclass, decides the object's class, and every later
+  receiver gets that object. In a class with no subclass, `self` can only
+  be the class itself, so `[self alloc]` is the same as naming the class
+  (the owner, 2026-12-12: “Usually [self alloc] is just a synonym for
+  [MyClass alloc] if there are no subclasses.”).
+- **Naive port:** in a class with no subclass there is no trap: `static
+  let shared = Foo()` is right. In a class that has subclasses, that
+  `static let` always makes the base class, because a `static let`
+  cannot depend on the receiver, and returning `Self` with `as! Self`
+  traps when a subclass asks after the base class made the object. The
+  opposite mistake, in a class with no subclass, is to reproduce the
+  receiver dependence with a lock and a `required` initializer that
+  nothing needs.
+- **Write instead:** first check for subclasses in the whole tree (the
+  code database's class hierarchy; a search for the class as a superclass
+  in Objective-C, Swift, tests, other targets, nibs and strings naming the
+  class; and the runtime snapshot). With none, a `static let` (private if
+  the class method stays for Objective-C), returned by that method. Only
+  with real subclasses, an optional static instance under a lock, made
+  with `self.init()` from a `required` initializer, returning the class's
+  own type rather than `Self`, so a later subclass receiver gets the
+  existing object without a cast. A test can pin a subclass asking
+  second; a subclass asking first is checked by reading, because it would
+  change the process-wide instance for every later test.
+- **Found in:** iTermCachingFileManager (its dossier review, 2026-12-11),
+  which has no subclass and was simplified to a `static let` on
+  2026-12-12 (“Make iTermCachingFileManager's shared instance a static
+  let”); iTermAppHotKeyProvider kept a `static let` for the same
+  reason.
+
+### `-[NSString compare:]` is not Swift's `String.compare(_:)` or `<`
+
+- **Pattern:** Objective-C that orders strings with `[a compare:b]` and
+  no options, typically in a sort comparator.
+- **Naive port:** `a < b`, or `a.compare(b)` on the Swift `String` that
+  the Objective-C `NSString` imports as. Both order by Unicode scalar
+  values; `-compare:` compares canonical decompositions. "Éditer"
+  (U+00C9) sorts before "Fermer" under `-compare:` and after it under
+  both Swift forms, also for an `NSString` bridged to `String` and for
+  the decomposed "E\u{0301}diter" (measured 2026-12-11):
+
+      let a = "\u{00C9}diter", b = "Fermer"
+      a.compare(b).rawValue               // 1
+      (a as NSString).compare(b).rawValue // -1
+      a < b                               // false
+
+- **Write instead:** `(a as NSString).compare(b)` when the order must
+  stay the Objective-C's (it is stored, matched against another
+  `-compare:` order, or documented), with a comment saying that Swift's
+  `<` and `String.compare(_:)` order accented text differently. Keep the
+  cast even though it looks over-literal; a port changes no behavior,
+  and a change of comparison is its own commit. Where the strings are
+  shown to the user in a list, ask through the orchestrator whether the
+  literal order was intended: for Touch Bar labels the owner asked for
+  Swift best practice, which the migration read as
+  `localizedStandardCompare(_:)` (decisions.md, 2026-12-12), which
+  ignores case except as a tie breaker, compares runs of digits by
+  value and follows the current language's rules. A test with an
+  accented label (“Éditer” against “Fermer”) tells `-compare:` from the
+  Swift forms; plain ASCII labels do not.
+- **Found in:** iTermTouchbarMappings (its test review, 2026-12-11).
+  That class now uses `localizedStandardCompare(_:)` (decisions.md,
+  2026-12-12).
+
+### A bridged Swift dictionary does not keep `NSDictionary`'s key order
+
+- **Pattern:** Objective-C whose result depends on the order of an
+  `NSDictionary`'s keys: a stable sort over `-allKeys` that leaves equal
+  items in key order, or a list built by enumerating the dictionary. For
+  a dictionary made by Foundation that order comes from `NSString`'s
+  hash, so it is the same on every launch.
+- **Naive port:** parameters, results and stored state typed as Swift
+  dictionaries. Bridging an `NSDictionary` to `[String: Any]` or
+  `[AnyHashable: Any]` converts it to a native dictionary, whose key
+  order comes from a hash seeded per process, and bridging it back keeps
+  that order. Equal items then change places from one launch to the
+  next; a helper that removes a key through a Swift dictionary does the
+  same to everything stored after it.
+- **Write instead:** where the order is visible, keep the state an
+  `NSDictionary` and give the `@objc` entry points `NSDictionary`
+  parameters and results, with their own Swift names; give Swift callers
+  `@nonobjc` overloads taking Swift dictionaries (a Swift dictionary
+  does not convert to `NSDictionary` implicitly, so the calls stay
+  unambiguous, but two getters differing only in result type are
+  ambiguous). Read stored values with `object(forKey:) as? NSDictionary`,
+  not `dictionary(forKey:)`, and keep the object as it is. A test sends
+  the selector an `NSDictionary` whose `-allKeys` order is checked not to
+  be sorted order, and expects that order back.
+- **Found in:** iTermTouchbarMappings (its dossier reviews, 2026-12-11).
+
 ### `NSRectFill` replaces pixels; `NSRect.fill()` blends
 
 - **Pattern:** `[color set]; NSRectFill(rect);`. `NSRectFill` uses the copy
@@ -216,3 +311,341 @@ Each entry says:
   (the coordinator, 2026-11-26, accepted it for a class that stays in
   Objective-C; the comparison is to be taught this case).
 - **Found in:** iTermVariableScope(Global), batch of 2026-11-26.
+
+### A switch that leaves a local uninitialized for a value it does not list
+
+- **Pattern:** a `switch` over an `NS_ENUM` with no `default:` assigns a
+  local in every case it lists, and the code after the switch reads the
+  local: `Params p; switch (style) { case A: p = ...; break; ... }
+  use(p);`. A value the enum does not name, for example one read from a
+  profile or an archive, leaves `p` uninitialized, and the code goes on with
+  whatever was on the stack.
+- **Naive port:** none compiles: Swift requires `@unknown default` and
+  refuses to read a `let` not assigned on every path; returning, asserting
+  and choosing a case each give a different defined result.
+- **Write instead:** the result translation-rules.md section 5 gives an
+  unlisted value from storage: do nothing (return before the code that
+  needs the local), with a comment, and state in the commit message that an
+  undefined result became a defined one. Do not pin it with a test, since
+  the Objective-C has no defined result to pass against.
+- **Found in:** iTermStatusBarAutoRainbowController, the port
+  (`enumerateColorsWithCount:block:` with a style a hand-edited profile can
+  hold).
+
+### A header put in the bridging header is also compiled without ARC
+
+- **Pattern:** a header declares an object property with no ownership
+  attribute, `@property (nonatomic) id<Foo> foo;`. Under ARC that is strong,
+  and every file that imported the header so far was compiled with ARC.
+- **Naive port:** add the header to the bridging header so the Swift class
+  can use it. The generated `iTerm2SharedARC-Swift.h` imports the bridging
+  header, and files compiled without ARC import the generated header, so
+  they now compile the property too and fail on
+  `-Wobjc-property-no-attribute` (“default property attribute 'assign' not
+  appropriate for object”), an error here.
+- **Write instead:** say `strong` explicitly in the header, which changes
+  nothing under ARC, before or with the change that bridges it.
+- **Found in:** ToolJobs, the port (`-[iTermJobTreeViewController
+  processInfoProvider]`).
+
+### Swift requires an optional initializer of an Objective-C protocol
+
+- **Pattern:** an Objective-C class adopts a protocol with an `@optional`
+  initializer and does not implement it, and callers test for it with
+  `instancesRespondToSelector:`. `ToolbeltTool` has
+  `-initWithFrame:URL:identifier:`, and `-[iTermToolbeltView
+  classIsDynamic:]` treats any tool class whose instances answer it as a
+  dynamic tool, made only from the dynamic tools registry.
+- **Naive port:** Swift refuses the conformance until the class implements
+  the initializer (`final` does not help). Adding a trapping one makes the
+  class answer the selector, so the toolbelt never makes the built-in tool.
+- **Write instead:** implement the initializer as a trapping stub with
+  optional parameter types (`URL?`, `String?`; no implicitly
+  unwrapped types, which the lints report) and answer the second test the
+  caller makes: `class func isDynamic() -> Bool { false }`. Pin with a test
+  that mirrors the caller's check, and list the two new selectors in the
+  commit message's Snapshot line.
+- **Found in:** ToolJobs, the port.
+### A getter-only override of an SDK read-write property gains a setter
+
+- **Pattern:** an Objective-C subclass overrides only the getter of a
+  read-write property its superclass declares, for example
+  `- (BOOL)hidesOnDeactivate { return NO; }` in an NSPanel subclass.
+- **Naive port:** `override var hidesOnDeactivate: Bool { false }` does not
+  compile: Swift cannot override a read-write property with a read-only
+  one. The port must add `set { super.hidesOnDeactivate = newValue }`, and
+  then the class's method list gains `-setHidesOnDeactivate:` and a
+  read-write property entry, so `compare_runtime_snapshots.sh` fails. An
+  `@objc(hidesOnDeactivate)` method is rejected as a selector conflict
+  with the superclass getter.
+- **Write instead:** the forwarding setter, with the snapshot difference
+  (the added setter and the read-write property entry) named in the commit
+  message's Snapshot line as behavior unchanged, as the port of
+  iTermOpenQuicklyWindow did. Check before starting a unit whether it
+  overrides only one accessor of an SDK read-write property.
+- **Found in:** iTermOpenQuicklyWindow (2026-11-27).
+
+### A getter that returns a pointer to a C struct instance variable
+
+- **Pattern:** `- (const struct sockaddr *)sockaddr { return (const struct
+  sockaddr *)&_sockaddr; }`. The pointer stays valid, at one address, for as
+  long as the object lives.
+- **Naive port:** a stored struct property and `withUnsafePointer(to:
+  address) { $0 }`, or `&address`. The pointer is good only during the call:
+  it can point to a temporary copy on the stack, so the caller reads freed
+  stack memory.
+- **Write instead:** for a struct that never changes after `init`, keep its
+  bytes in an immutable `NSData` and return a pointer into `bytes`, which
+  neither moves nor goes away while the object holds the `NSData`. Not a
+  Swift `Data` in a stored property, whose bytes have no fixed address.
+  Build the bytes as a `[UInt8]` written at the fields' offsets
+  (`MemoryLayout<T>.offset(of:)`) and wrap them with
+  `NSData(data: Data(bytes))`, which needs no pointer. Keep the values the
+  class works with (a path, a port) as Swift values beside it, so that only
+  the getter touches the pointer
+  ([translation-rules.md §9](translation-rules.md)). Test that two reads
+  give the same pointer and that its contents are still there after other
+  objects are made and released.
+- **Found in:** iTermSocketUnixDomainAddress, the port; the byte array
+  from its later improvement.
+
+### A C string in a fixed array, compared with `strncmp` and printed with `%s`
+
+- **Pattern:** `char buf[N]` in a struct (imported as a tuple), filled with
+  `snprintf`, compared with `strncmp(other->buf, buf, N)` against a pointer
+  that may be shorter than the struct, and described with
+  `[NSString stringWithFormat:@"%s", buf]`.
+- **Naive port:** a pointer property into the tuple, passed to `strncmp`
+  and to `String(format: "%s", ...)`. It keeps every hazard of the C. Note
+  that `%s` decodes in the system's default C string encoding (MacRoman on
+  an English system), not UTF-8, and a port must keep that.
+- **Write instead:** keep the string's bytes as a `[UInt8]` without the
+  NUL, read from any incoming pointer once. Compare against a bare pointer
+  one byte at a time, stopping at the first byte that differs (the other
+  string's NUL is such a byte, since the stored bytes hold none), then read
+  one more byte and require NUL: that reads exactly what `strncmp` would.
+  Decode with `String(bytes: bytes, encoding: String.defaultCStringEncoding)`,
+  which needs no pointer and gave the same result as `%s` for every byte
+  value; that was checked on one system encoding only (MacRoman), and under
+  another it may return nil where `%s` gives a string. Decoding as UTF-8
+  instead is a behavior change: it belongs in an `improve` commit, with the
+  owner's agreement, stated in its message. Test the reads with
+  the bytes placed right before an unreadable page (`mmap` and
+  `mprotect`), so an overread crashes even without the address sanitizer.
+- **Found in:** iTermSocketUnixDomainAddress, its improvement, where the
+  owner chose UTF-8 for the description (2026-12-11).
+
+### `-copyWithZone:` that can return nil
+
+- **Pattern:** `-copyWithZone:` makes the copy with a failable initializer,
+  `return [[Foo alloc] initWithPath:self.path];`, and so can return nil.
+- **Naive port:** `copy(with:)` returns `Any`, which cannot be nil. Returning
+  the optional as `Any` hands Objective-C an object (`NSNull`) instead of
+  nil, and force-unwrapping adds a crash.
+- **Write instead:** find whether a value that fails to copy can reach the
+  method. If none can, copy the stored state without the failable
+  initializer and name the difference in the commit message.
+- **Found in:** iTermSocketUnixDomainAddress, the port.
+
+### Subtracting from a coordinate that is no longer valid overflows
+
+- **Pattern:** `MAX(0, (int)(end.y - overflow))`, where `end` is the `coord`
+  of an `iTermResilientCoordinate` and `overflow` is
+  `totalScrollbackOverflow`. A coordinate that is no longer valid gives
+  `VT100GridAbsCoordInvalid`, whose `y` is `LLONG_MIN`. In C the subtraction
+  wraps, the cast keeps the low 32 bits, which are `-overflow`, and the
+  result is row 0.
+- **Naive port:** `max(0, Int32(end.y - overflow))` always traps for such a
+  coordinate: on the subtraction once the session has lost a line from
+  scrollback, and on the conversion to `Int32` before that. `it_subtract` and
+  `it_narrow` give the C result but are beta assertions, for a state the app
+  can reach.
+- **Write instead:** `max(0, Int32(truncatingIfNeeded: end.y &- overflow))`
+  with a comment that names the invalid coordinate. Test it with a
+  coordinate past the end of the session, in a session that has lost lines.
+  `coord` of a nil coordinate is (0, 0) instead, and its `status` is 0, which
+  is `StatusValid`.
+- **Found in:** iTermGlobalSearchResult, the port (2026-12-11).
+
+### Bridging a header can break `id` sends in files that import the generated header
+
+- **Pattern:** a header the port needs declares a method whose selector
+  other classes also declare with another type, such as
+  `@property (readonly) NSInteger identifier;` in iTermActionsModel.h,
+  while `NSUserInterfaceItemIdentification` and parser tokens have an
+  object `identifier`. Files that send that selector to a bare `id`
+  (`[syntaxTree.children[0] identifier]`) compile today because they never
+  see the second declaration.
+- **Naive port:** add the header to the bridging header so the Swift can
+  use it. Files that import `iTerm2SharedARC-Swift.h` then see every
+  bridged declaration. Each such send in a file compiled with ARC fails
+  with “multiple methods named 'identifier' found with mismatched result,
+  parameter type or attributes”; in a file compiled without ARC it is the
+  warning `-Wobjc-multiple-method-names`, which the gate treats as an
+  error. The build stops at the first such file. See also “A header put
+  in the bridging header is also compiled without ARC”, the same
+  mechanism with another failure.
+- **Write instead:** before the commit that bridges the header, give
+  those sends typed receivers in Objective-C (a preparation commit),
+  rebuilding until no file fails; then bridge the header. To list every
+  site at once, build with the header bridged and
+  `-IDEBuildingContinueBuildingAfterErrors=YES`: a text search found only
+  16 of the 22 sites for `identifier`, missing those in
+  PSMTabBarControl.m and PSMYosemiteTabStyle.m (2026-12-14). A sender in a
+  reserved path ([reserved.md](reserved.md)) needs the owner first.
+- **Found in:** iTermActionsMenuController, the characterization tests
+  (2026-12-12; senders in iTermFunctionCallSuggester.m, PTYTab.m,
+  PseudoTerminal.m and ProfilesColorsPreferencesViewController.m, then
+  reserved, whose typed receiver the owner allowed on 2026-12-12; the
+  tests were written in Objective-C instead).
+
+### Metal font IDs depend on the order in which tests run
+
+- **Pattern:** a test that checks an attributed string or a cell's font
+  through its metal font ID.
+- **Naive port:** expecting a literal ID, such as 0 for Menlo 11.
+  `-[NSFont it_metalFontID]` numbers fonts in the order the process first
+  sees them and never forgets one, so any earlier test that creates a
+  `PTYFontInfo` or `FontTable` (directly or through a profile helper)
+  changes the IDs later tests see, and the test passes alone and fails
+  in a whole suite.
+- **Write instead:** compare the value with `it_metalFontID` of the font
+  it belongs to.
+- **Found in:** six attributed string builder tests (fixed 2026-12-12,
+  “Make the attributed string builder tests independent of test order”).
+
+### A hotkey's modifier flags are masked before a test can see them
+
+- **Pattern:** a test that pins how a hotkey's modifier flags were read
+  (for example, that all 64 bits of `NSEventModifierFlags` survive).
+- **Naive port:** storing a modifier bit outside the ones hotkeys use and
+  asserting that it comes back. `iTermShortcut` masks its modifiers with
+  `kHotKeyModifierMask` (Shift, Control, Option, Command, the numeric
+  keypad flag and the leader flag), and hotkey descriptors mask theirs
+  with `iTermHotkeyModifierMask` in `NSDictionary+iTerm.m` (the first
+  four only), so any other bit is dropped whatever the reading code did,
+  and the test cannot fail for the reason it was written.
+- **Write instead:** pin the read through a value that is stored
+  unmasked, such as the key code.
+- **Found in:** the fix that reads the app hotkey's settings at the width
+  of their types (2026-12-12).
+
+### `NSIntersectionRect` is not `CGRect.intersection(_:)`
+
+- **Pattern:** `rect = NSIntersectionRect(rect, self.bounds);`, as in
+  `-[iTermLegacyView drawRect:]`.
+- **Naive port:** `rect.intersection(bounds)`. Where the rectangles do
+  not overlap it gives `CGRect.null` (origin at infinity) where
+  `NSIntersectionRect` gives `NSZeroRect`, and where they only share an
+  edge it gives an empty rectangle on that edge (`(100, 0, 0, 10)`)
+  where `NSIntersectionRect` gives `NSZeroRect` again. A rectangle with
+  a negative width or height is standardized first by `intersection(_:)`
+  (`(10, 10, -5, 10)` with `(0, 0, 100, 50)` gives `(5, 10, 5, 10)`),
+  while `NSIntersectionRect` gives `NSZeroRect`. A caller that draws or
+  compares the result sees a different rectangle.
+- **Write instead:** keep `NSIntersectionRect(a, b)`, with a comment
+  saying why, unless the code cannot reach either case.
+- **Found in:** iTermLegacyView, the characterization tests and their
+  mutation to `CGRectIntersection` (2026-12-14).
+
+### A setter-only override of an SDK property gains a getter
+
+- **Pattern:** an Objective-C view overrides only the setter of a
+  property NSView declares, such as `-setHidden:` or `-setNeedsDisplay:`,
+  and calls super.
+- **Naive port:** none compiles without the getter: Swift overrides an
+  imported property only with `override var`, which needs both accessors
+  (property observers emit both as well), and an `@objc(setHidden:)`
+  method conflicts with the superclass's setter. The class's method list
+  then gains `-isHidden` or `-needsDisplay`, and its property list gains
+  the property, so `compare_runtime_snapshots.sh` fails.
+- **Write instead:** `override var` with a getter that returns
+  `super`'s value, and the added getters and property entries named in
+  the commit message's Snapshot line as behavior unchanged, as for the
+  getter-only case above.
+- **Found in:** iTermLegacyView, the port (2026-12-14).
+
+### Clang fuses a multiply and an add into one instruction; Swift never does
+
+- **Pattern:** a floating-point expression with a product inside a sum or
+  difference, such as `_value = _alpha * _value + (1.0 - _alpha) * value;`.
+  Clang's default (`-ffp-contract=on`) contracts such an expression into
+  a fused multiply-add where the processor has one: on arm64 the code
+  above is `fmul` then `fmadd`, so `_alpha * _value` is not rounded
+  before the add, at `-O0` and `-Os` alike. The x86_64 slice has no fused
+  multiply-add in its baseline and rounds each product. Contraction stays
+  inside one expression; separate statements are not fused.
+- **Naive port:** `value = alpha * value + (1.0 - alpha) * newValue`.
+  Swift does not contract, so on arm64 the result can differ in the last
+  bit (alpha 0.75, average 0.1, new value 0.3: the C gives exactly 0.15,
+  the naive Swift 0.15000000000000002). Over 200,000 averages of eight
+  random values the naive Swift differed from the C 374,599 times on
+  arm64.
+- **Write instead:** read the compiled C (`otool -tv` on the object of
+  each slice) to see which products were fused, then write
+  `c.addingProduct(a, b)` for each fused `a * b + c` under
+  `#if arch(arm64)` and the plain expression otherwise, with a comment
+  saying that each slice keeps the rounding it always had, and pin the
+  result with a test whose inputs make the two differ, expecting each
+  slice's own result.
+- **Found in:** MovingAverage, the port (2026-12-14, `-addValue:`).
+
+### A property whose accessors are also a protocol's methods loses its property entry
+
+- **Pattern:** a class header declares `@property (nonatomic) NSDictionary
+  *value;` and the class adopts a protocol that declares the same
+  accessors as methods, `- (nullable id)value;` and `- (void)setValue:(nullable
+  id)value;`, as the status bar knob controllers do.
+- **Naive port:** an `@objc var value: NSDictionary?` does not satisfy the
+  protocol, which Swift imports as `func value() -> Any?` and
+  `func setValue(_:)`: a property cannot witness a method requirement, and
+  the property and the methods cannot share the selector `value`. The
+  witnesses must be methods, so the class's property list loses `value`
+  and `compare_runtime_snapshots.sh` fails on the removed entry, although
+  `-value` and `-setValue:` keep their encodings.
+- **Write instead:** the methods, typed as the protocol declares them, and
+  the lost property entry named in the commit message's Snapshot line as
+  behavior unchanged after checking that nothing reads the property's
+  attributes or binds to it (the census's key-value coding and Interface
+  Builder columns, and the xib).
+- **Found in:** iTermStatusBarKnobColorViewController, the port
+  (2026-12-16).
+
+### `NSString.hasPrefix` follows Swift's rules when the receiver is a Swift-native string
+
+- **Pattern:** Objective-C that matches words with `[indexWord
+  hasPrefix:token]` on strings Foundation made (the tokens of
+  `-enumerateSubstringsInRange:options:usingBlock:` after
+  `-lowercaseString` and `-stringByFoldingWithOptions:locale:`). These
+  compare UTF-16 units literally: “が” as U+304C is not a prefix of “か”
+  followed by U+3099, and the jamo U+1112 is a prefix of the jamo form of
+  “한” (U+1112 U+1161 U+11AB) but not of the syllable U+D55C.
+- **Naive port:** call the category from Swift, which imports
+  `NSArray<NSString *> *` as `[String]` and `NSString *` as `String`, and
+  compare with `(word as NSString).hasPrefix(token)`. Bridging does not
+  keep Foundation's object: the folded tokens arrived in Swift as native
+  strings (`__StringStorage`), and an immutable Foundation string kept
+  its identity only in a simpler probe. Bridged back to `NSString`, a
+  Swift-native string answers `-hasPrefix:` by Swift's canonical
+  equivalence: true for the two forms of “が” in either order and for
+  the jamo form of “한” against the syllable, and false for the jamo form
+  against U+1112, where the literal answer is true. It is the receiver
+  that decides: a Foundation-made receiver gave the literal answer with
+  a Swift-native argument too. `-isEqualToString:` and `-compare:` gave
+  the same answers for both kinds of receiver in every pair, and `-hash`
+  for every string, of a set of 650 tricky strings (precomposed and decomposed letters,
+  Hangul, ligatures, ß, emoji, the empty string). Measured 2026-12-17
+  with compiled probes; the port's characterization tests failed on the
+  naive form.
+- **Write instead:** a literal prefix test on the UTF-16 units,
+  `!prefix.isEmpty && word.utf16.starts(with: prefix.utf16)`, which gave
+  `-hasPrefix:`'s answer for every pair in the same set (`-hasPrefix:`
+  with an empty prefix is false, `starts(with:)` true). Equality, order
+  and hashing may stay with `NSString` (`isEqual(to:)`, `compare(_:)`),
+  which are literal for either kind of receiver. Pin the behavior with
+  tests that index and query canonically equivalent forms (“が” both
+  ways, and “한” against its jamo), with documents made from Swift.
+- **Found in:** iTermPreferencesSearch, the port (2026-12-17).
+  translation-rules.md §4 states the rule for `-hasPrefix:` and
+  `-hasSuffix:`; this entry adds that bridging a Foundation string into
+  Swift can make it Swift-native, so casting it back is not enough.

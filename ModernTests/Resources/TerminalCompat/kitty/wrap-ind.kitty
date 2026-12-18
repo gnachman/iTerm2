@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-ind.case. Do not edit by hand.
+# case-sha256: 3abe01afc85ed9730839c82d98052c783492c72f250adde030942667960a78c2
+# IND (ESC D) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|abcdefghijklmnopqrst|
+|01234567890123456789|
+|ABCDEFGHIJKLMNOPQRSX|
+|                    |
+|                    |
+|                    |
+cursor row 3 col 21

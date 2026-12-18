@@ -37,7 +37,6 @@
 #import "iTermOrderedDictionary.h"
 #import "iTermTuple.h"
 #import "iTermUnicodeNormalization.h"
-#import "NSString+CommonAdditions.h"
 #import "VT100GridTypes.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -295,11 +294,20 @@ int decode_utf8_char(const unsigned char * restrict datap,
                                               unichar simple,
                                               NSString *complexString,
                                               BOOL *stop))block;
+// Like -enumerateComposedCharacters:, which assumes a macOS host (see
+// iTermDefaultJoinCrossCellSpacingMarks), but says whether a spacing combining mark in a script
+// that needs cross-cell shaping stays in its base letter's cell.
+- (void)enumerateComposedCharactersJoiningCrossCellSpacingMarks:(BOOL)joinCrossCellSpacingMarks
+                                                          block:(void (^)(NSRange range,
+                                                                          unichar simple,
+                                                                          NSString *complexString,
+                                                                          BOOL *stop))block;
 
 - (nullable NSString *)firstComposedCharacter:(NSString * _Nullable * _Nullable)rest;
 // The range of the first cell-sized unit as segmented by -enumerateComposedCharacters:, which can
 // be shorter than -rangeOfComposedCharacterSequenceAtIndex:0. {0, 0} for an empty string.
 - (NSRange)rangeOfFirstComposedCharacter;
+- (NSRange)rangeOfFirstComposedCharacterJoiningCrossCellSpacingMarks:(BOOL)joinCrossCellSpacingMarks;
 // The it_ prefix is needed: an Apple framework implements the unprefixed selector on this class.
 - (NSString *)it_lastComposedCharacter;
 - (NSInteger)numberOfComposedCharacters;
@@ -342,6 +350,26 @@ int decode_utf8_char(const unsigned char * restrict datap,
 // Escape tmux special characters.
 - (NSString *)stringByEscapingForTmux;
 
+// Makes the string safe to put inside single quotes in a tmux command. Newlines become spaces
+// because they end a command even when quoted.
+- (NSString *)stringByEscapingForTmuxSingleQuotes;
+
+// tmux expands formats in many arguments, and the format #(command) runs a command. Quoting does
+// not prevent that. This gives a format that expands to the original string. (Before tmux 3.2,
+// two or more #s followed by [ expand to fewer #s.)
+- (NSString *)stringByEscapingTmuxFormats;
+
+// Returns an interpolated string that evaluates to the receiver, without evaluating any part of it.
+- (NSString *)stringByEscapingForInterpolatedString;
+
+// Puts a zero-width space between each \ and ( so that, as an interpolated string, the result has no
+// expressions.
+- (NSString *)stringByBreakingUpInterpolatedExpressions;
+
+// Like stringByPerformingSubstitutions:, but for when the receiver is an interpolated string. The
+// replacement values are escaped so they are not evaluated.
+- (NSString *)interpolatedStringByPerformingSubstitutions:(nullable NSDictionary<NSString *, NSString *> *)substitutions;
+
 // Returns an array of numbers giving code points for each character in the string. Surrogate pairs
 // get combined. Combining marks do not.
 - (NSArray<NSNumber *> *)codePoints;
@@ -350,7 +378,7 @@ int decode_utf8_char(const unsigned char * restrict datap,
 - (NSString *)surname;
 
 // Contains only digits?
-- (BOOL)isNumeric;
+- (BOOL)it_isNumeric;
 // Accepts strings like .2, 1, 1.2
 - (BOOL)isNonnegativeFractionalNumber;
 

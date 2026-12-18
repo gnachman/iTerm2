@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/su-count-one.case. Do not edit by hand.
+# case-sha256: 3efe18447c57781b01147b8d49df958b9133a92d113ac07e3374421ecd7a4bd4
+# SU 1 (CSI 1 S) with the cursor on row 2, column 5.
+size 20x6
+|ABCDEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+|                    |
+cursor row 2 col 5

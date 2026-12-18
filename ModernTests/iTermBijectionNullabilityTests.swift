@@ -9,18 +9,14 @@ import XCTest
 @testable import iTerm2SharedARC
 
 final class iTermBijectionNullabilityTests: XCTestCase {
-    // The lookup methods on iTermBijection return nil for missing keys, so
-    // their Swift import must be Optional-returning. If the ObjC header
-    // declares them nonnull, Swift imports the inferred return as a
-    // non-Optional reference — making any caller that lets the type be
-    // inferred (e.g. `let x = bijection.object(forLeft: ...)`) hold a nil
-    // pointer in a value the type system claims is non-nil.
-    //
-    // We assert the imported function type by reflecting on a method
-    // reference. This avoids dereferencing the (possibly-nil) result.
+    // The lookup methods on iTermBijection return nil for a key that was never linked,
+    // so their Swift type must be Optional. A non-Optional result would let a caller
+    // that infers the type, such as `let x = bijection.object(forLeft: key)`, hold a
+    // nil in a value the type system claims cannot be nil. The tests check the type
+    // of a method reference, so they never touch a possibly nil result.
 
     func testObjectForLeftIsImportedAsOptional() {
-        let bijection = iTermBijection<NSNumber, NSString>()
+        let bijection = iTermBijection()
         let methodRef = bijection.object(forLeft:)
         let signature = String(describing: type(of: methodRef))
         XCTAssertTrue(signature.contains("Optional"),
@@ -28,7 +24,7 @@ final class iTermBijectionNullabilityTests: XCTestCase {
     }
 
     func testObjectForRightIsImportedAsOptional() {
-        let bijection = iTermBijection<NSNumber, NSString>()
+        let bijection = iTermBijection()
         let methodRef = bijection.object(forRight:)
         let signature = String(describing: type(of: methodRef))
         XCTAssertTrue(signature.contains("Optional"),

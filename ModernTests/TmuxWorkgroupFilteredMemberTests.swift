@@ -157,3 +157,100 @@ final class TmuxWorkgroupFilteredMemberTests: XCTestCase {
                       "the leader's buried session is adopted into the slot")
     }
 }
+
+// Clicking a Global Search result in a parked member shows the member without its filter, which
+// could hide the result. The filter must be kept if the switch fails.
+final class TmuxWorkgroupGlobalSearchFilterTests: WorkgroupEntryTestBase {
+    private var tmux: TmuxRecordingGateway!
+    private var tab: PTYTab!
+    private var peer: PTYSession!
+
+    override func setUp() {
+        super.setUp()
+        XCTAssertNoThrow(try makeTmuxWorkgroup())
+    }
+
+    private func makeTmuxWorkgroup() throws {
+        let root = WGFix.makeRoot()
+        let peerConfig = WGFix.makePeer(parentID: root.uniqueIdentifier)
+        let wg = WGFix.wrap(name: "filter", sessions: [root, peerConfig])
+        let instance = try XCTUnwrap(enterWorkgroup(wg))
+        peer = try XCTUnwrap(spawner.session(forConfigID: peerConfig.uniqueIdentifier))
+
+        leader.view = SessionView(frame: NSRect(x: 0, y: 0, width: 300, height: 300))
+        let splitView = PTYSplitView(frame: NSRect(x: 0, y: 0, width: 300, height: 300))
+        splitView.addSubview(leader.view!)
+        let map = NSMapTable<SessionView, PTYSession>.strongToStrongObjects()
+        map.setObject(leader, forKey: leader.view!)
+        tab = PTYTab(root: splitView, sessions: map)!
+        leader.delegate = tab
+        leader.setTmuxPane(0)
+        peer.setTmuxPane(2)
+
+        tmux = TmuxRecordingGateway()
+        let gateway = tmux.gateway
+        let binding = try XCTUnwrap(TmuxWorkgroupBinding(gatewayProvider: { gateway }, sessionID: 4, workgroup: wg,
+                                                         instanceID: instance.instanceUniqueIdentifier,
+                                                         gitBase: "main"))
+        instance.wireTmux(binding)
+        peer.tmuxFilterToRestore = "needle"
+    }
+
+    override func tearDown() {
+        // -setTmuxPane: registers the session's task with the shared notifier.
+        for session in [leader, peer] {
+            if let task = session?.shell as AnyObject as? iTermTask {
+                TaskNotifier.sharedInstance().deregister(task)
+            }
+        }
+        peer = nil
+        tab = nil
+        tmux = nil
+        super.tearDown()
+    }
+
+    private var switchCount: Int {
+        return tmux.written.filter { $0.contains("swap-pane") }.count
+    }
+
+    /// Answers one switch: a reply to the `if`, then one from the branch that ran.
+    private func answerSwitch(applied: Bool) {
+        tmux.reply()
+        tmux.reply(applied ? [] : [TmuxWorkgroupCommands.guardFailedMarker])
+    }
+
+    func testFilterIsDroppedWhenTheRevealWorks() {
+        peer.revealForGlobalSearch()
+        // The first attempt brings no view in right away, so -reveal tries again.
+        XCTAssertEqual(switchCount, 2)
+        answerSwitch(applied: true)
+        answerSwitch(applied: false)
+        XCTAssertNil(peer.takeTmuxFilterToRestore())
+    }
+
+    // The pane can arrive before tmux's answer does.
+    func testFilterIsDroppedWhenThePaneArrivesFirst() {
+        peer.revealForGlobalSearch()
+        XCTAssertNil(peer.takeTmuxFilterToRestore())
+    }
+
+    func testFilterIsKeptWhenTheRevealFails() {
+        peer.revealForGlobalSearch()
+        XCTAssertEqual(switchCount, 2)
+        answerSwitch(applied: false)
+        answerSwitch(applied: false)
+        XCTAssertEqual(peer.takeTmuxFilterToRestore(), "needle")
+    }
+
+    func testFilterIsKeptWhenTheSwitchIsRefused() {
+        instance?.peerPort.tmuxActivation = { _ in false }
+        peer.revealForGlobalSearch()
+        XCTAssertEqual(peer.takeTmuxFilterToRestore(), "needle")
+    }
+
+    func testOrdinarySwitchAfterAnUnansweredRevealKeepsFilter() {
+        peer.revealForGlobalSearch()
+        peer.reveal()
+        XCTAssertEqual(peer.takeTmuxFilterToRestore(), "needle")
+    }
+}

@@ -7,7 +7,10 @@
 
 class HyperlinkBrowserTrigger: Trigger {
     override var description: String {
-        "Make Hyperlink with URL “\(param as? String ?? "(nil)")”"
+        guard let url = param as? String else {
+            return String(localized: "Trigger.HyperlinkBrowser.DescriptionNoURL", defaultValue: "Make Hyperlink", comment: "Description of a Make Hyperlink browser trigger with no URL set")
+        }
+        return String(localized: "Trigger.HyperlinkBrowser.Description", defaultValue: "Make Hyperlink with URL “\(url)”", comment: "Description of a Make Hyperlink browser trigger. The placeholder is the URL template.")
     }
     override static var title: String {
         String(localized: "Trigger.HyperlinkBrowser.Title", defaultValue: "Make Hyperlink…", comment: "Trigger action name: turn the matching page text into a clickable hyperlink")

@@ -34,12 +34,16 @@ class ClaudeWatcher: NSObject {
     // If non-nil, called instead of the real nagging-controller offer. Tests
     // use it to record which sessions would have been offered the upsell.
     private let offerOverride: ((String) -> Void)?
+    // Whether AI features are allowed. Checked for each offer because the setting can change while
+    // the app is running.
+    private let aiAllowedProvider: () -> Bool
 
     init?(threshold: Int = 3,
           seedFromJobMonitor: Bool = true,
           bypassEnabledCheck: Bool = false,
           sessionExitedProvider: ((String) -> Bool?)? = nil,
-          offerOverride: ((String) -> Void)? = nil) {
+          offerOverride: ((String) -> Void)? = nil,
+          aiAllowedProvider: @escaping () -> Bool = { iTermAdvancedSettingsModel.generativeAIAllowed() }) {
         self.threshold = threshold
         self.sessionExitedProvider = sessionExitedProvider ?? { guid in
             guard let session = iTermController.sharedInstance()?.session(withGUID: guid) else {
@@ -48,6 +52,7 @@ class ClaudeWatcher: NSObject {
             return session.exited
         }
         self.offerOverride = offerOverride
+        self.aiAllowedProvider = aiAllowedProvider
         super.init()
         if !bypassEnabledCheck && !Self.enabled {
             RLog("ClaudeWatcher not enabled, returning nil")
@@ -83,6 +88,15 @@ extension ClaudeWatcher {
         DLog("ClaudeWatcher.start()")
         instance = ClaudeWatcher()
         DLog("ClaudeWatcher instance is \(instance == nil ? "nil" : "non-nil")")
+    }
+
+    // Takes back offers that are showing or queued. This doesn't count as an answer, so they can be
+    // made again. Static because offers can outlive the instance.
+    @nonobjc static func withdrawOffers() {
+        DLog("Withdrawing ClaudeWatcher offers")
+        NotificationCenter.default.post(
+            name: .iTermNaggingControllerClaudeCodeStatusToolDismissed,
+            object: nil)
     }
 }
 
@@ -167,6 +181,10 @@ extension ClaudeWatcher {
     }
 
     func thresholdReached() {
+        guard aiAllowedProvider() else {
+            DLog("ClaudeWatcher not offering because generative AI is disallowed")
+            return
+        }
         for sessionID in sessionIDs {
             guard Self.shouldOffer(isTerminating: isTerminating,
                                    sessionExited: sessionExitedProvider(sessionID)) else {

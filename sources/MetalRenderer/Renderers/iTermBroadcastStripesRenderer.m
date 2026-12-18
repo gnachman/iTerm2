@@ -28,7 +28,6 @@ NS_ASSUME_NONNULL_BEGIN
     CGSize _size;
     iTermMetalBufferPool *_verticesPool;
     NSColorSpace *_colorSpace;
-    NSImage *image;
     iTermImageWrapper *_imageWrapper;
 }
 

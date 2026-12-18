@@ -74,7 +74,7 @@ class iTermBrowserPageSaver {
         let htmlFile = location.appendingPathComponent("index.html")
         try await htmlFile.endpoint.create(htmlFile.path, content: processedHTML.lossyData)
 
-        RLog("Page saved successfully to \(htmlFile.description)")
+        RLog("Page saved successfully to \(redacted: htmlFile.description, or: "[path]")")
     }
     
     private func extractResourceURLs() async -> [String] {

@@ -15,6 +15,13 @@
 
 const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
 
+// NSRectFill and NSFrameRect always use the copy operation, so the cursor's fills pass the
+// context's operation explicitly. The drawing helper sets it to copy, and to source-over while a
+// cursor fades with Smooth Blink.
+static NSCompositingOperation iTermCursorCompositingOperation(void) {
+    return [[NSGraphicsContext currentContext] compositingOperation];
+}
+
 @interface iTermUnderlineCursor : iTermCursor
 @end
 
@@ -109,6 +116,10 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
     return rect;
 }
 
+- (NSRect)shadowRectForCursorRect:(NSRect)rect {
+    return NSZeroRect;
+}
+
 - (void)drawOutlineOfRect:(NSRect)cursorRect withColor:(NSColor *)color virtualOffset:(CGFloat)virtualOffset {
     [[color colorWithAlphaComponent:0.75] set];
     NSRect rect = cursorRect;
@@ -117,7 +128,7 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
     rect.origin.y -= frameWidth;
     rect.size.width += frameWidth * 2;
     rect.size.height += frameWidth * 2;
-    iTermFrameRectWithWidthUsingOperation(rect, 0.5, NSCompositingOperationSourceOver, virtualOffset);
+    iTermFrameRectWithWidthUsingOperation(rect, frameWidth, NSCompositingOperationSourceOver, virtualOffset);
 }
 
 - (void)setShadowOverDarkBackground:(BOOL)dark rect:(NSRect)rect virtualOffset:(CGFloat)virtualOffset {
@@ -171,15 +182,20 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
                   virtualOffset:virtualOffset];
     } else {
         [backgroundColor set];
-        iTermRectFill(cursorRect, virtualOffset);
+        iTermRectFillUsingOperation(cursorRect, iTermCursorCompositingOperation(), virtualOffset);
         [self applyHDRBoostToRect:cursorRect virtualOffset:virtualOffset];
-        NSRect shadowRect = cursorRect;
-        shadowRect.origin.y -= 1;
-        shadowRect.size.height = 1;
         [self setShadowOverDarkBackground:backgroundColor.isDark
-                                     rect:shadowRect
+                                     rect:[self shadowRectForCursorRect:rect]
                             virtualOffset:virtualOffset];
     }
+}
+
+// One point high, just above the underline.
+- (NSRect)shadowRectForCursorRect:(NSRect)rect {
+    NSRect shadowRect = [self frameForSolidRectangle:rect];
+    shadowRect.origin.y -= 1;
+    shadowRect.size.height = 1;
+    return shadowRect;
 }
 
 @end
@@ -206,13 +222,20 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
         [self drawOutlineOfRect:cursorRect withColor:backgroundColor virtualOffset:virtualOffset];
     } else {
         [backgroundColor set];
-        iTermRectFill(cursorRect, virtualOffset);
+        iTermRectFillUsingOperation(cursorRect, iTermCursorCompositingOperation(), virtualOffset);
         [self applyHDRBoostToRect:cursorRect virtualOffset:virtualOffset];
-        NSRect shadowRect = cursorRect;
-        shadowRect.origin.x += NSWidth(shadowRect);
-        shadowRect.size.width = 1;
-        [self setShadowOverDarkBackground:backgroundColor.isDark rect:shadowRect virtualOffset:virtualOffset];
+        [self setShadowOverDarkBackground:backgroundColor.isDark
+                                     rect:[self shadowRectForCursorRect:rect]
+                            virtualOffset:virtualOffset];
     }
+}
+
+// One point wide, just right of the bar.
+- (NSRect)shadowRectForCursorRect:(NSRect)rect {
+    NSRect shadowRect = [self frameForSolidRectangle:rect];
+    shadowRect.origin.x += NSWidth(shadowRect);
+    shadowRect.size.width = 1;
+    return shadowRect;
 }
 
 @end
@@ -330,35 +353,47 @@ const CGFloat iTermHDRCursorMaximumBrightness = 16.0;
     [backgroundColor set];
     const BOOL frameOnly = !focused;
     if (frameOnly) {
-        iTermFrameRect(rect, virtualOffset);
+        iTermFrameRectWithWidthUsingOperation(rect, 1, iTermCursorCompositingOperation(), virtualOffset);
         return;
     } else {
-        iTermRectFill(rect, virtualOffset);
+        iTermRectFillUsingOperation(rect, iTermCursorCompositingOperation(), virtualOffset);
+        [self applyHDRBoostToRect:rect virtualOffset:virtualOffset];
+    }
+    if ([self.delegate cursorRefillRect:rect fillColor:backgroundColor virtualOffset:virtualOffset]) {
         [self applyHDRBoostToRect:rect virtualOffset:virtualOffset];
     }
 
-    if (screenChar.code) {
-        // Draw the character over the cursor. When the cursor is boosted to HDR
-        // the delegate draws this character bold so it stays legible over the
-        // much-brighter-than-white block (see iTermTextDrawingHelper).
-        CGContextRef ctx = (CGContextRef)[[NSGraphicsContext currentContext] CGContext];
-        if (smart && focused) {
-            [self drawSmartCursorCharacter:screenChar
-                               doubleWidth:doubleWidth
-                           backgroundColor:backgroundColor
-                                       ctx:ctx
-                                     coord:coord
-                             virtualOffset:virtualOffset];
-        } else {
-            // Non-smart
-            [self.delegate cursorDrawCharacterAt:coord
-                                     doubleWidth:doubleWidth
-                                   overrideColor:foregroundColor
-                                         context:ctx
-                                 backgroundColor:backgroundColor
-                                   virtualOffset:virtualOffset];
-        }
+    [self.delegate cursorDrawContentBetweenFillAndCharacterAt:coord
+                                                  doubleWidth:doubleWidth
+                                                       inRect:rect
+                                                    fillColor:backgroundColor
+                                                virtualOffset:virtualOffset];
+
+    // Draw the character over the cursor. While an HDR cursor, at its Smooth
+    // Blink alpha, is brighter than white, the delegate draws this character
+    // bold so it stays legible over the bright block (see
+    // iTermTextDrawingHelper and iTermHDRCursorBoldCharacter). This is done
+    // for an empty cell too, because the delegate draws the whole line clipped to
+    // the cell, so the part of a neighbor's glyph that reaches into the cell is
+    // drawn over the fill in the cursor's text color.
+    CGContextRef ctx = (CGContextRef)[[NSGraphicsContext currentContext] CGContext];
+    if (smart && focused) {
+        [self drawSmartCursorCharacter:screenChar
+                           doubleWidth:doubleWidth
+                       backgroundColor:backgroundColor
+                                   ctx:ctx
+                                 coord:coord
+                         virtualOffset:virtualOffset];
+    } else {
+        // Non-smart
+        [self.delegate cursorDrawCharacterAt:coord
+                                 doubleWidth:doubleWidth
+                               overrideColor:foregroundColor
+                                     context:ctx
+                             backgroundColor:backgroundColor
+                               virtualOffset:virtualOffset];
     }
+    [self.delegate cursorDrawContentOverCursorInRect:rect virtualOffset:virtualOffset];
 }
 
 - (void)drawSmartCursorCharacter:(screen_char_t)screenChar

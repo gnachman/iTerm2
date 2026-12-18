@@ -95,6 +95,37 @@ const int kColorMapAnsiBrightModifier = 8;
 
 @synthesize generation = _generation;
 
++ (NSArray<NSNumber *> *)colorMapKeysResettableByEscapeSequence {
+    static NSArray<NSNumber *> *keys;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSMutableArray<NSNumber *> *array = [@[ @(kColorMapForeground),
+                                                @(kColorMapBackground),
+                                                @(kColorMapCursor),
+                                                @(kColorMapSelection),
+                                                @(kColorMapSelectedText) ] mutableCopy];
+        for (int i = 0; i < 16; i++) {
+            [array addObject:@(kColorMap8bitBase + i)];
+        }
+        keys = [array copy];
+    });
+    return keys;
+}
+
++ (NSArray<NSString *> *)baseProfileKeysResettableByEscapeSequence {
+    static NSArray<NSString *> *keys;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSDictionary<NSNumber *, NSString *> *profileKeys = [self colormapKeyToProfileKeyDictionary];
+        NSMutableArray<NSString *> *array = [NSMutableArray array];
+        for (NSNumber *colorMapKey in [self colorMapKeysResettableByEscapeSequence]) {
+            [array addObject:profileKeys[colorMapKey]];
+        }
+        keys = [array copy];
+    });
+    return keys;
+}
+
 + (iTermColorMapKey)keyFor8bitRed:(int)red
                             green:(int)green
                              blue:(int)blue {
@@ -583,6 +614,10 @@ const int kColorMapAnsiBrightModifier = 8;
 }
 
 - (NSDictionary<NSNumber *, NSString *> *)colormapKeyToProfileKeyDictionary {
+    return [iTermColorMap colormapKeyToProfileKeyDictionary];
+}
+
++ (NSDictionary<NSNumber *, NSString *> *)colormapKeyToProfileKeyDictionary {
     static dispatch_once_t onceToken;
     static NSDictionary<NSNumber *, NSString *> *dict;
     dispatch_once(&onceToken, ^{

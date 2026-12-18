@@ -34,6 +34,7 @@ private func screenChars(for string: String) -> [screen_char_t] {
                             .none,
                             kTestUnicodeVersion,
                             false,
+                            iTermDefaultJoinCrossCellSpacingMarks(),
                             nil)
     }
     return Array(buffer.prefix(Int(length)))

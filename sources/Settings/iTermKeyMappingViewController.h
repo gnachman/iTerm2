@@ -43,6 +43,11 @@
 
 - (ProfileType)keyMappingProfileType:(iTermKeyMappingViewController *)viewController;
 
+@optional
+// The edit sheet is about to open, and has closed (after any change it made).
+- (void)keyMappingWillBeginEditing:(iTermKeyMappingViewController *)viewController;
+- (void)keyMappingDidEndEditing:(iTermKeyMappingViewController *)viewController;
+
 @end
 
 @interface iTermKeyMappingViewController : NSViewController <

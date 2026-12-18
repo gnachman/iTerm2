@@ -34,7 +34,6 @@
 #import "iTermKeystrokeFormatter.h"
 #import "iTermOrderedDictionary.h"
 #import "iTermPreferences.h"
-#import "iTermSwiftyStringParser.h"
 #import "iTermTuple.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermVariableScope.h"
@@ -819,8 +818,18 @@ static int fromhex(unichar c) {
 // foo\bar -> foo\\bar
 // foo\"bar -> foo\\\"bar
 - (NSString *)stringByEscapingQuotes {
-    return [[self stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"]
-            stringByReplacingOccurrencesOfString:@"\"" withString:@"\\\""];
+    return [[self stringByReplacingLiteralOccurrencesOfString:@"\\" withString:@"\\\\"]
+            stringByReplacingLiteralOccurrencesOfString:@"\"" withString:@"\\\""];
+}
+
+// -stringByReplacingOccurrencesOfString:withString: does not find a character that is followed by a
+// combining mark. Code that parses the result one code unit at a time does, so escaping has to also.
+- (NSString *)stringByReplacingLiteralOccurrencesOfString:(NSString *)target
+                                               withString:(NSString *)replacement {
+    return [self stringByReplacingOccurrencesOfString:target
+                                           withString:replacement
+                                              options:NSLiteralSearch
+                                                range:NSMakeRange(0, self.length)];
 }
 
 // Returns the number of valid bytes in a sequence from a row in table 3-7 of the Unicode 6.2 spec.
@@ -1892,6 +1901,12 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
 }
 
 - (void)enumerateComposedCharacters:(void (^)(NSRange, unichar, NSString *, BOOL *))block {
+    [self enumerateComposedCharactersJoiningCrossCellSpacingMarks:iTermDefaultJoinCrossCellSpacingMarks()
+                                                            block:block];
+}
+
+- (void)enumerateComposedCharactersJoiningCrossCellSpacingMarks:(BOOL)joinCrossCellSpacingMarks
+                                                          block:(void (^)(NSRange, unichar, NSString *, BOOL *))block {
     const CFIndex len = self.length;
     if (len == 0) {
         return;
@@ -1928,7 +1943,8 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
             CFIndex exceptionIdx = iTermFindFirstCodePointWithOwnCell(chars,
                                                                       range.location + 1,
                                                                       range.length - 1,
-                                                                      aggressive);
+                                                                      aggressive,
+                                                                      joinCrossCellSpacingMarks);
             if (exceptionIdx != kCFNotFound) {
                 const BOOL precededByZWJ = (exceptionIdx > 0 &&
                                             chars[exceptionIdx - 1] == 0x200d);
@@ -1952,8 +1968,13 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
 }
 
 - (NSRange)rangeOfFirstComposedCharacter {
+    return [self rangeOfFirstComposedCharacterJoiningCrossCellSpacingMarks:iTermDefaultJoinCrossCellSpacingMarks()];
+}
+
+- (NSRange)rangeOfFirstComposedCharacterJoiningCrossCellSpacingMarks:(BOOL)joinCrossCellSpacingMarks {
     __block NSRange result = NSMakeRange(0, 0);
-    [self enumerateComposedCharacters:^(NSRange range, unichar simple, NSString *complexString, BOOL *stop) {
+    [self enumerateComposedCharactersJoiningCrossCellSpacingMarks:joinCrossCellSpacingMarks
+                                                            block:^(NSRange range, unichar simple, NSString *complexString, BOOL *stop) {
         result = range;
         *stop = YES;
     }];
@@ -2118,6 +2139,52 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
     }
 }
 
+- (NSString *)stringByEscapingForTmuxSingleQuotes {
+    // In single quotes tmux treats every character but ' literally, including backslash. To include
+    // a ', end the quoted part, add a double-quoted ', and start a new one.
+    NSString *singleLine = [[self componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "];
+    return [singleLine stringByReplacingLiteralOccurrencesOfString:@"'" withString:@"'\"'\"'"];
+}
+
+- (NSString *)stringByEscapingTmuxFormats {
+    // tmux 3.2 and later copy #s followed by [ unchanged because they belong to a style, so doubling
+    // them would change the string. They can be left alone because they do not begin a command. The
+    // possessive ++ keeps the match from ending partway through such a run.
+    return [self stringByReplacingOccurrencesOfString:@"#++(?!\\[)"
+                                           withString:@"$0$0"
+                                              options:NSRegularExpressionSearch
+                                                range:NSMakeRange(0, self.length)];
+}
+
+- (NSString *)stringByEscapingForInterpolatedString {
+    return [self stringByReplacingLiteralOccurrencesOfString:@"\\" withString:@"\\\\"];
+}
+
+- (NSString *)stringByBreakingUpInterpolatedExpressions {
+    return [self stringByReplacingLiteralOccurrencesOfString:@"\\(" withString:@"\\\u200B("];
+}
+
+- (NSString *)interpolatedStringByPerformingSubstitutions:(nullable NSDictionary<NSString *, NSString *> *)substitutions {
+    if (substitutions.count == 0) {
+        return self;
+    }
+    // An unpaired backslash just before a variable, as in DOMAIN\$$USER$$, would combine with the
+    // beginning of its value, so pair it.
+    NSString *names = [[substitutions.allKeys mapWithBlock:^id(NSString *name) {
+        return [NSRegularExpression escapedPatternForString:name];
+    }] componentsJoinedByString:@"|"];
+    NSString *pattern = [NSString stringWithFormat:@"(?<!\\\\)(?:\\\\\\\\)*+\\\\(?=%@)", names];
+    NSString *safeFormat = [self stringByReplacingOccurrencesOfString:pattern
+                                                           withString:@"$0\\\\"
+                                                              options:NSRegularExpressionSearch
+                                                                range:NSMakeRange(0, self.length)];
+    // Escape quotes as well as backslashes because the variable might be in a string literal in an
+    // expression.
+    return [safeFormat stringByPerformingSubstitutions:[substitutions mapValuesWithBlock:^id(NSString *key, NSString *value) {
+        return [value stringByEscapingQuotes];
+    }]];
+}
+
 - (NSString *)stringByEscapingForTmux {
     NSMutableString *result = [NSMutableString string];
     for (NSUInteger i = 0; i < self.length; i++) {
@@ -2169,7 +2236,7 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
     return [[self componentsSeparatedByString:@" "] lastObject];
 }
 
-- (BOOL)isNumeric {
+- (BOOL)it_isNumeric {
     if (self.length == 0) {
         return NO;
     }
@@ -2185,15 +2252,15 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
     }
     if (parts.count == 1) {
         // "123"
-        return [parts.firstObject isNumeric];
+        return [parts.firstObject it_isNumeric];
     }
     if (parts.count == 2) {
         if (parts[0].length == 0) {
             // ".1"
-            return [parts[1] isNumeric];
+            return [parts[1] it_isNumeric];
         }
         // "1.2"
-        return [parts[0] isNumeric] && [parts[1] isNumeric];
+        return [parts[0] it_isNumeric] && [parts[1] it_isNumeric];
     }
     return NO;
 }
@@ -2506,7 +2573,7 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
 - (NSString *)it_twoPartVersionNumber {
     NSArray<NSString *> *parts = [self componentsSeparatedByString:@"."];
     if (![parts allWithBlock:^BOOL(NSString *anObject) {
-        return anObject.isNumeric;
+        return anObject.it_isNumeric;
     }]) {
         return nil;
     }
@@ -2623,13 +2690,7 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
 }
 
 - (NSString *)it_normalized {
-    static NSLocale *usEnglish;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        usEnglish = [[NSLocale alloc] initWithLocaleIdentifier:@"en_US"];
-    });
-    return [[self lowercaseString] stringByFoldingWithOptions:NSDiacriticInsensitiveSearch
-                                                       locale:usEnglish];
+    return [iTermPreferencesSearchNormalization normalizedString:self];
 }
 
 - (NSArray<NSString *> *)it_normalizedTokens {
@@ -3016,57 +3077,66 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
     return result;
 }
 
-static NSDictionary<NSString *, NSNumber *> *iTermKittyDiacriticIndex(void) {
-    static NSMutableDictionary<NSString *, NSNumber *> *gKittyImageDiacriticIndex;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        NSArray<NSString *> *diacritics = @[
-            @"\u0305", @"\u030D", @"\u030E", @"\u0310", @"\u0312", @"\u033D", @"\u033E", @"\u033F", @"\u0346", @"\u034A",
-            @"\u034B", @"\u034C", @"\u0350", @"\u0351", @"\u0352", @"\u0357", @"\u035B", @"\u0363", @"\u0364", @"\u0365",
-            @"\u0366", @"\u0367", @"\u0368", @"\u0369", @"\u036A", @"\u036B", @"\u036C", @"\u036D", @"\u036E", @"\u036F",
-            @"\u0483", @"\u0484", @"\u0485", @"\u0486", @"\u0487", @"\u0592", @"\u0593", @"\u0594", @"\u0595", @"\u0597",
-            @"\u0598", @"\u0599", @"\u059C", @"\u059D", @"\u059E", @"\u059F", @"\u05A0", @"\u05A1", @"\u05A8", @"\u05A9",
-            @"\u05AB", @"\u05AC", @"\u05AF", @"\u05C4", @"\u0610", @"\u0611", @"\u0612", @"\u0613", @"\u0614", @"\u0615",
-            @"\u0616", @"\u0617", @"\u0657", @"\u0658", @"\u0659", @"\u065A", @"\u065B", @"\u065D", @"\u065E", @"\u06D6",
-            @"\u06D7", @"\u06D8", @"\u06D9", @"\u06DA", @"\u06DB", @"\u06DC", @"\u06DF", @"\u06E0", @"\u06E1", @"\u06E2",
-            @"\u06E4", @"\u06E7", @"\u06E8", @"\u06EB", @"\u06EC", @"\u0730", @"\u0732", @"\u0733", @"\u0735", @"\u0736",
-            @"\u073A", @"\u073D", @"\u073F", @"\u0740", @"\u0741", @"\u0743", @"\u0745", @"\u0747", @"\u0749", @"\u074A",
-            @"\u07EB", @"\u07EC", @"\u07ED", @"\u07EE", @"\u07EF", @"\u07F0", @"\u07F1", @"\u07F3", @"\u0816", @"\u0817",
-            @"\u0818", @"\u0819", @"\u081B", @"\u081C", @"\u081D", @"\u081E", @"\u081F", @"\u0820", @"\u0821", @"\u0822",
-            @"\u0823", @"\u0825", @"\u0826", @"\u0827", @"\u0829", @"\u082A", @"\u082B", @"\u082C", @"\u082D", @"\u0951",
-            @"\u0953", @"\u0954", @"\u0F82", @"\u0F83", @"\u0F86", @"\u0F87", @"\u135D", @"\u135E", @"\u135F", @"\u17DD",
-            @"\u193A", @"\u1A17", @"\u1A75", @"\u1A76", @"\u1A77", @"\u1A78", @"\u1A79", @"\u1A7A", @"\u1A7B", @"\u1A7C",
-            @"\u1B6B", @"\u1B6D", @"\u1B6E", @"\u1B6F", @"\u1B70", @"\u1B71", @"\u1B72", @"\u1B73", @"\u1CD0", @"\u1CD1",
-            @"\u1CD2", @"\u1CDA", @"\u1CDB", @"\u1CE0", @"\u1DC0", @"\u1DC1", @"\u1DC3", @"\u1DC4", @"\u1DC5", @"\u1DC6",
-            @"\u1DC7", @"\u1DC8", @"\u1DC9", @"\u1DCB", @"\u1DCC", @"\u1DD1", @"\u1DD2", @"\u1DD3", @"\u1DD4", @"\u1DD5",
-            @"\u1DD6", @"\u1DD7", @"\u1DD8", @"\u1DD9", @"\u1DDA", @"\u1DDB", @"\u1DDC", @"\u1DDD", @"\u1DDE", @"\u1DDF",
-            @"\u1DE0", @"\u1DE1", @"\u1DE2", @"\u1DE3", @"\u1DE4", @"\u1DE5", @"\u1DE6", @"\u1DFE", @"\u20D0", @"\u20D1",
-            @"\u20D4", @"\u20D5", @"\u20D6", @"\u20D7", @"\u20DB", @"\u20DC", @"\u20E1", @"\u20E7", @"\u20E9", @"\u20F0",
-            @"\u2CEF", @"\u2CF0", @"\u2CF1", @"\u2DE0", @"\u2DE1", @"\u2DE2", @"\u2DE3", @"\u2DE4", @"\u2DE5", @"\u2DE6",
-            @"\u2DE7", @"\u2DE8", @"\u2DE9", @"\u2DEA", @"\u2DEB", @"\u2DEC", @"\u2DED", @"\u2DEE", @"\u2DEF", @"\u2DF0",
-            @"\u2DF1", @"\u2DF2", @"\u2DF3", @"\u2DF4", @"\u2DF5", @"\u2DF6", @"\u2DF7", @"\u2DF8", @"\u2DF9", @"\u2DFA",
-            @"\u2DFB", @"\u2DFC", @"\u2DFD", @"\u2DFE", @"\u2DFF", @"\uA66F", @"\uA67C", @"\uA67D", @"\uA6F0", @"\uA6F1",
-            @"\uA8E0", @"\uA8E1", @"\uA8E2", @"\uA8E3", @"\uA8E4", @"\uA8E5", @"\uA8E6", @"\uA8E7", @"\uA8E8", @"\uA8E9",
-            @"\uA8EA", @"\uA8EB", @"\uA8EC", @"\uA8ED", @"\uA8EE", @"\uA8EF", @"\uA8F0", @"\uA8F1", @"\uAAB0", @"\uAAB2",
-            @"\uAAB3", @"\uAAB7", @"\uAAB8", @"\uAABE", @"\uAABF", @"\uAAC1", @"\uFE20", @"\uFE21", @"\uFE22", @"\uFE23",
-            @"\uFE24", @"\uFE25", @"\uFE26", @"\u10A0F", @"\u10A38", @"\u1D185", @"\u1D186", @"\u1D187", @"\u1D188", @"\u1D189",
-            @"\u1D1AA", @"\u1D1AB", @"\u1D1AC", @"\u1D1AD", @"\u1D242", @"\u1D243", @"\u1D244"
-        ];
-        gKittyImageDiacriticIndex = [NSMutableDictionary dictionary];
-        [diacritics enumerateObjectsUsingBlock:^(NSString * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
-            gKittyImageDiacriticIndex[obj]= @(idx);
-        }];
-    });
-    return gKittyImageDiacriticIndex;
+// The diacritics of the kitty graphics protocol's Unicode placeholders, in the protocol's
+// order, which is ascending. A diacritic's value is its index here.
+static const UTF32Char iTermKittyDiacritics[] = {
+    0x0305, 0x030D, 0x030E, 0x0310, 0x0312, 0x033D, 0x033E, 0x033F, 0x0346, 0x034A,
+    0x034B, 0x034C, 0x0350, 0x0351, 0x0352, 0x0357, 0x035B, 0x0363, 0x0364, 0x0365,
+    0x0366, 0x0367, 0x0368, 0x0369, 0x036A, 0x036B, 0x036C, 0x036D, 0x036E, 0x036F,
+    0x0483, 0x0484, 0x0485, 0x0486, 0x0487, 0x0592, 0x0593, 0x0594, 0x0595, 0x0597,
+    0x0598, 0x0599, 0x059C, 0x059D, 0x059E, 0x059F, 0x05A0, 0x05A1, 0x05A8, 0x05A9,
+    0x05AB, 0x05AC, 0x05AF, 0x05C4, 0x0610, 0x0611, 0x0612, 0x0613, 0x0614, 0x0615,
+    0x0616, 0x0617, 0x0657, 0x0658, 0x0659, 0x065A, 0x065B, 0x065D, 0x065E, 0x06D6,
+    0x06D7, 0x06D8, 0x06D9, 0x06DA, 0x06DB, 0x06DC, 0x06DF, 0x06E0, 0x06E1, 0x06E2,
+    0x06E4, 0x06E7, 0x06E8, 0x06EB, 0x06EC, 0x0730, 0x0732, 0x0733, 0x0735, 0x0736,
+    0x073A, 0x073D, 0x073F, 0x0740, 0x0741, 0x0743, 0x0745, 0x0747, 0x0749, 0x074A,
+    0x07EB, 0x07EC, 0x07ED, 0x07EE, 0x07EF, 0x07F0, 0x07F1, 0x07F3, 0x0816, 0x0817,
+    0x0818, 0x0819, 0x081B, 0x081C, 0x081D, 0x081E, 0x081F, 0x0820, 0x0821, 0x0822,
+    0x0823, 0x0825, 0x0826, 0x0827, 0x0829, 0x082A, 0x082B, 0x082C, 0x082D, 0x0951,
+    0x0953, 0x0954, 0x0F82, 0x0F83, 0x0F86, 0x0F87, 0x135D, 0x135E, 0x135F, 0x17DD,
+    0x193A, 0x1A17, 0x1A75, 0x1A76, 0x1A77, 0x1A78, 0x1A79, 0x1A7A, 0x1A7B, 0x1A7C,
+    0x1B6B, 0x1B6D, 0x1B6E, 0x1B6F, 0x1B70, 0x1B71, 0x1B72, 0x1B73, 0x1CD0, 0x1CD1,
+    0x1CD2, 0x1CDA, 0x1CDB, 0x1CE0, 0x1DC0, 0x1DC1, 0x1DC3, 0x1DC4, 0x1DC5, 0x1DC6,
+    0x1DC7, 0x1DC8, 0x1DC9, 0x1DCB, 0x1DCC, 0x1DD1, 0x1DD2, 0x1DD3, 0x1DD4, 0x1DD5,
+    0x1DD6, 0x1DD7, 0x1DD8, 0x1DD9, 0x1DDA, 0x1DDB, 0x1DDC, 0x1DDD, 0x1DDE, 0x1DDF,
+    0x1DE0, 0x1DE1, 0x1DE2, 0x1DE3, 0x1DE4, 0x1DE5, 0x1DE6, 0x1DFE, 0x20D0, 0x20D1,
+    0x20D4, 0x20D5, 0x20D6, 0x20D7, 0x20DB, 0x20DC, 0x20E1, 0x20E7, 0x20E9, 0x20F0,
+    0x2CEF, 0x2CF0, 0x2CF1, 0x2DE0, 0x2DE1, 0x2DE2, 0x2DE3, 0x2DE4, 0x2DE5, 0x2DE6,
+    0x2DE7, 0x2DE8, 0x2DE9, 0x2DEA, 0x2DEB, 0x2DEC, 0x2DED, 0x2DEE, 0x2DEF, 0x2DF0,
+    0x2DF1, 0x2DF2, 0x2DF3, 0x2DF4, 0x2DF5, 0x2DF6, 0x2DF7, 0x2DF8, 0x2DF9, 0x2DFA,
+    0x2DFB, 0x2DFC, 0x2DFD, 0x2DFE, 0x2DFF, 0xA66F, 0xA67C, 0xA67D, 0xA6F0, 0xA6F1,
+    0xA8E0, 0xA8E1, 0xA8E2, 0xA8E3, 0xA8E4, 0xA8E5, 0xA8E6, 0xA8E7, 0xA8E8, 0xA8E9,
+    0xA8EA, 0xA8EB, 0xA8EC, 0xA8ED, 0xA8EE, 0xA8EF, 0xA8F0, 0xA8F1, 0xAAB0, 0xAAB2,
+    0xAAB3, 0xAAB7, 0xAAB8, 0xAABE, 0xAABF, 0xAAC1, 0xFE20, 0xFE21, 0xFE22, 0xFE23,
+    0xFE24, 0xFE25, 0xFE26, 0x10A0F, 0x10A38, 0x1D185, 0x1D186, 0x1D187, 0x1D188, 0x1D189,
+    0x1D1AA, 0x1D1AB, 0x1D1AC, 0x1D1AD, 0x1D242, 0x1D243, 0x1D244,
+};
+
+// The value of the diacritic `c`, or -1 if `c` is not one. Allocates nothing, because it runs
+// for every Unicode placeholder cell drawn.
+static int iTermKittyDiacriticIndex(UTF32Char c) {
+    const size_t count = sizeof(iTermKittyDiacritics) / sizeof(*iTermKittyDiacritics);
+    size_t low = 0;
+    size_t high = count;
+    while (low < high) {
+        const size_t middle = low + (high - low) / 2;
+        if (iTermKittyDiacritics[middle] < c) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return (low < count && iTermKittyDiacritics[low] == c) ? (int)low : -1;
 }
 
 - (BOOL)parseKittyUnicodePlaceholder:(out VT100GridCoord *)coord
                             imageMSB:(out int *)imageMSB {
-    NSDictionary<NSString *, NSNumber *> *diacriticIndex = iTermKittyDiacriticIndex();
     __block int row = -1;
     __block int column = -1;
     __block int image = -1;
     __block BOOL valid = NO;
+    // The number of combining characters after U+10EEEE read so far.
+    __block int position = 0;
 
     [self enumerateLongCharactersWithIndex:^(UTF32Char ch, NSUInteger i, BOOL *stop) {
         if (i == 0) {
@@ -3085,24 +3155,24 @@ static NSDictionary<NSString *, NSNumber *> *iTermKittyDiacriticIndex(void) {
             }
         }
 
-        // Convert the character to an NSString to use as a dictionary key
-        NSString *diacriticStr = [NSString stringWithLongCharacter:ch];
-
-        // Check if the character is in the diacritic dictionary
-        NSNumber *index = diacriticIndex[diacriticStr];
-        if (index) {
-            if (row == -1) {
-                row = [index intValue];
-            } else if (column == -1) {
-                column = [index intValue];
-            } else if (image == -1) {
-                image = [index intValue];
-            }
-            if (row != -1 && column != -1 && image != -1) {
-                valid = YES;
-                *stop = YES;
-                return;
-            }
+        // As in kitty, the first combining character after U+10EEEE gives the row, the second
+        // the column and the third the most significant byte of the image id. One that is not
+        // a diacritic leaves its position not given (-1) and still takes that position.
+        const int value = iTermKittyDiacriticIndex(ch);
+        switch (position) {
+            case 0:
+                row = value;
+                break;
+            case 1:
+                column = value;
+                break;
+            case 2:
+                image = value;
+                break;
+        }
+        position += 1;
+        if (position == 3) {
+            *stop = YES;
         }
     }];
 
@@ -3179,7 +3249,7 @@ static NSDictionary<NSString *, NSNumber *> *iTermKittyDiacriticIndex(void) {
 - (ScreenCharArray *)asScreenCharArray {
     screen_char_t *buf = iTermCalloc(self.length * 3, sizeof(screen_char_t));
     int len = self.length;
-    StringToScreenChars(self, buf, (screen_char_t){0}, (screen_char_t){0}, &len, NO, NULL, NULL, iTermUnicodeNormalizationNone, 9, NO, NULL);
+    StringToScreenChars(self, buf, (screen_char_t){0}, (screen_char_t){0}, &len, NO, NULL, NULL, iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), NULL);
     ScreenCharArray *sca = [[ScreenCharArray alloc] initWithLine:buf length:len continuation:(screen_char_t){.code=EOL_HARD}];
     [sca makeSafe];
     free(buf);
@@ -3205,6 +3275,7 @@ static NSDictionary<NSString *, NSNumber *> *iTermKittyDiacriticIndex(void) {
                         normalization,
                         unicodeVersion,
                         NO,
+                        iTermDefaultJoinCrossCellSpacingMarks(),
                         NULL);
     free(buf);
     return len;

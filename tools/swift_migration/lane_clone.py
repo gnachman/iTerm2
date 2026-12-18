@@ -103,8 +103,27 @@ pastes this into the brief with LANE replaced by the printed path:
   testing there, never in the main checkout: start every shell command with
   `cd LANE &&` and give every file path as LANE/... . Read the process
   documents (CLAUDE.md, docs/swift-migration/) from the main checkout. The
-  build lane is yours: `cd LANE && tools/build.sh` and
-  `cd LANE && tools/run_tests.expect <tests>` (no -parallel unless told).
+  build lane is yours, and every build or test run in it goes through
+  the checkout's build queue, which runs jobs in turn across the lanes,
+  as two foreground commands:
+  `cd LANE && tools/swift_migration/build_queue.py start --shared -- tools/build.sh`
+  (or `-- tools/run_tests.expect -nullability <tests>`, no -parallel, or
+  a script under LANE/tmp/ that runs only such builds and tests in
+  LANE) returns at once with a job id; --shared lets it run beside
+  another lane's job at night, and is for nothing else (never a whole
+  suite); then
+  `cd LANE && tools/swift_migration/build_queue.py wait JOB`, with a Bash
+  timeout of 600000 ms, returns the command's exit status and the last
+  40 lines of its log, or exits 86 saying it is still running after 540
+  seconds, when you run the same wait again. Never end your turn to wait
+  for a notification. End a job you no longer want, queued or running,
+  with `cd LANE && tools/swift_migration/build_queue.py stop JOB`. Run
+  the unit's tests with `-nullability` as above (the run must end in
+  `Verdict: PASS`) and no other sanitizer, and before you hand back run
+  `cd LANE && tools/swift_migration/gate_lints.py --message <your commit
+  message file>` with your change staged and fix what it finds; only a
+  last line that is exactly `Gate lints: PASS` is a pass, and each file a
+  NOT CHECKED line names goes in your report with its reason.
   LANE has no tmp/codedb: query the main checkout's code database read-only
   by its absolute path, with the main checkout's codedb.py (a codedb.py of
   another schema version refuses to query it, and its `update` would

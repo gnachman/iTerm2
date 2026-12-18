@@ -13,7 +13,15 @@ final class SessionStatusSnoozeTests: XCTestCase {
     private let controller = SessionStatusController.instance
     private var statuses = [iTermSessionTabStatus]()
 
+    private var clock = Date(timeIntervalSinceReferenceDate: 1_000_000)
+
+    override func setUp() {
+        super.setUp()
+        controller.now = { [unowned self] in self.clock }
+    }
+
     override func tearDown() {
+        controller.now = { Date() }
         for status in statuses {
             status.clear()
         }
@@ -128,5 +136,232 @@ final class SessionStatusSnoozeTests: XCTestCase {
         // A status that comes back starts awake.
         set("Working", on: status)
         XCTAssertFalse(controller.isSnoozed(sessionID: status.sessionID))
+    }
+
+    // MARK: - Timed snooze
+
+    func testTimedSnoozeWakesWhenTheTimeIsUp() {
+        let status = makeSession()
+        controller.snooze(sessionIDs: [status.sessionID], until: clock.addingTimeInterval(60 * 60))
+        XCTAssertTrue(controller.isSnoozed(sessionID: status.sessionID))
+        XCTAssertEqual(controller.snoozeDeadline(sessionIDs: [status.sessionID]),
+                       clock.addingTimeInterval(60 * 60))
+
+        // Not yet.
+        clock = clock.addingTimeInterval(59 * 60)
+        let early = snoozeNotifications {
+            controller.wakeExpiredSnoozes()
+        }
+        XCTAssertEqual(early, [])
+        XCTAssertTrue(controller.isSnoozed(sessionID: status.sessionID))
+
+        clock = clock.addingTimeInterval(60)
+        let received = snoozeNotifications {
+            controller.wakeExpiredSnoozes()
+        }
+        XCTAssertFalse(controller.isSnoozed(sessionID: status.sessionID))
+        XCTAssertNil(controller.snoozeDeadline(sessionIDs: [status.sessionID]))
+        XCTAssertEqual(received, [[status.sessionID]])
+        // Nothing else will update observers, so they must redraw.
+        XCTAssertEqual(wokenByStatusChange, [false])
+    }
+
+    // Like an indefinite snooze, a status change is news and wakes it early.
+    func testStatusChangeEndsTimedSnoozeEarly() {
+        let status = makeSession()
+        controller.snooze(sessionIDs: [status.sessionID], until: clock.addingTimeInterval(60 * 60))
+        set("Waiting", on: status)
+        XCTAssertFalse(controller.isSnoozed(sessionID: status.sessionID))
+        XCTAssertNil(controller.snoozeDeadline(sessionIDs: [status.sessionID]))
+
+        // A later indefinite snooze isn't cut short by the old deadline.
+        controller.setSnoozed(true, sessionIDs: [status.sessionID])
+        clock = clock.addingTimeInterval(2 * 60 * 60)
+        controller.wakeExpiredSnoozes()
+        XCTAssertTrue(controller.isSnoozed(sessionID: status.sessionID))
+    }
+
+    func testUnsnoozeClearsDeadline() {
+        let status = makeSession()
+        controller.snooze(sessionIDs: [status.sessionID], until: clock.addingTimeInterval(60))
+        controller.setSnoozed(false, sessionIDs: [status.sessionID])
+        XCTAssertFalse(controller.isSnoozed(sessionID: status.sessionID))
+        XCTAssertNil(controller.snoozeDeadline(sessionIDs: [status.sessionID]))
+    }
+
+    // Choosing another duration for a snoozed session replaces its deadline,
+    // and observers hear about it so they can show the new time.
+    func testResnoozingChangesTheDeadline() {
+        let status = makeSession()
+        controller.snooze(sessionIDs: [status.sessionID], until: clock.addingTimeInterval(60))
+        let received = snoozeNotifications {
+            controller.snooze(sessionIDs: [status.sessionID], until: clock.addingTimeInterval(4 * 60 * 60))
+        }
+        XCTAssertEqual(received, [[status.sessionID]])
+        XCTAssertEqual(controller.snoozeDeadline(sessionIDs: [status.sessionID]),
+                       clock.addingTimeInterval(4 * 60 * 60))
+
+        // Snoozing until the status changes drops the deadline.
+        controller.setSnoozed(true, sessionIDs: [status.sessionID])
+        XCTAssertTrue(controller.isSnoozed(sessionID: status.sessionID))
+        XCTAssertNil(controller.snoozeDeadline(sessionIDs: [status.sessionID]))
+    }
+
+    // A group of sessions stops reading as snoozed when its first member
+    // wakes, so its deadline is the earliest one.
+    func testGroupDeadlineIsTheEarliest() {
+        let a = makeSession()
+        let b = makeSession()
+        let c = makeSession()
+        controller.snooze(sessionIDs: [a.sessionID], until: clock.addingTimeInterval(60 * 60))
+        controller.snooze(sessionIDs: [b.sessionID], until: clock.addingTimeInterval(15 * 60))
+        controller.setSnoozed(true, sessionIDs: [c.sessionID])
+        XCTAssertEqual(controller.snoozeDeadline(sessionIDs: [a.sessionID, b.sessionID, c.sessionID]),
+                       clock.addingTimeInterval(15 * 60))
+        // Only indefinite snoozes: no deadline.
+        XCTAssertNil(controller.snoozeDeadline(sessionIDs: [c.sessionID]))
+        // Not all snoozed: no deadline.
+        let d = makeSession()
+        XCTAssertNil(controller.snoozeDeadline(sessionIDs: [a.sessionID, d.sessionID]))
+    }
+
+    // MARK: - Snooze menu
+
+    private func perform(_ item: NSMenuItem) {
+        _ = (item.target as? NSObject)?.perform(item.action, with: item)
+    }
+
+    func testSnoozeMenu() {
+        let status = makeSession()
+        let item = SnoozeMenu.item(title: "Snooze", sessionIDs: [status.sessionID])
+        XCTAssertEqual(item.state, .off)
+        let awake = try! XCTUnwrap(item.submenu)
+        // Until Status Changes, five durations, and Custom. Nothing to
+        // un-snooze.
+        XCTAssertEqual(awake.items.count, 7)
+        XCTAssertTrue(awake.items.allSatisfy { $0.isEnabled && $0.state == .off })
+
+        // For 1 Hour
+        perform(awake.items[3])
+        XCTAssertEqual(controller.snoozeDeadline(sessionIDs: [status.sessionID]),
+                       clock.addingTimeInterval(60 * 60))
+
+        let timed = SnoozeMenu.item(title: "Snooze", sessionIDs: [status.sessionID])
+        XCTAssertEqual(timed.state, .on)
+        let timedMenu = try! XCTUnwrap(timed.submenu)
+        // Plus a separator, the end time, and Un-snooze.
+        XCTAssertEqual(timedMenu.items.count, 10)
+        XCTAssertEqual(timedMenu.items[0].state, .off)
+        XCTAssertFalse(timedMenu.items[8].isEnabled)
+
+        // Until Status Changes
+        perform(timedMenu.items[0])
+        XCTAssertTrue(controller.isSnoozed(sessionID: status.sessionID))
+        XCTAssertNil(controller.snoozeDeadline(sessionIDs: [status.sessionID]))
+        let indefinite = try! XCTUnwrap(SnoozeMenu.item(title: "Snooze", sessionIDs: [status.sessionID]).submenu)
+        XCTAssertEqual(indefinite.items[0].state, .on)
+        // No end time to show.
+        XCTAssertEqual(indefinite.items.count, 9)
+
+        // Un-snooze
+        perform(indefinite.items[8])
+        XCTAssertFalse(controller.isSnoozed(sessionID: status.sessionID))
+    }
+
+    // MARK: - Custom duration
+
+    func testCustomDurationInterval() {
+        XCTAssertEqual(SnoozeDurationPrompt.interval(hours: 1, minutes: 30), 90 * 60)
+        XCTAssertEqual(SnoozeDurationPrompt.interval(hours: 0, minutes: 5), 5 * 60)
+        XCTAssertEqual(SnoozeDurationPrompt.interval(hours: 168, minutes: 59), (168 * 60 + 59) * 60)
+        // No time at all, or out of range.
+        XCTAssertNil(SnoozeDurationPrompt.interval(hours: 0, minutes: 0))
+        XCTAssertNil(SnoozeDurationPrompt.interval(hours: -1, minutes: 30))
+        XCTAssertNil(SnoozeDurationPrompt.interval(hours: 1, minutes: 60))
+        XCTAssertNil(SnoozeDurationPrompt.interval(hours: 169, minutes: 0))
+    }
+
+    func testCustomDurationFieldValues() {
+        XCTAssertTrue(SnoozeDurationPrompt.fieldValues(totalMinutes: 90) == (1, 30))
+        XCTAssertTrue(SnoozeDurationPrompt.fieldValues(totalMinutes: 0) == (0, 1))
+        XCTAssertTrue(SnoozeDurationPrompt.fieldValues(totalMinutes: 100_000) == (168, 59))
+    }
+
+    // MARK: - Saving in arrangements
+
+    // Simulates what a restore does: the status comes back first, which is
+    // announced like any change, and then the snooze is restored.
+    private func restore(_ saved: NSDictionary?, statusText: String = "Working") -> iTermSessionTabStatus {
+        let restored = makeSession(statusText)
+        if let saved {
+            controller.restoreSnooze(fromArrangement: saved, sessionID: restored.sessionID)
+        }
+        return restored
+    }
+
+    func testAwakeSessionSavesNoSnooze() {
+        let status = makeSession()
+        XCTAssertNil(controller.snoozeArrangement(sessionID: status.sessionID))
+    }
+
+    func testTimedSnoozeSurvivesRestore() {
+        let status = makeSession()
+        let deadline = clock.addingTimeInterval(60 * 60)
+        controller.snooze(sessionIDs: [status.sessionID], until: deadline)
+        let saved = controller.snoozeArrangement(sessionID: status.sessionID)
+        XCTAssertNotNil(saved)
+
+        // Relaunch ten minutes later.
+        clock = clock.addingTimeInterval(10 * 60)
+        let restored = restore(saved)
+        XCTAssertTrue(controller.isSnoozed(sessionID: restored.sessionID))
+        XCTAssertEqual(controller.snoozeDeadline(sessionIDs: [restored.sessionID]), deadline)
+
+        // It still wakes on time.
+        clock = deadline
+        controller.wakeExpiredSnoozes()
+        XCTAssertFalse(controller.isSnoozed(sessionID: restored.sessionID))
+    }
+
+    func testIndefiniteSnoozeSurvivesRestore() {
+        let status = makeSession()
+        controller.setSnoozed(true, sessionIDs: [status.sessionID])
+        let restored = restore(controller.snoozeArrangement(sessionID: status.sessionID))
+        XCTAssertTrue(controller.isSnoozed(sessionID: restored.sessionID))
+        XCTAssertNil(controller.snoozeDeadline(sessionIDs: [restored.sessionID]))
+        // And still wakes on the next status change.
+        set("Waiting", on: restored)
+        XCTAssertFalse(controller.isSnoozed(sessionID: restored.sessionID))
+    }
+
+    // The time ran out while the app wasn't running.
+    func testExpiredSnoozeRestoresAwake() {
+        let status = makeSession()
+        controller.snooze(sessionIDs: [status.sessionID], until: clock.addingTimeInterval(60))
+        let saved = controller.snoozeArrangement(sessionID: status.sessionID)
+        clock = clock.addingTimeInterval(60)
+        let restored = restore(saved)
+        XCTAssertFalse(controller.isSnoozed(sessionID: restored.sessionID))
+    }
+
+    // A restored snooze needs a status to sleep through.
+    func testSnoozeWithoutStatusIsNotRestored() {
+        let status = makeSession()
+        controller.setSnoozed(true, sessionIDs: [status.sessionID])
+        let saved = try! XCTUnwrap(controller.snoozeArrangement(sessionID: status.sessionID))
+        let id = UUID().uuidString
+        controller.restoreSnooze(fromArrangement: saved, sessionID: id)
+        XCTAssertFalse(controller.isSnoozed(sessionID: id))
+    }
+
+    // Arrangements are property lists, possibly from another version.
+    func testSavedSnoozeIsAPropertyList() throws {
+        let status = makeSession()
+        controller.snooze(sessionIDs: [status.sessionID], until: clock.addingTimeInterval(60))
+        let saved = try XCTUnwrap(controller.snoozeArrangement(sessionID: status.sessionID))
+        XCTAssertTrue(PropertyListSerialization.propertyList(saved, isValidFor: .binary))
+        // Unrecognized values restore nothing rather than crashing.
+        let restored = restore(["Deadline": "tomorrow"])
+        XCTAssertFalse(controller.isSnoozed(sessionID: restored.sessionID))
     }
 }

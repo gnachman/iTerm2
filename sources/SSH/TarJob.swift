@@ -60,7 +60,7 @@ struct TarJob: CustomDebugStringConvertible {
         let destination = destinationParent.appendingPathComponent(local.lastPathComponent)
         DLog("Want to add \(local.path) at \(destination.path) to \(self)")
         guard sourceParents.hasCommonPathPrefix else {
-            RLog("Source parents lack common prefix \(sourceParents)")
+            RLog("Source parents lack common prefix \(redacted: sourceParents, or: "[\(sourceParents.count) paths]")")
             return nil
         }
         let sourcePrefix = (sourceParents + [local.deletingLastPathComponent()]).commonPathPrefix

@@ -9,7 +9,7 @@
 
 #import "DebugLogging.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermSearchQueryDidChangeNotification.h"
+#import "iTerm2SharedARC-Swift.h"
 
 #import <Cocoa/Cocoa.h>
 

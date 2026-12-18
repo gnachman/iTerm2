@@ -454,7 +454,7 @@ final class ChatMentionPickerController: NSObject, NSOutlineViewDataSource, NSOu
         }
         previewPanel.show(for: session,
                           title: session.name,
-                          detail: detail(for: session),
+                          detail: Self.detail(for: session),
                           parentFrame: panel.frame,
                           parentWindow: hostWindow)
     }
@@ -492,13 +492,16 @@ final class ChatMentionPickerController: NSObject, NSOutlineViewDataSource, NSOu
         highlightedSessionView = view
     }
 
-    private func detail(for session: PTYSession) -> String {
+    static func detail(for session: PTYSession) -> String {
         guard let tab = session.delegate as? PTYTab else { return "" }
+        // The tab's position. objectCount is the number the tab bar draws,
+        // which is 0 when tab numbers are hidden.
+        let tabNumber = tab.tabNumber()
         let windowTitle = tab.realParentWindow()?.window?.title ?? ""
         if windowTitle.isEmpty {
-            return String(localized: "ChatMentionPickerController.Tab", defaultValue: "Tab \(tab.objectCount)", comment: "Detail line showing a tab number")
+            return String(localized: "ChatMentionPickerController.Tab", defaultValue: "Tab \(tabNumber)", comment: "Detail line showing a tab number")
         }
-        return String(localized: "ChatMentionPickerController.TabWithWindow", defaultValue: "Tab \(tab.objectCount) · \(windowTitle)", comment: "Detail line showing a tab number and its window title")
+        return String(localized: "ChatMentionPickerController.TabWithWindow", defaultValue: "Tab \(tabNumber) · \(windowTitle)", comment: "Detail line showing a tab number and its window title")
     }
 
     // MARK: - Actions

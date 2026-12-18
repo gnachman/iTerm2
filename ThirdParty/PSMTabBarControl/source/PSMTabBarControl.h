@@ -73,13 +73,17 @@ extern PSMTabBarControlOptionKey PSMTabBarControlOptionTextColor;  // NSColor
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionLightModeInactiveTabDarkness;  // NSNumber in 0-1
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionDarkModeInactiveTabDarkness;  // NSNumber in 0-1
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionPUAFontProvider;  // id<PSMPUAFontProvider> for Private Use Area characters
+// NSNumber bool. When the bar is too short for a subtitle line, whether a style shows the subtitle on
+// the title line (YES, the default when nil) or not at all (NO).
+extern PSMTabBarControlOptionKey PSMTabBarControlOptionFoldsSubtitleIntoTitle;
 
 // Tab views controlled by the tab bar may expect this protocol to be conformed to by their delegate.
 @protocol PSMTabViewDelegate<NSTabViewDelegate>
 - (void)tabView:(NSTabView *)tabView willRemoveTabViewItem:(NSTabViewItem *)tabViewItem;
 - (void)tabView:(NSTabView *)tabView willAddTabViewItem:(NSTabViewItem *)tabViewItem;
 - (void)tabView:(NSTabView *)tabView willInsertTabViewItem:(NSTabViewItem *)tabViewItem atIndex:(int)index;
-- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem;
+// See PSMTabBarControlDelegate.
+- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem fromSelectionToggle:(BOOL)fromSelectionToggle;
 - (NSDragOperation)tabView:(NSTabView *)tabView draggingEnteredTabBarForSender:(id<NSDraggingInfo>)sender;
 - (BOOL)tabView:(NSTabView *)tabView shouldAcceptDragFromSender:(id<NSDraggingInfo>)sender;
 - (nullable NSTabViewItem *)tabView:(NSTabView *)tabView unknownObjectWasDropped:(id <NSDraggingInfo>)sender;
@@ -177,6 +181,31 @@ extern PSMTabBarControlOptionKey PSMTabBarControlOptionPUAFontProvider;  // id<P
     tearOffGroupWithID:(NSString *)groupID
                members:(NSArray<NSTabViewItem *> *)members
          atScreenPoint:(NSPoint)screenPoint;
+// Whether a drag that starts on one of `items`, the multiple selection in bar
+// order, should take them all along. When this returns NO the drag moves only
+// the pressed tab. Not implementing it means YES.
+- (BOOL)tabView:(NSTabView *)aTabView
+    shouldDragTabViewItems:(NSArray<NSTabViewItem *> *)items
+                fromTabBar:(PSMTabBarControl *)tabBarControl
+    NS_SWIFT_NAME(tabView(_:shouldDragTabViewItems:fromTabBar:));
+// Several selected tabs were dragged together and dropped onto `destTabBar`
+// (this window's or another's). `items` are in bar order. They should end up
+// next to each other, in that order, before `anchor` (or at the end if nil).
+// When the drop lands inside a tab group, `groupID` names it and they all join
+// it, as a single tab dropped there would. A multiple selection is dragged as
+// one only when the delegate implements this and the next method.
+- (void)tabView:(NSTabView *)aTabView
+    dropTabViewItems:(NSArray<NSTabViewItem *> *)items
+            inTabBar:(PSMTabBarControl *)destTabBar
+   beforeTabViewItem:(nullable NSTabViewItem *)anchor
+  joiningGroupWithID:(nullable NSString *)groupID
+    NS_SWIFT_NAME(tabView(_:dropTabViewItems:inTabBar:beforeTabViewItem:joiningGroupWithID:));
+// Several selected tabs were dragged together and dropped outside any tab bar:
+// move them, in order, to a new window positioned at `screenPoint` (top-left).
+- (void)tabView:(NSTabView *)aTabView
+    tearOffTabViewItems:(NSArray<NSTabViewItem *> *)items
+          atScreenPoint:(NSPoint)screenPoint
+    NS_SWIFT_NAME(tabView(_:tearOffTabViewItems:atScreenPoint:));
 
 //Tear-off tabs methods
 - (nullable NSImage *)tabView:(NSTabView *)aTabView imageForTabViewItem:(NSTabViewItem *)tabViewItem styleMask:(NSWindowStyleMask *)styleMask;
@@ -205,7 +234,10 @@ extern PSMTabBarControlOptionKey PSMTabBarControlOptionPUAFontProvider;  // id<P
 // iTerm add-on
 - (void)setTabColor:(nullable NSColor *)aColor forTabViewItem:(NSTabViewItem *) tabViewItem;
 - (nullable NSColor*)tabColorForTabViewItem:(NSTabViewItem*)tabViewItem;
-- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem;
+// `fromSelectionToggle` is YES for a Cmd-double-click: its first click toggled
+// the tab in the multiple selection, and the bar has already put the selection
+// back as it was, whether or not Cmd is still down.
+- (void)tabView:(NSTabView *)tabView doubleClickTabViewItem:(NSTabViewItem *)tabViewItem fromSelectionToggle:(BOOL)fromSelectionToggle;
 - (void)tabViewDoubleClickTabBar:(NSTabView *)tabView;
 - (void)setModifier:(int)mask;
 - (void)fillPath:(NSBezierPath*)path;
@@ -331,16 +363,23 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // -addTabViewItem: sets up.
 - (NSMutableArray *)cells;
 
-// Multiple selection. Shift-clicking a tab selects every tab from the anchor
-// (the tab that was active when the selection began) through the clicked tab,
-// and makes the clicked tab active, as in Chrome. Any other change of the
-// active tab, a click without Shift, or moving a tab ends it. Collapsing a
-// group deselects its tabs.
+// Multiple selection. Shift-clicking a tab selects every tab from the active
+// tab through the clicked tab. Cmd-clicking a tab in the key window adds it to
+// the selection or takes it out; in a background window it just switches tabs.
+// Neither changes the active tab. A Shift-clicked range always includes it, but
+// Cmd-clicking it takes it out of the selection (or puts it back) while it
+// stays the tab on show. A new selection starts from the active tab. A
+// Cmd-double-click is a double-click and leaves the selection as it was. Any
+// change of the active tab, a click without Shift or Cmd, moving a tab, or
+// fewer than two selected tabs ends it. Collapsing a group deselects its tabs.
 //
-// The selected tabs in bar order, including the active tab. Empty unless at
-// least two tabs are selected. A tab in the overflow menu or hidden in a
-// collapsed group never counts, so it is never acted on unseen.
+// The selected tabs in bar order, which may or may not include the active tab.
+// Empty unless at least two tabs are selected. A tab in the overflow menu or
+// hidden in a collapsed group never counts, so it is never acted on unseen.
 @property(nonatomic, readonly) NSArray<NSTabViewItem *> *multiSelectedTabViewItems;
+// The cells drawn with the selection tint: every selected tab in view, the
+// active tab included when it is selected. Public for tests.
+@property(nonatomic, readonly) NSArray<PSMTabBarCell *> *multiSelectionTintedCells;
 - (void)clearTabMultiSelection;
 // The tab cells from `anchor` through `target` inclusive, in bar order, leaving
 // out group chips, placeholders, and cells not drawn in the bar. Empty if either
@@ -406,6 +445,14 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 @property(nonatomic, retain, nullable) NSNumber *pressedMouseButtonsForTesting;
 @property(nonatomic, copy, nullable) NSTimeInterval (^pointerClockForTesting)(void);
 @property(nonatomic, copy, nullable) void (^pointerIdleTimerSchedulerForTesting)(NSTimeInterval delay);
+// For tests: the multiple selection. Setting it replaces the selection with
+// `items` without clicking; reading it gives multiSelectedTabViewItems.
+@property(nonatomic, copy) NSArray<NSTabViewItem *> *multiSelectedTabViewItemsForTesting;
+// For tests: whether the tabs' window counts as key (or main in the active
+// app), which decides whether a Cmd-click toggles a tab in the multiple
+// selection, when not nil. A test host that isn't the active app has no key
+// window.
+@property(nonatomic, retain, nullable) NSNumber *windowIsKeyForTesting;
 // The pointer entered, moved, clicked, dragged, or scrolled over the bar.
 - (void)pointerDidMove;
 // The idle check. Public for tests.
@@ -604,6 +651,11 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // chips when a drag begins so its placeholder/index math runs in a pure
 // tab-cell world, and re-normalizes when the drag ends.
 - (void)removeAllTabGroupChipCells;
+// Strip all chip cells but leave the tab cells in the order they're shown,
+// which differs from tab view order when a display order is set. A drag
+// uses this: its slots and the indexes it records are positions in the bar
+// as shown, and -normalizeTabGroupChipCells re-derives the chips afterwards.
+- (void)removeTabGroupChipCellsKeepingOrder;
 - (void)normalizeTabGroupChipCells;
 - (void)update;
 - (void)updateWithoutAnimation;
@@ -620,6 +672,10 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 
 - (void)setIsProcessing:(BOOL)isProcessing forTabWithIdentifier:(nullable id)identifier;
 - (void)setProgress:(PSMProgress)progress forTabWithIdentifier:(nullable id)identifier;
+// Like -setProgress:forTabWithIdentifier:, but if `sync` is NO it doesn't sync the progress bars. To set the
+// progress of several tabs, pass NO for each and then call -syncTabProgressBars once: each sync visits
+// every tab.
+- (void)setProgress:(PSMProgress)progress forTabWithIdentifier:(nullable id)identifier syncing:(BOOL)sync;
 - (BOOL)shouldShowCustomProgressBarForTabCell:(PSMTabBarCell *)cell;
 - (nullable NSView *)customProgressBarViewForTabCell:(PSMTabBarCell *)cell;
 - (void)configureCustomProgressBarView:(NSView *)view forTabCell:(PSMTabBarCell *)cell;

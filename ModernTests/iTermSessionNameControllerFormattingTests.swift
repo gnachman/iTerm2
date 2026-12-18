@@ -32,6 +32,7 @@ final class iTermSessionNameControllerFormattingTests: XCTestCase {
     /// non-empty cached base name instead (the controller caches `…` for one).
     private final class Delegate: NSObject, iTermSessionNameControllerDelegate, iTermObject {
         let scope = iTermVariableScope()
+        private(set) var variables: iTermVariables!
         var descriptor = iTermSessionFormattingDescriptor()
         var uniqueIdentifier: String?
         var onNameWillChange: (() -> Void)?
@@ -40,7 +41,15 @@ final class iTermSessionNameControllerFormattingTests: XCTestCase {
 
         override init() {
             super.init()
-            scope.add(iTermVariables(context: [], owner: self), toScopeNamed: nil)
+            variables = iTermVariables(context: [], owner: self)
+            scope.add(variables, toScopeNamed: nil)
+        }
+
+        /// Makes `session.id` resolve, as -[PTYSession init] does, so the built-in
+        /// title functions get their required argument.
+        func addSessionVariable() {
+            scope.setValue("test-session", forVariableNamed: iTermVariableKeySessionID)
+            scope.setValue(variables, forVariableNamed: "session", weak: true)
         }
 
         func sessionNameControllerNameWillChange(to newName: String!) {
@@ -309,6 +318,83 @@ final class iTermSessionNameControllerFormattingTests: XCTestCase {
 
         XCTAssertEqual(published, [],
                        "a descriptor change that leaves the formatted name alone must not republish")
+    }
+
+    /// A reevaluation that produces the title already published must not run the
+    /// delegate's publish path. Sessions reevaluate whenever an observed variable
+    /// changes (job name, path, and so on), and most of those leave the title as
+    /// it was; republishing posts notifications, writes variables and updates the
+    /// badge each time.
+    ///
+    /// The check is in the asynchronous pass: the synchronous pass already skips an
+    /// unchanged title. So this uses the built-in provider, which reaches the
+    /// asynchronous pass's publish, and waits for the evaluation that
+    /// -setNeedsReevaluation schedules to finish before asserting.
+    func testReevaluationWithSameResultDoesNotRepublish() {
+        let delegate = Delegate()
+        delegate.uniqueIdentifier = iTermSessionNameControllerSystemTitleUniqueIdentifier
+        delegate.addSessionVariable()
+        let controller = iTermSessionNameController()
+        controller.delegate = delegate
+        waitForEvaluationsToSettle(controller)
+        XCTAssertFalse(delegate.publishedPresentationNames.isEmpty,
+                       "test setup: a title has been published")
+
+        let presentationCountBefore = delegate.publishedPresentationNames.count
+        let nameCountBefore = delegate.publishedNames.count
+        controller.perform(NSSelectorFromString("setNeedsReevaluation"))
+        waitForEvaluationsToSettle(controller)
+
+        XCTAssertEqual(delegate.publishedPresentationNames.count, presentationCountBefore,
+                       "an unchanged title must not be republished: \(delegate.publishedPresentationNames)")
+        XCTAssertEqual(delegate.publishedNames.count, nameCountBefore)
+        withExtendedLifetime(controller) {}
+    }
+
+    /// -setNeedsUpdate means the provider, delegate or profile changed, and the
+    /// delegate may read any of them while publishing, so it publishes once even
+    /// when the title is the same. Reevaluations don't republish an unchanged title,
+    /// so this is what keeps the delegate's copy from going stale.
+    func testSetNeedsUpdatePublishesEvenWhenUnchanged() {
+        let delegate = Delegate()
+        delegate.uniqueIdentifier = iTermSessionNameControllerSystemTitleUniqueIdentifier
+        delegate.addSessionVariable()
+        let controller = iTermSessionNameController()
+        controller.delegate = delegate
+        waitForEvaluationsToSettle(controller)
+        let presentationCountBefore = delegate.publishedPresentationNames.count
+        let titleBefore = controller.presentationSessionTitle
+
+        controller.setNeedsUpdate()
+        waitForEvaluationsToSettle(controller)
+
+        XCTAssertEqual(controller.presentationSessionTitle, titleBefore,
+                       "test setup: the title must not change")
+        XCTAssertEqual(delegate.publishedPresentationNames.count, presentationCountBefore + 1,
+                       "publish exactly once: \(delegate.publishedPresentationNames)")
+        withExtendedLifetime(controller) {}
+    }
+
+    /// Waits until the controller has no evaluation pending: the reevaluation that
+    /// -setNeedsReevaluation schedules has run, and the last evaluation it started has
+    /// completed. Waits on that state rather than a number of main-queue hops, so it
+    /// doesn't depend on how many hops an evaluation takes.
+    private func waitForEvaluationsToSettle(_ controller: iTermSessionNameController,
+                                            file: StaticString = #filePath,
+                                            line: UInt = #line) {
+        func settled() -> Bool {
+            let needsUpdate = (controller.value(forKey: "needsUpdate") as? Bool) ?? true
+            let count = (controller.value(forKey: "count") as? Int) ?? -1
+            let applied = (controller.value(forKey: "appliedCount") as? Int) ?? -2
+            return !needsUpdate && count == applied
+        }
+        // The deadline only stops a broken test from hanging; a passing run settles
+        // after a few main-queue turns.
+        let deadline = Date(timeIntervalSinceNow: 30)
+        while !settled() && Date() < deadline {
+            RunLoop.main.run(mode: .default, before: Date(timeIntervalSinceNow: 0.01))
+        }
+        XCTAssertTrue(settled(), "evaluations never settled", file: file, line: line)
     }
 
     /// Publishing must not re-enter the evaluation machinery. The publish path used

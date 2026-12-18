@@ -31,6 +31,8 @@
 #define VT100CHARATTR_POSITIVE          27
 #define VT100CHARATTR_VISIBLE           28
 #define VT100CHARATTR_NOT_STRIKETHROUGH 29
+#define VT100CHARATTR_OVERLINE          53
+#define VT100CHARATTR_NOT_OVERLINE      55
 
 typedef enum {
     COLORCODE_BLACK = 0,
@@ -97,6 +99,9 @@ typedef struct {
 
     BOOL hasUnderlineColor;
     VT100TerminalColorValue underlineColor;
+
+    // Stored in the external attribute.
+    BOOL overline;
 
     // Dual-mode color extension. When hasDualModeFg is set, the fg fields above
     // hold the light-mode color (universal fallback) and the dark-mode variant

@@ -117,4 +117,32 @@ final class iTermExternalAttributeIndexEqualityTests: XCTestCase {
         XCTAssertFalse(uniform.isEqual(toExternalAttributeIndex: iTermExternalAttributeIndex()))
         XCTAssertFalse(iTermExternalAttributeIndex().isEqual(toExternalAttributeIndex: uniform))
     }
+
+    // A uniform index can't be changed, but a copy of it for a known length can, and changing the
+    // copy leaves the original alone.
+    func testMutableCopyWithLengthOfUniformIndex() {
+        let link = hyperlink("https://example.com/")
+        guard let uniform = iTermUniformExternalAttributes.withAttribute(link) else {
+            XCTFail("No uniform index")
+            return
+        }
+        let copy = uniform.mutableCopy(withLength: 3)
+        XCTAssertFalse(copy is iTermUniformExternalAttributes)
+        XCTAssertNotNil(copy.attribute(at: 0)?.url)
+        XCTAssertNotNil(copy.attribute(at: 2)?.url)
+        XCTAssertNil(copy.attribute(at: 3))
+        copy.setAttributes(nil, at: 1, count: 1)
+        XCTAssertNil(copy.attribute(at: 1))
+        XCTAssertNotNil(uniform.attribute(at: 1)?.url)
+    }
+
+    func testMutableCopyWithLengthOfSparseIndex() {
+        let sparse = iTermExternalAttributeIndex()
+        sparse.setAttributes(hyperlink("https://example.com/"), at: 5, count: 1)
+        let copy = sparse.mutableCopy(withLength: 2)
+        // A sparse copy keeps everything; the length only matters for a uniform index.
+        XCTAssertNotNil(copy.attribute(at: 5)?.url)
+        copy.setAttributes(nil, at: 5, count: 1)
+        XCTAssertNotNil(sparse.attribute(at: 5)?.url)
+    }
 }

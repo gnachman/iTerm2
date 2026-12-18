@@ -3,6 +3,9 @@ import Foundation
 /// Minimal WebSocket client over a raw socket connection.
 /// Implements just enough of RFC 6455 for binary message exchange with iTerm2.
 class WebSocketClient {
+    /// iTerm2 refused a handshake made with `quietIfRefused` or `throwIfRefused`.
+    struct Refused: Error {}
+
     private let socket: SocketConnection
 
     init(socket: SocketConnection) {
@@ -10,7 +13,15 @@ class WebSocketClient {
     }
 
     /// Perform the HTTP upgrade handshake.
-    func handshake(cookie: String?, key: String?) throws {
+    ///
+    /// - Parameter quietIfRefused: for an attempt that may well be refused, as one without a cookie
+    ///   is unless iTerm2 trusts the program that ran this process. Asks iTerm2 not to log the
+    ///   refusal, and makes a 401 throw Refused.
+    /// - Parameter throwIfRefused: makes a 401 throw Refused, without asking iTerm2 to stay quiet,
+    ///   for a caller that has something else to try when its credentials are refused.
+    /// - Parameter refusalExplanation: what to say instead of the usual message if iTerm2 refuses.
+    func handshake(cookie: String?, key: String?, quietIfRefused: Bool = false,
+                   throwIfRefused: Bool = false, refusalExplanation: String? = nil) throws {
         let secKey = generateSecWebSocketKey()
 
         var headers = [
@@ -33,6 +44,9 @@ class WebSocketClient {
         if let key = key {
             headers.append("x-iterm2-key: \(key)")
         }
+        if quietIfRefused {
+            headers.append("x-iterm2-quiet-if-refused: true")
+        }
 
         let request = headers.joined(separator: "\r\n") + "\r\n\r\n"
         try socket.send(Data(request.utf8))
@@ -47,6 +61,12 @@ class WebSocketClient {
 
         guard responseStr.contains("101") else {
             if responseStr.contains("401") {
+                if quietIfRefused || throwIfRefused {
+                    throw Refused()
+                }
+                if let refusalExplanation {
+                    throw IT2Error.connectionError(refusalExplanation)
+                }
                 throw IT2Error.connectionError("Authentication failed. Ensure iTerm2 Python API is enabled: Settings > General > Magic > Enable Python API")
             }
             throw IT2Error.connectionError("WebSocket handshake failed: \(responseStr.prefix(200))")

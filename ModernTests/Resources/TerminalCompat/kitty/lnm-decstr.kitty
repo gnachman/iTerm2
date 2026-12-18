@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/lnm-decstr.case. Do not edit by hand.
+# case-sha256: 0c81e9e17c1e51cfae46773f8152c0d69a8d0f0f044dbb41dfd2dbc309f92088
+# LF after linefeed mode (SM 20) then a soft reset (DECSTR), from column 5, then a probe.
+size 20x6
+|                    |
+|                    |
+|    X               |
+|                    |
+|                    |
+|                    |
+cursor row 3 col 6

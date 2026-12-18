@@ -37,6 +37,9 @@ enum AgentHookAuth {
         /// running, or the check failed in some unexpected way). Connect anyway: if “Allow all apps
         /// to connect” is on, iTerm2 accepts it.
         case connectWithoutCookie
+        /// iTerm2 already accepted a connection without a cookie, because it trusts the program
+        /// that ran this process (iTerm2's IT2ParentGrants). Use that connection.
+        case connected
         /// The answer isn't known yet: the permission check timed out, or a consent prompt is up.
         /// Don't connect. Unless all apps are allowed iTerm2 would reject it, and under load
         /// every hook doing that floods iTerm2 with doomed connections (issue 13230).
@@ -51,6 +54,12 @@ enum AgentHookAuth {
         var allAppsAllowed: () -> Bool
         /// Ask macOS whether the event would be allowed, without prompting.
         var check: () -> Permission
+        /// Whether a GrantHint says iTerm2 likely trusts the program that ran this process.
+        var grantLikely: () -> Bool
+        /// Try a connection without a cookie that asks iTerm2 not to log a refusal. True if
+        /// iTerm2 accepted it, false if it refused. Throws on any other failure, which ends the
+        /// hook's attempt to connect.
+        var connectIfTrusted: () throws -> Bool
         /// Whether another process is already asking the user.
         var consentRequestInProgress: () -> Bool
         /// Start the consent helper and wait for it to finish.
@@ -58,12 +67,20 @@ enum AgentHookAuth {
         var requestCookie: () -> (cookie: String?, key: String?)
     }
 
-    static func credentials(_ steps: Steps) -> Decision {
+    static func credentials(_ steps: Steps) throws -> Decision {
         // First of all: iTerm2 will accept a cookieless connection, so the permission check and the
         // cookie request would only cost time, and under load a check that timed out would make
         // the hook skip a connection that would have succeeded.
         if steps.allAppsAllowed() {
             return .connectWithoutCookie
+        }
+        // A program that has had a cookie event delivered once needs no cookie after that. Only
+        // when a hint says so, because otherwise iTerm2 refuses, and under load refusals pile up
+        // (issue 13230). Before the consent lock, so that someone else's prompt doesn't stop a
+        // trusted program, and before the check, which would cost a round trip to tccd for
+        // nothing, and under load can time out and make the hook skip.
+        if try steps.grantLikely() && steps.connectIfTrusted() {
+            return .connected
         }
         // Before the check, because while a consent prompt is up tccd holds the check until the
         // prompt is answered, which would cost every hook the full check timeout.
@@ -105,26 +122,33 @@ enum AgentHookAuth {
 
     /// Throws instead of returning when the hook should not connect at all.
     ///
+    /// - Parameter connectIfTrusted: see Steps.connectIfTrusted.
     /// - Parameter localSocketPath: the Unix socket this process is about to connect to. Only
     ///   SocketChannel calls this, and only it may: the “Allow all apps to connect” file is read
     ///   relative to this socket, which is meaningful only because a Unix socket connection can only
     ///   reach an iTerm2 on this machine, whose file this is. A hook run embedded in iTerm2 for a
     ///   remote host uses its own channel and must never get here.
-    static func getCredentials(localSocketPath: String) throws -> (cookie: String?, key: String?) {
+    static func getCredentials(localSocketPath: String,
+                               connectIfTrusted: @escaping () throws -> Bool) throws -> CookieAuth.Outcome {
         let allAppsAllowedCheck = Self.allAppsAllowedCheck
         guard let target = Target.current() else {
-            return (nil, nil)
+            return .credentials(cookie: nil, key: nil)
         }
-        let decision = credentials(Steps(allAppsAllowed: { allAppsAllowedCheck(localSocketPath) },
+        let hint = GrantHint(socketPath: localSocketPath)
+        let decision = try credentials(Steps(allAppsAllowed: { allAppsAllowedCheck(localSocketPath) },
                                          check: { checkPermission(target, askUser: false, timeout: checkTimeout) },
+                                         grantLikely: { hint?.shouldTry ?? false },
+                                         connectIfTrusted: { try hint.connectIfTrusted(connectIfTrusted) },
                                          consentRequestInProgress: { ConsentLock.isHeld() },
                                          runConsentHelper: { runConsentHelper(target) },
-                                         requestCookie: { requestCookie(target) }))
+                                         requestCookie: { requestCookie(target, timeout: hookReplyTimeout) }))
         switch decision {
         case .connect(let cookie, let key):
-            return (cookie, key)
+            return .credentials(cookie: cookie, key: key)
         case .connectWithoutCookie:
-            return (nil, nil)
+            return .credentials(cookie: nil, key: nil)
+        case .connected:
+            return .connected
         case .skip:
             throw IT2Error.connectionError("Didn’t connect to iTerm2 because no API cookie is available yet: macOS’s automation permission check timed out or is waiting for an answer.")
         }
@@ -230,7 +254,12 @@ enum AgentHookAuth {
     private static let appNameKeyword = fourCharCode("Rcsn")
 
     private static let checkTimeout: TimeInterval = 2
-    private static let replyTimeoutTicks = 30 * 60
+    /// How long a hook waits for iTerm2's reply. The consent helper has already dealt with any
+    /// prompt by then.
+    static let hookReplyTimeout: TimeInterval = 30
+    /// How long other commands wait: AppleScript's default timeout, which is what they waited when
+    /// they used osascript. Long enough to answer a consent prompt.
+    static let appleScriptReplyTimeout: TimeInterval = 120
 
     private static let errAEEventWouldRequireUserConsent: OSStatus = -1744
     private static let errAEEventNotPermitted: OSStatus = -1743
@@ -275,7 +304,19 @@ enum AgentHookAuth {
         }
     }
 
-    private static func requestCookie(_ target: Target) -> (cookie: String?, key: String?) {
+    /// Sends `target` the “request cookie” event and returns the cookie and key, or nils if it
+    /// failed or no reply came within `timeout` seconds. Never prompts by itself, but macOS may
+    /// ask the user for consent before delivering it, and that counts against the timeout.
+    static func requestCookie(_ target: Target, timeout: TimeInterval) -> (cookie: String?, key: String?) {
+        let reply = requestCookieReportingFailure(target, timeout: timeout)
+        return (reply.cookie, reply.key)
+    }
+
+    /// The same, and if it failed, the error from sending the event or the one in its reply, when
+    /// there was one. macOS reports an Automation denial in the reply (errAEEventNotPermitted),
+    /// not as a failure to send; a timeout is a failure to send.
+    static func requestCookieReportingFailure(_ target: Target,
+                                              timeout: TimeInterval) -> (cookie: String?, key: String?, error: OSStatus?) {
         var address = target.makeDescriptor()
         defer {
             AEDisposeDesc(&address)
@@ -284,23 +325,24 @@ enum AgentHookAuth {
         guard AECreateAppleEvent(eventClass, eventID, &address,
                                  AEReturnID(kAutoGenerateReturnID), AETransactionID(kAnyTransactionID),
                                  &event) == noErr else {
-            return (nil, nil)
+            return (nil, nil, nil)
         }
         defer {
             AEDisposeDesc(&event)
         }
         let appName = Array("it2".utf8)
         guard AEPutParamPtr(&event, appNameKeyword, typeUTF8Text, appName, appName.count) == noErr else {
-            return (nil, nil)
+            return (nil, nil, nil)
         }
 
         var reply = AppleEvent()
         defer {
             AEDisposeDesc(&reply)
         }
-        guard AESendMessage(&event, &reply, AESendMode(kAEWaitReply | kAENeverInteract),
-                            replyTimeoutTicks) == noErr else {
-            return (nil, nil)
+        let sendError = AESendMessage(&event, &reply, AESendMode(kAEWaitReply | kAENeverInteract),
+                                      Int(timeout * 60))
+        guard sendError == noErr else {
+            return (nil, nil, sendError)
         }
 
         var errorNumber: Int32 = 0
@@ -308,12 +350,12 @@ enum AgentHookAuth {
         var actualSize = 0
         if AEGetParamPtr(&reply, keyErrorNumber, typeSInt32, &actualType, &errorNumber,
                          MemoryLayout<Int32>.size, &actualSize) == noErr, errorNumber != 0 {
-            return (nil, nil)
+            return (nil, nil, OSStatus(errorNumber))
         }
 
         var result = AEDesc()
         guard AEGetParamDesc(&reply, keyDirectObject, typeUTF8Text, &result) == noErr else {
-            return (nil, nil)
+            return (nil, nil, nil)
         }
         defer {
             AEDisposeDesc(&result)
@@ -326,9 +368,9 @@ enum AgentHookAuth {
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .split(separator: " ", maxSplits: 1)
         guard parts.count == 2 else {
-            return (nil, nil)
+            return (nil, nil, nil)
         }
-        return (String(parts[0]), String(parts[1]))
+        return (String(parts[0]), String(parts[1]), nil)
     }
 
     // MARK: - Helper process

@@ -7,10 +7,19 @@
 
 #import "iTermClientServerProtocol.h"
 
+#include <limits.h>
+
 enum {
     iTermMultiServerProtocolVersionRejected = -1,
     iTermMultiServerProtocolVersion1 = 1,
     iTermMultiServerProtocolVersion2 = 2
+};
+
+enum {
+    // The most children a server may have. The server refuses to launch more, and the client rejects a
+    // handshake that reports more. Each child takes at least one of the server's file descriptors, and the
+    // server raises its limit to at most OPEN_MAX.
+    iTermMultiServerMaxChildren = OPEN_MAX
 };
 
 typedef enum {
@@ -119,7 +128,7 @@ typedef struct {
     // iTermMultiServerTagLaunchResponsePid
     pid_t pid;
 
-    // File descriptor. Passed out of band.
+    // File descriptor. Passed out of band. -1 if status is nonzero and none was sent.
     int fd;
 
     // iTermMultiServerTagLaunchResponseUniqueID

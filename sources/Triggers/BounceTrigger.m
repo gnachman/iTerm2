@@ -22,7 +22,10 @@ typedef NS_ENUM(int, BounceTriggerParamTag) {
 }
 
 - (NSString *)description {
-    return [NSString stringWithFormat:@"Bounce dock icon %@", self.bounceType == NSCriticalRequest ? @"until focused" : @"once"];
+    if (self.bounceType == NSCriticalRequest) {
+        return NSLocalizedStringWithDefaultValue(@"Trigger.Bounce.DescriptionUntilFocused", nil, [NSBundle mainBundle], @"Bounce Dock icon until focused", @"Description of a Bounce Dock Icon trigger that keeps bouncing until iTerm2 is activated");
+    }
+    return NSLocalizedStringWithDefaultValue(@"Trigger.Bounce.DescriptionOnce", nil, [NSBundle mainBundle], @"Bounce Dock icon once", @"Description of a Bounce Dock Icon trigger that bounces a single time");
 }
 
 - (NSString *)paramPlaceholder

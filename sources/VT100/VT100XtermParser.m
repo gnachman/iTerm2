@@ -9,6 +9,7 @@
 #import "VT100XtermParser.h"
 #import "DebugLogging.h"
 #import "NSData+iTerm.h"
+#import "iTerm2SharedARC-Swift.h"
 
 static NSString *const kXtermParserSavedStateDataKey = @"kXtermParserSavedStateDataKey";
 static NSString *const kXtermParserSavedStateBytesUsedKey = @"kXtermParserSavedStateBytesUsedKey";
@@ -23,6 +24,10 @@ static const int kLinuxSetPaletteMode = -1;
 
 // If this is APC ... ST instead of OSC ... ST, use this for the mode since APC doesn't have modes.
 static const int kAPCMode = -2;
+
+// The most bytes of an OSC or APC string that are kept. A longer OSC is cut off at this length,
+// and a longer APC is dropped.
+static const NSUInteger kXtermParserMaxStringLength = 1048576;
 
 // This parser operates as a state machine. Each state has a corresponding
 // method that implements a hand-build parser.
@@ -145,7 +150,7 @@ typedef enum {
 }
 
 // Read the next characters and append them to data. Various substrings may end parsing:
-//   ESC ]                This is ignored
+//   ESC ]                This is ignored, except in APC, where it is data
 //   ESC \ or BEL         Finishes parsing
 //   ESC <anything else>  Fails
 //   File= KVP code       Finish prior to true end of OSC
@@ -153,7 +158,7 @@ typedef enum {
 //
 // When 8-bit control sequences are supported, the following behaviors are added:
 //   C1 ST                Finished parsing
-//   C1 OSC               This is ignored
+//   C1 OSC               This is ignored, except in APC, where it is data
 //   Other C1 codes       Fails
 // Other characters are appended to |data|.
 + (iTermXtermParserState)parseNextCharsInStringFromContext:(iTermParserContext *)context
@@ -171,7 +176,25 @@ typedef enum {
                 case VT100CC_ESC:
                     if (iTermParserTryConsume(context, &c)) {
                         if (c == ']') {
-                            append = NO;
+                            if (mode == kAPCMode && data.length + 2 > kXtermParserMaxStringLength) {
+                                // The ESC and the ] together would take the APC past the limit.
+                                // They are kept or given back as a pair, so that an ESC is never
+                                // kept without its ]: the APC is dropped, as for any other byte
+                                // past the limit, and both bytes are given back to be parsed as
+                                // ordinary output.
+                                DLog(@"Drop very long APC");
+                                iTermParserBacktrackBy(context, 2);
+                                nextState = kXtermParserFailedState;
+                                break;
+                            } else if (mode == kAPCMode) {
+                                // kitty keeps ESC ] inside an APC string as data, because only
+                                // ESC \ or BEL ends one there. Keep both bytes: append the ESC
+                                // here, and the ] is appended below like any other character.
+                                const unsigned char escape = VT100CC_ESC;
+                                [data appendBytes:&escape length:1];
+                            } else {
+                                append = NO;
+                            }
                             nextState = kXtermParserParsingStringState;
                         } else if (c == '\\') {
                             nextState = kXtermParserFinishedState;
@@ -222,7 +245,8 @@ typedef enum {
                     // fall through
                 case VT100CC_C1_OSC:
                     if (support8BitControlCharacters) {
-                        append = NO;
+                        // Inside an APC string the C1 OSC byte is data, as ESC ] is.
+                        append = (mode == kAPCMode);
                         nextState = kXtermParserParsingStringState;
                         break;
                     }
@@ -252,9 +276,18 @@ typedef enum {
                     break;
             }
             if (append && nextState == kXtermParserParsingStringState) {
+                if (mode == kAPCMode && data.length >= kXtermParserMaxStringLength) {
+                    // An APC longer than the limit is dropped rather than carried out with part of
+                    // its contents, as kitty drops one longer than its limit. The byte that would
+                    // take it past the limit is given back, so that it and the bytes after it are
+                    // parsed as ordinary output.
+                    DLog(@"Drop very long APC");
+                    iTermParserBacktrackBy(context, 1);
+                    nextState = kXtermParserFailedState;
+                    break;
+                }
                 [data appendBytes:&c length:1];
-                const NSUInteger maxLength = 1048576;
-                if (data.length >= maxLength) {
+                if (mode != kAPCMode && data.length >= kXtermParserMaxStringLength) {
                     DLog(@"Truncate very long OSC");
                     nextState = kXtermParserFinishedState;
                 }
@@ -463,6 +496,16 @@ typedef enum {
                 } else {
                     result.string = [[[NSString alloc] initWithData:data
                                                            encoding:encoding] autorelease];
+                    if (!result.string && mode == kAPCMode) {
+                        // If an APC string is not valid in the terminal's encoding, it would
+                        // otherwise have no string, and a kitty graphics command in it would be
+                        // dropped. kitty carries out such a command and decodes its payload up
+                        // to the first byte outside the base64 alphabet. Decoding as UTF-8, with
+                        // each invalid sequence replaced by U+FFFD, keeps every byte before the
+                        // first invalid one. U+FFFD is not in the base64 alphabet, so the
+                        // payload ends where kitty's does.
+                        result.string = [data it_lossyUTF8String];
+                    }
                     result->type = [self tokenTypeForMode:mode];
                     DLog(@"Finished parsing, returning type=%d", result->type);
                     if (result->type == XTERMCC_SET_KVP) {

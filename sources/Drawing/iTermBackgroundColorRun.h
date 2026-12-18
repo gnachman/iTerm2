@@ -11,6 +11,7 @@
 
 @class iTermBidiDisplayInfo;
 @class iTermBoxedBackgroundColorRun;
+@class iTermColumnGeometry;
 @class iTermTextExtractor;
 @protocol iTermExternalAttributeIndexReading;
 
@@ -43,6 +44,16 @@ NS_INLINE BOOL iTermBackgroundColorRunsEqual(const iTermBackgroundColorRun *a,
             a->beneathFaintText == b->beneathFaintText);
 }
 
+// Sets `run`'s colors and flags to those of the run that +backgroundRunsInLine:... would make for
+// the cell at logical column `x` alone. Its ranges are left alone.
+void iTermBackgroundColorRunSetFromCell(iTermBackgroundColorRun *run,
+                                        const screen_char_t *line,
+                                        int x,
+                                        NSIndexSet *selectedIndexes,
+                                        NSData *matches,
+                                        id<iTermExternalAttributeIndexReading> eaIndex,
+                                        BOOL darkMode);
+
 // A collection of color runs for a single line, along with info about the line itself.
 @interface iTermBackgroundColorRunsInLine : NSObject
 
@@ -57,6 +68,23 @@ NS_INLINE BOOL iTermBackgroundColorRunsEqual(const iTermBackgroundColorRun *a,
 
 @property(nonatomic, retain) NSArray<iTermBoxedBackgroundColorRun *> *array;
 @property(nonatomic, assign) NSInteger numberOfEquivalentRows;
+
+// YES when the drawing of this line may have to show the image of a kitty Unicode placeholder
+// cell. Only +backgroundRunsInLine:... sets it. It is YES when a cell in the range that method
+// walks has both the image and virtualPlaceholder flags, and always on a line with bidi info,
+// because the walked range of a reordered line does not bound the columns being drawn. The
+// text view's drawing walks each line from column 0 to beyond the right edge of every rect
+// being drawn, so a placeholder after the walked range of a line without bidi info lies outside
+// the clip and shows nothing. Instances made in any other way leave it NO, so they may stand
+// only for lines whose placeholder images are not drawn, as +defaultRunOfLength:row:y: does for
+// lines that may not be drawn.
+@property(nonatomic, assign) BOOL mayHaveKittyPlaceholder;
+// The legacy renderer works these out once per row and frame, for both its background and text
+// passes. complexRange is the row's iTermRangeOfCellsNeedingShaping, or location NSNotFound (the
+// default) when the row has bidi info or wasn't scanned. columnGeometry is where the row's columns
+// are drawn when it is laid out at natural width, or nil when every column is one cell wide.
+@property(nonatomic, assign) NSRange complexRange;
+@property(nonatomic, retain) iTermColumnGeometry *columnGeometry;
 
 // Creates a new autoreleased iTermBackgroundColorRunsInLine object that's ready to use.
 // Fills in *anyBlinkPtr with YES if some character in the range is blinking.

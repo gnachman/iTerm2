@@ -101,7 +101,7 @@ useNativePowerlineGlyphs:NO
     BOOL foundDwc = NO;
     BOOL rtlFound = NO;
     StringToScreenChars([NSString stringWithCharacters:chars length:2], line, fg, bg, &width,
-                        NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, &rtlFound);
+                        NO, NULL, &foundDwc, iTermUnicodeNormalizationNone, 9, NO, iTermDefaultJoinCrossCellSpacingMarks(), &rtlFound);
     XCTAssertEqual(width, 2, @"The spacing mark should get its own cell");
     if (mutate) {
         mutate(line);

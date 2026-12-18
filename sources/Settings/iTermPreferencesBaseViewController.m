@@ -65,6 +65,8 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
     NSRect _desiredFrame;
 
     NSPointerArray *_otherSearchableViews;
+    // The view each search document is for, by the document's identifier.
+    NSMapTable<NSString *, NSView *> *_searchDocumentViews;
     BOOL _initialized;
 }
 
@@ -95,6 +97,7 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
     _keysWithSyntheticSetters = [NSMutableSet set];
     _docs = [NSMutableArray array];
     _otherSearchableViews = [NSPointerArray weakObjectsPointerArray];
+    _searchDocumentViews = [NSMapTable strongToWeakObjectsMapTable];
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(didToggleIndicateNonDefaultValues:)
                                                  name:iTermPreferencesDidToggleIndicateNonDefaultValues
@@ -529,6 +532,7 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
                                                                                          profileTypes:[self profileTypesForView:view]];
         doc.ownerIdentifier = self.documentOwnerIdentifier;
         [_docs addObject:doc];
+        [_searchDocumentViews setObject:view forKey:nonnilKey];
     } else {
         NSLog(@"Warning: no display name for %@", key);
     }
@@ -915,18 +919,22 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
 
 - (void)updateEnabledStateForInfo:(PreferenceInfo *)info {
     if (info.shouldBeEnabled) {
+        const BOOL enabled = info.shouldBeEnabled();
         if ([info.control respondsToSelector:@selector(setEnabled:)]) {
-            [(id)info.control setEnabled:info.shouldBeEnabled()];
+            [(id)info.control setEnabled:enabled];
         }
+        // A text field's stepper shares its PreferenceInfo and should match it.
+        info.associatedStepper.enabled = enabled;
     }
-}
-
-- (iTermProfilePreferenceObserver *)profileObserver {
-    return nil;
 }
 
 - (ProfileModel *)profileModel {
     return nil;
+}
+
+- (void)updateEnabledStateOfInfoWhenProfileChanges:(PreferenceInfo *)info {
+    // Only profile prefs controllers have a selected profile.
+    ITAssertWithMessage(NO, @"Not a profile prefs controller: %@", self);
 }
 
 - (PreferenceInfo *)infoForControl:(NSView *)control {
@@ -1312,6 +1320,10 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
 
 - (NSArray<iTermPreferencesSearchDocument *> *)searchableViewControllerDocuments {
     return _docs;
+}
+
+- (NSView *)viewForSearchDocumentWithIdentifier:(NSString *)identifier {
+    return [_searchDocumentViews objectForKey:identifier];
 }
 
 - (BOOL)revealControl:(NSView *)control {

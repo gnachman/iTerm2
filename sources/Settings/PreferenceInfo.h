@@ -29,7 +29,6 @@ typedef NS_ENUM(NSInteger, PreferenceInfoType) {
     kPreferenceInfoTypeStringTextView
 };
 
-@class iTermProfilePreferenceObserver;
 @class iTermPreferencesSearchDocument;
 @class iTermSetting;
 @class PreferenceInfo;
@@ -38,7 +37,9 @@ typedef NS_ENUM(NSInteger, PreferenceInfoType) {
 @protocol PreferenceController<NSObject>
 - (void)updateEnabledStateForInfo:(PreferenceInfo *)info;
 - (ProfileModel *)profileModel;  // nil if not a profile prefs controller
-- (iTermProfilePreferenceObserver *)profileObserver;  // nil if not a profile prefs controller
+// Profile prefs controllers only: call -updateEnabledStateForInfo: when the selected profile
+// changes.
+- (void)updateEnabledStateOfInfoWhenProfileChanges:(PreferenceInfo *)info;
 @end
 
 @interface PreferenceInfo : NSObject
@@ -116,5 +117,8 @@ typedef NS_ENUM(NSInteger, PreferenceInfoType) {
 
 - (void)addShouldBeEnabledDependencyOnSetting:(NSString *)key
                                        controller:(id<PreferenceController>)controller;
+
+// The keys passed to -addShouldBeEnabledDependencyOnSetting:controller:.
+@property(nonatomic, readonly) NSSet<NSString *> *shouldBeEnabledDependencies;
 
 @end

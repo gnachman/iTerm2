@@ -11,8 +11,6 @@
 
 #import "iTerm2SharedARC-Swift.h"
 #import "CapturedOutput.h"
-#import "CaptureTrigger.h"
-#import "iTermCapturedOutputMark.h"
 #import "iTermCommandHistoryCommandUseMO+Additions.h"
 #import "iTermSearchField.h"
 #import "iTermToolbeltView.h"

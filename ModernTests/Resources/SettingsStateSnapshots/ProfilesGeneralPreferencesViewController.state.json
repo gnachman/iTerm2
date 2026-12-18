@@ -1,0 +1,59 @@
+{
+  "baseline" : {
+    "disabled" : [
+      "NSButton showAdvancedWorkingDirConfigPanel:",
+      "NSTextField “Badge:”",
+      "NSTextField “Icon:”",
+      "NSTextField “Initial URL:”",
+      "NSTextField “Name:”",
+      "NSTextField “Profile Type:”",
+      "NSTextField “Subtitle:”",
+      "NSTextField “Tags:”",
+      "NSTextField “Title:”",
+      "key:Command",
+      "key:Working Directory"
+    ],
+    "hidden" : [
+      "NSButton locateBrowserPlugin:",
+      "NSButton toggle:",
+      "NSButton “Configure…” configureSSH:",
+      "NSButton “Enable Tall Tab Bar” enableTallTabBar:",
+      "NSImageView",
+      "NSTextField “Initial URL:”",
+      "NSTextField “Subtitle support requires a taller tab bar.”",
+      "iTermImageWell",
+      "key:Initial URL",
+      "key:Run Command In Login Shell"
+    ]
+  },
+  "changes" : {
+    "browser profile" : {
+      "enabled" : [
+        "key:Command"
+      ],
+      "hidden" : [
+        "NSButton configureBadge: id:<uuid>",
+        "NSButton showAdvancedWorkingDirConfigPanel:",
+        "NSButton titleHelp:",
+        "NSButton toggle: #2",
+        "NSTextField “Badge:”",
+        "NSTextField “Command:”",
+        "NSTextField “Initial directory:”",
+        "NSTextField “Send text at start:”",
+        "NSTextField “Title:”",
+        "key:Allow Title Setting",
+        "key:Badge Text",
+        "key:Command",
+        "key:Custom Command",
+        "key:Custom Directory",
+        "key:Initial Text",
+        "key:Title Components",
+        "key:Working Directory"
+      ],
+      "shown" : [
+        "NSTextField “Initial URL:”",
+        "key:Initial URL"
+      ]
+    }
+  }
+}

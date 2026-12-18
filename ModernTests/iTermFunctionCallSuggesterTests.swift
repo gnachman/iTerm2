@@ -836,4 +836,77 @@ final class iTermFunctionCallSuggesterTests: XCTestCase {
         suggestions = suggester.suggestions(for: "\"Hello \\(user.name)! Session: \\(ses")
         XCTAssertTrue(suggestions.contains { $0.contains("session") }, "Expected suggestion containing 'session', got: \(suggestions)")
     }
+
+    // MARK: - Unfinished interpolation inside a string argument
+
+    // Each suggestion is the whole input followed by the text to insert,
+    // because the completion UI cuts every suggestion at the start of the
+    // word being completed. These tests use raw strings, so \( is a
+    // backslash and an open parenthesis, as the user types them.
+
+    func testFunctionCallSuggestsNamespacedFunctionInsideUnfinishedInterpolation() {
+        let input = #"iterm2.alert(title: "x\(iterm2.a"#
+        XCTAssertEqual(makeFunctionCallSuggester().suggestions(for: input),
+                       [#"iterm2.alert(title: "x\(iterm2.alert(title:"#])
+    }
+
+    func testFunctionCallSuggestsArgumentsOfCallInsideUnfinishedInterpolation() {
+        let input = #"cat(x: "a\(add("#
+        XCTAssertEqual(makeFunctionCallSuggester().suggestions(for: input).sorted(),
+                       [#"cat(x: "a\(add(x:"#, #"cat(x: "a\(add(y:"#])
+    }
+
+    func testFunctionCallSuggestsPathsInsideUnfinishedInterpolation() {
+        let input = #"cat(x: "a\(ba"#
+        XCTAssertEqual(makeFunctionCallSuggester().suggestions(for: input).sorted(),
+                       [#"cat(x: "a\(bar"#, #"cat(x: "a\(baz"#])
+    }
+
+    func testFunctionCallSuggestsPathsAfterWhitespaceInsideUnfinishedInterpolation() {
+        let input = #"cat(x: "a\( ba"#
+        XCTAssertEqual(makeFunctionCallSuggester().suggestions(for: input).sorted(),
+                       [#"cat(x: "a\( bar"#, #"cat(x: "a\( baz"#])
+    }
+
+    func testFunctionCallSuggestsEverythingRightAfterInterpolationStart() {
+        let input = #"cat(x: "a\("#
+        let functions = ["absolute(num:", "add(x:", "alpha(first:", "cat(x:",
+                         "iterm2.alert(title:", "mult(x:", "noargs()", "onearg(value:"]
+        let expected = (allPaths + functions).map { input + $0 }.sorted()
+        XCTAssertEqual(makeFunctionCallSuggester().suggestions(for: input).sorted(), expected)
+    }
+
+    func testFunctionCallSuggestsPathsInsideNestedUnfinishedInterpolation() {
+        let input = #"cat(x: "a\(add(x: "b\(ba"#
+        XCTAssertEqual(makeFunctionCallSuggester().suggestions(for: input).sorted(),
+                       [#"cat(x: "a\(add(x: "b\(bar"#, #"cat(x: "a\(add(x: "b\(baz"#])
+    }
+
+    func testFunctionCallSuggestsNothingInsideUnfinishedStringLiteral() {
+        let suggester = makeFunctionCallSuggester()
+        XCTAssertEqual(suggester.suggestions(for: #"cat(x: "abc"#), [])
+        XCTAssertEqual(suggester.suggestions(for: #"cat(x: "a\(bar) c"#), [])
+        XCTAssertEqual(suggester.suggestions(for: #"cat(x: "a\(bar)"#), [])
+        XCTAssertEqual(suggester.suggestions(for: #"cat(x: "a\(add(x: "bc"#), [])
+    }
+
+    func testFunctionCallSuggestsNextArgumentAfterCompleteInterpolatedString() {
+        let input = #"cat(x: "a\(bar)","#
+        XCTAssertEqual(makeFunctionCallSuggester().suggestions(for: input),
+                       [#"cat(x: "a\(bar)",y:"#])
+    }
+
+    func testExpressionSuggestsPathsInsideUnfinishedInterpolation() {
+        let suggester = makeExpressionSuggester()
+        XCTAssertEqual(suggester.suggestions(for: #""a\(ba"#).sorted(),
+                       [#""a\(bar"#, #""a\(baz"#])
+        XCTAssertEqual(suggester.suggestions(for: #"cat(x: "a\(ba"#).sorted(),
+                       [#"cat(x: "a\(bar"#, #"cat(x: "a\(baz"#])
+    }
+
+    func testSwiftyStringSuggestsPathsInsideInterpolationInStringArgument() {
+        let input = #""foo\(cat(x: "inner\(ba"#
+        XCTAssertEqual(makeSwiftyStringSuggester().suggestions(for: input),
+                       [#""foo\(cat(x: "inner\(bar"#, #""foo\(cat(x: "inner\(baz"#])
+    }
 }

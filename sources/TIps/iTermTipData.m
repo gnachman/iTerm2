@@ -8,6 +8,7 @@
 
 #import "iTermTipData.h"
 #import "iTermTip.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @implementation iTermTipData
 
@@ -26,25 +27,29 @@
                          kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0001.Body", nil, [NSBundle mainBundle], @"“View > Show Timestamps” shows the time (and date, if appropriate) when each line was last modified.", @"Tip of the day body, id 0001") },
 
             @"0002": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0002.Title", nil, [NSBundle mainBundle], @"Password Manager", @"Tip of the day title, id 0002"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0002.Body", nil, [NSBundle mainBundle], @"Did you know iTerm2 has a password manager? Open it with “Window > Password Manager.” You can define a Trigger to open it for you at a password prompt in “Settings > Profiles > Advanced > Triggers.”", @"Tip of the day body, id 0002") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0002.BodyIn", nil, [NSBundle mainBundle], @"Did you know iTerm2 has a password manager? Open it with “Window > Password Manager.” You can define a trigger to open it for you at a password prompt in “%@”.", @"Tip of the day body, id 0002. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceTriggers) },
             @"0003": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0003.Title", nil, [NSBundle mainBundle], @"Open Quickly", @"Tip of the day title, id 0003"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0003.Body", nil, [NSBundle mainBundle], @"You can quickly search through your sessions with “View > Open Quickly” (⇧⌘O). You can type a query and sessions whose name, badge, current hostname, current user name, recent commands, and recent working directories match will be surfaced. It works best with Shell Integration so the user name, hostname, command, and directories can be known even while sshed.", @"Tip of the day body, id 0003"),
                         kTipUrlKey: @"https://iterm2.com/shell_integration.html" },
 
             @"0004": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0004.Title", nil, [NSBundle mainBundle], @"Undo Close", @"Tip of the day title, id 0004"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0004.Body", nil, [NSBundle mainBundle], @"If you close a session, tab, or window by accident you can bring it back with “Shell > Undo Close” (⇧⌘T). By default you have five seconds to undo, but you can adjust that timeout in “Settings > Profiles > Session.”", @"Tip of the day body, id 0004") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0004.BodyIn", nil, [NSBundle mainBundle], @"If you close a session, tab, or window by accident you can bring it back with “Shell > Undo Close” (⇧⌘T). By default you have five seconds to undo, but you can adjust that timeout in “%@”.", @"Tip of the day body, id 0004. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceUndoCloseTimeout) },
 
             @"0005": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0005.Title", nil, [NSBundle mainBundle], @"Annotations", @"Tip of the day title, id 0005"),
                          kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0005.Body", nil, [NSBundle mainBundle], @"Want to mark up your scrollback history? Right click on a selection and choose “Annotate Selection” to add a personal note to it. Use “View > Show Annotations” to show or hide them, and look in “Edit > Marks and Annotations” for more things you can do.", @"Tip of the day body, id 0005") },
 
             @"0006": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0006.Title", nil, [NSBundle mainBundle], @"Copy with Styles", @"Tip of the day title, id 0006"),
-                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0006.Body", nil, [NSBundle mainBundle], @"Copy a selection with ⌥⌘C to include styles such as colors and fonts. You can make this the default action for Copy in “Settings > Advanced.”", @"Tip of the day body, id 0006") },
+                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0006.BodyIn", nil, [NSBundle mainBundle], @"Copy a selection with ⌥⌘C to include styles such as colors and fonts. You can make this the default action for Copy in “%@”.", @"Tip of the day body, id 0006. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceAdvanced) },
             @"0007": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0007.Title", nil, [NSBundle mainBundle], @"Inline Images", @"Tip of the day title, id 0007"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0007.Body", nil, [NSBundle mainBundle], @"iTerm2 can display images (even animated GIFs) inline.", @"Tip of the day body, id 0007"),
                         kTipUrlKey: @"https://iterm2.com/images.html" },
 
             @"0008": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0008.Title", nil, [NSBundle mainBundle], @"Automatic Profile Switching", @"Tip of the day title, id 0008"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0008.Body", nil, [NSBundle mainBundle], @"Automatic Profile Switching changes the current profile when the username, hostname, or directory changes. Set it up in “Settings > Profiles > Advanced.” It requires Shell Integration to be installed.", @"Tip of the day body, id 0008"),
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0008.BodyIn", nil, [NSBundle mainBundle], @"Automatic Profile Switching changes the current profile when the username, hostname, or directory changes. Set it up in “%@”. It requires Shell Integration to be installed.", @"Tip of the day body, id 0008. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceAutomaticProfileSwitching),
                         kTipUrlKey: @"https://iterm2.com/shell_integration.html" },
 
             @"0009": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0009.Title", nil, [NSBundle mainBundle], @"Captured Output", @"Tip of the day title, id 0009"),
@@ -74,7 +79,8 @@
                         kTipUrlKey: @"https://gitlab.com/gnachman/iterm2/wikis/TmuxIntegration" },
 
             @"0016": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0016.Title", nil, [NSBundle mainBundle], @"Triggers", @"Tip of the day title, id 0016"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0016.Body", nil, [NSBundle mainBundle], @"iTerm2 can automatically perform actions you define when text matching a regular expression is received. For example, you can highlight text or show an alert box. Set it up in “Settings > Profiles > Advanced > Triggers.”", @"Tip of the day body, id 0016"),
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0016.BodyIn", nil, [NSBundle mainBundle], @"iTerm2 can automatically perform actions you define when text matching a regular expression is received. For example, you can highlight text or show an alert box. Set it up in “%@”.", @"Tip of the day body, id 0016. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceTriggers),
                         kTipUrlKey: @"https://www.iterm2.com/documentation-triggers.html" },
 
             @"0017": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0017.Title", nil, [NSBundle mainBundle], @"Smart Selection", @"Tip of the day title, id 0017"),
@@ -85,21 +91,24 @@
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0018.Body", nil, [NSBundle mainBundle], @"Press ⌥⌘B to step back in time in a terminal window. Use arrow keys to go frame by frame. Hold ⇧ and press arrow keys to go faster.", @"Tip of the day body, id 0018") },
 
             @"0019": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0019.Title", nil, [NSBundle mainBundle], @"Hotkey Window", @"Tip of the day title, id 0019"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0019.Body", nil, [NSBundle mainBundle], @"You can have a terminal window open with a keystroke, even while in other apps. Click “Create a Dedicated Hotkey Window” in “Settings > Keys.”", @"Tip of the day body, id 0019") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0019.BodyIn", nil, [NSBundle mainBundle], @"You can have a terminal window open with a keystroke, even while in other apps. Click “%@”.", @"Tip of the day body, id 0019. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceCreateDedicatedHotkeyWindow) },
 
     // Small things
             @"0020": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0020.Title", nil, [NSBundle mainBundle], @"Hotkey Window", @"Tip of the day title, id 0020"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0020.Body", nil, [NSBundle mainBundle], @"Hotkey windows can stay open after losing focus. Turn it on in “Window > Pin Hotkey Window.”", @"Tip of the day body, id 0020") },
 
             @"0021": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0021.Title", nil, [NSBundle mainBundle], @"Cursor Guide", @"Tip of the day title, id 0021"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0021.Body", nil, [NSBundle mainBundle], @"The cursor guide is a horizontal line that follows your cursor. You can turn it on in “Settings > Profiles > Colors” or toggle it with the ⌥⌘; shortcut.", @"Tip of the day body, id 0021") },  // TODO Add learn more for escape sequence
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0021.BodyIn", nil, [NSBundle mainBundle], @"The cursor guide is a horizontal line that follows your cursor. You can turn it on in “%@” or toggle it with the ⌥⌘; shortcut.", @"Tip of the day body, id 0021. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceCursorGuide) },  // TODO Add learn more for escape sequence
 
             @"0022": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0022.Title", nil, [NSBundle mainBundle], @"Shell Integration: Alerts", @"Tip of the day title, id 0022"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0022.Body", nil, [NSBundle mainBundle], @"The Shell Integration feature lets you ask to be alerted (⌥⌘A) when a long-running command completes.", @"Tip of the day body, id 0022"),
                         kTipUrlKey: @"https://iterm2.com/shell_integration.html" },
 
             @"0023": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0023.Title", nil, [NSBundle mainBundle], @"Cursor Blink Rate", @"Tip of the day title, id 0023"),
-                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0023.Body", nil, [NSBundle mainBundle], @"You can configure how quickly the cursor blinks in “Settings > Advanced.”", @"Tip of the day body, id 0023") },
+                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0023.BodyIn", nil, [NSBundle mainBundle], @"You can configure how quickly the cursor blinks in “%@”.", @"Tip of the day body, id 0023. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceAdvanced) },
 
             @"0024": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0024.Title", nil, [NSBundle mainBundle], @"Shell Integration: Navigation", @"Tip of the day title, id 0024"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0024.Body", nil, [NSBundle mainBundle], @"The Shell Integration feature lets you navigate among shell prompts with ⇧⌘↑ and ⇧⌘↓.", @"Tip of the day body, id 0024"),
@@ -124,15 +133,18 @@
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0029.Body", nil, [NSBundle mainBundle], @"Press ⌘/ to locate your cursor. It’s fun!", @"Tip of the day body, id 0029") },
 
             @"0030": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0030.Title", nil, [NSBundle mainBundle], @"Customize Smart Selection", @"Tip of the day title, id 0030"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0030.Body", nil, [NSBundle mainBundle], @"You can edit Smart Selection regular expressions in “Settings > Profiles > Advanced > Smart Selection.”", @"Tip of the day body, id 0030"),
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0030.BodyIn", nil, [NSBundle mainBundle], @"You can edit Smart Selection regular expressions in “%@”.", @"Tip of the day body, id 0030. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceSmartSelection),
                         kTipUrlKey: @"https://www.iterm2.com/smartselection.html" },
 
             @"0031": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0031.Title", nil, [NSBundle mainBundle], @"Smart Selection Actions", @"Tip of the day title, id 0031"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0031.Body", nil, [NSBundle mainBundle], @"Assign an action to a Smart Selection rule in “Settings > Profiles > Advanced > Smart Selection > Edit Actions.” They go in the context menu and override semantic history on ⌘-click.", @"Tip of the day body, id 0031"),
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0031.BodyIn", nil, [NSBundle mainBundle], @"Assign an action to a Smart Selection rule in “%@”. They go in the context menu and override semantic history on ⌘-click.", @"Tip of the day body, id 0031. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceSmartSelection),
                         kTipUrlKey: @"https://www.iterm2.com/smartselection.html" },
 
             @"0032": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0032.Title", nil, [NSBundle mainBundle], @"Visual Bell", @"Tip of the day title, id 0032"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0032.Body", nil, [NSBundle mainBundle], @"If you want the visual bell to flash the whole screen instead of show a bell icon, you can turn that on in “Settings > Advanced.”", @"Tip of the day body, id 0032") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0032.BodyIn", nil, [NSBundle mainBundle], @"If you want the visual bell to flash the whole screen instead of show a bell icon, you can turn that on in “%@”.", @"Tip of the day body, id 0032. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceAdvanced) },
 
             @"0033": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0033.Title", nil, [NSBundle mainBundle], @"Tab Menu", @"Tip of the day title, id 0033"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0033.Body", nil, [NSBundle mainBundle], @"Right click on a tab to change its color, close tabs after it, or to close all other tabs.", @"Tip of the day body, id 0033") },
@@ -160,7 +172,8 @@
                         kTipUrlKey: @"https://iterm2.com/shell_integration.html" },
 
             @"0040": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0040.Title", nil, [NSBundle mainBundle], @"Shell Integration History", @"Tip of the day title, id 0040"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0040.Body", nil, [NSBundle mainBundle], @"Install Shell Integration and turn on “Settings > General > Save copy/paste and command history to disk” to remember command history per host across restarts of iTerm2.", @"Tip of the day body, id 0040"),
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0040.BodyIn", nil, [NSBundle mainBundle], @"Install Shell Integration and turn on “%@” to remember command history per host across restarts of iTerm2.", @"Tip of the day body, id 0040. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceSavePasteAndCommandHistory),
                         kTipUrlKey: @"https://iterm2.com/shell_integration.html" },
 
             @"0041": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0041.Title", nil, [NSBundle mainBundle], @"Paste File as Base64", @"Tip of the day title, id 0041"),
@@ -177,10 +190,12 @@
                         kTipUrlKey: @"https://iterm2.com/shell_integration.html" },
 
             @"0045": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0045.Title", nil, [NSBundle mainBundle], @"Edge Windows", @"Tip of the day title, id 0045"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0045.Body", nil, [NSBundle mainBundle], @"You can tell your profile to create windows that are attached to one edge of the screen in “Settings > Profiles > Window.” You can resize them by dragging the edges.", @"Tip of the day body, id 0045") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0045.BodyIn", nil, [NSBundle mainBundle], @"You can tell your profile to create windows that are attached to one edge of the screen in “%@”. You can resize them by dragging the edges.", @"Tip of the day body, id 0045. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceProfileWindow) },
 
             @"0046": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0046.Title", nil, [NSBundle mainBundle], @"Tab Color", @"Tip of the day title, id 0046"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0046.Body", nil, [NSBundle mainBundle], @"You can assign colors to tabs in “Settings > Profiles > Colors,” or in the View menu.", @"Tip of the day body, id 0046") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0046.BodyIn", nil, [NSBundle mainBundle], @"You can assign colors to tabs in “%@” or in the View menu.", @"Tip of the day body, id 0046. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceTabColor) },
 
             @"0047": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0047.Title", nil, [NSBundle mainBundle], @"Rectangular Selection", @"Tip of the day title, id 0047"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0047.Body", nil, [NSBundle mainBundle], @"Hold ⌥⌘ while dragging to make a rectangular selection.", @"Tip of the day body, id 0047") },
@@ -192,19 +207,23 @@
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0049.Body", nil, [NSBundle mainBundle], @"Hold ⇧⌥⌘ and drag a session into another session to create or change split panes.", @"Tip of the day body, id 0049") },
 
             @"0050": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0050.Title", nil, [NSBundle mainBundle], @"Cursor Boost", @"Tip of the day title, id 0050"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0050.Body", nil, [NSBundle mainBundle], @"Adjust Cursor Boost in “Settings > Profiles > Colors” to make all colors more muted, except the cursor. Use a bright white cursor and it pops!", @"Tip of the day body, id 0050") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0050.BodyIn", nil, [NSBundle mainBundle], @"Adjust “%@” to make all colors more muted, except the cursor. Use a bright white cursor and it pops!", @"Tip of the day body, id 0050. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceCursorBoost) },
 
             @"0051": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0051.Title", nil, [NSBundle mainBundle], @"Minimum Contrast", @"Tip of the day title, id 0051"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0051.Body", nil, [NSBundle mainBundle], @"Adjust “Minimum Contrast” in “Settings > Profiles > Colors” to ensure text is always legible regardless of text/background color combination.", @"Tip of the day body, id 0051") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0051.BodyIn", nil, [NSBundle mainBundle], @"Adjust “%@” to ensure text is always legible regardless of text/background color combination.", @"Tip of the day body, id 0051. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceMinimumContrast) },
 
             @"0052": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0052.Title", nil, [NSBundle mainBundle], @"Tabs", @"Tip of the day title, id 0052"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0052.Body", nil, [NSBundle mainBundle], @"Normally, new tabs appear at the end of the tab bar. There’s a setting in “Settings > Advanced” to place them next to your current tab.", @"Tip of the day body, id 0052") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0052.BodyIn", nil, [NSBundle mainBundle], @"Normally, new tabs appear at the end of the tab bar. There’s a setting in “%@” to place them next to your current tab.", @"Tip of the day body, id 0052. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceAdvanced) },
 
             @"0053": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0053.Title", nil, [NSBundle mainBundle], @"Base Conversion", @"Tip of the day title, id 0053"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0053.Body", nil, [NSBundle mainBundle], @"Right-click on a number and the context menu shows it converted to hex or decimal as appropriate.", @"Tip of the day body, id 0053") },
 
             @"0054": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0054.Title", nil, [NSBundle mainBundle], @"Saved Searches", @"Tip of the day title, id 0054"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0054.Body", nil, [NSBundle mainBundle], @"In “Settings > Keys” you can assign a keystroke to a search for a regular expression with the “Find Regular Expression…” action.", @"Tip of the day body, id 0054") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0054.BodyIn", nil, [NSBundle mainBundle], @"In “%@” you can assign a keystroke to a search for a regular expression with the “Find Regular Expression…” action.", @"Tip of the day body, id 0054. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceKeyBindings) },
 
             @"0055": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0055.Title", nil, [NSBundle mainBundle], @"Find URLs", @"Tip of the day title, id 0055"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0055.Body", nil, [NSBundle mainBundle], @"Search for URLs using “Edit > Find > Find URLs.” Navigate search results with ⌘G and ⇧⌘G. Open the current selection with ⌥⌘O.", @"Tip of the day body, id 0055") },
@@ -227,7 +246,8 @@
                          kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0061.Body", nil, [NSBundle mainBundle], @"Did you know? If the bell rings too often, you’ll be asked if you’d like to silence it temporarily. iTerm2 cares about your comfort.", @"Tip of the day body, id 0061") },
 
             @"0062" : @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0062.Title", nil, [NSBundle mainBundle], @"Profile Search", @"Tip of the day title, id 0062"),
-                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0062.Body", nil, [NSBundle mainBundle], @"Every list of profiles has a search field (e.g., in ”Settings > Profiles.”) You can use various operators to restrict your search query. Click “Learn More” for all the details.", @"Tip of the day body, id 0062"),
+                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0062.BodyIn", nil, [NSBundle mainBundle], @"Every list of profiles has a search field (for example, in “%@”). You can use various operators to restrict your search query. Click “Learn More” for all the details.", @"Tip of the day body, id 0062. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceProfileGeneral),
                          kTipUrlKey: @"https://iterm2.com/search_syntax.html" },
 
             @"0063": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0063.Title", nil, [NSBundle mainBundle], @"Color Schemes", @"Tip of the day title, id 0063"),
@@ -235,26 +255,31 @@
                         kTipUrlKey: @"https://www.iterm2.com/colorgallery"},
 
             @"0064": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0064.Title", nil, [NSBundle mainBundle], @"ASCII/Non-Ascii Fonts", @"Tip of the day title, id 0064"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0064.Body", nil, [NSBundle mainBundle], @"You can have a separate font for ASCII versus non-ASCII text. Enable it in “Settings > Profiles > Text.”", @"Tip of the day body, id 0064") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0064.BodyIn", nil, [NSBundle mainBundle], @"You can have a separate font for ASCII versus non-ASCII text. Enable it in “%@”.", @"Tip of the day body, id 0064. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceNonASCIIFont) },
 
             @"0065": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0065.Title", nil, [NSBundle mainBundle], @"Coprocesses", @"Tip of the day title, id 0065"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0065.Body", nil, [NSBundle mainBundle], @"A coprocess is a job, such as a shell script, that has a special relationship with a particular iTerm2 session. All output in a terminal window (that is, what you see on the screen) is also input to the coprocess. All output from the coprocess acts like text that the user is typing at the keyboard.", @"Tip of the day body, id 0065"),
                         kTipUrlKey: @"https://iterm2.com/coprocesses.html" },
 
             @"0066": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0066.Title", nil, [NSBundle mainBundle], @"Touch Bar Customization", @"Tip of the day title, id 0066"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0066.Body", nil, [NSBundle mainBundle], @"You can customize the touch bar by selecting “View > Customize Touch Bar.” You can add a tab bar for full-screen mode, a user-customizable status button, and you can even define your own touch bar buttons in Settings > Keys. There’s also a new shell integration tool to customize touch bar function key labels.", @"Tip of the day body, id 0066") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0066.BodyIn", nil, [NSBundle mainBundle], @"You can customize the touch bar by selecting “View > Customize Touch Bar.” You can add a tab bar for full-screen mode, a user-customizable status button, and you can even define your own touch bar buttons in “%@”. There’s also a new shell integration tool to customize touch bar function key labels.", @"Tip of the day body, id 0066. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceKeyBindings) },
 
             @"0067": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0067.Title", nil, [NSBundle mainBundle], @"Ligatures", @"Tip of the day title, id 0067"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0067.Body", nil, [NSBundle mainBundle], @"If you use a font that supports ligatures, you can enable ligature support in Settings > Profiles > Text.", @"Tip of the day body, id 0067") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0067.BodyIn", nil, [NSBundle mainBundle], @"If you use a font that supports ligatures, you can enable ligature support in “%@”.", @"Tip of the day body, id 0067. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceLigatures) },
 
             @"0068": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0068.Title", nil, [NSBundle mainBundle], @"Floating Hotkey Window", @"Tip of the day title, id 0068"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0068.Body", nil, [NSBundle mainBundle], @"New in 3.1: You can configure your hotkey window to appear over other apps’ full screen windows. Turn on “Floating Window” in “Settings > Profiles > Keys > Customize Hotkey Window.”", @"Tip of the day body, id 0068") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0068.BodyIn", nil, [NSBundle mainBundle], @"New in 3.1: You can configure your hotkey window to appear over other apps’ full screen windows. Turn on “%@”.", @"Tip of the day body, id 0068. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceHotkeyWindowFloats) },
 
             @"0069": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0069.Title", nil, [NSBundle mainBundle], @"Multiple Hotkey Windows", @"Tip of the day title, id 0069"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0069.Body", nil, [NSBundle mainBundle], @"New in 3.1: You can have multiple hotkey windows. Each profile can have one or more hotkeys.", @"Tip of the day body, id 0069") },
 
             @"0070": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0070.Title", nil, [NSBundle mainBundle], @"Double-Tap Hotkey", @"Tip of the day title, id 0070"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0070.Body", nil, [NSBundle mainBundle], @"New in 3.1: You can configure a hotkey window to open on double-tap of a modifier in “Settings > Profiles > Keys > Customize Hotkey Window.”", @"Tip of the day body, id 0070") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0070.BodyIn", nil, [NSBundle mainBundle], @"New in 3.1: You can configure a hotkey window to open on double-tap of a modifier in “%@”.", @"Tip of the day body, id 0070. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceHotkeyDoubleTap) },
 
             @"0071": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0071.Title", nil, [NSBundle mainBundle], @"Buried Sessions", @"Tip of the day title, id 0071"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0071.Body", nil, [NSBundle mainBundle], @"You can “bury” a session with “Session > Bury Session.” It remains hidden until you restore it by selecting it from “Session > Buried Sessions > Your session.”", @"Tip of the day body, id 0071") },
@@ -268,13 +293,16 @@
                         kTipUrlKey: @"https://iterm2.com/3.3/documentation-status-bar.html" },
 
             @"0074": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0074.Title", nil, [NSBundle mainBundle], @"Minimal Theme", @"Tip of the day title, id 0074"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0074.Body", nil, [NSBundle mainBundle], @"Try the “Minimal” and “Compact” themes to reduce visual clutter. You can set it in “Settings > Appearance > General.”", @"Tip of the day body, id 0074") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0074.BodyIn", nil, [NSBundle mainBundle], @"Try the “Minimal” and “Compact” themes to reduce visual clutter. You can set it in “%@”.", @"Tip of the day body, id 0074. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceTheme) },
 
             @"0076": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0076.Title", nil, [NSBundle mainBundle], @"Session Titles", @"Tip of the day title, id 0076"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0076.Body", nil, [NSBundle mainBundle], @"You can configure which elements are present in session titles in “Settings > Profiles > General > Title.”", @"Tip of the day body, id 0076") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0076.BodyIn", nil, [NSBundle mainBundle], @"You can configure which elements are present in session titles in “%@”.", @"Tip of the day body, id 0076. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceTitleComponents) },
 
             @"0077": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0077.Title", nil, [NSBundle mainBundle], @"Tab Icons", @"Tip of the day title, id 0077"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0077.Body", nil, [NSBundle mainBundle], @"Tabs can show an icon indicating the current application. Configure it in “Settings > Profiles > General > Icon.”", @"Tip of the day body, id 0077") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0077.BodyIn", nil, [NSBundle mainBundle], @"Tabs can show an icon indicating the current application. Configure it in “%@”.", @"Tip of the day body, id 0077. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceIconSetting) },
 
             @"0078": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0078.Title", nil, [NSBundle mainBundle], @"Drag Window by Tab", @"Tip of the day title, id 0078"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0078.Body", nil, [NSBundle mainBundle], @"Hold ⌥ while dragging a tab to move the window. This is useful in the Compact and Minimal themes, which have a very small area for dragging the window.", @"Tip of the day body, id 0078") },
@@ -308,7 +336,8 @@
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0087.Body", nil, [NSBundle mainBundle], @"Navigate your command history effortlessly with “named marks” by assigning names to lines in the terminal.", @"Tip of the day body, id 0087") },
 
             @"0088": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0088.Title", nil, [NSBundle mainBundle], @"Font Assignments", @"Tip of the day title, id 0088"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0088.Body", nil, [NSBundle mainBundle], @"You can assign specific fonts to Unicode ranges. Use 'Settings > Profiles > Text > Manage Special Exceptions' to manage it and to install a huge set of Powerline symbols.", @"Tip of the day body, id 0088") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0088.BodyIn", nil, [NSBundle mainBundle], @"You can assign specific fonts to Unicode ranges. Use “%@” to manage it and to install a huge set of Powerline symbols.", @"Tip of the day body, id 0088. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceSpecialExceptions) },
 
             @"0089": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0089.Title", nil, [NSBundle mainBundle], @"Disable Transparency", @"Tip of the day title, id 0089"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0089.Body", nil, [NSBundle mainBundle], @"Maintain clarity in your active window while enjoying transparency in background windows by using 'View > Disable transparency in key window'.", @"Tip of the day body, id 0089") },
@@ -320,7 +349,8 @@
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0091.Body", nil, [NSBundle mainBundle], @"Execute a series of actions in order with a single shortcut using “sequence” key bindings.", @"Tip of the day body, id 0091") },
 
             @"0092": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0092.Title", nil, [NSBundle mainBundle], @"Export/Import Settings", @"Tip of the day title, id 0092"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0092.Body", nil, [NSBundle mainBundle], @"Easily backup or transfer your iTerm2 settings using the Export/Import feature in “Settings > General > Settings”.", @"Tip of the day body, id 0092") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0092.BodyIn", nil, [NSBundle mainBundle], @"Easily backup or transfer your iTerm2 settings using the Export/Import feature in “%@”.", @"Tip of the day body, id 0092. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceSettingsExportImport) },
 
             @"0093": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0093.Title", nil, [NSBundle mainBundle], @"Multi-Session Bindings", @"Tip of the day title, id 0093"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0093.Body", nil, [NSBundle mainBundle], @"Apply key bindings uniformly across multiple sessions for consistent control in different tabs or windows.", @"Tip of the day body, id 0093") },
@@ -398,11 +428,13 @@
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0117.Body", nil, [NSBundle mainBundle], @"iTerm2 now has an AI Chat feature! Use “Window > AI Chats” or “Edit > Explain Output with AI”. The assistant can interact with your terminal (with your permission) and explain command output, adding annotations right in the terminal.", @"Tip of the day body, id 0117") },
 
             @"0118": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0118.Title", nil, [NSBundle mainBundle], @"Web Browser Profiles", @"Tip of the day title, id 0118"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0118.Body", nil, [NSBundle mainBundle], @"You can configure a profile to be a web browser! In “Settings > Profiles > General”, set “Profile Type” to “Web Browser”. Key bindings, smart selection, and the password manager all work in browser sessions.", @"Tip of the day body, id 0118"),
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0118.BodyIn", nil, [NSBundle mainBundle], @"You can configure a profile to be a web browser! In “%@”, set “Profile Type” to “Web Browser”. Key bindings, smart selection, and the password manager all work in browser sessions.", @"Tip of the day body, id 0118. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceProfileGeneral),
                         kTipUrlKey: @"https://iterm2.com/documentation-web.html" },
 
             @"0119": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0119.Title", nil, [NSBundle mainBundle], @"Adjacent Timestamps", @"Tip of the day title, id 0119"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0119.Body", nil, [NSBundle mainBundle], @"Timestamps can now be shown next to terminal content instead of overlapping. Configure it in “Settings > Profiles > Session > Timestamps”. Right-click on any line and select “Set Baseline for Relative Timestamps” to see time elapsed between lines.", @"Tip of the day body, id 0119") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0119.BodyIn", nil, [NSBundle mainBundle], @"Timestamps can now be shown next to terminal content instead of overlapping. Configure it in “%@”. Right-click on any line and select “Set Baseline for Relative Timestamps” to see time elapsed between lines.", @"Tip of the day body, id 0119. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceShowTimestamps) },
 
             @"0120": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0120.Title", nil, [NSBundle mainBundle], @"Pretty-Print JSON", @"Tip of the day title, id 0120"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0120.Body", nil, [NSBundle mainBundle], @"Select a block of JSON text and choose “Edit > Replace Selection > Replace with Pretty-Printed JSON” to make it readable. Perfect for debugging API responses and log files.", @"Tip of the day body, id 0120") },
@@ -411,7 +443,8 @@
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0121.Body", nil, [NSBundle mainBundle], @"Open Quickly (⇧⌘O) is now a command palette! Just type the name of a menu item to activate it.", @"Tip of the day body, id 0121") },
 
             @"0122": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0122.Title", nil, [NSBundle mainBundle], @"Click Paths in Shell Prompts", @"Tip of the day title, id 0122"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0122.Body", nil, [NSBundle mainBundle], @"Enable “Settings > Profiles > Terminal > Click on a path in a shell prompt to open Navigator” to navigate your filesystem by clicking on paths in your prompt. Requires Shell Integration.", @"Tip of the day body, id 0122") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0122.BodyIn", nil, [NSBundle mainBundle], @"Enable “%@” to navigate your filesystem by clicking on paths in your prompt. Requires Shell Integration.", @"Tip of the day body, id 0122. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferencePromptPathClickOpensNavigator) },
 
             @"0123": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0123.Title", nil, [NSBundle mainBundle], @"SSH File Browser", @"Tip of the day title, id 0123"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0123.Body", nil, [NSBundle mainBundle], @"When connected via SSH Integration, use “Shell > ssh > Download Files” to browse and download files from the remote host without opening a new connection. Files on SSH hosts also appear in file open/save dialogs!", @"Tip of the day body, id 0123") },
@@ -429,7 +462,8 @@
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0127.Body", nil, [NSBundle mainBundle], @"Choose iTerm2 > Install Claude Code Integration to see whether Claude Code is working, waiting on you, or done right on its tab. A Claude Code workgroup adds a Code Review session that reviews Claude’s changes and can send its findings back to Claude.", @"Tip of the day body, id 0127") },
 
             @"0128": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0128.Title", nil, [NSBundle mainBundle], @"Workgroups", @"Tip of the day title, id 0128"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0128.Body", nil, [NSBundle mainBundle], @"A workgroup turns a session into a group of related sessions, such as a main program with a reviewer or a log viewer beside it, each with its own toolbar for switching between them. Set them up in “Settings > Arrangements > Workgroups.”", @"Tip of the day body, id 0128") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0128.BodyIn", nil, [NSBundle mainBundle], @"A workgroup turns a session into a group of related sessions, such as a main program with a reviewer or a log viewer beside it, each with its own toolbar for switching between them. Set them up in “%@”.", @"Tip of the day body, id 0128. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceWorkgroups) },
 
             @"0129": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0129.Title", nil, [NSBundle mainBundle], @"iTerm2 Buddy", @"Tip of the day title, id 0129"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0129.Body", nil, [NSBundle mainBundle], @"iTerm2 Buddy is an iPhone app that lets you watch and type into your terminal sessions, answer AI chat permission requests, and get push notifications when a session needs you. Everything is end-to-end encrypted. Pair your phone in iTerm2 > Companion Device Settings.", @"Tip of the day body, id 0129") },
@@ -456,7 +490,8 @@
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0136.Body", nil, [NSBundle mainBundle], @"Window > Cockpit shows all your sessions in one place. The composer at its bottom sends a command to many sessions at once: type @ to pick sessions, tabs, or windows, then type the command.", @"Tip of the day body, id 0136") },
 
             @"0137": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0137.Title", nil, [NSBundle mainBundle], @"Control-Tab Switcher", @"Tip of the day title, id 0137"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0137.Body", nil, [NSBundle mainBundle], @"Turn on the Control-Tab Switcher in “Settings > Appearance > Tabs.” Then holding Control while pressing Tab shows the window’s tabs, most recently used first, with a preview of the highlighted one. Release Control to switch.", @"Tip of the day body, id 0137") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0137.BodyIn", nil, [NSBundle mainBundle], @"Turn on the Control-Tab Switcher with “%@”. Then holding Control while pressing Tab shows the window’s tabs, most recently used first, with a preview of the highlighted one. Release Control to switch.", @"Tip of the day body, id 0137. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceTabSwitcher) },
 
             @"0138": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0138.Title", nil, [NSBundle mainBundle], @"Suppressed Alerts", @"Tip of the day title, id 0138"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0138.Body", nil, [NSBundle mainBundle], @"Changed your mind about an alert you told iTerm2 not to show again? iTerm2 > Suppressed Alerts… lists them so you can turn them back on.", @"Tip of the day body, id 0138") },
@@ -465,16 +500,19 @@
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0139.Body", nil, [NSBundle mainBundle], @"The it2 command lets you control iTerm2 from the shell: create windows and tabs, set a session’s status, read and set variables, send a notification to your phone, and more. It’s available wherever Shell Integration is installed, including hosts reached through SSH Integration. Run “it2 --help” to get started.", @"Tip of the day body, id 0139") },
 
             @"0140": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0140.Title", nil, [NSBundle mainBundle], @"Prevent Sleep", @"Tip of the day title, id 0140"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0140.Body", nil, [NSBundle mainBundle], @"A setting in “Settings > Profiles > Session” keeps your Mac awake while a session with that profile exists. Pair it with a “Set Profile Setting” trigger to stay awake only while a long-running job is active.", @"Tip of the day body, id 0140") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0140.BodyIn", nil, [NSBundle mainBundle], @"A setting in “%@” keeps your Mac awake while a session with that profile exists. Pair it with a “Set Profile Setting” trigger to stay awake only while a long-running job is active.", @"Tip of the day body, id 0140. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceProfileSession) },
 
             @"0141": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0141.Title", nil, [NSBundle mainBundle], @"Bind Settings to Expressions", @"Tip of the day title, id 0141"),
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0141.Body", nil, [NSBundle mainBundle], @"Right-click a color or checkbox in Settings and choose “Bind to Expression” to compute its value from an expression, such as a user-defined variable. The setting updates whenever the value changes.", @"Tip of the day body, id 0141") },
 
             @"0142": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0142.Title", nil, [NSBundle mainBundle], @"AI Providers", @"Tip of the day title, id 0142"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0142.Body", nil, [NSBundle mainBundle], @"AI Chat works with OpenAI, Anthropic, Gemini, DeepSeek, Grok, and models on your own computer through Ollama, and you can configure more than one at once. Set them up in “Settings > General > AI.”", @"Tip of the day body, id 0142") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0142.BodyIn", nil, [NSBundle mainBundle], @"AI Chat works with OpenAI, Anthropic, Gemini, DeepSeek, Grok, and models on your own computer through Ollama, and you can configure more than one at once. Set them up in “%@”.", @"Tip of the day body, id 0142. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceAiGeneral) },
 
             @"0143": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0143.Title", nil, [NSBundle mainBundle], @"Tabs on the Side", @"Tip of the day title, id 0143"),
-                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0143.Body", nil, [NSBundle mainBundle], @"Tabs can go on the left or right side of the window, which leaves room for long titles. Change “Tab bar location” in “Settings > Appearance > Tabs.”", @"Tip of the day body, id 0143") },
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0143.BodyIn", nil, [NSBundle mainBundle], @"Tabs can go on the left or right side of the window, which leaves room for long titles. Change it in “%@”.", @"Tip of the day body, id 0143. %@ is the path to a setting in Settings, such as “Settings › General › Magic › GPU rendering”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form (as in German “unter „%@“” or Russian “в разделе «%@»”)."),
+                        kTipSettingsPathReferenceKey: @(iTermSettingsPathReferenceTabBarLocation) },
 
 // IMPORTANT: When updating this, also update it2tip
             };

@@ -92,6 +92,21 @@ struct LRUDictionary<Key: Hashable, Value> {
     var keys: [Key: Value].Keys {
         return dict.keys
     }
+
+    // The sum of the costs of the entries.
+    var totalCost: Int {
+        return evictionPolicy.totalCost
+    }
+
+    // The total cost above which entries are evicted.
+    var maximumSize: Int {
+        return evictionPolicy.maximumSize
+    }
+
+    // The cost the entry with `key` was inserted with, or nil if there is no such entry.
+    func cost(forKey key: Key) -> Int? {
+        return evictionPolicy.cost(for: key)
+    }
 }
 
 extension LRUDictionary: Sequence {
@@ -107,7 +122,7 @@ class LRUEvictionPolicy<Element: Hashable> {
     }
     private var itemsByUse = DoublyLinkedList<Item>()
     private var nodesByKey = [Element: DLLNode<Item>]()
-    private var totalCost = 0
+    private(set) var totalCost = 0
     let maximumSize: Int
 
     init(maximumSize: Int) {

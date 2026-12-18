@@ -42,6 +42,10 @@ final class TmuxWorkgroupAttacher: NSObject {
     private var leaderPanesAwaitingSessions = Set<Int>()
 
     /// For TmuxController, which lists windows with this option to recognize parked ones.
+    /// The first tmux that survives a client detaching while it has every-pane or every-window
+    /// subscriptions.
+    @objc static let minimumVersionForSubscriptions = "3.7"
+
     @objc static var parkedOptionName: String {
         return TmuxWorkgroupState.parkedOptionName
     }
@@ -67,6 +71,15 @@ final class TmuxWorkgroupAttacher: NSObject {
             if self?.identity == nil {
                 RLog("TmuxWorkgroupAttacher: tmux did not report this client's identity: \(reply ?? "(error)")")
             }
+        }
+        // Before 3.7, tmux checks subscriptions with no session while a detaching client is between
+        // leaving its session and closing its connection, and an every-pane or every-window one
+        // then crashes the server (GitLab issue 13249). On those versions instances are adopted
+        // only when the connection starts, and changes made by other clients are not followed.
+        guard gateway.versionAtLeastDecimalNumber(with: Self.minimumVersionForSubscriptions) else {
+            RLog("TmuxWorkgroupAttacher: not following workgroup changes because tmux is older than \(Self.minimumVersionForSubscriptions)")
+            refresh()
+            return
         }
         subscription = gateway.subscribe(toFormat: "#{\(TmuxWorkgroupState.paneOptionName)}",
                                          target: "%*") { [weak self] _, _ in

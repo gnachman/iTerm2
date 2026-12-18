@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/il-origin-mode.case. Do not edit by hand.
+# case-sha256: e45dc660052a4594a72b9e2f7702b571b46719b79cbb32cd7f44c208475f9ab9
+# IL (CSI L) with a scroll region of rows 2 to 4, origin mode on, and the cursor on row 1, column 5 of the region.
+size 20x6
+|abcdefghijklmnopqrst|
+|                    |
+|ABCDEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|                    |
+|                    |
+cursor row 2 col 1

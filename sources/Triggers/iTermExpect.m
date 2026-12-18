@@ -223,7 +223,12 @@
 - (void)cancelExpectation:(iTermExpectation *)expectation {
     _dirty = YES;
     if (expectation != nil) {
-        RLog(@"cancel %@ dry=%d", expectation, _dry);
+        // The regular expression can be built from text the user pasted, so
+        // only its length goes to the retrospective log.
+        RLog(@"cancel %@ dry=%d",
+             RLogRedact(expectation,
+                        [NSString stringWithFormat:@"%p regexLength=%@", expectation, @(expectation.regex.length)]),
+             _dry);
     }
     [expectation cancel];
     [_expectations removeObject:expectation];

@@ -13,6 +13,7 @@
 #import "iTermStatusBarSetupKnobsViewController.h"
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarTextComponent.h"
+#import "iTerm2SharedARC-Swift.h"
 
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"

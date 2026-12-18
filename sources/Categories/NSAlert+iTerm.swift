@@ -15,7 +15,7 @@ extension NSAlert {
     func runSheetModal(for window: NSWindow) -> NSApplication.ModalResponse {
         DLog("Run sheet modal for window \(window)")
 
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp?.activate(ignoringOtherApps: true)
 
         // If the parent window is closed before the sheet is dismissed, the
         // completion handler never fires and runModal(for:) would block
@@ -28,8 +28,8 @@ extension NSAlert {
             // iTermRunModalForWindowAbortingIfParentCloses has already
             // aborted it, so stopping here could hit whatever modal is
             // current now.
-            if NSApp.modalWindow === self.window {
-                NSApp.stopModal(withCode: returnCode)
+            if NSApp?.modalWindow === self.window {
+                NSApp?.stopModal(withCode: returnCode)
             }
         }
         return iTermRunModalForWindowAbortingIfParentCloses(self.window, window)

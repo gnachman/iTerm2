@@ -1,0 +1,10 @@
+# ed0-last-column
+description: ED 0 (CSI J) with the cursor on the last column of row 2 and no wrap pending.
+# Row 1 holds lower-case letters, row 2 digits and row 3 upper-case letters.
+# Then the cursor goes to the last column of row 2, so no wrap is pending.
+send: \e[1;1Habcdefghijklmnopqrst
+send: \e[2;1H01234567890123456789
+send: \e[3;1HABCDEFGHIJKLMNOPQRST
+send: \e[2;20H
+# The sequence under test.
+send: \e[J

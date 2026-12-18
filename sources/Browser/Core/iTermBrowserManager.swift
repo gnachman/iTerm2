@@ -75,6 +75,9 @@ protocol iTermBrowserManagerDelegate: AnyObject, iTermBrowserFindManagerDelegate
     func browserManagerBroadcastWebViews(_ browserManager: iTermBrowserManager) -> [iTermBrowserWebView]
     func browserManager<T>(_ browserManager: iTermBrowserManager, announce: BrowserAnnouncement<T>) async -> T?
     func browserManager(_ browserManager: iTermBrowserManager, handleKeyDown event: NSEvent) -> Bool
+    // The stable ID of the session that shows this browser, or nil if there
+    // is none.
+    func browserManagerSessionStableID(_ browserManager: iTermBrowserManager) -> String?
 }
 
 @objc(iTermBrowserManager)
@@ -95,7 +98,7 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
     private(set) var favicon: NSImage?
     private var _findManager = iTermBrowserFindManager.create()
     private var adblockManager: iTermBrowserAdblockManager?
-    private var notificationHandler: iTermBrowserNotificationHandler?
+    private(set) var notificationHandler: iTermBrowserNotificationHandler?
     private var hoverLinkHandler = iTermBrowserHoverLinkHandler()
     private(set) var copyModeHandler = iTermBrowserCopyModeHandler.create()
     let passwordWriter = iTermBrowserPasswordWriter()
@@ -138,19 +141,23 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
         Bundle(path: "/Applications/Safari.app")?.infoDictionary?["CFBundleShortVersionString"] as? String
     }()
 
+    // `profileObserver` serves the settings of this web view, such as its zoom and triggers.
+    // `sharedStateProfileObserver` and `profileMutator` are given to the browser user state,
+    // which every session of the same user shares; it keeps the ones it was created with.
     init(user: iTermBrowserUser,
          configuration: WKWebViewConfiguration?,
          sessionGuid: String,
          historyController: iTermBrowserHistoryController,
          navigationState: iTermBrowserNavigationState,
-         profileObserver: iTermProfilePreferenceObserver,
+         profileObserver: any iTermBrowserProfileObserving,
+         sharedStateProfileObserver: iTermProfilePreferenceObserver,
          profileMutator: iTermProfilePreferenceMutator,
          pointerController: PointerController) {
         self.user = user
         self.userState = iTermBrowserUserState.instance(
             for: user,
             configuration: iTermBrowserUserState.Configuration(user: user),
-            profileObserver: profileObserver,
+            profileObserver: sharedStateProfileObserver,
             profileMutator: profileMutator)
         self.sessionGuid = sessionGuid
         self.historyController = historyController
@@ -437,7 +444,7 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
     }
 
     private func setupWebView(configuration preferredConfiguration: WKWebViewConfiguration?,
-                              profileObserver: iTermProfilePreferenceObserver,
+                              profileObserver: any iTermBrowserProfileObserving,
                               pointerController: PointerController) {
         // Setup adblocking. This has to be done early because it's needed when applying the proxy configuration.
         setupAdblocking()
@@ -561,7 +568,7 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
         let containsOrigin = await checkWebViewContainsOrigin(origin)
         
         if containsOrigin {
-            RLog("Reloading browser session \(sessionGuid) due to revoked permission for origin: \(origin)")
+            RLog("Reloading browser session \(sessionGuid) due to revoked permission for origin: \(redacted: origin)")
             reload()
         }
     }
@@ -657,6 +664,19 @@ class iTermBrowserManager: NSObject, WKURLSchemeHandler, WKScriptMessageHandler 
         return currentMainFrameHTTPMethod
     }
     
+    // Tells the page that the user clicked a notification that the page posted.
+    func webNotificationWasClicked(id notificationID: String) {
+        notificationHandler?.notificationWasClicked(id: notificationID, webView: webView)
+    }
+
+    // Forgets which frames posted the page's notifications and removes those
+    // notifications from Notification Center, because the web view and all
+    // its frames are about to go away.
+    func webViewWillBeTornDown() {
+        notificationHandler?.forgetPostingFrames()
+        iTermBrowserGeolocationHandler.instance(for: user)?.forgetOperations(for: webView)
+    }
+
     func loadURL(_ urlString: String) {
         guard let url = normalizeURL(urlString) else {
             // TODO: Handle invalid URL
@@ -1113,7 +1133,9 @@ extension iTermBrowserManager {
             graphDiscovery.handleMessage(webView: webView, message: message)
 
         case iTermBrowserNotificationHandler.messageHandlerName:
-            notificationHandler?.handleMessage(webView: webView, message: message)
+            notificationHandler?.handleMessage(webView: webView,
+                                               message: message,
+                                               sessionStableID: delegate?.browserManagerSessionStableID(self))
 
         case iTermBrowserGeolocationHandler.messageHandlerName:
             iTermBrowserGeolocationHandler.instance(for: user)?.handleMessage(webView: webView, message: message)
@@ -1286,6 +1308,20 @@ extension iTermBrowserManager: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         basicAuth.didCommit(navigation)
 
+        // The old page's frames are gone, so nothing can handle a click on
+        // the notifications it posted. Forget which frames posted them and
+        // remove them from Notification Center.
+        notificationHandler?.forgetPostingFrames()
+
+        // The old page's scripts are gone too, so forget its location
+        // requests and watches.
+        iTermBrowserGeolocationHandler.instance(for: user)?.forgetOperations(for: self.webView)
+
+        // Until the new document's scripts report that they installed
+        // themselves, make no unasked call into the main frame.
+        notificationHandler?.forgetMainFrameScript()
+        iTermBrowserGeolocationHandler.instance(for: user)?.forgetMainFrameScript(for: self.webView)
+
         // URL is now committed, update UI
         notifyDelegateOfUpdates()
         
@@ -1329,13 +1365,18 @@ extension iTermBrowserManager: WKNavigationDelegate {
             delegate?.browserManager(self, didUpdateBackgroundColor: color)
         }
 
-        // Update permission states for geolocation
+        // Update permission states for geolocation and notifications
         if let url = webView.url {
             let originString = iTermBrowserPermissionManager.normalizeOrigin(from: url)
             Task {
                 await iTermBrowserGeolocationHandler.instance(for: user)?.updatePermissionState(
                     for: originString,
                     webView: self.webView)
+            }
+            if let notificationHandler {
+                Task {
+                    await notificationHandler.updatePermissionState(for: originString, webView: self.webView)
+                }
             }
         }
 

@@ -308,12 +308,14 @@ the baseline and exited 1 (`Verdict: FAIL`). Entry 2.1 was first seen
 accepted on 2026-11-21, in the full-suite run of section 1 and in a
 targeted run of `ModernTests/TabLifetimeWitnessTests`.
 
-**The gate command** for a unit that needs the thread sanitizer (concurrency.md
-section 10): `tools/swift_migration/sanitizer_tests.sh thread TEST ...` for
-its targeted tests, and `tools/swift_migration/sanitizer_tests.sh thread`
-for the whole suite (serially; run `dsymutil` on the thread build's
-`iTerm2.debug.dylib` between `--build-only` and `--no-build` for file and
-line). It passes when it exits 0 and its last line is `Verdict: PASS`. On
+**The commands.** No unit's gate runs the thread sanitizer (concurrency.md
+section 10; the owner, 2026-12-10, decisions.md):
+`tools/swift_migration/sanitizer_tests.sh thread` runs the whole suite
+among the closing checks, and `sanitizer_tests.sh thread TEST ...` runs a
+unit's targeted tests only to attribute a report from that run to it
+(lifecycle.md section 5). The whole suite runs serially; run `dsymutil`
+on the thread build's `iTerm2.debug.dylib` between `--build-only` and `--no-build` for file and
+line. It passes when it exits 0 and its last line is `Verdict: PASS`. On
 the full-suite run of 2026-11-21 it exited 65 (two failed tests) with
 `Verdict: FAIL` (entry 2.3 was not yet in the baseline); with 2.3 added, the
 same reports give `Verdict: PASS` (checked by running

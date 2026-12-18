@@ -2621,12 +2621,13 @@ GPBEnumDescriptor *ITMStatusBarComponentResponse_Status_EnumDescriptor(void) {
   if (!descriptor) {
     static const char *valueNames =
         "Ok\000SessionNotFound\000RequestMalformed\000Inva"
-        "lidIdentifier\000";
+        "lidIdentifier\000NotVisible\000";
     static const int32_t values[] = {
         ITMStatusBarComponentResponse_Status_Ok,
         ITMStatusBarComponentResponse_Status_SessionNotFound,
         ITMStatusBarComponentResponse_Status_RequestMalformed,
         ITMStatusBarComponentResponse_Status_InvalidIdentifier,
+        ITMStatusBarComponentResponse_Status_NotVisible,
     };
     GPBEnumDescriptor *worker =
         [GPBEnumDescriptor allocDescriptorForName:GPBNSStringifySymbol(ITMStatusBarComponentResponse_Status)
@@ -2648,6 +2649,7 @@ BOOL ITMStatusBarComponentResponse_Status_IsValidValue(int32_t value__) {
     case ITMStatusBarComponentResponse_Status_SessionNotFound:
     case ITMStatusBarComponentResponse_Status_RequestMalformed:
     case ITMStatusBarComponentResponse_Status_InvalidIdentifier:
+    case ITMStatusBarComponentResponse_Status_NotVisible:
       return YES;
     default:
       return NO;
@@ -13567,6 +13569,7 @@ typedef struct ITMListSessionsResponse_Tab__storage_ {
 @dynamic hasCommand, command;
 @dynamic customProfilePropertiesArray, customProfilePropertiesArray_Count;
 @dynamic hasSelectTab, selectTab;
+@dynamic hasProfileGuid, profileGuid;
 
 typedef struct ITMCreateTabRequest__storage_ {
   uint32_t _has_storage_[1];
@@ -13575,6 +13578,7 @@ typedef struct ITMCreateTabRequest__storage_ {
   NSString *windowId;
   NSString *command;
   NSMutableArray *customProfilePropertiesArray;
+  NSString *profileGuid;
 } ITMCreateTabRequest__storage_;
 
 // This method is threadsafe because it is initially called
@@ -13636,6 +13640,15 @@ typedef struct ITMCreateTabRequest__storage_ {
         .offset = 5,  // Stored in _has_storage_ to save space.
         .flags = GPBFieldOptional,
         .dataType = GPBDataTypeBool,
+      },
+      {
+        .name = "profileGuid",
+        .dataTypeSpecific.clazz = Nil,
+        .number = ITMCreateTabRequest_FieldNumber_ProfileGuid,
+        .hasIndex = 6,
+        .offset = (uint32_t)offsetof(ITMCreateTabRequest__storage_, profileGuid),
+        .flags = GPBFieldOptional,
+        .dataType = GPBDataTypeString,
       },
     };
     GPBDescriptor *localDescriptor =
@@ -13741,13 +13754,16 @@ GPBEnumDescriptor *ITMCreateTabResponse_Status_EnumDescriptor(void) {
   if (!descriptor) {
     static const char *valueNames =
         "Ok\000InvalidProfileName\000InvalidWindowId\000In"
-        "validTabIndex\000MissingSubstitution\000";
+        "validTabIndex\000MissingSubstitution\000Invali"
+        "dProfileGuid\000ConflictingProfileSources\000";
     static const int32_t values[] = {
         ITMCreateTabResponse_Status_Ok,
         ITMCreateTabResponse_Status_InvalidProfileName,
         ITMCreateTabResponse_Status_InvalidWindowId,
         ITMCreateTabResponse_Status_InvalidTabIndex,
         ITMCreateTabResponse_Status_MissingSubstitution,
+        ITMCreateTabResponse_Status_InvalidProfileGuid,
+        ITMCreateTabResponse_Status_ConflictingProfileSources,
     };
     GPBEnumDescriptor *worker =
         [GPBEnumDescriptor allocDescriptorForName:GPBNSStringifySymbol(ITMCreateTabResponse_Status)
@@ -13770,6 +13786,8 @@ BOOL ITMCreateTabResponse_Status_IsValidValue(int32_t value__) {
     case ITMCreateTabResponse_Status_InvalidWindowId:
     case ITMCreateTabResponse_Status_InvalidTabIndex:
     case ITMCreateTabResponse_Status_MissingSubstitution:
+    case ITMCreateTabResponse_Status_InvalidProfileGuid:
+    case ITMCreateTabResponse_Status_ConflictingProfileSources:
       return YES;
     default:
       return NO;
@@ -13785,6 +13803,7 @@ BOOL ITMCreateTabResponse_Status_IsValidValue(int32_t value__) {
 @dynamic hasBefore, before;
 @dynamic hasProfileName, profileName;
 @dynamic customProfilePropertiesArray, customProfilePropertiesArray_Count;
+@dynamic hasProfileGuid, profileGuid;
 
 typedef struct ITMSplitPaneRequest__storage_ {
   uint32_t _has_storage_[1];
@@ -13792,6 +13811,7 @@ typedef struct ITMSplitPaneRequest__storage_ {
   NSString *session;
   NSString *profileName;
   NSMutableArray *customProfilePropertiesArray;
+  NSString *profileGuid;
 } ITMSplitPaneRequest__storage_;
 
 // This method is threadsafe because it is initially called
@@ -13844,6 +13864,15 @@ typedef struct ITMSplitPaneRequest__storage_ {
         .offset = (uint32_t)offsetof(ITMSplitPaneRequest__storage_, customProfilePropertiesArray),
         .flags = GPBFieldRepeated,
         .dataType = GPBDataTypeMessage,
+      },
+      {
+        .name = "profileGuid",
+        .dataTypeSpecific.clazz = Nil,
+        .number = ITMSplitPaneRequest_FieldNumber_ProfileGuid,
+        .hasIndex = 5,
+        .offset = (uint32_t)offsetof(ITMSplitPaneRequest__storage_, profileGuid),
+        .flags = GPBFieldOptional,
+        .dataType = GPBDataTypeString,
       },
     };
     GPBDescriptor *localDescriptor =
@@ -13963,13 +13992,16 @@ GPBEnumDescriptor *ITMSplitPaneResponse_Status_EnumDescriptor(void) {
     static const char *valueNames =
         "Ok\000SessionNotFound\000InvalidProfileName\000Ca"
         "nnotSplit\000MalformedCustomProfileProperty"
-        "\000";
+        "\000InvalidProfileGuid\000ConflictingProfileSo"
+        "urces\000";
     static const int32_t values[] = {
         ITMSplitPaneResponse_Status_Ok,
         ITMSplitPaneResponse_Status_SessionNotFound,
         ITMSplitPaneResponse_Status_InvalidProfileName,
         ITMSplitPaneResponse_Status_CannotSplit,
         ITMSplitPaneResponse_Status_MalformedCustomProfileProperty,
+        ITMSplitPaneResponse_Status_InvalidProfileGuid,
+        ITMSplitPaneResponse_Status_ConflictingProfileSources,
     };
     GPBEnumDescriptor *worker =
         [GPBEnumDescriptor allocDescriptorForName:GPBNSStringifySymbol(ITMSplitPaneResponse_Status)
@@ -13992,6 +14024,8 @@ BOOL ITMSplitPaneResponse_Status_IsValidValue(int32_t value__) {
     case ITMSplitPaneResponse_Status_InvalidProfileName:
     case ITMSplitPaneResponse_Status_CannotSplit:
     case ITMSplitPaneResponse_Status_MalformedCustomProfileProperty:
+    case ITMSplitPaneResponse_Status_InvalidProfileGuid:
+    case ITMSplitPaneResponse_Status_ConflictingProfileSources:
       return YES;
     default:
       return NO;

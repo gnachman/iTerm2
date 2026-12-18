@@ -74,7 +74,7 @@ final class iTermArrangementTrustGate: NSObject {
         do {
             try url.setResourceValue(nil, forKey: .quarantinePropertiesKey)
         } catch {
-            RLog("Failed to clear quarantine on \(path): \(error)")
+            RLog("Failed to clear quarantine on \(redacted: path, or: "[path]"): \(error)")
         }
     }
 }

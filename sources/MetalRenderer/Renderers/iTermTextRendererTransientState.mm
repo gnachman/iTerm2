@@ -53,6 +53,7 @@ static const size_t iTermNumberOfPIUArrays = iTermASCIITextureAttributesMax * 2;
     int _cursorFirstColumn;
     int _cursorColumnCount;
     vector_float4 _cursorNormalTextColors[iTermBoxCursorMaxColumns];
+    vector_float4 _cursorNormalBackgroundColors[iTermBoxCursorMaxColumns];
 
     // Set per-row to the number of covered columns on the row being added (0
     // when the cursor is not on it).
@@ -452,20 +453,32 @@ static inline vector_float4 iTermPIUTextColor(int visualColumn,
 // iTermTextPIU.hdrEligible for a glyph in `visualColumn`: HDR text only
 // brightens text over a dark cell background, using the same test as
 // -[NSColor isDark], which the legacy renderer applies per background run.
+// In a column a filled box cursor covers, the background in `attributes` has
+// been mixed toward the cursor's color for antialiasing, so the cell's own
+// background, from `cursorNormalBackgroundColors`, decides instead. Otherwise
+// the decision for the whole glyph, including the parts outside the box that
+// are drawn over the cell's own background, would flip partway through a fade.
 static inline float iTermPIUHDREligible(int visualColumn,
+                                        int cursorFirstColumn,
+                                        int cursorColumnCount,
+                                        const vector_float4 *cursorNormalBackgroundColors,
                                         const iTermMetalGlyphAttributes *attributes) {
-    return SIMDPerceivedBrightness(attributes[visualColumn].backgroundColor) < 0.5 ? 1 : 0;
+    const int i = visualColumn - cursorFirstColumn;
+    const vector_float4 background = (i >= 0 && i < cursorColumnCount) ? cursorNormalBackgroundColors[i] : attributes[visualColumn].backgroundColor;
+    return SIMDPerceivedBrightness(background) < 0.5 ? 1 : 0;
 }
 
 - (void)setCursorRow:(int)row
-         firstColumn:(int)firstColumn
-               count:(int)count
-    normalTextColors:(const vector_float4 *)colors {
+           firstColumn:(int)firstColumn
+                 count:(int)count
+      normalTextColors:(const vector_float4 *)colors
+normalBackgroundColors:(const vector_float4 *)backgroundColors {
     _cursorRow = row;
     _cursorFirstColumn = firstColumn;
     _cursorColumnCount = MAX(0, MIN(count, iTermBoxCursorMaxColumns));
     for (int i = 0; i < _cursorColumnCount; i++) {
         _cursorNormalTextColors[i] = colors[i];
+        _cursorNormalBackgroundColors[i] = backgroundColors[i];
     }
 }
 
@@ -506,7 +519,7 @@ static inline float iTermPIUHDREligible(int visualColumn,
 
     iTermMetalGlyphAttributesUnderline underlineStyle = suppressUnderlines ? iTermMetalGlyphAttributesUnderlineNone : attributes[visualColumn].underlineStyle;
     const vector_float4 textColor = iTermPIUTextColor(visualColumn, _cursorFirstColumn, _cursorColumnCountOnRow, _cursorNormalTextColors, attributes);
-    const float hdrEligible = iTermPIUHDREligible(visualColumn, attributes);
+    const float hdrEligible = iTermPIUHDREligible(visualColumn, _cursorFirstColumn, _cursorColumnCountOnRow, _cursorNormalBackgroundColors, attributes);
     if (!suppressUnderlines && inMarkedRange) {
         // Marked range gets a yellow underline.
         underlineStyle = iTermMetalGlyphAttributesUnderlineSingle;
@@ -601,6 +614,8 @@ typedef struct {
     CGSize glyphSize;
     const iTermMetalGlyphAttributes *attributes;
     BOOL inMarkedRange;
+    // Where each column is drawn on a natural-width row.
+    iTermColumnEdges columnEdges;
     iTermMetalBufferPoolContext *context;
     NSDictionary<NSNumber *, iTermCharacterBitmap *> *(^creation)(int x, BOOL *emoji);
 } iTermTextRendererGlyphState;
@@ -612,6 +627,7 @@ typedef struct {
                      row:(int)row
   backgroundColorRLEData:(nonnull iTermData *)backgroundColorRLEData
        markedRangeOnLine:(NSRange)markedRangeOnLine
+             columnEdges:(iTermColumnEdges)columnEdges
                  context:(iTermMetalBufferPoolContext *)context
                 creation:(NSDictionary<NSNumber *, iTermCharacterBitmap *> *(NS_NOESCAPE ^)(int x, BOOL *emoji))creation {
     //DLog(@"BEGIN setGlyphKeysData for %@", self);
@@ -638,6 +654,7 @@ typedef struct {
         .cellSize = cellSize,
         .glyphSize = glyphSize,
         .attributes = attributes,
+        .columnEdges = columnEdges,
         .context = context,
         .creation = creation
     };
@@ -671,6 +688,15 @@ typedef struct {
     }
 }
 
+// How far right of its grid position a column is drawn on a natural-width row; 0 otherwise.
+NS_INLINE float iTermColumnGeometryDelta(const iTermTextRendererGlyphState *state, int visualColumn) {
+    if (!state->columnEdges.edges) {
+        return 0;
+    }
+    const float cellWidth = state->cellSize.width;
+    return iTermColumnEdgesX(&state->columnEdges, visualColumn, cellWidth) - visualColumn * cellWidth;
+}
+
 // ASCII fast path
 - (void)addASCII:(const iTermTextRendererGlyphState *)state {
     const iTermMetalGlyphKey theGlyphKey = state->glyphKeys[state->i];
@@ -682,7 +708,7 @@ typedef struct {
     [self addASCIICellToPIUsForCode:theGlyphKey.payload.regular.code
                        logicalIndex:logicalIndex
                        visualColumn:theGlyphKey.visualColumn
-                             offset:CGSizeMake(state->asciiXOffset,
+                             offset:CGSizeMake(state->asciiXOffset + iTermColumnGeometryDelta(state, theGlyphKey.visualColumn),
                                                state->yOffset + state->asciiYOffset)
                                   w:state->reciprocalAsciiAtlasSize.x
                                   h:state->reciprocalAsciiAtlasSize.y
@@ -722,6 +748,7 @@ typedef struct {
     const bool hasUnderline = suppressUnderlines ? false : attributes[visualIndex].underlineStyle != iTermMetalGlyphAttributesUnderlineNone;
     const iTerm2::GlyphEntry *firstGlyphEntry = (*entries)[0];
     const int outerPIUIndex = iTermOuterPIUIndex(hasAnnotation, hasUnderline, firstGlyphEntry->_is_emoji);
+    const float columnX = theGlyphKey.visualColumn * state->cellSize.width + iTermColumnGeometryDelta(state, theGlyphKey.visualColumn);
     for (auto entry : *entries) {
         auto it = _pius[outerPIUIndex].find(entry->_page);
         iTerm2::PIUArray<iTermTextPIU> *array;
@@ -735,14 +762,14 @@ typedef struct {
         const int &part = entry->_part;
         const int dx = iTermImagePartDX(part);
         const int dy = iTermImagePartDY(part);
-        piu->offset = simd_make_float2(theGlyphKey.visualColumn * state->cellSize.width + dx * state->glyphSize.width,
+        piu->offset = simd_make_float2(columnX + dx * state->glyphSize.width,
                                        -dy * state->glyphSize.height + state->yOffset);
         MTLOrigin origin = entry->get_origin();
         vector_float2 reciprocal_atlas_size = entry->_page->get_reciprocal_atlas_size();
         piu->textureOffset = simd_make_float2(origin.x * reciprocal_atlas_size.x,
                                               origin.y * reciprocal_atlas_size.y);
         piu->textColor = iTermPIUTextColor(visualIndex, _cursorFirstColumn, _cursorColumnCountOnRow, _cursorNormalTextColors, attributes);
-        piu->hdrEligible = iTermPIUHDREligible(visualIndex, attributes);
+        piu->hdrEligible = iTermPIUHDREligible(visualIndex, _cursorFirstColumn, _cursorColumnCountOnRow, _cursorNormalBackgroundColors, attributes);
         if (suppressUnderlines) {
             piu->underlineStyle = iTermMetalGlyphAttributesUnderlineNone;
             piu->underlineColor = simd_make_float4(0, 0, 0, 0);
@@ -779,12 +806,16 @@ typedef struct {
                                  inverseLUT:(const int *)inverseLUT
                              inverseLUTLen:(int)inverseLUTLen
                               lineAttribute:(iTermLineAttribute)lineAttribute
+                                columnEdges:(iTermColumnEdges)columnEdges
                              underlineSpans:(NSMutableData *)underlineSpans
                          strikethroughSpans:(NSMutableData *)strikethroughSpans {
+    const float cellWidth = self.cellConfiguration.cellSize.width;
     BOOL inUnderlineSpan = NO;
     BOOL inStrikethroughSpan = NO;
+    BOOL inOverlineSpan = NO;
     iTermMetalUnderlineSpan currentUnderline = {};
     iTermMetalUnderlineSpan currentStrikethrough = {};
+    iTermMetalUnderlineSpan currentOverline = {};
 
     // On DECDHL top-half lines, underlines belong on the bottom half
     // (below the text). Suppress them here.
@@ -838,6 +869,7 @@ typedef struct {
                 currentUnderline.style == packedStyle &&
                 simd_equal(currentUnderline.color, underlineColor)) {
                 currentUnderline.endColumn = col;
+                currentUnderline.right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth);
             } else {
                 if (inUnderlineSpan) {
                     [underlineSpans appendBytes:&currentUnderline length:sizeof(currentUnderline)];
@@ -846,6 +878,8 @@ typedef struct {
                     .row = row,
                     .startColumn = col,
                     .endColumn = col,
+                    .left = iTermColumnEdgesX(&columnEdges, col, cellWidth),
+                    .right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth),
                     .style = packedStyle,
                     .color = underlineColor,
                     .lineAttribute = lineAttribute,
@@ -866,6 +900,7 @@ typedef struct {
                 currentStrikethrough.style == packedStrikethroughStyle &&
                 simd_equal(currentStrikethrough.color, underlineColor)) {
                 currentStrikethrough.endColumn = col;
+                currentStrikethrough.right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth);
             } else {
                 if (inStrikethroughSpan) {
                     [strikethroughSpans appendBytes:&currentStrikethrough length:sizeof(currentStrikethrough)];
@@ -874,6 +909,8 @@ typedef struct {
                     .row = row,
                     .startColumn = col,
                     .endColumn = col,
+                    .left = iTermColumnEdgesX(&columnEdges, col, cellWidth),
+                    .right = iTermColumnEdgesX(&columnEdges, col + 1, cellWidth),
                     .style = packedStrikethroughStyle,
                     .color = underlineColor,
                     .lineAttribute = lineAttribute,
@@ -886,6 +923,35 @@ typedef struct {
                 inStrikethroughSpan = NO;
             }
         }
+
+        // Handle overline spans. On a DECDHL bottom-half line the overline belongs on the top
+        // half, above the text, so suppress it here.
+        const int packedOverlineStyle = iTermMetalUnderlineSpanStyleOverline | asciiFlag;
+        const BOOL hasOverline = attributes[col].overline &&
+                                 lineAttribute != iTermLineAttributeDoubleHeightBottom;
+        if (hasOverline) {
+            if (inOverlineSpan &&
+                currentOverline.style == packedOverlineStyle &&
+                simd_equal(currentOverline.color, underlineColor)) {
+                currentOverline.endColumn = col;
+            } else {
+                if (inOverlineSpan) {
+                    [strikethroughSpans appendBytes:&currentOverline length:sizeof(currentOverline)];
+                }
+                currentOverline = (iTermMetalUnderlineSpan){
+                    .row = row,
+                    .startColumn = col,
+                    .endColumn = col,
+                    .style = packedOverlineStyle,
+                    .color = underlineColor,
+                    .lineAttribute = lineAttribute,
+                };
+                inOverlineSpan = YES;
+            }
+        } else if (inOverlineSpan) {
+            [strikethroughSpans appendBytes:&currentOverline length:sizeof(currentOverline)];
+            inOverlineSpan = NO;
+        }
     }
 
     if (inUnderlineSpan) {
@@ -893,6 +959,9 @@ typedef struct {
     }
     if (inStrikethroughSpan) {
         [strikethroughSpans appendBytes:&currentStrikethrough length:sizeof(currentStrikethrough)];
+    }
+    if (inOverlineSpan) {
+        [strikethroughSpans appendBytes:&currentOverline length:sizeof(currentOverline)];
     }
 }
 

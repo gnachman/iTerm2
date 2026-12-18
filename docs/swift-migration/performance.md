@@ -33,8 +33,10 @@ through bridging and allocation. Rules for all ported code:
 
 Measurement:
 
-- A port of any unit the dossier marks as warm (called per line, per update,
-  per keystroke) runs the perf harness (section 3) before and after. A
+- A port of any unit the dossier marks as warm (called once per refresh,
+  per update or per keystroke, or per line of anything except the visible
+  lines of a refresh; per visible line is hot only by the test in
+  [hot-paths.md](hot-paths.md)) runs the perf harness (section 3) before and after. A
   confirmed regression blocks the commit. The rule is the owner's, decided
   on 2026-11-22 and simplified on 2026-11-23. Time and rate metrics are
   estimated by their best sample (“Given the variance you should take the
@@ -71,12 +73,24 @@ Measurement:
 Left until everything else is done, per the owner. For reference, the areas
 are the parser and terminal (`sources/VT100`), screen state and grid
 (`sources/VT100Screen`), `sources/LineBuffer`, `sources/MetalRenderer`, text
-drawing in `sources/Drawing`, and the per-frame parts of `PTYTextView`.
+drawing in `sources/Drawing`, and the per-line and per-cell parts of
+`PTYTextView`'s refresh and drawing. Within these, what is hot is decided
+by [hot-paths.md](hot-paths.md), “What counts as a hot path”.
 
 Until then:
 
-- A unit whose dossier finds a per-character, per-cell, per-token, or per-frame
-  method is moved to the hot-path list and skipped.
+- What is deferred is decided by the purpose, the refresh's time budget
+  (the owner, 2026-12-12 and 2026-12-14): a unit with a method run per
+  character, per cell or per token, or doing real work once per visible
+  or changed line of a refresh, is moved to the hot-path list and
+  skipped. A simple unit reached once per line (a lookup, a getter, a
+  small loop) is ported on its ordinary path with a before-and-after
+  timing of the per-line call in its commit message. A method run once
+  per refresh (per frame) does not by itself make a unit hot, but the
+  port's added cost there must be at most about 10 microseconds per
+  refresh, and well above that goes to the owner. The owner's words, the
+  test, how an author shows it, and the units it decides are in
+  [hot-paths.md](hot-paths.md), “What counts as a hot path”.
 - Ported code that calls into hot paths keeps calling the C and Objective-C
   entry points unchanged.
 - The shared C types these paths define (`screen_char_t`, the grid coordinate

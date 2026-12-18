@@ -15,6 +15,7 @@
 #import "iTermTipData.h"
 #import "iTermTipWindowController.h"
 #import "iTermUserDefaults.h"
+#import "iTerm2SharedARC-Swift.h"
 
 static NSString *const kUnshowableTipsKey = @"NoSyncTipsToNotShow";
 static NSString *const kLastTipTimeKey = @"NoSyncLastTipTime";
@@ -161,9 +162,10 @@ static NSString *const kPermissionToShowTip = @"NoSyncPermissionToShowTip";
 
     // Try to show the last-seen tip.
     NSArray *unshowableTips = [[iTermUserDefaults userDefaults] objectForKey:kUnshowableTipsKey];
-    NSString *key = [unshowableTips lastObject];
+    NSString *key = [iTermAITips lastSeenTipKeyInKeys:unshowableTips ?: @[]
+                                        availableKeys:[self sortedTipKeys]];
     if (!key) {
-        // You've never seen it before? Then show the first one.
+        // You've never seen one that may be shown? Then show the first one.
         key = [self nextTipKey];
     }
     if (key) {  // Key should always be non-nil, but better be safe.
@@ -175,6 +177,12 @@ static NSString *const kPermissionToShowTip = @"NoSyncPermissionToShowTip";
     NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
     NSTimeInterval previous = [[iTermUserDefaults userDefaults] doubleForKey:kLastTipTimeKey];
     return (now - previous) < [self timeBetweenTips];
+}
+
+// Keys of the tips that may be shown, in order.
+- (NSArray<NSString *> *)sortedTipKeys {
+    return [iTermAITips tipKeysFromKeys:[[_tips allKeys] sortedArrayUsingSelector:@selector(compare:)]
+                              aiAllowed:[iTermAdvancedSettingsModel generativeAIAllowed]];
 }
 
 - (NSString *)nextTipKey {
@@ -189,7 +197,7 @@ static NSString *const kPermissionToShowTip = @"NoSyncPermissionToShowTip";
     if (!respectUnshowable) {
         unshowableTips = @[];
     }
-    for (NSString *tipKey in [[_tips allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
+    for (NSString *tipKey in [self sortedTipKeys]) {
         if ([unshowableTips containsObject:tipKey]) {
             continue;
         }
@@ -204,12 +212,7 @@ static NSString *const kPermissionToShowTip = @"NoSyncPermissionToShowTip";
 }
 
 - (NSString *)tipKeyBefore:(NSString *)successor {
-    NSArray *keys = [[_tips allKeys] sortedArrayUsingSelector:@selector(compare:)];
-    NSUInteger index = [keys indexOfObject:successor];
-    if (index == 0 || index == NSNotFound) {
-        return nil;
-    }
-    return keys[index - 1];
+    return [iTermAITips tipKeyBefore:successor inKeys:[self sortedTipKeys]];
 }
 
 - (void)showTipForKey:(NSString *)tipKey {

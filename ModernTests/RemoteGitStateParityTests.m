@@ -15,7 +15,6 @@
 
 #import "iTermGitClient.h"
 #import "iTermGitState.h"
-#import "iTermGitState+MainApp.h"
 #import "iTermVariableScope.h"
 #import "iTermVariables.h"
 
@@ -29,6 +28,11 @@
                             timeout:(NSTimeInterval)timeout;
 + (iTermGitState *)stateFromScriptOutput:(NSString *)output timedOut:(BOOL *)timedOut;
 + (BOOL)scriptOutputIsWellFormed:(NSString *)output;
+@end
+
+// From a Swift extension (sources/StatusBar/Components/iTermGitState+MainApp.swift).
+@interface iTermGitState (RemoteGitStateParityTests)
+- (nullable instancetype)initWithScope:(nullable iTermVariableScope *)scope;
 @end
 
 // Also a Swift class (sources/VT100/UserVariableAssignment.swift): the payload of SetUserVar.

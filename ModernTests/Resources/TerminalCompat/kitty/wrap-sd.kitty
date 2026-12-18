@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/wrap-sd.case. Do not edit by hand.
+# case-sha256: 43eb03fd7695496a321d98ea285f04b0512ce4271e07c65fa470e7f5f65659e1
+# SD (CSI T) with a wrap pending at the end of row 2, then a probe.
+size 20x6
+|                    |
+|abcdefghijklmnopqrst| wrapped
+|X1234567890123456789|
+|ABCDEFGHIJKLMNOPQRST|
+|                    |
+|                    |
+cursor row 3 col 2

@@ -384,7 +384,7 @@ class TabStatusController: NSObject {
         guard status.apply(armed.fallback) else {
             return
         }
-        RLog("Tab status expired at progress end: \(previousStatusText ?? "none") -> \(status.statusText ?? "none")")
+        RLog("Tab status expired at progress end: \(redacted: previousStatusText ?? "none", or: previousStatusText == nil ? "none" : "[status]") -> \(redacted: status.statusText ?? "none", or: status.statusText == nil ? "none" : "[status]")")
         didChange(previousStatusText)
     }
 }

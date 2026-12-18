@@ -240,7 +240,7 @@
                 NSError *error = nil;
                 NSData *data = [NSJSONSerialization dataWithJSONObject:dict options:NSJSONWritingPrettyPrinted error:&error];
                 if (error) {
-                    RLog(@"Failed to create JSON data from dictionary %@ with error %@", dict, error);
+                    RLog(@"Failed to create JSON data from dictionary %@ with error %@", RLogRedact(dict, [NSString stringWithFormat:@"[%@ keys]", @(dict.count)]), error);
                 }
                 return data;
             }

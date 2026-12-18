@@ -11,7 +11,6 @@
 #import "iTermPreferences.h"
 #import "iTermWordExtractor.h"
 #import "ScreenChar.h"
-#import "SmartMatch.h"
 #import "PTYTextViewDataSource.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -19,6 +18,7 @@ NS_ASSUME_NONNULL_BEGIN
 @class iTermBidiDisplayInfo;
 @class iTermProgress;
 @class iTermResilientCoordinateRange;
+@class SmartMatch;
 
 typedef NS_ENUM(NSInteger, iTermTextExtractorNullPolicy) {
     kiTermTextExtractorNullPolicyFromStartToFirst,  // Ignore content after first null

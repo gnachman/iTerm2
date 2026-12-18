@@ -20,6 +20,29 @@ typedef NS_ENUM(NSInteger, ITermCursorType) {
               backgroundColor:(NSColor *)backgroundColor
                 virtualOffset:(CGFloat)virtualOffset;
 
+// Called by a filled block cursor after it fills `rect` with `fillColor` and applies its HDR
+// boost, before anything else is drawn over it. Returns YES when the delegate filled `rect`
+// again, which it does for a fading cursor over a kitty image; the cursor then applies its HDR
+// boost again.
+- (BOOL)cursorRefillRect:(NSRect)rect
+               fillColor:(NSColor *)fillColor
+           virtualOffset:(CGFloat)virtualOffset;
+
+// Called by a filled block cursor after it fills `rect` with `fillColor` and before it draws
+// the character in it, to draw what is stacked between a block cursor and the text: as in
+// kitty, the kitty images with z from -1073741824 to -1, which therefore cover the block but not
+// its character. `coord` and `doubleWidth` are those of the character the cursor is on.
+- (void)cursorDrawContentBetweenFillAndCharacterAt:(VT100GridCoord)coord
+                                       doubleWidth:(BOOL)doubleWidth
+                                            inRect:(NSRect)rect
+                                         fillColor:(NSColor *)fillColor
+                                     virtualOffset:(CGFloat)virtualOffset;
+
+// Called by a filled block cursor after it is completely drawn in `rect`, to draw what is
+// stacked over it: as in kitty, the kitty images with z of 0 or more.
+- (void)cursorDrawContentOverCursorInRect:(NSRect)rect
+                            virtualOffset:(CGFloat)virtualOffset;
+
 @end
 
 // The maximum HDR cursor brightness, as a linear multiple of reference white (so
@@ -62,6 +85,9 @@ extern const CGFloat iTermHDRCursorMaximumBrightness;
 - (void)drawShadow;
 - (BOOL)isSolidRectangleWithFocused:(BOOL)focused;
 - (NSRect)frameForSolidRectangle:(NSRect)rect;
+// Where the shadow of a cursor drawn in the cell `rect` goes, or NSZeroRect for a cursor with no
+// shadow.
+- (NSRect)shadowRectForCursorRect:(NSRect)rect;
 
 @end
 

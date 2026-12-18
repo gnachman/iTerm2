@@ -14,7 +14,9 @@
 # the same (imageID=7, placementID=0) lookup and therefore render the same image. There is no cell
 # position in that lookup, so "red then green" is not achievable; the newest image wins for both.
 #
-# Observed (kitty 0.46): both blocks are green (retransmitting id 7 replaces the bitmap).
+# Observed (kitty 0.46): both blocks are green. Retransmitting id 7 deletes the old image and its
+# virtual placement (kitty 0.51.1 does not re-point that placement), and the second command makes a
+# new virtual placement of the green image, which both blocks then show.
 # Bug (iTerm2 3.7.0): both blocks are red; the second image never appears.
 # Fixed (iTerm2): both blocks are green, matching kitty.
 #

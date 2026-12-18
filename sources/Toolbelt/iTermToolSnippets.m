@@ -95,6 +95,7 @@ typedef NS_ENUM(NSUInteger, iTermToolSnippetsAction) {
     CGFloat _standardRowHeight;
     NSImage *_icon;
     NSImage *_folderIcon;
+    iTermToolSnippetsDisplayOptions *_displayOptions;
 }
 
 static NSButton *iTermToolSnippetsNewButton(NSString *imageName, NSString *title, id target, SEL selector, NSRect frame) {
@@ -148,6 +149,12 @@ static NSButton *iTermToolSnippetsNewButton(NSString *imageName, NSString *title
         [_outlineView reloadPreservingExpansionAndScroll];
 
         __weak __typeof(self) weakSelf = self;
+        _displayOptions = [[iTermToolSnippetsDisplayOptions alloc] init];
+        _displayOptions.didChange = ^{
+            [weakSelf displayOptionsDidChange];
+        };
+        _outlineView.menu = [_displayOptions makeMenu];
+
         [iTermSnippetsDidChangeNotification subscribe:self
                                                 block:^(iTermSnippetsDidChangeNotification * _Nonnull notification) {
             [weakSelf snippetsDidChange:notification];
@@ -730,6 +737,17 @@ static NSButton *iTermToolSnippetsNewButton(NSString *imageName, NSString *title
         }
     }
 
+    NSString *title = [snippet trimmedTitle:256];
+    if (!_displayOptions.showCommandPreviews && title.length) {
+        NSAttributedString *titleAttributedString = [NSAttributedString attributedStringWithString:title
+                                                                                        attributes:attributes];
+        if (!snippet.searchMatches) {
+            return titleAttributedString;
+        }
+        return [titleAttributedString highlightMatchesForQuery:_searchField.stringValue
+                                              phraseIdentifier:@"title:"];
+    }
+
     if (!snippet.searchMatches) {
         NSString *string = [self stringForSnippet:snippet];
         return [NSAttributedString attributedStringWithString:string attributes:attributes];
@@ -740,7 +758,6 @@ static NSButton *iTermToolSnippetsNewButton(NSString *imageName, NSString *title
                                                                                             attributes:attributes];
     NSAttributedString *highlightedValueAttributedString = [unhighlightedAttributedString highlightMatchesForQuery:_searchField.stringValue
                                                                                                   phraseIdentifier:@"text:"];
-    NSString *title = [snippet trimmedTitle:256];
     if ([snippet titleEqualsValueUpToLength:40] || !title.length) {
         return highlightedValueAttributedString;
     }
@@ -817,11 +834,18 @@ static NSButton *iTermToolSnippetsNewButton(NSString *imageName, NSString *title
 
 - (NSView *)outlineView:(NSOutlineView *)outlineView viewForTableColumn:(NSTableColumn *)tableColumn item:(id)item {
     iTermSnippet *snippet = [[iTermSnippetItem castFrom:item] snippet];
-    const BOOL hasTags = snippet.tags.count > 0;
-    if (hasTags) {
+    if ([self shouldShowTagsForSnippet:snippet]) {
         return [self cellViewForSnippetWithTags:snippet];
     }
     return [self regularCellViewForItem:item];
+}
+
+- (BOOL)shouldShowTagsForSnippet:(iTermSnippet *)snippet {
+    return snippet.tags.count > 0 && _displayOptions.showTags;
+}
+
+- (void)displayOptionsDidChange {
+    [_outlineView reloadPreservingExpansionAndScroll];
 }
 
 - (void)outlineViewSelectionDidChange:(NSNotification *)notification {
@@ -857,7 +881,7 @@ static NSButton *iTermToolSnippetsNewButton(NSString *imageName, NSString *title
 
 - (CGFloat)outlineView:(NSOutlineView *)outlineView heightOfRowByItem:(id)item {
     iTermSnippetItem *snippetItem = [iTermSnippetItem castFrom:item];
-    if (!snippetItem.snippet.tags.count) {
+    if (![self shouldShowTagsForSnippet:snippetItem.snippet]) {
         return _standardRowHeight;
     }
     return _standardRowHeight * 1.8;

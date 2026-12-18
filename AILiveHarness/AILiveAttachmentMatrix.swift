@@ -294,8 +294,10 @@ enum AttachmentMatrix {
         // Gemini.swift:170-173 wraps every binary as inlineData with the
         // attached MIME. Gemini 2.5 returned 400 INVALID_ARGUMENT (and later
         // 500) for tiff/docx/zip/octet, which are outside its published list.
-        // Gemini 3.5 accepts all four: it reads tiff and docx, and accepts
-        // zip and octet-stream without being able to read them. In the app,
+        // Gemini 3.5 reads tiff and docx. It accepted zip and octet-stream
+        // without being able to read them until December 2026, when it began
+        // rejecting both with 400 (only image/*, text/*, video/*, audio/*,
+        // and document types are supported). In the app,
         // tiff reaches Gemini like every image/*; LLMProvider.accepts still
         // withholds docx, zip, and octet-stream.
         .gemini: [
@@ -319,8 +321,8 @@ enum AttachmentMatrix {
             .audioMPEG:        .skipped(reason: "no deterministic probe in this fixture; inlineData audio verified by test_gemini_audioTranscribe_{mp3,wav}"),
             .videoMP4:         .skipped(reason: "no deterministic probe in this fixture; inlineData video verified by test_gemini_videoDescribe"),
             .applicationDOCX:  .acceptsAndExtractsProbe,
-            .applicationZIP:   .acceptsButGarbled,
-            .applicationOctet: .acceptsButGarbled,
+            .applicationZIP:   .rejectsAtHTTPLayer,
+            .applicationOctet: .rejectsAtHTTPLayer,
         ],
 
         // MARK: deepseek

@@ -295,7 +295,9 @@ was atomic by accident.
 - **`dispatch_once` does not exist in Swift.** The 618 uses fall into two
   groups. A function-level `static` token guarding a shared instance or a
   constant becomes a `static let`, which Swift initializes lazily and
-  thread-safely. A token stored in an ivar or a struct (the fast accessor
+  thread-safely; a shared instance made with `[[self alloc] init]` is a
+  `static let` too unless the class really has subclasses
+  ([translation-rules.md §6](translation-rules.md)). A token stored in an ivar or a struct (the fast accessor
   caches in `iTermPreferences.m`, for example) has no Swift equivalent; it
   stays in C or becomes an explicit lock.
 - **A Swift `lazy var` is not thread-safe.** Two threads can both run the

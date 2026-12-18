@@ -177,6 +177,8 @@ actor CompanionSession {
         case .modalAlertAnswerRejected: "modalAlertAnswerRejected"
         case .browserEditingChanged: "browserEditingChanged"
         case .browserNavigationChanged: "browserNavigationChanged"
+        case .launchPromptChanged: "launchPromptChanged"
+        case .streamRowLayouts: "streamRowLayouts"
         }
     }
 

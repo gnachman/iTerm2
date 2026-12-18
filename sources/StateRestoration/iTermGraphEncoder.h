@@ -87,8 +87,6 @@ typedef NS_OPTIONS(NSUInteger, iTermGraphEncoderArrayOptions) {
                  identifier:(NSString *)identifier
                  generation:(NSInteger)generation NS_DESIGNATED_INITIALIZER;
 
-- (instancetype)initWithRecord:(iTermEncoderGraphRecord *)record;
-
 - (instancetype)init NS_UNAVAILABLE;
 
 @end

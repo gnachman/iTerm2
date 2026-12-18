@@ -1,0 +1,12 @@
+# kitty 0.51.1
+# Recorded by tests/terminal-compat/record_kitty.py from cases/huge-cbt.case. Do not edit by hand.
+# case-sha256: 3399638f4ddcbbe107f49e2ee63258e856711d1d5553f1ce572b66ca58f9b0d6
+# CBT with the largest count (2147483639) with the cursor on row 2, column 5.
+size 20x6
+|abcdefghijklmnopqrst|
+|XBCDEFGHIJKLMNOPQRST|
+|01234567890123456789|
+|uvwxyzuvwxyzuvwxyzuv|
+|                    |
+|                    |
+cursor row 2 col 2

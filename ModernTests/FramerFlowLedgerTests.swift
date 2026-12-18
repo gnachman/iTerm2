@@ -88,10 +88,7 @@ final class FramerFlowLedgerTests: XCTestCase {
 
     // A read the parser holds entirely (here, the start of an escape sequence) makes no tokens.
     // Its bytes still count once read, or the pane's flow would wait for them forever.
-    func testBytesThatMakeNoTokensAreStillCounted() throws {
-        // Disabled: flaky under load. In a parallel run of the whole suite the two reads are
-        // sometimes counted as other than 6 bytes, while the test passes on its own.
-        throw XCTSkip("Byte count is timing dependent under load")
+    func testBytesThatMakeNoTokensAreStillCounted() {
         let harness = TerminalTestHarness()
         let ledger = FramerFlowLedger(clock: { 9 })
         harness.screen.performBlock(joinedThreads: { _, mutableState, _ in
@@ -130,16 +127,14 @@ final class FramerFlowLedgerTests: XCTestCase {
         })
         ledger.activate {}
         background.send(Array("hello".utf8))
-        let deadline = Date(timeIntervalSinceNow: 5)
-        var executed = 0
-        while executed < 5 && Date() < deadline {
-            background.sync()
-            executed += ledger.takeEvents().reduce(0) { total, event in
-                if case let .executed(_, bytes) = event {
-                    return total + bytes
-                }
-                return total
+        // sync() returns once the background session has no tokens left, and a batch is counted
+        // in the same pass that finishes executing it.
+        background.sync()
+        let executed = ledger.takeEvents().reduce(0) { total, event in
+            if case let .executed(_, bytes) = event {
+                return total + bytes
             }
+            return total
         }
         unpauser?.unpause()
         busy.sync()

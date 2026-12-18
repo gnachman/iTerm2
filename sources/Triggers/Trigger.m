@@ -7,7 +7,7 @@
 
 #import "Trigger.h"
 #import "DebugLogging.h"
-#import "iTermSwiftyString.h"
+#import "iTermExpressionParser.h"
 #import "iTermVariableScope.h"
 #import "iTermWarning.h"
 #import "NSArray+iTerm.h"
@@ -71,12 +71,12 @@ NSString * const kTriggerVariableValueRegexKey = @"variableValueRegex";
 + (nullable Trigger *)triggerFromUntrustedDict:(NSDictionary *)dict {
     NSString *className = [NSString castFrom:[dict objectForKey:kTriggerActionKey]];
     if (!className) {
-        RLog(@"Bad class name in %@", dict);
+        RLog(@"Bad class name in %@", RLogRedact(dict, [NSString stringWithFormat:@"%@ keys", @(dict.count)]));
         return nil;
     }
     Class class = NSClassFromString(className);
     if (![class isSubclassOfClass:[Trigger class]] || class == [Trigger class]) {
-        RLog(@"Bad class for valid name in %@", dict);
+        RLog(@"Bad class for valid name in %@", RLogRedact(dict, [NSString stringWithFormat:@"%@ keys", @(dict.count)]));
         return nil;
     }
     Trigger *trigger = [[class alloc] init];
@@ -458,7 +458,12 @@ NSString * const kTriggerVariableValueRegexKey = @"variableValueRegex";
             }];
         }];
     }
-    
+
+    if (useInterpolation) {
+        // As in an interpolated string with expressions, the marker that disables function calls is
+        // not part of the value.
+        p = [iTermExpressionParser interpolatedStringByRemovingNoFunctionCallsMarker:p];
+    }
     const NSUInteger count = stringArray.count;
     for (int i = 0; i < 9; i++) {
         NSString *rep = @"";

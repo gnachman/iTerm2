@@ -25,6 +25,7 @@
  **  Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
+#import "iTermExpressionParser.h"
 #import "iTermController.h"
 
 #import "DebugLogging.h"
@@ -67,7 +68,6 @@
 #import "iTermSavePanel.h"
 #import "iTermSessionFactory.h"
 #import "iTermSessionLauncher.h"
-#import "iTermSetCurrentTerminalHelper.h"
 #import "iTermSystemVersion.h"
 #import "iTermUserDefaults.h"
 #import "iTermWarning.h"
@@ -208,7 +208,20 @@ static iTermController *gSharedInstance;
     [[iTermHotKeyController sharedInstance] saveHotkeyWindowStates];
     [[[NSWorkspace sharedWorkspace] notificationCenter] removeObserver:self];
 
-    if (self.shouldLeaveSessionsRunningOnQuit) {
+    const BOOL leaveSessionsRunning = self.shouldLeaveSessionsRunningOnQuit;
+    iTermApplicationDelegate *itad = [iTermApplication.sharedApplication delegate];
+    SLog(@"Cleaning up for quit: leaveSessionsRunning=%@ willPowerOff=%@ runJobsInServers=%@ restoreWindowContents=%@ willRestoreWindows=%@ sparkleRestarting=%@ quitInstallsUpdate=%@ keepJobsRunningWhenQuitInstallsUpdate=%@ killJobsInServersOnQuit=%@ windows=%@",
+         @(leaveSessionsRunning),
+         @(_willPowerOff),
+         @([iTermAdvancedSettingsModel runJobsInServers]),
+         @([iTermAdvancedSettingsModel restoreWindowContents]),
+         @(self.willRestoreWindowsAtNextLaunch),
+         @(itad.sparkleRestarting),
+         @(itad.quitInstallsUpdate),
+         @([iTermAdvancedSettingsModel keepJobsRunningWhenQuitInstallsUpdate]),
+         @([iTermAdvancedSettingsModel killJobsInServersOnQuit]),
+         @(_terminalWindows.count));
+    if (leaveSessionsRunning) {
         // We don't want to kill running jobs. This can be for one of two reasons:
         //
         // 1. Sparkle is restarting the app. Because jobs are run in servers and window
@@ -1575,6 +1588,9 @@ static const NSUInteger iTermUndoCloseStateMaximumCount = 20;
     [self updateWindowTitles];
     [self updateProcessType];
     [[iTermPresentationController sharedInstance] update];
+    [[NSNotificationCenter defaultCenter] postNotificationName:PTYSessionsMayHaveBecomeFindableNotification
+                                                        object:nil
+                                                      userInfo:@{ PTYSessionsMayHaveBecomeFindableSessionsKey: terminalWindow.allSessions }];
 }
 
 - (void)removeTerminalWindow:(PseudoTerminal *)terminalWindow {
@@ -1835,7 +1851,8 @@ static const NSUInteger iTermUndoCloseStateMaximumCount = 20;
     MutableProfile *profile = [[[ProfileModel sharedInstance] defaultProfile] mutableCopy];
     if (directory) {
         profile[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryCustomValue;
-        profile[KEY_WORKING_DIRECTORY] = directory;
+        // This setting is an interpolated string but the path should be taken literally.
+        profile[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:directory];
     } else {
         profile[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryHomeValue;
     }
@@ -2228,7 +2245,8 @@ static const NSUInteger iTermUndoCloseStateMaximumCount = 20;
         windowProfile[KEY_WINDOW_TYPE] = @(iTermWindowDefaultType());
     }
     if (initialPWD) {
-        windowProfile[KEY_WORKING_DIRECTORY] = initialPWD;
+        // This setting is an interpolated string but the path should be taken literally.
+        windowProfile[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:initialPWD];
         windowProfile[KEY_CUSTOM_DIRECTORY] = @"Yes";
     }
     const BOOL bury = !!(options & iTermSingleUseWindowOptionsInitiallyBuried);
