@@ -24,7 +24,6 @@
 #import "iTermMultiServerJobManager.h"
 #import "iTermPreferences.h"
 #import "iTermProfilePreferences.h"
-#import "iTermResult.h"
 #import "iTermThreadSafety.h"
 #import "iTermUserDefaults.h"
 #import "iTermVariableScope.h"

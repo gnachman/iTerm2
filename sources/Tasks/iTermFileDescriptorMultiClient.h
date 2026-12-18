@@ -16,6 +16,7 @@
 NS_ASSUME_NONNULL_BEGIN
 
 @class iTermFileDescriptorMultiClient;
+@class iTermResult;
 
 extern NSString *const iTermFileDescriptorMultiClientErrorDomain;
 typedef NS_ENUM(NSUInteger, iTermFileDescriptorMultiClientErrorCode) {
@@ -73,7 +74,7 @@ typedef NS_ENUM(NSUInteger, iTermFileDescriptorMultiClientErrorCode) {
 
 - (void)waitForChild:(iTermFileDescriptorMultiClientChild *)child
   removePreemptively:(BOOL)removePreemptively
-            callback:(iTermCallback<id, iTermResult<NSNumber *> *> * _Nullable)callback;  // number is integer status
+            callback:(iTermCallback<id, iTermResult *> * _Nullable)callback;  // The result holds the integer status as an NSNumber, or an error.
 
 @end
 

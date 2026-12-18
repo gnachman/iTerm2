@@ -73,7 +73,7 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
 
 + (void)getConnectionForSocketNumber:(int)number
                     createIfPossible:(BOOL)shouldCreate
-                            callback:(iTermCallback<id, iTermResult<iTermMultiServerConnection *> *> *)callback {
+                            callback:(iTermCallback<id, iTermResult *> *)callback {
     RLog(@"Want to get connection for socket %@. shouldCreate=%@", @(number), @(shouldCreate));
     [self.thread dispatchAsync:^(iTermMultiServerConnectionGlobalState * _Nonnull state) {
         [self connectionForSocketNumber:number
@@ -136,7 +136,7 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
                    createIfPossible:YES
                               state:state
                            callback:[self.thread newCallbackWithBlock:^(iTermMultiServerConnectionGlobalState *state,
-                                                                        iTermResult<iTermMultiServerConnection *> *result) {
+                                                                        iTermResult *result) {
         [result handleObject:
          ^(iTermMultiServerConnection * _Nonnull object) {
             if (object.launchedByThisProcess) {
@@ -185,7 +185,7 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
 + (void)connectionForSocketNumber:(int)number
                  createIfPossible:(BOOL)shouldCreate
                             state:(iTermMultiServerConnectionGlobalState *)globalState
-                         callback:(iTermCallback<id, iTermResult<iTermMultiServerConnection *> *> *)callback {
+                         callback:(iTermCallback<id, iTermResult *> *)callback {
     iTermMultiServerConnection *result = globalState.registry[@(number)];
     if (result) {
         DLog(@"Already have a good server connection for %@", @(number));
@@ -413,7 +413,7 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
                       argv:(char **)argv
                 initialPwd:(const char *)initialPwd
                 newEnviron:(char **)newEnviron
-                  callback:(iTermCallback<id, iTermResult<iTermFileDescriptorMultiClientChild *> *> *)callback {
+                  callback:(iTermCallback<id, iTermResult *> *)callback {
     DLog(@"begin");
     [_thread dispatchAsync:^(iTermMultiServerPerConnectionState * _Nullable state) {
         DLog(@"dispatched");
@@ -438,7 +438,7 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
 // Called on job manager's queue from queueAttachToServer:withProcessID:task: and queueKillWithMode:
 - (void)waitForChild:(iTermFileDescriptorMultiClientChild *)child
   removePreemptively:(BOOL)removePreemptively
-            callback:(iTermCallback<id, iTermResult<NSNumber *> *> *)callback {
+            callback:(iTermCallback<id, iTermResult *> *)callback {
     [_thread dispatchAsync:^(iTermMultiServerPerConnectionState * _Nullable state) {
         if (!state.client) {
             NSError *error = [NSError errorWithDomain:iTermFileDescriptorMultiClientErrorDomain

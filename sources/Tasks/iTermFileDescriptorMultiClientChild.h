@@ -8,10 +8,10 @@
 #import <Foundation/Foundation.h>
 
 #import "iTermMultiServerProtocol.h"
-#import "iTermResult.h"
 #import "iTermThreadSafety.h"
 
 @class iTermOwnedFileDescriptor;
+@class iTermResult;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -37,8 +37,9 @@ NS_ASSUME_NONNULL_BEGIN
                         thread:(iTermThread *)thread NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 
-- (void)addWaitCallback:(iTermCallback<id, iTermResult<NSNumber *> *> *)callback;
-- (void)invokeAllWaitCallbacks:(iTermResult<NSNumber *> *)status;
+// Each wait callback receives an iTermResult holding the integer status as an NSNumber, or an error.
+- (void)addWaitCallback:(iTermCallback<id, iTermResult *> *)callback;
+- (void)invokeAllWaitCallbacks:(iTermResult *)status;
 
 // Must be called on child's thread.
 - (void)willWaitPreemptively;

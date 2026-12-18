@@ -7,6 +7,8 @@
 
 #import "iTermFileDescriptorMultiClientPendingLaunch.h"
 
+#import "iTerm2SharedARC-Swift.h"
+
 @implementation iTermFileDescriptorMultiClientPendingLaunch {
     BOOL _invalid;
     iTermMultiServerRequestLaunch _launchRequest;

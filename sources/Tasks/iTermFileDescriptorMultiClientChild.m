@@ -11,7 +11,7 @@
 
 @implementation iTermFileDescriptorMultiClientChild {
     iTermThread *_thread;
-    NSMutableArray<iTermCallback<id, iTermResult<NSNumber *> *> *> *_callbacks;
+    NSMutableArray<iTermCallback<id, iTermResult *> *> *_callbacks;
 }
 @synthesize hasTerminated = _hasTerminated;
 @synthesize haveWaited = _haveWaited;
@@ -130,19 +130,19 @@
     return result;
 }
 
-- (void)addWaitCallback:(iTermCallback<id, iTermResult<NSNumber *> *> *)callback {
+- (void)addWaitCallback:(iTermCallback<id, iTermResult *> *)callback {
     [_thread dispatchRecursiveSync:^(id _Nonnull state) {
         [_callbacks addObject:callback];
     }];
 }
 
-- (void)invokeAllWaitCallbacks:(iTermResult<NSNumber *> *)status {
-    __block NSArray<iTermCallback<id, iTermResult<NSNumber *> *> *> *callbacks;
+- (void)invokeAllWaitCallbacks:(iTermResult *)status {
+    __block NSArray<iTermCallback<id, iTermResult *> *> *callbacks;
     [_thread dispatchRecursiveSync:^(id _Nonnull state) {
         callbacks = [_callbacks copy];
         [_callbacks removeAllObjects];
     }];
-    for (iTermCallback<id, iTermResult<NSNumber *> *> *callback in callbacks) {
+    for (iTermCallback<id, iTermResult *> *callback in callbacks) {
         [callback invokeWithObject:status];
     }
 }

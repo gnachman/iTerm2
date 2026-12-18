@@ -10,9 +10,12 @@
 #import "iTermFileDescriptorMultiClientChild.h"
 #import "iTermMultiServerProtocol.h"
 
+@class iTermResult;
+
 NS_ASSUME_NONNULL_BEGIN
 
-typedef iTermCallback<id, iTermResult<iTermFileDescriptorMultiClientChild *> *> iTermMultiClientLaunchCallback;
+// The callback receives an iTermResult holding the new iTermFileDescriptorMultiClientChild, or an error.
+typedef iTermCallback<id, iTermResult *> iTermMultiClientLaunchCallback;
 
 @interface iTermFileDescriptorMultiClientPendingLaunch: NSObject
 @property (nonatomic, readonly) iTermMultiServerRequestLaunch launchRequest;

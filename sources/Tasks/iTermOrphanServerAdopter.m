@@ -21,6 +21,7 @@
 #import "iTermSessionFactory.h"
 #import "iTermSessionLauncher.h"
 #import "iTermUserDefaults.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @implementation iTermOrphanServerAdopter {
     NSArray<NSString *> *_pathsOfOrphanedMonoServers;
@@ -200,7 +201,7 @@ static void iTermOrphanServerAdopterFindMultiServers(void (^completion)(NSArray<
     RLog(@"iTermOrphanServerAdopter: get connection for multiserver socket %@", @(number));
     [iTermMultiServerConnection getConnectionForSocketNumber:number
                                             createIfPossible:NO
-                                                    callback:[iTermThread.main newCallbackWithBlock:^(iTermMainThreadState *state, iTermResult<iTermMultiServerConnection *> *result) {
+                                                    callback:[iTermThread.main newCallbackWithBlock:^(iTermMainThreadState *state, iTermResult *result) {
         [result handleObject:^(iTermMultiServerConnection * _Nonnull connection) {
             [self didEstablishMultiserverConnection:connection
                                        socketNumber:number
