@@ -29,6 +29,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) BOOL triggerParametersUseInterpolatedStrings;
 @property (nonatomic, copy, readonly) NSArray<NSDictionary *> *triggerProfileDicts;
 @property (nonatomic, readonly) BOOL isTmuxClient;
+// tmux 3.6 and later write a cell for a tab over blank cells; earlier versions only move the cursor.
+@property (nonatomic, readonly) BOOL tmuxTabsWriteCells;
 @property (nonatomic, readonly) BOOL clipboardAccessAllowed;
 @property (nonatomic, readonly) BOOL miniaturized;
 // Screen-relative window frame.
@@ -122,6 +124,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readwrite) BOOL triggerParametersUseInterpolatedStrings;
 @property (nonatomic, copy, readwrite) NSArray<NSDictionary *> *triggerProfileDicts;
 @property (nonatomic, readwrite) BOOL isTmuxClient;
+@property (nonatomic, readwrite) BOOL tmuxTabsWriteCells;
 @property (nonatomic, readwrite) BOOL printingAllowed;
 @property (nonatomic, readwrite) BOOL clipboardAccessAllowed;
 @property (nonatomic, readwrite) BOOL miniaturized;

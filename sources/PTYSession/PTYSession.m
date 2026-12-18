@@ -21270,6 +21270,12 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         _config.isTmuxClient = self.isTmuxClient;
         dirty = YES;
     }
+    const BOOL tmuxTabsWriteCells = (self.isTmuxClient &&
+                                     [_tmuxController.gateway versionAtLeastDecimalNumberWithString:@"3.6"]);
+    if (_config.tmuxTabsWriteCells != tmuxTabsWriteCells) {
+        _config.tmuxTabsWriteCells = tmuxTabsWriteCells;
+        dirty = YES;
+    }
     const BOOL printingAllowed = [self shouldBeginPrinting:NO];
     if (printingAllowed != _config.printingAllowed) {
         _config.printingAllowed = printingAllowed;

@@ -26,14 +26,59 @@ extension VT100ScreenMutableState {
             clear()
             return
         }
-        // tmux counts a row with any cell in use, even a space, as having content.
-        let hadContent = currentGrid.numberOfNonEmptyLinesIncludingWhitespace(asEmpty: false) > 0
+        let hadContent = screenHasCellsTmuxCountsAsUsed
         let screenTopBefore = screenTopAbsLine
         clear()
         tmuxScrolledLines.screenCleared(hadContent: hadContent,
                                         screenTopBefore: screenTopBefore,
                                         screenTopAfter: screenTopAbsLine,
                                         width: currentGrid.size.width)
+    }
+
+    private var screenHasCellsTmuxCountsAsUsed: Bool {
+        let grid = currentGrid
+        let width = Int(grid.size.width)
+        let tabsWriteCells = config?.tmuxTabsWriteCells == true
+        for y in 0..<grid.size.height {
+            guard let line = grid.immutableScreenChars(atLineNumber: y) else {
+                continue
+            }
+            for x in 0..<width where Self.tmuxCountsCellAsUsed(line[x], tabsWriteCells: tabsWriteCells) {
+                return true
+            }
+        }
+        return false
+    }
+
+    // Whether tmux would count this cell's row as having content. tmux counts a row once a
+    // character, even a space, is written to it. These cells hold nothing tmux wrote:
+    //   - empty cells, including ones erased with a background color;
+    //   - before tmux 3.6, the tab fillers and '\t' iTerm2 puts where a tab skipped empty cells,
+    //     since a tab only moved tmux's cursor. 3.6 writes a tab cell there unless the tab is
+    //     wider than a cell's data (about 21 columns, only with unusual tab stops) or the skipped
+    //     cells differ in color or attributes, which this doesn't check. OpenBSD's tmux is taken
+    //     to be 3.4 and a next-3.6 build to be 3.6, whatever they actually do;
+    //   - DWL_SPACER, left on a double-width line (which tmux ignores) after it is erased;
+    //   - image cells: tmux keeps images apart from its grid and sets no cells for them. Kitty's
+    //     Unicode placeholders are the exception: the program writes them as text, so tmux has
+    //     cells for them.
+    // This judges what the screen holds now, not what was ever written, so it differs from tmux
+    // after a partial erase (EL 0 or 1, ECH, ED 1) or ICH/DCH on a blank row: tmux still counts
+    // those rows. A DWC_SKIP left alone on a row is one of those, so it counts.
+    private static func tmuxCountsCellAsUsed(_ c: screen_char_t, tabsWriteCells: Bool) -> Bool {
+        if c.image != 0 && c.virtualPlaceholder == 0 {
+            return false
+        }
+        if c.complexChar != 0 {
+            return true
+        }
+        if c.code == 0 || ScreenCharIsDWL_SPACER(c) {
+            return false
+        }
+        if c.code == unichar(UInt8(ascii: "\t")) || ScreenCharIsTAB_FILLER(c) {
+            return tabsWriteCells
+        }
+        return true
     }
 
     // ED 3 asked to clear history, or iTerm2 asked tmux to clear it. tmux resets its count.

@@ -20,6 +20,7 @@
 @property (nonatomic, copy, readwrite) NSArray<NSDictionary *> *triggerProfileDicts;
 @property (nonatomic, readwrite) BOOL isDirty;
 @property (nonatomic, readwrite) BOOL isTmuxClient;
+@property (nonatomic, readwrite) BOOL tmuxTabsWriteCells;
 @property (nonatomic, readwrite) BOOL printingAllowed;
 @property (nonatomic, readwrite) BOOL clipboardAccessAllowed;
 @property (nonatomic, readwrite) BOOL miniaturized;
@@ -83,6 +84,7 @@
 @synthesize triggerParametersUseInterpolatedStrings = _triggerParametersUseInterpolatedStrings;
 @synthesize triggerProfileDicts = _triggerProfileDicts;
 @synthesize isTmuxClient = _isTmuxClient;
+@synthesize tmuxTabsWriteCells = _tmuxTabsWriteCells;
 @synthesize printingAllowed = _printingAllowed;
 @synthesize clipboardAccessAllowed = _clipboardAccessAllowed;
 @synthesize miniaturized = _miniaturized;
@@ -148,6 +150,7 @@
         _triggerParametersUseInterpolatedStrings = other.triggerParametersUseInterpolatedStrings;
         _triggerProfileDicts = [other.triggerProfileDicts copy];
         _isTmuxClient = other.isTmuxClient;
+        _tmuxTabsWriteCells = other.tmuxTabsWriteCells;
         _printingAllowed = other.printingAllowed;
         _clipboardAccessAllowed = other.clipboardAccessAllowed;
         _miniaturized = other.miniaturized;
@@ -222,6 +225,7 @@
                             @"triggerParametersUseInterpolatedStrings": @(_triggerParametersUseInterpolatedStrings),
                             @"triggerProfileDicts (count)": @(_triggerProfileDicts.count),
                             @"isTmuxClient": @(_isTmuxClient),
+                            @"tmuxTabsWriteCells": @(_tmuxTabsWriteCells),
                             @"printingAllowed": @(_printingAllowed),
                             @"clipboardAccessAllowed": @(_clipboardAccessAllowed),
                             @"miniaturized": @(_miniaturized),
@@ -299,6 +303,7 @@
 @dynamic triggerParametersUseInterpolatedStrings;
 @dynamic triggerProfileDicts;
 @dynamic isTmuxClient;
+@dynamic tmuxTabsWriteCells;
 @dynamic printingAllowed;
 @dynamic clipboardAccessAllowed;
 @dynamic miniaturized;

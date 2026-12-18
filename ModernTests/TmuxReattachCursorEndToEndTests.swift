@@ -239,6 +239,51 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         XCTAssertEqual(warnings, [])
     }
 
+    // tmux 3.6 and later write a cell for a tab over blank cells, so clearing a screen that holds
+    // only a tab resets tmux's count of scrolled lines; before 3.6 it doesn't. Either way, growing
+    // the pane afterwards must bring back as many lines in iTerm2 as in tmux, which shows in where
+    // the cursor ends up.
+    func testClearingAScreenWithOnlyATabThenGrowing() throws {
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        let panes = [0]
+        try settle(gateway, panes: panes)
+        let initial = try tmuxState(0)
+
+        try sendKeys(0, "seq 1000 1300")
+        try waitUntil("seq to finish") {
+            try server.lines(["capture-pane", "-p", "-t", "%0"]).contains("1300")
+        }
+        // Clear, then scroll some lines into history so the count isn't zero.
+        try sendKeys(0, "printf '\\033[H\\033[2J'; seq 1 \(initial.height + 8)")
+        try waitUntil("the second seq") {
+            try server.lines(["capture-pane", "-p", "-t", "%0"]).contains("\(initial.height + 8)")
+        }
+        // Blank every row without clearing, leave only a tab, then clear. Brace expansion rather
+        // than seq, which can print malloc warnings under the test runner's environment.
+        try sendKeys(0, "printf '\\033[H'; for i in {1..200}; do printf '\\033[2K\\033[B'; done; printf '\\033[H\\t\\033[2J\\033[H'")
+        // The command homes the cursor before the loop too, so wait for the prompt printed after
+        // the final clear: the cursor back on the top row, past the prompt.
+        try waitUntil("the tab and clear") {
+            let state = try tmuxState(0)
+            return state.y == 0 && state.x > 0
+        }
+        try settle(gateway, panes: panes)
+        XCTAssertEqual(try report(gateway, panes: panes), [], "before growing")
+
+        let session = try XCTUnwrap(gateway.tmuxController?.session(forWindowPane: 0))
+        let window = try XCTUnwrap(session.delegate?.realParentWindow()?.window)
+        let original = window.frame
+        window.setFrame(NSRect(x: original.minX, y: original.minY - 200,
+                               width: original.width, height: original.height + 200),
+                        display: true)
+        try settle(gateway, panes: panes)
+        XCTAssertGreaterThan(try tmuxState(0).height, initial.height)
+        XCTAssertEqual(try report(gateway, panes: panes), [], "after growing")
+        XCTAssertEqual(warnings, [])
+    }
+
     // A pane taller than the profile's default size, cleared before detaching. On reattach the
     // pane must show only what tmux shows, not the lines it hid when the screen was cleared.
     func testReattachAfterClearInTallPane() throws {

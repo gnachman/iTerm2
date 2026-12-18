@@ -20,12 +20,14 @@ final class TmuxScrolledLinesTests: XCTestCase {
     private func makeScreen(tmux: Bool = true,
                             clearScrollbackAllowed: Bool = true,
                             height: Int32 = TmuxScrolledLinesTests.height,
-                            saveToScrollbackInAlternateScreen: Bool = true) -> VT100Screen {
+                            saveToScrollbackInAlternateScreen: Bool = true,
+                            tabsWriteCells: Bool = false) -> VT100Screen {
         session = FakeSession()
         session.configuration.saveToScrollbackInAlternateScreen = saveToScrollbackInAlternateScreen
         session.configuration.unicodeVersion = 9
         session.configuration.maxScrollbackLines = 1000
         session.configuration.isTmuxClient = tmux
+        session.configuration.tmuxTabsWriteCells = tabsWriteCells
         session.configuration.clearScrollbackAllowed = clearScrollbackAllowed
         session.configuration.isDirty = true
         let screen = VT100Screen()
@@ -98,12 +100,107 @@ final class TmuxScrolledLinesTests: XCTestCase {
     func testClearingAnEmptyScreenDoesNotReset() {
         let screen = makeScreen()
         fillWithHistory(screen)
+        scrollOneLineThenBlankTheScreen(screen)
+        XCTAssertTrue(clearAndGrowBringsBackA(screen))
+    }
+
+    // After a clear, scrolls a off (the count becomes 1), then blanks the screen and homes the
+    // cursor, so whether the next clear resets the count depends only on what's written next.
+    private func scrollOneLineThenBlankTheScreen(_ screen: VT100Screen) {
         feed(screen, "\u{1b}[H\u{1b}[2J")
-        // One line scrolls off, then the screen is cleared while empty.
         feed(screen, "a\r\nb\r\nc\r\nd\r\n\u{1b}[2K\u{1b}[A\u{1b}[2K\u{1b}[A\u{1b}[2K\u{1b}[A\u{1b}[2K")
+    }
+
+    // Clears the screen, writes x, grows to 8 rows, and says whether a came back, as it does when
+    // the clear didn't reset the count.
+    private func clearAndGrowBringsBackA(_ screen: VT100Screen) -> Bool {
         feed(screen, "\u{1b}[H\u{1b}[2Jx")
         resize(screen, height: 8)
-        XCTAssertEqual(rows(screen), ["a", "x", "", "", "", "", "", ""])
+        let result = rows(screen)
+        XCTAssertTrue(result == ["a", "x", "", "", "", "", "", ""] || result == ["x", "", "", "", "", "", "", ""],
+                      "\(result)")
+        return result.first == "a"
+    }
+
+    private func row0(_ screen: VT100Screen) -> [screen_char_t] {
+        var result = [screen_char_t]()
+        screen.performBlock(joinedThreads: { _, mutableState, _ in
+            let grid = mutableState.currentGrid
+            if let line = grid.immutableScreenChars(atLineNumber: 0) {
+                result = Array(UnsafeBufferPointer(start: line, count: Int(grid.size.width)))
+            }
+        })
+        return result
+    }
+
+    // Before tmux 3.6 a tab only moves the cursor and writes no cell, so a screen holding nothing
+    // but a tab is empty to tmux and clearing it doesn't reset the count. iTerm2 fills the skipped
+    // cells with tab fillers, which must not count as content then.
+    func testBeforeTmux36ClearingAScreenWithOnlyATabDoesNotReset() {
+        let screen = makeScreen(tabsWriteCells: false)
+        fillWithHistory(screen)
+        scrollOneLineThenBlankTheScreen(screen)
+        feed(screen, "\t")
+        XCTAssertTrue(row0(screen).contains { ScreenCharIsTAB_FILLER($0) }, "the tab should leave fillers")
+        XCTAssertTrue(clearAndGrowBringsBackA(screen))
+    }
+
+    func testBeforeTmux36ClearingAScreenWithOnlyAColoredTabDoesNotReset() {
+        let screen = makeScreen(tabsWriteCells: false)
+        fillWithHistory(screen)
+        scrollOneLineThenBlankTheScreen(screen)
+        feed(screen, "\u{1b}[41m\t\u{1b}[m")
+        XCTAssertTrue(row0(screen).contains { ScreenCharIsTAB_FILLER($0) }, "the tab should leave fillers")
+        XCTAssertTrue(clearAndGrowBringsBackA(screen))
+    }
+
+    // From tmux 3.6 a tab over blank cells writes a tab cell, so the screen has content.
+    func testFromTmux36ClearingAScreenWithOnlyATabResets() {
+        let screen = makeScreen(tabsWriteCells: true)
+        fillWithHistory(screen)
+        scrollOneLineThenBlankTheScreen(screen)
+        feed(screen, "\t")
+        XCTAssertTrue(row0(screen).contains { ScreenCharIsTAB_FILLER($0) }, "the tab should leave fillers")
+        XCTAssertFalse(clearAndGrowBringsBackA(screen))
+    }
+
+    func testClearingAScreenWithTextBeforeATabResets() {
+        let screen = makeScreen(tabsWriteCells: false)
+        fillWithHistory(screen)
+        scrollOneLineThenBlankTheScreen(screen)
+        feed(screen, "b\t")
+        XCTAssertFalse(clearAndGrowBringsBackA(screen))
+    }
+
+    // A kitty image placeholder is text the program wrote, so tmux has a cell for it, even though
+    // iTerm2 marks the cell as an image.
+    func testClearingAScreenWithOnlyAKittyPlaceholderResets() {
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        scrollOneLineThenBlankTheScreen(screen)
+        feed(screen, "\u{10EEEE}")
+        XCTAssertTrue(row0(screen).contains { $0.image != 0 && $0.virtualPlaceholder != 0 },
+                      "the placeholder should be an image cell")
+        XCTAssertFalse(clearAndGrowBringsBackA(screen))
+    }
+
+    // A space is a written cell, so tmux counts it as content.
+    func testClearingAScreenWithOnlyASpaceResets() {
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        scrollOneLineThenBlankTheScreen(screen)
+        feed(screen, " ")
+        XCTAssertFalse(clearAndGrowBringsBackA(screen))
+    }
+
+    // tmux ignores DECDWL, and erasing the row leaves only iTerm2's spacers behind.
+    func testClearingAScreenWithOnlyAnErasedDoubleWidthLineDoesNotReset() {
+        let screen = makeScreen()
+        fillWithHistory(screen)
+        scrollOneLineThenBlankTheScreen(screen)
+        feed(screen, "\u{1b}#6hi\r\u{1b}[2K")
+        XCTAssertTrue(row0(screen).contains { ScreenCharIsDWL_SPACER($0) }, "the erase should leave spacers")
+        XCTAssertTrue(clearAndGrowBringsBackA(screen))
     }
 
     func testShrinkThenGrowAfterClearRestoresTheScreen() {
