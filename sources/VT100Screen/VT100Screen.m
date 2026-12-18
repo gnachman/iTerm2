@@ -1795,7 +1795,7 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
 // 1. It may change mutable state. For example, mutableState.echoProbeDelegate = delegate.
 // 2. It may enqueue side effects. They go to the back of the queue and run in order. For example,
 //    -[VT100ScreenMutableState setColor:forKey:] changes the mutation-queue color map and enqueues a
-//    paused side effect (token execution stops until it runs) that updates the main-thread copy.
+//    side effect that updates the main-thread copy.
 // 3. It must not act on the main thread directly: no calls to the delegate, the session, views,
 //    windows or other UI, and nothing that posts notifications or redraws. For example, calling
 //    [delegate screenSetWindowTitle:] here could set a title that a waiting side effect then
@@ -1810,6 +1810,9 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
                                                                          VT100ScreenMutableState *mutableState,
                                                                          id<VT100ScreenDelegate> delegate))block {
     DLog(@"%@", [NSThread callStackSymbols]);
+    if (_mutableState.performingSideEffect && !_mutableState.performingPausedSideEffect) {
+        DLog(@"Joining from inside an unpaused side effect");
+    }
     // The join can drop the last owner of this screen's session.
     [[self retain] autorelease];
     [_mutableState performBlockWithJoinedThreads:block];

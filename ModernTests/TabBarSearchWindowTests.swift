@@ -147,7 +147,8 @@ final class TabBarSearchWindowTests: XCTestCase {
     }
 
     // In the Minimal style the bar takes the terminal's background color, so
-    // the field follows it from light to dark and back.
+    // the field follows it from light to dark and back. The window reacts to a
+    // new background on the next spin of the main queue.
     func testTheFieldFollowsTheBackgroundInTheMinimalStyle() throws {
         try reopenInMinimalStyle()
         let session = try XCTUnwrap(fixture.terminal.currentSession())
@@ -158,10 +159,12 @@ final class TabBarSearchWindowTests: XCTestCase {
 
         _ = session.screenSetColor(NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 1),
                                    profileKey: KEY_BACKGROUND_COLOR)
+        drainMainQueue()
         XCTAssertEqual(appearanceName(), .darkAqua)
 
         _ = session.screenSetColor(NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 1),
                                    profileKey: KEY_BACKGROUND_COLOR)
+        drainMainQueue()
         XCTAssertEqual(appearanceName(), .aqua)
     }
 
@@ -174,6 +177,7 @@ final class TabBarSearchWindowTests: XCTestCase {
         // Magenta: dark by one common brightness formula, light by another.
         _ = session.screenSetColor(NSColor(srgbRed: 1, green: 0, blue: 1, alpha: 1),
                                    profileKey: KEY_BACKGROUND_COLOR)
+        drainMainQueue()
         let barAppearance = try XCTUnwrap(try tabBar.style.accessoryAppearance)
         XCTAssertEqual(field.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]),
                        barAppearance.bestMatch(from: [.aqua, .darkAqua]))

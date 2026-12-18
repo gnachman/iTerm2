@@ -261,32 +261,41 @@ static BOOL sOSC7DisabledWarningShown;
     [self kittyIndexedColorsMayHaveChanged];
     DLog(@"Schedule side effect");
 
-    // Schedule a side-effect to mutate the main-thread instance.
+    // Schedule a side-effect to mutate the main-thread instance. It is ordered with the other side
+    // effects, so each one sees the colors that were in effect when it was scheduled.
     // We have to use a no-delegate side effect because this can run before the delegate is assigned.
-    // We have to use a paused side effect because this can cause relayout in this incredibly complex scenario:
-    // 1. A tab closes
-    // 2. The newly revealed tab's session view's viewDidChangeEffectiveAppearance is called because macOS can decide to do that just then
-    // 3. Changing appearance causes colors to change to the dark mode/light mode variant
-    // 4. Side effects are run synchronously because
-    //    reallyPerformBlockWithJoinedThreads:delegate:topmost: calls
+    //
+    // It does not pause token execution: the mutation thread already has the new colors, and
+    // pausing for every color change made programs that change colors often (tmux switching
+    // cursor colors between panes, for example) very slow. Issue 13305. ColorMapMirrorPauseTests
+    // checks this.
+    //
+    // Because it is unpaused, nothing it causes on the main thread may join the mutation thread,
+    // and in particular nothing may resize a session. A color change can lead to a resize like
+    // this:
+    // 1. A tab closes.
+    // 2. The newly revealed tab's session view's viewDidChangeEffectiveAppearance is called
+    //    because macOS can decide to do that just then.
+    // 3. Changing appearance causes colors to change to the dark mode/light mode variant.
+    // 4. Side effects are run synchronously because reallyPerformBlockWithJoinedThreads:… calls
     //    TokenExecutor.executeSideEffectsImmediately(syncFirst:).
-    // 5. You get here. Eventually the color change leads to -[PTYTab sessionBackgroundColorDidChange:] being called.
-    // 6. That eventually calls -[PseudoTerminal updateForTransparency:]. The change to light/dark mode causes
-    //    window borders to be shown/hidden, which changes the frame of the sessions.
-    // 7. Resizing a session during an unpaused side effect is illegal and an assertion fires.
+    // 5. You get here. The main-thread color map's delegate reports the new background.
+    // 6. -[PseudoTerminal updateForTransparency:] shows or hides window borders, which changes the
+    //    frame of the sessions.
+    // To keep step 6 out of this side effect, -[PTYSession textViewBackgroundColorDidChangeFrom:to:]
+    // defers the window's reaction to the next spin of the main queue.
+    // ColorMapMirrorLayoutTests checks this.
     __weak __typeof(self) weakSelf = self;
-    [self addPausedNoDelegateSideEffect:^(iTermTokenExecutorUnpauser *unpauser) {
+    [self addNoDelegateSideEffect:^{
         __strong __typeof(self) strongSelf = weakSelf;
         if (!strongSelf) {
             DLog(@"dealloced");
-            [unpauser unpause];
             return;
         }
         DLog(@"Run color map mutation side effect");
         iTermColorMap *mainThreadColorMap = (iTermColorMap *)strongSelf.mainThreadCopy.colorMap;
         mainThreadColorMap.delegate = strongSelf;
         block(mainThreadColorMap);
-        [unpauser unpause];
     } name:@"mutateColorMap"];
 }
 
