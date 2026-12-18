@@ -4614,6 +4614,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     }
     [[iTermController sharedInstance] removeSessionFromRestorableSessions:self
                                                               archivePath:archivePath];
+    [self removeNotificationsBecauseSessionClosed];
     [_screen mutateAsynchronously:^(VT100Terminal *terminal, VT100ScreenMutableState *mutableState, id<VT100ScreenDelegate> delegate) {
         [terminal.parser forceUnhookDCS:nil];
     }];
@@ -11055,6 +11056,9 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
         return;
     }
     _focused = focused;
+    if (focused) {
+        [self removeNotificationsBecauseSessionGainedFocus];
+    }
     if (_screen.terminalReportFocus) {
         DLog(@"Will report focus");
         _reportingFocus = YES;
@@ -28533,17 +28537,17 @@ getOptionKeyBehaviorLeft:(iTermOptionKeyBehavior *)left
     }
 }
 
-- (void)triggerSideEffectPostUserNotificationWithMessage:(NSString * _Nonnull)message {
+- (void)triggerSideEffectPostUserNotificationWithMessage:(NSString * _Nonnull)message
+                                           sessionEnded:(BOOL)sessionEnded {
     [iTermGCD assertMainQueueSafe];
     iTermNotificationController *notificationController = [iTermNotificationController sharedInstance];
     NSString *triggerDescription = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.TriggerFiredDescription", nil, [NSBundle mainBundle], @"A trigger fired in session “%1$@” in tab #%2$d.", @"Notification description that a trigger fired; first placeholder is the session name, second is the tab number"),
                                     [[self name] removingHTMLFromTabTitleIfNeeded],
                                     self.delegate.tabNumber];
-    [notificationController notify:message
-                   withDescription:triggerDescription
-                       windowIndex:[self screenWindowIndex]
-                          tabIndex:[self screenTabIndex]
-                         viewIndex:[self screenViewIndex]];
+    [notificationController notifyTrigger:message
+                          withDescription:triggerDescription
+                          sessionStableID:self.stableID
+                             sessionEnded:sessionEnded];
     // Mirror to the paired iPhone when this profile opted in (the bridge is a
     // no-op unless a revision-2 phone is paired and can be notified).
     if ([iTermProfilePreferences boolForKey:KEY_SEND_ALERTS_TO_COMPANION inProfile:self.profile]) {

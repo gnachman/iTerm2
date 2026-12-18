@@ -54,7 +54,8 @@ typedef NS_ENUM(NSInteger, iTermLinesShiftedReason) {
                                          identifier:(NSString * _Nullable)identifier
                                              silent:(BOOL)silent
                                        triggerTitle:(NSString * _Nonnull)triggerTitle;
-- (void)triggerSideEffectPostUserNotificationWithMessage:(NSString * _Nonnull)message;
+- (void)triggerSideEffectPostUserNotificationWithMessage:(NSString * _Nonnull)message
+                                           sessionEnded:(BOOL)sessionEnded;
 - (void)triggerSideEffectStopScrollingAtLine:(long long)absLine;
 - (void)triggerSideEffectOpenPasswordManagerToAccountName:(NSString * _Nullable)accountName;
 - (void)triggerSideEffectRunBackgroundCommand:(NSString * _Nonnull)command

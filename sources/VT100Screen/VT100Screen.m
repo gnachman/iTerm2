@@ -2507,8 +2507,9 @@ launchCoprocessWithCommand:(NSString *)command
 }
 
 - (void)triggerSession:(Trigger *)trigger postUserNotificationWithMessage:(NSString *)message rateLimit:(iTermRateLimitedUpdate *)rateLimit {
+    const BOOL sessionEnded = trigger.matchType == iTermTriggerMatchTypeEventSessionEnded;
     [rateLimit performRateLimitedBlock:^{
-        [self.delegate triggerSideEffectPostUserNotificationWithMessage:message];
+        [self.delegate triggerSideEffectPostUserNotificationWithMessage:message sessionEnded:sessionEnded];
     }];
 }
 

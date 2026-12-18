@@ -144,6 +144,10 @@ Improvements:
   finds “Don’t”. Full-width and half-width
   letters match too.
 
+- Notification Center groups terminal alerts by
+  session. When Undo Close expires, iTerm2 clears
+  earlier alerts but keeps session exit alerts.
+
 Bug Fixes:
 - A key binding on a dead key (such as ⌘` on a
   French keyboard) did nothing. Fixed.
