@@ -36,7 +36,7 @@ error:` and the `-description` override are in the .m. Evidence: tmp/res/ in lan
 4. The block for the arm not taken may be nil and is never called (Objective-C test only). A nil block for the arm
    taken crashes (a nil block called); no caller does it; not tested.
 5, 6. `-description`: `<iTermResult: %p object=%@>` or `<iTermResult: %p error=%@>`, `%p` the address, `%@` the value.
-7. The arm is chosen by whether the object is nil; only the private initializer could make both. Not tested.
+7. The arm is chosen by whether the object is nil, not by its class (tested); only the private initializer could make both.
 8. `+withObject:nil` and `+withError:nil` fail the C `assert`; NDEBUG is defined in no configuration of the project
    file or any xcconfig, so the assert is in every build. Not tested (a crash).
 9. NSObject's `-init` (no caller) gives an empty result whose handler passes nil to the error block. Not tested. After the port `-init` and `+new` trap.
@@ -73,9 +73,9 @@ error:` and the `-description` override are in the .m. Evidence: tmp/res/ in lan
 the three public selectors with the same encodings, `-initWithObject:error:` gone (private, no caller), and `-init`, a stub that traps (row 9), which the port's message must name.
 
 ## Plan
-1. `test`: ModernTests/iTermResultTests.m, Objective-C, declaring the class locally as a non-generic `@interface
-   iTermResult : NSObject` (blocks typed `id`) so the file compiles against both implementations and can pass nil
-   for row 4. No `annotate`, `arc`, `undynamic` or `explicit` step (claims hold, ARC, no dynamic send, no warning).
+1. `test`: ModernTests/iTermResultTests.m, Objective-C, finding the class by `NSClassFromString` and calling it
+   through a local non-generic protocol (blocks typed `id`, declared nullable) so the file compiles against both
+   implementations, links no class symbol, and can pass nil for row 4. No `annotate`, `arc`, `undynamic` or `explicit` step (claims hold, ARC, no dynamic send, no warning).
 2. `port`: sources/Infrastructure/iTermResult.swift, .h and .m deleted, pbxproj_swap.py. An `@objc` Swift class
    cannot be generic, so, as in the iTermBijection and iTermChangeTrackingDictionary ports, every user loses its
    type arguments in the same commit (`iTermResult<X *> *` becomes `iTermResult *`). Handler blocks keep their specific
@@ -92,9 +92,7 @@ the three public selectors with the same encodings, `-initWithObject:error:` gon
    and `%@`. A private Swift initializer, so `-init` is unavailable to Objective-C (row 9, no caller).
    `instancetype` becomes `iTermResult *`; with no subclass nothing sees it.
 
-## Tests (ModernTests/iTermResultTests.m; no timing; they reach every line the port keeps; daemon paths not driven)
-- withObject: an NSMutableString: object block once with the identical pointer, error block not called (rows 1, 3).
-- withError: an NSError: error block once with the identical error, object block not called (rows 2, 3).
-- A flag set in the block is set when the call returns (row 3); nil block for the other arm (row 4); two
-  `+withObject:` calls give distinct instances of class name `iTermResult`.
-- `description` equals `[NSString stringWithFormat:@"<iTermResult: %p object=%@>", r, @5]`, and the error form.
+## Tests (ModernTests/iTermResultTests.m, 10; no timing; they reach every line the port keeps)
+- Each constructor: its block once, before return, with the identical value, the other not (rows 1 to 3); an NSError
+  given to `+withObject:` goes to the object block (7); nil other block (4); handling twice repeats; value kept alive
+  (strong); a new `iTermResult` per call; `description` exact for `@5` and for an NSError (rows 5, 6).
