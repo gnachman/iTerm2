@@ -59,13 +59,13 @@
     <string name="tab_sessions">Sessions</string>
     <string name="new_chat">New Chat</string>
     <string name="new_chat_title">New Chat</string>
+    <string name="orchestrator_chat_title">Orchestrator</string>
     <string name="no_chats_title">No chats yet</string>
     <string name="no_chats_body">Tap New Chat to start a conversation with the orchestrator.</string>
     <string name="no_sessions">No sessions are open on your Mac.</string>
     <string name="ai_unavailable_title">AI is off on your Mac</string>
     <string name="ai_unavailable_body">Turn on AI in iTerm2’s settings on your Mac to chat. You can still view and type into sessions.</string>
     <string name="reconnecting_banner">Reconnecting…</string>
-    <string name="browser_session">Web browser</string>
 
     <!-- Conversation -->
     <string name="message_placeholder">Message</string>
@@ -73,9 +73,6 @@
     <string name="agent_typing">Thinking…</string>
     <string name="unsupported_message">This message needs a newer version of iTerm2 Buddy.</string>
     <string name="message_command_request">Wants to use %1$s</string>
-    <string name="message_select_session">Asked to pick a session. Answer on your Mac.</string>
-    <string name="message_attachment">Attachment: %1$s</string>
-    <string name="message_terminal_command">$ %1$s</string>
     <string name="chat_default_title">Chat</string>
     <string name="command_permission_question">Would you like to grant AI “%1$s” permission?</string>
     <string name="command_flagged">The AI safety check flagged this command as potentially dangerous. Review it with care.</string>
@@ -151,4 +148,61 @@
     <string name="ok">OK</string>
     <string name="clip_label_terminal">Terminal text</string>
     <string name="stream_unusable">This session’s video can’t be shown on this phone.</string>
+    <!-- Sessions tree, new chat, workgroups, mentions -->
+    <string name="no_sessions_body">Your Mac has no terminal windows right now.</string>
+    <string name="sessions_load_failed">Can’t Load Sessions</string>
+    <string name="try_again">Try Again</string>
+    <string name="split_pane">Split Pane</string>
+    <string name="mac_needs_response">Your Mac needs a response</string>
+    <string name="workgroup_no_members">This workgroup has no members.</string>
+    <string name="workgroup_load_failed">Can’t Show Workgroup</string>
+    <string name="workgroup_member_not_started">Hasn’t started yet</string>
+    <string name="workgroup_member_status">%1$s: %2$s</string>
+    <string name="new_chat_kind_session">A session</string>
+    <string name="new_chat_kind_orchestration">Orchestration</string>
+    <string name="new_chat_orchestration_explanation">The orchestrator can see and act across all of your sessions.</string>
+    <string name="new_chat_session_explanation">The chat is bound to one terminal session.</string>
+    <string name="new_chat_create_orchestrator">Create Orchestrator Chat</string>
+    <string name="preview_session">Preview %1$s</string>
+    <string name="mention_a_session">Mention a Session</string>
+    <string name="mention_defunct">[defunct session]</string>
+    <!-- Chat list and conversation -->
+    <string name="chat_delete">Delete</string>
+    <string name="chat_mute">Mute</string>
+    <string name="chat_unmute">Unmute</string>
+    <string name="chat_muted">Muted</string>
+    <string name="go_to_session">Go to Session</string>
+    <string name="delete_from_here">Delete From Here</string>
+    <string name="select_a_session">Select a Session</string>
+    <string name="select_session_terminal">The AI agent needs to run commands in a live terminal session, but none is attached to this chat.</string>
+    <string name="select_session_browser">The AI agent needs to run commands in a live web browser session, but none is attached to this chat.</string>
+    <string name="selecting_session">Selecting session…</string>
+    <string name="streaming_active">Sending commands to AI automatically</string>
+    <string name="streaming_stopped">Stopped sending commands to AI</string>
+    <string name="offer_link_terminal">Link this chat to terminal session “%1$s”?</string>
+    <string name="offer_link_browser">Link this chat to browser session “%1$s”?</string>
+    <string name="offer_link_terminal_body">Linking gives the AI access to this terminal session subject to your per-call permission.</string>
+    <string name="offer_link_browser_body">Linking gives the AI access to this browser session subject to your per-call permission.</string>
+    <string name="link">Link</string>
+    <string name="permissions_updated">Permissions updated</string>
+    <string name="workgroup_permission_session">Allow agent to control session “%1$s”?</string>
+    <string name="workgroup_permission_workgroup">Allow agent to control workgroup “%1$s”?</string>
+    <string name="approve">Approve</string>
+    <string name="deny">Deny</string>
+    <string name="enable_orchestration_title">Enable orchestration?</string>
+    <string name="enable_orchestration_body">Orchestration mode lets the agent read screen contents from any session. To type into a session still requires your permission. Enabling will detach any linked terminal or browser session and switch the chat to Orchestration mode.</string>
+    <string name="enable_orchestration">Enable Orchestration</string>
+    <string name="not_now">Not Now</string>
+    <string name="offer_orchestration">Orchestration is available for this chat. Enable it on your Mac.</string>
+    <string name="orchestration_granted_title">Granted this chat permission to control “%1$s”.</string>
+    <string name="orchestration_granted_body">You @-mentioned it, so the agent can act there without asking. Revoke to require approval again.</string>
+    <string name="revoke">Revoke</string>
+    <string name="no_sessions_available">No sessions available.</string>
+    <string name="status_web_search_started">Searching the web…</string>
+    <string name="status_web_search_finished">Finished searching the web.</string>
+    <string name="status_web_search_finished_query">Finished searching the web for %1$s.</string>
+    <string name="status_code_started">Executing code…</string>
+    <string name="status_code_finished">Finished executing code</string>
+    <string name="delete_chat_title">Delete “%1$s”?</string>
+    <string name="delete_chat_body">The chat is deleted on your Mac too.</string>
 </resources>

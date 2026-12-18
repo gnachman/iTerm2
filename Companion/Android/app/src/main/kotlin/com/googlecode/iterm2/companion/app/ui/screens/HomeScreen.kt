@@ -1,5 +1,23 @@
 package com.googlecode.iterm2.companion.app.ui.screens
 
+import com.googlecode.iterm2.companion.wire.CompanionMentionResolution
+import com.googlecode.iterm2.companion.app.ui.RichMessageText
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -69,7 +87,7 @@ fun HomeScreen(model: AppModel) {
                 },
                 actions = {
                     if (model.tab == AppModel.Tab.CHATS && model.aiAvailable) {
-                        IconButton(onClick = { model.createChat() }) {
+                        IconButton(onClick = model::beginCreateChat) {
                             Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.new_chat))
                         }
                     }
@@ -95,7 +113,10 @@ fun HomeScreen(model: AppModel) {
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             ConnectionBanner(model)
-            PullToRefreshBox(isRefreshing = false, onRefresh = { model.refreshHome() }, modifier = Modifier.weight(1f)) {
+            PullToRefreshBox(isRefreshing = false, onRefresh = {
+                model.refreshHome()
+                if (model.tab == AppModel.Tab.SESSIONS) model.refreshSessionTree()
+            }, modifier = Modifier.weight(1f)) {
                 when (model.tab) {
                     AppModel.Tab.CHATS -> ChatList(model)
                     AppModel.Tab.SESSIONS -> SessionList(model)
@@ -127,21 +148,81 @@ private fun ChatList(model: AppModel) {
         model.chats.isEmpty() -> EmptyState(stringResource(R.string.no_chats_title), stringResource(R.string.no_chats_body))
         else -> LazyColumn(Modifier.fillMaxSize()) {
             items(model.chats, key = { it.chat.id }) { entry ->
-                ChatRow(entry) {
-                    model.push(AppModel.Destination.Conversation(entry.chat.id))
-                    model.openConversation(entry.chat.id)
-                }
+                SwipeableChatRow(model, entry)
                 HorizontalDivider()
             }
         }
     }
 }
 
+/** Swipe left to delete; swipe right to mute or unmute, on a Mac that keeps the muted set. */
 @Composable
-private fun ChatRow(entry: CompanionChatListEntry, onClick: () -> Unit) {
+private fun SwipeableChatRow(model: AppModel, entry: CompanionChatListEntry) {
+    val id = entry.chat.id
+    val canMute = model.macSupportsChatMuting
+    val muted = entry.muted == true
+    var confirmDelete by remember { mutableStateOf(false) }
+    val state = rememberSwipeToDismissBoxState()
+    val scope = rememberCoroutineScope()
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = canMute,
+        onDismiss = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.EndToStart -> confirmDelete = true
+                SwipeToDismissBoxValue.StartToEnd -> model.setChatMuted(id, !muted)
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+            // The row stays; deleting waits for the confirmation, and muting only changes its badge.
+            scope.launch { state.snapTo(SwipeToDismissBoxValue.Settled) }
+        },
+        backgroundContent = {
+            val toDelete = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
+            Row(
+                Modifier.fillMaxSize()
+                    .background(if (toDelete) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer)
+                    .padding(horizontal = 24.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (toDelete) Arrangement.End else Arrangement.Start,
+            ) {
+                if (toDelete) {
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.chat_delete), tint = MaterialTheme.colorScheme.onErrorContainer)
+                } else {
+                    Icon(
+                        if (muted) Icons.Filled.Notifications else Icons.Filled.NotificationsOff,
+                        contentDescription = stringResource(if (muted) R.string.chat_unmute else R.string.chat_mute),
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                }
+            }
+        },
+    ) {
+        ChatRow(entry, muted = canMute && muted, model.mentionResolutions) {
+            model.push(AppModel.Destination.Conversation(id))
+            model.openConversation(id)
+        }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.delete_chat_title, entry.chat.title)) },
+            text = { Text(stringResource(R.string.delete_chat_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    model.deleteChat(id)
+                }) { Text(stringResource(R.string.chat_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+private fun ChatRow(entry: CompanionChatListEntry, muted: Boolean, resolutions: Map<String, CompanionMentionResolution>, onClick: () -> Unit) {
     val chat = entry.chat
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ChatIcon(chat.icon)
@@ -156,6 +237,14 @@ private fun ChatRow(entry: CompanionChatListEntry, onClick: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                if (muted) {
+                    Icon(
+                        Icons.Filled.NotificationsOff,
+                        contentDescription = stringResource(R.string.chat_muted),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 6.dp).size(16.dp),
+                    )
+                }
                 Text(
                     timestamp(chat.lastModifiedDate.epochMillis.toLong()),
                     style = MaterialTheme.typography.bodySmall,
@@ -163,13 +252,18 @@ private fun ChatRow(entry: CompanionChatListEntry, onClick: () -> Unit) {
                 )
             }
             entry.snippet?.takeIf { it.isNotEmpty() }?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+                    RichMessageText(
+                        text = it,
+                        markdown = true,
+                        resolutions = resolutions,
+                        defunctText = stringResource(R.string.mention_defunct),
+                        linkColor = MaterialTheme.colorScheme.primary,
+                        onMention = null,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 2,
+                    )
+                }
             }
         }
     }
@@ -198,42 +292,17 @@ private fun timestamp(epochMillis: Long): String {
 
 @Composable
 private fun SessionList(model: AppModel) {
-    if (model.sessions.isEmpty()) {
-        EmptyState(stringResource(R.string.no_sessions), null)
-        return
-    }
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(model.sessions, key = { it.guid }) { session ->
-            SessionRow(session) { model.openSession(session.guid, session.name) }
-            HorizontalDivider()
-        }
-    }
-}
-
-@Composable
-private fun SessionRow(session: CompanionSessionSummary, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            if (session.isBrowser) Icons.Filled.Language else Icons.Filled.Terminal,
-            contentDescription = if (session.isBrowser) stringResource(R.string.browser_session) else null,
-            tint = MaterialTheme.colorScheme.primary,
+    LaunchedEffect(Unit) { model.refreshSessionTree() }
+    val alerted = model.macAlerts.status.modalAlerts.flatMapTo(HashSet()) { it.sessionGuids }
+    SessionTreeBrowser(model.sessionTree, model.sessionTreeError, onRetry = model::refreshSessionTree) { session, title, level ->
+        SessionTreeRow(
+            session.icon,
+            title,
+            level,
+            modifier = Modifier.clickable { model.openSession(session.guid, title) },
+            subtitle = session.subtitle,
+            hasAlert = session.guid in alerted,
         )
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(session.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (session.subtitle.isNotEmpty()) {
-                Text(
-                    session.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
     }
 }
 

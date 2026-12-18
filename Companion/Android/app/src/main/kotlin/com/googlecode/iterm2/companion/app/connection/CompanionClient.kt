@@ -8,6 +8,10 @@ import com.googlecode.iterm2.companion.wire.CompanionHistoryTile
 import com.googlecode.iterm2.companion.wire.CompanionKeyEvent
 import com.googlecode.iterm2.companion.wire.CompanionMacStatus
 import com.googlecode.iterm2.companion.wire.CompanionNewChatMode
+import com.googlecode.iterm2.companion.wire.CompanionMentionResolution
+import com.googlecode.iterm2.companion.wire.CompanionSessionScreenInfo
+import com.googlecode.iterm2.companion.wire.CompanionWorkgroupInfo
+import com.googlecode.iterm2.companion.wire.CompanionSessionTree
 import com.googlecode.iterm2.companion.wire.CompanionProtocolVersion
 import com.googlecode.iterm2.companion.wire.CompanionRemoteCommandDecision
 import com.googlecode.iterm2.companion.wire.CompanionSelectionMode
@@ -85,6 +89,30 @@ class CompanionClient(private val session: CompanionSession) {
         call<HostMessage.ChatCreated>(ClientMessage.CreateChat(title, mode)).entry
 
     suspend fun deleteChat(chatID: String) = session.send(ClientMessage.DeleteChat(chatID))
+
+    /** Deletes these messages; the Mac echoes messagesRemoved to every client. Revision 12+. */
+    suspend fun deleteMessages(chatID: String, messageIDs: List<UUID>) =
+        session.send(ClientMessage.DeleteMessages(chatID, messageIDs))
+
+    /** Revision 5+. */
+    suspend fun setChatMuted(chatID: String, muted: Boolean) = session.send(ClientMessage.SetChatMuted(chatID, muted))
+
+    suspend fun sessionTree(): CompanionSessionTree = call<HostMessage.SessionTree>(ClientMessage.FetchSessionTree).tree
+
+    suspend fun workgroupInfo(id: String): CompanionWorkgroupInfo = call<HostMessage.WorkgroupInfo>(ClientMessage.FetchWorkgroupInfo(id)).info
+
+    suspend fun sessionScreenInfo(guid: String): CompanionSessionScreenInfo =
+        call<HostMessage.SessionScreenInfo>(ClientMessage.FetchSessionScreenInfo(guid)).info
+
+    suspend fun resolveMentions(identifiers: List<String>): List<CompanionMentionResolution> =
+        call<HostMessage.MentionsResolved>(ClientMessage.ResolveMentions(identifiers)).resolutions
+
+    /** Answers a selectSessionRequest; a null guid declines. */
+    suspend fun sendSelectSessionResponse(chatID: String, originalMessage: Message, sessionGuid: String?, terminal: Boolean) =
+        session.send(ClientMessage.SelectSessionResponse(chatID, originalMessage, sessionGuid, terminal))
+
+    suspend fun sendLinkSession(chatID: String, sessionGuid: String, terminal: Boolean) =
+        session.send(ClientMessage.LinkSession(chatID, sessionGuid, terminal))
 
     /** Subscribes to a chat and returns its history. */
     suspend fun subscribe(chatID: String): List<Message> =

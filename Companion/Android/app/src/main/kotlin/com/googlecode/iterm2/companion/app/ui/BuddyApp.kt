@@ -1,5 +1,7 @@
 package com.googlecode.iterm2.companion.app.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -23,6 +25,8 @@ import com.googlecode.iterm2.companion.app.R
 import com.googlecode.iterm2.companion.app.model.AppModel
 import com.googlecode.iterm2.companion.app.model.MacAlertTracker
 import com.googlecode.iterm2.companion.app.ui.screens.ConversationScreen
+import com.googlecode.iterm2.companion.app.ui.screens.CreateChatScreen
+import com.googlecode.iterm2.companion.app.ui.screens.WorkgroupScreen
 import com.googlecode.iterm2.companion.app.ui.screens.HomeScreen
 import com.googlecode.iterm2.companion.app.ui.screens.LaunchScreen
 import com.googlecode.iterm2.companion.app.ui.screens.MacAlertDialog
@@ -119,14 +123,51 @@ fun BuddyApp(model: AppModel) {
 private fun Paired(model: AppModel) {
     val top = model.path.lastOrNull()
     BackHandler(enabled = top != null, onBack = model::pop)
+    // Screens under the top one leave composition; this keeps their saved state for when they come back.
+    val saved = rememberSaveableStateHolder()
+    // The path isn't restored after the process dies but saved state is, so keys from another
+    // run mustn't match: this run's nonce keeps an old scroll position from reappearing.
+    val run = remember { java.util.UUID.randomUUID().toString() }
+    val keys = model.path.mapIndexed { i, d -> "$run:$i:$d" }
+    val live = remember { HashSet<String>() }
+    LaunchedEffect(keys) {
+        (live - keys.toSet()).forEach(saved::removeState)
+        live.retainAll(keys.toSet())
+        live.addAll(keys)
+    }
     Box(Modifier.fillMaxSize()) {
-        when (top) {
-            null -> HomeScreen(model)
-            is AppModel.Destination.Conversation -> ConversationScreen(model, top.chatID, onBack = model::pop)
-            // Keyed by session, so another session's screen starts with fresh state.
-            is AppModel.Destination.Session -> key(top.guid) { SessionScreen(model, top.title, onBack = model::pop) }
-        }
+        saved.SaveableStateProvider(keys.lastOrNull() ?: "home") { Destination(model, top) }
         MacAlerts(model, viewedSession = (top as? AppModel.Destination.Session)?.guid)
+    }
+}
+
+@Composable
+private fun Destination(model: AppModel, top: AppModel.Destination?) {
+    when (top) {
+        null -> HomeScreen(model)
+        is AppModel.Destination.Conversation -> ConversationScreen(model, top.chatID, onBack = model::pop)
+        // Keyed by session, so another session's screen starts with fresh state.
+        is AppModel.Destination.Session -> key(top.guid) { SessionScreen(model, top.title, onBack = model::pop) }
+        AppModel.Destination.CreateChat -> CreateChatScreen(
+            aiAvailable = model.aiAvailable,
+            tree = model.sessionTree,
+            treeError = model.sessionTreeError,
+            isCreating = model.isCreatingChat,
+            error = model.createChatError,
+            onRefreshTree = model::refreshSessionTree,
+            onCreate = model::createChat,
+            onPreview = model::openSession,
+            onBack = model::pop,
+        )
+        is AppModel.Destination.Workgroup -> key(top.id) {
+            WorkgroupScreen(
+                title = top.title,
+                load = { model.workgroupInfo(top.id) },
+                errorMessage = model::userMessage,
+                onOpenSession = model::openSession,
+                onBack = model::pop,
+            )
+        }
     }
 }
 

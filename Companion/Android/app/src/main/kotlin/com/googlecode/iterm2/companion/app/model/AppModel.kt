@@ -42,6 +42,11 @@ import com.googlecode.iterm2.companion.relay.RelayRoomDeleter
 import com.googlecode.iterm2.companion.relay.RelayVerifierRegistration
 import com.googlecode.iterm2.companion.relay.ShardHostResolver
 import com.googlecode.iterm2.companion.relay.withDeadline
+import com.googlecode.iterm2.companion.wire.UserCommand
+import com.googlecode.iterm2.companion.wire.RemoteCommandPayload
+import com.googlecode.iterm2.companion.wire.MentionParser
+import com.googlecode.iterm2.companion.wire.CompanionMentionResolution
+import com.googlecode.iterm2.companion.wire.CompanionWorkgroupInfo
 import com.googlecode.iterm2.companion.wire.CompanionBrowserNavigationState
 import com.googlecode.iterm2.companion.wire.CompanionChatListEntry
 import com.googlecode.iterm2.companion.wire.CompanionError
@@ -97,6 +102,8 @@ class AppModel(private val app: Application) {
     sealed interface Destination {
         data class Conversation(val chatID: String) : Destination
         data class Session(val guid: String, val title: String) : Destination
+        data object CreateChat : Destination
+        data class Workgroup(val id: String, val title: String) : Destination
     }
 
     /** The live stream the session view shows. */
@@ -450,7 +457,7 @@ class AppModel(private val app: Application) {
         return (backoff.delaySeconds(attempt) * 1000).toLong()
     }
 
-    private fun userMessage(e: Exception): String =
+    fun userMessage(e: Exception): String =
         when (e) {
             is UnreadableSecretException -> app.getString(R.string.error_unreadable_keys)
             is AttestationRequiredException -> app.getString(R.string.error_attestation_required)
@@ -642,6 +649,7 @@ class AppModel(private val app: Application) {
 
     private fun applyHandshake(handshake: CompanionClient.HandshakeResult) {
         macRevision = handshake.peerRevision
+        unresolvedMentions.clear()
         aiAvailable = handshake.aiAvailable
         applyMacStatus(handshake.macStatus ?: CompanionMacStatus())
         if (!aiAvailable && tab == Tab.CHATS) tab = Tab.SESSIONS
@@ -652,6 +660,7 @@ class AppModel(private val app: Application) {
         val reply = macRequest("Chat list request") { requireClient().listChatsAndSessions() }
         BuddyLog.log("Received ${reply.chats.size} chat(s), ${reply.sessions.size} session(s)")
         chats = reply.chats
+        noteSnippetMentions()
         sessions = reply.sessions
         refreshError = null
     }
@@ -679,24 +688,259 @@ class AppModel(private val app: Application) {
         when (top) {
             is Destination.Conversation -> closeConversation(top.chatID)
             is Destination.Session -> stopStream()
+            Destination.CreateChat, is Destination.Workgroup -> Unit
         }
     }
 
-    fun createChat(onCreated: (String) -> Unit = {}) {
+    val macSupportsChatMuting: Boolean get() = macRevision >= CompanionProtocolVersion.CHAT_MUTE_REVISION
+    val macSupportsMessageDeletion: Boolean get() = macRevision >= CompanionProtocolVersion.MESSAGE_DELETION_REVISION
+
+    var isCreatingChat by mutableStateOf(false)
+        private set
+    var createChatError by mutableStateOf<String?>(null)
+
+    fun beginCreateChat() {
+        createChatError = null
+        push(Destination.CreateChat)
+    }
+
+    /** Creates a chat from the new-chat screen and opens it in that screen's place. */
+    fun createChat(mode: CompanionNewChatMode) {
+        if (isCreatingChat) return
+        isCreatingChat = true
+        createChatError = null
         main.launch {
             try {
                 val c = requireClient()
-                val entry = macRequest("Create chat") { c.createChat(app.getString(R.string.new_chat_title), CompanionNewChatMode.Orchestrator) }
+                val title = app.getString(if (mode == CompanionNewChatMode.Orchestrator) R.string.orchestrator_chat_title else R.string.new_chat_title)
+                val entry = macRequest("Create chat") { c.createChat(title, mode) }
                 chats = listOf(entry) + chats.filter { it.chat.id != entry.chat.id }
-                onCreated(entry.chat.id)
-                push(Destination.Conversation(entry.chat.id))
-                openConversation(entry.chat.id)
+                // Only if the user is still waiting on the new-chat screen; otherwise the chat just joins the list.
+                if (path.lastOrNull() == Destination.CreateChat) {
+                    path = path.dropLast(1) + Destination.Conversation(entry.chat.id)
+                    openConversation(entry.chat.id)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                refreshError = userMessage(e)
+                createChatError = userMessage(e)
+            } finally {
+                isCreatingChat = false
             }
         }
+    }
+
+    /** Removes the chat here at once and asks the Mac; its next chat list confirms or restores it. */
+    fun deleteChat(chatID: String) {
+        chats = chats.filter { it.chat.id != chatID }
+        drafts.remove(chatID)
+        typingChats = typingChats - chatID
+        fire("Delete chat") { it.deleteChat(chatID) }
+    }
+
+    fun isChatMuted(chatID: String): Boolean = chats.firstOrNull { it.chat.id == chatID }?.muted == true
+
+    /** The Mac owns the muted set, since it decides whether to push; the row flips here at once. */
+    fun setChatMuted(chatID: String, muted: Boolean) {
+        chats = chats.map { if (it.chat.id == chatID) it.copy(muted = muted) else it }
+        fire("Mute chat") { it.setChatMuted(chatID, muted) }
+    }
+
+    /** Deletes [message] and everything after it, like the Mac's Delete; the Mac echoes the removal. */
+    fun deleteMessagesFrom(message: Message) {
+        val chatID = openChatID ?: return
+        val start = messages.indexOfFirst { it.uniqueID == message.uniqueID }
+        if (start < 0) return
+        val ids = messages.drop(start).map { it.uniqueID }
+        messages = messages.take(start)
+        fire("Delete messages") { it.deleteMessages(chatID, ids) }
+    }
+
+    // endregion
+
+    // region Sessions tree and workgroups
+
+    var sessionTree by mutableStateOf<CompanionSessionTree?>(null)
+        private set
+    var sessionTreeError by mutableStateOf<String?>(null)
+        private set
+
+    fun refreshSessionTree() {
+        main.launch {
+            try {
+                val tree = macRequest("Session tree") { requireClient().sessionTree() }
+                sessionTree = tree
+                sessions = flatten(tree)
+                sessionTreeError = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BuddyLog.log("Session tree refresh failed: $e")
+                // A tree already showing stays; the error is for when there is nothing to show.
+                if (sessionTree == null) sessionTreeError = userMessage(e)
+            }
+        }
+    }
+
+    suspend fun workgroupInfo(id: String): CompanionWorkgroupInfo = macRequest("Workgroup info") { requireClient().workgroupInfo(id) }
+
+    fun openWorkgroup(id: String, title: String) = push(Destination.Workgroup(id, title))
+
+    /** Whether each session-bound chat's session still exists, as far as the Mac last said. */
+    var boundSessionLive by mutableStateOf<Map<String, Boolean>>(emptyMap())
+        private set
+
+    /** Asks the Mac whether a chat's bound session still exists, so the chat can offer to go to it. */
+    suspend fun probeBoundSessionLiveness(chatID: String) {
+        val guid = chats.firstOrNull { it.chat.id == chatID }?.chat?.terminalSessionGuid
+        if (guid == null) {
+            boundSessionLive = boundSessionLive - chatID
+            return
+        }
+        try {
+            macRequest("Bound session check") { requireClient().sessionScreenInfo(guid) }
+            boundSessionLive = boundSessionLive + (chatID to true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: CompanionErrorException) {
+            if (e.error.code == CompanionError.Code.UNKNOWN_SESSION) boundSessionLive = boundSessionLive + (chatID to false)
+        } catch (e: Exception) {
+            // A transient failure leaves the last answer alone.
+            BuddyLog.log("Bound session check for $chatID was inconclusive: $e")
+        }
+    }
+
+    // endregion
+
+    // region Mentions
+
+    /** How each @-mention identifier resolved; a bubble re-renders when its mentions arrive here. */
+    var mentionResolutions by mutableStateOf<Map<String, CompanionMentionResolution>>(emptyMap())
+        private set
+    private val mentionsInFlight = HashSet<String>()
+
+    /** Each chat's unsent text, kept while the user previews a session or opens a mention and comes back. */
+    private val drafts = HashMap<String, MentionDraft>()
+
+    fun draft(chatID: String): MentionDraft = drafts.getOrPut(chatID) { MentionDraft() }
+
+    /** Mentions that failed to resolve, not asked about again until a reconnect or a chat opens. */
+    private val unresolvedMentions = HashSet<String>()
+
+    private fun noteMentions(messages: List<Message>) = noteMentionsIn(messages.flatMap { mentionableTexts(it) })
+
+    private fun noteMentionsIn(texts: List<String>) {
+        val identifiers = texts.asSequence()
+            .flatMap { MentionParser.mentions(it) }
+            .map { it.identifier }
+            .filter { it !in mentionResolutions && it !in mentionsInFlight && it !in unresolvedMentions }
+            .toSet()
+        if (identifiers.isEmpty()) return
+        val c = client ?: return
+        mentionsInFlight += identifiers
+        main.launch {
+            try {
+                val resolved = macRequest("Resolve mentions") { c.resolveMentions(identifiers.toList()) }.associateBy { it.identifier }
+                // An answer from a connection since replaced, perhaps to a Mac since forgotten, is dropped.
+                if (client !== c) return@launch
+                val hits = HashMap<String, CompanionMentionResolution>()
+                for (id in identifiers) {
+                    // Only a real name is kept; a miss may be a session still launching, so it can be asked again later.
+                    val r = resolved[id]
+                    if (r?.displayName != null) hits[id] = r else unresolvedMentions += id
+                }
+                if (hits.isNotEmpty()) mentionResolutions = mentionResolutions + hits
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BuddyLog.log("Mention resolution failed: $e")
+                if (client === c) unresolvedMentions += identifiers
+            } finally {
+                mentionsInFlight -= identifiers
+            }
+        }
+    }
+
+    /** The chat list shows snippets with mentions named, like the iOS app. */
+    private fun noteSnippetMentions() = noteMentionsIn(chats.mapNotNull { it.snippet })
+
+    /** The texts a bubble renders with mentions linked. */
+    private fun mentionableTexts(message: Message): List<String> = when (val c = message.content) {
+        is Message.Content.PlainText -> listOf(c.text)
+        is Message.Content.Markdown -> listOf(c.text)
+        is Message.Content.Multipart -> c.subparts.mapNotNull {
+            when (it) {
+                is Message.Subpart.PlainText -> it.text
+                is Message.Subpart.Markdown -> it.text
+                else -> null
+            }
+        }
+        is Message.Content.ExplanationResponse -> listOf(c.markdown.ifEmpty { c.response.mainResponse.orEmpty() })
+        is Message.Content.RemoteCommandRequest -> (c.payload as? RemoteCommandPayload.External)?.let { listOf(it.command.markdownDescription) }.orEmpty()
+        else -> emptyList()
+    }
+
+    // endregion
+
+    // region Interactive replies
+
+    /** A selectSessionRequest waiting for the user to pick a session, or null. */
+    data class SessionPickerRequest(val requestMessageID: UUID, val original: Message, val terminal: Boolean)
+
+    var sessionPicker by mutableStateOf<SessionPickerRequest?>(null)
+        private set
+
+    fun beginSelectSession(request: Message, original: Message, terminal: Boolean) {
+        sessionPicker = SessionPickerRequest(request.uniqueID, original, terminal)
+        refreshSessionTree()
+    }
+
+    fun dismissSessionPicker() {
+        sessionPicker = null
+    }
+
+    /** Answers a selectSessionRequest with a session, or declines it with null. */
+    fun respondSelectSession(requestMessageID: UUID, original: Message, terminal: Boolean, guid: String?) {
+        sessionPicker = null
+        answer(requestMessageID, "Select session") { c, chatID -> c.sendSelectSessionResponse(chatID, original, guid, terminal) }
+    }
+
+    /**
+     * Sends the answer to an interactive message, greying its buttons meanwhile. Without a connection, or if the
+     * send fails, the buttons come back so the user can answer again: the Mac is still waiting.
+     */
+    private fun answer(requestID: UUID, label: String, send: suspend (CompanionClient, String) -> Unit) {
+        val chatID = openChatID ?: return
+        val c = client ?: return
+        respondedMessageIDs = respondedMessageIDs + requestID
+        main.launch {
+            try {
+                send(c, chatID)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BuddyLog.log("$label failed: $e")
+                respondedMessageIDs = respondedMessageIDs - requestID
+            }
+        }
+    }
+
+    /** Approve or deny a workgroup permission request, enable orchestration, or revoke a grant: all plain user messages. */
+    fun respondUserCommand(request: Message, command: UserCommand) {
+        answer(request.uniqueID, "Interactive response") { c, chatID ->
+            val response = Message(
+                chatID = chatID,
+                author = Participant.USER,
+                content = Message.Content.UserCommand(command),
+                sentDate = WireDate.now(),
+                uniqueID = UUID.randomUUID(),
+            )
+            c.publish(response, chatID)
+        }
+    }
+
+    fun linkSession(request: Message, guid: String, terminal: Boolean) {
+        answer(request.uniqueID, "Link session") { c, chatID -> c.sendLinkSession(chatID, guid, terminal) }
     }
 
     // endregion
@@ -707,6 +951,8 @@ class AppModel(private val app: Application) {
         if (openChatID == chatID && messages.isNotEmpty()) return
         // Typing updates arrive only while subscribed, and the subscribe snapshot reports typing but never its end.
         typingChats = typingChats - chatID
+        // Opening a chat is a fresh chance for mentions that didn't resolve before.
+        unresolvedMentions.clear()
         openChatID = chatID
         messages = emptyList()
         conversationError = null
@@ -724,6 +970,7 @@ class AppModel(private val app: Application) {
                     .fold(emptyList()) { acc, m -> Transcript.apply(m, acc, chatID) }
                 failedMessageIDs = failedMessageIDs - historyIDs
                 conversationError = null
+                noteMentions(messages)
             }
         } catch (e: CancellationException) {
             throw e
@@ -754,6 +1001,8 @@ class AppModel(private val app: Application) {
             uniqueID = UUID.randomUUID(),
         )
         messages = messages + message
+        // Named right away, rather than once the Mac's echo arrives.
+        noteMentions(listOf(message))
         publish(message, chatID)
     }
 
@@ -782,21 +1031,8 @@ class AppModel(private val app: Application) {
     var respondedMessageIDs by mutableStateOf<Set<UUID>>(emptySet())
         private set
 
-    fun respondRemoteCommand(request: Message, decision: CompanionRemoteCommandDecision) {
-        val chatID = openChatID ?: return
-        val c = client ?: return
-        respondedMessageIDs = respondedMessageIDs + request.uniqueID
-        main.launch {
-            try {
-                c.sendRemoteCommandDecision(chatID, request.uniqueID, decision)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                BuddyLog.log("Command decision failed: $e")
-                respondedMessageIDs = respondedMessageIDs - request.uniqueID
-            }
-        }
-    }
+    fun respondRemoteCommand(request: Message, decision: CompanionRemoteCommandDecision) =
+        answer(request.uniqueID, "Command decision") { c, chatID -> c.sendRemoteCommandDecision(chatID, request.uniqueID, decision) }
 
     fun chatTitle(chatID: String): String = chats.firstOrNull { it.chat.id == chatID }?.chat?.title.orEmpty()
 
@@ -1254,7 +1490,16 @@ class AppModel(private val app: Application) {
     private fun handle(event: HostMessage) {
         when (event) {
             is HostMessage.Delivery -> {
-                if (event.chatID == openChatID) messages = Transcript.apply(event.message, messages, event.chatID)
+                if (event.chatID == openChatID) {
+                    messages = Transcript.apply(event.message, messages, event.chatID)
+                    // A streamed delta lands in an earlier bubble: scan that bubble, whose text now has the delta.
+                    val target = when (val c = event.message.content) {
+                        is Message.Content.Append -> c.uuid
+                        is Message.Content.AppendAttachment -> c.uuid
+                        else -> event.message.uniqueID
+                    }
+                    messages.lastOrNull { it.uniqueID == target }?.let { noteMentions(listOf(it)) }
+                }
             }
             is HostMessage.TypingStatus -> if (event.participant == Participant.AGENT) {
                 typingChats = if (event.isTyping) typingChats + event.chatID else typingChats - event.chatID
@@ -1263,7 +1508,10 @@ class AppModel(private val app: Application) {
                 val ids = event.messageIDs.toSet()
                 messages = messages.filter { it.uniqueID !in ids }
             }
-            is HostMessage.ChatListChanged -> chats = event.chats
+            is HostMessage.ChatListChanged -> {
+                chats = event.chats
+                noteSnippetMentions()
+            }
             is HostMessage.Unpaired -> {
                 BuddyLog.log("The Mac unpaired this phone")
                 forgetPairing(deleteRoom = false)
@@ -1308,7 +1556,10 @@ class AppModel(private val app: Application) {
                 BuddyLog.log("The Mac rejected the answer to alert ${event.alertID}")
                 macAlerts.macRejected(event.alertID)
             }
-            is HostMessage.SessionTree -> sessions = flatten(event.tree)
+            is HostMessage.SessionTree -> {
+                sessionTree = event.tree
+                sessions = flatten(event.tree)
+            }
             is HostMessage.StreamStarted -> {
                 // A start whose request timed out here: nobody will show it, so don't let the Mac keep encoding it.
                 val id = event.started.streamID
@@ -1514,6 +1765,15 @@ class AppModel(private val app: Application) {
         detachTiles(intended = false)
         historyTiles.reset()
         macRevision = 0
+        sessionTree = null
+        sessionTreeError = null
+        mentionResolutions = emptyMap()
+        unresolvedMentions.clear()
+        mentionsInFlight.clear()
+        drafts.clear()
+        boundSessionLive = emptyMap()
+        sessionPicker = null
+        respondedMessageIDs = emptySet()
     }
 
     // endregion
@@ -1597,17 +1857,9 @@ class AppModel(private val app: Application) {
          * on it, and halving a very wide one until it is at most twice [screenPixels] across:
          * the Mac renders at 2x, which a wide window makes far wider than any phone.
          */
-        fun decodeTile(png: ByteArray, screenPixels: Int): Bitmap? {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(png, 0, png.size, bounds)
-            if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth.toLong() * bounds.outHeight > TILE_MAX_PIXELS) {
-                BuddyLog.log("Refusing a ${bounds.outWidth}x${bounds.outHeight} history tile")
-                return null
-            }
-            var sample = 1
-            while (bounds.outWidth / sample > 2 * screenPixels) sample *= 2
-            return BitmapFactory.decodeByteArray(png, 0, png.size, BitmapFactory.Options().apply { inSampleSize = sample })
-        }
+        fun decodeTile(png: ByteArray, screenPixels: Int): Bitmap? =
+            decodeDownsampled(png, maxWidth = screenPixels, maxHeight = Int.MAX_VALUE, maxSourcePixels = TILE_MAX_PIXELS)
+
         private const val PREFS_NAME = "app-state"
         private const val PREF_REVEALED_KEYBOARD = "didRevealSessionKeyboard"
 
