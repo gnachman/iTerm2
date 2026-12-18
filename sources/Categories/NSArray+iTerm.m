@@ -8,9 +8,9 @@
 
 #import "NSArray+iTerm.h"
 
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermMalloc.h"
 #import "iTermTuple.h"
-#import "iTermWeakBox.h"
 #import "NSData+iTerm.h"
 #import "NSMutableAttributedString+iTerm.h"
 #import "NSObject+iTerm.h"

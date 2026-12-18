@@ -9,7 +9,7 @@
 
 #import "DebugLogging.h"
 #import "NSArray+iTerm.h"
-#import "iTermWeakBox.h"
+#import "iTerm2SharedARC-Swift.h"
 
 #include <stdatomic.h>
 

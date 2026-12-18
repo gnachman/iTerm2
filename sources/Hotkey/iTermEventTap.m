@@ -7,7 +7,6 @@
 #import "iTermEventTap.h"
 #import "iTermNotificationCenter.h"
 #import "iTermSecureKeyboardEntryController.h"
-#import "iTermWeakBox.h"
 #import "NSArray+iTerm.h"
 
 NSString *const iTermEventTapEventTappedNotification = @"iTermEventTapEventTappedNotification";
@@ -134,7 +133,7 @@ static void iTermEventTapPerformOnMainThreadAndWait(void (^block)(void)) {
     // Only meaningful while a listen-only tap is installed.
     BOOL _filteringTapCreationFailed;
     CGEventMask _types;
-    NSMutableArray<iTermWeakBox<id<iTermEventTapObserver>> *> *_weakObservers;
+    NSMutableArray<iTermWeakBox *> *_weakObservers;
 }
 
 - (instancetype)initWithEventTypes:(CGEventMask)types {
@@ -443,7 +442,7 @@ static CGEventRef iTermEventTapCallback(CGEventTapProxy proxy,
 }
 
 - (void)postEventToObservers:(CGEventRef)event type:(CGEventType)type {
-    for (iTermWeakBox<id<iTermEventTapObserver>> *box in [self.weakObservers copy]) {
+    for (iTermWeakBox *box in [self.weakObservers copy]) {
         [box.object eventTappedWithType:type event:event];
     }
     [self pruneReleasedObservers];

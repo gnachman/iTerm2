@@ -13,15 +13,16 @@ NS_ASSUME_NONNULL_BEGIN
 // The class and the categories are declared here instead of being imported,
 // so that these tests see only their runtime interface: the class name and
 // the selectors. The class is declared without a generic parameter because
-// the Swift class that will replace it cannot have one, and the factory
-// method takes a nullable argument so that a test can pass nil.
+// the Swift class that replaces it cannot have one. The factory method and
+// -removeWeakBoxedObject: take nullable arguments so that a test can pass
+// nil.
 @interface iTermWeakBox : NSObject
 @property (nullable, nonatomic, readonly, weak) id object;
 + (instancetype)boxFor:(nullable id)object;
 @end
 
 @interface NSMutableArray (WeakBox)
-- (void)removeWeakBoxedObject:(id)object;
+- (void)removeWeakBoxedObject:(nullable id)object;
 - (void)pruneEmptyWeakBoxes;
 @end
 
@@ -141,6 +142,22 @@ NS_ASSUME_NONNULL_END
 
     XCTAssertEqual(array.count, 1);
     XCTAssertTrue(array[0] == boxX);
+}
+
+- (void)testRemoveWeakBoxedObjectWithNilRemovesTheFirstDeadBox {
+    __attribute__((objc_precise_lifetime)) iTermWeakBoxTestsReferent *x = [[iTermWeakBoxTestsReferent alloc] init];
+    iTermWeakBox *live = [iTermWeakBox boxFor:x];
+    iTermWeakBox *firstDead = [self deadBox];
+    iTermWeakBox *secondDead = [self deadBox];
+    NSMutableArray *array = [@[ live, firstDead, secondDead ] mutableCopy];
+
+    [array removeWeakBoxedObject:nil];
+
+    // A dead box's object is nil, so nil matches the first dead box only. The
+    // live box and the second dead box stay, in their order.
+    XCTAssertEqual(array.count, 2);
+    XCTAssertTrue(array[0] == live);
+    XCTAssertTrue(array[1] == secondDead);
 }
 
 #pragma mark - pruneEmptyWeakBoxes

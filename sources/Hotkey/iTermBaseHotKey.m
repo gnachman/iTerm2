@@ -155,7 +155,7 @@
 
 - (void)didDoublePressActivationModifier {
     RLog(@"is double tap");
-    NSArray *siblings = [[[iTermFlagsChangedEventTap sharedInstance] weakObservers] mapWithBlock:^id(iTermWeakBox<id<iTermEventTapObserver>> *box) {
+    NSArray *siblings = [[[iTermFlagsChangedEventTap sharedInstance] weakObservers] mapWithBlock:^id(iTermWeakBox *box) {
         id<iTermEventTapObserver> anObject = box.object;
         if (![anObject isKindOfClass:[self class]]) {
             return nil;

@@ -1,7 +1,6 @@
 #import <Foundation/Foundation.h>
-#import "iTermWeakBox.h"
-
 @class iTermEventTap;
+@class iTermWeakBox;
 
 typedef NS_ENUM(NSInteger, iTermEventTapMode) {
     iTermEventTapModeOff,
@@ -77,7 +76,7 @@ BOOL iTermEventTapShouldAttemptFilteringTap(BOOL previousAttemptFailed,
 // as an observer.
 @property(nonatomic, assign) id<iTermEventTapRemappingDelegate> remappingDelegate;
 
-@property(nonatomic, readonly) NSArray<iTermWeakBox<id<iTermEventTapObserver>> *> *weakObservers;
+@property(nonatomic, readonly) NSArray<iTermWeakBox *> *weakObservers;
 
 // `types` is from CGEventMaskBit(kCGEventKeyDown), for example
 - (instancetype)initWithEventTypes:(CGEventMask)types NS_DESIGNATED_INITIALIZER;

@@ -20,7 +20,6 @@ extern "C" {
 #import "iTermLegacyAtomicMutableArrayOfWeakObjects.h"
 #import "iTermMalloc.h"
 #import "iTermMetadata.h"
-#import "iTermWeakBox.h"
 #import "LineBlockMetadataArray.h"
 #import "LineBufferHelpers.h"
 #import "NSArray+iTerm.h"

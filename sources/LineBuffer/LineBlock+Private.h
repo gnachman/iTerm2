@@ -11,7 +11,6 @@
 @class iTermLegacyAtomicMutableArrayOfWeakObjects;
 @protocol iTermLineBlockMutationCertificate;
 @class iTermCharacterBuffer;
-@class iTermWeakBox<T>;
 
 NS_ASSUME_NONNULL_BEGIN
 

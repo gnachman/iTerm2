@@ -12,7 +12,7 @@ tmp/iTermWeakBox-evidence/ (before.txt, census-*.txt) and tmp/qualify-iTermWeakB
 ## Qualify and census
 - qualify_unit.py (database current at 2ca9112bf): `Path: full (not trivial: T2, T6, T8)`; FAIL 2 (5 files, stands);
   MANUAL 3f, 5c, 6, settled below. T2: ivar `_object`. T6: the block's `BOOL *` stop at .m:31, which the port drops.
-- Census (entry_points.py): `+boxFor:` 2 sends (iTermEventTap.m 199, legacy .mm 91); the
+- Census (entry_points.py): `+boxFor:` 2 sends (iTermEventTap.m 199, legacy .m 89); the
   category methods 1 each (iTermEventTap.m 205, 453); no Swift, selector, KVC, registry, xib, scripting or test hit for
   any. 3f, settled (evidence "-object: text 96 (the selector is also a method of IntervalTreeEntry, ...)"): 7 `-object`
   sends are typed iTermWeakBox (the users below and the .m); the 23 `"object"` literals are archive, userInfo and JSON
@@ -20,16 +20,16 @@ tmp/iTermWeakBox-evidence/ (before.txt, census-*.txt) and tmp/qualify-iTermWeakB
 - Users (Swift's `WeakBox<T>` is another class): iTermEventTap.h 2 (import), 80 (`weakObservers`, generic);
   iTermEventTap.m 10 (import), 137 (ivar), 199, 205, 446 (`box.object`), 453; iTermBaseHotKey.m 158 (block parameter,
   `box.object`); NSArray+iTerm.m 13, 684 `castFrom:` in `-arrayByStrongifyingWeakBoxes`, which nothing calls; the legacy
-  .mm 13 (import in `extern "C"`), 19, 59, 74, 91; LineBlock+Private.h 14 `@class iTermWeakBox<T>;` (bridged) and
+  .m 12 (import), 17, 57, 72, 89; LineBlock+Private.h 14 `@class iTermWeakBox<T>;` (bridged) and
   LineBlock.mm 23 (import), both unused. No Swift user: iTermEventTap.h is imported only by `.m` files. No `alloc`,
   `init` or `-initWithObject:` outside the .m.
 
-## Blocker, found by a probe: an Objective-C++ user
-iTermLegacyAtomicMutableArrayOfWeakObjects.mm uses the class. Probe (reverted): importing iTerm2SharedARC-Swift.h there
-fails the build (C++ keywords in bridged headers: `operator`, `template`, `namespace`; `SCStreamDelegate` not found).
-No `.mm` imports it today. The class exists for Objective-C++ (LineBlock.mm, a deferred hot path) and stays; its only
-C++ is a `std::atomic<int>` sanity counter and `extern "C"`, so its `decxx` (a C11 `_Atomic int`, same sequentially
-consistent operations) comes first (Plan 1). Its `@catch` rethrows, so ARC's exception safety does not matter.
+## Blocker, found by a probe: an Objective-C++ user (resolved by dfdfbd3d0)
+iTermLegacyAtomicMutableArrayOfWeakObjects, then a `.mm`, uses the class. Probe (reverted): importing the generated
+header there failed the build (C++ keywords in bridged headers: `operator`, `template`, `namespace`; `SCStreamDelegate`
+not found). No `.mm` imports it. The class exists for Objective-C++ (LineBlock.mm, a deferred hot path) and stays; its
+only C++ was a `std::atomic<int>` sanity counter and `extern "C"`, so its `decxx` (a C11 `_Atomic int`, same
+sequentially consistent operations) came first: dfdfbd3d0 made it a plain `.m` (Plan 1). Its `@catch` rethrows.
 
 ## Behavior rows (each is a test below unless marked)
 1. `+boxFor:x`: a new box each call, `object` is `x` itself, not retained. 2. After `x` dies `object` is nil.
@@ -39,7 +39,7 @@ consistent operations) comes first (Plan 1). Its `@catch` rethrows, so ARC's exc
    the port, whose Swift takes an optional; the test's declaration then turns nullable). 6. `-pruneEmptyWeakBoxes`
    removes every dead box, live ones kept in order.
 7. A non-box element: Objective-C sends it `-object`, raising unless it answers (an NSNotification works); the port's
-   `as!` traps for every non-box. No caller adds one (every add is `boxFor:`): the implicit assumption, a good
+   `it_fatalError` stops on every non-box. No caller adds one (every add is `boxFor:`): the implicit assumption, a good
    assertion, is that every element is a box. Not tested.
 8. `-init` and `+new` give an empty box at run time (NSObject's); no caller; after the port they trap (traps.md).
 9. `castFrom:` in `-arrayByStrongifyingWeakBoxes` recognizes a box; a non-box maps to nil, which `mapWithBlock:` drops.
@@ -78,14 +78,14 @@ consistent operations) comes first (Plan 1). Its `@catch` rethrows, so ARC's exc
 iTermWeakBox: `language objc`, NSObject; ivar `_object` `@` weak; `+boxFor:` `@24@0:8@16`; `-.cxx_destruct`,
 `-initWithObject:` `@24@0:8@16`, `-object` `@16@0:8`; property `T@,R,W,N,V_object`. NSMutableArray lists
 `-pruneEmptyWeakBoxes` `v16@0:8`, `-removeWeakBoxedObject:` `v24@0:8@16` (iTerm2.debug.dylib), unchanged by the port.
-Expected differences: `language swift`; `-initWithObject:` gone (private, no caller); `-init` a trap; and, by a probe
+Expected differences: `language swift`; `-initWithObject:` kept (`@objc`, private); `-init` a trap; and, by a probe
 compiled with Swift 6.4 in Swift 5 mode, property `T@,N,R,Vobject` (no `W`), ivar `object` encoded `?`, no weak ivar
 layout. No Swift form keeps `T@,R,W,N,V_object`: `weak var` keeps `W` but adds a setter (traps.md). Harmless: the
 reference is still weak, and nothing reads these attributes (census: KVC, selector references and registry 0; no
 archive).
 
 ## Plan and planned declaration
-1. `decxx` of the legacy file, `Swift-Port: iTermWeakBox kind=decxx` (as 0e50973a0), before the port: `git mv` the `.mm`
+1. Done in dfdfbd3d0 (`decxx` of the legacy file, now a plain `.m`), before the port: `git mv` the `.mm`
    to `.m` and edit project.pbxproj by hand (pbxproj_swap.py does not rename): file reference near 6725 (path, comment,
    `sourcecode.cpp.objcpp` to `sourcecode.c.objc`), build file near 1709, group 11280 and Sources 19840 comments. Gated
    by ModernTests/LineBlockTests.swift (drives `cowCopy` and clients). No `annotate`, `arc`, `undynamic`, `explicit`.
@@ -97,13 +97,13 @@ archive).
    non-ARC bridging traps). LineBlock.mm drops its import, LineBlock+Private.h its generic `@class`, which would clash
    with the generated one.
 4. `@objc(iTermWeakBox) final class iTermWeakBox: NSObject`; `@objc weak let object: AnyObject?` (loses `W` and the weak
-   layout, see the snapshot); `private init(object: AnyObject?)`; `@objc(boxFor:) static func box(for: AnyObject?) ->
+   layout, see the snapshot); `@objc(initWithObject:) private init`; `@objc(boxFor:) static func box(for:) ->
    iTermWeakBox`. `AnyObject`, not `Any`, so the referent is not bridged and identity holds. `extension NSMutableArray`:
    `@objc(removeWeakBoxedObject:) func removeWeakBoxedObject(_: AnyObject?)` (first index whose box's `object ===`
-   the argument, `removeObject(at:)`), `@objc(pruneEmptyWeakBoxes) func pruneEmptyWeakBoxes()`; `as!` asserts row 7.
+   the argument, `removeObject(at:)`), `@objc(pruneEmptyWeakBoxes) func pruneEmptyWeakBoxes()`, row 7 `it_fatalError`.
 
 ## Tests (ModernTests/iTermWeakBoxTests.m; deterministic, no threads; referents released in `@autoreleasepool`)
-Rows 1 to 4, 6, 9 (also: class name; an equal distinct string stays; empty prune; strongify [box(a), dead, @"x"] is
+Rows 1 to 6 (5 in the port), 9 (also: class name; equal distinct string stays; empty prune; [box(a), dead, @"x"] gives
 [a]). Mutations, `TEST_RUNNER_` switch, two builds (five, then two): `boxFor:` stores nil; `object` is a sentinel when
 nil; remove uses `isEqual:`, the last match, or drops the last box on no match; prune removes nothing, or adds a box to
 an empty array. Also reaching the unit: iTermEventTapModeTests.m 50 to 60 (`-pruneEmptyWeakBoxes` via `-desiredMode`),
