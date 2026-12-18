@@ -668,3 +668,21 @@ Each entry says:
   truncation with a test that passes a number wider than 32 bits.
 - **Found in:** iTermMultiServerMessage, the dossier's plan and the port
   (2026-12-17).
+
+### An `+alloc` override that guards an abstract class cannot be written in Swift
+
+- **Pattern:** an abstract root class overrides `+alloc` to fail when the
+  receiver is the root class itself, so that only subclasses are made:
+  `+ (instancetype)alloc { if ([self class] == [Root class]) { assert(NO); } return [super alloc]; }`.
+- **Naive port:** `override class func alloc()` or a method with
+  `@objc(alloc)`. Neither compiles: Swift marks `alloc()` unavailable and
+  refuses any Swift method that defines the Objective-C class method
+  `alloc`. Dropping the override silently removes the check.
+- **Write instead:** the check in the designated initializer, after
+  `super.init()`: `it_assert(type(of: self) != Root.self, ...)`. It now
+  fires at initialization rather than allocation, and for a root instance
+  made from Swift too, whose allocation goes through `+allocWithZone:`
+  and not `+alloc`. The runtime snapshot loses `+alloc`, which the
+  commit message names.
+- **Found in:** iTermStatusBarLayoutAlgorithm, the dossier's probe and the
+  port (2026-12-18).

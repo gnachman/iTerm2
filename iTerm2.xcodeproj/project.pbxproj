@@ -1484,9 +1484,8 @@
 		A6153D4C21F30A9C002976FC /* iTermJobTreeViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6153D4821F30A9C002976FC /* iTermJobTreeViewController.h */; };
 		A6153D4E21F30A9C002976FC /* iTermJobTreeViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A6153D4921F30A9C002976FC /* iTermJobTreeViewController.m */; };
 		A6153D5121F30FF4002976FC /* iTermStatusBarJobComponent.m in Sources */ = {isa = PBXBuildFile; fileRef = 537BFDC420FFA5A40098C91F /* iTermStatusBarJobComponent.m */; };
-		A6153D5421F3D72A002976FC /* iTermStatusBarLayoutAlgorithm.h in Headers */ = {isa = PBXBuildFile; fileRef = A6153D5221F3D72A002976FC /* iTermStatusBarLayoutAlgorithm.h */; };
 		96746E2C5280E33D7A56E639 /* iTermStatusBarLayoutAlgorithmSetting.h in Headers */ = {isa = PBXBuildFile; fileRef = D0A4C47768B40DD4553E6ED1 /* iTermStatusBarLayoutAlgorithmSetting.h */; };
-		A6153D5521F3D72A002976FC /* iTermStatusBarLayoutAlgorithm.m in Sources */ = {isa = PBXBuildFile; fileRef = A6153D5321F3D72A002976FC /* iTermStatusBarLayoutAlgorithm.m */; };
+		51D57FB515688CAD8C2E2965 /* iTermStatusBarLayoutAlgorithm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01299BCDC36918E136A9D8C4 /* iTermStatusBarLayoutAlgorithm.swift */; };
 		D52F7F0774DBEEA18B1E6F3C /* iTermStatusBarTightlyPackedLayoutAlgorithm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F7D54DF60F41F878B961EB3 /* iTermStatusBarTightlyPackedLayoutAlgorithm.swift */; };
 		18616F11548D5FE461D6DD1E /* iTermStatusBarBaseLayoutAlgorithm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DA8A1CD97DF86720FA0702B /* iTermStatusBarBaseLayoutAlgorithm.swift */; };
 		626535C078BBB4CC33457C9D /* iTermStatusBarStableLayoutAlgorithm.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD7D5E7A34572D39CF5C1601 /* iTermStatusBarStableLayoutAlgorithm.swift */; };
@@ -6551,9 +6550,8 @@
 		A613EEE42D5B167100E4E480 /* Token.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Token.swift; path = submodules/SwiftyMarkdown/Sources/SwiftyMarkdown/Token.swift; sourceTree = SOURCE_ROOT; };
 		A6153D4821F30A9C002976FC /* iTermJobTreeViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermJobTreeViewController.h; sourceTree = "<group>"; };
 		A6153D4921F30A9C002976FC /* iTermJobTreeViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermJobTreeViewController.m; sourceTree = "<group>"; };
-		A6153D5221F3D72A002976FC /* iTermStatusBarLayoutAlgorithm.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarLayoutAlgorithm.h; sourceTree = "<group>"; };
 		D0A4C47768B40DD4553E6ED1 /* iTermStatusBarLayoutAlgorithmSetting.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarLayoutAlgorithmSetting.h; sourceTree = "<group>"; };
-		A6153D5321F3D72A002976FC /* iTermStatusBarLayoutAlgorithm.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarLayoutAlgorithm.m; sourceTree = "<group>"; };
+		01299BCDC36918E136A9D8C4 /* iTermStatusBarLayoutAlgorithm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarLayoutAlgorithm.swift; sourceTree = "<group>"; };
 		1F7D54DF60F41F878B961EB3 /* iTermStatusBarTightlyPackedLayoutAlgorithm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarTightlyPackedLayoutAlgorithm.swift; sourceTree = "<group>"; };
 		8DA8A1CD97DF86720FA0702B /* iTermStatusBarBaseLayoutAlgorithm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarBaseLayoutAlgorithm.swift; sourceTree = "<group>"; };
 		FD7D5E7A34572D39CF5C1601 /* iTermStatusBarStableLayoutAlgorithm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarStableLayoutAlgorithm.swift; sourceTree = "<group>"; };
@@ -12304,7 +12302,6 @@
 				A630116B20E60C8E008114B7 /* iTermStatusBarContainerView.h */,
 				A630116720E60725008114B7 /* iTermStatusBarLayout.h */,
 				A6B1475E2133395500D0814F /* iTermStatusBarLayout+tmux.h */,
-				A6153D5221F3D72A002976FC /* iTermStatusBarLayoutAlgorithm.h */,
 				D0A4C47768B40DD4553E6ED1 /* iTermStatusBarLayoutAlgorithmSetting.h */,
 				A61F457422FA8C9B00E2054A /* iTermStatusBarUnreadCountController.h */,
 				A630116F20E60DBF008114B7 /* iTermStatusBarView.h */,
@@ -12315,7 +12312,7 @@
 				A630116C20E60C8E008114B7 /* iTermStatusBarContainerView.m */,
 				A630116820E60725008114B7 /* iTermStatusBarLayout.m */,
 				A6B1475F2133395500D0814F /* iTermStatusBarLayout+tmux.m */,
-				A6153D5321F3D72A002976FC /* iTermStatusBarLayoutAlgorithm.m */,
+				01299BCDC36918E136A9D8C4 /* iTermStatusBarLayoutAlgorithm.swift */,
 				FD7D5E7A34572D39CF5C1601 /* iTermStatusBarStableLayoutAlgorithm.swift */,
 				1F7D54DF60F41F878B961EB3 /* iTermStatusBarTightlyPackedLayoutAlgorithm.swift */,
 				A61F457522FA8C9B00E2054A /* iTermStatusBarUnreadCountController.m */,
@@ -16349,7 +16346,6 @@
 				A6CD8A432234DB83007C5B39 /* iTermStatusBarPlaceholderComponent.h in Headers */,
 				53D0FD51237DCB5A00DAFA8A /* NSTableView+iTerm.h in Headers */,
 				531E71F022290BA000915960 /* iTermExpressionEvaluator.h in Headers */,
-				A6153D5421F3D72A002976FC /* iTermStatusBarLayoutAlgorithm.h in Headers */,
 				96746E2C5280E33D7A56E639 /* iTermStatusBarLayoutAlgorithmSetting.h in Headers */,
 				A631FC8D20EDDAEA00EB824F /* iTermSearchFieldCell.h in Headers */,
 				A6AAD5EE22F4A1DD002DD12C /* iTermCommandRunnerPool.h in Headers */,
@@ -19827,7 +19823,7 @@
 				A6A723A92DC010B400A8115D /* SubArray.swift in Sources */,
 				A63B92232F05A27F00591B9E /* iTermGenericEvaluator.m in Sources */,
 				A61582A02E5E7BA80094B718 /* iTermHistogram.swift in Sources */,
-				A6153D5521F3D72A002976FC /* iTermStatusBarLayoutAlgorithm.m in Sources */,
+				51D57FB515688CAD8C2E2965 /* iTermStatusBarLayoutAlgorithm.swift in Sources */,
 				A62A7A162F98838F007CAA0B /* TerminalButton.metal in Sources */,
 				A62A7A172F98838F007CAA0B /* UnderlineComposite.metal in Sources */,
 				A62A7A182F98838F007CAA0B /* iTermBroadcastStripes.metal in Sources */,

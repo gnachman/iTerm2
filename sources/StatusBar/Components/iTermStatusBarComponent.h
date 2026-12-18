@@ -10,7 +10,7 @@
 #import "iTermActivityInfo.h"
 #import "iTermFindViewController.h"
 #import "iTermStatusBarComponentKnob.h"
-#import "iTermStatusBarLayoutAlgorithm.h"
+#import "iTermStatusBarLayoutAlgorithmSetting.h"
 
 NS_ASSUME_NONNULL_BEGIN
 

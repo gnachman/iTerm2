@@ -8,7 +8,7 @@
 #import <Cocoa/Cocoa.h>
 
 #import "iTermStatusBarComponent.h"
-#import "iTermStatusBarLayoutAlgorithm.h"
+#import "iTermStatusBarLayoutAlgorithmSetting.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
