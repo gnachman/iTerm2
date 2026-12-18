@@ -34,7 +34,15 @@ fun AppModel.StreamState.withConfig(config: CompanionStreamConfig): AppModel.Str
     val old = this.config
     val changed = old == null || old.generationId != config.generationId ||
         !old.codecExtradata.contentEquals(config.codecExtradata)
-    return copy(config = config, error = if (changed) null else error)
+    return copy(
+        config = config,
+        error = if (changed) null else error,
+        firstAbsLine = config.firstAbsLine,
+        totalLines = config.totalLines,
+        // A new generation after the first renumbers the lines, so the selection's are stale;
+        // the Mac sends the reflowed selection. The first keeps one sent on subscribe.
+        selection = if (old != null && old.generationId != config.generationId) null else selection,
+    )
 }
 
 /**

@@ -22,9 +22,8 @@ import com.googlecode.iterm2.companion.wire.CompanionSpecialKey
 @SuppressLint("ViewConstructor")
 class TerminalInputView(
     context: Context,
-    /** Receives each key; [modifiers] supplies (and consumes) one-shot modifiers from the accessory bar. */
-    private val onKey: (CompanionKeyEvent) -> Unit,
-    private val modifiers: () -> CompanionKeyModifiers,
+    /** Every key goes through the controller, so a modifier armed on the accessory bar applies to it. */
+    private val keys: SessionKeyboardController,
 ) : View(context) {
     private val deadKeys = DeadKeys()
 
@@ -37,6 +36,14 @@ class TerminalInputView(
     }
 
     override fun onCheckIsTextEditor() = true
+
+    /** Told when this view gains or loses focus, so the accessory bar shows only for its keyboard. */
+    var onFocusChange: ((Boolean) -> Unit)? = null
+
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: android.graphics.Rect?) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        onFocusChange?.invoke(gainFocus)
+    }
 
     fun showKeyboard() {
         requestFocus()
@@ -107,32 +114,19 @@ class TerminalInputView(
         return true
     }
 
-    private fun hardwareModifiers(event: KeyEvent): CompanionKeyModifiers {
-        val armed = modifiers()
-        return CompanionKeyModifiers(
-            control = armed.control || event.isCtrlPressed,
-            shift = event.isShiftPressed,
-            leftOption = armed.leftOption || (event.metaState and KeyEvent.META_ALT_LEFT_ON != 0),
-            rightOption = armed.rightOption || (event.metaState and KeyEvent.META_ALT_RIGHT_ON != 0),
-        )
-    }
+    /** The modifiers a hardware key was pressed with; the controller adds any sticky ones. */
+    private fun hardwareModifiers(event: KeyEvent) = CompanionKeyModifiers(
+        control = event.isCtrlPressed,
+        shift = event.isShiftPressed,
+        leftOption = event.metaState and KeyEvent.META_ALT_LEFT_ON != 0,
+        rightOption = event.metaState and KeyEvent.META_ALT_RIGHT_ON != 0,
+    )
 
-    private fun sendText(text: String) {
-        if (text.isEmpty()) return
-        val mods = modifiers()
-        if (mods != CompanionKeyModifiers.NONE && text.codePointCount(0, text.length) > 1) {
-            // A modifier applies to the next key only.
-            val first = text.substring(0, text.offsetByCodePoints(0, 1))
-            onKey(CompanionKeyEvent(CompanionKeyEvent.Key.Text(first), mods))
-            onKey(CompanionKeyEvent(CompanionKeyEvent.Key.Text(text.substring(first.length)), modifiers()))
-        } else {
-            onKey(CompanionKeyEvent(CompanionKeyEvent.Key.Text(text), mods))
-        }
-    }
+    private fun sendText(text: String) = keys.sendText(text)
 
-    private fun sendSpecial(key: CompanionSpecialKey) = send(CompanionKeyEvent.Key.Special(key), modifiers())
+    private fun sendSpecial(key: CompanionSpecialKey) = keys.sendSpecial(key)
 
-    private fun send(key: CompanionKeyEvent.Key, mods: CompanionKeyModifiers) = onKey(CompanionKeyEvent(key, mods))
+    private fun send(key: CompanionKeyEvent.Key, mods: CompanionKeyModifiers) = keys.sendHardware(key, mods)
 
     private companion object {
         const val MAX_REPEAT = 64

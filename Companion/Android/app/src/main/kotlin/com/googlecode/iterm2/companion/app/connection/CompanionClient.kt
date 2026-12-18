@@ -4,11 +4,15 @@ import com.googlecode.iterm2.companion.media.CompanionMediaFrame
 import com.googlecode.iterm2.companion.wire.ClientMessage
 import com.googlecode.iterm2.companion.wire.CompanionChatListEntry
 import com.googlecode.iterm2.companion.wire.CompanionError
+import com.googlecode.iterm2.companion.wire.CompanionHistoryTile
 import com.googlecode.iterm2.companion.wire.CompanionKeyEvent
 import com.googlecode.iterm2.companion.wire.CompanionMacStatus
 import com.googlecode.iterm2.companion.wire.CompanionNewChatMode
 import com.googlecode.iterm2.companion.wire.CompanionProtocolVersion
 import com.googlecode.iterm2.companion.wire.CompanionRemoteCommandDecision
+import com.googlecode.iterm2.companion.wire.CompanionSelectionMode
+import com.googlecode.iterm2.companion.wire.CompanionSelectionPhase
+import com.googlecode.iterm2.companion.wire.CompanionSelectionPoint
 import com.googlecode.iterm2.companion.wire.CompanionStreamParams
 import com.googlecode.iterm2.companion.wire.CompanionStreamStarted
 import com.googlecode.iterm2.companion.wire.HostMessage
@@ -107,6 +111,39 @@ class CompanionClient(private val session: CompanionSession) {
     suspend fun reportScrollWheel(streamID: UInt, up: Boolean, lines: Int) =
         session.send(ClientMessage.ReportScrollWheel(streamID, up, lines))
 
+    suspend fun historyTile(streamID: UInt, firstAbsLine: Long, lineCount: Int, generation: UInt): CompanionHistoryTile =
+        call<HostMessage.HistoryTile>(ClientMessage.FetchHistoryTile(streamID, firstAbsLine, lineCount, generation)).tile
+
+    suspend fun selectionGesture(streamID: UInt, phase: CompanionSelectionPhase, mode: CompanionSelectionMode, point: CompanionSelectionPoint) =
+        session.send(ClientMessage.SelectionGesture(streamID, phase, mode, point))
+
+    suspend fun clearSelection(streamID: UInt) = session.send(ClientMessage.ClearSelection(streamID))
+
+    suspend fun selectAll(streamID: UInt) = session.send(ClientMessage.SelectAllInStream(streamID))
+
+    /** The session's selected text, or "" when nothing is selected. */
+    suspend fun copySelection(sessionGuid: String): String =
+        call<HostMessage.SelectionText>(ClientMessage.CopySelection(sessionGuid)).text
+
+    suspend fun browserTap(streamID: UInt, x: Double, y: Double) = session.send(ClientMessage.BrowserTap(streamID, x, y))
+
+    suspend fun browserScroll(streamID: UInt, x: Double, y: Double, deltaX: Double, deltaY: Double) =
+        session.send(ClientMessage.BrowserScroll(streamID, x, y, deltaX, deltaY))
+
+    suspend fun browserGoBack(streamID: UInt) = session.send(ClientMessage.BrowserGoBack(streamID))
+
+    suspend fun browserGoForward(streamID: UInt) = session.send(ClientMessage.BrowserGoForward(streamID))
+
+    suspend fun browserReload(streamID: UInt) = session.send(ClientMessage.BrowserReload(streamID))
+
+    suspend fun browserStopLoading(streamID: UInt) = session.send(ClientMessage.BrowserStopLoading(streamID))
+
+    /** Opens [text] if it looks like an address, and searches for it otherwise. */
+    suspend fun browserLoad(streamID: UInt, text: String) = session.send(ClientMessage.BrowserLoad(streamID, text))
+
+    suspend fun answerLaunchPrompt(streamID: UInt, promptID: String, buttonID: String, text: String?) =
+        session.send(ClientMessage.AnswerLaunchPrompt(streamID, promptID, buttonID, text))
+
     suspend fun sendKey(sessionGuid: String, event: CompanionKeyEvent) =
         session.send(ClientMessage.SendKey(sessionGuid, event))
 
@@ -130,9 +167,8 @@ class CompanionClient(private val session: CompanionSession) {
         /**
          * The revision this app implements, which may trail the wire module's
          * CURRENT. The Mac sends a phone only what its revision understands, so
-         * claiming more would have it compute and send row layouts, browser
-         * state and launch prompts this app throws away.
+         * claiming more would have it compute and send things this app throws away.
          */
-        const val REVISION = CompanionProtocolVersion.MODAL_ALERT_REVISION
+        const val REVISION = CompanionProtocolVersion.ROW_LAYOUT_REVISION
     }
 }

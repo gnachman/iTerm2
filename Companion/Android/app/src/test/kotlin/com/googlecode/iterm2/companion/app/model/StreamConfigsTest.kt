@@ -1,5 +1,7 @@
 package com.googlecode.iterm2.companion.app.model
 
+import com.googlecode.iterm2.companion.wire.CompanionSelectionPoint
+import com.googlecode.iterm2.companion.wire.CompanionSelectionRange
 import com.googlecode.iterm2.companion.wire.CompanionStreamConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -70,5 +72,25 @@ class StreamConfigsTest {
         assertEquals("bad", failed.withConfig(config(7u)).error)
         assertNull(failed.withConfig(config(7u, extradata = byteArrayOf(9))).error)
         assertNull(failed.withConfig(config(7u, generation = 2u)).error)
+    }
+
+    @Test
+    fun aReflowDropsTheSelectionButTheFirstConfigKeepsIt() {
+        val selection = CompanionSelectionRange(CompanionSelectionPoint(5, 0), CompanionSelectionPoint(6, 3))
+        val first = AppModel.StreamState(guid = "g", streamID = 7u, selection = selection).withConfig(config(7u))
+        assertEquals(selection, first.selection)
+        assertEquals(selection, first.withConfig(config(7u)).selection)
+        assertNull(first.withConfig(config(7u, generation = 2u)).selection)
+    }
+
+    @Test
+    fun aConfigSetsTheExtent() {
+        val c = CompanionStreamConfig(
+            streamID = 7u, generationId = 1u, codecExtradata = byteArrayOf(1), pixelWidth = 100, pixelHeight = 50,
+            scale = 2.0, columns = 80, rows = 24, firstAbsLine = 300, totalLines = 900,
+        )
+        val s = AppModel.StreamState(guid = "g", streamID = 7u).withConfig(c)
+        assertEquals(300L, s.firstAbsLine)
+        assertEquals(900, s.totalLines)
     }
 }

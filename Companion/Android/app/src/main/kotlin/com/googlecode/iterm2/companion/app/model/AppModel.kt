@@ -1,21 +1,30 @@
 package com.googlecode.iterm2.companion.app.model
 
 import android.app.Application
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import com.googlecode.iterm2.companion.app.R
 import com.googlecode.iterm2.companion.app.connection.CompanionClient
 import com.googlecode.iterm2.companion.app.connection.CompanionErrorException
 import com.googlecode.iterm2.companion.app.connection.CompanionSession
+import com.googlecode.iterm2.companion.app.connection.OrderedSends
 import com.googlecode.iterm2.companion.app.connection.PairingEstablisher
 import com.googlecode.iterm2.companion.app.connection.PrefsFloorStore
 import com.googlecode.iterm2.companion.app.connection.AttestationRequiredException
 import com.googlecode.iterm2.companion.app.connection.PairingDeclinedException
 import com.googlecode.iterm2.companion.app.connection.withMacDeadline
 import com.googlecode.iterm2.companion.app.session.KeyframeThrottle
+import com.googlecode.iterm2.companion.app.session.LiveCanvasLayout
 import com.googlecode.iterm2.companion.app.identity.AndroidKeyAttestation
 import com.googlecode.iterm2.companion.app.identity.BuddyLog
 import com.googlecode.iterm2.companion.app.identity.PhoneIdentity
@@ -33,12 +42,19 @@ import com.googlecode.iterm2.companion.relay.RelayRoomDeleter
 import com.googlecode.iterm2.companion.relay.RelayVerifierRegistration
 import com.googlecode.iterm2.companion.relay.ShardHostResolver
 import com.googlecode.iterm2.companion.relay.withDeadline
+import com.googlecode.iterm2.companion.wire.CompanionBrowserNavigationState
 import com.googlecode.iterm2.companion.wire.CompanionChatListEntry
+import com.googlecode.iterm2.companion.wire.CompanionError
+import com.googlecode.iterm2.companion.wire.CompanionLaunchPrompt
 import com.googlecode.iterm2.companion.wire.CompanionKeyEvent
 import com.googlecode.iterm2.companion.wire.CompanionMacStatus
 import com.googlecode.iterm2.companion.wire.CompanionNewChatMode
 import com.googlecode.iterm2.companion.wire.CompanionProtocolVersion
 import com.googlecode.iterm2.companion.wire.CompanionRemoteCommandDecision
+import com.googlecode.iterm2.companion.wire.CompanionSelectionMode
+import com.googlecode.iterm2.companion.wire.CompanionSelectionPhase
+import com.googlecode.iterm2.companion.wire.CompanionSelectionPoint
+import com.googlecode.iterm2.companion.wire.CompanionSelectionRange
 import com.googlecode.iterm2.companion.wire.CompanionSessionSummary
 import com.googlecode.iterm2.companion.wire.CompanionSessionTree
 import com.googlecode.iterm2.companion.wire.CompanionStreamCodec
@@ -94,13 +110,43 @@ class AppModel(private val app: Application) {
         val config: CompanionStreamConfig? = null,
         val ended: CompanionStreamEndReason? = null,
         val error: String? = null,
-    )
+        /** The history's extent, from the config and later streamExtent updates. */
+        val firstAbsLine: Long = 0,
+        val totalLines: Int = 0,
+        /** The selection the Mac reports, for drawing handles. */
+        val selection: CompanionSelectionRange? = null,
+        /** Whether a text field on a browser stream's page has focus; the keyboard follows it. */
+        val browserEditing: Boolean = false,
+        /** A browser stream's address, title and history state; null until the Mac reports it. */
+        val browserNavigation: CompanionBrowserNavigationState? = null,
+        /** The panel the session shows on the Mac before its program starts, which the video doesn't show. */
+        val launchPrompt: CompanionLaunchPrompt? = null,
+        /** The launch prompt an answer went to that the Mac hasn't acted on yet. */
+        val answeringPromptID: String? = null,
+    ) {
+        val isLive: Boolean get() = ended == null
+
+        /**
+         * Without its stream: what the Mac reported about that stream no longer applies, and
+         * controls acting on it would go nowhere. A new stream reports it all again.
+         */
+        fun detached() = copy(
+            streamID = null,
+            config = null,
+            selection = null,
+            browserEditing = false,
+            browserNavigation = null,
+            launchPrompt = null,
+            answeringPromptID = null,
+        )
+    }
 
     private val main = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /** Where the receive loop runs: off the main thread, since media frames arrive there. */
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val identity = PhoneIdentity(SecureStore(app))
+    private val prefs = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val keyAttestation = AndroidKeyAttestation(app)
     private val establisher = PairingEstablisher(identity, PrefsFloorStore(app), keyAttestation)
     private val backoff = RelayReconnectBackoff()
@@ -763,26 +809,97 @@ class AppModel(private val app: Application) {
         startStream(guid)
     }
 
+    /** The scrollback tiles and row layouts of the live stream. */
+    val historyTiles = HistoryTileStore<Bitmap>(
+        // Not Main.immediate: the store's callbacks must never run inside the call that asked.
+        CoroutineScope(SupervisorJob() + Dispatchers.Main),
+        decode = { png ->
+            val metrics = app.resources.displayMetrics
+            withContext(Dispatchers.Default) { decodeTile(png, maxOf(metrics.widthPixels, metrics.heightPixels)) }
+        },
+        // A tile is several megabytes decoded, so the cache is bounded by bytes, not count. The
+        // canvas keeps the tiles it shows itself, so this only needs to cover going back to them.
+        maxBytes = TILE_CACHE_MAX_BYTES,
+        sizeOf = { it.allocationByteCount },
+    )
+
+    /** The live view's top line, from the latest frame. Written on the receive thread. */
+    @Volatile
+    var liveTop: Long = 0
+
+    private val keySends = OrderedSends(main)
+    private val selectionSends = OrderedSends(main)
+    private var lastSentSelectionPoint: CompanionSelectionPoint? = null
+
+    /** Whether the user has opened the session keyboard, which retires the tip that says how. */
+    var didRevealSessionKeyboard by mutableStateOf(prefs.getBoolean(PREF_REVEALED_KEYBOARD, false))
+        private set
+
+    val sessionResizeSupported: Boolean get() = macRevision >= CompanionProtocolVersion.SESSION_RESIZE_REVISION
+    val browserInputSupported: Boolean get() = macRevision >= CompanionProtocolVersion.BROWSER_INPUT_REVISION
+
+    /** Taps and drags go to a web page rather than driving selection and scrollback. */
+    val browserInputActive: Boolean get() = stream?.config?.isBrowser == true && browserInputSupported
+
+    /** The live canvas's layout, or null before a configuration arrives. */
+    val canvasLayout: LiveCanvasLayout?
+        get() {
+            val s = stream ?: return null
+            val c = s.config ?: return null
+            if (c.pixelWidth <= 0 || c.pixelHeight <= 0 || c.rows <= 0) return null
+            return LiveCanvasLayout(
+                imageWidth = c.pixelWidth,
+                imageHeight = c.pixelHeight,
+                columns = c.columns,
+                rows = c.rows,
+                firstAbsLine = s.firstAbsLine,
+                totalLines = s.totalLines,
+                generation = c.generationId,
+                cellGeometry = c.cellGeometry,
+                altScreen = c.altScreen,
+                scrollWheelReporting = c.scrollWheelReporting,
+            )
+        }
+
+    val selectionSupported: Boolean
+        get() = macRevision >= CompanionProtocolVersion.SELECTION_GEOMETRY_REVISION && stream?.config?.cellGeometry != null
+
     private fun startStream(guid: String) {
         streamStartCount += 1
         val token = streamStartCount
         stream = StreamState(guid, streamID = null, startToken = token)
         earlyStreamConfigs.clear()
         missingConfigKeyframes.frameDecoded()
+        liveTop = 0
+        lastSentSelectionPoint = null
+        // A new stream's lines are numbered afresh, so nothing cached for another applies.
+        historyTiles.reset()
+        historyTiles.setStream(null, null)
+        historyTiles.streamIntended = true
         val c = client ?: return
         main.launch {
             try {
                 val started = macRequest("Start stream request") { c.startSessionStream(guid, STREAM_PARAMS) }
                 BuddyLog.log("Stream ${started.streamID} started for $guid (${started.codec})")
                 val current = stream
-                if (current != null && current.startToken == token && !current.paused) {
-                    stream = current.adopt(started.streamID, earlyStreamConfigs)
+                if (current != null && current.startToken == token && !current.paused && client === c) {
+                    adoptStream(current, started.streamID, c)
                 } else {
                     // Superseded by a later start, a pause, or leaving the screen: nobody shows this one.
                     c.stopSessionStream(started.streamID)
                 }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: CompanionErrorException) {
+                BuddyLog.log("Start stream failed: ${e.error}")
+                if (stream?.startToken != token) return@launch
+                // The session is gone: say so rather than wait for frames that will never come.
+                stream = if (e.error.code == CompanionError.Code.UNKNOWN_SESSION) {
+                    historyTiles.streamIntended = false
+                    stream?.copy(ended = CompanionStreamEndReason.SESSION_CLOSED)
+                } else {
+                    stream?.copy(error = userMessage(e))
+                }
             } catch (e: Exception) {
                 BuddyLog.log("Start stream failed: $e")
                 if (stream?.startToken == token) stream = stream?.copy(error = userMessage(e))
@@ -790,9 +907,35 @@ class AppModel(private val app: Application) {
         }
     }
 
+    private fun adoptStream(current: StreamState, streamID: UInt, c: CompanionClient) {
+        val adopted = current.adopt(streamID, earlyStreamConfigs)
+        stream = adopted
+        historyTiles.setStream(streamID) { id, first, count, generation -> c.historyTile(id, first, count, generation) }
+        adopted.config?.let { configApplied(it) }
+    }
+
+    /** A configuration was applied to the current stream. */
+    private fun configApplied(config: CompanionStreamConfig) {
+        val before = historyTiles.generationValue
+        historyTiles.setGeneration(config.generationId)
+        if (before != config.generationId) {
+            // Snap the live top to the new extent, so a stale one doesn't stretch the canvas until the next frame.
+            liveTop = config.firstAbsLine + maxOf(0, config.totalLines - config.rows)
+        }
+    }
+
+    /** Stops tile fetches for a stream that is no longer running; with [intended] false, none is wanted. */
+    private fun detachTiles(intended: Boolean) {
+        historyTiles.setStream(null, null)
+        historyTiles.streamIntended = intended
+        historyTiles.flush()
+    }
+
     private fun stopStream() {
         val s = stream ?: return
         stream = null
+        detachTiles(intended = false)
+        historyTiles.reset()
         val id = s.streamID ?: return
         fire("Stop stream") { it.stopSessionStream(id) }
     }
@@ -840,7 +983,10 @@ class AppModel(private val app: Application) {
         val s = stream ?: return
         if (s.paused || s.ended != null) return
         BuddyLog.log("Pausing the live stream while in the background")
-        stream = s.copy(streamID = null, config = null, paused = true)
+        stream = s.detached().copy(paused = true)
+        detachTiles(intended = true)
+        // Megabytes of images make a backgrounded app a target for the low-memory killer.
+        historyTiles.dropAllTiles()
         val id = s.streamID ?: return
         fire("Stop stream") { it.stopSessionStream(id) }
     }
@@ -884,16 +1030,191 @@ class AppModel(private val app: Application) {
         fire("Stream ack", io) { it.sendStreamAck(streamID, lastPTSMilliseconds, queueDepth) }
     }
 
+    /**
+     * Types a key into the live session. Keys go strictly in order. A send only queues the
+     * frame on the socket, so it doesn't stall; a dead connection is the liveness probe's job.
+     */
     fun sendKey(event: CompanionKeyEvent) {
         val guid = stream?.guid ?: return
-        fire("Send key") { it.sendKey(guid, event) }
+        val c = client ?: return
+        if (!keyInputSupported) return
+        keySends.enqueue {
+            try {
+                c.sendKey(guid, event)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BuddyLog.log("Send key failed: $e")
+            }
+        }
     }
 
+    /** Turns a scroll gesture into wheel notches for a full-screen app that reports the wheel. [up] shows older content. */
     fun scroll(up: Boolean, lines: Int) {
         val s = stream ?: return
         val id = s.streamID ?: return
-        if (s.config?.scrollWheelReporting != true) return
+        if (lines <= 0 || s.config?.scrollWheelReporting != true) return
         fire("Scroll") { it.reportScrollWheel(id, up, lines) }
+    }
+
+    fun markSessionKeyboardRevealed() {
+        if (didRevealSessionKeyboard) return
+        didRevealSessionKeyboard = true
+        prefs.edit { putBoolean(PREF_REVEALED_KEYBOARD, true) }
+    }
+
+    // region Selection
+
+    /**
+     * Drives the selection on the Mac. A drag reports a move for every touch event but the
+     * selection changes only when the cell does, so a move to the cell last sent is dropped:
+     * sending each would flood the link both ways.
+     */
+    fun sendSelection(phase: CompanionSelectionPhase, point: CompanionSelectionPoint) {
+        val id = stream?.streamID ?: return
+        val c = client ?: return
+        if (phase == CompanionSelectionPhase.MOVE && point == lastSentSelectionPoint) return
+        lastSentSelectionPoint = if (phase == CompanionSelectionPhase.END) null else point
+        orderedSelection("Selection") { c.selectionGesture(id, phase, CompanionSelectionMode.CHARACTER, point) }
+    }
+
+    fun clearSelection() {
+        val id = stream?.streamID ?: return
+        val c = client ?: return
+        orderedSelection("Clear selection") { c.clearSelection(id) }
+    }
+
+    fun selectAll() {
+        val id = stream?.streamID ?: return
+        val c = client ?: return
+        orderedSelection("Select all") { c.selectAll(id) }
+    }
+
+    /** Sends a selection change after the ones before it, so a clear can't overtake a drag's end. */
+    private fun orderedSelection(label: String, send: suspend () -> Unit) {
+        selectionSends.enqueue {
+            try {
+                send()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BuddyLog.log("$label failed: $e")
+            }
+        }
+    }
+
+    /** Copies the session's selection to the clipboard. */
+    fun copySelection() {
+        val guid = stream?.guid ?: return
+        val c = client ?: return
+        main.launch {
+            try {
+                val text = macRequest("Copy") { c.copySelection(guid) }
+                if (text.isEmpty()) return@launch
+                clipboard()?.setPrimaryClip(ClipData.newPlainText(app.getString(R.string.clip_label_terminal), text))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BuddyLog.log("Copy failed: $e")
+            }
+        }
+    }
+
+    val clipboardHasText: Boolean
+        get() = clipboard()?.primaryClipDescription?.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) == true
+
+    /** Pastes the clipboard into the session as input. */
+    fun paste() {
+        val guid = stream?.guid ?: return
+        val text = clipboard()?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(app)?.toString()
+        if (text.isNullOrEmpty()) return
+        val c = client ?: return
+        // Behind any keys still queued, so "ls " then Paste arrives in that order.
+        keySends.enqueue {
+            try {
+                c.pasteText(guid, text)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BuddyLog.log("Paste failed: $e")
+            }
+        }
+    }
+
+    private fun clipboard(): ClipboardManager? = app.getSystemService(ClipboardManager::class.java)
+
+    // endregion
+
+    /**
+     * Resizes the session so its text is legible here: 60 columns in portrait and 120 in
+     * landscape, and as many rows of that size as fill the view. Sizes are in dp.
+     */
+    fun resizeForLegibility(viewWidth: Float, viewHeight: Float) {
+        val s = stream ?: return
+        val config = s.config ?: return
+        if (viewWidth <= 0 || viewHeight <= 0) return
+        val geometry = config.cellGeometry?.takeIf { it.cellWidth > 0 && it.cellHeight > 0 }
+        val cellWidth = geometry?.cellWidth ?: (config.pixelWidth.toDouble() / config.columns.coerceAtLeast(1))
+        val cellHeight = geometry?.cellHeight ?: (config.pixelHeight.toDouble() / config.rows.coerceAtLeast(1))
+        if (cellWidth <= 0 || cellHeight <= 0) return
+        val columns = if (viewWidth > viewHeight) 120 else 60
+        val cellPointHeight = viewWidth / columns * cellHeight / cellWidth
+        val rows = (viewHeight / cellPointHeight).toInt()
+        if (rows <= 0) return
+        BuddyLog.log("Resizing ${s.guid} for legibility: ${columns}x$rows")
+        fire("Resize") { it.resizeSession(s.guid, columns, rows) }
+    }
+
+    // region Browser
+
+    /** Clicks the page at an encoded-image pixel. */
+    fun browserTap(x: Double, y: Double) = browserSend("Browser tap") { c, id -> c.browserTap(id, x, y) }
+
+    /** Scrolls the page under an encoded-image pixel by a distance in encoded-image pixels. */
+    fun browserScroll(x: Double, y: Double, deltaX: Double, deltaY: Double) =
+        browserSend("Browser scroll") { c, id -> c.browserScroll(id, x, y, deltaX, deltaY) }
+
+    fun browserGoBack() = browserSend("Back") { c, id -> c.browserGoBack(id) }
+    fun browserGoForward() = browserSend("Forward") { c, id -> c.browserGoForward(id) }
+    fun browserReload() = browserSend("Reload") { c, id -> c.browserReload(id) }
+    fun browserStopLoading() = browserSend("Stop loading") { c, id -> c.browserStopLoading(id) }
+
+    fun browserLoad(text: String) {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        browserSend("Load") { c, id -> c.browserLoad(id, trimmed) }
+    }
+
+    private fun browserSend(label: String, send: suspend (CompanionClient, UInt) -> Unit) {
+        if (!browserInputActive) return
+        val id = stream?.streamID ?: return
+        fire(label) { send(it, id) }
+    }
+
+    // endregion
+
+    /** Presses a button on the launch prompt; [shownPromptID] is the one the card showed, which the Mac may have replaced. */
+    fun answerLaunchPrompt(shownPromptID: String, buttonID: String, text: String?) {
+        val s = stream ?: return
+        val id = s.streamID ?: return
+        val prompt = s.launchPrompt ?: return
+        val c = client ?: return
+        if (macRevision < CompanionProtocolVersion.LAUNCH_PROMPT_REVISION || prompt.id != shownPromptID ||
+            prompt.buttons.none { it.id == buttonID } || s.answeringPromptID != null
+        ) {
+            return
+        }
+        stream = s.copy(answeringPromptID = prompt.id)
+        main.launch {
+            try {
+                c.answerLaunchPrompt(id, prompt.id, buttonID, if (prompt.textLabel == null) null else text)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                BuddyLog.log("Launch prompt answer failed: $e")
+                stream?.takeIf { it.answeringPromptID == prompt.id }?.let { stream = it.copy(answeringPromptID = null) }
+            }
+        }
     }
 
     // endregion
@@ -948,11 +1269,33 @@ class AppModel(private val app: Application) {
                 forgetPairing(deleteRoom = false)
             }
             is HostMessage.StreamConfig -> stream?.let {
-                stream = it.receiving(event.config, earlyStreamConfigs)
+                val updated = it.receiving(event.config, earlyStreamConfigs)
+                stream = updated
+                if (updated.streamID == event.config.streamID) configApplied(event.config)
                 missingConfigKeyframes.frameDecoded()
             }
+            is HostMessage.StreamExtent -> stream?.let { streamExtentChanged(it, event) }
+            is HostMessage.SelectionRange -> stream?.let {
+                if (it.streamID == event.streamID) stream = it.copy(selection = event.range)
+            }
+            is HostMessage.BrowserEditingChanged -> stream?.let {
+                if (it.streamID == event.streamID) stream = it.copy(browserEditing = event.editing)
+            }
+            is HostMessage.BrowserNavigationChanged -> stream?.let {
+                if (it.streamID == event.streamID) stream = it.copy(browserNavigation = event.state)
+            }
+            is HostMessage.LaunchPromptChanged -> stream?.let {
+                // The Mac reports what is showing right after an answer, whether it pressed the button or not.
+                if (it.streamID == event.streamID) stream = it.copy(launchPrompt = event.prompt, answeringPromptID = null)
+            }
+            is HostMessage.StreamRowLayouts -> if (stream?.streamID == event.streamID) historyTiles.apply(event.update)
             is HostMessage.StreamEnded -> stream?.let {
-                if (it.streamID == event.streamID) stream = it.copy(streamID = null, ended = event.reason)
+                if (it.streamID == event.streamID) {
+                    // Terminal: it won't restart, so a tile still wanted can't come.
+                    detachTiles(intended = false)
+                    // The last picture stays up under the reason it ended.
+                    stream = it.detached().copy(config = it.config, ended = event.reason)
+                }
             }
             is HostMessage.AiAvailabilityChanged -> {
                 val wasAvailable = aiAvailable
@@ -978,6 +1321,21 @@ class AppModel(private val app: Application) {
         }
     }
 
+    /** The history was trimmed (lines dropped off the top) or cleared. */
+    private fun streamExtentChanged(s: StreamState, event: HostMessage.StreamExtent) {
+        if (s.streamID != event.streamID) return
+        if (event.firstAbsLine == s.firstAbsLine && event.totalLines == s.totalLines) return
+        if (event.totalLines < s.totalLines) {
+            // Cleared: the content at existing line numbers changed, and the live top is stale.
+            liveTop = event.firstAbsLine + maxOf(0, event.totalLines - (s.config?.rows ?: 0))
+            // The live lines' layouts stay: the Mac resends them under their new numbers as a reset.
+            historyTiles.dropAllTiles()
+        } else {
+            historyTiles.dropTilesBefore(event.firstAbsLine)
+        }
+        stream = s.copy(firstAbsLine = event.firstAbsLine, totalLines = event.totalLines)
+    }
+
     /** The flat list the Sessions tab shows, from a pushed window > tab > pane tree. */
     private fun flatten(tree: CompanionSessionTree): List<CompanionSessionSummary> =
         tree.windows.asSequence()
@@ -1001,7 +1359,8 @@ class AppModel(private val app: Application) {
         client = null
         applyMacStatus(CompanionMacStatus(), fromMac = false)
         typingChats = emptySet()
-        stream = stream?.copy(streamID = null, config = null)
+        stream = stream?.detached()
+        if (stream != null) detachTiles(intended = stream?.let { it.isLive && !it.paused } == true)
         if (phase != Phase.Home) return
         val code = identity.pairingCode() ?: run {
             phase = Phase.Launch
@@ -1152,6 +1511,8 @@ class AppModel(private val app: Application) {
         typingChats = emptySet()
         failedMessageIDs = emptySet()
         stream = null
+        detachTiles(intended = false)
+        historyTiles.reset()
         macRevision = 0
     }
 
@@ -1225,6 +1586,30 @@ class AppModel(private val app: Application) {
         private const val QUOTA_BACKOFF_MILLIS = 30 * 60_000L
         private const val ALERT_ANSWER_TIMEOUT_MILLIS = 10_000L
         private const val LIVENESS_PROBE_INTERVAL_MILLIS = 10_000L
+
+        private const val TILE_CACHE_MAX_BYTES = 64L * 1024 * 1024
+
+        /** Fifty lines of a very wide window at 2x is about 9 million pixels; anything far past that isn't a tile. */
+        private const val TILE_MAX_PIXELS = 24L * 1024 * 1024
+
+        /**
+         * Decodes a tile's PNG, refusing one whose size is out of reason before spending memory
+         * on it, and halving a very wide one until it is at most twice [screenPixels] across:
+         * the Mac renders at 2x, which a wide window makes far wider than any phone.
+         */
+        fun decodeTile(png: ByteArray, screenPixels: Int): Bitmap? {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(png, 0, png.size, bounds)
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth.toLong() * bounds.outHeight > TILE_MAX_PIXELS) {
+                BuddyLog.log("Refusing a ${bounds.outWidth}x${bounds.outHeight} history tile")
+                return null
+            }
+            var sample = 1
+            while (bounds.outWidth / sample > 2 * screenPixels) sample *= 2
+            return BitmapFactory.decodeByteArray(png, 0, png.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        }
+        private const val PREFS_NAME = "app-state"
+        private const val PREF_REVEALED_KEYBOARD = "didRevealSessionKeyboard"
 
         /** The Mac encodes HEVC only; every Android 10+ device decodes it. */
         val STREAM_PARAMS = CompanionStreamParams(

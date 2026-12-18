@@ -10,6 +10,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,7 +123,8 @@ private fun Paired(model: AppModel) {
         when (top) {
             null -> HomeScreen(model)
             is AppModel.Destination.Conversation -> ConversationScreen(model, top.chatID, onBack = model::pop)
-            is AppModel.Destination.Session -> SessionScreen(model, top.title, onBack = model::pop)
+            // Keyed by session, so another session's screen starts with fresh state.
+            is AppModel.Destination.Session -> key(top.guid) { SessionScreen(model, top.title, onBack = model::pop) }
         }
         MacAlerts(model, viewedSession = (top as? AppModel.Destination.Session)?.guid)
     }

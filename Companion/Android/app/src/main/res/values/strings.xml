@@ -85,15 +85,40 @@
     <string name="command_deny_always">Always Deny</string>
 
     <!-- Session -->
-    <string name="session_show_keyboard">Show keyboard</string>
     <string name="session_ended_closed">This session was closed on your Mac.</string>
     <string name="session_ended_error">The live view stopped because of an error on your Mac.</string>
     <string name="session_ended_data_limit">The live view stopped because the relay’s daily data limit was reached.</string>
     <string name="key_esc">esc</string>
     <string name="key_tab">tab</string>
     <string name="key_ctrl">ctrl</string>
-    <string name="key_opt">opt</string>
     <string name="key_control_c">^C</string>
+    <string name="key_home">home</string>
+    <string name="key_end">end</string>
+    <string name="key_delete">del</string>
+    <string name="key_page_up">PgUp</string>
+    <string name="key_page_down">PgDn</string>
+    <string name="key_option_left">Left</string>
+    <string name="key_option_right">Right</string>
+    <string name="key_left">Left arrow</string>
+    <string name="key_right">Right arrow</string>
+    <string name="key_up">Up arrow</string>
+    <string name="key_down">Down arrow</string>
+    <string name="session_compose">Compose</string>
+    <string name="session_more_keys">More keys</string>
+    <string name="session_fewer_keys">Fewer keys</string>
+    <string name="session_hide_keyboard">Hide keyboard</string>
+    <string name="session_toggle_keyboard">Show or hide keyboard</string>
+    <string name="session_resize">Resize for this screen</string>
+    <string name="session_keyboard_tip">Tap on terminal contents to open keyboard</string>
+    <string name="session_tile_failed">Couldn’t load this part of the history. Tap to try again.</string>
+    <string name="composer_placeholder">Type here…</string>
+    <string name="close">Close</string>
+    <string name="browser_forward">Forward</string>
+    <string name="browser_reload">Reload</string>
+    <string name="browser_stop">Stop loading</string>
+    <string name="browser_address_placeholder">Search or enter website</string>
+    <string name="launch_prompt_waiting">Waiting to start</string>
+    <string name="launch_prompt_saved">Saved</string>
 
     <!-- Settings -->
     <string name="settings_paired_with">Paired with your Mac</string>
@@ -124,5 +149,6 @@
     <string name="external_pair_replaces">This replaces your current pairing.</string>
     <string name="external_pair_already_paired">This phone is already paired with that Mac.</string>
     <string name="ok">OK</string>
+    <string name="clip_label_terminal">Terminal text</string>
     <string name="stream_unusable">This session’s video can’t be shown on this phone.</string>
 </resources>
