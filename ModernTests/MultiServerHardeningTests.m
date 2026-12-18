@@ -270,7 +270,7 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     [self closeNow:gate[1]];
     XCTAssertEqual(poll(&peer, 1, 3000), 1);
     char byte;
-    XCTAssertEqual(read(ends[1], &byte, 1), 0);
+    XCTAssertEqual(recv(ends[1], &byte, 1, MSG_DONTWAIT), 0);
     dispatch_source_cancel(source);
 }
 
