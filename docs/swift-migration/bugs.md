@@ -1375,6 +1375,11 @@ tests in `ShellIntegrationOfflineTcshFromZshInstallerTests` and its subclasses.
 - **Again 2026-12-02:** the FramerFlowLedger test failed twice more in
   whole-suite runs during the kitty graphics work, again at about 5.1 s
   under machine load, in changes that touch nothing it uses.
+- **Again 2026-12-18:** the KeePassXC test failed once (30.032 s, its
+  30-second wait) in the gate's whole suite for night batch 2 (three
+  ports and a test commit, none touching password managers);
+  `vm.swapusage` showed 18.4 GB of 19.5 GB in use, with other lanes
+  building. It was run alone three times and the whole suite again.
 - **Why it depends on timing:** the test holds one session's executor
   paused, sends five bytes to a second session marked as a background
   session, and then loops calling `sync()` until the ledger has counted

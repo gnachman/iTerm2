@@ -19,7 +19,7 @@ review of 2026-11-18:
 | `ExternalSessionState/iTermColorVectorCache.mm` | 167 | `std::move`, `std::swap` | Check |
 | `MetalRenderer/Glue/iTermRowOutputCache.mm` | 147 | Some | Yes |
 | `MetalRenderer/Renderers/iTermHighlightRowRenderer.mm` | 131 | Little | Yes |
-| `DataStructuresAlgorithms/iTermLegacyAtomicMutableArrayOfWeakObjects.mm` | 126 | `std::atomic` | No |
+| `DataStructuresAlgorithms/iTermLegacyAtomicMutableArrayOfWeakObjects.m` (plain Objective-C since iTermWeakBox's `decxx` commit: C11 `_Atomic` in place of `std::atomic`) | 126 | None | No |
 | `LineBuffer/LineBufferSorting.mm` | 68 | `std::sort`, `std::unordered_map` | Check |
 | `MetalRenderer/Renderers/iTermTexturePageCollection.mm` | 26 | None in the `.mm`; its header and `iTermTexturePage.h` include C++ | Yes |
 
