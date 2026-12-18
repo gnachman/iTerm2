@@ -21082,6 +21082,7 @@
 				16125DFA22A15EF8098FDE0B /* DirectoriesPopup.swift in Sources */,
 				54E70F8A269C7951FF1F195C /* PreferencesSearchStemming.swift in Sources */,
 				F78000635F0F403D1D5ECEA3 /* PreferencesSearchNormalization.swift in Sources */,
+				A6FC49881C3A44390061B3BA /* iTermPrintAccessoryViewController.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21207,7 +21208,6 @@
 				A6CC16551CF012E300E8C148 /* iTermCarbonHotKeyController.m in Sources */,
 				A6C763571B45C52B00E3C992 /* iTermOpenQuicklyTextField.m in Sources */,
 				A6C7631D1B45C52B00E3C992 /* iTermSelectionScrollHelper.m in Sources */,
-				A6FC49881C3A44390061B3BA /* iTermPrintAccessoryViewController.m in Sources */,
 				A62C3B261BCC24AB00B5629D /* iTermCommandHistoryEntryMO.m in Sources */,
 				A62C3B2E1BCC24AB00B5629D /* iTermCommandHistoryCommandUseMO.m in Sources */,
 				A621F10826F530AE001DD3A6 /* iTermMetadata.m in Sources */,
