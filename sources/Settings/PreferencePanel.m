@@ -106,7 +106,6 @@
 #import "iTermPreferencesSearchEngineResultsWindowController.h"
 #import "iTermRemotePreferences.h"
 #import "iTermSearchableViewController.h"
-#import "iTermShortcutsViewController.h"
 #import "iTermSizeRememberingView.h"
 #import "iTermUserDefaults.h"
 #import "iTermWarning.h"
