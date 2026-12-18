@@ -7,7 +7,6 @@
 //
 
 #import "iTermTipData.h"
-#import "iTermTip.h"
 #import "iTerm2SharedARC-Swift.h"
 
 NSString *const kTipTitleKey = @"title";

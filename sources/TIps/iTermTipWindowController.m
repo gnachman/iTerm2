@@ -16,7 +16,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermCarbonHotKeyController.h"
 #import "iTermFlippedView.h"
-#import "iTermTip.h"
 #import "iTermTipCardActionButton.h"
 #import "iTermTipCardViewController.h"
 #import "iTermUserDefaults.h"

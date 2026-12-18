@@ -11,7 +11,6 @@
 
 #import "NSApplication+iTerm.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermTip.h"
 #import "iTermTipData.h"
 #import "iTermTipWindowController.h"
 #import "iTermUserDefaults.h"
