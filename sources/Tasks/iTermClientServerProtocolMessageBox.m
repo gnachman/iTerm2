@@ -8,6 +8,7 @@
 #import "iTermClientServerProtocolMessageBox.h"
 
 #import "iTermClientServerProtocol.h"
+#import "iTerm2SharedARC-Swift.h"
 #include <sys/un.h>
 
 @implementation iTermClientServerProtocolMessageBox {

@@ -171,6 +171,33 @@ typedef id<iTermMultiServerMessageTestInterface> iTermMultiServerMessageTestObje
     XCTAssertTrue([self readEndIsOpen]);
 }
 
+// A nil number's intValue is 0, so a message that tested the number's value but not whether it is nil would close
+// descriptor 0. This test puts the pipe's read end at descriptor 0 and closes the original number, so that the
+// read end is open only as descriptor 0, then drops a message made with nil. The read end must still be open
+// afterwards. Descriptor 0 is restored before the test returns.
+- (void)testNilDescriptorDoesNotCloseDescriptorZero {
+    // pipe() returns the lowest free numbers, so a read end at 0 means descriptor 0 was closed before the test,
+    // and there is nothing to save.
+    const int savedZero = (_readFD == 0) ? -1 : dup(0);
+    if (_readFD != 0) {
+        XCTAssertEqual(dup2(_readFD, 0), 0, @"dup2 failed with errno %d", errno);
+        close(_readFD);
+        _readFD = 0;
+    }
+    [self useMessageWithFileDescriptor:nil body:^(iTermMultiServerMessageTestObject message) {}];
+    const BOOL zeroWasLeftOpen = [self readEndIsOpen];
+
+    // Put back whatever descriptor 0 was before the test. dup2 closes the pipe's read end at 0 first, if it is
+    // still there.
+    if (savedZero >= 0) {
+        dup2(savedZero, 0);
+        close(savedZero);
+    } else if (zeroWasLeftOpen) {
+        close(0);
+    }
+    XCTAssertTrue(zeroWasLeftOpen, @"a message with a nil descriptor closed descriptor 0");
+}
+
 - (void)testNilDescriptorIsReturnedAsNil {
     _closeReadEndInTearDown = YES;
     [self useMessageWithFileDescriptor:nil body:^(iTermMultiServerMessageTestObject message) {

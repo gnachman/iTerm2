@@ -649,3 +649,22 @@ Each entry says:
   translation-rules.md §4 states the rule for `-hasPrefix:` and
   `-hasSuffix:`; this entry adds that bridging a Foundation string into
   Swift can make it Swift-native, so casting it back is not enough.
+
+### `-[NSNumber intValue]` is Swift's `int32Value`, not `intValue`
+
+- **Pattern:** Objective-C that takes a C `int` from a number, such as a
+  file descriptor kept in an `NSNumber`: `close(_fileDescriptor.intValue)`
+  after testing `_fileDescriptor.intValue >= 0`. `-intValue` keeps the low
+  32 bits of a wider value, so 2^32 + 5 gives 5 and 2^31 gives a negative
+  number, which the test rejects.
+- **Naive port:** `number.intValue`. Swift imports `-intValue` as
+  `int32Value` and gives `intValue` to `-integerValue`, an `Int`. The
+  result does not compile against `close(_: Int32)`, and converting it
+  afterwards keeps 2^31 as a positive `Int` where the Objective-C test saw
+  a negative `int`, and traps or asserts on 2^32 + 5 where the
+  Objective-C gave 5.
+- **Write instead:** `number.int32Value` wherever the Objective-C sent
+  `-intValue`, and `intValue` only where it sent `-integerValue`. Pin the
+  truncation with a test that passes a number wider than 32 bits.
+- **Found in:** iTermMultiServerMessage, the dossier's plan and the port
+  (2026-12-17).

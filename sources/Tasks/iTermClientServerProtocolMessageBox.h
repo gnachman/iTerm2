@@ -7,10 +7,11 @@
 
 #import <Foundation/Foundation.h>
 
-#import "iTermMultiServerMessage.h"
 #import "iTermMultiServerProtocol.h"
 
 NS_ASSUME_NONNULL_BEGIN
+
+@class iTermMultiServerMessage;
 
 @interface iTermClientServerProtocolMessageBox: NSObject
 @property (nonatomic) iTermMultiServerMessage *message;

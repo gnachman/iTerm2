@@ -14,7 +14,6 @@
 #import "iTermFileDescriptorMultiClientState.h"
 #import "iTermFileDescriptorServer.h"
 #import "iTermMalloc.h"
-#import "iTermMultiServerMessage.h"
 #import "iTermMultiServerMessageBuilder.h"
 #import "iTermNotificationController.h"
 #import "iTermProcessCache.h"

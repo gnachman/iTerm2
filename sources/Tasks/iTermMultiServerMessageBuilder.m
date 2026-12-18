@@ -8,6 +8,7 @@
 #import "iTermMultiServerMessageBuilder.h"
 
 #import "DebugLogging.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @implementation iTermMultiServerMessageBuilder {
     NSMutableData *_accumulator;
