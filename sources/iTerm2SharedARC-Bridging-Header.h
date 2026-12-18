@@ -169,7 +169,6 @@
 #import "SIGCertificate.h"
 #import "SIGError.h"
 #import "SIGIdentity.h"
-#import "iTermSSHHelpers.h"
 #import "iTermInProcessIt2.h"
 #import "iTermScriptExporter.h"
 #import "iTermScriptFunctionCall.h"

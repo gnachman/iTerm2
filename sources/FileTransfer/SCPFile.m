@@ -24,7 +24,6 @@
 #import "NSWorkspace+iTerm.h"
 #import "ProfileModel.h"
 #import "iTermOpenDirectory+MainApp.h"
-#import "iTermSSHHelpers.h"
 #import "iTermSlowOperationGateway.h"
 #import "iTermWarning.h"
 
