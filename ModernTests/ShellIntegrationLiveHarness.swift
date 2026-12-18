@@ -658,6 +658,86 @@ final class ShellIntegrationLiveHarness: XCTestCase {
         XCTAssertFalse(output.contains("mktemp:"), "[tcsh] captured:\n" + Data(output.utf8).escapedForLog)
     }
 
+    /// The state holds every exported variable, secrets included, and any user can read a
+    /// process's arguments, so it never goes in one: not the helper's (sh), and not a command
+    /// it or the shell runs on it. base64, tr and sed are stand-ins that record their arguments and
+    /// those of the process that ran them, which for the helper's own is sh.
+    func testZsh_cloneState_staysOutOfArguments() throws {
+        try assertCloneStateStaysOutOfArguments(.zsh)
+    }
+
+    func testBash_cloneState_staysOutOfArguments() throws {
+        try assertCloneStateStaysOutOfArguments(.bash)
+    }
+
+    func testFish_cloneState_staysOutOfArguments() throws {
+        try assertCloneStateStaysOutOfArguments(.fish)
+    }
+
+    func testNu_cloneState_staysOutOfArguments() throws {
+        try assertCloneStateStaysOutOfArguments(.nu)
+    }
+
+    func testXonsh_cloneState_staysOutOfArguments() throws {
+        try assertCloneStateStaysOutOfArguments(.xonsh)
+    }
+
+    func testTcsh_cloneState_staysOutOfArguments() throws {
+        try assertCloneStateStaysOutOfArguments(.tcsh)
+    }
+
+    private func assertCloneStateStaysOutOfArguments(_ shell: SupportedShell,
+                                                     file: StaticString = #filePath,
+                                                     line: UInt = #line) throws {
+        let (real, _) = try makeCloneDirectories()
+        let bin = (real as NSString).appendingPathComponent("bin")
+        try FileManager.default.createDirectory(atPath: bin, withIntermediateDirectories: false)
+        let log = (real as NSString).appendingPathComponent("arguments.log")
+        for tool in ["base64", "tr", "sed"] {
+            let path = (bin as NSString).appendingPathComponent(tool)
+            try """
+                #!/bin/sh
+                {
+                  printf 'ARGS: %s\\n' "$*"
+                  printf 'PARENT: '
+                  ps -ww -o args= -p "$PPID"
+                } >> '\(log)'
+                exec /usr/bin/\(tool) "$@"
+
+                """.write(toFile: path, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path)
+        }
+        // A quote and a ! so tcsh's quoting goes through sed.
+        let secret = "s3cr3t'value!"
+        let state = cloneState(directory: real, variables: [("CLONE_SECRET", secret),
+                                                            ("CLONE_TEST", "cloned")])
+        let path = ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin"
+        let output = try runShell(shell,
+                                  environment: ["ITERM2_CLONE_STATE": state,
+                                                "PATH": bin + ":" + path],
+                                  beforeSourcing: [],
+                                  steps: [.keys(Self.printValuesWithSh("$CLONE_TEST", shell: shell))])
+        XCTAssertEqual(Self.printedValues(in: output), "cloned",
+                       "[\(shell.rawValue)] captured:\n" + Data(output.utf8).escapedForLog,
+                       file: file, line: line)
+        let recorded = (try? String(contentsOfFile: log, encoding: .utf8)) ?? ""
+        // Otherwise the stand-ins weren't run, and there's nothing to check.
+        XCTAssertTrue(recorded.contains("ARGS: -d\n"),
+                      "[\(shell.rawValue)] base64 -d wasn't recorded:\n" + recorded,
+                      file: file, line: line)
+        if shell != .zsh && shell != .bash {
+            XCTAssertTrue(recorded.contains("PARENT: /bin/sh -s --"),
+                          "[\(shell.rawValue)] the helper wasn't recorded:\n" + recorded,
+                          file: file, line: line)
+        }
+        XCTAssertFalse(recorded.contains(state),
+                       "[\(shell.rawValue)] the state was in arguments:\n" + recorded,
+                       file: file, line: line)
+        XCTAssertFalse(recorded.contains("s3cr3t"),
+                       "[\(shell.rawValue)] a value was in arguments:\n" + recorded,
+                       file: file, line: line)
+    }
+
     /// nushell takes a name in any case, so a variable called path would replace PATH. One that
     /// names a variable nushell already has, in another case, is left out.
     func testNu_cloneState_nameOfAnotherVariableInAnotherCaseIsLeftOut() throws {
