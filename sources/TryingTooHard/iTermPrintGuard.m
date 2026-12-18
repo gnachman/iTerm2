@@ -12,13 +12,45 @@
 #import "iTermProfilePreferences.h"
 #import "iTermWarning.h"
 
+NS_ASSUME_NONNULL_BEGIN
+
+@interface iTermPrintGuard ()
+
+// Returns the current time, in seconds, from a clock that does not advance
+// while the machine sleeps (+[NSDate it_timeSinceBoot]). Print attempts are compared
+// with this clock to decide whether printing is happening too often. Tests
+// replace it to choose the times.
+@property (nonatomic, copy) NSTimeInterval (^clock)(void);
+
+// Runs a block on the main queue after a delay given in nanoseconds. It is
+// used to re-enable printing after it was disabled temporarily. Tests replace
+// it to capture the block instead of waiting.
+@property (nonatomic, copy) void (^scheduleAfterDelay)(int64_t nanoseconds, dispatch_block_t block);
+
+@end
+
+NS_ASSUME_NONNULL_END
+
 @implementation iTermPrintGuard {
     NSTimeInterval _lastPrintingAttempt;
     BOOL _printingDisabled;
 }
 
+- (instancetype)init {
+    self = [super init];
+    if (self) {
+        _clock = ^NSTimeInterval{
+            return [NSDate it_timeSinceBoot];
+        };
+        _scheduleAfterDelay = ^(int64_t nanoseconds, dispatch_block_t block) {
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, nanoseconds), dispatch_get_main_queue(), block);
+        };
+    }
+    return self;
+}
+
 - (BOOL)haveTriedToPrintRecently {
-    const NSTimeInterval now = [NSDate it_timeSinceBoot];
+    const NSTimeInterval now = self.clock();
     const NSTimeInterval last = _lastPrintingAttempt;
     _lastPrintingAttempt = now;
     return now - last < 30;
@@ -49,7 +81,7 @@
             case kiTermWarningSelection1: {
                 _printingDisabled = YES;
                 __weak __typeof(self) weakSelf = self;
-                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * 60 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                self.scheduleAfterDelay((int64_t)(5 * 60 * NSEC_PER_SEC), ^{
                     [weakSelf reenable];
                 });
                 return NO;
