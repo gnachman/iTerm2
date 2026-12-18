@@ -120,12 +120,13 @@ final class ColorMapMirrorLayoutTests: XCTestCase {
             observers.forEach { center.removeObserver($0) }
         }
 
+        // The window is told after the main thread's color map has the new background (the
+        // observer checks), which shows the mirror ran. Don't check the color map afterward:
+        // `change` sets only the color map, not the profile, and the Minimal style's appearance
+        // update then makes the session reload its colors from the profile.
         change(screen, newBackground)
         wait(for: [reachedWindow], timeout: 15)
 
-        XCTAssertTrue(Self.sameColor(screen.colorMap.color(forKey: kColorMapBackground), newBackground),
-                      "The main thread's color map should have the new background",
-                      file: file, line: line)
         for event in events where !event.joinPermitted {
             XCTFail("\(event.name) changed during an unpaused side effect, where resizing a session asserts:\n" +
                     event.stack.joined(separator: "\n"),

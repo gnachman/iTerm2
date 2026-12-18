@@ -16200,14 +16200,22 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 
 - (void)textViewBackgroundColorDidChangeFrom:(NSColor *)before to:(NSColor *)after {
     DLog(@"%@", [NSThread callStackSymbols]);
-    [self backgroundColorDidChangeJigglingIfNeeded:before.isDark != after.isDark];
     const BOOL darknessDidChange = (before.isDark != after.isDark);
+    // Decide now, not when the block runs, whether the change may jiggle: a change made while the
+    // session is still being set up must not, even if setup finishes before the block runs.
+    const BOOL canJiggle = darknessDidChange && _profileInitialized && _initializationFinished;
     [self updateAutoComposerSeparatorVisibility];
-    // Can't call this synchronously because we could get here from a side effect and
-    // viewDidChangeEffectiveAppearance can cause performBlockWithJoinedThreads to be called.
-    // Also, sending a report requires joining the mutation thread.
+    // None of this can be done synchronously because we get here from the unpaused side effect
+    // that copies a color map change to the main thread (-[VT100ScreenMutableState
+    // mutateColorMap:]), where joining the mutation thread asserts:
+    // - The window's reaction to a new background (tab colors, borders, transparency) can
+    //   resize sessions, and resizing joins.
+    // - viewDidChangeEffectiveAppearance can cause performBlockWithJoinedThreads to be called.
+    // - Sending a report requires joining.
     __weak __typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
+        DLog(@"Deferred reaction to background change for %@", weakSelf);
+        [weakSelf backgroundColorDidChangeJigglingIfNeeded:canJiggle];
         [weakSelf updateAppearanceForMinimalTheme];
         if (weakSelf.tmuxMode == TMUX_CLIENT) {
             [weakSelf sendTmuxPerPaneReports:PTYSessionTmuxReportBackground];
