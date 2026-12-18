@@ -238,4 +238,61 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         XCTAssertEqual(try report(again, panes: panes), [], "after reattaching")
         XCTAssertEqual(warnings, [])
     }
+
+    // A pane taller than the profile's default size, cleared before detaching. On reattach the
+    // pane must show only what tmux shows, not the lines it hid when the screen was cleared.
+    func testReattachAfterClearInTallPane() throws {
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        let panes = [0]
+        try settle(gateway, panes: panes)
+        let initial = try tmuxState(0)
+        let session = try XCTUnwrap(gateway.tmuxController?.session(forWindowPane: 0))
+        let window = try XCTUnwrap(session.delegate?.realParentWindow()?.window)
+        let original = window.frame
+        window.setFrame(NSRect(x: original.minX, y: original.minY - 200,
+                               width: original.width, height: original.height + 200),
+                        display: true)
+        try settle(gateway, panes: panes)
+        let tall = try tmuxState(0)
+        XCTAssertGreaterThan(tall.height, initial.height, "the pane should be taller than the gateway's size")
+
+        try sendKeys(0, "seq 1000 1300")
+        try waitUntil("seq to finish") {
+            try server.lines(["capture-pane", "-p", "-t", "%0"]).contains("1300")
+        }
+        // ESC[2J rather than clear(1), which also sends ESC[3J when the terminfo entry has E3,
+        // and that would empty tmux's history and leave nothing to bring back.
+        try sendKeys(0, "printf '\\033[H\\033[2J'; seq 1 5")
+        try waitUntil("the clear and seq") {
+            let lines = try server.lines(["capture-pane", "-p", "-t", "%0"])
+            return !lines.contains("1300") && lines.contains("5")
+        }
+        XCTAssertTrue(try server.lines(["capture-pane", "-p", "-S", "-", "-t", "%0"]).contains("1300"),
+                      "tmux should still have the cleared lines in its history")
+        try settle(gateway, panes: panes)
+        XCTAssertEqual(try report(gateway, panes: panes), [], "before detaching")
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        // Before tmux 3.4 attaching can size the window to the gateway's size and then grow it
+        // back, so wait for the pane to be tall again before comparing.
+        try waitUntil("the pane to grow back to \(tall.height) rows") {
+            guard let session = again.tmuxController?.session(forWindowPane: 0) else {
+                return false
+            }
+            return try tmuxState(0).height == tall.height && itermState(session).height == tall.height
+        }
+        try settle(again, panes: panes)
+        XCTAssertEqual(try report(again, panes: panes), [], "after reattaching")
+        let reattached = try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))
+        XCTAssertFalse(screenText(reattached).contains("1300"),
+                       "lines tmux hid by clearing came back:\n\(screenText(reattached))")
+        XCTAssertEqual(warnings, [])
+    }
 }

@@ -720,19 +720,21 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
     return [affinities_ valuesEqualTo:value];
 }
 
-// Whether to give each window its own size before setting the client size on attach. Needs
-// refresh-client -C @window:size (3.4) and only matters where floating panes exist (3.8).
+// Whether to give each window its own size before setting the client size on attach, so that
+// attaching doesn't shrink and then regrow it (see -openWindowsOfSize:growingSplitWindowsToClientSize:
+// and issue 13300). Needs refresh-client -C @window:size (3.4).
 - (BOOL)canPinWindowSizes {
-    return _variableWindowSize && [self versionAtLeastDecimalNumberWithString:@"3.8"];
+    return _variableWindowSize && [self refreshClientSupportsWindowArgument];
 }
 
 // Sends the client size deferred by -openWindowsOfSize:, after giving every listed window (hidden
 // ones too) a size of its own for this client, so the client size only sizes windows made later.
 // tmux recalculates window sizes after each refresh-client. Once this client has sized any window,
 // the windows it has not sized yet take its client size, which until now is tmux's default. So the
-// client size is first set to the largest pinned size, which can only grow a window and never
-// clamps a floating pane, then each window is pinned. A window is pinned at the larger of its own
-// size and the client size in each dimension: shrinking it would clamp its floats, but a window
+// client size is first set to the largest pinned size, which never shrinks a window below its
+// own size and so never clamps a floating pane (a smaller window grows briefly until it is
+// pinned, before its panes are loaded), then each window is pinned. A window is pinned at the
+// larger of its own size and the client size in each dimension: shrinking it would clamp its floats, but a window
 // smaller than the profile (such as the 80x24 one tmux -CC new makes) grows to the profile's size,
 // as it did when the client size was sent before listing. Windows iTerm2 does not open (hidden
 // ones, for example) stay pinned, so they keep their size instead of following this client's.
@@ -981,9 +983,11 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
     NSString *setSizeCommand = [NSString stringWithFormat:@"refresh-client -C %d,%d",
                                 size.width, size.height];
     // With per-window sizes, the client size also sizes every existing window this client has not
-    // given a size of its own. Setting it now would shrink the windows being attached to, and tmux
-    // clamps floating panes into the shrunken window, where they stay when it grows back. Instead,
-    // wait for the initial list-windows and pin each window at its current size first.
+    // given a size of its own. Setting it now would shrink the windows being attached to before
+    // their panes are loaded, and growing them back changes them: tmux clamps floating panes into
+    // the shrunken window, where they stay, and pulls back only lines that scrolled into history
+    // since the last clear, which iTerm2 can't know. Instead, wait for the initial list-windows
+    // and pin each window at its current size first.
     const BOOL deferSetSize = [self canPinWindowSizes];
     _deferredInitialClientSize = deferSetSize ? [NSValue valueWithSize:NSMakeSize(size.width, size.height)] : nil;
     _deferredInitialClientSizeGrowsSplitWindows = growSplitWindows;

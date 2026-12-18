@@ -3,7 +3,7 @@
 //  ModernTests
 //
 //  On attach, iTerm2 sets the control client's size so new windows get the profile's size. With
-//  per-window sizes (tmux 3.4+, and floats since 3.8), that size also applies to every existing window the client has
+//  per-window sizes (tmux 3.4+), that size also applies to every existing window the client has
 //  not sized yet, so sending it first shrank the windows being attached to. tmux clamps floating
 //  panes into a shrunken window and they stay there when it grows back: a float at x=68 in a
 //  157-column window came back at x=37 after a reattach. Recorded against tmux next-3.9:
@@ -13,6 +13,11 @@
 //
 //  The client size must now wait until each window is pinned at its own size.
 //  QA finding F-049.
+//
+//  Growing a shrunken window back also changes its panes even without floats: tmux pulls back
+//  only lines that scrolled into history since the last clear, which iTerm2 can't know after
+//  attaching, so a cleared pane came back showing lines tmux had hidden. So pinning starts at
+//  3.4, where refresh-client can size one window (issue 13300).
 //
 
 #import <XCTest/XCTest.h>
@@ -172,7 +177,15 @@
 // Notifications are off during attach, so the %layout-change for a window that grew is not seen.
 // The initial listing is stale, so windows are listed again and opened from the new listing.
 - (void)testGrowingAWindowListsWindowsAgain {
-    [self useVersion:@"3.8" variableWindowSize:YES];
+    [self assertGrowingAWindowListsWindowsAgainWithVersion:@"3.8"];
+}
+
+- (void)testTmux34GrowingAWindowListsWindowsAgain {
+    [self assertGrowingAWindowListsWindowsAgainWithVersion:@"3.4"];
+}
+
+- (void)assertGrowingAWindowListsWindowsAgainWithVersion:(NSString *)version {
+    [self useVersion:version variableWindowSize:YES];
     [_controller openWindowsOfSize:VT100GridSizeMake(180, 40)];
     [_delegate.writtenStrings removeAllObjects];
 
@@ -224,25 +237,35 @@
     XCTAssertFalse([[self written] containsString:@"refresh-client -C"], @"%@", [self written]);
 }
 
-// Before tmux 3.8 there are no floating panes, so attach keeps the old behavior.
-- (void)testTmux37SendsTheClientSizeUpFront {
+// tmux 3.4 through 3.7 have no floating panes, but shrinking a window still loses lines: tmux
+// loads each pane at the shrunken size and, growing it back, restores only the lines that scrolled
+// into history since the last clear, which iTerm2 can't know after attaching. So they pin too
+// (issue 13300).
+- (void)testTmux37PinsWindowsBeforeSettingTheClientSize {
     [self useVersion:@"3.7" variableWindowSize:YES];
-    [_controller openWindowsOfSize:VT100GridSizeMake(80, 25)];
-    XCTAssertTrue([[self written] containsString:@"refresh-client -C 80,25"], @"%@", [self written]);
-
-    [_delegate.writtenStrings removeAllObjects];
-    [_controller initialListWindowsResponse:[self recordForWindow:0 width:157 height:40]];
-    XCTAssertFalse([[self written] containsString:@"refresh-client -C"], @"%@", [self written]);
+    [self assertPinsWindowsBeforeSettingTheClientSize];
 }
 
-- (void)testTmux34SendsTheClientSizeUpFront {
+- (void)testTmux34PinsWindowsBeforeSettingTheClientSize {
     [self useVersion:@"3.4" variableWindowSize:YES];
+    [self assertPinsWindowsBeforeSettingTheClientSize];
+}
+
+- (void)assertPinsWindowsBeforeSettingTheClientSize {
     [_controller openWindowsOfSize:VT100GridSizeMake(80, 25)];
-    XCTAssertTrue([[self written] containsString:@"refresh-client -C 80,25"], @"%@", [self written]);
+    XCTAssertFalse([[self written] containsString:@"refresh-client -C 80,25"], @"%@", [self written]);
 
     [_delegate.writtenStrings removeAllObjects];
     [_controller initialListWindowsResponse:[self recordForWindow:0 width:157 height:40]];
-    XCTAssertFalse([[self written] containsString:@"refresh-client -C"], @"%@", [self written]);
+    NSString *written = [self written];
+    // tmux ignores a control client's size until it sets one, so the window keeps its size only
+    // if the client size it gets first is at least as large.
+    const NSUInteger grow = [self locationOf:@"refresh-client -C 157,40" in:written];
+    const NSUInteger pin = [self locationOf:@"refresh-client -C @0:157x40" in:written];
+    const NSUInteger clientSize = [self locationOf:@"refresh-client -C 80,25" in:written];
+    XCTAssertLessThan(grow, pin, @"%@", written);
+    XCTAssertLessThan(pin, clientSize, @"%@", written);
+    XCTAssertFalse([written containsString:@"resize-window"], @"%@", written);
 }
 
 // Before tmux 3.4, refresh-client cannot size one window, so it keeps the old behavior.
@@ -260,7 +283,15 @@
 // window's frame. A tab with split panes needs a larger frame than one pane of the same size, so
 // growing a split window to the client size widened the window by a few columns on every attach.
 - (void)testSplitWindowIsNotGrownToTheSizeOfTheAttachingWindow {
-    [self useVersion:@"3.8" variableWindowSize:YES];
+    [self assertSplitWindowIsNotGrownWithVersion:@"3.8"];
+}
+
+- (void)testTmux34SplitWindowIsNotGrownToTheSizeOfTheAttachingWindow {
+    [self assertSplitWindowIsNotGrownWithVersion:@"3.4"];
+}
+
+- (void)assertSplitWindowIsNotGrownWithVersion:(NSString *)version {
+    [self useVersion:version variableWindowSize:YES];
     [_controller openWindowsOfSize:VT100GridSizeMake(186, 50) growingSplitWindowsToClientSize:NO];
     [_delegate.writtenStrings removeAllObjects];
 
