@@ -707,3 +707,8 @@ Bug Fixes:
   iTerm2 quit, so printing a long scrollback
   several times made iTerm2 use more and more
   memory. Fixed.
+- In the classic Settings window, when a search
+  result for Actions or Snippets switched tabs
+  in Settings > Shortcuts, its highlight faded
+  early, and when no switch was needed it stayed
+  too long. Fixed.
