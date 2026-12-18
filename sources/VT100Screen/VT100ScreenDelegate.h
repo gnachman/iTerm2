@@ -650,6 +650,11 @@ typedef NS_ENUM(NSUInteger, PTYSessionResizePermission) {
 // A full reset (RIS, or one the user asked for) removes every OSC 7501 record.
 - (void)screenRemoveProgramStatusRecords;
 
+// OSC 7577 (Program Resume Protocol). `body` is unverified; the session checks it against its
+// token. Resets never remove resume records (the spec forbids it).
+- (void)screenReportProgramResume:(NSString * _Nonnull)body
+    NS_SWIFT_NAME(screenReportProgramResume(_:));
+
 // A reset of any kind stopped the progress bar. OSC 7501 records that survive
 // the reset put theirs back. The generation is
 // VT100ScreenMutableState.progressGeneration as of the reset.
