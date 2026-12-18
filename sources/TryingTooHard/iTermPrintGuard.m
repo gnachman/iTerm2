@@ -90,7 +90,14 @@ NS_ASSUME_NONNULL_END
                 _printingDisabled = YES;
                 NSString *guid = profile[KEY_ORIGINAL_GUID] ?: profile[KEY_GUID];
                 Profile *profile = [[ProfileModel sharedInstance] bookmarkWithGuid:guid];
-                [iTermProfilePreferences setBool:YES forKey:KEY_DISABLE_PRINTING inProfile:profile model:[ProfileModel sharedInstance]];
+                // The shared profile model has no profile with this GUID when
+                // the session's profile was deleted after the session started,
+                // or when the session was restored from an arrangement whose
+                // profile no longer exists. Printing stays disabled for this
+                // session, but there is no stored profile to change.
+                if (profile) {
+                    [iTermProfilePreferences setBool:YES forKey:KEY_DISABLE_PRINTING inProfile:profile model:[ProfileModel sharedInstance]];
+                }
                 return NO;
             }
             default:
