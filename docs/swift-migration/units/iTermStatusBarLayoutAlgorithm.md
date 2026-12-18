@@ -21,29 +21,28 @@ iTermStatusBarViewControllerMargin` (10, in the .m). Evidence: main checkout tmp
   `-removeEmptyComponents` swift 1, Base.swift:49 in `unhiddenContainerViews()`, its only app reader; its objc 4 and
   the setter's objc 3 are sends to iTermStatusBarAdvancedConfiguration (no caller sets this class's flag);
   `-visibleContainerViews` objc 1. By name, tests only: TightlyPacked tests 26-32, 83-88 send the factory selector
-  through an `@objc` protocol; Base ObjC tests 15-19, 40-44 send the initializer's; Base tests 125 hold it as a string.
+  through an `@objc` protocol, and StatusBarNullabilityTests.m sends it to the class it looks up by name through its own;
+  Base ObjC tests 15-19, 40-44 send the initializer's; Base tests 125 hold it as a string.
   No KVC, registry, xib, sdef or plist hit; the five open registry sites cannot name these selectors. Subclasses: Swift
   only (Base; Stable, TightlyPacked); no Objective-C subclass or category (`git grep`). It adopts no protocol; the only
-  protocols naming its selectors are the two test protocols above (iTermStatusBarBaseLayoutAlgorithmTestInterface,
-  TightlyPackedLayoutSelectors).
+  protocols naming its selectors are the test protocols above (iTermStatusBarBaseLayoutAlgorithmTestInterface,
+  TightlyPackedLayoutSelectors, StatusBarNullabilityTestsLayoutAlgorithmFactory, StatusBarNullabilityTestsLayoutAlgorithm).
 
 ## Behavior rows (T tested today, N new test planned, - not tested)
 1. Factory: setting 0 makes `iTermStatusBarStableLayoutAlgorithm`, 1 `...TightlyPacked...`, by `[[X alloc]
    initWithContainerViews:...]` with the four arguments unchanged (T: Stable and TightlyPacked tests check the class).
 2. Factory, any other raw value (a profile's `"algorithm"` by `unsignedIntegerValue`, iTermStatusBarLayout.m 47, or
-   `decodeIntegerForKey:` at 62) returns nil under a nonnull `instancetype`; the view controller sends
-   `visibleContainerViews` to nil, shows nothing, and its nonnull `-visibleComponents` (.m 80) returns nil; only a
-   hand-edited profile reaches this (N, after the annotate step).
+   `decodeIntegerForKey:` at 62) returns nil; the view controller sends `visibleContainerViews` to nil, shows nothing,
+   and its nonnull `-visibleComponents` (.m 80) returns nil; only a hand-edited profile reaches this (T).
 3. Init stores `mandatoryView` (same pointer) and `removeEmptyComponents`; ignores `containerViews` and the width, which
-   Base keeps (T indirectly: Base and Stable mandatory tests; their empty-component tests reach the flag's reader,
-   Base.swift:49; nil mandatory view in StatusBarNullabilityTests; N: direct reads).
-4. The setter changes the getter's answer (N; no app caller). 5. Root `-visibleContainerViews` fails `assert(NO)` in
+   Base keeps (T: direct reads; also Base and Stable tests, and a nil mandatory view in StatusBarNullabilityTests).
+4. The setter changes the getter's answer (T; no app caller). 5. Root `-visibleContainerViews` fails `assert(NO)` in
    every build (no configuration defines NDEBUG); Base overrides it (-). 6. `+alloc` on the root class fails `assert(NO)`
    (-). 7. `-init`, `+new` NS_UNAVAILABLE, no caller (-). 8. The margin is 10 (T: Base tests' right margin of 10).
 
 ## Nullability, threads, ownership, hot path
-- The factory's nonnull return is false (row 2); the `annotate` step (Plan 2) makes it and the private
-  `-[iTermStatusBarViewController layoutAlgorithm]` return (the factory's value under NS_ASSUME_NONNULL) `nullable`.
+- The factory's nonnull return was false (row 2); the `annotate` step made it and the private
+  `-[iTermStatusBarViewController layoutAlgorithm]` return `nullable`.
   `containerViews` nonnull is harmless either way: a nil NSArray bridged into a nonnull Swift `[T]` parameter becomes an
   empty array, which Base's Swift initializer already receives today. Messaging nil: only the view controller's.
 - Threads: main only (5c); no lock, queue or timer; state set before hand-out; no thread assertion (no body depends on
@@ -71,21 +70,13 @@ probe.swift), and a trapping `-init` stub (traps.md, “`-init` marked
 `NS_UNAVAILABLE`”; Base has none today); the port's message names each change.
 
 ## Plan
-1. `extract`: the NS_ENUM and the `extern const` declaration move verbatim to a new sources/StatusBar/Core/
-   iTermStatusBarLayoutAlgorithmSetting.h, imported by the old header and the bridging header. Its project entries are
-   written by hand exactly as a5a93c5b7's: a PBXFileReference (no `includeInIndex`), a child of the old header's group,
-   and an `... in Headers` PBXBuildFile in iTerm2SharedARC's Headers phase beside the old header (add_file_to_xcodeproj.rb
-   would put the .h in Sources); the author reports the hunks for `--project-hunks`. The definition
-   `const CGFloat iTermStatusBarViewControllerMargin = 10;` moves verbatim to iTermStatusBarViewController.m.
-2. `annotate`: the factory gets `nullable` and `NS_SWIFT_NAME(makeLayoutAlgorithm(containerViews:mandatoryView:
-   statusBarWidth:setting:removeEmptyComponents:))`; the view controller's `-layoutAlgorithm` gets `nullable`. In the
-   same commit (README.md section 5) the Swift test callers the compiler flags move to that typed class method: `made`
-   in iTermStatusBarBaseLayoutAlgorithmTests.swift and `makeAlgorithm` in ...WidthTests.swift (both already unwrap
-   with `as?`) and in iTermStatusBarStableLayoutAlgorithmTests.swift (now `try XCTUnwrap`); same assertions.
-3. `test`, after the annotate: StatusBarNullabilityTests.m imports the setting header instead of the unit's and sends
-   the factory through a local protocol on `NSClassFromString(@"iTermStatusBarLayoutAlgorithm")` (a local `@interface`
-   would clash with the real one, which iTermStatusBarTextComponent.h imports until the port); and the new tests below,
-   the nil test included. No `arc`, `undynamic` or `explicit` step.
+1. `extract` (landed): the NS_ENUM and the `extern const` are in sources/StatusBar/Core/iTermStatusBarLayoutAlgorithmSetting.h,
+   imported by the old header and the bridging header; the margin's definition is in iTermStatusBarViewController.m.
+2. `annotate` (landed): the factory and the view controller's `-layoutAlgorithm` are `nullable`; the factory's Swift name
+   is `makeLayoutAlgorithm(containerViews:mandatoryView:statusBarWidth:setting:removeEmptyComponents:)`.
+3. `test`: the tests below; StatusBarNullabilityTests.m imports the setting header, not the unit's, and sends the
+   factory through local protocols to `NSClassFromString(@"iTermStatusBarLayoutAlgorithm")` (a local `@interface`
+   would clash with the real one, which iTermStatusBarTextComponent.h imports until the port).
 4. `port`: iTermStatusBarLayoutAlgorithm.swift; .h and .m deleted with `pbxproj_swap.py`. iTermStatusBarComponent.h,
    iTermStatusBarLayout.h, iTermStatusBarViewController.h import the setting header instead; the view controller's .m
    drops its import (it already imports the generated header, which forward-declares bridged enums).
@@ -98,11 +89,10 @@ probe.swift), and a trapping `-init` stub (traps.md, “`-init` marked
    iTermStatusBarLayoutAlgorithm.self)` for `+alloc`'s check (row 6: the crash moves to the initializer);
    `@objc func visibleContainerViews()` calling `it_fatalError` (row 5). Base and every test compile unchanged.
 
-## Tests (new ModernTests/iTermStatusBarLayoutAlgorithmTests.swift; deterministic, main thread)
-- `makeLayoutAlgorithm` with `iTermStatusBarLayoutAlgorithmSetting(rawValue: 2)` and `UInt.max` gives nil (row 2).
-- A mandatory view comes back as the identical object for both settings; nil, with container views given, gives nil.
-- `removeEmptyComponents` reads back true and false, and the setter changes it (rows 3, 4).
-- Mutations in one build behind a `TEST_RUNNER_` switch, one per test: Stable for an unknown value; init drops the
-  mandatory view; init stores the first container view as the mandatory view; init inverts the flag; the setter does
-  nothing. Selectors, encodings and attributes go to the snapshot comparison, the margin to Base's tests.
-- Today: 76 tests (StatusBarNullabilityTests, the Base, Width, ObjC, Stable and TightlyPacked tests) pass, `-nullability`.
+## Tests (ModernTests/iTermStatusBarLayoutAlgorithmTests.swift; deterministic, main thread)
+- Unknown setting, raw 2 and `UInt.max`, gives nil (row 2); a mandatory view is the identical object, and none given
+  gives none, for both settings; the flag reads back as given, and the setter changes it (rows 3, 4).
+- Mutations, one build, switch `TEST_RUNNER_LAS_MUT` (log: main checkout tmp/las-test-evidence/): `unknownStable` (an
+  unknown setting makes Stable), `stableNil` (Stable gives nil: StatusBarNullabilityTests), `dropMandatory`,
+  `firstAsMandatory`, `firstIfNone`, `invertFlag`, `setterNoop`; each failed its own test, the switch off passed
+  (81 tests, `-nullability`, Verdict: PASS). Margin: Base tests; raw values: their header, which the port keeps.
