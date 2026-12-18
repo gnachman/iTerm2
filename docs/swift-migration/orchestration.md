@@ -27,7 +27,10 @@ Do these every time a session begins, before anything else.
    until one unit has landed: with no unit started yet, take one; with
    units in progress, start none, carry the one nearest to landing to its
    commits (not parking it for the cap) and save the others; then stop.
-   Exit status 2 still stops.
+   Exit status 2 still stops. When the owner has set the ceiling for this
+   run ([workflow.md §4](workflow.md)), `usage_check.py` reads it from
+   `SWIFT_MIGRATION_USAGE_CEILING` and the prompt says so; never set,
+   change or remove that variable.
 3. Look at the working tree: `git status`. It should be clean apart from
    files the owner leaves untracked. If there are uncommitted migration
    changes, an earlier run stopped badly: read `claims.md`, save the changes

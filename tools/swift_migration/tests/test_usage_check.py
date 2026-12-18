@@ -33,6 +33,7 @@ import tempfile
 import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL_DIR = os.path.dirname(HERE)
@@ -45,6 +46,19 @@ sys.dont_write_bytecode = True
 import usage_check as uc  # noqa: E402
 
 LA = 'America/Los_Angeles'
+
+# A nightly session exports the owner's ceiling for the run to everything it
+# starts, these tests included. Every test runs without it unless it sets it.
+_ENV_PATCH = mock.patch.dict(os.environ)
+
+
+def setUpModule():
+    _ENV_PATCH.start()
+    os.environ.pop(uc.CEILING_ENV, None)
+
+
+def tearDownModule():
+    _ENV_PATCH.stop()
 
 
 def alive(pid):
@@ -447,6 +461,98 @@ class CheckTextTest(TempFileMixin, unittest.TestCase):
         code, out, err = run_main(['--file', path, '--now', '2026-11-19T01:00',
                                    '--tz', 'Nowhere/Nothing'])
         self.assertEqual(code, 2)
+
+
+class CeilingOverrideTest(TempFileMixin, unittest.TestCase):
+    """SWIFT_MIGRATION_USAGE_CEILING, the owner's ceiling for one run
+    (2026-12-18: "You can start immediately and run til 98%"), replaces the
+    scheduled ceiling. Reference week as above."""
+
+    RESET = 'Nov 21 at 12pm (%s)' % LA
+
+    def check(self, used, now, ceiling):
+        path = self.write('usage.txt', week_line(used, self.RESET))
+        env = {} if ceiling is None else {uc.CEILING_ENV: ceiling}
+        with mock.patch.dict(os.environ, env):
+            return run_main(['--file', path, '--now', now, '--tz', LA])
+
+    def test_override_raises_the_ceiling(self):
+        # Friday: the schedule gives 6/7 = 85.7%, and 90% is over it.
+        code, out, err = self.check(90, '2026-11-20T01:00', None)
+        self.assertEqual(code, 1, out + err)
+        # The owner's 98% lets the run go on.
+        code, out, err = self.check(90, '2026-11-20T01:00', '98')
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('used: 90%', out)
+        self.assertIn("ceiling: 98.0% (the owner's instruction for this run, "
+                      'SWIFT_MIGRATION_USAGE_CEILING; the schedule would '
+                      'give 85.7%: 6 of 7 local midnights since the reset',
+                      out)
+        self.assertIn('verdict: may start another agent (exit 0)', out)
+
+    def test_override_lowers_the_ceiling(self):
+        # Saturday before the reset: the schedule gives 7/7 = 100%, and 98%
+        # used may start; a ceiling of 98% stops it.
+        code, out, err = self.check(98, '2026-11-21T02:00', None)
+        self.assertEqual(code, 0, out + err)
+        code, out, err = self.check(98, '2026-11-21T02:00', '98')
+        self.assertEqual(code, 1, out + err)
+        self.assertIn('ceiling: 98.0%', out)
+        self.assertIn('the schedule would give 100.0%', out)
+        self.assertIn('verdict: at or over the ceiling (exit 1)', out)
+
+    def test_used_equal_to_the_override_is_at_the_ceiling(self):
+        for ceiling, below, at in (('98', 97, 98), ('100', 99, 100),
+                                   ('1', 0, 1), ('50', 49, 50)):
+            code, out, err = self.check(below, '2026-11-19T01:00', ceiling)
+            self.assertEqual(code, 0, ceiling + out + err)
+            code, out, err = self.check(at, '2026-11-19T01:00', ceiling)
+            self.assertEqual(code, 1, ceiling + out + err)
+            code, out, err = self.check(at + 1, '2026-11-19T01:00', ceiling)
+            self.assertEqual(code, 1, ceiling + out + err)
+
+    def test_override_applies_on_a_night_whose_schedule_is_zero(self):
+        # Saturday 11pm after the noon reset: no midnight yet, 0/7, which
+        # stops even 0% used. The owner's ceiling replaces that too.
+        code, out, err = self.check(0, '2026-11-14T23:00', '98')
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('the schedule would give 0.0%', out)
+
+    def test_invalid_override_is_unknown(self):
+        for value in ('0', '101', '098', '00', '9.5', '98%', ' 98', '98 ',
+                      '98\n', '-5', '+5', 'ninety', '1e2', '٩٨'):
+            code, out, err = self.check(54, '2026-11-19T01:00', value)
+            self.assertEqual(code, 2, repr(value) + out + err)
+            self.assertIn('ceiling: unknown', out)
+            self.assertIn('SWIFT_MIGRATION_USAGE_CEILING=%r is not a whole '
+                          'number from 1 to 100' % value, out)
+            self.assertIn('verdict: could not determine (exit 2)', out)
+
+    def test_empty_override_is_the_schedule(self):
+        unset = self.check(54, '2026-11-19T01:00', None)
+        empty = self.check(54, '2026-11-19T01:00', '')
+        self.assertEqual(unset, empty)
+        code, out, err = unset
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('ceiling: 71.4% (5 of 7 local midnights', out)
+        self.assertNotIn('instruction', out)
+
+    def test_override_does_not_make_unknown_usage_known(self):
+        path = self.write('usage.txt', 'something else entirely\n')
+        with mock.patch.dict(os.environ, {uc.CEILING_ENV: '98'}):
+            code, out, err = run_main(['--file', path, '--now',
+                                       '2026-11-19T01:00', '--tz', LA])
+        self.assertEqual(code, 2, out + err)
+
+    def test_override_reaches_the_script_through_its_environment(self):
+        path = self.write('usage.txt', week_line(90, self.RESET))
+        proc = subprocess.run([sys.executable, '-B', TOOL, '--file', path,
+                               '--now', '2026-11-20T01:00', '--tz', LA],
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              universal_newlines=True,
+                              env=dict(os.environ, **{uc.CEILING_ENV: '98'}))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn('ceiling: 98.0%', proc.stdout)
 
 
 class RealFixtureTest(unittest.TestCase):

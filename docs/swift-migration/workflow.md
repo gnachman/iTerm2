@@ -227,6 +227,14 @@ by seven. If the reset time changes, the table follows it.
   is, before the start and during the night. On any other date the
   setting does nothing, so it expires by itself; an empty value means unset and a malformed one refuses the night
   (exit 64). The script's header has the details.
+- The owner may also set the ceiling for one run, in place of the table
+  (2026-12-18: “You can start immediately and run til 98%”). It is given
+  only by the environment variable `SWIFT_MIGRATION_USAGE_CEILING`, a whole
+  percent from 1 to 100, which `usage_check.py` reads; a nightly run gets it
+  from `NIGHTLY_USAGE_CEILING`, which `nightly_start.sh` exports to the
+  session, and its prompt says so. A session never chooses, sets, changes
+  or removes it. A malformed value is unknown usage for `usage_check.py`
+  and refuses the night for `nightly_start.sh` (exit 64).
 - Usage is checked before each subagent is started and before each gate run.
   A subagent that is already running is allowed to finish, so the overshoot
   is bounded by one subagent's work.

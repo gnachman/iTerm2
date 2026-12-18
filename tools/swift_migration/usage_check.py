@@ -50,6 +50,15 @@ How this script applies it:
   fails or times out, and output with a line that reports an error (a line
   that begins with "error" or "fatal", or that mentions a non-zero exit
   code or status), even when an "all models" line is also present.
+- The owner may set the ceiling for one run instead (2026-12-18: "You
+  can start immediately and run til 98%"): when the environment variable
+  SWIFT_MIGRATION_USAGE_CEILING is set and not empty, it must be a whole
+  number from 1 to 100 with no leading zero, and the ceiling is that
+  percent instead of the scheduled one. "At or above" is then used >=
+  that number. The ceiling line names the variable and still gives the
+  scheduled ceiling. A value that is set and not such a number is exit
+  status 2, never ignored and never read as "no ceiling". nightly_start.sh
+  sets it from NIGHTLY_USAGE_CEILING; a session never sets or changes it.
 - SIGTERM, SIGINT or SIGHUP during --run kills the `claude /usage` process
   group at once and exits 2.
 
@@ -83,6 +92,10 @@ EXIT_AT_CEILING = 1
 EXIT_UNKNOWN = 2
 
 WEEK = dt.timedelta(hours=168)
+
+# The owner's ceiling for one run, a whole percent; see the docstring.
+CEILING_ENV = 'SWIFT_MIGRATION_USAGE_CEILING'
+CEILING_RE = re.compile(r'(?:100|[1-9][0-9]?)')
 
 MONTHS = {name: i + 1 for i, name in enumerate(
     ['jan', 'feb', 'mar', 'apr', 'may', 'jun',
@@ -245,24 +258,52 @@ def count_midnights(previous_reset, now, local):
     return min(count, 7)
 
 
+def ceiling_override(environ):
+    """The owner's ceiling for this run as a whole percent, or None.
+
+    None when SWIFT_MIGRATION_USAGE_CEILING is unset or empty. Any other
+    value that is not a whole number from 1 to 100 raises UsageError, so
+    that a mistyped ceiling stops the run instead of being ignored."""
+    value = environ.get(CEILING_ENV, '')
+    if value == '':
+        return None
+    if not CEILING_RE.fullmatch(value):
+        raise UsageError('%s=%r is not a whole number from 1 to 100 (empty '
+                         'or unset means the schedule\'s ceiling)'
+                         % (CEILING_ENV, value))
+    return int(value)
+
+
 class Verdict:
-    def __init__(self, used, midnights, previous_reset, next_reset, notes):
+    def __init__(self, used, midnights, previous_reset, next_reset, notes,
+                 override=None):
         self.used = used
         self.midnights = midnights
         self.previous_reset = previous_reset
         self.next_reset = next_reset
         self.notes = notes
+        # The owner's ceiling for this run in whole percent, or None for
+        # the scheduled ceiling.
+        self.override = override
 
     @property
-    def ceiling_percent(self):
+    def scheduled_percent(self):
         return self.midnights * 100.0 / 7
 
     @property
+    def ceiling_percent(self):
+        if self.override is not None:
+            return float(self.override)
+        return self.scheduled_percent
+
+    @property
     def permitted(self):
+        if self.override is not None:
+            return self.used < self.override
         return self.used * 7 < self.midnights * 100
 
 
-def evaluate(text, now, local):
+def evaluate(text, now, local, override=None):
     reading = parse_usage(text)
     notes = []
     if reading.zone:
@@ -286,7 +327,7 @@ def evaluate(text, now, local):
     previous_reset = next_reset - WEEK
     midnights = count_midnights(previous_reset, now, local)
     return Verdict(reading.used_percent, midnights, previous_reset,
-                   next_reset, notes)
+                   next_reset, notes, override)
 
 
 def fmt(when, zone):
@@ -377,6 +418,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
+        # Read first, so that a bad value stops the check before the
+        # possibly slow `claude /usage`.
+        override = ceiling_override(os.environ)
         local = load_zone(args.tz or local_zone_name())
         now = parse_now(args.now, local)
         if args.run:
@@ -390,7 +434,7 @@ def main(argv=None):
                 raise UsageError('cannot read %s: %s' % (args.file, e))
         else:
             text = sys.stdin.read()
-        verdict = evaluate(text, now, local)
+        verdict = evaluate(text, now, local, override)
     except UsageError as e:
         print('used: unknown')
         print('ceiling: unknown')
@@ -399,10 +443,16 @@ def main(argv=None):
         return EXIT_UNKNOWN
 
     print('used: %d%%' % verdict.used)
-    print('ceiling: %.1f%% (%d of 7 local midnights since the reset at %s; '
-          'next reset %s)' % (verdict.ceiling_percent, verdict.midnights,
-                              fmt(verdict.previous_reset, local),
-                              fmt(verdict.next_reset, local)))
+    schedule = ('%d of 7 local midnights since the reset at %s; next reset %s'
+                % (verdict.midnights, fmt(verdict.previous_reset, local),
+                   fmt(verdict.next_reset, local)))
+    if verdict.override is None:
+        print('ceiling: %.1f%% (%s)' % (verdict.ceiling_percent, schedule))
+    else:
+        print("ceiling: %.1f%% (the owner's instruction for this run, %s; the "
+              'schedule would give %.1f%%: %s)'
+              % (verdict.ceiling_percent, CEILING_ENV,
+                 verdict.scheduled_percent, schedule))
     for note in verdict.notes:
         print('note: %s' % note)
     if verdict.permitted:

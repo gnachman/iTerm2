@@ -2528,6 +2528,123 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('NIGHTLY_PROMPT replaces the prompt, so it does not carry the number of authors',
                       proc.stdout)
 
+    # The owner's weekly usage ceiling for one run (NIGHTLY_USAGE_CEILING,
+    # a whole percent from 1 to 100). The owner, 2026-12-18: "You can start
+    # immediately and run til 98%". The script exports it to its own usage
+    # check and to the session as SWIFT_MIGRATION_USAGE_CEILING, and the
+    # prompt says that it overrides the schedule. Thursday 1am (NOW): the
+    # schedule gives 5/7 = 71.4%.
+
+    CEILING_MARK = ("This run's weekly usage ceiling, 98%, comes from the owner's instruction for this run "
+                    '(NIGHTLY_USAGE_CEILING) and overrides the schedule in workflow.md section 4; it reaches every '
+                    'usage_check.py through the environment variable SWIFT_MIGRATION_USAGE_CEILING, which neither '
+                    'you nor any agent sets, changes or removes.')
+
+    def usage_log(self, proc):
+        with open(os.path.join(self.night_dir_of(proc), 'usage.txt')) as fh:
+            return fh.read()
+
+    def test_usage_ceiling_raises_the_ceiling_and_reaches_the_session(self):
+        self.set_usage(usage_text(90))
+        proc = self.run_script(NIGHTLY_USAGE_CEILING='98')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertTrue(self.session_started())
+        self.assertIn("usage ceiling: 98% (NIGHTLY_USAGE_CEILING, the owner's instruction for this run",
+                      proc.stdout)
+        self.assertIn("ceiling: 98.0% (the owner's instruction for this run", self.usage_log(proc))
+        env = self.session_env()
+        self.assertEqual(env['SWIFT_MIGRATION_USAGE_CEILING'], '98')
+        self.assertEqual(env['SWIFT_MIGRATION_NIGHTLY'], '1')
+        prompt = self.session_args()[-1]
+        self.assertIn(self.CEILING_MARK, prompt)
+        self.assertIn('docs/swift-migration/orchestration.md from the top', prompt)
+
+    def test_without_the_usage_ceiling_90_percent_on_thursday_stops(self):
+        # The control for the test above: the same usage under the schedule.
+        self.set_usage(usage_text(90))
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertFalse(self.session_started())
+
+    def test_usage_ceiling_lowers_the_ceiling(self):
+        # 54% is under the schedule's 71.4% (test_permitted_start) and at
+        # the owner's 54%.
+        proc = self.run_script(NIGHTLY_USAGE_CEILING='54')
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn('not starting: weekly usage is at or over tonight', proc.stdout)
+        self.assertIn('usage: ceiling: 54.0%', proc.stdout)
+        self.assertFalse(self.session_started())
+        self.assertFalse(os.path.exists(self.lock_dir()))
+
+    def test_unset_usage_ceiling_is_the_schedule_and_clears_a_stray_variable(self):
+        # Only NIGHTLY_USAGE_CEILING sets the night's ceiling: a
+        # SWIFT_MIGRATION_USAGE_CEILING in the script's own environment
+        # reaches neither its usage check nor the session.
+        self.set_usage(usage_text(90))
+        for value in (None, ''):
+            with self.subTest(value=value):
+                extra = {'SWIFT_MIGRATION_USAGE_CEILING': '98'}
+                if value is not None:
+                    extra['NIGHTLY_USAGE_CEILING'] = value
+                proc = self.run_script(**extra)
+                self.assertEqual(proc.returncode, 1, proc.stdout)
+                self.assertIn("usage ceiling: the schedule's (NIGHTLY_USAGE_CEILING unset)", proc.stdout)
+                self.assertIn('usage: ceiling: 71.4% (5 of 7 local midnights', proc.stdout)
+        self.set_usage(usage_text(54))
+        proc = self.run_script(SWIFT_MIGRATION_USAGE_CEILING='98')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertNotIn('SWIFT_MIGRATION_USAGE_CEILING', self.session_env())
+        self.assertNotIn("This run's weekly usage ceiling", self.session_args()[-1])
+
+    def test_bad_usage_ceiling_is_refused(self):
+        for value in ('0', '101', '098', '00', '98%', '9.5', ' 98', '98 ', '-5', 'x'):
+            with self.subTest(value=value):
+                proc = self.run_script(NIGHTLY_USAGE_CEILING=value)
+                self.assertEqual(proc.returncode, 64, proc.stdout)
+                self.assertIn('bad option: NIGHTLY_USAGE_CEILING=', proc.stdout)
+                self.assertIn('is not a whole number from 1 to 100', proc.stdout)
+                self.assertFalse(self.session_started())
+                self.assertFalse(os.path.exists(self.stub_file('usage_calls')))
+                self.assertFalse(os.path.exists(self.lock_dir()))
+        proc = self.run_script(['--dry-run'], NIGHTLY_USAGE_CEILING='101')
+        self.assertDryRunRefuses(proc, 64, 'NIGHTLY_USAGE_CEILING', status=64)
+
+    def test_dry_run_reports_the_usage_ceiling(self):
+        self.set_usage(usage_text(90))
+        proc = self.run_script(['--dry-run'], NIGHTLY_USAGE_CEILING='98')
+        self.assertDryRunStarts(proc)
+        self.assertFalse(self.session_started())
+        self.assertIn('usage ceiling: 98% (NIGHTLY_USAGE_CEILING', proc.stdout)
+        self.assertIn('usage: ceiling: 98.0%', proc.stdout)
+        self.assertIn('SWIFT_MIGRATION_USAGE_CEILING=98', proc.stdout)
+        self.assertIn(self.CEILING_MARK, self.prompt_of(proc))
+
+    def test_usage_ceiling_with_an_at_least_one_unit_night(self):
+        # Sunday 1am: the schedule gives 1/7 = 14.3%, and 54% is over it.
+        # The owner's 98% puts the start under the ceiling: an ordinary
+        # night that finishes its first unit.
+        proc = self.run_script(now=self.SUNDAY, NIGHTLY_ONE_UNIT_DATE='2026-11-15',
+                               NIGHTLY_USAGE_CEILING='98')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn('under the ceiling', proc.stdout)
+        prompt = self.session_args()[-1]
+        self.assertIn(self.FIRST_UNIT_MARK, prompt)
+        self.assertNotIn(self.ONE_UNIT_MARK, prompt)
+        self.assertIn(self.CEILING_MARK, prompt)
+        # The owner's 50% on Thursday, with 54% used: at or over it, so the
+        # at-least-one-unit night does exactly one unit.
+        proc = self.run_script(NIGHTLY_ONE_UNIT_DATE='2026-11-19', NIGHTLY_USAGE_CEILING='50')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn('exactly one unit', proc.stdout)
+        self.assertIn(self.ONE_UNIT_MARK, self.session_args()[-1])
+
+    def test_nightly_prompt_replaces_the_usage_ceiling_sentence(self):
+        proc = self.run_script(NIGHTLY_USAGE_CEILING='98', NIGHTLY_PROMPT='a test prompt')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertEqual(self.session_args()[-1], 'a test prompt')
+        self.assertIn('does not carry the usage ceiling sentence', proc.stdout)
+        self.assertEqual(self.session_env()['SWIFT_MIGRATION_USAGE_CEILING'], '98')
+
 
 class ClosingChecksTest(NightlyBase):
     """The closing checks run after the session, not in it (the owner,
