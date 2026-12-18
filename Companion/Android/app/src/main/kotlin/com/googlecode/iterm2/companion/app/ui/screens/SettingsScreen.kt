@@ -2,6 +2,15 @@ package com.googlecode.iterm2.companion.app.ui.screens
 
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
+import com.googlecode.iterm2.companion.app.dictation.WhisperModelManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Switch
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.Row
+import android.text.format.Formatter
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import androidx.core.net.toUri
@@ -59,6 +68,7 @@ fun SettingsSheet(model: AppModel, onDismiss: () -> Unit) {
                 )
             }
             if (paired) NotificationSettings(model.pushController)
+            if (model.dictation.models.isSupported) VoiceSettings(model.dictation.models)
             if (paired) {
                 Button(
                     onClick = { confirmUnpair = true },
@@ -167,6 +177,57 @@ private fun NotificationSettings(push: PushController) {
                 }
             }
         }
+    }
+}
+
+/** Port of the iOS Voice Input section: on or off, which model, and its download. */
+@Composable
+private fun VoiceSettings(manager: WhisperModelManager) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.settings_voice_input), style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_voice_dictate), modifier = Modifier.weight(1f))
+            Switch(checked = manager.isEnabled, onCheckedChange = manager::updateEnabled)
+        }
+        if (manager.isEnabled) {
+            Text(stringResource(R.string.settings_voice_model), style = MaterialTheme.typography.labelLarge)
+            WhisperModelManager.MODELS.forEach { m ->
+                Row(
+                    Modifier.fillMaxWidth().selectable(selected = m == manager.selected, role = Role.RadioButton) { manager.select(m) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = m == manager.selected, onClick = null)
+                    Text(
+                        stringResource(R.string.settings_voice_model_label, m.id, Formatter.formatShortFileSize(context, m.sizeBytes)),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+            when (val status = manager.status) {
+                WhisperModelManager.Status.Idle -> OutlinedButton(onClick = { scope.launch { manager.prepare() } }) {
+                    Text(stringResource(if (manager.isDownloaded()) R.string.settings_voice_load else R.string.settings_voice_download))
+                }
+                is WhisperModelManager.Status.Downloading -> {
+                    LinearProgressIndicator(progress = { status.fraction }, modifier = Modifier.fillMaxWidth())
+                    Footnote(stringResource(R.string.settings_voice_downloading, (status.fraction * 100).toInt()))
+                }
+                WhisperModelManager.Status.Preparing -> Footnote(stringResource(R.string.settings_voice_preparing))
+                WhisperModelManager.Status.Ready -> Text(stringResource(R.string.settings_voice_ready), color = MaterialTheme.colorScheme.primary)
+                is WhisperModelManager.Status.Failed -> {
+                    Text(stringResource(R.string.settings_voice_failed), color = MaterialTheme.colorScheme.error)
+                    Footnote(status.message)
+                    OutlinedButton(onClick = { scope.launch { manager.prepare() } }) { Text(stringResource(R.string.settings_voice_retry)) }
+                }
+            }
+            if (manager.isDownloaded()) {
+                TextButton(onClick = { manager.delete(manager.selected) }) {
+                    Text(stringResource(R.string.settings_voice_remove), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+        Footnote(stringResource(R.string.settings_voice_footer))
     }
 }
 

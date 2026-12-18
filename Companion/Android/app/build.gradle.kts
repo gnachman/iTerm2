@@ -10,6 +10,9 @@ android {
         version = release(37) { minorApiLevel = 2 }
     }
 
+    // The NDK that built the whisper module; without one, AGP packages native libraries unstripped.
+    ndkVersion = "30.0.16248370"
+
     defaultConfig {
         // Matches the iOS bundle identifier.
         applicationId = "com.googlecode.iterm2.companion"
@@ -47,6 +50,12 @@ android {
     }
 
     packaging {
+        jniLibs {
+            // Extracted to the native library folder, where ggml looks for its CPU backends.
+            useLegacyPackaging = true
+            // whisper.cpp builds its parakeet model library unconditionally; nothing here loads it.
+            excludes += "**/libparakeet.so"
+        }
         resources {
             excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES")
         }
@@ -65,6 +74,7 @@ dependencies {
     implementation(project(":wire"))
     implementation(project(":relay"))
     implementation(project(":media"))
+    implementation(project(":whisper"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

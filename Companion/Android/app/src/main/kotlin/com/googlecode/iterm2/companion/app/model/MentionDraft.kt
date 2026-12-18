@@ -79,9 +79,52 @@ class MentionDraft {
         }
     }
 
+    /** Where dictation's words go while it runs: the start of its span and the span's length. */
+    private var live: Pair<Int, Int>? = null
+
+    /** Dictation started: its words will replace the selection. The field is read-only meanwhile, so the span stays put. */
+    fun beginLive() {
+        val selection = state.selection
+        state.edit {
+            replace(selection.min, selection.max, "")
+            this.selection = TextRange(selection.min)
+        }
+        live = selection.min to 0
+    }
+
+    /** Dictation's transcript so far, in place of what it said before. */
+    fun updateLive(transcript: String) {
+        val (start, length) = live ?: return
+        if (start + length > state.text.length) {
+            // The text changed under the span somehow; better to stop than to write over it.
+            live = null
+            return
+        }
+        val before = state.text.substring(0, start)
+        // Set off from the text around it by a space, as typing would be.
+        val text = if (transcript.isNotEmpty() && before.isNotEmpty() && !before.last().isWhitespace()) " $transcript" else transcript
+        state.edit {
+            replace(start, start + length, text)
+            this.selection = TextRange(start + text.length)
+        }
+        live = start to text.length
+    }
+
+    /** Dictation stopped without a final transcript: what it wrote stays, as ordinary text. */
+    fun dropLive() {
+        live = null
+    }
+
+    /** Dictation finished with [transcript]. */
+    fun endLive(transcript: String) {
+        updateLive(transcript)
+        live = null
+    }
+
     /** Replaces everything with [text], without mentions, such as a message to send again. */
     fun setText(text: String) {
         tokens = emptyMap()
+        live = null
         state.edit {
             replace(0, length, text)
             placeCursorAtEnd()

@@ -14,6 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.googlecode.iterm2.companion.app.R
+import com.googlecode.iterm2.companion.app.dictation.DictationController
+import com.googlecode.iterm2.companion.app.dictation.VoiceCapture
+import com.googlecode.iterm2.companion.app.dictation.WhisperModelManager
 import com.googlecode.iterm2.companion.app.push.PushController
 import com.googlecode.iterm2.companion.app.connection.CompanionClient
 import com.googlecode.iterm2.companion.app.connection.CompanionErrorException
@@ -163,6 +166,9 @@ class AppModel(private val app: Application) {
 
     /** Set by a fresh pairing and used up by its handshake, which then offers notifications once. */
     private var freshPairingPending = false
+
+    /** On-device dictation, shared by every composer so only one records at a time. */
+    val dictation = DictationController(WhisperModelManager(app, main), VoiceCapture(main))
 
     val pushController = PushController(
         app, identity, establisher, main, io,
@@ -1219,6 +1225,10 @@ class AppModel(private val app: Application) {
      */
     fun enterBackground() {
         inForeground = false
+        // A recording mustn't carry on unseen, and Android would cut the mic off anyway. The
+        // model goes too: holding a hundred megabytes in the background invites a kill.
+        dictation.cancelActive()
+        dictation.models.release()
         backgroundedAt = SystemClock.elapsedRealtime()
         backgroundDisconnect?.cancel()
         backgroundDisconnect = main.launch {
@@ -1788,6 +1798,7 @@ class AppModel(private val app: Application) {
             }
         }
         pushController.forget()
+        dictation.cancelActive()
         wipeAllKeyMaterial()
         clearPairedData()
         showSettings = false

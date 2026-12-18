@@ -1,5 +1,13 @@
 package com.googlecode.iterm2.companion.app.ui.screens
 
+import com.googlecode.iterm2.companion.app.dictation.VoiceCapture
+import com.googlecode.iterm2.companion.app.ui.rememberDictationSession
+import com.googlecode.iterm2.companion.app.ui.DictationButton
+import com.googlecode.iterm2.companion.app.dictation.DictationController
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -50,8 +58,12 @@ fun ChatComposerBar(
     onRefreshTree: () -> Unit,
     onPreview: (guid: String, title: String) -> Unit,
     onSend: (String) -> Unit,
+    dictation: DictationController,
     modifier: Modifier = Modifier,
 ) {
+    val session = rememberDictationSession(dictation, draft)
+    val scope = rememberCoroutineScope()
+    var interrupted by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val linkColor = MaterialTheme.colorScheme.primary
@@ -59,27 +71,55 @@ fun ChatComposerBar(
         modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).alpha(if (enabled) 1f else 0.4f),
         verticalAlignment = Alignment.Bottom,
     ) {
-        IconButton(onClick = { picking = true }, enabled = enabled) {
+        // A mention would land in the middle of what dictation is writing.
+        IconButton(onClick = { picking = true }, enabled = enabled && !session.isActive) {
             Icon(Icons.Filled.AlternateEmail, contentDescription = stringResource(R.string.mention_a_session), tint = linkColor)
         }
         OutlinedTextField(
             state = draft.state,
             enabled = enabled,
+            // Dictation's words land in a span of the text; typing meanwhile would move it.
+            readOnly = session.isActive,
             placeholder = { Text(placeholder) },
             inputTransformation = draft.inputTransformation,
             outputTransformation = remember(draft, linkColor) { draft.outputTransformation(linkColor) },
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 6),
             modifier = Modifier.weight(1f).focusRequester(focus),
         )
+        if (dictation.models.isSupported) DictationButton(session, draft, enabled)
         IconButton(
             onClick = {
-                onSend(draft.serialized)
-                draft.clear()
+                if (session.isActive) {
+                    // Send what was said, including its last words, as iOS does.
+                    scope.launch {
+                        if (session.finish()) {
+                            // The final transcript may have come out empty.
+                            if (!draft.isBlank) {
+                                onSend(draft.serialized)
+                                draft.clear()
+                            }
+                        } else {
+                            interrupted = true
+                        }
+                    }
+                } else {
+                    onSend(draft.serialized)
+                    draft.clear()
+                }
             },
-            enabled = enabled && !draft.isBlank,
+            // While dictation finishes, the send it was asked for is already waiting.
+            enabled = enabled && !draft.isBlank && dictation.voice.state != VoiceCapture.State.FINALIZING,
         ) {
             Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.send))
         }
+    }
+    if (interrupted) {
+        AlertDialog(
+            onDismissRequest = { interrupted = false },
+            title = { Text(stringResource(R.string.dictation_problem_title)) },
+            text = { Text(stringResource(R.string.dictation_interrupted)) },
+            confirmButton = { TextButton(onClick = { interrupted = false }) { Text(stringResource(R.string.ok)) } },
+        )
     }
     if (picking) {
         ModalBottomSheet(onDismissRequest = { picking = false }, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {

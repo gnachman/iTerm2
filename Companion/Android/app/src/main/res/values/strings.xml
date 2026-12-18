@@ -231,4 +231,27 @@
     <string name="settings_notifications_change_app">Change Push App</string>
     <string name="settings_notifications_on_footer">You’ll be notified when your agent replies or needs your approval.</string>
 
+    <!-- Dictation -->
+    <string name="dictation_start">Dictate a message</string>
+    <string name="dictation_stop">Stop dictation</string>
+    <string name="dictation_problem_title">Voice Input</string>
+    <string name="dictation_failed">Could not start dictation.</string>
+    <string name="dictation_mic_denied">Allow microphone access for iTerm2 Buddy in Settings to dictate.</string>
+    <string name="dictation_interrupted">Dictation was interrupted before this could send. Your text is kept. Tap Send again.</string>
+    <string name="dictation_enable_title">Enable Voice Dictation?</string>
+    <string name="dictation_enable_body">Dictation needs a speech model (about %1$s) downloaded to this device. It runs entirely on your phone, with no cloud and no cost. You can change or remove it later in Settings.</string>
+    <string name="dictation_enable_confirm">Download &amp; Enable</string>
+    <string name="settings_voice_input">Voice Input</string>
+    <string name="settings_voice_dictate">Dictate messages</string>
+    <string name="settings_voice_model">Model</string>
+    <string name="settings_voice_download">Download Model</string>
+    <string name="settings_voice_load">Load Model</string>
+    <string name="settings_voice_downloading">Downloading… %1$d%%</string>
+    <string name="settings_voice_preparing">Preparing…</string>
+    <string name="settings_voice_ready">Ready</string>
+    <string name="settings_voice_failed">Could not load the model.</string>
+    <string name="settings_voice_retry">Retry</string>
+    <string name="settings_voice_remove">Remove Model</string>
+    <string name="settings_voice_footer">Dictation runs entirely on this device using Whisper, with no cloud and no cost. The model is downloaded once and stored here. Larger models are more accurate but slower.</string>
+    <string name="settings_voice_model_label">%1$s (%2$s)</string>
 </resources>

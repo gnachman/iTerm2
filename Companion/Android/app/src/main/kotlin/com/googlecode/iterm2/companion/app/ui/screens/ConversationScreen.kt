@@ -180,6 +180,7 @@ fun ConversationScreen(model: AppModel, chatID: String, onBack: () -> Unit) {
                 treeError = model.sessionTreeError,
                 onRefreshTree = model::refreshSessionTree,
                 onPreview = model::openSession,
+                dictation = model.dictation,
                 onSend = model::send,
             )
         }
