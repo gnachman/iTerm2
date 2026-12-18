@@ -34,8 +34,10 @@ consistent operations) comes first (Plan 1). Its `@catch` rethrows, so ARC's exc
 ## Behavior rows (each is a test below unless marked)
 1. `+boxFor:x`: a new box each call, `object` is `x` itself, not retained. 2. After `x` dies `object` is nil.
 3. `+boxFor:nil` (nonnull in the header; no caller) gives a nil `object`. 4. `-removeWeakBoxedObject:x` removes only
-   the first box whose `object == x` (identity, not `-isEqual:`), order kept; no match, no change. 5. With nil (no
-   caller) it removes the first dead box. 6. `-pruneEmptyWeakBoxes` removes every dead box, live ones kept in order.
+   the first box whose `object == x` (identity, not `-isEqual:`), order kept; no match, no change. 5. With nil, removes
+   the first dead box (no caller can pass nil: `-[iTermEventTap removeObserver:]`'s callers pass self; tested in
+   the port, whose Swift takes an optional; the test's declaration then turns nullable). 6. `-pruneEmptyWeakBoxes`
+   removes every dead box, live ones kept in order.
 7. A non-box element: Objective-C sends it `-object`, raising unless it answers (an NSNotification works); the port's
    `as!` traps for every non-box. No caller adds one (every add is `boxFor:`): the implicit assumption, a good
    assertion, is that every element is a box. Not tested.
@@ -101,10 +103,8 @@ archive).
    the argument, `removeObject(at:)`), `@objc(pruneEmptyWeakBoxes) func pruneEmptyWeakBoxes()`; `as!` asserts row 7.
 
 ## Tests (ModernTests/iTermWeakBoxTests.m; deterministic, no threads; referents released in `@autoreleasepool`)
-One test per row 1 to 6 and 9 (row 1's also asserts the class name `iTermWeakBox`; an equal distinct string is not
-removed; empty prune; `arrayByStrongifyingWeakBoxes` on [box(a), dead box, @"x"] gives [a]). Mutations, one build,
-`TEST_RUNNER_` switch, each failing its own rows: `boxFor:` stores nil (1, 9); `object` returns a fixed sentinel when
-the weak ivar reads nil (2, 3, 5, 6, 9, each by its own assertion); remove uses `isEqual:` or the last match (4); prune
-removes nothing (6). Existing tests already reach the unit: iTermEventTapModeTests.m 50 to 60 reaches
-`-pruneEmptyWeakBoxes` through `-desiredMode`, LineBlockTests.swift `+boxFor:` through `cowCopy`. The new tests reach
-every line the port keeps.
+Rows 1 to 4, 6, 9 (also: class name; an equal distinct string stays; empty prune; strongify [box(a), dead, @"x"] is
+[a]). Mutations, `TEST_RUNNER_` switch, two builds (five, then two): `boxFor:` stores nil; `object` is a sentinel when
+nil; remove uses `isEqual:`, the last match, or drops the last box on no match; prune removes nothing, or adds a box to
+an empty array. Also reaching the unit: iTermEventTapModeTests.m 50 to 60 (`-pruneEmptyWeakBoxes` via `-desiredMode`),
+LineBlockTests.swift (`+boxFor:` via `cowCopy`). The new tests reach every line the port keeps.
