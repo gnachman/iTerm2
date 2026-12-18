@@ -94,4 +94,21 @@ final class AIProviderPresetTests: XCTestCase {
                            .placeholder(.unrecognizedHost), "\(vendor)")
         }
     }
+
+    // Nodecode is an OpenAI-compatible gateway too: own host over HTTPS, Chat
+    // Completions, and its model list beside the endpoint.
+    func test_nodecodePreset_targetsItsOwnHostWithChatCompletions() throws {
+        let p = try preset(named: "Nodecode")
+        let url = try XCTUnwrap(URL(string: p.url))
+        XCTAssertEqual(url.scheme, "https")
+        XCTAssertEqual(url.host, "api.nodecode.ai")
+        XCTAssertEqual(url.path, "/v1/chat/completions")
+        XCTAssertEqual(p.api, .chatCompletions)
+        XCTAssertFalse(p.dynamicModels)
+        XCTAssertTrue(p.functionCalling)
+        XCTAssertTrue(p.streaming)
+        XCTAssertEqual(p.placeholderModelName, "nodecode-cyber-v1")
+        XCTAssertEqual(AIModelListDiscovery.modelsURL(fromEndpoint: p.url, api: p.api)?.absoluteString,
+                       "https://api.nodecode.ai/v1/models")
+    }
 }
