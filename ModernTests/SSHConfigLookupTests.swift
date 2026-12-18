@@ -55,6 +55,41 @@ final class SSHConfigLookupTests: XCTestCase {
         XCTAssertEqual(files.map(\.isUserConfig), [true, true, false, false])
     }
 
+    /// iTerm2's own ssh_config is the file named ssh_config directly inside the application
+    /// support directory (whose name depends on the -suite argument), not merely some file
+    /// with that name.
+    func testDefaultConfigFilesStartWithSSHConfigInApplicationSupport() throws {
+        let appSupport = try XCTUnwrap(FileManager.default.applicationSupportDirectory())
+        let files = iTermSSHHelpers.defaultConfigFiles()
+        XCTAssertEqual(files.first?.path, (appSupport as NSString).appendingPathComponent("ssh_config"))
+    }
+
+    /// The resolver's file list is a private stored property of NMSSHConfigResolver, so it is
+    /// read by reflection. Comparing lists avoids reading the real config files, whose
+    /// contents vary by machine.
+    private func configFiles(of resolver: AnyObject) -> [SSHConfigFile]? {
+        return Mirror(reflecting: resolver).children.first { $0.label == "files" }?.value as? [SSHConfigFile]
+    }
+
+    /// resolver() reads exactly the default config files, in the same order.
+    func testResolverReadsTheDefaultConfigFiles() throws {
+        let files = try XCTUnwrap(configFiles(of: iTermSSHHelpers.resolver()))
+        let expected = iTermSSHHelpers.defaultConfigFiles()
+        XCTAssertEqual(files.map(\.path), expected.map(\.path))
+        XCTAssertEqual(files.map(\.isUserConfig), expected.map(\.isUserConfig))
+    }
+
+    /// resolver(forFiles:) reads the files it is given and reports problems in them to a log
+    /// handler, which writes them to the debug log. resolver() gets a log handler too.
+    func testResolversHaveALogHandler() throws {
+        let given = files([missingPath("a"), missingPath("b")])
+        let resolver = iTermSSHHelpers.resolver(forFiles: given)
+        XCTAssertEqual(try XCTUnwrap(configFiles(of: resolver)).map(\.path), given.map(\.path))
+        let handler = try XCTUnwrap(resolver.logHandler)
+        handler("a problem found by a test")
+        XCTAssertNotNil(iTermSSHHelpers.resolver().logHandler)
+    }
+
     /// Missing files, empty paths, and files that aren't UTF-8 don't stop the others from
     /// being read, and the first file to set a value wins.
     func testUnreadableFilesDoNotStopOthers() throws {

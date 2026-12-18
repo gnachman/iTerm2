@@ -89,6 +89,12 @@ captures nothing. No delegate, timer or observer.
    `self`, as the Objective-C sends to self (translation-rules.md section 7).
 
 ## Tests and runtime snapshot
-Tests: written in the test step.
+New in ModernTests/SSHConfigLookupTests.swift; no real config file read (the test host's application support
+directory is a per-run `iterm2-tests.<pid>-...` suite directory). Mutations, one build, `TEST_RUNNER_` switch:
+- testDefaultConfigFilesStartWithSSHConfigInApplicationSupport (row 1): M1, path 1 under `<app support>/mutant`.
+- testResolverReadsTheDefaultConfigFiles (row 3; resolver's private `files` read by Mirror): M2, `+resolver` drops
+  the last file.
+- testResolversHaveALogHandler (row 4, and its file list): M3, no log handler set.
+Switch off: 22 tests pass, Verdict PASS. Each mutation fails only its own test.
 Runtime snapshot (runtime_snapshot.sh, /Users/gnachman/git/iterm2-migration-nightly/tmp/iTermSSHHelpers-evidence/before.txt): `language objc`, NSObject, no ivar or property;
 `+defaultConfigFiles` and `+resolver` `@16@0:8`, `+resolverForFiles:` `@24@0:8@16`. Expected after: `language swift`.
