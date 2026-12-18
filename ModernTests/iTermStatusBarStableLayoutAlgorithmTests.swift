@@ -109,11 +109,11 @@ final class iTermStatusBarStableLayoutAlgorithmTests: XCTestCase {
                                width: CGFloat,
                                mandatory: iTermStatusBarContainerView? = nil,
                                removeEmpty: Bool = false) throws -> iTermStatusBarLayoutAlgorithm {
-        return iTermStatusBarLayoutAlgorithm(containerViews: views,
-                                             mandatoryView: mandatory,
-                                             statusBarWidth: width,
-                                             setting: .stable,
-                                             removeEmptyComponents: removeEmpty)
+        return try XCTUnwrap(iTermStatusBarLayoutAlgorithm.makeLayoutAlgorithm(containerViews: views,
+                                                                               mandatoryView: mandatory,
+                                                                               statusBarWidth: width,
+                                                                               setting: .stable,
+                                                                               removeEmptyComponents: removeEmpty))
     }
 
     private func layout(_ views: [iTermStatusBarContainerView],

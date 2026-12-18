@@ -92,7 +92,7 @@ static const CGFloat iTermStatusBarViewControllerBottomMargin = 0;
     }];
 }
 
-- (iTermStatusBarLayoutAlgorithm *)layoutAlgorithm {
+- (nullable iTermStatusBarLayoutAlgorithm *)layoutAlgorithm {
     return [iTermStatusBarLayoutAlgorithm layoutAlgorithmWithContainerViews:_containerViews
                                                               mandatoryView:self.mandatoryView
                                                              statusBarWidth:self.view.frame.size.width

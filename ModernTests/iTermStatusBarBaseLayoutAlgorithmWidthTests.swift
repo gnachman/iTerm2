@@ -12,11 +12,11 @@ import XCTest
 final class iTermStatusBarBaseLayoutAlgorithmWidthTests: XCTestCase {
     private func makeAlgorithm(setting: iTermStatusBarLayoutAlgorithmSetting,
                                width: CGFloat) throws -> iTermStatusBarBaseLayoutAlgorithm {
-        let algorithm = iTermStatusBarLayoutAlgorithm(containerViews: [],
-                                                      mandatoryView: nil,
-                                                      statusBarWidth: width,
-                                                      setting: setting,
-                                                      removeEmptyComponents: false)
+        let algorithm = iTermStatusBarLayoutAlgorithm.makeLayoutAlgorithm(containerViews: [],
+                                                                          mandatoryView: nil,
+                                                                          statusBarWidth: width,
+                                                                          setting: setting,
+                                                                          removeEmptyComponents: false)
         return try XCTUnwrap(algorithm as? iTermStatusBarBaseLayoutAlgorithm)
     }
 

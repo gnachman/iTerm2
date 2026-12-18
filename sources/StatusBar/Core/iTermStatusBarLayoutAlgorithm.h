@@ -16,11 +16,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nullable, nonatomic, strong, readonly) iTermStatusBarContainerView *mandatoryView;
 @property (nonatomic) BOOL removeEmptyComponents;
 
-+ (instancetype)layoutAlgorithmWithContainerViews:(NSArray<iTermStatusBarContainerView *> *)containerViews
-                                    mandatoryView:(nullable iTermStatusBarContainerView *)mandatoryView
-                                   statusBarWidth:(CGFloat)statusBarWidth
-                                          setting:(iTermStatusBarLayoutAlgorithmSetting)setting
-                            removeEmptyComponents:(BOOL)removeEmptyComponents;
++ (nullable instancetype)layoutAlgorithmWithContainerViews:(NSArray<iTermStatusBarContainerView *> *)containerViews
+                                             mandatoryView:(nullable iTermStatusBarContainerView *)mandatoryView
+                                            statusBarWidth:(CGFloat)statusBarWidth
+                                                   setting:(iTermStatusBarLayoutAlgorithmSetting)setting
+                                     removeEmptyComponents:(BOOL)removeEmptyComponents
+    NS_SWIFT_NAME(makeLayoutAlgorithm(containerViews:mandatoryView:statusBarWidth:setting:removeEmptyComponents:));
 
 // This is for subclasses, not clients.
 - (instancetype)initWithContainerViews:(NSArray<iTermStatusBarContainerView *> *)containerViews
