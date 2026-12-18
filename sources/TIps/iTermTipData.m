@@ -10,6 +10,12 @@
 #import "iTermTip.h"
 #import "iTerm2SharedARC-Swift.h"
 
+NSString *const kTipTitleKey = @"title";
+NSString *const kTipIdentifierKey = @"key";
+NSString *const kTipBodyKey = @"body";
+NSString *const kTipUrlKey = @"url";
+NSString *const kTipSettingsPathReferenceKey = @"settingsPathReference";
+
 @implementation iTermTipData
 
 + (NSDictionary *)allTips {
