@@ -5531,6 +5531,12 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
 }
 
 - (void)printContent:(id)content {
+    [self printContent:content runOperation:^(NSPrintOperation *operation) {
+        [operation runOperation];
+    }];
+}
+
+- (void)printContent:(id)content runOperation:(void (^ NS_NOESCAPE)(NSPrintOperation *operation))runOperation {
     NSPrintInfo *printInfo = [NSPrintInfo sharedPrintInfo];
     [printInfo setHorizontalPagination:NSPrintingPaginationModeFit];
     [printInfo setVerticalPagination:NSPrintingPaginationModeAutomatic];
@@ -5577,7 +5583,12 @@ placeholderLinesOfHiddenScreen:[self.dataSource kittyPlaceholderLinesOfHiddenScr
                                         NSPrintPanelShowsPreview);
         [operation.printPanel addAccessoryController:accessory];
     }
-    [operation runOperation];
+    runOperation(operation);
+
+    // The accessory's block refers to the accessory itself, so the two keep each other alive, along
+    // with the text and the view the block uses, until the block is released. Nothing calls it once
+    // the operation has finished.
+    accessory.userDidChangeSetting = nil;
 }
 
 #pragma mark - NSTextInputClient

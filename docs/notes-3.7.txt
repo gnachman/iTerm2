@@ -702,3 +702,8 @@ Bug Fixes:
   could miss a setting even when you typed text
   that appears in it, such as “背景色” for
   “背景色を変更”. Fixed.
+- Printing the screen, a selection or the
+  buffer kept the printed text in memory until
+  iTerm2 quit, so printing a long scrollback
+  several times made iTerm2 use more and more
+  memory. Fixed.

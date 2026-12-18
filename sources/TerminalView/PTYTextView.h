@@ -748,6 +748,9 @@ typedef void (^PTYTextViewDrawingHookBlock)(iTermTextDrawingHelper *);
 - (void)print:(id)sender;
 // aString is either an NSString or an NSAttributedString.
 - (void)printContent:(id)aString;
+// Prepares the print operation for content and passes it to runOperation. -printContent: passes a block that
+// runs the operation, which shows the print panel; tests pass one that does not run it, so no panel appears.
+- (void)printContent:(id)content runOperation:(void (^ NS_NOESCAPE)(NSPrintOperation *operation))runOperation;
 
 // Begins a new search. You may need to call continueFind repeatedly after this.
 - (void)findString:(NSString *)aString
