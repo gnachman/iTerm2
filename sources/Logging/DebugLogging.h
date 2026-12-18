@@ -452,6 +452,14 @@ static inline uint64_t iTermSaturatingUInt64FromDouble(double value) {
     it_nonnilLock_; \
   })
 
+// Names a class that Objective-C once declared as a lightweight generic and that is now written in
+// Swift, which cannot give Objective-C a generic class. The macro expands to the bare class name, so
+//   iTermSwiftErasedGeneric(iTermResult, NSNumber *) *result
+// compiles exactly as `iTermResult *result` does. The type arguments after the class name are not
+// compiled; they stay in the source so that they can be searched for and restored when the class
+// becomes a Swift generic. See docs/swift-migration/translation-rules.md section 10.
+#define iTermSwiftErasedGeneric(cls, ...) cls
+
 // Crashes in every build: it calls __assert_rtn directly, so NDEBUG does not remove it. The
 // condition's source text is pasted into a format string, so a % in the condition would be read
 // as a format specifier, and args must begin with a string literal. On failure the message

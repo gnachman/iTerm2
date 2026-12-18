@@ -122,7 +122,7 @@ final class RestorableGenerationTests: XCTestCase {
 
     func testChangeTrackingDictionaryAdoptsSavedGenerationOnlyWhenUnchanged() {
         let saved = iTermGenerationNext() + 1_000_000
-        func encodedGeneration(_ dict: iTermChangeTrackingDictionary) -> Int? {
+        func encodedGeneration(_ dict: iTermChangeTrackingDictionary) -> Int? {  // SWIFT-MIGRATION-GENERIC: iTermChangeTrackingDictionary<NSString, NSNumber>
             let encoder = iTermGraphEncoder(key: "", identifier: "", generation: 1)
             _ = dict.encodeGraph(with: encoder)
             return encoder.record?.childRecord(withKey: "changeTrackingDictionary", identifier: "")?.generation
@@ -130,11 +130,11 @@ final class RestorableGenerationTests: XCTestCase {
         let record = savedRecord(generation: 1, children: [
             savedRecord(key: "changeTrackingDictionary", generation: saved)])
 
-        let unchanged = iTermChangeTrackingDictionary()
+        let unchanged = iTermChangeTrackingDictionary()  // SWIFT-MIGRATION-GENERIC: iTermChangeTrackingDictionary<NSString, NSNumber>
         unchanged.load(from: record, keyClass: NSString.self, valueClass: NSNumber.self)
         XCTAssertEqual(encodedGeneration(unchanged), saved)
 
-        let changed = iTermChangeTrackingDictionary()
+        let changed = iTermChangeTrackingDictionary()  // SWIFT-MIGRATION-GENERIC: iTermChangeTrackingDictionary<NSString, NSNumber>
         changed.setObject(1, forKey: "new" as NSString)
         changed.load(from: record, keyClass: NSString.self, valueClass: NSNumber.self)
         XCTAssertNotEqual(encodedGeneration(changed), saved)

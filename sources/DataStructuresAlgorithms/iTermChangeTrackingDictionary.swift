@@ -7,6 +7,21 @@
 
 import Foundation
 
+// SWIFT-MIGRATION-GENERIC: iTermChangeTrackingDictionary<KeyType, ObjectType>
+// Objective-C code still uses this class, and Swift cannot give Objective-C a generic class, so
+// keys and values are typed Any. Once no Objective-C uses the class, it becomes generic again, with
+// these members of its Objective-C declaration taking the type parameters KeyType and ObjectType:
+//   @interface iTermChangeTrackingDictionary<__covariant KeyType, __covariant ObjectType> : NSObject<iTermGraphCodable>
+//   @property (nonatomic, readonly) NSDictionary<KeyType, ObjectType> *dictionary;
+//   @property (nonatomic, readonly) NSArray<KeyType> *allKeys;
+//   - (nullable ObjectType)objectForKey:(KeyType)aKey;
+//   - (void)setObject:(ObjectType _Nullable)anObject forKey:(KeyType <NSCopying>)aKey;
+//   - (nullable ObjectType)objectForKeyedSubscript:(KeyType)key;
+//   - (void)setObject:(nullable ObjectType)obj forKeyedSubscript:(KeyType <NSCopying>)key;
+//   - (void)removeObjectForKey:(KeyType)key;
+//   - (void)enumerateKeysAndObjectsUsingBlock:(void (^ NS_NOESCAPE)(KeyType key, ObjectType obj, BOOL *stop))block;
+//   - (NSInteger)generationForKey:(KeyType)key;
+
 /// A mutable dictionary that tracks a generation number of each key. Careful! The list of
 /// generations grows monotonically: removing a key gives it a new generation and keeps it.
 @objc(iTermChangeTrackingDictionary)

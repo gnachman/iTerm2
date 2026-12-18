@@ -6,6 +6,7 @@
 //
 
 #import <Foundation/Foundation.h>
+#import "DebugLogging.h"
 #import "iTermFileDescriptorMultiClientChild.h"
 #import "iTermFileDescriptorMultiClientPendingLaunch.h"
 #import "iTermMultiServerProtocol.h"
@@ -72,9 +73,10 @@ typedef NS_ENUM(NSUInteger, iTermFileDescriptorMultiClientErrorCode) {
                              ttyState:(iTermTTYState)ttyStatePtr
                              callback:(iTermMultiClientLaunchCallback *)callback;
 
+// The number in the callback's result is the integer status.
 - (void)waitForChild:(iTermFileDescriptorMultiClientChild *)child
   removePreemptively:(BOOL)removePreemptively
-            callback:(iTermCallback<id, iTermResult *> * _Nullable)callback;  // The result holds the integer status as an NSNumber, or an error.
+            callback:(iTermCallback<id, iTermSwiftErasedGeneric(iTermResult, NSNumber *) *> * _Nullable)callback;
 
 @end
 

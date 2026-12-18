@@ -43,7 +43,7 @@ file it appears in.
 | [workflow.md](workflow.md) | How work runs unattended: the author and reviewer loop, parking, the owner queue, the nightly schedule and usage budget, and the morning review | Before orchestrating anything; before acting as an author or a reviewer |
 | [orchestration.md](orchestration.md) | The orchestrator's runbook: what to do from a cold start with no memory, how to choose work, how to brief the author and the reviewer, how to commit and stop, and the Phase 0 checklist | The orchestrator, at the start of every session |
 | [lifecycle.md](lifecycle.md) | The eight steps of the full path, the dossier and its length, runtime verification, crash reports, porting a large file a few methods at a time, the trivial and light paths, and the closing checks run once per session | Before any unit. The orchestrator knows it thoroughly |
-| [translation-rules.md](translation-rules.md) | How each Objective-C construct is written in Swift: integers, nil, things that trap, Foundation types, control flow, the shape of a stage-one class, unsafe pointers, and safe Swift in place of C arrays and the C library | Every `port` commit and every review of one |
+| [translation-rules.md](translation-rules.md) | How each Objective-C construct is written in Swift: integers, nil, things that trap, Foundation types, control flow, the shape of a stage-one class, unsafe pointers, safe Swift in place of C arrays and the C library, and the type arguments of lightweight generic classes (§10) | Every `port` commit and every review of one |
 | [assertions.md](assertions.md) | Which assertion to use, what to assert, what not to | Every `port` commit |
 | [nullability.md](nullability.md) | How header annotations are made and proven, and other claims a header makes to Swift | An `annotate` commit, or a port that touches unannotated API |
 | [arc.md](arc.md) | Moving a file from manual reference counting to ARC | An `arc` commit |
@@ -131,6 +131,8 @@ Intermediate measures, also from the inventory script and never stored:
   returns nothing ([large-code.md §2.3](large-code.md)).
 - A search for `SWIFT-MIGRATION-SHIM` returns nothing ([objc-state.md §1](objc-state.md)).
 - A search for `ivar_` accessors returns nothing ([objc-state.md §2](objc-state.md)).
+- A search for `SWIFT-MIGRATION-GENERIC` and `iTermSwiftErasedGeneric`
+  returns nothing ([translation-rules.md §10](translation-rules.md)).
 - Every remaining `SWIFT-MIGRATION-UNSAFE(hot)` marker names the measurement
   that justifies it, and every remaining `SWIFT-MIGRATION-UNSAFE(system)`
   marker names the system or C API that forces it

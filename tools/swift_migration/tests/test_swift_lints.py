@@ -507,8 +507,15 @@ class MarkerTests(unittest.TestCase):
                          '// SWIFT-MIGRATION-UNSAFE(hot): 12% of frame time in the perf harness',
                          '// SWIFT-MIGRATION-UNSAFE(system): bind() takes a sockaddr by pointer',
                          '// SWIFT-MIGRATION-FROZEN-REFERENCE: VT100Terminal VT100Terminal.m:-[VT100Terminal '
-                         'reallyExecuteToken:]'])
+                         'reallyExecuteToken:]',
+                         'let f = Foo()  // SWIFT-MIGRATION-GENERIC: Foo<NSNumber>',
+                         '// SWIFT-MIGRATION-GENERIC: Foo<T>'])
         self.assertEqual(lint(src), [])
+
+    def test_malformed_generic_markers(self):
+        src = '\n'.join(['// SWIFT-MIGRATION-GENERIC:', '// SWIFT-MIGRATION-GENERIC: Foo',
+                         '// SWIFT-MIGRATION-GENERIC Foo<T>'])
+        self.assertEqual(lint(src), [(1, 4, 'marker-format'), (2, 4, 'marker-format'), (3, 4, 'marker-format')])
 
     def test_malformed_markers(self):
         src = '\n'.join(['// SWIFT-MIGRATION-SHIM:', '// SWIFT-MIGRATION-SHIM reason', '// SWIFT-MIGRATION-UNSAFE: x',

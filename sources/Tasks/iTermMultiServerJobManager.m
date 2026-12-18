@@ -175,7 +175,7 @@ typedef struct {
     [state check];
 
     iTermCallback *callback = [self.thread newCallbackWithBlock:^(iTermMultiServerJobManagerState *state,
-                                                                  iTermResult *result) {
+                                                                  iTermSwiftErasedGeneric(iTermResult, iTermFileDescriptorMultiClientChild *) *result) {
         DLog(@"called back with result %@", result);
         [result handleObject:
          ^(iTermFileDescriptorMultiClientChild * _Nonnull child) {
@@ -440,7 +440,7 @@ typedef struct {
     assert(!state.child);
     DLog(@"Want to attach to socket %@, child %@", @(serverConnection.multi.number), @(serverConnection.multi.pid));
     iTermCallback *callback = [self.thread newCallbackWithBlock:^(iTermMultiServerJobManagerState *state,
-                                                                  iTermResult *result) {
+                                                                  iTermSwiftErasedGeneric(iTermResult, iTermMultiServerConnection *) *result) {
         [result handleObject:^(iTermMultiServerConnection * _Nonnull conn) {
             DLog(@"Have a connection to %@. Try to attach to child with pid %@.",
                   @(serverConnection.multi.number),
@@ -466,7 +466,7 @@ typedef struct {
                     [state.conn waitForChild:state.child
                           removePreemptively:NO
                                     callback:[self.thread newCallbackWithBlock:^(iTermMultiServerJobManagerState *state,
-                                                                                 iTermResult *waitResult) {
+                                                                                 iTermSwiftErasedGeneric(iTermResult, NSNumber *) *waitResult) {
                         [waitResult handleObject:
                          ^(NSNumber * _Nonnull statusNumber) {
                             DLog(@"Child with pid %d terminated with status %d", pid, statusNumber.intValue);
@@ -560,7 +560,7 @@ typedef struct {
         [state.conn waitForChild:state.child
               removePreemptively:YES
                         callback:[self.thread newCallbackWithBlock:^(iTermMultiServerJobManagerState *state,
-                                                                     iTermResult *result) {
+                                                                     iTermSwiftErasedGeneric(iTermResult, NSNumber *) *result) {
             // NOTE: killWithMode:state: must be idempotent. Be careful here.
             DLog(@"Preemptive wait for %d finished with result %@", pid, result);
         }]];

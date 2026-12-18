@@ -289,7 +289,9 @@ Do these every time a session begins, before anything else.
 5. Read [owner-queue.md](owner-queue.md). Act on everything under
    "Answered": do what the answer says, record any resulting rule in
    `decisions.md`, and remove the item.
-6. Read `claims.md` to see what was in progress and what is parked.
+6. Read `claims.md` to see what was in progress and what is parked. Run
+   `tools/swift_migration/erased_generics.py due`; each class it names is
+   due for the `improve` commit of [translation-rules.md §10](translation-rules.md).
 7. Check for new crash reports and beta assertion failures, and attribute
    any that have arrived ([lifecycle.md §1](lifecycle.md), step 7).
 8. Decide what to work on (section 2).

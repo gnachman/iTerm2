@@ -7,6 +7,14 @@
 
 import Foundation
 
+// SWIFT-MIGRATION-GENERIC: iTermWeakBox<T>
+// Objective-C code still uses this class, and Swift cannot give Objective-C a generic class, so the
+// object is typed AnyObject. Once no Objective-C uses the class, it becomes generic again, with
+// these members of its Objective-C declaration taking the type parameter T:
+//   @interface iTermWeakBox<T>: NSObject
+//   @property (nullable, nonatomic, readonly, weak) T object;
+//   + (instancetype)boxFor:(T)object;
+//
 // Holds one object weakly, so that an array of boxes can list objects without
 // keeping them alive. The box's object becomes nil when the object is freed.
 //

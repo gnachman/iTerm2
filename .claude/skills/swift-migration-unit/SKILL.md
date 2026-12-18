@@ -29,7 +29,8 @@ is truly his (`orchestration.md` §1).
 
 1. Do the cold start in `orchestration.md` §1 (read `README.md`,
    `workflow.md` and `lifecycle.md` in full; usage; `git status`; lanes;
-   `owner-queue.md`; `claims.md`). Then read the closing checks' state
+   `owner-queue.md`; `claims.md`; `erased_generics.py due`, whose notices
+   are `improve` commits owed, `translation-rules.md` §10). Then read the closing checks' state
    (`lifecycle.md` §5, “At the start of every session”): run `python3 -B
    tools/swift_migration/closing_ledger.py status` (exit 0 every check
    passed for `HEAD`'s code, 1 a check failed, 3 checks are owed) and read
@@ -170,7 +171,9 @@ without it.
    captures and observer or notification registrations with the
    Objective-C, checks every unsafe marker, pointer and C library call
    against `translation-rules.md` §9 (one that nothing forces is
-   blocking), and does not rebuild or rerun tests unless something looks
+   blocking), checks that no type argument of a lightweight generic class
+   was dropped (`translation-rules.md` §10; a dropped one is blocking),
+   and does not rebuild or rerun tests unless something looks
    wrong. Another round only for a blocking finding that stood.
 4. **Collect** as on the light path (step 3 below). For a unit qualified with `--db-base`, run it again just
    before collecting, and settle the MANUALs for any file it newly lists;

@@ -7,6 +7,16 @@
 
 import Foundation
 
+// SWIFT-MIGRATION-GENERIC: iTermBijection<Left, Right>
+// Objective-C code still uses this class, and Swift cannot give Objective-C a generic class, so its
+// arguments are typed AnyHashable and its results Any. Once no Objective-C uses the class, it
+// becomes generic again, with these members of its Objective-C declaration taking the type
+// parameters Left and Right:
+//   @interface iTermBijection<__covariant Left, __covariant Right>: NSObject
+//   - (void)link:(Left)left to:(Right)right;
+//   - (nullable Right)objectForLeft:(Left)left;
+//   - (nullable Left)objectForRight:(Right)right;
+//
 // A one-to-one map between two sets of objects, usable from Objective-C. Linking a
 // pair replaces any earlier pair that shared either of its objects.
 //

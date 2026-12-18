@@ -6,6 +6,7 @@
 //
 
 #import <Foundation/Foundation.h>
+#import "DebugLogging.h"
 
 #import "iTermFileDescriptorMultiClient.h"
 #import "iTermThreadSafety.h"
@@ -44,18 +45,17 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)attachToProcessID:(pid_t)pid
                  callback:(iTermCallback<id, iTermFileDescriptorMultiClientChild *> *)callback;
 
-// The callback receives an iTermResult holding the new iTermFileDescriptorMultiClientChild, or an error.
 - (void)launchWithTTYState:(iTermTTYState)ttyState
                    argpath:(const char *)argpath
                       argv:(char **)argv
                 initialPwd:(const char *)initialPwd
                 newEnviron:(char **)newEnviron
-                  callback:(iTermCallback<id, iTermResult *> *)callback;
+                  callback:(iTermCallback<id, iTermSwiftErasedGeneric(iTermResult, iTermFileDescriptorMultiClientChild *) *> *)callback;
 
-// The callback receives an iTermResult holding the integer status as an NSNumber, or an error.
+// The number in the callback's result is the integer status.
 - (void)waitForChild:(iTermFileDescriptorMultiClientChild *)child
   removePreemptively:(BOOL)removePreemptively
-            callback:(iTermCallback<id, iTermResult *> *)callback;
+            callback:(iTermCallback<id, iTermSwiftErasedGeneric(iTermResult, NSNumber *) *> *)callback;
 
 @end
 

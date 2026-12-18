@@ -346,8 +346,10 @@ LINTS = OrderedDict([
                        'computed (a global variable); a static or global variable from Objective-C becomes a static '
                        'property of a type. A file-scope let is not reported'),
     ('marker-format', 'translation-rules.md sections 7 and 8; objc-state.md sections 1 and 2; large-code.md section '
-                      '2.3: a SWIFT-MIGRATION- marker (SHIM, UNSAFE(hot), UNSAFE(system), IUO, FROZEN-REFERENCE) is a line comment in its '
-                      'documented form with its explanation; SWIFT-MIGRATION-IUO is "// SWIFT-MIGRATION-IUO: <reason>"'),
+                      '2.3; translation-rules.md section 10: a SWIFT-MIGRATION- marker (SHIM, UNSAFE(hot), UNSAFE(system), IUO, '
+                      'FROZEN-REFERENCE, GENERIC) is a line comment in its documented form with its explanation; '
+                      'SWIFT-MIGRATION-IUO is "// SWIFT-MIGRATION-IUO: <reason>"; SWIFT-MIGRATION-GENERIC is '
+                      '"// SWIFT-MIGRATION-GENERIC: <class><<type arguments>>"'),
     ('frozen-reference-target', 'large-code.md section 2.3: a file containing '
                                 'SWIFT-MIGRATION-FROZEN-REFERENCE is a member of no target other than a '
                                 'test target'),
@@ -542,6 +544,7 @@ _MARKER_FORMS = (
     ('SWIFT-MIGRATION-FROZEN-REFERENCE',
      re.compile(r'// SWIFT-MIGRATION-FROZEN-REFERENCE: (\S+ [^\s:]+:\S.*?)\s*')),
     ('SWIFT-MIGRATION-IUO', re.compile(r'// SWIFT-MIGRATION-IUO: (\S.*?)\s*')),
+    ('SWIFT-MIGRATION-GENERIC', re.compile(r'// SWIFT-MIGRATION-GENERIC: (\w+<\S.*>)\s*')),
 )
 _UNSAFE_MARKER_KINDS = ('SWIFT-MIGRATION-SHIM', 'SWIFT-MIGRATION-UNSAFE(hot)', 'SWIFT-MIGRATION-UNSAFE(system)')
 IUO_MARKER = 'SWIFT-MIGRATION-IUO'
@@ -960,7 +963,8 @@ class _FileLinter(object):
                     'marker not in a documented form: "// SWIFT-MIGRATION-SHIM: <reason>", '
                     '"// SWIFT-MIGRATION-UNSAFE(hot): <reason>", "// SWIFT-MIGRATION-UNSAFE(system): <reason>", '
                     '"// SWIFT-MIGRATION-IUO: <reason>" or '
-                    '"// SWIFT-MIGRATION-FROZEN-REFERENCE: <unit> <original file>:<function>", as a line comment, '
+                    '"// SWIFT-MIGRATION-FROZEN-REFERENCE: <unit> <original file>:<function>" or '
+                    '"// SWIFT-MIGRATION-GENERIC: <class><<type arguments>>", as a line comment, '
                     'with its explanation'))
             elif form[0] in _UNSAFE_MARKER_KINDS:
                 self.unsafe_marker_lines[self.lx.line(t.start)] = form

@@ -34,6 +34,7 @@ How to review:
 - Verify each REQUIRES the qualifying output lists against the check lifecycle.md section 3 names for it, and make a missing or unmet one a blocking finding, because a REQUIRES lets a unit onto a lighter path only on the strength of that check (decisions.md, 2026-12-17).
 - On the trivial path read the diff, the Objective-C, the tests and the snapshot result, aiming at 5 to 10 minutes, and do not rebuild or rerun tests unless something looks wrong, because the gate runs them.
 - On the trivial path compare every block's captures (strong, weak, `self`) and every observer or notification registration and removal with the Objective-C, because that path has no callers'-thread condition to catch a change there.
+- Block a port that drops a type argument of a lightweight generic class: every Objective-C use that had one is written `iTermSwiftErasedGeneric(Class, args) *`, every Swift use carries `// SWIFT-MIGRATION-GENERIC: Class<args>`, the class carries its marker block with the deleted header's generic members verbatim and is listed in stage-two.md, and a user's port carries each macro use across as a marker (translation-rules.md section 10), because the owner does not want that type information lost (2026-12-18) and the lint sees a drop only within one file.
 - Challenge every new thread assertion: what is the evidence that every caller is on this thread? (concurrency.md section 9), because a method reachable by key-value coding, a selector name or a system protocol has callers nobody found.
 
 Standing rules, each with its reason:

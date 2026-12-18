@@ -195,6 +195,37 @@ class GateLintsTests(unittest.TestCase):
         status, out = self.run_script(STUB_TOKEN_STATUS='2')
         self.assertEqual(status, 2, out)
 
+    def test_a_dropped_type_argument_fails_and_a_due_class_is_a_notice(self):
+        def write(path, text):
+            os.makedirs(os.path.dirname(os.path.join(self.lane, path)), exist_ok=True)
+            with open(os.path.join(self.lane, path), 'w') as f:
+                f.write(text)
+        write('docs/swift-migration/stage-two.md', '### Erased generics\n\n- `Foo<T>`\n')
+        write('sources/Foo.h', '@interface Foo<T> : NSObject\n@end\n')
+        write('sources/User.m', '#import "Foo.h"\nFoo<NSNumber *> *x;\n')
+        self.git(self.lane, 'add', '-A')
+        self.git(self.lane, 'commit', '-q', '-m', 'Foo')
+        # The port deletes the header and drops the type argument from its user.
+        self.git(self.lane, 'rm', '-q', 'sources/Foo.h')
+        write('sources/User.m', '#import "Foo.h"\nFoo *x;\n')
+        self.git(self.lane, 'add', 'sources/User.m')
+        status, out = self.run_script()
+        self.assertEqual(status, 1, out)
+        self.assertIn('sources/User.m:2: erased-generic:', out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: FAIL (findings)'), out)
+        # The macro keeps it, and Foo still has an Objective-C user, so nothing is due.
+        write('sources/User.m', '#import "Foo.h"\niTermSwiftErasedGeneric(Foo, NSNumber *) *x;\n')
+        self.git(self.lane, 'add', 'sources/User.m')
+        status, out = self.run_script()
+        self.assertEqual(status, 0, out)
+        self.assertNotIn('due:', out)
+        # With its last Objective-C user gone, Foo is due, which the run reports without failing.
+        self.git(self.lane, 'rm', '-q', '-f', 'sources/User.m')
+        status, out = self.run_script()
+        self.assertEqual(status, 0, out)
+        self.assertIn('notice, not a failure: due: make Foo generic again', out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: PASS'), out)
+
     def test_type_aware_output_that_is_not_json_is_an_error(self):
         status, out = self.run_script(STUB_AST_STATUS='0', STUB_AST_OUT='not json')
         self.assertEqual(status, 2, out)

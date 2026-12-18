@@ -6,6 +6,7 @@
 //
 
 #import <Foundation/Foundation.h>
+#import "DebugLogging.h"
 
 #import "iTermMultiServerProtocol.h"
 #import "iTermThreadSafety.h"
@@ -37,9 +38,9 @@ NS_ASSUME_NONNULL_BEGIN
                         thread:(iTermThread *)thread NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 
-// Each wait callback receives an iTermResult holding the integer status as an NSNumber, or an error.
-- (void)addWaitCallback:(iTermCallback<id, iTermResult *> *)callback;
-- (void)invokeAllWaitCallbacks:(iTermResult *)status;
+// The number in each wait callback's result is the integer status.
+- (void)addWaitCallback:(iTermCallback<id, iTermSwiftErasedGeneric(iTermResult, NSNumber *) *> *)callback;
+- (void)invokeAllWaitCallbacks:(iTermSwiftErasedGeneric(iTermResult, NSNumber *) *)status;
 
 // Must be called on child's thread.
 - (void)willWaitPreemptively;

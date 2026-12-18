@@ -201,7 +201,7 @@ static void iTermOrphanServerAdopterFindMultiServers(void (^completion)(NSArray<
     RLog(@"iTermOrphanServerAdopter: get connection for multiserver socket %@", @(number));
     [iTermMultiServerConnection getConnectionForSocketNumber:number
                                             createIfPossible:NO
-                                                    callback:[iTermThread.main newCallbackWithBlock:^(iTermMainThreadState *state, iTermResult *result) {
+                                                    callback:[iTermThread.main newCallbackWithBlock:^(iTermMainThreadState *state, iTermSwiftErasedGeneric(iTermResult, iTermMultiServerConnection *) *result) {
         [result handleObject:^(iTermMultiServerConnection * _Nonnull connection) {
             [self didEstablishMultiserverConnection:connection
                                        socketNumber:number

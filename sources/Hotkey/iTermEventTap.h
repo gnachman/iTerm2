@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "DebugLogging.h"
 @class iTermEventTap;
 @class iTermWeakBox;
 
@@ -76,7 +77,7 @@ BOOL iTermEventTapShouldAttemptFilteringTap(BOOL previousAttemptFailed,
 // as an observer.
 @property(nonatomic, assign) id<iTermEventTapRemappingDelegate> remappingDelegate;
 
-@property(nonatomic, readonly) NSArray<iTermWeakBox *> *weakObservers;
+@property(nonatomic, readonly) NSArray<iTermSwiftErasedGeneric(iTermWeakBox, id<iTermEventTapObserver>) *> *weakObservers;
 
 // `types` is from CGEventMaskBit(kCGEventKeyDown), for example
 - (instancetype)initWithEventTypes:(CGEventMask)types NS_DESIGNATED_INITIALIZER;

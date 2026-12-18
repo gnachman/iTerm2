@@ -401,6 +401,10 @@ unless `--build-dir DIR` names the lane's own (`gate_lints.py` passes the
 lane's `-nullability` build, `tmp/sanitizers/nullability/Build`); without
 it a file that names something newer than that build cannot be compiled
 and is reported as incomplete, which the gate names as not checked.
+`gate_lints.py` also runs `erased_generics.py` on the staged change: a
+type argument of a lightweight generic class dropped by a port is a
+finding, and a listed class that no Objective-C uses is a notice that
+fails nothing ([translation-rules.md §10](translation-rules.md)).
 The dossier's length is not a lint of this kind: `dossier_cap.py` runs in
 the gate of every commit that changes a dossier ([README.md §5](README.md)).
 

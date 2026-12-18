@@ -20,13 +20,13 @@
 
 @implementation iTermURLStore {
     // { "url": NSURL.absoluteString, "params": NSString } -> @(NSInteger)
-    iTermChangeTrackingDictionary *_store;
+    iTermSwiftErasedGeneric(iTermChangeTrackingDictionary, iTermTuple<NSString *, NSString *> *, NSNumber *) *_store;
 
     // @(unsigned int) -> { "url": NSURL, "params": NSString }
     NSMutableDictionary<NSNumber *, iTermTuple<NSURL *, NSString *> *> *_reverseStore;
 
     // @(unsigned int) -> @(NSInteger)
-    iTermChangeTrackingDictionary *_referenceCounts;
+    iTermSwiftErasedGeneric(iTermChangeTrackingDictionary, NSNumber *, NSNumber *) *_referenceCounts;
 
     // Will never be zero.
     NSInteger _nextCode;

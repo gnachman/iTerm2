@@ -98,8 +98,8 @@
     return hasCalt;
 }
 
-static iTermBijection *iTermMetalFontBijection(void) {
-    static iTermBijection *bijection;
+static iTermSwiftErasedGeneric(iTermBijection, NSNumber *, NSFont *) *iTermMetalFontBijection(void) {
+    static iTermSwiftErasedGeneric(iTermBijection, NSNumber *, NSFont *) *bijection;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         bijection = [[iTermBijection alloc] init];
@@ -115,7 +115,7 @@ static os_unfair_lock gMetalFontLock = OS_UNFAIR_LOCK_INIT;
 // the font in attributed strings, and call this only for fonts that don't come from there
 // (such as CoreText's fallback fonts).
 - (int)it_metalFontID {
-    iTermBijection *bijection = iTermMetalFontBijection();
+    iTermSwiftErasedGeneric(iTermBijection, NSNumber *, NSFont *) *bijection = iTermMetalFontBijection();
     os_unfair_lock_lock(&gMetalFontLock);
     NSNumber *number = [bijection objectForRight:self];
     if (!number) {
@@ -128,7 +128,7 @@ static os_unfair_lock gMetalFontLock = OS_UNFAIR_LOCK_INIT;
 }
 
 + (instancetype)it_fontWithMetalID:(int)metalID {
-    iTermBijection *bijection = iTermMetalFontBijection();
+    iTermSwiftErasedGeneric(iTermBijection, NSNumber *, NSFont *) *bijection = iTermMetalFontBijection();
     os_unfair_lock_lock(&gMetalFontLock);
     NSFont *font = [bijection objectForLeft:@(metalID)];
     os_unfair_lock_unlock(&gMetalFontLock);

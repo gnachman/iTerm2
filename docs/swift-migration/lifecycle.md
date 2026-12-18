@@ -66,6 +66,9 @@ saying so, and how that was established. It lists:
   reasoning from the code for trivial work or by a measurement when in
   doubt.
 - Dependencies that are not yet annotated (the on-demand list for [nullability.md](nullability.md)).
+- For a class declared as a lightweight generic, every use of it with type
+  arguments, in Objective-C and Swift, which the port keeps with the macro
+  and the marker of [translation-rules.md §10](translation-rules.md).
 - How runtime behavior will be verified where tests cannot reach it (see
   "Verifying runtime behavior" below).
 
@@ -102,6 +105,9 @@ whole: the Swift class keeps the Objective-C name with `@objc(Name)`, the
 Objective-C `.h` and `.m` are deleted in the same commit, and Objective-C
 files that imported the header now import `iTerm2SharedARC-Swift.h` in their
 `.m` and use `@class` in their `.h`. The project file is edited as in §3.
+A lightweight generic class keeps every user's type arguments, and is
+listed in stage-two.md, as [translation-rules.md §10](translation-rules.md)
+says, on every path; a port that drops one fails the gate's lints.
 A large file is ported incrementally
 over many commits (section 2). Steps 6 and 7 apply to each port commit.
 

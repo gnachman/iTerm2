@@ -41,3 +41,25 @@ of Objective-C users. Remove an entry when its change lands.
   `@objc` interface. `IntervalMap` needs a subtraction that can split a
   range into two pieces, which a native range does not have, so the
   replacement needs its own.
+
+### Erased generics
+
+Classes that Objective-C declared as lightweight generics and that are now
+Swift, which cannot give Objective-C a generic class
+([translation-rules.md §10](translation-rules.md)). Each is made a Swift
+generic again, its type arguments restored from the
+`SWIFT-MIGRATION-GENERIC` markers, once no Objective-C outside the tests
+uses it. `tools/swift_migration/erased_generics.py due`, which
+`gate_lints.py` runs at every gate and the orchestrator runs at cold start
+([orchestration.md §1](orchestration.md)), says when that is; the entry is
+removed in the commit that does it. The owner, 2026-12-18: “We need to
+remember to remove them once no legacy callers remain”. The tool reads the
+class name from each line below that begins with a hyphen and a name in
+backquotes.
+
+- `iTermResult<T>` (`sources/Infrastructure/iTermResult.swift`)
+- `iTermWeakBox<T>` (`sources/Infrastructure/iTermWeakBox.swift`)
+- `iTermChangeTrackingDictionary<KeyType, ObjectType>`
+  (`sources/DataStructuresAlgorithms/iTermChangeTrackingDictionary.swift`)
+- `iTermBijection<Left, Right>`
+  (`sources/DataStructuresAlgorithms/iTermBijection.swift`)

@@ -645,3 +645,83 @@ path that is not ASCII differently from `%s`. `String(bytes: pathBytes,
 encoding: String.defaultCStringEncoding)` matched `%s` in the check of the
 table's rows, but only on one machine's settings, so the author reports it
 and the orchestrator decides.
+
+## 10. Lightweight generic classes
+
+The owner, 2026-12-18: “When we port a class with lightweight generics to
+swift that still has objective C callers, we lose type information ... Once
+the objc callers are all in Swift, we'll need to go back and reinstate that
+type info. But since it is just being deleted we're losing that info, which
+in some cases might not be obvious.” A Swift class that Objective-C can see
+cannot be generic ([interop.md](interop.md)), so a port of `@interface
+iTermResult<T>` turns `iTermResult<NSNumber *> *` in every Objective-C user
+into `iTermResult *`, and Swift users lose `iTermResult<NSNumber>` too.
+
+**A port never deletes a type argument.** In the commit that ports the
+class:
+
+- **Every Objective-C use** of the class with type arguments is written with
+  the macro `iTermSwiftErasedGeneric` (`sources/Logging/DebugLogging.h`,
+  which a header using it imports): `iTermResult<NSNumber *> *result`
+  becomes `iTermSwiftErasedGeneric(iTermResult, NSNumber *) *result`. The
+  macro expands to the bare class, so nothing changes at compile or run
+  time, and the arguments stay verbatim, with their commas, nested
+  generics and nullability: `iTermCallback<id,
+  iTermSwiftErasedGeneric(iTermResult, NSNumber *) *> *`,
+  `iTermSwiftErasedGeneric(iTermBijection, NSNumber *, NSFont *) *`,
+  `iTermSwiftErasedGeneric(iTermResult, iTermMultiServerMessage *)
+  *_Nullable result` in a block's parameters. A use that had no type
+  argument stays bare; no argument is guessed.
+- **Every Swift use** that had type arguments carries the marker, in the
+  form `// SWIFT-MIGRATION-GENERIC: <class><<arguments>>`, at the end of
+  its line: `let bijection = iTermBijection()  // SWIFT-MIGRATION-GENERIC:
+  iTermBijection<NSNumber, NSString>`.
+- **The class** carries, at the top of its Swift declaration, the marker
+  with its type parameters, a sentence saying what the erased members are
+  typed as instead, and, verbatim from the deleted header, the generic
+  `@interface` line and the declaration of every member that used a type
+  parameter (`iTermResult.swift` is the example).
+- **The class is listed** in [stage-two.md](stage-two.md), “Erased
+  generics”.
+- A prose comment saying what a result holds is kept only where it says
+  more than the type argument (“the number is the integer status”).
+
+A Swift port of a user turns its macro uses into Swift uses with the
+marker. The lint below sees a type argument dropped within one file only,
+so a reviewer checks that a user's port carries each argument across.
+
+**When the last Objective-C user is gone**, the class becomes a Swift
+generic, in one `improve` commit: the class takes its type parameters for
+the members its marker block lists, the arguments are restored at every
+Swift site from its marker, and the markers, the class's entry in the
+stage-two list and any `@objc` that only Objective-C needed are removed.
+Objective-C tests that only name the class do not count as users (they
+are changed or removed with the class in that commit). When no listed
+class has an Objective-C user and nothing uses the macro, the macro is
+deleted from `DebugLogging.h`.
+
+**The checks.** `tools/swift_migration/erased_generics.py`, which
+`gate_lints.py` runs at every gate (README.md §5, step 4):
+
+- `lint`: a class is erased when the change removes its generic
+  `@interface Foo<...>` line from any `.h`, `.m` or `.mm` file (a deleted
+  header, a header that stays, or a private class in an implementation
+  file) and adds no such line back elsewhere, or when the change removes a
+  use of the macro naming it. A staged hunk that removes a type argument
+  of an erased class and adds a bare use of it (`Foo *` in Objective-C;
+  `Foo` without a marker naming `Foo<...>` in Swift) fails the gate, and
+  so does an erased class that the staged stage-two list does not name.
+  It reads text, not types: a class message such as `[Foo make]` is not a
+  use, and `//` and `/* */` comments are skipped.
+- `due`: for each listed class, the Objective-C uses of it outside the
+  tests (`ModernTests` and directories ending in `Tests`), in the index. A
+  use is a line that names the class in code: a line that names it only in
+  a comment, or only in a `@class` forward declaration, is not one, and
+  neither is a comment that names the macro. A class with no use is
+  printed as a notice, `due: make Foo generic
+  again`, which fails nothing, at every gate and at the orchestrator's cold
+  start ([orchestration.md §1](orchestration.md)), until the `improve`
+  commit above is made; and when no class has a user and the macro has no
+  use, `due: delete the iTermSwiftErasedGeneric macro`.
+- `swift_lints.py` accepts the marker only in its documented form
+  (`marker-format`).

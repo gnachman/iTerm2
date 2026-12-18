@@ -37,7 +37,12 @@ swift_lints.py's report is printed; swift_ast_lints.py's is read as JSON
 (its exit status 3, a file it could not check, takes precedence over 1, so
 its findings are counted here) and its findings and each file it could not
 check, with the reason, are printed. Both reports are kept in
-tmp/gate-lints/. The run ends with one line per lint and a last line,
+tmp/gate-lints/. Then erased_generics.py's two checks run on the staged
+tree (translation-rules.md section 10): its findings, a type argument of
+a class that moved to Swift dropped from a user, fail the run like the
+lints' findings; its notices, a listed class that no Objective-C uses
+any more and so is due to become a Swift generic again, are printed and
+fail nothing. The run ends with one line per lint and a last line,
 which is exactly one of
   Gate lints: PASS
   Gate lints: FAIL (findings)
@@ -52,7 +57,7 @@ Usage:
   gate_lints.py --message FILE [--message FILE]... [--capture-root DIR] [--build-dir DIR]
   gate_lints.py --not-a-port [--capture-root DIR] [--build-dir DIR]
 
-Exit status: 0 both lints passed; 1 findings (in either lint); 3 no
+Exit status: 0 both lints passed; 1 findings (in any lint); 3 no
 findings, but the type-aware lint could not check some file (the gate
 records the files and the reason, and the closing checks lint them after
 the next database refresh); 2 an error (a lint could not run, or a usage
@@ -66,6 +71,8 @@ import os
 import re
 import subprocess
 import sys
+
+import erased_generics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # For the tests only: a directory holding stand-ins for swift_lints.py and swift_ast_lints.py.
@@ -221,6 +228,10 @@ def main(argv=None):
     if ast_status in (0, 1, 3) and summary is None:
         ast_status = EXIT_ERROR
     findings, missing, note = summary or ([], [], None)
+    listed = erased_generics.listed_classes(root)
+    erased = erased_generics.lint(git(root, 'diff', '--cached', '--no-renames', '--no-color', '--no-ext-diff',
+                                      '-U0').stdout, listed)
+    due = erased_generics.due(root, listed)
 
     print()
     print('Type-aware lints (swift_ast_lints.py; its full report is in %s):'
@@ -232,6 +243,13 @@ def main(argv=None):
     if note:
         print(note)
     print()
+    print('Erased generics (erased_generics.py; translation-rules.md section 10):')
+    for line in erased:
+        print(line)
+    for line in due:
+        print('notice, not a failure: %s' % line)
+    print()
+    print('erased_generics.py: %d finding(s), %d notice(s)' % (len(erased), len(due)))
     print('swift_lints.py: %s (exit status %d)' % ({0: 'pass', 1: 'findings'}.get(token_status, 'error'),
                                                   token_status))
     if ast_status not in (0, 1, 3):
@@ -242,7 +260,7 @@ def main(argv=None):
     if token_status not in (0, 1) or ast_status not in (0, 1, 3):
         print('Gate lints: ERROR')
         return EXIT_ERROR
-    if token_status == 1 or findings:
+    if token_status == 1 or findings or erased:
         print('Gate lints: FAIL (findings)')
         return EXIT_FINDINGS
     if missing:

@@ -16,7 +16,6 @@ NS_ASSUME_NONNULL_BEGIN
 // to look up the generation for a child that was converted to a property list.
 extern NSString *const iTermEncoderGraphRecordGenerationKeySuffix;
 
-@class iTermChangeTrackingDictionary;
 @class iTermGraphDatabase;
 
 @interface iTermEncoderGraphRecord: NSObject

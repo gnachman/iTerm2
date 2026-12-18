@@ -9,7 +9,10 @@ the order of work.
 - Swift sees Objective-C through the bridging header. Objective-C sees Swift
   through the generated `iTerm2SharedARC-Swift.h`, which only exposes `@objc`
   classes, protocols, and integer-backed enums. Swift structs, generics, enums
-  with payloads, and free functions are invisible to Objective-C.
+  with payloads, and free functions are invisible to Objective-C. A class
+  that Objective-C declared as a lightweight generic therefore loses its
+  type arguments when it moves to Swift, and the port keeps them with a
+  macro and a marker ([translation-rules.md §10](translation-rules.md)).
 - **The generated header is imported only from `.m` files, never from a `.h`.**
   A header that needs a Swift class forward-declares it with `@class`. A header
   that needs a Swift protocol forward-declares it with `@protocol`; conformance

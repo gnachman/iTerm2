@@ -7,6 +7,15 @@
 
 import Foundation
 
+// SWIFT-MIGRATION-GENERIC: iTermResult<T>
+// Objective-C code still uses this class, and Swift cannot give Objective-C a generic class, so the
+// object is typed AnyObject. Once no Objective-C uses the class, it becomes generic again, with
+// these members of its Objective-C declaration taking the type parameter T:
+//   @interface iTermResult<T> : NSObject
+//   + (instancetype)withObject:(T)object;
+//   - (void)handleObject:(void (^)(T object))object
+//                  error:(void (^)(NSError *error))error;
+//
 // An immutable holder of either an object or an error, passed to callbacks that
 // report the outcome of an operation on the multi-server connection. A result is
 // made with +withObject: or +withError: and read with -handleObject:error:, which

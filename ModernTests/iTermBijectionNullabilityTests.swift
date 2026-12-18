@@ -16,7 +16,7 @@ final class iTermBijectionNullabilityTests: XCTestCase {
     // of a method reference, so they never touch a possibly nil result.
 
     func testObjectForLeftIsImportedAsOptional() {
-        let bijection = iTermBijection()
+        let bijection = iTermBijection()  // SWIFT-MIGRATION-GENERIC: iTermBijection<NSNumber, NSString>
         let methodRef = bijection.object(forLeft:)
         let signature = String(describing: type(of: methodRef))
         XCTAssertTrue(signature.contains("Optional"),
@@ -24,7 +24,7 @@ final class iTermBijectionNullabilityTests: XCTestCase {
     }
 
     func testObjectForRightIsImportedAsOptional() {
-        let bijection = iTermBijection()
+        let bijection = iTermBijection()  // SWIFT-MIGRATION-GENERIC: iTermBijection<NSNumber, NSString>
         let methodRef = bijection.object(forRight:)
         let signature = String(describing: type(of: methodRef))
         XCTAssertTrue(signature.contains("Optional"),

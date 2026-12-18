@@ -6,6 +6,7 @@
 //
 
 #import <Foundation/Foundation.h>
+#import "DebugLogging.h"
 
 #import "iTermFileDescriptorMultiClientChild.h"
 #import "iTermMultiServerProtocol.h"
@@ -14,8 +15,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-// The callback receives an iTermResult holding the new iTermFileDescriptorMultiClientChild, or an error.
-typedef iTermCallback<id, iTermResult *> iTermMultiClientLaunchCallback;
+typedef iTermCallback<id, iTermSwiftErasedGeneric(iTermResult, iTermFileDescriptorMultiClientChild *) *> iTermMultiClientLaunchCallback;
 
 @interface iTermFileDescriptorMultiClientPendingLaunch: NSObject
 @property (nonatomic, readonly) iTermMultiServerRequestLaunch launchRequest;
