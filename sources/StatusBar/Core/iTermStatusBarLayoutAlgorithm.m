@@ -13,8 +13,6 @@
 #import "NSObject+iTerm.h"
 #import "iTerm2SharedARC-Swift.h"
 
-const CGFloat iTermStatusBarViewControllerMargin = 10;
-
 @implementation iTermStatusBarLayoutAlgorithm
 
 + (instancetype)alloc {

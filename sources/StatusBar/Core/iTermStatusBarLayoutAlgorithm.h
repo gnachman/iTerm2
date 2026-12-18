@@ -6,17 +6,11 @@
 //
 
 #import <Foundation/Foundation.h>
+#import "iTermStatusBarLayoutAlgorithmSetting.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
-extern const CGFloat iTermStatusBarViewControllerMargin;
-
 @class iTermStatusBarContainerView;
-
-typedef NS_ENUM(NSUInteger, iTermStatusBarLayoutAlgorithmSetting) {
-    iTermStatusBarLayoutAlgorithmSettingStable = 0,
-    iTermStatusBarLayoutAlgorithmSettingTightlyPacked
-};
 
 @interface iTermStatusBarLayoutAlgorithm : NSObject
 @property (nullable, nonatomic, strong, readonly) iTermStatusBarContainerView *mandatoryView;

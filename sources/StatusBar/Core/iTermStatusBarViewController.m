@@ -25,6 +25,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+const CGFloat iTermStatusBarViewControllerMargin = 10;
 static const CGFloat iTermStatusBarViewControllerBottomMargin = 0;
 
 @interface iTermStatusBarViewController ()<
