@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon's terminal bezel and :-), in one color as status bar icons must be. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M6,2.5H18A3.5,3.5 0,0 1,21.5 6V18A3.5,3.5 0,0 1,18 21.5H6A3.5,3.5 0,0 1,2.5 18V6A3.5,3.5 0,0 1,6 2.5Z"
+        android:strokeWidth="1.6"
+        android:strokeColor="#FFFFFFFF" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M7,7.5m-1,0a1,1 0,1 1,2 0a1,1 0,1 1,-2 0M7,11m-1,0a1,1 0,1 1,2 0a1,1 0,1 1,-2 0M9,8.8h4v1h-4z" />
+    <path
+        android:pathData="M13.8,5.6Q16.6,8 16.6,9.4T13.8,13.2"
+        android:strokeWidth="1.2"
+        android:strokeColor="#FFFFFFFF" />
+</vector>

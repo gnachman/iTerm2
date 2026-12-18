@@ -21,14 +21,16 @@ function headersMatch(expected, actual) {
 async function stubbedFetch(input, init = {}) {
   const request = new Request(input, init);
   const url = new URL(request.url);
-  const body = typeof init.body === "string" ? init.body : await request.clone().text();
+  // A binary body (an encrypted Web Push) is matched by its bytes, passed alongside.
+  const body = typeof init.body === "string" ? init.body
+    : init.body instanceof Uint8Array ? "" : await request.clone().text();
   const index = interceptors.findIndex((candidate) =>
     candidate.origin === url.origin &&
     candidate.path === url.pathname + url.search &&
     (candidate.method || "GET").toUpperCase() === request.method &&
     headersMatch(candidate.headers, request.headers) &&
     (candidate.body === undefined ||
-     (typeof candidate.body === "function" ? candidate.body(body) : candidate.body === body)));
+     (typeof candidate.body === "function" ? candidate.body(body, init.body) : candidate.body === body)));
   if (index >= 0) {
     const [match] = interceptors.splice(index, 1);
     return new Response(match.responseBody, { status: match.status });

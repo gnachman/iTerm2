@@ -1,6 +1,12 @@
 package com.googlecode.iterm2.companion.app.ui.screens
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.core.net.toUri
+import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +36,8 @@ import com.googlecode.iterm2.companion.app.R
 import com.googlecode.iterm2.companion.app.identity.BuddyLog
 import com.googlecode.iterm2.companion.app.model.AppModel
 import com.googlecode.iterm2.companion.app.connection.CompanionClient
+import com.googlecode.iterm2.companion.app.push.PushController
+import com.googlecode.iterm2.companion.wire.CompanionPushAuthorization
 import kotlinx.coroutines.launch
 
 /** Settings, reachable in every phase so a user who can't connect can still send logs. */
@@ -40,7 +48,7 @@ fun SettingsSheet(model: AppModel, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var confirmUnpair by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             val paired = model.hasStoredPairing
             Text(stringResource(if (paired) R.string.settings_paired_with else R.string.settings_not_paired))
@@ -50,6 +58,7 @@ fun SettingsSheet(model: AppModel, onDismiss: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (paired) NotificationSettings(model.pushController)
             if (paired) {
                 Button(
                     onClick = { confirmUnpair = true },
@@ -91,6 +100,83 @@ fun SettingsSheet(model: AppModel, onDismiss: () -> Unit) {
         )
     }
 }
+
+/** The Notifications section, as on iOS, plus the push app Android needs in place of APNs. */
+@Composable
+private fun NotificationSettings(push: PushController) {
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.settings_notifications), style = MaterialTheme.typography.titleMedium)
+        when (push.authorization) {
+            CompanionPushAuthorization.NOT_DETERMINED -> {
+                OutlinedButton(onClick = { push.ensurePermission(null) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.settings_notifications_turn_on))
+                }
+                Footnote(stringResource(R.string.notification_opt_in_body))
+            }
+            CompanionPushAuthorization.DENIED -> {
+                OutlinedButton(
+                    onClick = {
+                        try {
+                            context.startActivity(
+                                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                            )
+                        } catch (e: ActivityNotFoundException) {
+                            BuddyLog.log("No notification settings screen: $e")
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.settings_notifications_open_settings)) }
+                Footnote(stringResource(R.string.settings_notifications_denied))
+            }
+            CompanionPushAuthorization.AUTHORIZED -> when {
+                !push.distributorInstalled -> {
+                    OutlinedButton(
+                        onClick = {
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, NTFY_URL.toUri()))
+                            } catch (e: ActivityNotFoundException) {
+                                BuddyLog.log("No app to open $NTFY_URL: $e")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(stringResource(R.string.settings_notifications_get_ntfy)) }
+                    Footnote(stringResource(R.string.settings_notifications_no_distributor))
+                }
+                push.distributor == null -> {
+                    OutlinedButton(onClick = { activity?.let(push::pickDistributor) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.settings_notifications_choose_app))
+                    }
+                    Footnote(stringResource(R.string.settings_notifications_choose_footer))
+                }
+                else -> {
+                    val name = push.distributorLabel().orEmpty()
+                    Text(
+                        stringResource(
+                            if (push.hasEndpoint) R.string.settings_notifications_on_through else R.string.settings_notifications_waiting_for,
+                            name,
+                        ),
+                    )
+                    if (push.distributorCount > 1) {
+                        TextButton(onClick = { activity?.let(push::pickDistributor) }) {
+                            Text(stringResource(R.string.settings_notifications_change_app))
+                        }
+                    }
+                    Footnote(stringResource(R.string.settings_notifications_on_footer))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Footnote(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** ntfy, a UnifiedPush distributor, from F-Droid: no Google account involved. */
+private const val NTFY_URL = "https://f-droid.org/packages/io.heckel.ntfy/"
 
 /** Asks before forgetting the pairing, which can only be undone by scanning a new code. */
 @Composable

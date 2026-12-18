@@ -23,9 +23,17 @@
 //      can only be sent to a phone by someone holding that phone's secret,
 //      which only travels over the Noise channel to the paired Mac.
 //
+//  A phone without APNs (the Android app) registers a Web Push subscription
+//  instead: /register {token, secretHash, webpush: {endpoint, p256dh, auth}},
+//  where token is a random id the phone mints. Both /push endpoints then send
+//  it an encrypted Web Push (see webpush.js) rather than an APNs push; the Mac
+//  can't tell the difference.
+//
 //  Secrets (wrangler secret put): APNS_TEAM_ID, APNS_KEY_ID, APNS_P8.
 //  Vars: APNS_TOPIC. KV binding: PUSH_KV.
 //
+
+import { parseSubscription, sameSubscription, deliver as deliverWebPush } from "./webpush.js";
 
 const PUSHES_PER_MINUTE = 10;
 const MAX_BODY_BYTES = 4096;
@@ -105,6 +113,10 @@ async function register(payload, env, request) {
   if (!isHex(token, 32, 256) || !isHex(secretHash, 64, 64)) {
     return json(400, { error: "bad token or secretHash" });
   }
+  const webpush = payload.webpush === undefined ? null : parseSubscription(payload.webpush);
+  if (payload.webpush !== undefined && !webpush) {
+    return json(400, { error: "bad webpush subscription" });
+  }
   // Abuse cap: /register writes to KV, so an attacker spraying random tokens
   // could fill KV and burn the free-tier write budget. Rate-limit by client IP
   // (used ONLY as an ephemeral limiter key, never logged or stored, consistent
@@ -136,7 +148,8 @@ async function register(payload, env, request) {
   const now = Date.now();
   const unchanged = existing &&
     existing.secretHash === secretHash &&
-    !!existing.sandbox === !!sandbox;
+    !!existing.sandbox === !!sandbox &&
+    sameSubscription(existing.webpush, webpush);
   const fresh = unchanged &&
     typeof existing.registeredAt === "number" &&
     now - existing.registeredAt < (ttl * 1000) / 2;
@@ -150,7 +163,7 @@ async function register(payload, env, request) {
   // ages out instead of lingering forever.
   await env.PUSH_KV.put(
     `device:${token}`,
-    JSON.stringify({ secretHash, sandbox: !!sandbox, registeredAt: now }),
+    JSON.stringify({ secretHash, sandbox: !!sandbox, registeredAt: now, ...(webpush && { webpush }) }),
     { expirationTtl: ttl }
   );
   return json(200, { ok: true });
@@ -175,6 +188,9 @@ async function push(payload, env) {
   const auth = await authorizeDevice(token, secret, env);
   if (auth.error) return auth.error;
   if (await overPushRateLimit(token, env)) return json(429, { error: "rate limited" });
+  if (auth.record.webpush) {
+    return sendWebPush(env, auth.record.webpush, { kind: "alert", title, body });
+  }
   return deliverToAPNs(env, token, auth.record, {
     aps: { alert: { title, body }, sound: "default" },
   });
@@ -206,6 +222,10 @@ async function pushMutable(payload, env) {
   const auth = await authorizeDevice(token, secret, env);
   if (auth.error) return auth.error;
   if (await overPushRateLimit(token, env)) return json(429, { error: "rate limited" });
+  if (auth.record.webpush) {
+    // No fallback alert: the phone shows nothing until it has the content.
+    return sendWebPush(env, auth.record.webpush, { kind: "wake", ...(nonce !== undefined && { n: nonce }) }, collapse);
+  }
   const apsBody = {
     aps: {
       "mutable-content": 1,
@@ -272,6 +292,18 @@ async function deliverToAPNs(env, token, record, apsBody, extraHeaders = {}) {
   }
   const detail = await response.text();
   return json(502, { error: `APNs ${response.status}: ${detail}` });
+}
+
+// Web Push for a phone registered with a subscription. The distributor's
+// status rides in the error the way APNs's does, so the Mac's logs say which.
+async function sendWebPush(env, subscription, message, collapse) {
+  // Under Node the host injects a fetch that refuses private addresses (host/webpush.js).
+  const doFetch = env.webpushFetch || fetch;
+  // A Topic is at most 32 base64url characters; longer collapse ids don't collapse.
+  const topic = collapse && collapse.length <= 32 ? collapse : undefined;
+  const result = await deliverWebPush(doFetch, subscription, message, { topic });
+  if (result.ok) return json(200, { ok: true });
+  return json(502, { error: `WebPush ${result.status}: ${result.detail}` });
 }
 
 async function sha256Hex(hexString) {

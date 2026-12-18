@@ -13,6 +13,7 @@ import http from "node:http";
 import worker from "../src/worker.js";
 import { SqliteKV } from "./kv.js";
 import { createApnsClient } from "./apns.js";
+import { createWebPushFetch } from "./webpush.js";
 import { Metrics, COUNTER_NAMES, apnsEventSink } from "./metrics.js";
 import { createPeerSync, stampingKV } from "./peer.js";
 
@@ -164,6 +165,7 @@ export function createPushRelay(options = {}) {
     env: sourceEnv = process.env,
     // Injectable for tests (a stub APNs sender / clock).
     apnsFetch: injectedApnsFetch,
+    webpushFetch: injectedWebPushFetch,
     now = () => Date.now(),
     // Register abuse cap (per client IP). Set registerLimit to 0/undefined to
     // disable, matching a deployment without the Cloudflare binding.
@@ -183,6 +185,7 @@ export function createPushRelay(options = {}) {
   metrics.preregister(COUNTER_NAMES); // every line present from the first scrape
   let lastDeliveryMs = 0;
   const apnsFetch = injectedApnsFetch ?? createApnsClient({ onEvent: apnsEventSink(metrics) });
+  const webpushFetch = injectedWebPushFetch ?? createWebPushFetch();
 
   // Point-in-time values read at scrape time. APNs connection state only exists
   // for the real transport (an injected test stub has no stats()).
@@ -202,6 +205,7 @@ export function createPushRelay(options = {}) {
   const workerEnv = {
     PUSH_KV: kv,
     fetchImpl: apnsFetch,
+    webpushFetch,
     APNS_TOPIC: sourceEnv.APNS_TOPIC,
     APNS_TEAM_ID: sourceEnv.APNS_TEAM_ID,
     APNS_KEY_ID: sourceEnv.APNS_KEY_ID,

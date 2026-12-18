@@ -1,6 +1,7 @@
 package com.googlecode.iterm2.companion.app
 
 import android.app.Application
+import androidx.work.Configuration
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -8,7 +9,13 @@ import com.googlecode.iterm2.companion.app.identity.BuddyLog
 import com.googlecode.iterm2.companion.app.model.AppModel
 import java.io.File
 
-class BuddyApplication : Application() {
+class BuddyApplication : Application(), Configuration.Provider {
+    /**
+     * WorkManager starts when first asked rather than before onCreate, so a wakeup job left from
+     * before a reboot can't run until [model] exists. The manifest removes its startup initializer.
+     */
+    override val workManagerConfiguration: Configuration get() = Configuration.Builder().build()
+
     /** One model for the process, so a recreated activity keeps its connection. */
     lateinit var model: AppModel
         private set

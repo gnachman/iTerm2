@@ -56,6 +56,7 @@
 // hold the APNs signing key, so trusting each other's registrations does not
 // widen what either can do.
 
+import { parseSubscription, sameSubscription } from "../src/webpush.js";
 import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 
 // Retry the outbox on this cadence.
@@ -124,7 +125,7 @@ export function isNewer(incoming, existing) {
   if (incoming.registeredAt !== existing.registeredAt) {
     return incoming.registeredAt > existing.registeredAt;
   }
-  const key = (r) => `${r.secretHash}:${r.sandbox ? 1 : 0}`;
+  const key = (r) => `${r.secretHash}:${r.sandbox ? 1 : 0}:${r.webpush ? JSON.stringify(r.webpush) : ""}`;
   return key(incoming) > key(existing);
 }
 
@@ -515,8 +516,11 @@ export function createPeerSync({
       return { status: 400, body: { error: "bad json" } };
     }
     const { token, secretHash, sandbox, registeredAt, sentAt, ttlSeconds: senderTtl } = payload || {};
+    // Checked as strictly as a phone's own registration: a peer's records are pushed to as well.
+    const webpush = payload?.webpush === undefined ? null : parseSubscription(payload.webpush);
     if (!isHex(token, 32, 256) || !isHex(secretHash, 64, 64) ||
-        !Number.isFinite(registeredAt) || typeof sandbox !== "boolean") {
+        !Number.isFinite(registeredAt) || typeof sandbox !== "boolean" ||
+        (payload.webpush !== undefined && !webpush)) {
       metrics.inc("peer_rejected_total");
       return { status: 400, body: { error: "bad record" } };
     }
@@ -550,7 +554,7 @@ export function createPeerSync({
       metrics.inc("peer_ignored_total");
       return { status: 200, body: { ok: true, applied: false, expired: true } };
     }
-    const json = JSON.stringify({ secretHash, sandbox, registeredAt: stamp });
+    const json = JSON.stringify({ secretHash, sandbox, registeredAt: stamp, ...(webpush && { webpush }) });
     if (!applyIfNewer(`device:${token}`, json, remainingSeconds)) {
       metrics.inc("peer_ignored_total");
       return { status: 200, body: { ok: true, applied: false } };
@@ -573,6 +577,7 @@ export function createPeerSync({
     if (!isNewer(incoming, existing)) return false;
     if (existing && existing.secretHash === incoming.secretHash &&
         !!existing.sandbox === !!incoming.sandbox &&
+        sameSubscription(existing.webpush, incoming.webpush) &&
         incoming.registeredAt - existing.registeredAt < STAMP_MARGIN_MS) {
       return false;
     }

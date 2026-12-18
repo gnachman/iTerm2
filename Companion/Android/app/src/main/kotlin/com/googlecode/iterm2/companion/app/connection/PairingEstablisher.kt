@@ -45,6 +45,11 @@ class PairingEstablisher(
     TransportConnector = { code, roomSecret, ticket, resolver ->
         CompanionTransports.connector(code, roomSecret = roomSecret, pairingTicket = ticket, shardResolver = resolver)
     },
+    /** Builds the connector for a quiet join, which leaves the app's own connection in place; replaced in tests. */
+    private val makeQuietConnector: (code: PairingCode, roomSecret: () -> ByteArray?, resolver: ShardHostResolving?) -> TransportConnector =
+        { code, roomSecret, resolver ->
+            CompanionTransports.connector(code, roomSecret = roomSecret, nonDisplacing = true, shardResolver = resolver)
+        },
 ) {
     /** How far a connection has got, for the status line. */
     enum class Stage { SECURING, AWAITING_CONFIRMATION }
@@ -201,6 +206,26 @@ class PairingEstablisher(
             BuddyLog.log("SAS confirmation accepted")
         }
         return Established(channel, transport.registrationToken)
+    }
+
+    /**
+     * A short-lived, signed connection that doesn't displace the app's own, for answering a
+     * push as the iOS Notification Service Extension does. Only for an established room:
+     * it never attests or confirms. Null if the room isn't established.
+     */
+    suspend fun establishQuietly(code: PairingCode, timeoutMillis: Long): NoiseChannel? {
+        if (!verifierRegistered(code)) return null
+        val keyPair = identity.keyPair(createIfMissing = false)
+        val transport = makeQuietConnector(code, { identity.existingRoomSecret() }, shardResolver(code))
+            .connect(PairingRendezvous(code.pairingID), timeoutMillis)
+        return try {
+            withDeadline(timeoutMillis, "Noise handshake") {
+                NoiseHandshake.perform(NoiseRole.INITIATOR, transport, keyPair, code.responderStaticPublicKey, code.handshakePrologue())
+            }
+        } catch (e: Exception) {
+            transport.close()
+            throw e
+        }
     }
 
     companion object {

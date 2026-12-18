@@ -42,8 +42,25 @@ class PhoneIdentity(private val store: SecretStorage) {
         deletePairingCode()
         deleteRegisteredRoomName()
         deleteRoomSecret()
+        deletePushRelaySecret()
         deleteKeyPair()
     }
+
+    /**
+     * The secret that lets the paired Mac push to this phone: the relay keeps its hash, and
+     * only the Mac holds it. Minted on first use; a new pairing gets a new one, so a Mac
+     * unpaired from can't push any more.
+     */
+    fun pushRelaySecret(): ByteArray = loadKey(PUSH_SECRET_ACCOUNT) ?: randomSecret().also { store.store(PUSH_SECRET_ACCOUNT, it) }
+
+    /**
+     * The id the relay files this phone under, standing in for an APNs device token. Like that
+     * token it outlives pairings, so registering for a new Mac overwrites the old Mac's record
+     * (and its secret) rather than leaving it to deliver for months.
+     */
+    fun pushToken(): ByteArray = loadKey(PUSH_TOKEN_ACCOUNT) ?: randomSecret().also { store.store(PUSH_TOKEN_ACCOUNT, it) }
+
+    fun deletePushRelaySecret() = store.delete(PUSH_SECRET_ACCOUNT)
 
     /** The relay room secret, minted on first use. */
     fun roomSecret(): ByteArray = existingRoomSecret() ?: randomSecret().also { store.store(ROOM_SECRET_ACCOUNT, it) }
@@ -101,6 +118,8 @@ class PhoneIdentity(private val store: SecretStorage) {
         const val ROOM_SECRET_ACCOUNT = "relay-room-secret"
         const val PAIRING_CODE_ACCOUNT = "pairing-code"
         const val REGISTERED_ROOM_ACCOUNT = "relay-registered-room"
+        const val PUSH_SECRET_ACCOUNT = "push-relay-secret"
+        const val PUSH_TOKEN_ACCOUNT = "push-relay-token"
         val json = Json { ignoreUnknownKeys = true }
     }
 }

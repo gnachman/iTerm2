@@ -205,4 +205,30 @@
     <string name="status_code_finished">Finished executing code</string>
     <string name="delete_chat_title">Delete “%1$s”?</string>
     <string name="delete_chat_body">The chat is deleted on your Mac too.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_chats">Chats</string>
+    <string name="notification_channel_alerts">Mac Alerts</string>
+    <string name="notification_channel_sync">Checking for Messages</string>
+    <string name="notification_syncing">Checking for new messages…</string>
+    <string name="notification_generic">Your agent has an update.</string>
+    <string name="notification_placeholder">You have a new notification. Update iTerm2 Buddy to view it.</string>
+    <string name="notification_more">%1$s (+ more)</string>
+    <string name="notification_opt_in_title">Receive Notifications?</string>
+    <string name="notification_opt_in_body">Get notified when your agent replies or needs your approval, even when iTerm2 Buddy isn’t open.</string>
+    <string name="notification_opt_in_enable">Enable</string>
+    <string name="notification_opt_in_not_now">Not Now</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_turn_on">Turn On Notifications</string>
+    <string name="settings_notifications_open_settings">Turn On Notifications in Settings</string>
+    <string name="settings_notifications_denied">Notifications are turned off for iTerm2 Buddy. Turn them on in Android Settings.</string>
+    <string name="settings_notifications_get_ntfy">Get ntfy from F-Droid</string>
+    <string name="settings_notifications_no_distributor">Notifications reach this phone through a UnifiedPush app such as ntfy, which needs no Google account. Install one, then come back here.</string>
+    <string name="settings_notifications_choose_app">Choose a Push App</string>
+    <string name="settings_notifications_choose_footer">Choose the UnifiedPush app that will deliver notifications from your Mac.</string>
+    <string name="settings_notifications_on_through">On, through %1$s</string>
+    <string name="settings_notifications_waiting_for">Waiting for %1$s to connect</string>
+    <string name="settings_notifications_change_app">Change Push App</string>
+    <string name="settings_notifications_on_footer">You’ll be notified when your agent replies or needs your approval.</string>
+
 </resources>

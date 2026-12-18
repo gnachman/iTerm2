@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.googlecode.iterm2.companion.app.R
+import com.googlecode.iterm2.companion.app.push.PushController
 import com.googlecode.iterm2.companion.app.connection.CompanionClient
 import com.googlecode.iterm2.companion.app.connection.CompanionErrorException
 import com.googlecode.iterm2.companion.app.connection.CompanionSession
@@ -158,6 +159,17 @@ class AppModel(private val app: Application) {
     private val establisher = PairingEstablisher(identity, PrefsFloorStore(app), keyAttestation)
     private val backoff = RelayReconnectBackoff()
     private var backgroundDisconnect: Job? = null
+    private var inForeground = false
+
+    /** Set by a fresh pairing and used up by its handshake, which then offers notifications once. */
+    private var freshPairingPending = false
+
+    val pushController = PushController(
+        app, identity, establisher, main, io,
+        currentClient = { client },
+        isChatOnScreen = { chatID -> inForeground && openChatID == chatID },
+        isAppInForeground = { inForeground },
+    )
     /** In the background for longer than [BACKGROUND_GRACE_MILLIS]: no connection should stay up. */
     private var backgroundGraceExpired = false
     private var backgroundedAt: Long? = null
@@ -475,6 +487,8 @@ class AppModel(private val app: Application) {
         BuddyLog.log("Fresh pairing: clearing all previous key material")
         wipeAllKeyMaterial()
         clearPairedData()
+        pushController.pairingReset()
+        freshPairingPending = true
     }
 
     /** Erases every piece of key material, as iOS does on unpair and re-pair. */
@@ -618,6 +632,7 @@ class AppModel(private val app: Application) {
             tab = if (aiAvailable) Tab.CHATS else Tab.SESSIONS
         }
         phase = Phase.Home
+        flushPendingNotificationChat()
         // Connected while in the background, after the grace period: don't stay connected there.
         if (backgroundGraceExpired) disconnectInBackground()
     }
@@ -654,6 +669,8 @@ class AppModel(private val app: Application) {
         applyMacStatus(handshake.macStatus ?: CompanionMacStatus())
         if (!aiAvailable && tab == Tab.CHATS) tab = Tab.SESSIONS
         BuddyLog.log("Version handshake: macRevision=$macRevision aiAvailable=$aiAvailable")
+        pushController.connected(handshake.wantsNotificationPermission, freshPairing = freshPairingPending)
+        freshPairingPending = false
     }
 
     private suspend fun refreshLists() {
@@ -947,6 +964,21 @@ class AppModel(private val app: Application) {
 
     // region Conversation
 
+    /** A tapped notification's chat, waiting for the connection to reach home. */
+    private var pendingNotificationChat: String? = null
+
+    /** A notification was tapped: show its chat, on top of whatever is open, once connected. */
+    fun openFromNotification(chatID: String) {
+        pendingNotificationChat = chatID
+        if (phase == Phase.Home) flushPendingNotificationChat()
+    }
+
+    private fun flushPendingNotificationChat() {
+        val chatID = pendingNotificationChat ?: return
+        pendingNotificationChat = null
+        if ((path.lastOrNull() as? Destination.Conversation)?.chatID != chatID) push(Destination.Conversation(chatID))
+    }
+
     fun openConversation(chatID: String) {
         if (openChatID == chatID && messages.isNotEmpty()) return
         // Typing updates arrive only while subscribed, and the subscribe snapshot reports typing but never its end.
@@ -954,6 +986,7 @@ class AppModel(private val app: Application) {
         // Opening a chat is a fresh chance for mentions that didn't resolve before.
         unresolvedMentions.clear()
         openChatID = chatID
+        pushController.chatOpened(chatID)
         messages = emptyList()
         conversationError = null
         isLoadingConversation = true
@@ -962,7 +995,10 @@ class AppModel(private val app: Application) {
 
     private suspend fun loadConversation(chatID: String) {
         try {
-            val history = macRequest("Conversation request") { requireClient().subscribe(chatID) }
+            val reply = macRequest("Conversation request") { requireClient().subscribe(chatID) }
+            // Read here, so a wakeup mustn't notify about it; port of advancePushWatermark.
+            pushController.chatRead(chatID, reply.maxSeq)
+            val history = reply.messages
             if (openChatID == chatID) {
                 // Deliveries may have raced the history; apply them on top of it.
                 val historyIDs = history.mapTo(HashSet()) { it.uniqueID }
@@ -1182,6 +1218,7 @@ class AppModel(private val app: Application) {
      * retry for as long as the process lives. Returning to the foreground reconnects.
      */
     fun enterBackground() {
+        inForeground = false
         backgroundedAt = SystemClock.elapsedRealtime()
         backgroundDisconnect?.cancel()
         backgroundDisconnect = main.launch {
@@ -1512,6 +1549,7 @@ class AppModel(private val app: Application) {
                 chats = event.chats
                 noteSnippetMentions()
             }
+            is HostMessage.RequestNotificationPermission -> pushController.ensurePermission(event.requestID)
             is HostMessage.Unpaired -> {
                 BuddyLog.log("The Mac unpaired this phone")
                 forgetPairing(deleteRoom = false)
@@ -1669,6 +1707,8 @@ class AppModel(private val app: Application) {
 
     /** The app returned to the foreground: reconnect, or notice a dead connection now. */
     fun enterForeground() {
+        inForeground = true
+        pushController.refresh()
         backgroundDisconnect?.cancel()
         backgroundDisconnect = null
         val away = backgroundedAt?.let { SystemClock.elapsedRealtime() - it } ?: 0
@@ -1747,6 +1787,7 @@ class AppModel(private val app: Application) {
                 }
             }
         }
+        pushController.forget()
         wipeAllKeyMaterial()
         clearPairedData()
         showSettings = false

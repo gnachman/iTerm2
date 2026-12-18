@@ -87,6 +87,7 @@ fun BuddyApp(model: AppModel) {
             )
             AppModel.Phase.Home -> Paired(model)
         }
+        NotificationPrompts(model.pushController)
         if (model.showSettings) {
             SettingsSheet(model, onDismiss = { model.showSettings = false })
         }

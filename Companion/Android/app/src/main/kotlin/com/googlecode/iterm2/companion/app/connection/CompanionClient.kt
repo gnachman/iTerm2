@@ -13,6 +13,7 @@ import com.googlecode.iterm2.companion.wire.CompanionSessionScreenInfo
 import com.googlecode.iterm2.companion.wire.CompanionWorkgroupInfo
 import com.googlecode.iterm2.companion.wire.CompanionSessionTree
 import com.googlecode.iterm2.companion.wire.CompanionProtocolVersion
+import com.googlecode.iterm2.companion.wire.CompanionPushAuthorization
 import com.googlecode.iterm2.companion.wire.CompanionRemoteCommandDecision
 import com.googlecode.iterm2.companion.wire.CompanionSelectionMode
 import com.googlecode.iterm2.companion.wire.CompanionSelectionPhase
@@ -111,12 +112,22 @@ class CompanionClient(private val session: CompanionSession) {
     suspend fun sendSelectSessionResponse(chatID: String, originalMessage: Message, sessionGuid: String?, terminal: Boolean) =
         session.send(ClientMessage.SelectSessionResponse(chatID, originalMessage, sessionGuid, terminal))
 
+    /** The phone's push capability, sent after every connection. Sandbox is an APNs notion: always false here. */
+    suspend fun sendPushStatus(authorization: CompanionPushAuthorization, token: ByteArray?, relaySecret: ByteArray?) =
+        session.send(ClientMessage.PushStatus(authorization, token, relaySecret, sandbox = false))
+
+    suspend fun sendNotificationPermissionResponse(requestID: ULong, authorization: CompanionPushAuthorization) =
+        session.send(ClientMessage.NotificationPermissionResponse(requestID, authorization))
+
+    /** What's new since the floors, for a wakeup push; [nonce] tells the Mac its own push is being answered. */
+    suspend fun syncSince(messageSeq: Long, alertSeq: Long, limit: Int, nonce: String?): HostMessage.SyncSince =
+        call(ClientMessage.SyncSince(messageSeq, alertSeq, limit, nonce))
+
     suspend fun sendLinkSession(chatID: String, sessionGuid: String, terminal: Boolean) =
         session.send(ClientMessage.LinkSession(chatID, sessionGuid, terminal))
 
-    /** Subscribes to a chat and returns its history. */
-    suspend fun subscribe(chatID: String): List<Message> =
-        call<HostMessage.History>(ClientMessage.Subscribe(chatID)).messages
+    /** Subscribes to a chat and returns its history, with the newest sequence number in it. */
+    suspend fun subscribe(chatID: String): HostMessage.History = call(ClientMessage.Subscribe(chatID))
 
     suspend fun unsubscribe(chatID: String) = session.send(ClientMessage.Unsubscribe(chatID))
 

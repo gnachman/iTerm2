@@ -118,6 +118,32 @@ describe("peer replication", () => {
     vi.restoreAllMocks();
   });
 
+  it("passes a Web Push subscription on to the peer", async () => {
+    const token = freshToken();
+    const { secretHash } = await makeCreds();
+    const webpush = { endpoint: "https://ntfy.sh/upXYZ?up=1", p256dh: "B" + "A".repeat(86), auth: "A".repeat(22) };
+    expect((await call(a, "/register", { token, secretHash, webpush })).status).toBe(200);
+    await vi.waitFor(async () => expect((await record(b, token))?.webpush).toEqual(webpush));
+    await expectSameRecord(b, a, token);
+    // A new endpoint, with the same secret, is news too.
+    const moved = { ...webpush, endpoint: "https://ntfy.sh/upNEW?up=1" };
+    expect((await call(a, "/register", { token, secretHash, webpush: moved })).status).toBe(200);
+    await vi.waitFor(async () => expect((await record(b, token))?.webpush).toEqual(moved));
+  });
+
+  it("refuses a forwarded subscription aimed at a private address", async () => {
+    const { secretHash } = await makeCreds();
+    const res = await fetch(base(b) + "/peer/register", {
+      method: "POST",
+      headers: { authorization: `Bearer ${PEER_SECRET}` },
+      body: JSON.stringify({
+        token: freshToken(), secretHash, sandbox: false, registeredAt: Date.now(), sentAt: Date.now(),
+        webpush: { endpoint: "https://192.168.1.1/x", p256dh: "B" + "A".repeat(86), auth: "A".repeat(22) },
+      }),
+    });
+    expect(res.status).toBe(400);
+  });
+
   it("passes a registration on to the peer, which can then deliver pushes", async () => {
     const token = freshToken();
     const { secret, secretHash } = await makeCreds();
