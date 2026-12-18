@@ -13,8 +13,8 @@ import XCTest
 
 final class iTermTipAttributedStringTests: XCTestCase {
     private func sharedText(title: String, body: String) -> String {
-        let tip = iTermTip(dictionary: [kTipTitleKey: title, kTipBodyKey: body],
-                           identifier: "test")
+        let tip: iTermTip? = iTermTip(dictionary: [kTipTitleKey: title, kTipBodyKey: body],
+                                      identifier: "test")
         return tip?.attributedString?.string ?? ""
     }
 
