@@ -168,12 +168,11 @@ while [[ $# -gt 0 ]]; do
                 USER_ARGS+=("-t")
                 ;;
             -*)
-                LETTER="${1:1}"
-                if (printf %s "$BOOLEAN_ARGS" | grep "$LETTER"  > /dev/null 2>&1)
-                then
-                    EXPECT_VALUE=0
-                else
+                # -AX is two flags and -p2222 carries its value, so neither takes the next word.
+                if option_wants_next_word "$1"; then
                     EXPECT_VALUE=1
+                else
+                    EXPECT_VALUE=0
                 fi
                 USER_ARGS+=("$1")
                 ;;
