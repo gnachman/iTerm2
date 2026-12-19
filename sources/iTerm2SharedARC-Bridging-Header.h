@@ -60,6 +60,7 @@
 #import "iTermCoreTextLineRenderingHelper.h"
 #import "iTermDatabase.h"
 #import "iTermDirectoryEntry.h"
+#import "iTermEditKeyActionWindowController.h"
 #import "iTermShellArguments.h"
 #import "iTermEncoderAdapter.h"
 #import "iTermExpressionEvaluator.h"

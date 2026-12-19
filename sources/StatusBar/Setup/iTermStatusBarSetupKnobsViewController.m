@@ -8,7 +8,6 @@
 #import "iTermStatusBarSetupKnobsViewController.h"
 
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermStatusBarKnobActionViewController.h"
 #import "iTermStatusBarKnobCheckboxViewController.h"
 #import "iTermStatusBarKnobNumericViewController.h"
 #import "iTermStatusBarKnobTextViewController.h"
