@@ -32,6 +32,8 @@ extern NSString *kStateDictBracketedPasteMode;  // Requires tmux patch (not yet 
 extern NSString *kStateDictPaneKeyMode;  // tmux 3.5+; parsed by TmuxPaneKeyMode.swift
 extern NSString *kStateDictScrollOnClear;  // tmux 3.3+; 1 or 0
 extern NSString *kStateDictHistoryScrolled;  // Not yet in any tmux release; empty when unsupported
+extern NSString *kStateDictAltSavedWidth;  // Not yet in any tmux release; empty when unsupported
+extern NSString *kStateDictAltSavedHeight;  // Not yet in any tmux release; empty when unsupported
 
 @interface TmuxStateParser : NSObject
 

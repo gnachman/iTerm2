@@ -8822,17 +8822,18 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     [self.tmuxScrolledLines setScrollOnClearFromFormatValue:[NSString castFrom:state[kStateDictScrollOnClear]]];
 
     // Before the pending output, so lines it scrolls are added to the count tmux reported. The
-    // count is for tmux's main screen at the pane's size. While the alternate screen shows, tmux's
-    // main screen keeps the size it had when the alternate screen was entered and is resized when
-    // it is left, which pulls lines from history, so the count stays unknown.
-    NSString *scrolled = inAltScreen ? nil : [NSString castFrom:state[kStateDictHistoryScrolled]];
-    const VT100GridSize tmuxSize = VT100GridSizeMake([state[kStateDictPaneWidth] intValue],
-                                                     [state[kStateDictPaneHeight] intValue]);
-    [self.tmuxScrolledLines setCountFromFormatValue:scrolled
+    // count is for tmux's main screen. While the alternate screen shows, that keeps the size it
+    // had when the alternate screen was entered and is resized to the pane's size, pulling lines
+    // from history, when the alternate screen is left. Older tmux doesn't report that size.
+    const VT100GridSize tmuxSize = inAltScreen ? VT100GridSizeMake([state[kStateDictAltSavedWidth] intValue],
+                                                                   [state[kStateDictAltSavedHeight] intValue])
+                                               : VT100GridSizeMake([state[kStateDictPaneWidth] intValue],
+                                                                   [state[kStateDictPaneHeight] intValue]);
+    [self.tmuxScrolledLines setCountFromFormatValue:[NSString castFrom:state[kStateDictHistoryScrolled]]
                                           screenTop:self.screenTopAbsLine
                                          loadedSize:self.primaryGrid.size
                                            tmuxSize:tmuxSize
-                                             zoomed:[state[kTmuxWindowOpenerStateZoomed] boolValue]];
+                                             zoomed:!inAltScreen && [state[kTmuxWindowOpenerStateZoomed] boolValue]];
 
     NSData *pendingOutput = state[kTmuxWindowOpenerStatePendingOutput];
     if (pendingOutput && pendingOutput.length) {

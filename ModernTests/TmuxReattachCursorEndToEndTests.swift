@@ -521,7 +521,7 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
 
     // While the alternate screen shows, tmux's main screen keeps the size it had when the
     // alternate screen was entered, so a pane resized since then has a count for another size.
-    // Reattaching there leaves the count unknown.
+    // Reattaching there leaves the count unknown, with or without tmux reporting the saved size.
     func testReattachingInTheAlternateScreenLeavesTheCountUnknown() throws {
         guard try server.lines(["display", "-p", "-t", "%0", "#{history_scrolled}"]).first?.isEmpty == false else {
             throw XCTSkip("This tmux has no history_scrolled format")
@@ -553,6 +553,69 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         let again = try attach()
         try settle(again, panes: [0, 1])
         XCTAssertNil(trackedCount(try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))))
+        XCTAssertEqual(warnings, [])
+    }
+
+    // Reattaching while the alternate screen shows, with the pane at the size it had when the
+    // alternate screen was entered. tmux's count applies to the main screen as loaded, so after
+    // leaving the alternate screen, growing brings back only the lines scrolled since the clear.
+    func testGrowingAfterReattachingInTheAlternateScreen() throws {
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        let panes = [0]
+        try settle(gateway, panes: panes)
+        let initial = try tmuxState(0)
+        // Clear, then scroll a few lines, so tmux's count is small but not 0. Brace expansion
+        // rather than seq, which can print malloc warnings under the test runner.
+        try sendKeys(0, "printf '\\033[H\\033[2J'; printf '%s\\n' {101..\(100 + initial.height + 3)}")
+        try waitUntil("the lines") {
+            try server.lines(["capture-pane", "-p", "-t", "%0"]).contains("\(100 + initial.height + 3)")
+        }
+        try sendKeys(0, "printf '\\033[?1049h\\033[HALT'")
+        try waitUntil("the alternate screen") {
+            try server.lines(["display", "-p", "-t", "%0", "#{alternate_on}"]).first == "1"
+        }
+        guard try server.lines(["display", "-p", "-t", "%0", "#{alternate_saved_width}"]).first?.isEmpty == false else {
+            throw XCTSkip("This tmux has no alternate_saved_width format")
+        }
+        try settle(gateway, panes: panes)
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        try settle(again, panes: panes)
+        let session = try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))
+        let tmuxCount = try tmuxHistoryScrolled(0)
+        XCTAssertGreaterThan(tmuxCount, 0)
+        XCTAssertEqual(trackedCount(session), tmuxCount)
+
+        try sendKeys(0, "printf '\\033[?1049l'")
+        try waitUntil("the main screen") {
+            try server.lines(["display", "-p", "-t", "%0", "#{alternate_on}"]).first == "0"
+        }
+        try settle(again, panes: panes)
+        XCTAssertEqual(try report(again, panes: panes), [], "after leaving the alternate screen")
+        XCTAssertEqual(rows(session), try tmuxRows(0, height: initial.height), "after leaving the alternate screen")
+
+        // Grow by more than the count.
+        let countBeforeGrowing = try tmuxHistoryScrolled(0)
+        let window = try XCTUnwrap(session.delegate?.realParentWindow()?.window)
+        let original = window.frame
+        window.setFrame(NSRect(x: original.minX, y: original.minY - 200,
+                               width: original.width, height: original.height + 200),
+                        display: true)
+        try waitUntil("the pane to grow") {
+            try tmuxState(0).height > initial.height
+        }
+        try settle(again, panes: panes)
+        let grown = try tmuxState(0)
+        XCTAssertGreaterThan(Int(grown.height - initial.height), countBeforeGrowing)
+        XCTAssertEqual(try report(again, panes: panes), [], "after growing")
+        XCTAssertEqual(rows(session), try tmuxRows(0, height: grown.height), "after growing")
         XCTAssertEqual(warnings, [])
     }
 

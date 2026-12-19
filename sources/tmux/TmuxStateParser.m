@@ -51,6 +51,9 @@ NSString *kStateDictScrollOnClear = @"scroll-on-clear";  // tmux 3.3+
 // Lines scrolled into history since the screen was last cleared. Requires tmux patch (not yet in
 // any release).
 NSString *kStateDictHistoryScrolled = @"history_scrolled";
+// Requires tmux patch (not yet in any release). Empty unless the alternate screen shows.
+NSString *kStateDictAltSavedWidth = @"alternate_saved_width";
+NSString *kStateDictAltSavedHeight = @"alternate_saved_height";
 
 @interface NSString (TmuxStateParser)
 - (NSArray *)it_intlistValue;
@@ -101,7 +104,8 @@ NSString *kStateDictHistoryScrolled = @"history_scrolled";
                          kStateDictMouseStandardMode, kStateDictMouseButtonMode,
                          kStateDictMouseAnyMode, kStateDictMouseUTF8Mode, kStateDictMouseSGRMode,
                          kStateDictBracketedPasteMode, kStateDictPaneKeyMode,
-                         kStateDictScrollOnClear, kStateDictHistoryScrolled ];
+                         kStateDictScrollOnClear, kStateDictHistoryScrolled,
+                         kStateDictAltSavedWidth, kStateDictAltSavedHeight ];
     for (NSString *value in theModes) {
         [format appendFormat:@"%@=#{%@}", value, value];
         if (value != [theModes lastObject]) {
@@ -140,6 +144,8 @@ NSString *kStateDictHistoryScrolled = @"history_scrolled";
                                 intType, kStateDictPaneHeight,
                                 intType, kStateDictAltSavedCX,
                                 intType, kStateDictAltSavedCY,
+                                intType, kStateDictAltSavedWidth,
+                                intType, kStateDictAltSavedHeight,
                                 uintType, kStateDictCursorMode,
                                 uintType, kStateDictInsertMode,
                                 uintType, kStateDictKCursorMode,
