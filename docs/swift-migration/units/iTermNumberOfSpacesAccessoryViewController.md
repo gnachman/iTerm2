@@ -73,4 +73,15 @@ Before the nib loads, or with a broken connection, the setter's two sends to the
 7. Runtime check: the nib-loading test loads the real nib with the real owner, and PasteWithTabsWarningTests builds the real warning; no hand check planned (no First Responder action, two outlets, one action, one delegate).
 
 ## Tests
-Written in the test step (Plan 1). Planned, in ModernTests/iTermNumberOfSpacesAccessoryViewControllerTests.swift, the setting saved in setUp from the test host's own suite (persistent domain) and restored in tearDown through `iTermPreferences.setObject(_:forKey:)` (nil removes it), as iTermPrintAccessoryViewControllerTests does: the nib-loading test (3a, row 1); the setting read into field and stepper (row 2) and not clamped (150, -3); zero before load and a save then writing 0 (row 3); a save writing the current number as an NSNumber (row 4); `textField` loading the view (row 6); the stepper's action sent through the nib's target and action (row 7); typing through the field's delegate, clamping 150, 101, -5 and “abc” and keeping 0, 100, 7 (row 8); the remote input's identifier, kind, range, label (the nib's non-editable field) and current value, its setter updating field, stepper and number (rows 5, 9), and a witness that it does not keep the controller alive (getter 0, setter inert once freed). Each seen failing under a mutation compiled behind `TEST_RUNNER_NSPACES_MUT`.
+ModernTests/iTermNumberOfSpacesAccessoryViewControllerTests.swift (11 tests; the setting saved from the test host's own suite's persistent domain in setUp and restored in tearDown with `iTermPreferences.setObject(_:forKey:)`, nil removing it). Each was seen passing against the Objective-C and failing under the named mutations of the .m, compiled behind `TEST_RUNNER_NSPACES_MUT` (evidence: mutations-summary.txt; every mutation returns a wrong value or skips a store, none crashes):
+- testNibLoadsWithItsOwnerOutletsAndConnections (3a, row 1): initNilBundle (nibBundle nil), nibUnwired (awakeFromNib clears the delegate and the target; it also fails the stepper and typing tests, which go through those connections).
+- testLoadingTheViewPutsTheSettingInTheFieldAndStepper (rows 2, 5): awakePlusOne, awakeBypassSetter, setterIvarWrong, setterNoField, setterNoStepper.
+- testASettingOutsideTheRangeIsNotClampedWhenTheViewLoads (row 2): awakeClamp, also awakePlusOne.
+- testSavingBeforeTheViewLoadsWritesZero (rows 3, 4) and testSavingWritesTheCurrentNumber (row 4): saveWrong; the second also setterWrong.
+- testTextFieldLoadsTheView (row 6): textFieldNoLoad.
+- testStepperActionPutsItsValueInTheFieldAndTheNumber (row 7): stepperFieldWrong, stepperNoIvar.
+- testTypingClampsToTheRangeAndUpdatesTheStepperAndTheNumber (row 8): typeNoUpper, typeNoLower, typeNoStepper, typeNoIvar.
+- testRemoteInputDescribesTheField (row 9): identifierWrong, rangeWrong, labelNil, labelEditable, getterWrong.
+- testRemoteInputSetterUpdatesTheFieldStepperAndNumber (rows 5, 9): setterWrong, setterNoField, setterNoStepper.
+- testRemoteInputDoesNotKeepTheControllerAlive (row 9, the lifetime witness for the `arc` step): strongCapture (the blocks also capture self strongly).
+Existing tests run with them: PasteWithTabsWarningTests and iTermWarningRemoteAnswerTests/testNumberOfSpacesAccessoryDescribesAndAppliesItsField.
