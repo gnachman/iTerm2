@@ -289,6 +289,7 @@ extern NSString *const iTermAdvancedSettingsDidChange;
 + (void)setGitTimeout:(double)value;
 + (BOOL)allowHDR;
 + (BOOL)hideStuckTooltips;
++ (BOOL)hideTabBarSearchField;
 + (BOOL)highVisibility;
 + (double)horizontalScrollingSensitivity;
 + (double)hotKeyDoubleTapMaxDelay;

@@ -2076,11 +2076,11 @@ ITERM_WEAKLY_REFERENCEABLE
 }
 
 // Whether the bar shows tabs in an order other than the window's. Like a
-// search, only where it can be seen: a horizontal or hidden bar has no
-// control to change it back.
+// search, only where it can be seen: a horizontal or hidden bar, or a
+// vertical one whose band is hidden, has no control to change it back.
 - (BOOL)tabBarIsSorted {
     return (_tabBarOrder.reordersTabs &&
-            [self tabBarIsVertical] &&
+            [self tabBarHasSearchBand] &&
             _contentView.tabBarShouldBeVisible);
 }
 
@@ -2240,7 +2240,7 @@ ITERM_WEAKLY_REFERENCEABLE
     // -tabBarSearchBecameUnavailable clears it. Ask the view, which lays the
     // bar out: -tabBarShouldBeVisible says YES for any native full screen,
     // where the bar can be hidden.
-    if (![self tabBarIsVertical] || !_contentView.tabBarShouldBeVisible) {
+    if (![self tabBarHasSearchBand] || !_contentView.tabBarShouldBeVisible) {
         return @"";
     }
     return _tabBarSearch.query ?: @"";
@@ -6776,11 +6776,17 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 
 // The insets plus, on a vertical bar, a band at the top for the search field.
 // The root view asks for these whenever it lays out the tab bar, so this is
-// also where the field is attached.
+// also where the field is attached, and detached when an advanced setting
+// hides the band.
 - (NSEdgeInsets)tabBarInsets {
     NSEdgeInsets insets = [self tabBarInsetsWithoutSearchBand];
-    if (![self tabBarIsVertical]) {
+    if (![self tabBarHasSearchBand]) {
+        // First, since this asks whether the field has focus.
         [self tabBarSearchBecameUnavailable];
+        if ([self tabBarIsVertical]) {
+            // The bar hides the field itself only when horizontal.
+            _contentView.tabBarControl.topAccessoryView = nil;
+        }
         return insets;
     }
     [self attachTabBarSearchField];
