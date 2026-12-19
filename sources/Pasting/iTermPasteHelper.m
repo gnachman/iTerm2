@@ -18,7 +18,6 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermCharacterSets.h"
 #import "iTermApplicationDelegate.h"
-#import "iTermNumberOfSpacesAccessoryViewController.h"
 #import "iTermPasteHelper.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermPasteSpecialViewController.h"

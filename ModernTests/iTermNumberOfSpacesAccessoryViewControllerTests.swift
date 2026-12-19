@@ -102,6 +102,17 @@ final class iTermNumberOfSpacesAccessoryViewControllerTests: XCTestCase {
         XCTAssertFalse(try labelField(controller).stringValue.isEmpty)
     }
 
+    // The nib is looked up in the bundle of the receiver's class, so a
+    // subclass in another bundle (this test bundle) looks in its own. The view
+    // is not loaded, since the nib is not in the test bundle.
+    func testASubclassLooksForTheNibInItsOwnBundle() {
+        let controller = NumberOfSpacesAccessorySubclassForTesting()
+        XCTAssertEqual(controller.nibName, "NumberOfSpacesAccessoryView")
+        XCTAssertTrue(controller.nibBundle === Bundle(for: NumberOfSpacesAccessorySubclassForTesting.self))
+        XCTAssertFalse(controller.nibBundle === Bundle(for: iTermNumberOfSpacesAccessoryViewController.self))
+        XCTAssertFalse(controller.isViewLoaded)
+    }
+
     // MARK: - Reading and writing the setting
 
     func testLoadingTheViewPutsTheSettingInTheFieldAndStepper() throws {
@@ -223,4 +234,8 @@ final class iTermNumberOfSpacesAccessoryViewControllerTests: XCTestCase {
         survivor.applyValue("5")
         XCTAssertEqual(survivor.currentValue(), "0")
     }
+}
+
+// A subclass defined in the test bundle, for the nib bundle test.
+private final class NumberOfSpacesAccessorySubclassForTesting: iTermNumberOfSpacesAccessoryViewController {
 }

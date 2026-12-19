@@ -3528,7 +3528,7 @@
 		93C0FBD87D781CC0BA26A55D /* TemporaryNumberAllocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3818509FBDC8E18D0E36202 /* TemporaryNumberAllocator.swift */; };
 		A6C7632D1B45C52B00E3C992 /* ThreeFingerTapGestureRecognizer.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D6944D6169E96AC00C7048A /* ThreeFingerTapGestureRecognizer.m */; };
 		A6C7632F1B45C52B00E3C992 /* iTermDropDownFindViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D237D93131D8D66004DD60C /* iTermDropDownFindViewController.m */; };
-		A6C763331B45C52B00E3C992 /* iTermNumberOfSpacesAccessoryViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A6E77FB01A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.m */; };
+		97CDB2BE6F495B5ADD6E06F3 /* iTermNumberOfSpacesAccessoryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFC6833CBCE1A940ED4DA1F1 /* iTermNumberOfSpacesAccessoryViewController.swift */; };
 		A6C763351B45C52B00E3C992 /* iTermPasteSpecialViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A6E77FB71A2BEC31009B1CB6 /* iTermPasteSpecialViewController.m */; };
 		A6C763371B45C52B00E3C992 /* iTermWindowShortcutLabelTitlebarAccessoryViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A66A1FA71A3A207900F4A3A7 /* iTermWindowShortcutLabelTitlebarAccessoryViewController.m */; };
 		A6C763381B45C52B00E3C992 /* PasteViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D085F8B16F0328B00B7FCE9 /* PasteViewController.m */; };
@@ -4146,8 +4146,6 @@
 		A6E77F9B1A2A6B9E009B1CB6 /* iTermPasteSpecialWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E77F981A2A6B9E009B1CB6 /* iTermPasteSpecialWindowController.h */; };
 		A6E77FA11A2A8A5A009B1CB6 /* NSData+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E77F9F1A2A8A5A009B1CB6 /* NSData+iTerm.h */; };
 		A6E77FA21A2A8A5A009B1CB6 /* NSData+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E77F9F1A2A8A5A009B1CB6 /* NSData+iTerm.h */; };
-		A6E77FB11A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E77FAF1A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.h */; };
-		A6E77FB21A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E77FAF1A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.h */; };
 		A6E77FB91A2BEC31009B1CB6 /* iTermPasteSpecialViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E77FB61A2BEC31009B1CB6 /* iTermPasteSpecialViewController.h */; };
 		A6E77FBA1A2BEC31009B1CB6 /* iTermPasteSpecialViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E77FB61A2BEC31009B1CB6 /* iTermPasteSpecialViewController.h */; };
 		A6E7AE55214394CA00DE9F3B /* graphic_bq.png in Resources */ = {isa = PBXBuildFile; fileRef = A6E7AE4B214394C800DE9F3B /* graphic_bq.png */; };
@@ -8581,8 +8579,7 @@
 		A6E77F991A2A6B9E009B1CB6 /* iTermPasteSpecialWindowController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermPasteSpecialWindowController.m; sourceTree = "<group>"; tabWidth = 4; };
 		A6E77F9F1A2A8A5A009B1CB6 /* NSData+iTerm.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "NSData+iTerm.h"; sourceTree = "<group>"; };
 		A6E77FA01A2A8A5A009B1CB6 /* NSData+iTerm.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "NSData+iTerm.m"; sourceTree = "<group>"; };
-		A6E77FAF1A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermNumberOfSpacesAccessoryViewController.h; sourceTree = "<group>"; };
-		A6E77FB01A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermNumberOfSpacesAccessoryViewController.m; sourceTree = "<group>"; };
+		AFC6833CBCE1A940ED4DA1F1 /* iTermNumberOfSpacesAccessoryViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = iTermNumberOfSpacesAccessoryViewController.swift; sourceTree = "<group>"; };
 		A6E77FB61A2BEC31009B1CB6 /* iTermPasteSpecialViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermPasteSpecialViewController.h; sourceTree = "<group>"; };
 		A6E77FB71A2BEC31009B1CB6 /* iTermPasteSpecialViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermPasteSpecialViewController.m; sourceTree = "<group>"; tabWidth = 4; };
 		A6E7AE4B214394C800DE9F3B /* graphic_bq.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = graphic_bq.png; path = "hyper-tab-icons-plus/png/graphic_bq.png"; sourceTree = "<group>"; };
@@ -13299,8 +13296,7 @@
 			isa = PBXGroup;
 			children = (
 				ED49EE365D629DAE80503BFD /* iTermNonTextPasteHelper.swift */,
-				A6E77FAF1A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.h */,
-				A6E77FB01A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.m */,
+				AFC6833CBCE1A940ED4DA1F1 /* iTermNumberOfSpacesAccessoryViewController.swift */,
 				A6DC0A362F9850AF0071E6A1 /* iTermPasteHelper.h */,
 				A6B5134918E779BB00D249A5 /* iTermPasteHelper.m */,
 				A6E77FB61A2BEC31009B1CB6 /* iTermPasteSpecialViewController.h */,
@@ -15953,7 +15949,6 @@
 				1D6ED8C319AEA20D005A7799 /* SessionView.h in Headers */,
 				1D6ED8C419AEA20D005A7799 /* ScreenChar.h in Headers */,
 				1D6ED8C519AEA20D005A7799 /* UKCrashReporter.h in Headers */,
-				A6E77FB21A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.h in Headers */,
 				A6E77F821A23F484009B1CB6 /* iTermFindOnPageHelper.h in Headers */,
 				A6E525DE1A9C5730007B898E /* VT100StateMachine.h in Headers */,
 				1D6ED8C619AEA20D005A7799 /* UKNibOwner.h in Headers */,
@@ -16266,7 +16261,6 @@
 				1D2E813112A18F7500F3D71E /* SessionView.h in Headers */,
 				1D36155512CBF33E00803EA9 /* ScreenChar.h in Headers */,
 				1D94EAAE12D64022008225A9 /* UKCrashReporter.h in Headers */,
-				A6E77FB11A2BE434009B1CB6 /* iTermNumberOfSpacesAccessoryViewController.h in Headers */,
 				A6E77F811A23F484009B1CB6 /* iTermFindOnPageHelper.h in Headers */,
 				1D94EAB212D64022008225A9 /* UKNibOwner.h in Headers */,
 				A6057C0E187BC4C3004A60AF /* iTermShellHistoryController.h in Headers */,
@@ -21189,7 +21183,7 @@
 				54E70F8A269C7951FF1F195C /* PreferencesSearchStemmer.swift in Sources */,
 				F78000635F0F403D1D5ECEA3 /* PreferencesSearchNormalization.swift in Sources */,
 				0E3D716028C1B0823B76FE52 /* iTermPrintAccessoryViewController.swift in Sources */,
-				A6C763331B45C52B00E3C992 /* iTermNumberOfSpacesAccessoryViewController.m in Sources */,
+				97CDB2BE6F495B5ADD6E06F3 /* iTermNumberOfSpacesAccessoryViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

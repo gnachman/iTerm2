@@ -99,7 +99,6 @@
 #import "iTermMouseCursor.h"
 #import "iTermNaggingController.h"
 #import "iTermParsedExpressionType.h"
-#import "iTermNumberOfSpacesAccessoryViewController.h"
 #import "iTermPasteHelper.h"
 #import "iTermPasteSpecialViewController.h"
 #import "iTermPreciseTimer.h"
