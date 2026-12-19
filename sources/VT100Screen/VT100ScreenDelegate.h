@@ -28,6 +28,8 @@ typedef NS_ENUM(NSInteger, iTermLinesShiftedReason) {
 @class iTermBackgroundCommandRunnerPool;
 @class iTermColorMap;
 @class iTermConductorRecovery;
+@class iTermEscapeSequenceColorOperation;
+@class iTermEscapeSequenceColorSnapshot;
 @protocol iTermMark;
 @class iTermSelection;
 @protocol iTermObject;
@@ -387,7 +389,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionResizePermission) {
 - (void)screenSetTabColorRedComponentTo:(CGFloat)color;
 - (void)screenSetTabColorGreenComponentTo:(CGFloat)color;
 - (void)screenSetTabColorBlueComponentTo:(CGFloat)color;
-- (BOOL)screenSetColor:(NSColor * _Nullable)color
+- (void)screenSetColor:(NSColor * _Nullable)color
             profileKey:(NSString * _Nullable)profileKey;
 
 // Binds a color setting to an expression (for example "colors.ansi.yellow") so
@@ -395,9 +397,19 @@ typedef NS_ENUM(NSUInteger, PTYSessionResizePermission) {
 // KEY_TAB_COLOR, an ANSI key, etc.).
 - (void)screenSetColorBinding:(NSString * _Nonnull)expression
                 forProfileKey:(NSString * _Nonnull)profileKey;
-- (NSDictionary<NSNumber *, id> * _Nonnull)screenResetColorWithColorMapKey:(int)key
-                                                                profileKey:(NSString * _Nonnull)profileKey
-                                                                      dark:(BOOL)dark;
+- (void)screenResetColorWithColorMapKey:(int)key
+                            profileKey:(NSString * _Nonnull)profileKey
+                                  dark:(BOOL)dark;
+
+// What the mutation thread needs to handle color escape sequences without pausing, taken from the
+// session's profile and the colors it remembers for resets. See EscapeSequenceColorState.swift.
+// Called from a paused side effect. Nil if the delegate doesn't support it.
+- (iTermEscapeSequenceColorSnapshot * _Nullable)screenEscapeSequenceColorSnapshot;
+
+// Makes a change to the profile and the remembered colors that the mutation thread already made
+// to its snapshot and color map. Called from an unpaused side effect, so it must not join threads.
+- (void)screenApplyEscapeSequenceColorOperation:(iTermEscapeSequenceColorOperation * _Nonnull)operation
+    NS_SWIFT_NAME(screenApplyEscapeSequenceColorOperation(_:));
 
 - (void)screenSelectColorPresetNamed:(NSString * _Nonnull)name;
 

@@ -25,6 +25,17 @@ NS_ASSUME_NONNULL_BEGIN
 // terminalCommandDidEnd.
 - (BOOL)enteringCommand;
 
+// Call after the main thread loads colors from its profile into the color map. Puts back the colors
+// of escape sequences whose changes haven't reached the profile yet. See EscapeSequenceColorState.
+- (void)restorePendingEscapeSequenceColors;
+
+// Pauses token execution, runs the block on the main thread, and gives the mutation thread a new
+// snapshot for handling color escape sequences without pausing before it unpauses. For a block
+// that changes the profile's colors or the colors remembered for resets. See
+// EscapeSequenceColorState.swift.
+- (void)addPausedEscapeSequenceColorSideEffect:(void (^)(id<VT100ScreenDelegate> delegate))block
+                                          name:(NSString *)name;
+
 @end
 
 NS_ASSUME_NONNULL_END

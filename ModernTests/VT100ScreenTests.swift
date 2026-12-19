@@ -2891,15 +2891,28 @@ class FakeSession: NSObject, VT100ScreenDelegate {
 
     }
     
-    func screenSetColor(_ color: NSColor?, profileKey: String?) -> Bool {
-        true
+    // Like PTYSession, which writes the color to the profile and reloads the color map from it.
+    func screenSetColor(_ color: NSColor?, profileKey: String?) {
+        guard let color, let profileKey, let screen else {
+            return
+        }
+        let keys = iTermColorMap.colormapKeyToProfileKeyDictionary().keys.map { $0.int32Value }
+        if let key = keys.first(where: { screen.colorMap.profileKey(forColorMapKey: $0) == profileKey }) {
+            screen.setColor(color, forKey: key)
+        }
     }
 
     @objc func screenSetColorBinding(_ expression: String, forProfileKey profileKey: String) {
     }
 
-    func screenResetColor(withColorMapKey key: Int32, profileKey: String, dark: Bool) -> [NSNumber : Any] {
-        [:]
+    func screenResetColor(withColorMapKey key: Int32, profileKey: String, dark: Bool) {
+    }
+
+    func screenEscapeSequenceColorSnapshot() -> EscapeSequenceColorSnapshot? {
+        nil
+    }
+
+    func screenApplyEscapeSequenceColorOperation(_ operation: EscapeSequenceColorOperation) {
     }
     
     func screenSelectColorPresetNamed(_ name: String) {

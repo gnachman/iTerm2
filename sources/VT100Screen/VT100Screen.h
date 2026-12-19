@@ -312,6 +312,23 @@ typedef NS_ENUM(NSUInteger, VT100ScreenTriggerCheckType) {
                                                                          VT100ScreenMutableState *mutableState,
                                                                          id<VT100ScreenDelegate> _Nullable delegate))block;
 - (void)performLightweightBlockWithJoinedThreads:(void (^ NS_NOESCAPE)(VT100ScreenMutableState *mutableState))block;
+
+// YES while one of this screen's side effects that doesn't pause token execution is running. Joining
+// threads isn't allowed then.
+@property (nonatomic, readonly) BOOL performingUnpausedSideEffect;
+
+// Color escape sequences that change the profile. See EscapeSequenceColorState.swift. Main thread.
+// Call -invalidateEscapeSequenceColorSnapshot after changing the session's profile, its original
+// profile, or the colors it remembers for resets, other than in
+// -screenApplyEscapeSequenceColorOperation:.
+@property (nonatomic, readonly) NSInteger escapeSequenceColorGeneration;
+- (void)invalidateEscapeSequenceColorSnapshot;
+// Whether the mutation thread handled color escape sequences whose changes the main thread
+// hasn't applied to the profile yet. Any thread.
+@property(nonatomic, readonly) BOOL hasPendingEscapeSequenceColorOperations;
+// Whether escape sequence color operations reached no delegate (and so not the profile) since the
+// last call. Call when the session gets a delegate again.
+- (BOOL)takeDroppedEscapeSequenceColorOperations;
 - (void)mutateAsynchronously:(void (^)(VT100Terminal * _Nullable terminal,
                                        VT100ScreenMutableState *mutableState,
                                        id<VT100ScreenDelegate> _Nullable delegate))block;
