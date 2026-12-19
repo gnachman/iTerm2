@@ -14,7 +14,7 @@
 #import "iTermKeyBindingAction.h"
 #import "iTermKeystroke.h"
 #import "iTermPreferences.h"
-#import "iTermPresetKeyMappings.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermUserDefaults.h"
 #import "iTermUserDefaultsObserver.h"
 

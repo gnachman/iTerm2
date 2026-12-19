@@ -17,7 +17,6 @@
 #import "iTermKeystrokeFormatter.h"
 #import "iTermModifierRemapper.h"
 #import "iTermNotificationController.h"
-#import "iTermPresetKeyMappings.h"
 #import "iTermTextPopoverViewController.h"
 #import "iTermTuple.h"
 #import "iTermUserDefaults.h"

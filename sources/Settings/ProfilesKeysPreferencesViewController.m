@@ -16,7 +16,6 @@
 #import "iTermKeyMappingViewController.h"
 #import "iTermKeyMappings.h"
 #import "iTermKeystrokeFormatter.h"
-#import "iTermPresetKeyMappings.h"
 #import "iTermShortcutInputView.h"
 #import "iTermTuple.h"
 #import "iTermWarning.h"
