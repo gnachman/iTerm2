@@ -265,6 +265,7 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
 - (void)inputWillBeWrittenToTask;
 
 - (BOOL)shouldExpectPromptMarks;
+- (BOOL)hasSeenPromptMark;
 - (BOOL)shouldExpectWorkingDirectoryUpdates;
 
 - (nullable NSString *)commandInRange:(VT100GridCoordRange)range;

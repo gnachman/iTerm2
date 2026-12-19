@@ -435,7 +435,8 @@ class ComposerTextView: MultiCursorTextView {
         }
         if menuItem.action == #selector(copy(_:)) ||
             menuItem.action == #selector(copyWithStyles(_:)) ||
-            menuItem.action == #selector(copyWithControlSequences(_:)) {
+            menuItem.action == #selector(copyWithControlSequences(_:)) ||
+            menuItem.action.map({ PTYTextView.advancedCopyActions.contains($0) }) == true {
             return composerDelegate?.composerTextViewShouldForwardCopy() ?? false
         }
         return false
@@ -486,6 +487,45 @@ class ComposerTextView: MultiCursorTextView {
     }
 
     @objc func copyWithControlSequences(_ sender: Any) {
+        if let menuItem = sender as? NSMenuItem {
+            composerDelegate?.composerForwardMenuItem(menuItem)
+        }
+    }
+
+    // Edit > Copy Special. These copy the terminal's selection, so forward
+    // them like the copy methods above. Keep in sync with
+    // PTYTextView.advancedCopyActions.
+    @objc(copyCommandsAndOutput:)
+    func copyCommandsAndOutput(_ sender: Any) {
+        forwardMenuItem(sender)
+    }
+
+    @objc(copyCommandsAndOutputAsMarkdown:)
+    func copyCommandsAndOutputAsMarkdown(_ sender: Any) {
+        forwardMenuItem(sender)
+    }
+
+    @objc(copyCommandsAndOutputAsHTML:)
+    func copyCommandsAndOutputAsHTML(_ sender: Any) {
+        forwardMenuItem(sender)
+    }
+
+    @objc(copyAsHTML:)
+    func copyAsHTML(_ sender: Any) {
+        forwardMenuItem(sender)
+    }
+
+    @objc(copyCommandsOnly:)
+    func copyCommandsOnly(_ sender: Any) {
+        forwardMenuItem(sender)
+    }
+
+    @objc(copyOutputOnly:)
+    func copyOutputOnly(_ sender: Any) {
+        forwardMenuItem(sender)
+    }
+
+    private func forwardMenuItem(_ sender: Any) {
         if let menuItem = sender as? NSMenuItem {
             composerDelegate?.composerForwardMenuItem(menuItem)
         }

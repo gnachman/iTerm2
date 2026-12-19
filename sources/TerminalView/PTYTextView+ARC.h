@@ -12,6 +12,7 @@
 #import "iTermMouseReportingFrustrationDetector.h"
 #import "iTermURLActionHelper.h"
 #import "VT100GridTypes.h"
+#import "iTermSelectionExtraction.h"
 
 @class ContentNavigationShortcutView;
 @protocol PTYTrackingChildWindow;
@@ -140,6 +141,9 @@ iTermURLActionHelperDelegate>
 // A rough heuristic for whether it will be noticeably slow to extract the selection to a string.
 - (BOOL)selectionIsBig;
 - (BOOL)selectionIsBig:(iTermSelection *)selection;
+
+// Extraction options that follow the user's copy settings.
+- (iTermSelectionExtractorOptions)commonSelectionOptions;
 
 // Saves the selection as the "last" selection app-wide and returns a promise in case you need the value.
 - (iTermPromise<NSString *> * _Nullable)recordSelection:(iTermSelection *)selection;

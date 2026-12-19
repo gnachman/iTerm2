@@ -2939,9 +2939,9 @@ typedef struct {
     // lastPromptLine is not reset by FTCS C/D, so it can still point at a
     // *finished* mark when a stray non-initial A/B arrives after a full
     // cycle (some shells emit right-prompt redraws on idle). Only attach
-    // to a mark that's still in its "being built" state — same predicate
-    // setPromptStartLine: uses to decide whether to reuse a mark.
-    if (mark.firstLineOfCommand != nil) {
+    // to a mark that's still in its "being built" state. The auto-composer
+    // sets a mark's command before the shell draws it, so check for C too.
+    if (![self markIsAwaitingCommandEnd:mark]) {
         RLog(@"prompt mark on line %@ already has a command; dropping stray excluded subrange",
              @(absLine));
         return;

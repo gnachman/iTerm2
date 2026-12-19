@@ -1662,7 +1662,7 @@ static void SwapInt(int *a, int *b) {
 
 - (VT100GridAbsCoord)startCoordOfCurrentCommand {
     id<VT100ScreenMarkReading> lastScreenMark = [self lastPromptMark];
-    if (!lastScreenMark || lastScreenMark.firstLineOfCommand != nil) {
+    if (!lastScreenMark || ![self markIsAwaitingCommandEnd:lastScreenMark]) {
         return VT100GridAbsCoordMake(-1, -1);
     }
     const VT100GridAbsCoordRange markRange = [self absCoordRangeForInterval:lastScreenMark.entry.interval];

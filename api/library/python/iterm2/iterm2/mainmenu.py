@@ -293,11 +293,38 @@ class MainMenu:
         REDO = MenuItemIdentifier("Redo", "Redo")
         CUT = MenuItemIdentifier("Cut", "Cut")
         COPY = MenuItemIdentifier("Copy", "Copy")
-        COPY_WITH_STYLES = MenuItemIdentifier("Copy with Styles", "Copy with Styles")
-        COPY_WITH_CONTROL_SEQUENCES = MenuItemIdentifier(
-            "Copy with Control Sequences", "Copy with Control Sequences"
-        )
         COPY_MODE = MenuItemIdentifier("Copy Mode", "Copy Mode")
+
+        @_nonmember
+        class CopySpecial(enum.Enum):
+            _value_: MenuItemIdentifier
+            COPY_WITH_MINIMAL_PROMPTS = MenuItemIdentifier(
+                "Copy with Minimal Prompts", "Copy Special.Copy with Minimal Prompts"
+            )
+            COPY_WITH_MINIMAL_PROMPTS_IN_MARKDOWN_WRAPPER = MenuItemIdentifier(
+                "Copy with Minimal Prompts in Markdown Wrapper",
+                "Copy Special.Copy with Minimal Prompts in Markdown Wrapper",
+            )
+            COPY_WITH_MINIMAL_PROMPTS_IN_HTML = MenuItemIdentifier(
+                "Copy with Minimal Prompts in HTML",
+                "Copy Special.Copy with Minimal Prompts in HTML",
+            )
+            COPY_WITH_STYLES = MenuItemIdentifier(
+                "Copy with Styles", "Copy with Styles"
+            )
+            COPY_AS_HTML = MenuItemIdentifier(
+                "Copy as HTML", "Copy Special.Copy as HTML"
+            )
+            COPY_WITH_CONTROL_SEQUENCES = MenuItemIdentifier(
+                "Copy with Control Sequences", "Copy with Control Sequences"
+            )
+            COPY_COMMANDS_ONLY = MenuItemIdentifier(
+                "Copy Commands Only", "Copy Special.Copy Commands Only"
+            )
+            COPY_OUTPUT_ONLY = MenuItemIdentifier(
+                "Copy Output Only", "Copy Special.Copy Output Only"
+            )
+
         PASTE = MenuItemIdentifier("Paste", "Paste")
 
         @_nonmember
@@ -478,6 +505,12 @@ class MainMenu:
         CLEAR_TO_LAST_MARK = MenuItemIdentifier(
             "Clear to Last Mark", "Clear to Last Mark"
         )
+        COPY_WITH_STYLES = MenuItemIdentifier(
+            "Copy with Styles", "Copy with Styles"
+        )  #: Deprecated - this has moved elsewhere.
+        COPY_WITH_CONTROL_SEQUENCES = MenuItemIdentifier(
+            "Copy with Control Sequences", "Copy with Control Sequences"
+        )  #: Deprecated - this has moved elsewhere.
 
     class View(enum.Enum):
         _value_: MenuItemIdentifier

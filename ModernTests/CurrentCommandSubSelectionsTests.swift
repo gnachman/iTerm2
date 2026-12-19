@@ -53,6 +53,27 @@ final class CurrentCommandSubSelectionsTests: XCTestCase {
         XCTAssertTrue(VT100GridAbsCoordRangeEquals(subs[0].absRange.coordRange, outer))
     }
 
+    func test_exclusionReachingEndOfRow_leavesNoPieceAfterIt() {
+        // A right prompt excluded to the end of its row (x == width). What
+        // remains between there and the next row's start holds no cells.
+        let subs = iTermSubSelection.subSelections(in: range(0, 5, 0, 6),
+                                                   excludingAbsRanges: [range(72, 5, Int(width), 5)],
+                                                   width: width)
+        XCTAssertEqual(subs.count, 1)
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(subs[0].absRange.coordRange, range(0, 5, 72, 5)))
+    }
+
+    func test_exclusionReachingEndOfRow_nextPieceStartsOnNextRow() {
+        // The command continues on the next row without a PS2 prefix.
+        let subs = iTermSubSelection.subSelections(in: range(0, 5, 3, 6),
+                                                   excludingAbsRanges: [range(72, 5, Int(width), 5)],
+                                                   width: width)
+        XCTAssertEqual(subs.count, 2)
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(subs[0].absRange.coordRange, range(0, 5, 72, 5)))
+        XCTAssertTrue(VT100GridAbsCoordRangeEquals(subs[1].absRange.coordRange, range(0, 6, 3, 6)))
+        XCTAssertFalse(subs[0].connected)
+    }
+
     func test_emptyExclusionsArray_isNoOp() {
         let outer = range(0, 5, 10, 5)
         let subs = iTermSubSelection.subSelections(in: outer,

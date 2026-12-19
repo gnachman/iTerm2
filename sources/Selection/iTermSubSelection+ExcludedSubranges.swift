@@ -42,7 +42,26 @@ import Foundation
                 }
                 return r.absRange
             }
-        let pieces = range.subtracting(excludedAbsRanges)
+        return subSelections(in: range, excludingAbsRanges: excludedAbsRanges, width: width)
+    }
+
+    /// Like subSelections(in:excluding:width:), for exclusions that were
+    /// already resolved to absolute ranges.
+    @nonobjc
+    static func subSelections(in range: VT100GridAbsCoordRange,
+                              excludingAbsRanges excludedAbsRanges: [VT100GridAbsCoordRange],
+                              width: Int32) -> [iTermSubSelection] {
+        let pieces = range.subtracting(excludedAbsRanges).compactMap { piece -> VT100GridAbsCoordRange? in
+            // A piece can start just past the end of a row, where an exclusion
+            // ran to the end of it. Extraction would read a cell there, so
+            // start on the next row instead.
+            guard piece.start.x >= width else {
+                return piece
+            }
+            var moved = piece
+            moved.start = VT100GridAbsCoordMake(0, piece.start.y + 1)
+            return moved.start < moved.end ? moved : nil
+        }
         return pieces.enumerated().map { (i, piece) in
             let sub = iTermSubSelection(absRange: VT100GridAbsWindowedRangeMake(piece, 0, 0),
                                         mode: .kiTermSelectionModeCharacter,

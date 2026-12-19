@@ -678,7 +678,7 @@ typedef void (^PTYTextViewDrawingHookBlock)(iTermTextDrawingHelper *);
 
 // Copy with or without styles, as set by user defaults. Not for use when a copy item in the menu is invoked.
 - (void)copySelectionAccordingToUserPreferences;
-- (BOOL)copyString:(NSString *)string;
+- (BOOL)copyString:(NSString *)string NS_SWIFT_NAME(copyString(_:));
 - (BOOL)copyData:(NSData *)data;
 
 // Copy the current selection to the pasteboard.

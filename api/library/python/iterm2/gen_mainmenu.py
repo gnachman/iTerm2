@@ -87,7 +87,14 @@ def gen_menu_items_impl(items):
 
     result = []
     legacy = {
-        "Session": {"Log": {"Save Contents": ("Save Contents…", "Log.SaveContents")}}
+        "Session": {"Log": {"Save Contents": ("Save Contents…", "Log.SaveContents")}},
+        "Edit": {
+            "Copy with Styles": ("Copy with Styles", "Copy with Styles"),
+            "Copy with Control Sequences": (
+                "Copy with Control Sequences",
+                "Copy with Control Sequences",
+            ),
+        },
     }
     for line in Emitter().emit(tree, 1, legacy):
         result.append(line)

@@ -3972,16 +3972,16 @@ static BOOL VT100ScreenCellIsUnoccupied(const screen_char_t *sct) {
         NSString *trimmedCommand =
             [command stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
         if (trimmedCommand.length) {
+            const VT100GridAbsCoordRange commandRange = VT100GridAbsCoordRangeFromCoordRange(range, self.cumulativeScrollbackOverflow);
+            VT100GridAbsCoord outputStart = VT100GridAbsCoordMake(self.currentGrid.cursor.x,
+                                                                  self.currentGrid.cursor.y + [self.linebuffer numLinesWithWidth:self.currentGrid.size.width] + self.cumulativeScrollbackOverflow);
+            if (outputStart.x > 0) {
+                outputStart.x = 0;
+                outputStart.y += 1;
+            }
             if (mark && !mark.firstLineOfCommand) {
                 // This code path should not be taken with auto-composer because mark.firstLineOfCommand
                 // gets set prior to sending the command.
-                const VT100GridAbsCoordRange commandRange = VT100GridAbsCoordRangeFromCoordRange(range, self.cumulativeScrollbackOverflow);
-                VT100GridAbsCoord outputStart = VT100GridAbsCoordMake(self.currentGrid.cursor.x,
-                                                                      self.currentGrid.cursor.y + [self.linebuffer numLinesWithWidth:self.currentGrid.size.width] + self.cumulativeScrollbackOverflow);
-                if (outputStart.x > 0) {
-                    outputStart.x = 0;
-                    outputStart.y += 1;
-                }
                 // Single-line preview is the first \n-delimited segment of
                 // the already-cleaned command. Deriving from command (rather
                 // than a separate -commandInRange: extraction) keeps the two
@@ -4007,11 +4007,23 @@ static BOOL VT100ScreenCellIsUnoccupied(const screen_char_t *sct) {
                     mark.outputStart = outputStart;
                     // If you change this also update -setCommand:startingAt:inMark:
                 }];
+            } else if (mark && [self markIsAwaitingCommandEnd:mark]) {
+                // The auto-composer set the command before sending it and guessed where the shell
+                // would draw it, assuming one line. Record where it really is. Keep the command
+                // text the composer sent.
+                DLog(@"Correct composer command range of %@ to %@",
+                     mark, VT100GridAbsCoordRangeDescription(commandRange));
+                [self.mutableIntervalTree mutateObject:mark block:^(id<IntervalTreeObject> _Nonnull obj) {
+                    VT100ScreenMark *mark = (VT100ScreenMark *)obj;
+                    mark.commandRange = commandRange;
+                    mark.outputStart = outputStart;
+                }];
             } else {
                 DLog(@"No mark");
             }
         }
     }
+    self.composerMarkAwaitingCommandEnd = nil;
     id<VT100RemoteHostReading> remoteHost = command ? [[self remoteHostOnLine:range.end.y] doppelganger] : nil;
     NSString *workingDirectory = command ? [self workingDirectoryOnLine:range.end.y] : nil;
     if (!command) {
@@ -4249,6 +4261,7 @@ static BOOL VT100ScreenCellIsUnoccupied(const screen_char_t *sct) {
              aid, parentAid, ancestorAids, self.openAidStack);
     }
     if (mark) {
+        self.hasSeenPromptMark = YES;
         const VT100GridAbsCoordRange promptRange = VT100GridAbsCoordRangeMake(0, lastPromptLine, 0, lastPromptLine);
         NSString *aidForMutate = aid;
         NSString *parentAidForMutate = parentAid;
@@ -4389,7 +4402,7 @@ static BOOL VT100ScreenCellIsUnoccupied(const screen_char_t *sct) {
         return;
     }
     id<VT100ScreenMarkReading> mark = [self screenMarkOnLine:(int)relativeLine];
-    if (!mark || mark.firstLineOfCommand != nil || mark.excludedSubranges.count == 0) {
+    if (!mark || ![self markIsAwaitingCommandEnd:mark] || mark.excludedSubranges.count == 0) {
         return;
     }
     DLog(@"Clearing %@ excluded subranges on redrawn prompt", @(mark.excludedSubranges.count));
@@ -5069,10 +5082,13 @@ localityVerified:(BOOL)localityVerified
 }
 
 - (void)invalidateCommandStartCoordWithoutSideEffects {
+    // No command is being typed now, so none is waiting for the shell to draw it.
+    self.composerMarkAwaitingCommandEnd = nil;
     [self setCommandStartCoordWithoutSideEffects:VT100GridAbsCoordMake(-1, -1)];
 }
 
 - (void)invalidateCommandStartCoord {
+    self.composerMarkAwaitingCommandEnd = nil;
     [self setCoordinateOfCommandStart:VT100GridAbsCoordMake(-1, -1)];
 }
 
@@ -5743,6 +5759,9 @@ static NSString *iTermOSC7MachineIDFromComponents(NSURLComponents *components) {
     // Captured outside the block so the doppelganger, which replays the block
     // later, gets the same start date as the progenitor.
     NSDate *startDate = [NSDate date];
+    // Only a prompt whose command start (B) arrived will get a C to end the command. Without one,
+    // nothing would clear this until the next prompt.
+    self.composerMarkAwaitingCommandEnd = (self.commandStartCoord.x != -1) ? mark : nil;
     [self.mutableIntervalTree mutateObject:mark block:^(id<IntervalTreeObject> _Nonnull obj) {
         VT100ScreenMark *screenMark = [VT100ScreenMark castFrom:obj];
         if (!screenMark) {
@@ -8149,6 +8168,9 @@ lengthExcludingInBandSignaling:data.length
                 lastRemoteHost = (id<VT100RemoteHostReading>)object;
             } else if ([object isKindOfClass:[VT100ScreenMark class]]) {
                 id<VT100ScreenMarkReading> screenMark = (id<VT100ScreenMarkReading>)object;
+                if (screenMark.isPrompt) {
+                    self.hasSeenPromptMark = YES;
+                }
                 // Breaking the rules here because I don't want the doppelganger to get a delegate.
                 ((VT100ScreenMark *)screenMark).delegate = self;
                 // If |capturedOutput| is not empty then this mark is a command, some of whose output

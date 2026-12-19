@@ -27813,6 +27813,9 @@ preferredOffsetFromTopDidChange:(CGFloat)offset {
             [mutableState composerWillSendCommand:command
                                        startingAt:start];
             if (detectedByTrigger) {
+                // This ends the command now, before the shell draws it, so the range it would
+                // record is the text the shell had provided, not the command.
+                mutableState.composerMarkAwaitingCommandEnd = nil;
                 [mutableState didSendCommand];
             }
             dispatch_async(dispatch_get_main_queue(), ^{

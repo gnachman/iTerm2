@@ -224,6 +224,10 @@ static void VT100ScreenAuditIntervalTreeSave(id<IntervalTreeReading> tree,
     return _state.shouldExpectPromptMarks;
 }
 
+- (BOOL)hasSeenPromptMark {
+    return _state.hasSeenPromptMark;
+}
+
 - (BOOL)shouldExpectWorkingDirectoryUpdates {
     return _state.shouldExpectWorkingDirectoryUpdates;
 }

@@ -105,6 +105,7 @@ NSString *VT100ScreenTerminalStateKeyPath = @"Path";
 @synthesize fakePromptDetectedAbsLine = _fakePromptDetectedAbsLine;
 @synthesize lastPromptLine = _lastPromptLine;
 @synthesize shouldExpectPromptMarks = _shouldExpectPromptMarks;
+@synthesize hasSeenPromptMark = _hasSeenPromptMark;
 @synthesize shouldExpectWorkingDirectoryUpdates = _shouldExpectWorkingDirectoryUpdates;
 @synthesize echoProbeIsActive = _echoProbeIsActive;
 @synthesize terminalSoftAlternateScreenMode = _terminalSoftAlternateScreenMode;
@@ -239,6 +240,7 @@ NSString *VT100ScreenTerminalStateKeyPath = @"Path";
     // rescan is fine.
     _lastRemoteHostCacheValid = NO;
     _shouldExpectPromptMarks = source.shouldExpectPromptMarks;
+    _hasSeenPromptMark = source.hasSeenPromptMark;
     _shouldExpectWorkingDirectoryUpdates = source.shouldExpectWorkingDirectoryUpdates;
     _echoProbeIsActive = source.echoProbe.isActive;
     _terminalSoftAlternateScreenMode = source.terminalSoftAlternateScreenMode;

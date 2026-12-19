@@ -107,7 +107,7 @@ class SelectionExtractor: NSObject {
     private var atomicExtractor = MutableAtomicObject<iTermTextExtractor?>(nil)
     private var _canceled = MutableAtomicObject<Bool>(false)
     private let selectionDelegate: SelectionExtractorDelegate
-    fileprivate var canceled: Bool {
+    var canceled: Bool {
         return _canceled.value
     }
     @objc var progress: Progress?
@@ -272,7 +272,7 @@ class SelectionExtractor: NSObject {
                                  deduplicateDECDHL: deduplicateDECDHL)
     }
 
-    fileprivate func cancel() {
+    func cancel() {
         RLog("cancel \(it_addressString)")
         _canceled.set(true)
         atomicExtractor.access { maybeExtractor in
@@ -383,13 +383,18 @@ class SGRSelectionExtractor: StringSelectionExtractor {
 @objc(iTermAttributedStringSelectionExtractor)
 class AttributedStringSelectionExtractor: SelectionExtractor {
     func extract(_ characterAttributesProvider: CharacterAttributesProvider) -> NSAttributedString {
+        return extract { c, ea, metadata in
+            return characterAttributesProvider.attributes(c, externalAttributes: ea, metadata: metadata)
+        }
+    }
+
+    /// `attributeProvider` gives the attributes of each cell. Characters the
+    /// extractor adds, such as newlines, take the attributes of the character
+    /// before them.
+    func extract(attributeProvider: @escaping (screen_char_t, iTermExternalAttribute, UnsafePointer<iTermImmutableMetadata>?) -> [AnyHashable: Any]) -> NSAttributedString {
         let result = NSMutableAttributedString()
         if !selection.hasSelection {
             return result
-        }
-
-        let attributeProvider = { (c: screen_char_t, ea: iTermExternalAttribute, metadata: UnsafePointer<iTermImmutableMetadata>?) -> [AnyHashable: Any] in
-            return characterAttributesProvider.attributes(c, externalAttributes: ea, metadata: metadata)
         }
         super.extract(result, attributeProvider: attributeProvider)
         return result
@@ -435,7 +440,7 @@ class LocatedStringSelectionExtractor: SelectionExtractor {
 
 @objc(iTermSelectionPromise)
 class SelectionPromise: NSObject {
-    private static let queue: DispatchQueue = {
+    static let queue: DispatchQueue = {
         let queue = DispatchQueue(label: "com.iterm2.selection")
         return queue
     }()
@@ -499,7 +504,15 @@ class AsyncSelectionProvider: NSObject, NSPasteboardWriting {
     @objc(copyPromise:type:)
     static func copy(_ promise: iTermRenegablePromise<AnyObject>,
                      type: NSPasteboard.PasteboardType) {
-        let provider = AsyncSelectionProvider(promise, type: type)
+        copy(promise, types: [type], convert: nil)
+    }
+
+    /// Promises the value as each of `types`. When the pasteboard asks for
+    /// one, `convert` makes it from the promised value.
+    static func copy(_ promise: iTermRenegablePromise<AnyObject>,
+                     types: [NSPasteboard.PasteboardType],
+                     convert: ((AnyObject, NSPasteboard.PasteboardType) -> Any?)?) {
+        let provider = AsyncSelectionProvider(promise, types: types, convert: convert)
         Self.currentProvider?.cancel()
         Self.currentProvider = provider
         NSPasteboard.general.clearContents()
@@ -507,12 +520,15 @@ class AsyncSelectionProvider: NSObject, NSPasteboardWriting {
     }
 
     private let promise: iTermRenegablePromise<AnyObject>
-    private let pasteboardType: NSPasteboard.PasteboardType
+    private let pasteboardTypes: [NSPasteboard.PasteboardType]
+    private let convert: ((AnyObject, NSPasteboard.PasteboardType) -> Any?)?
 
     private init(_ promise: iTermRenegablePromise<AnyObject>,
-                 type: NSPasteboard.PasteboardType) {
+                 types: [NSPasteboard.PasteboardType],
+                 convert: ((AnyObject, NSPasteboard.PasteboardType) -> Any?)?) {
         self.promise = promise
-        self.pasteboardType = type
+        self.pasteboardTypes = types
+        self.convert = convert
     }
 
     @objc func cancel() {
@@ -520,13 +536,16 @@ class AsyncSelectionProvider: NSObject, NSPasteboardWriting {
     }
 
     func writableTypes(for pasteboard: NSPasteboard) -> [NSPasteboard.PasteboardType] {
-        return [pasteboardType]
+        return pasteboardTypes
     }
 
     func pasteboardPropertyList(forType pasteboardType: NSPasteboard.PasteboardType) -> Any? {
         RLog("Blocking on value")
         let or = promise.wait()
         let result = or.maybeFirst
+        if let convert, let result {
+            return convert(result, pasteboardType)
+        }
         if let obj = result as? NSObject {
             if let attributedString = obj as? NSAttributedString {
                 if let data = try? attributedString.data(from: NSRange(from: 0, to: attributedString.length),

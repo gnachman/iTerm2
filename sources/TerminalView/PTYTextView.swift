@@ -1022,6 +1022,9 @@ extension PTYTextView: NSViewContentSelectionInfo {
 extension PTYTextView {
     @objc(swiftValidateMenuItem:)
     func swiftValidate(menuItem item: NSMenuItem) -> Bool {
+        if let valid = validateAdvancedCopy(menuItem: item) {
+            return valid
+        }
         if item.action == #selector(downloadFiles(_:)) {
             return !ConductorRegistry.instance.isEmpty
         } else if item.action == #selector(saveArchive(_:)) {

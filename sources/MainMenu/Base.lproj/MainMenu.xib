@@ -584,25 +584,76 @@ DQ
                                     <action selector="copy:" target="-1" id="1327"/>
                                 </connections>
                             </menuItem>
-                            <menuItem title="Copy with Styles" alternate="YES" keyEquivalent="c" identifier="Copy with Styles" id="n4U-yI-y7D">
-                                <modifierMask key="keyEquivalentModifierMask" option="YES" command="YES"/>
-                                <accessibility identifier="Copy with Styles"/>
-                                <connections>
-                                    <action selector="copyWithStyles:" target="-1" id="B2X-kC-nrq"/>
-                                </connections>
-                            </menuItem>
-                            <menuItem title="Copy with Control Sequences" alternate="YES" identifier="Copy with Control Sequences" id="GT8-oj-uFO">
-                                <modifierMask key="keyEquivalentModifierMask"/>
-                                <accessibility identifier="Copy with Control Sequences"/>
-                                <connections>
-                                    <action selector="copyWithControlSequences:" target="-1" id="mvT-2h-6oO"/>
-                                </connections>
-                            </menuItem>
                             <menuItem title="Copy Mode" keyEquivalent="C" identifier="Copy Mode" id="CQc-0U-rfn">
                                 <accessibility identifier="Copy Mode"/>
                                 <connections>
                                     <action selector="toggleCopyMode:" target="-1" id="nrd-WW-ADX"/>
                                 </connections>
+                            </menuItem>
+                            <menuItem title="Copy Special" identifier="Copy Special" id="drS-Rb-PhX">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <menu key="submenu" title="Copy Special" id="rz4-1T-VHb">
+                                    <items>
+                                        <menuItem title="Copy with Minimal Prompts" identifier="Copy Special.Copy with Minimal Prompts" id="KUR-xf-30m">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Copy with Minimal Prompts"/>
+                                            <connections>
+                                                <action selector="copyCommandsAndOutput:" target="-1" id="dqV-9E-vEM"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Copy with Minimal Prompts in Markdown Wrapper" identifier="Copy Special.Copy with Minimal Prompts in Markdown Wrapper" id="ovL-NE-7Cm">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Copy with Minimal Prompts in Markdown Wrapper"/>
+                                            <connections>
+                                                <action selector="copyCommandsAndOutputAsMarkdown:" target="-1" id="DcW-Rg-WJt"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Copy with Minimal Prompts in HTML" identifier="Copy Special.Copy with Minimal Prompts in HTML" id="hTm-4c-Q9x">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Copy with Minimal Prompts in HTML"/>
+                                            <connections>
+                                                <action selector="copyCommandsAndOutputAsHTML:" target="-1" id="Wd2-pQ-8Ls"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="sP1-kq-7Xa"/>
+                                        <menuItem title="Copy with Styles" keyEquivalent="c" identifier="Copy with Styles" id="n4U-yI-y7D">
+                                            <modifierMask key="keyEquivalentModifierMask" option="YES" command="YES"/>
+                                            <accessibility identifier="Copy with Styles"/>
+                                            <connections>
+                                                <action selector="copyWithStyles:" target="-1" id="B2X-kC-nrq"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Copy as HTML" identifier="Copy Special.Copy as HTML" id="aH5-tM-2Lq">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Copy as HTML"/>
+                                            <connections>
+                                                <action selector="copyAsHTML:" target="-1" id="rP7-xV-3Kd"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Copy with Control Sequences" identifier="Copy with Control Sequences" id="GT8-oj-uFO">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Copy with Control Sequences"/>
+                                            <connections>
+                                                <action selector="copyWithControlSequences:" target="-1" id="mvT-2h-6oO"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem isSeparatorItem="YES" id="sP2-mw-4Yb"/>
+                                        <menuItem title="Copy Commands Only" identifier="Copy Special.Copy Commands Only" id="6x6-CQ-JH0">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Copy Commands Only"/>
+                                            <connections>
+                                                <action selector="copyCommandsOnly:" target="-1" id="eMs-jt-hGG"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Copy Output Only" identifier="Copy Special.Copy Output Only" id="ONh-xZ-A68">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Copy Output Only"/>
+                                            <connections>
+                                                <action selector="copyOutputOnly:" target="-1" id="KOE-W6-NJr"/>
+                                            </connections>
+                                        </menuItem>
+                                    </items>
+                                </menu>
                             </menuItem>
                             <menuItem title="Paste" keyEquivalent="v" identifier="Paste" id="213">
                                 <accessibility identifier="Paste"/>

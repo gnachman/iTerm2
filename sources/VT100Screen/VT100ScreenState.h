@@ -159,6 +159,10 @@ extern NSString *const kScreenStateOpenAidStackKey;
 // can wait for prompts.
 @property (nonatomic, readonly) BOOL shouldExpectPromptMarks;
 
+// Whether this session has had a prompt mark, from Shell Integration or a trigger that detects
+// prompts. Stays YES after the marks are removed. On restore it reflects the restored marks.
+@property (nonatomic, readonly) BOOL hasSeenPromptMark;
+
 // Did we get OSC 7 or shell integration working directory updates? Used to prevent window title
 // triggered directory polling from overriding shell-provided directories.
 @property (nonatomic, readonly) BOOL shouldExpectWorkingDirectoryUpdates;
@@ -254,6 +258,7 @@ extern NSString *const kScreenStateOpenAidStackKey;
 @property (nonatomic, readwrite) long long fakePromptDetectedAbsLine;
 @property (nonatomic, readwrite) long long lastPromptLine;
 @property (nonatomic, readwrite) BOOL shouldExpectPromptMarks;
+@property (nonatomic, readwrite) BOOL hasSeenPromptMark;
 @property (nonatomic, readwrite) BOOL shouldExpectWorkingDirectoryUpdates;
 @property (nonatomic, copy, readwrite) id<VT100ScreenConfiguration> config;
 @property (nullable, nonatomic, strong, readwrite) NSArray<iTermTuple<NSString *, NSString *> *> *exfiltratedEnvironment;

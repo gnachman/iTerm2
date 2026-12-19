@@ -84,9 +84,15 @@ Edit > Undo                                                                     
 Edit > Redo                                                                             `Redo`                                                                        
 Edit > Cut                                                                              `Cut`                                                                         
 Edit > Copy                                                                             `Copy`                                                                        
-Edit > Copy with Styles                                                                 `Copy with Styles`                                                            
-Edit > Copy with Control Sequences                                                      `Copy with Control Sequences`                                                 
 Edit > Copy Mode                                                                        `Copy Mode`                                                                   
+Edit > Copy Special > Copy with Minimal Prompts                                         `Copy Special.Copy with Minimal Prompts`                                      
+Edit > Copy Special > Copy with Minimal Prompts in Markdown Wrapper                     `Copy Special.Copy with Minimal Prompts in Markdown Wrapper`                  
+Edit > Copy Special > Copy with Minimal Prompts in HTML                                 `Copy Special.Copy with Minimal Prompts in HTML`                              
+Edit > Copy Special > Copy with Styles                                                  `Copy with Styles`                                                            
+Edit > Copy Special > Copy as HTML                                                      `Copy Special.Copy as HTML`                                                   
+Edit > Copy Special > Copy with Control Sequences                                       `Copy with Control Sequences`                                                 
+Edit > Copy Special > Copy Commands Only                                                `Copy Special.Copy Commands Only`                                             
+Edit > Copy Special > Copy Output Only                                                  `Copy Special.Copy Output Only`                                               
 Edit > Paste                                                                            `Paste`                                                                       
 Edit > Paste Special > Advanced Paste…                                                  `Paste Special.Advanced Paste…`                                               
 Edit > Paste Special > Paste Selection                                                  `Paste Special.Paste Selection`                                               

@@ -50,9 +50,12 @@ class HTMLEncoder {
     struct Configuration {
         let useCustomBoldColor: Bool
         let brightenBold: Bool
+        /// Adds a title with the current time to each run. Session logs use
+        /// it; copied text doesn't.
+        var includeTimestamp = true
     }
 
-    private let colorMap: iTermColorMapReading
+    let colorMap: iTermColorMapReading
 
     init(colorMap: iTermColorMapReading) {
         self.colorMap = colorMap
@@ -67,7 +70,8 @@ class HTMLEncoder {
         }
         var stack: [(tag: String?, attributes: String?, text: Data?)] = []
         let styleProperties = styleProperties(foreground: foreground, background: background, configuration: configuration)
-        let attrs = ["title": timestamp, "style": styleProperties].compactMapValues { $0 }
+        let title = configuration.includeTimestamp ? timestamp : nil
+        let attrs = ["title": title, "style": styleProperties].compactMapValues { $0 }
         if !attrs.isEmpty {
             let formattedAttributes = attrs.map { "\($0.key)='\($0.value)'" }.joined(separator: " ")
             stack.append((tag: "span", attributes: formattedAttributes, text: nil))
@@ -129,7 +133,8 @@ class HTMLEncoder {
                                  isBackground: false,
                                  useCustomBoldColor: configuration.useCustomBoldColor,
                                  brightenBold: configuration.brightenBold)
-        var fgcolor = fgKey == kColorMapForeground ? nil : colorMap.color(forKey: fgKey)!
+        // A color the map lacks is left out rather than crashing.
+        var fgcolor = fgKey == kColorMapForeground ? nil : colorMap.color(forKey: fgKey)
         if foreground.faint != 0 {
             fgcolor = fgcolor?.withAlphaComponent(0.5)
         }
@@ -142,7 +147,7 @@ class HTMLEncoder {
                                  isBackground: true,
                                  useCustomBoldColor: configuration.useCustomBoldColor,
                                  brightenBold: configuration.brightenBold)
-        let bgcolor = bgKey == kColorMapBackground ? nil : colorMap.color(forKey: bgKey)!
+        let bgcolor = bgKey == kColorMapBackground ? nil : colorMap.color(forKey: bgKey)
 
         var style = [String: String]()
         if let fgcolor = fgcolor {
@@ -178,7 +183,7 @@ class HTMLEncoder {
         }.joined(separator: ";")
     }
 
-    fileprivate static func formattedColor(_ color: NSColor) -> String? {
+    static func formattedColor(_ color: NSColor) -> String? {
         guard let srgb = color.usingColorSpace(.sRGB) else {
             return nil
         }

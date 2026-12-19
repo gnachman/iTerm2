@@ -588,6 +588,10 @@ basedAtAbsoluteLineNumber:(long long)absoluteLineNumber
 // the primary B (powerlevel10k's separate RPROMPT bracket) only closes it.
 @property (nonatomic) BOOL primaryPromptAwaitingCommandStart;
 
+// The prompt mark whose command the auto-composer set before sending it, until the command ends.
+// The shell hasn't drawn that command yet, so where it is isn't known.
+@property (nonatomic, weak, nullable) id<VT100ScreenMarkReading> composerMarkAwaitingCommandEnd;
+
 // Registry of currently-open command marks keyed by OSC 133 `aid=<id>`.
 // Populated when an aid'd prompt mark is created (at A) and removed when
 // that aid's matching D arrives (or its parent closes via cascade).
