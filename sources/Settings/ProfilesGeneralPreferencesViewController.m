@@ -9,7 +9,6 @@
 #import "ProfilesGeneralPreferencesViewController.h"
 #import "iTermWarning.h"
 
-#import "AdvancedWorkingDirectoryWindowController.h"
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermExpressionParser.h"
