@@ -16,7 +16,6 @@
 #import "iTermStatusBarCPUUtilizationComponent.h"
 #import "iTermStatusBarClockComponent.h"
 #import "iTermStatusBarComposerComponent.h"
-#import "iTermStatusBarFixedSpacerComponent.h"
 #import "iTermStatusBarFunctionCallComponent.h"
 #import "iTermStatusBarGitComponent.h"
 #import "iTermStatusBarGraphicComponent.h"

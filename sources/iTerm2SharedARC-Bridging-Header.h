@@ -192,7 +192,6 @@
 #import "iTermStandardKeyMapper.h"
 #import "iTermModifyOtherKeysMapper.h"
 #import "iTermStatusBarContainerView.h"
-#import "iTermStatusBarFixedSpacerComponent.h"
 #import "iTermStatusBarSpringComponent.h"
 #import "iTermStatusBarTextComponent.h"
 #import "iTermStatusBarUnreadCountController.h"
