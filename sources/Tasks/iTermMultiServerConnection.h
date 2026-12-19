@@ -57,6 +57,9 @@ NS_ASSUME_NONNULL_BEGIN
   removePreemptively:(BOOL)removePreemptively
             callback:(iTermCallback<id, iTermSwiftErasedGeneric(iTermResult, NSNumber *) *> *)callback;
 
+// See -[iTermFileDescriptorMultiClient setCloneState:forChild:].
+- (void)setCloneState:(NSString *)cloneState forChild:(iTermFileDescriptorMultiClientChild *)child;
+
 @end
 
 

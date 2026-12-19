@@ -70,6 +70,10 @@ static size_t iTermClientServerProtocolParserBytesLeft(iTermClientServerProtocol
     return length - parser->offset;
 }
 
+int iTermClientServerProtocolParserIsAtEnd(iTermClientServerProtocolMessageParser *parser) {
+    return iTermClientServerProtocolParserBytesLeft(parser) == 0;
+}
+
 static void iTermClientServerProtocolParserCopyAndAdvance(iTermClientServerProtocolMessageParser *parser,
                                                           void *out,
                                                           size_t size) {

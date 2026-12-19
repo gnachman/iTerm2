@@ -45,6 +45,9 @@ int iTermClientServerProtocolParseTaggedString(iTermClientServerProtocolMessageP
                                                char **out,
                                                int tag);
 
+// Nonzero if everything in the message has been parsed, as when an optional last field is absent.
+int iTermClientServerProtocolParserIsAtEnd(iTermClientServerProtocolMessageParser *parser);
+
 int iTermClientServerProtocolParseTaggedStringArray(iTermClientServerProtocolMessageParser *parser,
                                                     char ***arrayOut,
                                                     int *countOut,

@@ -142,6 +142,11 @@ typedef NS_OPTIONS(NSUInteger, iTermJobManagerAttachResults) {
 - (BOOL)closeFileDescriptor;
 
 @optional
+// Clone Session's keys and states, kept by a session server so they survive iTerm2 restarting.
+- (void)setCloneState:(NSString *)cloneState;
+// What the server had kept when this attached to an existing job, or nil.
+- (NSString *)restoredCloneState;
+
 // Attach to the server before an iTermTask exists.
 - (void)asyncPartialAttachToServer:(iTermGeneralServerConnection)serverConnection
                      withProcessID:(NSNumber *)thePid
@@ -278,6 +283,12 @@ typedef NS_OPTIONS(NSUInteger, iTermJobManagerAttachResults) {
 - (iTermJobManagerAttachResults)attachToServer:(iTermGeneralServerConnection)serverConnection;
 
 - (void)killWithMode:(iTermJobManagerKillingMode)mode;
+
+// Clone Session's keys and states for the job's server to keep. Only a session server that speaks
+// protocol version 3 keeps them; other job managers ignore this.
+- (void)setCloneState:(NSString *)cloneState;
+// What the server had kept for the job this attached to, or nil.
+- (NSString *)restoredCloneState;
 
 - (void)markAsTmuxTask;
 

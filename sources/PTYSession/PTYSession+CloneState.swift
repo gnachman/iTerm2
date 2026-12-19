@@ -16,6 +16,38 @@ extension PTYSession {
         swiftState.cloneStateRegistry
     }
 
+    /// Keeps the job's session server up to date with the shells' keys and states, so they
+    /// survive iTerm2 restarting.
+    @objc func setUpCloneState() {
+        cloneStateRegistry.didChange = { [weak self] in
+            self?.saveCloneState()
+        }
+    }
+
+    private func saveCloneState() {
+        let saved = cloneStateRegistry.savedForm ?? ""
+        guard saved != swiftState.savedCloneState else {
+            return
+        }
+        swiftState.savedCloneState = saved
+        shell.setCloneState(saved)
+    }
+
+    /// Attached to a job that outlived an earlier iTerm2: take back what its server kept.
+    @objc func cloneStateDidAttach() {
+        guard let saved = shell.restoredCloneState(), !saved.isEmpty else {
+            return
+        }
+        guard Self.trackingEnabled else {
+            // Turned off since: forget it there too. The registry is empty, so it has nothing
+            // to push.
+            shell.setCloneState("")
+            return
+        }
+        swiftState.savedCloneState = saved
+        cloneStateRegistry.restore(savedForm: saved)
+    }
+
     /// The token for a shell this session is about to start, or nil if the user hasn't agreed to
     /// track shell state. Replaces any token an earlier shell had.
     @objc func cloneTokenForNewLocalShell() -> String? {
@@ -64,6 +96,11 @@ extension PTYSession {
     /// time.
     @objc func cloneStateCommandDidStart() {
         cloneStateRegistry.expireUnusedTokens()
+    }
+
+    /// The session started a program that isn't a shell that reports.
+    @objc func cloneStateLocalShellDidEnd() {
+        cloneStateRegistry.discard(.local)
     }
 
     /// The SSH Integration connection at `depth` ended, and any nested in it.

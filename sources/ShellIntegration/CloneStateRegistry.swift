@@ -51,7 +51,7 @@ final class CloneStateRegistry: NSObject {
         case expired
     }
 
-    private struct Entry {
+    private struct Entry: Equatable {
         var token: String
         var tokenState = TokenState.unused
         var issued: Date
@@ -60,8 +60,18 @@ final class CloneStateRegistry: NSObject {
         var disabled = false
     }
 
-    private var entries = [Issuer: Entry]()
+    private var entries = [Issuer: Entry]() {
+        didSet {
+            // Not for a rejected report, which writes back what was there.
+            if entries != oldValue {
+                didChange?()
+            }
+        }
+    }
     private let now: () -> Date
+
+    /// Called after anything changes, as when a report arrives or a token is issued.
+    var didChange: (() -> Void)?
 
     /// Posted when the user turns tracking off, so every session forgets at once.
     private static let trackingDidTurnOff = Notification.Name("iTermCloneStateTrackingDidTurnOff")
@@ -176,6 +186,11 @@ final class CloneStateRegistry: NSObject {
         return entries[issuer]?.state
     }
 
+    /// Forgets `issuer`'s token, key and state.
+    func discard(_ issuer: Issuer) {
+        entries[issuer] = nil
+    }
+
     /// The SSH Integration connection at `depth` ended, and so did any nested in it.
     func discardConnections(atOrDeeperThan depth: Int32) {
         entries = entries.filter { issuer, _ in
@@ -183,6 +198,82 @@ final class CloneStateRegistry: NSObject {
                 return d < depth
             }
             return true
+        }
+    }
+
+    /// What a session server keeps so the shells' keys and states survive iTerm2 restarting: each
+    /// registered or disabled shell, without tokens, which are good only while a shell starts.
+    /// Nil if there is nothing to keep.
+    var savedForm: String? {
+        let saved = entries.compactMap { issuer, entry -> SavedEntry? in
+            guard entry.key != nil || entry.disabled else {
+                return nil
+            }
+            return SavedEntry(issuer: issuer, entry: entry)
+        }.sorted { $0.depth ?? -1 < $1.depth ?? -1 }
+        guard !saved.isEmpty,
+              let data = try? JSONEncoder().encode(saved),
+              let string = String(data: data, encoding: .utf8) else {
+            return nil
+        }
+        return string
+    }
+
+    /// Takes back what savedForm gave, after attaching to a shell that outlived an earlier
+    /// iTerm2. Anything malformed is left out.
+    func restore(savedForm: String) {
+        guard let data = savedForm.data(using: .utf8),
+              let saved = try? JSONDecoder().decode([SavedEntry].self, from: data) else {
+            return
+        }
+        var restored = [Issuer: Entry]()
+        for item in saved {
+            if let entry = item.entry(issued: now()) {
+                restored[item.issuer] = entry
+            }
+        }
+        entries = restored
+    }
+
+    private struct SavedEntry: Codable {
+        /// Nil for the local shell.
+        var depth: Int32?
+        var key: String?
+        var state: String?
+        var disabled: Bool
+
+        init(issuer: Issuer, entry: Entry) {
+            switch issuer {
+            case .local:
+                depth = nil
+            case .connection(let d):
+                depth = d
+            }
+            key = entry.key
+            state = entry.state
+            disabled = entry.disabled
+        }
+
+        var issuer: Issuer {
+            return depth.map { .connection(depth: $0) } ?? .local
+        }
+
+        /// An entry whose token is spent, so only the key can report.
+        func entry(issued: Date) -> Entry? {
+            if disabled {
+                return Entry(token: "", tokenState: .spent, issued: issued, disabled: true)
+            }
+            guard let key, CloneStateRegistry.isHex(key) else {
+                return nil
+            }
+            if let state {
+                guard !state.isEmpty,
+                      state.utf8.count <= CloneSessionBuiltInFunction.maximumEncodedLength,
+                      state.allSatisfy(CloneStateRegistry.isBase64URL) else {
+                    return nil
+                }
+            }
+            return Entry(token: "", tokenState: .spent, issued: issued, key: key, state: state)
         }
     }
 

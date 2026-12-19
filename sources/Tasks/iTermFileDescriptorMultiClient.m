@@ -125,6 +125,48 @@ NSString *const iTermFileDescriptorMultiClientErrorDomain = @"iTermFileDescripto
     }];
 }
 
+#pragma mark - Clone State
+
+- (void)setCloneState:(NSString *)cloneState forChild:(iTermFileDescriptorMultiClientChild *)child {
+    [_thread dispatchAsync:^(iTermFileDescriptorMultiClientState * _Nullable state) {
+        if (state.protocolVersion < iTermMultiServerProtocolVersion3) {
+            DLog(@"Server for %@ can't keep clone state", self->_socketPath);
+            return;
+        }
+        if (child.hasTerminated) {
+            return;
+        }
+        // The server would keep none of a longer one, and one over the message limit would make it
+        // drop this connection.
+        const char *utf8 = cloneState.UTF8String;
+        if (strlen(utf8) > iTermMultiServerMaxCloneStateLength) {
+            DLog(@"Clone state is too long to keep. Forget it.");
+            utf8 = "";
+        }
+        iTermMultiServerClientOriginatedMessage message = {
+            .type = iTermMultiServerRPCTypeSetCloneState,
+            .payload = {
+                .setCloneState = {
+                    .pid = child.pid,
+                    // Encoded before send: returns.
+                    .cloneState = utf8
+                }
+            }
+        };
+        __weak __typeof(self) weakSelf = self;
+        [self send:&message
+             state:state
+          callback:[self->_thread newCallbackWithBlock:^(iTermFileDescriptorMultiClientState *state,
+                                                         NSNumber *value) {
+            __strong __typeof(self) strongSelf = weakSelf;
+            if (strongSelf && !value.boolValue) {
+                RLog(@"Close client for %@ because of failed write", RLogRedact(strongSelf->_socketPath, @"[path]"));
+                [strongSelf closeWithState:state];
+            }
+        }]];
+    }];
+}
+
 #pragma mark - Attach
 
 // Connect on the unix domain socket. If successful, handshake and start read-dispatch
@@ -278,7 +320,7 @@ NSString *const iTermFileDescriptorMultiClientErrorDomain = @"iTermFileDescripto
         .type = iTermMultiServerRPCTypeHandshake,
         .payload = {
             .handshake = {
-                .maximumProtocolVersion = iTermMultiServerProtocolVersion2
+                .maximumProtocolVersion = iTermMultiServerProtocolVersion3
             }
         }
     };
@@ -350,10 +392,15 @@ NSString *const iTermFileDescriptorMultiClientErrorDomain = @"iTermFileDescripto
                 return;
             }
             DLog(@"Got a valid handshake response for %@", socketPath);
-            if (boxedMessage.decoded->payload.handshake.protocolVersion != iTermMultiServerProtocolVersion2) {
+            // A server started by an older iTerm2 still runs its own binary, which knows only
+            // version 2. It can't keep clone state.
+            const int version = boxedMessage.decoded->payload.handshake.protocolVersion;
+            if (version != iTermMultiServerProtocolVersion2 &&
+                version != iTermMultiServerProtocolVersion3) {
                 completion(state, NO, 0, -1);
                 return;
             }
+            ((iTermFileDescriptorMultiClientState *)state).protocolVersion = version;
             completion(state,
                        YES,
                        boxedMessage.decoded->payload.handshake.numChildren,
@@ -1096,6 +1143,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
         case iTermMultiServerRPCTypeHello:  // Shouldn't happen at this point
         case iTermMultiServerRPCTypeHandshake:
         case iTermMultiServerRPCTypeReportChild:
+        case iTermMultiServerRPCTypeSetCloneState:
             RLog(@"Close %@ because of unexpected message of type %@", RLogRedact(_socketPath, @"[path]"), @(decoded->type));
             [self closeWithState:state];
             break;
@@ -1161,8 +1209,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
             size_t length;
             memmove(&length, lengthMessage.data.bytes, sizeof(size_t));
             DLog(@"Next message length is %@. %@", @(length), socketPath);
-            static const NSInteger MAX_MESSAGE_SIZE = 1024 * 1024;
-            if (length > MAX_MESSAGE_SIZE) {
+            if (length > iTermMultiServerMaxMessageLength) {
                 DLog(@"Max length exceeded, return io error %@", socketPath);
                 [callback invokeWithObject:[iTermResult withError:strongSelf.ioError]];
                 return;
@@ -1348,7 +1395,12 @@ static void HexDump(NSData *data) {
     DLog(@"Will send %@ byte header plus %@ byte payload, totaling %@ bytes",
          @(sizeof(temp)), @(length), @(data.length));
 #if BETA
-    HexDump([data subdataFromOffset:sizeof(temp)]);
+    if (message->type != iTermMultiServerRPCTypeSetCloneState &&
+        message->type != iTermMultiServerRPCTypeLaunch) {
+        // Their bytes are secret: Clone Session's state, or an environment with it2 clone's state
+        // and Clone Session's token.
+        HexDump([data subdataFromOffset:sizeof(temp)]);
+    }
 #endif
 
     __weak __typeof(self) weakSelf = self;

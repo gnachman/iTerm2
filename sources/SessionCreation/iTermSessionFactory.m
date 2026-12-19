@@ -446,6 +446,9 @@ NS_ASSUME_NONNULL_BEGIN
     if (request.partialAttachment) {
         const iTermJobManagerAttachResults results = [request.session tryToFinishAttachingToMultiserverWithPartialAttachment:request.partialAttachment];
         const BOOL ok = (results & iTermJobManagerAttachResultsAttached) == iTermJobManagerAttachResultsAttached;
+        if (ok) {
+            [request.session cloneStateDidAttach];
+        }
         completion(ok);
         return;
     }

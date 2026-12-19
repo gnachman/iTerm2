@@ -19,6 +19,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) int masterFD;
 // Whether it had terminated when the server reported it.
 @property (nonatomic, readonly) BOOL terminated;
+// The clone state the server reported for it, if any.
+@property (nonatomic, copy, nullable) NSString *cloneState;
 
 - (instancetype)initWithPID:(pid_t)pid masterFD:(int)masterFD terminated:(BOOL)terminated NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
@@ -57,6 +59,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable MultiServerTestChild *)launch:(NSArray<NSString *> *)argv;
 // Reads `count` messages. Returns the pids of the children they say have terminated.
 - (nullable NSSet<NSNumber *> *)readTerminations:(NSUInteger)count;
+// Asks the server to keep `cloneState` for the child. There is no response.
+- (BOOL)setCloneState:(NSString *)cloneState forPID:(pid_t)pid;
 // Returns the status from waitpid(), or nil if the server doesn't have it.
 - (nullable NSNumber *)waitForPID:(pid_t)pid;
 

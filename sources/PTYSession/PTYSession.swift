@@ -52,6 +52,8 @@ class PTYSessionClipping: NSObject {
 class PTYSessionSwiftState: NSObject {
     // Clone Session's tokens and the states this session's shells reported. Memory only.
     let cloneStateRegistry = CloneStateRegistry()
+    // What the job's session server was last asked to keep for Clone Session.
+    var savedCloneState = ""
 
     // The iTermWorkgroupInstance owns the peer port (held
     // strongly by it and by the workgroup controller's dict).

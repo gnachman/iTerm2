@@ -27,6 +27,9 @@ NS_ASSUME_NONNULL_BEGIN
 // Owns the pty master. It is closed by -closeFileDescriptor or when this object is deallocated.
 @property (atomic, readonly) iTermOwnedFileDescriptor *ownedFileDescriptor;
 @property (atomic, readonly) NSString *tty;
+// What this iTerm2 (or an earlier one) asked the server to keep for Clone Session, as it was when
+// the server reported the child. Nil if none, or if the server is older than protocol version 3.
+@property (atomic, readonly, nullable) NSString *cloneState;
 
 // Mutable properties. Must only be accessed on the child's thread.
 @property (nonatomic, readonly) BOOL hasTerminated;

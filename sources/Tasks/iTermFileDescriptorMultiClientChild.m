@@ -48,6 +48,7 @@
             environment[key] = value;
         }
         _environment = environment;
+        _cloneState = report->cloneState ? [[NSString alloc] initWithUTF8String:report->cloneState] : nil;
         _utf8 = report->isUTF8;
         _initialDirectory = [[NSString alloc] initWithUTF8String:report->pwd];
         _hasTerminated = report->terminated;

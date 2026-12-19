@@ -650,4 +650,161 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     XCTAssertNotEqual([self parseHandshakeResponseWithNumberOfChildren:-1], 0);
 }
 
+#pragma mark - Clone state
+
+- (MultiServerTestConnection *)reconnectWithVersion:(int)version {
+    MultiServerTestConnection *connection = [MultiServerTestConnection connectionToSocketAtPath:_server.socketPath];
+    XCTAssertNotNil(connection);
+    XCTAssertTrue([connection handshakeWithMaximumProtocolVersion:version]);
+    return connection;
+}
+
+// The server keeps a child's clone state for the next client, which is how it outlives iTerm2.
+- (void)testCloneStateSurvivesReconnecting {
+    [self launchServerWithSoftLimit:256 usesSpawn:NO];
+    MultiServerTestChild *child = [_server.initialConnection launch:@[ @"/bin/cat" ]];
+    XCTAssertNotNil(child);
+    [_server.initialConnection disconnect];
+
+    MultiServerTestConnection *connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    XCTAssertEqual(connection.protocolVersion, iTermMultiServerProtocolVersion3);
+    XCTAssertNil(connection.children.firstObject.cloneState);
+    XCTAssertTrue([connection setCloneState:@"first" forPID:child.pid]);
+    XCTAssertTrue([connection setCloneState:@"second" forPID:child.pid]);
+    // No response to setting it, but requests are handled in order.
+    XCTAssertNil([connection waitForPID:child.pid]);
+    [connection disconnect];
+
+    connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    XCTAssertEqualObjects(connection.children.firstObject.cloneState, @"second");
+    XCTAssertTrue([connection.children.firstObject echoes]);
+
+    // Empty forgets it.
+    XCTAssertTrue([connection setCloneState:@"" forPID:child.pid]);
+    XCTAssertNil([connection waitForPID:child.pid]);
+    [connection disconnect];
+    connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    XCTAssertNil(connection.children.firstObject.cloneState);
+}
+
+// An older iTerm2 gets version 2 and child reports it can parse, and can't set a state.
+- (void)testVersion2ClientGetsNoCloneState {
+    [self launchServerWithSoftLimit:256 usesSpawn:NO];
+    MultiServerTestChild *child = [_server.initialConnection launch:@[ @"/bin/cat" ]];
+    XCTAssertNotNil(child);
+    [_server.initialConnection disconnect];
+
+    MultiServerTestConnection *connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    XCTAssertTrue([connection setCloneState:@"kept" forPID:child.pid]);
+    XCTAssertNil([connection waitForPID:child.pid]);
+    [connection disconnect];
+
+    connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion2];
+    XCTAssertEqual(connection.protocolVersion, iTermMultiServerProtocolVersion2);
+    XCTAssertNil(connection.children.firstObject.cloneState);
+    XCTAssertTrue([connection setCloneState:@"ignored" forPID:child.pid]);
+    XCTAssertNil([connection waitForPID:child.pid]);
+    XCTAssertTrue([connection.children.firstObject echoes]);
+    [connection disconnect];
+
+    connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    XCTAssertEqualObjects(connection.children.firstObject.cloneState, @"kept");
+}
+
+// A state over the limit leaves none, rather than a report too big to send.
+- (void)testTooLongCloneStateIsNotKept {
+    [self launchServerWithSoftLimit:256 usesSpawn:NO];
+    MultiServerTestChild *child = [_server.initialConnection launch:@[ @"/bin/cat" ]];
+    XCTAssertNotNil(child);
+    [_server.initialConnection disconnect];
+
+    MultiServerTestConnection *connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    XCTAssertTrue([connection setCloneState:@"small" forPID:child.pid]);
+    NSString *tooLong = [@"" stringByPaddingToLength:iTermMultiServerMaxCloneStateLength + 1
+                                          withString:@"A"
+                                     startingAtIndex:0];
+    XCTAssertTrue([connection setCloneState:tooLong forPID:child.pid]);
+    XCTAssertNil([connection waitForPID:child.pid]);
+    [connection disconnect];
+
+    connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    XCTAssertEqual(connection.children.count, 1);
+    XCTAssertNil(connection.children.firstObject.cloneState);
+}
+
+// A state that would make the child's whole report too long to read is not kept, so reattaching
+// still works.
+- (void)testCloneStateThatWouldOverflowTheReportIsNotKept {
+    [self launchServerWithSoftLimit:256 usesSpawn:NO];
+    NSString *bigArgument = [@"" stringByPaddingToLength:700 * 1024 withString:@"x" startingAtIndex:0];
+    MultiServerTestChild *child = [_server.initialConnection launch:@[ @"/bin/sh", @"-c", @"exec /bin/cat", bigArgument ]];
+    XCTAssertNotNil(child);
+    [_server.initialConnection disconnect];
+
+    MultiServerTestConnection *connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    NSString *state = [@"" stringByPaddingToLength:400 * 1024 withString:@"A" startingAtIndex:0];
+    XCTAssertTrue([connection setCloneState:state forPID:child.pid]);
+    XCTAssertNil([connection waitForPID:child.pid]);
+    [connection disconnect];
+
+    connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    XCTAssertEqual(connection.children.count, 1);
+    XCTAssertNil(connection.children.firstObject.cloneState);
+    XCTAssertTrue([connection.children.firstObject echoes]);
+}
+
+// The size check isn't too strict: a state that fits beside a large argument is kept, and the
+// near-limit report reads back.
+- (void)testCloneStateThatFitsBesideALargeArgumentIsKept {
+    [self launchServerWithSoftLimit:256 usesSpawn:NO];
+    NSString *bigArgument = [@"" stringByPaddingToLength:600 * 1024 withString:@"x" startingAtIndex:0];
+    MultiServerTestChild *child = [_server.initialConnection launch:@[ @"/bin/sh", @"-c", @"exec /bin/cat", bigArgument ]];
+    XCTAssertNotNil(child);
+    [_server.initialConnection disconnect];
+
+    MultiServerTestConnection *connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    NSString *state = [@"" stringByPaddingToLength:380 * 1024 withString:@"A" startingAtIndex:0];
+    XCTAssertTrue([connection setCloneState:state forPID:child.pid]);
+    XCTAssertNil([connection waitForPID:child.pid]);
+    [connection disconnect];
+
+    connection = [self reconnectWithVersion:iTermMultiServerProtocolVersion3];
+    XCTAssertEqualObjects(connection.children.firstObject.cloneState, state);
+    XCTAssertTrue([connection.children.firstObject echoes]);
+}
+
+static NSMutableString *gCapturedLog;
+
+static void CaptureLog(const char *file, int line, const char *func, const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    [gCapturedLog appendString:[[NSString alloc] initWithFormat:@(format) arguments:args]];
+    [gCapturedLog appendString:@"\n"];
+    va_end(args);
+}
+
+// The server's log goes to syslog, so the secret environment variables' values are left out.
+- (void)testSecretEnvironmentVariablesAreNotLogged {
+    char *argv[] = { "/bin/sh", NULL };
+    char *envp[] = { "ITERM2_CLONE_STATE=state-secret", "ITERM2_CLONE_TOKEN=token-secret", "HOME=/kept", NULL };
+    iTermMultiServerClientOriginatedMessage launch = {
+        .type = iTermMultiServerRPCTypeLaunch,
+        .payload = { .launch = { .path = "/bin/sh", .argv = argv, .argc = 1, .envp = envp, .envc = 3, .pwd = "/" } }
+    };
+    gCapturedLog = [NSMutableString string];
+    iTermMultiServerProtocolLogMessageFromClient2(&launch, CaptureLog);
+    XCTAssertTrue([gCapturedLog containsString:@"HOME=/kept"]);
+    XCTAssertFalse([gCapturedLog containsString:@"-secret"], @"%@", gCapturedLog);
+
+    iTermMultiServerServerOriginatedMessage report = {
+        .type = iTermMultiServerRPCTypeReportChild,
+        .payload = { .reportChild = { .path = "/bin/sh", .argv = argv, .argc = 1, .envp = envp, .envc = 3,
+                                      .pwd = "/", .tty = "/dev/ttys000", .cloneState = "state-secret-too" } }
+    };
+    gCapturedLog = [NSMutableString string];
+    iTermMultiServerProtocolLogMessageFromServer2(&report, CaptureLog);
+    XCTAssertTrue([gCapturedLog containsString:@"HOME=/kept"]);
+    XCTAssertFalse([gCapturedLog containsString:@"-secret"], @"%@", gCapturedLog);
+}
+
 @end

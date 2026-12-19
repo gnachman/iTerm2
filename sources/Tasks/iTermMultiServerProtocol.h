@@ -12,14 +12,23 @@
 enum {
     iTermMultiServerProtocolVersionRejected = -1,
     iTermMultiServerProtocolVersion1 = 1,
-    iTermMultiServerProtocolVersion2 = 2
+    iTermMultiServerProtocolVersion2 = 2,
+    // Adds iTermMultiServerRPCTypeSetCloneState and iTermMultiServerReportChild.cloneState.
+    iTermMultiServerProtocolVersion3 = 3
 };
 
 enum {
     // The most children a server may have. The server refuses to launch more, and the client rejects a
     // handshake that reports more. Each child takes at least one of the server's file descriptors, and the
     // server raises its limit to at most OPEN_MAX.
-    iTermMultiServerMaxChildren = OPEN_MAX
+    iTermMultiServerMaxChildren = OPEN_MAX,
+
+    // The most bytes of clone state the server keeps for a child. A child report must fit in a
+    // message, with the child's environment and arguments.
+    iTermMultiServerMaxCloneStateLength = 512 * 1024,
+
+    // The longest message either side reads.
+    iTermMultiServerMaxMessageLength = 1024 * 1024
 };
 
 typedef enum {
@@ -66,6 +75,12 @@ typedef enum {
 
     iTermMultiServerTagTerminationPid,
     iTermMultiServerTagTerminationStatus,
+
+    // Version 3. New tags go at the end so the others keep their values.
+    iTermMultiServerTagReportChildCloneState,
+
+    iTermMultiServerTagSetCloneStatePid,
+    iTermMultiServerTagSetCloneStateValue,
 } iTermMultiServerTagLaunch;
 
 typedef struct {
@@ -117,6 +132,18 @@ typedef struct {
     // iTermMultiServerTagLaunchRequestUniqueId
     unsigned long long uniqueId;
 } iTermMultiServerRequestLaunch;
+
+// Version 3. Asks the server to keep `cloneState` for the child with `pid` and give it back in
+// later child reports, so it survives iTerm2 restarting. An empty string forgets it. Holds the
+// shells' Clone Session keys and states, which can be secret: keep it out of logs.
+// There is no response.
+typedef struct {
+    // iTermMultiServerTagSetCloneStatePid
+    pid_t pid;
+
+    // iTermMultiServerTagSetCloneStateValue
+    const char *cloneState;
+} iTermMultiServerRequestSetCloneState;
 
 // NOTE: The PTY master file descriptor is also passed with this message.
 typedef struct {
@@ -203,6 +230,11 @@ typedef struct iTermMultiServerReportChild {
     // iTermMultiServerTagReportChildTTY
     const char *tty;
 
+    // iTermMultiServerTagReportChildCloneState
+    // Version 3, and optional: NULL if the server keeps none for this child. Secret, as in
+    // iTermMultiServerRequestSetCloneState.
+    const char *cloneState;
+
     // Sent out-of-band
     int fd;
 } iTermMultiServerReportChild;
@@ -214,6 +246,7 @@ typedef enum {
     iTermMultiServerRPCTypeReportChild,  // Server-originated, no response.
     iTermMultiServerRPCTypeTermination,  // Server-originated, no response.
     iTermMultiServerRPCTypeHello,  // Server-originated, no response.
+    iTermMultiServerRPCTypeSetCloneState,  // Client-originated, no response. Version 3.
 } iTermMultiServerRPCType;
 
 // You should send iTermMultiServerResponseWait after getting this.
@@ -228,6 +261,7 @@ typedef struct {
         iTermMultiServerRequestHandshake handshake;
         iTermMultiServerRequestLaunch launch;
         iTermMultiServerRequestWait wait;
+        iTermMultiServerRequestSetCloneState setCloneState;
     } payload;
 } iTermMultiServerClientOriginatedMessage;
 

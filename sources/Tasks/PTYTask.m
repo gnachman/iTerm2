@@ -724,6 +724,21 @@ static void HandleSigChld(int n) {
     return YES;
 }
 
+- (void)setCloneState:(NSString *)cloneState {
+    id<iTermJobManager> jobManager = self.jobManager;
+    if ([jobManager respondsToSelector:@selector(setCloneState:)]) {
+        [jobManager setCloneState:cloneState];
+    }
+}
+
+- (NSString *)restoredCloneState {
+    id<iTermJobManager> jobManager = self.jobManager;
+    if ([jobManager respondsToSelector:@selector(restoredCloneState)]) {
+        return [jobManager restoredCloneState];
+    }
+    return nil;
+}
+
 // Multiserver only. Used when restoring a non-orphan session. May block while connecting to the
 // server.
 - (iTermJobManagerAttachResults)tryToAttachToMultiserverWithRestorationIdentifier:(NSDictionary *)restorationIdentifier {

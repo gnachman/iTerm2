@@ -306,6 +306,22 @@ typedef struct {
     return -1;
 }
 
+- (void)setCloneState:(NSString *)cloneState {
+    [self.thread dispatchAsync:^(iTermMultiServerJobManagerState * _Nullable state) {
+        if (state.child && state.conn) {
+            [state.conn setCloneState:cloneState forChild:state.child];
+        }
+    }];
+}
+
+- (NSString *)restoredCloneState {
+    __block NSString *result = nil;
+    [self.thread dispatchRecursiveSync:^(iTermMultiServerJobManagerState * _Nullable state) {
+        result = state.child.cloneState;
+    }];
+    return result;
+}
+
 - (BOOL)isSessionRestorationPossible {
     __block BOOL result = NO;
     [self.thread dispatchRecursiveSync:^(iTermMultiServerJobManagerState * _Nullable state) {

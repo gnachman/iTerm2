@@ -67,6 +67,10 @@ typedef enum iTermMultiServerProtocolError {
     iTermMultiServerProtocolErrorReportChildMissingPWD = 706,
     iTermMultiServerProtocolErrorReportChildMissingTerminated = 707,
     iTermMultiServerProtocolErrorReportChildMissingTTY = 708,
+    iTermMultiServerProtocolErrorReportChildBadCloneState = 709,
+
+    iTermMultiServerProtocolErrorSetCloneStateMissingPID = 900,
+    iTermMultiServerProtocolErrorSetCloneStateMissingValue = 901,
 
     iTermMultiServerProtocolErrorTerminationMissingPID = 800,
 } iTermMultiServerProtocolError;
@@ -301,6 +305,12 @@ static int ParseReportChild(iTermClientServerProtocolMessageParser *parser,
     if (iTermClientServerProtocolParseTaggedString(parser, (char **)&out->tty, iTermMultiServerTagReportChildTTY)) {
         return iTermMultiServerProtocolErrorReportChildMissingTTY;
     }
+    // Optional, and last: only a version 3 server that keeps a state for the child sends it.
+    out->cloneState = NULL;
+    if (!iTermClientServerProtocolParserIsAtEnd(parser) &&
+        iTermClientServerProtocolParseTaggedString(parser, (char **)&out->cloneState, iTermMultiServerTagReportChildCloneState)) {
+        return iTermMultiServerProtocolErrorReportChildBadCloneState;
+    }
     return 0;
 }
 
@@ -331,6 +341,32 @@ static int EncodeReportChild(iTermClientServerProtocolMessageEncoder *encoder,
         return iTermMultiServerProtocolErrorEncodingFailed;
     }
     if (iTermClientServerProtocolEncodeTaggedString(encoder, obj->tty, iTermMultiServerTagReportChildTTY)) {
+        return iTermMultiServerProtocolErrorEncodingFailed;
+    }
+    if (obj->cloneState &&
+        iTermClientServerProtocolEncodeTaggedString(encoder, obj->cloneState, iTermMultiServerTagReportChildCloneState)) {
+        return iTermMultiServerProtocolErrorEncodingFailed;
+    }
+    return 0;
+}
+
+static int ParseSetCloneState(iTermClientServerProtocolMessageParser *parser,
+                              iTermMultiServerRequestSetCloneState *out) {
+    if (iTermClientServerProtocolParseTaggedInt(parser, &out->pid, sizeof(out->pid), iTermMultiServerTagSetCloneStatePid)) {
+        return iTermMultiServerProtocolErrorSetCloneStateMissingPID;
+    }
+    if (iTermClientServerProtocolParseTaggedString(parser, (char **)&out->cloneState, iTermMultiServerTagSetCloneStateValue)) {
+        return iTermMultiServerProtocolErrorSetCloneStateMissingValue;
+    }
+    return 0;
+}
+
+static int EncodeSetCloneState(iTermClientServerProtocolMessageEncoder *encoder,
+                               iTermMultiServerRequestSetCloneState *obj) {
+    if (iTermClientServerProtocolEncodeTaggedInt(encoder, &obj->pid, sizeof(obj->pid), iTermMultiServerTagSetCloneStatePid)) {
+        return iTermMultiServerProtocolErrorEncodingFailed;
+    }
+    if (iTermClientServerProtocolEncodeTaggedString(encoder, obj->cloneState ?: "", iTermMultiServerTagSetCloneStateValue)) {
         return iTermMultiServerProtocolErrorEncodingFailed;
     }
     return 0;
@@ -382,6 +418,8 @@ int iTermMultiServerProtocolParseMessageFromClient(iTermClientServerProtocolMess
             return ParseLaunchReqest(&parser, &out->payload.launch);
         case iTermMultiServerRPCTypeWait:
             return ParseWaitRequest(&parser, &out->payload.wait);
+        case iTermMultiServerRPCTypeSetCloneState:
+            return ParseSetCloneState(&parser, &out->payload.setCloneState);
 
         case iTermMultiServerRPCTypeReportChild:  // Server-originated, no response.
         case iTermMultiServerRPCTypeTermination: // Server-originated, no response.
@@ -457,6 +495,9 @@ int iTermMultiServerProtocolParseMessageFromServer(iTermClientServerProtocolMess
 
         case iTermMultiServerRPCTypeHello:  // Server-originated, no response.
             return ParseHello(&parser, &out->payload.hello);
+
+        case iTermMultiServerRPCTypeSetCloneState:  // Client-originated
+            return iTermMultiServerProtocolErrorUnexpectedType;
     }
     return iTermMultiServerProtocolErrorUnknownType;
 }
@@ -483,6 +524,10 @@ int iTermMultiServerProtocolEncodeMessageFromClient(iTermMultiServerClientOrigin
 
         case iTermMultiServerRPCTypeWait:
             status = EncodeWaitRequest(&encoder, &obj->payload.wait);
+            break;
+
+        case iTermMultiServerRPCTypeSetCloneState:
+            status = EncodeSetCloneState(&encoder, &obj->payload.setCloneState);
             break;
 
         case iTermMultiServerRPCTypeReportChild:
@@ -525,6 +570,9 @@ int iTermMultiServerProtocolEncodeMessageFromServer(iTermMultiServerServerOrigin
         case iTermMultiServerRPCTypeHello:
             status = EncodeHello(&encoder, &obj->payload.hello);
             break;
+        case iTermMultiServerRPCTypeSetCloneState:
+            status = iTermMultiServerProtocolErrorEncodingFailed;
+            break;
     }
     if (status) {
         FDLog(LOG_ERR, "Failed to encode message from server:");
@@ -561,7 +609,12 @@ static void FreeReportChild(iTermMultiServerReportChild *obj) {
     }
     free((void *)obj->envp);
     free((void *)obj->tty);
+    free((void *)obj->cloneState);
     memset(obj, 0xab, sizeof(*obj));
+}
+
+static void FreeSetCloneState(iTermMultiServerRequestSetCloneState *obj) {
+    free((void *)obj->cloneState);
 }
 
 static void FreeHello(iTermMultiServerHello *obj) {
@@ -594,6 +647,9 @@ void iTermMultiServerClientOriginatedMessageFree(iTermMultiServerClientOriginate
         case iTermMultiServerRPCTypeWait:
             FreeWaitRequest(&obj->payload.wait);
             break;
+        case iTermMultiServerRPCTypeSetCloneState:
+            FreeSetCloneState(&obj->payload.setCloneState);
+            break;
         case iTermMultiServerRPCTypeReportChild:
         case iTermMultiServerRPCTypeTermination:
         case iTermMultiServerRPCTypeHello:
@@ -620,6 +676,7 @@ void iTermMultiServerServerOriginatedMessageFree(iTermMultiServerServerOriginate
             FreeHello(&obj->payload.hello);
             break;
         case iTermMultiServerRPCTypeTermination:
+        case iTermMultiServerRPCTypeSetCloneState:
             break;
     }
     memset(obj, 0xCD, sizeof(*obj));
@@ -683,8 +740,7 @@ int iTermMultiServerRead(int fd, iTermClientServerProtocolMessage *message) {
         goto done;
     }
 
-    static const size_t MAX_MESSAGE_SIZE = 1024 * 1024;
-    if (length <= 0 || length > MAX_MESSAGE_SIZE) {
+    if (length <= 0 || length > iTermMultiServerMaxMessageLength) {
         FDLog(LOG_DEBUG, "While reading length: Negative or oversize read of %d (%s)", (int)length, strerror(errno));
         goto done;
     }
@@ -706,6 +762,18 @@ done:
     }
 
     return status;
+}
+
+// Whether an environment entry holds a secret whose value must not be logged: it2 clone's state
+// and Clone Session's token. The server's log goes to syslog.
+static int EnvironmentEntryIsSecret(const char *entry) {
+    static const char *const prefixes[] = { "ITERM2_CLONE_STATE=", "ITERM2_CLONE_TOKEN=" };
+    for (size_t i = 0; i < sizeof(prefixes) / sizeof(*prefixes); i++) {
+        if (!strncmp(entry, prefixes[i], strlen(prefixes[i]))) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static void LogHandshakeRequest(iTermMultiServerRequestHandshake *message,
@@ -733,7 +801,8 @@ static void LogLaunchRequest(iTermMultiServerRequestLaunch *message,
     }
     for (int i = 0; i < message->envc; i++) {
         LogToLogFunc("  Env %d for launch request %lld: %s",
-              i, message->uniqueId, message->envp[i]);
+              i, message->uniqueId,
+              EnvironmentEntryIsSecret(message->envp[i]) ? "[secret]" : message->envp[i]);
     }
 }
 
@@ -741,6 +810,13 @@ static void LogWaitRequest(iTermMultiServerRequestWait *message,
                            iTermMultiServerProtocolLogFunction logFunction) {
     LogToLogFunc("Wait Request [pid=%d removePreemptively=%d]",
           message->pid, message->removePreemptively);
+}
+
+// The state's length only: it holds Clone Session keys and states.
+static void LogSetCloneState(iTermMultiServerRequestSetCloneState *message,
+                             iTermMultiServerProtocolLogFunction logFunction) {
+    LogToLogFunc("Set clone state [pid=%d length=%d]",
+          message->pid, message->cloneState ? (int)strlen(message->cloneState) : -1);
 }
 
 void
@@ -761,6 +837,10 @@ iTermMultiServerProtocolLogMessageFromClient2(iTermMultiServerClientOriginatedMe
 
         case iTermMultiServerRPCTypeWait:
             LogWaitRequest(&message->payload.wait, logFunction);
+            break;
+
+        case iTermMultiServerRPCTypeSetCloneState:
+            LogSetCloneState(&message->payload.setCloneState, logFunction);
             break;
 
         case iTermMultiServerRPCTypeTermination:
@@ -815,7 +895,7 @@ static void LogLaunchResponse(iTermMultiServerResponseLaunch *message,
 
 static void LogReportChild(iTermMultiServerReportChild *message,
                            iTermMultiServerProtocolLogFunction logFunction) {
-    LogToLogFunc("Report child [isLast=%d pid=%d path=%s isUTF8=%d pwd=%s terminated=%d tty=%s fd=%d argc=%d envc=%d]",
+    LogToLogFunc("Report child [isLast=%d pid=%d path=%s isUTF8=%d pwd=%s terminated=%d tty=%s fd=%d argc=%d envc=%d cloneStateLength=%d]",
           message->isLast,
           message->pid,
           message->path,
@@ -825,14 +905,16 @@ static void LogReportChild(iTermMultiServerReportChild *message,
           message->tty,
           message->fd,
           message->argc,
-          message->envc);
+          message->envc,
+          message->cloneState ? (int)strlen(message->cloneState) : -1);
     for (int i = 0; i < message->argc; i++) {
         LogToLogFunc("  Arg %d of child with pid %d: %s",
               i, message->pid, message->argv[i]);
     }
     for (int i = 0; i < message->envc; i++) {
         LogToLogFunc("  Env %d of child with pid %d: %s",
-              i, message->pid, message->envp[i]);
+              i, message->pid,
+              EnvironmentEntryIsSecret(message->envp[i]) ? "[secret]" : message->envp[i]);
     }
 }
 
@@ -879,6 +961,10 @@ iTermMultiServerProtocolLogMessageFromServer2(iTermMultiServerServerOriginatedMe
 
         case iTermMultiServerRPCTypeHello:
             LogHello(&message->payload.hello, logFunction);
+            break;
+
+        case iTermMultiServerRPCTypeSetCloneState:
+            // Client-originated
             break;
     }
 }

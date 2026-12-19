@@ -78,10 +78,15 @@ typedef struct {
     int masterFd;  // Valid only if !terminated && !willTerminate
     int status;  // Only valid if terminated. Gives status from wait.
     const char *tty;
+    // What the client asked to keep for Clone Session, or NULL. Secret: never logged.
+    char *cloneState;
 } iTermMultiServerChild;
 
 static iTermMultiServerChild *children;
 static int numberOfChildren;
+
+// The protocol version agreed with the current client in its handshake.
+static int gProtocolVersion = iTermMultiServerProtocolVersion2;
 
 // The limit this process started with, which its children should get. It's valid only if
 // raisedNofileLimit is set.
@@ -155,6 +160,7 @@ static void AddChild(const iTermMultiServerRequestLaunch *launch,
     children[i].terminated = 0;
     children[i].status = 0;
     children[i].tty = strdup(tty);
+    children[i].cloneState = NULL;
 
     FDLog(LOG_DEBUG, "Added child %d:", i);
     LogChild(&children[i]);
@@ -172,6 +178,8 @@ static void FreeChild(int i) {
     }
     iTermMultiServerClientOriginatedMessageFree(&child->messageWithLaunchRequest);
     child->tty = NULL;
+    free(child->cloneState);
+    child->cloneState = NULL;
 }
 
 static void RemoveChild(int i) {
@@ -466,7 +474,9 @@ static void PopulateReportChild(const iTermMultiServerChild *child, int isLast, 
         .isUTF8 = child->messageWithLaunchRequest.payload.launch.isUTF8,
         .pwd = child->messageWithLaunchRequest.payload.launch.pwd,
         .terminated = !!child->terminated,
-        .tty = child->tty
+        .tty = child->tty,
+        // A version 2 client wouldn't expect it.
+        .cloneState = gProtocolVersion >= iTermMultiServerProtocolVersion3 ? child->cloneState : NULL
     };
     *out = temp;
 }
@@ -599,11 +609,14 @@ static int HandleHandshake(int fd, iTermMultiServerRequestHandshake *handshake) 
         FDLog(LOG_ERR, "Maximum protocol version is too low: %d", handshake->maximumProtocolVersion);
         return -1;
     }
+    // An older iTerm2 that connects (say, after a downgrade) gets the version it knows.
+    gProtocolVersion = (handshake->maximumProtocolVersion < iTermMultiServerProtocolVersion3 ?
+                        handshake->maximumProtocolVersion : iTermMultiServerProtocolVersion3);
     iTermMultiServerServerOriginatedMessage message = {
         .type = iTermMultiServerRPCTypeHandshake,
         .payload = {
             .handshake = {
-                .protocolVersion = iTermMultiServerProtocolVersion2,
+                .protocolVersion = gProtocolVersion,
                 .numChildren = GetNumberOfReportableChildren(),
                 .pid = getpid()
             }
@@ -702,6 +715,46 @@ static int HandleWait(int fd, iTermMultiServerRequestWait *wait) {
     return 0;
 }
 
+#pragma mark - Clone State
+
+// Keeps what the client gives for the child with `pid`, for later child reports. No response.
+static int HandleSetCloneState(const iTermMultiServerRequestSetCloneState *request) {
+    const size_t length = request->cloneState ? strlen(request->cloneState) : 0;
+    FDLog(LOG_DEBUG, "Handle set clone state for pid=%d length=%d", request->pid, (int)length);
+    if (gProtocolVersion < iTermMultiServerProtocolVersion3) {
+        FDLog(LOG_ERR, "Set clone state before agreeing on version 3");
+        return 0;
+    }
+    const int i = GetIndexOfUnterminatedChildByPID(request->pid);
+    if (i < 0) {
+        FDLog(LOG_DEBUG, "No such child");
+        return 0;
+    }
+    free(children[i].cloneState);
+    children[i].cloneState = NULL;
+    if (length > iTermMultiServerMaxCloneStateLength) {
+        FDLog(LOG_ERR, "Clone state is too long. Keep none.");
+        return 0;
+    }
+    // The child's report must still fit in a message, or the client couldn't reattach.
+    const iTermMultiServerRequestLaunch *launch = &children[i].messageWithLaunchRequest.payload.launch;
+    size_t reportLength = length + strlen(launch->path) + strlen(launch->pwd) + strlen(children[i].tty);
+    for (int j = 0; j < launch->argc; j++) {
+        reportLength += strlen(launch->argv[j]) + 32;
+    }
+    for (int j = 0; j < launch->envc; j++) {
+        reportLength += strlen(launch->envp[j]) + 32;
+    }
+    if (reportLength + 4096 > iTermMultiServerMaxMessageLength) {
+        FDLog(LOG_ERR, "The child's report would be too long with its clone state. Keep none.");
+        return 0;
+    }
+    if (length > 0) {
+        children[i].cloneState = strdup(request->cloneState);
+    }
+    return 0;
+}
+
 #pragma mark - Requests
 
 static void HexDump(iTermClientServerProtocolMessage *message) {
@@ -739,7 +792,10 @@ static int ReadRequest(int fd, iTermMultiServerClientOriginatedMessage *out) {
     status = iTermMultiServerProtocolParseMessageFromClient(&message, out);
     if (status) {
         FDLog(LOG_ERR, "Parse failed with status %d", status);
-        HexDump(&message);
+        if (out->type != iTermMultiServerRPCTypeSetCloneState) {
+            // Its bytes are secret.
+            HexDump(&message);
+        }
     } else {
         FDLog(LOG_DEBUG, "Parsed message from client:");
         iTermMultiServerProtocolLogMessageFromClient(out);
@@ -770,6 +826,9 @@ static int ReadAndHandleRequest(int readFd, int writeFd) {
             break;
         case iTermMultiServerRPCTypeLaunch:
             result = HandleLaunchRequest(writeFd, &request.payload.launch);
+            break;
+        case iTermMultiServerRPCTypeSetCloneState:
+            result = HandleSetCloneState(&request.payload.setCloneState);
             break;
         case iTermMultiServerRPCTypeTermination:
             FDLog(LOG_ERR, "Ignore termination message");

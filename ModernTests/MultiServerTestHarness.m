@@ -274,21 +274,35 @@ static void CloseFD(int *fd) {
     return YES;
 }
 
+- (BOOL)setCloneState:(NSString *)cloneState forPID:(pid_t)pid {
+    iTermMultiServerClientOriginatedMessage request = {
+        .type = iTermMultiServerRPCTypeSetCloneState,
+        .payload = { .setCloneState = { .pid = pid, .cloneState = cloneState.UTF8String } }
+    };
+    return [self send:&request];
+}
+
 - (MultiServerTestChild *)receiveChildReport {
     int masterFD = -1;
     __block pid_t pid = -1;
     __block BOOL terminated = NO;
+    __block NSString *cloneState = nil;
     const BOOL ok = [self receive:^(iTermMultiServerServerOriginatedMessage *message) {
         if (message->type == iTermMultiServerRPCTypeReportChild) {
             pid = message->payload.reportChild.pid;
             terminated = (message->payload.reportChild.terminated != 0);
+            if (message->payload.reportChild.cloneState) {
+                cloneState = @(message->payload.reportChild.cloneState);
+            }
         }
     } fileDescriptor:&masterFD];
     if (!ok || pid < 0) {
         CloseFD(&masterFD);
         return nil;
     }
-    return [[MultiServerTestChild alloc] initWithPID:pid masterFD:masterFD terminated:terminated];
+    MultiServerTestChild *child = [[MultiServerTestChild alloc] initWithPID:pid masterFD:masterFD terminated:terminated];
+    child.cloneState = cloneState;
+    return child;
 }
 
 - (MultiServerTestChild *)launch:(NSArray<NSString *> *)argv {

@@ -451,6 +451,12 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
     }];
 }
 
+- (void)setCloneState:(NSString *)cloneState forChild:(iTermFileDescriptorMultiClientChild *)child {
+    [_thread dispatchAsync:^(iTermMultiServerPerConnectionState * _Nullable state) {
+        [state.client setCloneState:cloneState forChild:child];
+    }];
+}
+
 #pragma mark - iTermFileDescriptorMultiClientDelegate
 
 - (void)fileDescriptorMultiClient:(iTermFileDescriptorMultiClient *)client

@@ -55,11 +55,13 @@ static void HexDump(NSData *data) {
     if (_haveDecodedMessage) {
         return &_decodedMessage;
     }
-    if (gDebugLogging) {
+    const int status = iTermMultiServerProtocolParseMessageFromServer(&_protocolMessage, &_decodedMessage);
+    // Not a child report, which can hold Clone Session's keys and states. It's logged below
+    // field by field, with the state's length only.
+    if (gDebugLogging && _decodedMessage.type != iTermMultiServerRPCTypeReportChild) {
         HexDump([NSData dataWithBytes:_protocolMessage.ioVectors[0].iov_base
                                length:_protocolMessage.ioVectors[0].iov_len]);
     }
-    const int status = iTermMultiServerProtocolParseMessageFromServer(&_protocolMessage, &_decodedMessage);
     if (status) {
         RLog(@"Failed to decode message from server with status %d", status);
         return nil;

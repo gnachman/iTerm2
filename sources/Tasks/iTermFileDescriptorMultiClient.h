@@ -78,6 +78,10 @@ typedef NS_ENUM(NSUInteger, iTermFileDescriptorMultiClientErrorCode) {
   removePreemptively:(BOOL)removePreemptively
             callback:(iTermCallback<id, iTermSwiftErasedGeneric(iTermResult, NSNumber *) *> * _Nullable)callback;
 
+// Asks the server to keep `cloneState` for `child` (empty to forget it), so it survives iTerm2
+// restarting. Does nothing if the server is older than protocol version 3.
+- (void)setCloneState:(NSString *)cloneState forChild:(iTermFileDescriptorMultiClientChild *)child;
+
 @end
 
 NS_ASSUME_NONNULL_END

@@ -1178,6 +1178,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         _runningRemoteCommand = [[iTermRunningRemoteCommand alloc] init];
         _channelClients = [[NSMutableArray alloc] init];
         _swiftState = [[PTYSessionSwiftState alloc] init];
+        [self setUpCloneState];
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(coprocessChanged)
                                                      name:kCoprocessStatusChangeNotification
@@ -2654,6 +2655,7 @@ ITERM_WEAKLY_REFERENCEABLE
             if (didAttach) {
                 runCommand = NO;
                 attachedToServer = YES;
+                [aSession cloneStateDidAttach];
                 if (aSession->_conductor &&
                     ![[iTermSSHClientProcessLocator sharedInstance] hasSSHClientAmongDescendantsOf:aSession->_shell.pid]) {
                     // The job survived but its ssh didn't (it died while iTerm2 was down), so
@@ -3222,6 +3224,8 @@ ITERM_WEAKLY_REFERENCEABLE
         [_shell attachToServer:serverConnection completion:^(iTermJobManagerAttachResults results) {
             if (!(results & iTermJobManagerAttachResultsAttached)) {
                 [self brokenPipe];
+            } else {
+                [self cloneStateDidAttach];
             }
             [self->_shell.winSizeController setGridSize:_screen.size
                                                viewSize:_screen.viewSize
@@ -4044,6 +4048,9 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
                 withToken[iTermCloneStateRegistry.tokenEnvironmentVariable] = cloneToken;
                 env = withToken;
             }
+        } else {
+            // A shell this session ran before is gone, and its state with it.
+            [self cloneStateLocalShellDidEnd];
         }
         [self fetchAutoLogFilenameWithCompletion:^(NSString * _Nullable autoLogFilename) {
             [_logging stop];
@@ -29030,6 +29037,7 @@ static NSString *IT2AuthorizationAnnouncementIdentifier(NSString *guid) {
 // must not start framer recovery, which would type base64 “recover” into the shell and
 // leave a recovery conductor holding the keyboard (F-970).
 - (void)forgetRestoredConductorWhoseSSHEnded {
+    [self cloneStateConnectionDidEndWithDepth:0];
     NSMutableArray<NSString *> *clientUniqueIDs = [NSMutableArray array];
     for (iTermConductor *conductor = _conductor; conductor; conductor = conductor.parent) {
         if (conductor.clientUniqueID.length) {

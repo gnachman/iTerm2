@@ -124,6 +124,61 @@ final class CloneStateRegistryTests: XCTestCase {
         XCTAssertNil(registry.state(for: .local))
     }
 
+    /// What a session server keeps: registered and disabled shells, never tokens.
+    func testSavedFormRoundTrip() throws {
+        let local = registry.issueToken(for: .local)
+        XCTAssertEqual(registry.handleReport("\(local):\(keyA):AAA", from: .local), .registered)
+        let remote = registry.issueToken(for: .connection(depth: 0))
+        XCTAssertEqual(registry.handleReport("\(remote):\(keyA):RRR", from: .connection(depth: 0)), .registered)
+        XCTAssertEqual(registry.handleReport("\(remote):\(keyB):XXX", from: .connection(depth: 0)), .disabled)
+        let unused = registry.issueToken(for: .connection(depth: 1))
+        let saved = try XCTUnwrap(registry.savedForm)
+        XCTAssertFalse(saved.contains(local))
+        XCTAssertFalse(saved.contains(remote))
+        XCTAssertFalse(saved.contains(unused))
+
+        let restored = CloneStateRegistry(now: { [unowned self] in self.clock })
+        restored.restore(savedForm: saved)
+        XCTAssertEqual(restored.state(for: .local), "AAA")
+        // The key goes on working; tokens don't.
+        XCTAssertEqual(restored.handleReport(":\(keyA):BBB", from: .local), .updated)
+        XCTAssertEqual(restored.state(for: .local), "BBB")
+        XCTAssertEqual(restored.handleReport("\(local):\(keyB):CCC", from: .local), .rejected("wrong token"))
+        XCTAssertEqual(restored.handleReport(":\(keyB):CCC", from: .local), .rejected("unregistered key"))
+        // Still disabled, and the unused token is gone.
+        XCTAssertEqual(restored.handleReport(":\(keyA):RRR", from: .connection(depth: 0)), .rejected("disabled"))
+        XCTAssertEqual(restored.handleReport("\(unused):\(keyA):NEW", from: .connection(depth: 1)),
+                       .rejected("no token was given to connection(depth: 1)"))
+    }
+
+    func testSavedFormIsNilWithNothingRegistered() {
+        _ = registry.issueToken(for: .local)
+        XCTAssertNil(registry.savedForm)
+    }
+
+    /// Anything malformed in a saved form is left out, so it can't plant a bad key or state.
+    func testRestoreIgnoresMalformedEntries() {
+        let restored = CloneStateRegistry(now: { [unowned self] in self.clock })
+        restored.restore(savedForm: "not json")
+        XCTAssertNil(restored.state(for: .local))
+        restored.restore(savedForm: #"[{"key":"short","state":"AAA","disabled":false},{"depth":0,"key":"\#(keyA)","state":"a b","disabled":false},{"depth":1,"key":"\#(keyA)","state":"OK","disabled":false}]"#)
+        XCTAssertNil(restored.state(for: .local))
+        XCTAssertNil(restored.state(for: .connection(depth: 0)))
+        XCTAssertEqual(restored.state(for: .connection(depth: 1)), "OK")
+    }
+
+    func testDidChangeIsCalled() {
+        var calls = 0
+        registry.didChange = { calls += 1 }
+        let token = registry.issueToken(for: .local)
+        _ = registry.handleReport("\(token):\(keyA):AAA", from: .local)
+        // Nothing changes for these.
+        _ = registry.handleReport(":\(keyB):BBB", from: .local)
+        registry.expireUnusedTokens()
+        registry.revokeAll()
+        XCTAssertEqual(calls, 3)
+    }
+
     func testDiscardConnections() {
         let local = registry.issueToken(for: .local)
         let outer = registry.issueToken(for: .connection(depth: 0))
