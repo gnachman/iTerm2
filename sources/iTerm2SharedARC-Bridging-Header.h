@@ -7,6 +7,7 @@
 #import "DebugLogging.h"
 #import "DVRBuffer.h"
 #import "FMDatabase.h"
+#import "NSApplication+iTerm.h"
 #import "NSBundle+iTerm.h"
 #import "NSHost+iTerm.h"
 #import "NSSavePanel+iTerm.h"
