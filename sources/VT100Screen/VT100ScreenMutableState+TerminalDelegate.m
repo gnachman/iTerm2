@@ -2038,6 +2038,7 @@ typedef struct {
 
 - (void)terminalShowAltBuffer {
     DLog(@"begin");
+    self.screenChosenSinceSessionSwitched = YES;
     [self showAltBuffer];
 }
 
@@ -2053,6 +2054,7 @@ typedef struct {
 
 - (void)terminalShowPrimaryBuffer {
     DLog(@"begin");
+    self.screenChosenSinceSessionSwitched = YES;
     [self showPrimaryBuffer];
 }
 

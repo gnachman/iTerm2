@@ -10,10 +10,24 @@
 #import "PTYTextView.h"
 #import "SearchResult.h"
 #import "VT100Screen.h"
+#import "VT100ScreenMutableState.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermController.h"
 
 static NSString *const stateKey = @"session guids with changed screens";
+
+// True if the terminal was told to show the main or alternate screen, by a program, a reset or
+// the menu, since -setShowAlternateScreen:announce: last switched screens. The screen showing
+// is then the one the program asked for, and a screen recorded before that is out of date.
+static BOOL iTermGlobalSearchScreenChosenSinceLastSwitch(PTYSession *session) {
+    __block BOOL chosen = NO;
+    [session.screen performBlockWithJoinedThreads:^(VT100Terminal *terminal,
+                                                    VT100ScreenMutableState *mutableState,
+                                                    id<VT100ScreenDelegate> delegate) {
+        chosen = mutableState.screenChosenSinceSessionSwitched;
+    }];
+    return chosen;
+}
 
 @implementation iTermGlobalSearchResult
 
@@ -23,7 +37,9 @@ static NSString *const stateKey = @"session guids with changed screens";
     [sessionGuidsWithChangedScreens enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSNumber *obj, BOOL *stop) {
         // The session may be a workgroup peer that is no longer the selected one, so it isn't in a tab.
         PTYSession *session = [[iTermController sharedInstance] anySessionWithGUID:key];
-        if (session) {
+        // If the session has closed, or its program has since chosen the screen that is showing,
+        // there is nothing to restore.
+        if (session && !iTermGlobalSearchScreenChosenSinceLastSwitch(session)) {
             [session setShowAlternateScreen:obj.boolValue announce:announce];
         }
     }];
@@ -100,6 +116,13 @@ static NSString *const stateKey = @"session guids with changed screens";
         if (!sessionGuidsWithChangedScreens) {
             sessionGuidsWithChangedScreens = [NSMutableDictionary dictionary];
             state[stateKey] = sessionGuidsWithChangedScreens;
+        }
+        if (iTermGlobalSearchScreenChosenSinceLastSwitch(self.session)) {
+            // A program, a reset or the menu chose a screen after the session last switched
+            // screens for a result, for example when a full-screen program exited while the main
+            // screen was showing. The recorded screen is then out of date, because the screen
+            // showing now is the one that was asked for.
+            [sessionGuidsWithChangedScreens removeObjectForKey:self.session.guid];
         }
         NSNumber *recordedScreen = sessionGuidsWithChangedScreens[self.session.guid];
         if (recordedScreen != nil && recordedScreen.boolValue == shouldShowAlternateScreen) {
