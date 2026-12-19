@@ -22,6 +22,13 @@ How to use it:
 
 Things only the owner can do, noted on 2026-11-20 at his request.
 
+0. **Allow Automation on VM2 for the stress harness** (2026-12-19). The
+   harness drives the app under test with AppleScript, and macOS on VM2
+   asks at the VM's screen whether `sshd-keygen-wrapper` may control
+   iTerm2. While at VM2, have the orchestrator start one short harness run
+   against the instrumented build and click Allow when that prompt appears;
+   details in Q23 item 2.
+
 1. **Enable the commit hooks in each checkout** (done by the owner in
    `~/git/iterm2-alt` on 2026-11-20, which covers its linked worktrees;
    `~/git/iterm2-alt11` and `~/git/iterm2` remain): run `make install-hooks`
@@ -867,16 +874,20 @@ except where an item says it waits.
    failure. Still open: `+load`, `+initialize` and a `-dealloc` whose port
    has no `deinit` fail the comparison until a rule exists
    ([phase0.md §9](phase0.md)).
-2. **The stress harness.** `tools/perf/run_stress_test.sh` could not run beside
-   another iTerm2 when this was asked (it drove the app by name; since
-   2026-11-22 it addresses the app by path and process, and runs beside
-   other instances). Recommended at the time: accept
-   `ModernTests/StressStreamReplayTests.swift` in its place for the integer
-   discovery run of [translation-rules.md §1](translation-rules.md). The
-   replay does not reach PTY reading and task code, the text view, Metal or
-   windowed paths. Otherwise run the harness by hand against a sanitized
-   build with every other iTerm2 quit
-   ([integer-findings.md](integer-findings.md), Limits).
+2. **The stress harness.** ANSWERED 2026-12-19: “Run the harness once
+   against a sanitized build on VM2.” (decisions.md). Tried the same day and
+   blocked, which raises a new question: the harness drives the app only
+   with AppleScript, and macOS on VM2 asks at the VM's screen whether
+   `sshd-keygen-wrapper` (the process behind every ssh session) may control
+   iTerm2. With nobody there to answer, the event times out after two
+   minutes and the harness exits. Recommended: when you are at VM2, have the
+   orchestrator start one short harness run against the instrumented build
+   and click Allow when the prompt appears; the full run then needs nobody,
+   if the consent holds for that build (whether it survives a rebuild of an
+   ad hoc signed app was not checked). The alternative is a driver for the
+   harness that types through `vmctl` instead of sending Apple Events, a
+   larger change. What a launch alone found is in
+   [integer-findings.md](integer-findings.md) section 11.
 3. **The performance regression rule.** ANSWERED 2026-11-22, and
    simplified by the owner on 2026-11-23. Time and rate metrics are
    estimated by the best sample (“Given the variance you should take the

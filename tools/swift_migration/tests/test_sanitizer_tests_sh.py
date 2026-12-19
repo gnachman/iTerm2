@@ -907,6 +907,37 @@ class SanitizerAppJobsTests(ScriptTestCase):
             self.assertEqual(status, 2, (args, out))
             self.assertEqual(calls, [], args)
 
+    def test_default_build_has_both_groups_and_no_sign_change(self):
+        status, out, calls = self.run_script()
+        self.assertEqual(status, 0, out)
+        (call,) = calls
+        cflags = self.setting(call, "OTHER_CFLAGS")
+        both = "nullability," + INTEGER_GROUP
+        self.assertIn("-fsanitize=" + both + " -fsanitize-recover=" + both, cflags)
+        self.assertNotIn("implicit-integer-sign-change", cflags)
+        self.assertEqual(self.setting(call, "SYMROOT"),
+                         os.path.join(self.root, "tmp", "sanitizers", "app", "Build"))
+
+    def test_integer_sign_builds_the_integer_sign_modes_checks(self):
+        # The flags of sanitizer_tests.sh's integer-sign mode, for the iTerm2
+        # scheme, in a build directory of its own, without the nullability
+        # group.
+        status, out, calls = self.run_script("--integer-sign", "--jobs", "2")
+        self.assertEqual(status, 0, out)
+        (call,) = calls
+        self.assertEqual(call["args"][0], "build")
+        self.assertEqual(SuiteOptionTests.follows(call, "-scheme"), ["iTerm2"])
+        self.assertEqual(SuiteOptionTests.follows(call, "-jobs"), ["2"])
+        cflags = self.setting(call, "OTHER_CFLAGS")
+        self.assertIn("-fsanitize=" + INTEGER_GROUP + " -fsanitize-recover=" + INTEGER_GROUP, cflags)
+        self.assertIn(SIGN_CFLAGS, cflags)
+        self.assertIn("-fsanitize-ignorelist=", cflags)
+        self.assertNotIn("nullability", cflags)
+        self.assertEqual(self.setting(call, "OTHER_LDFLAGS"), "$(inherited) -fsanitize=" + INTEGER_GROUP)
+        self.assertEqual(self.setting(call, "SYMROOT"),
+                         os.path.join(self.root, "tmp", "sanitizers", "app-integer-sign", "Build"))
+        self.assertIn(os.path.join("app-integer-sign", "Build", "Development", "iTerm2.app"), out)
+
 
 # An otool that writes its lines one at a time, the matching line first, then
 # about a megabyte more: far more than a pipe holds, so once a reader that

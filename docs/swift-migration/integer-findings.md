@@ -9,7 +9,9 @@ the integer sanitizers saw truncation, sign change, overflow or a bad float
 conversion while the whole ModernTests suite ran on the Objective-C, each
 read, judged, and paired with what a port of that line must do. Sections 1
 to 4 are the first run (no sign changes, no stress inputs); sections 7 to 10
-are the second run, which added both.
+are the second run, which added both; sections 11 and 12 are a launch of an
+instrumented app on VM2, where the stress harness was to run and could not
+yet (section 5).
 
 ## 1. The run
 
@@ -311,18 +313,24 @@ is not an integer finding and is preserved.)
   behavior that a great deal of code relies on; the wrap shows up only where
   its result is then converted to a signed type (entries 7.10 and 7.12 are
   of that kind).
-- **The stress harness itself was not run.** (What follows describes the
-  harness as it was then. Since 2026-11-22 it addresses the app under test
-  by path and process and runs beside other instances:
-  [performance.md](performance.md).) `tools/perf/run_stress_test.sh`
-  refused to start while any iTerm2 runs (`pgrep -x iTerm2`), drives the app
-  with AppleScript `tell application "iTerm2"`, which resolves by name and,
-  with the owner's iTerm2 running, would drive the owner's app (the
-  Development build has the same bundle identifier,
-  `com.googlecode.iterm2`), launches through LaunchServices (`open -a`),
-  and its `--inject` option sends keys through System Events, which is
-  accessibility automation. It cannot run beside the owner's iTerm2, and
-  making it do so would mean replacing its whole driver.
+- **The stress harness itself has still not run under the sanitizers.**
+  When the second run was made, `tools/perf/run_stress_test.sh` could not
+  run beside the owner's iTerm2 (since 2026-11-22 it addresses the app under
+  test by path and process: [performance.md](performance.md)). On
+  2026-12-19 the owner chose to run it once against a sanitized build on
+  VM2 (decisions.md). The attempt that day got as far as the harness's first
+  AppleScript command and stopped there (section 11): every step of its
+  driver (window bounds, new tabs, `write text`, `is at shell prompt`) is an
+  Apple Event sent to the app, and macOS asks at the VM's screen whether
+  `sshd-keygen-wrapper`, the responsible process of every ssh session, may
+  control iTerm2. Nobody answers there, so the event times out (-1712) after
+  two minutes and the harness exits. No mode can run until that Automation
+  consent is given at the VM's screen; `--inject` would also need consent
+  to control System Events. What is now known: the instrumented build
+  (`tools/swift_migration/sanitizer_app.sh --integer-sign`) runs on VM2
+  with a window, a login shell and the Metal renderer, and `open -n`, which
+  the harness launches with, passes `UBSAN_OPTIONS` to the app, so the
+  reports reach the `log_path` directory.
 - **Its inputs were replayed instead.**
   `ModernTests/StressStreamReplayTests.swift` feeds, through the pty path of
   a `VT100Screen` (parser, token executor, screen, line buffer) in reads of
@@ -342,13 +350,11 @@ is not an integer finding and is preserved.)
   (`PTYTextView` and its drawing), the Metal renderer drawing real frames,
   and every path that needs a window or a screen (`PTYSession`'s windowed
   configuration, resizing, the backing scale factor; 7.14 and 7.15 are
-  reached only because the harness leaves that factor at 0). Only the
-  harness, run by hand with the app, would cover those.
-- **Open question for the owner.** Accept
-  `ModernTests/StressStreamReplayTests.swift` in place of running
-  `tools/perf/run_stress_test.sh` under the integer sanitizers for
-  translation-rules.md section 1's discovery run, or run the harness by
-  hand, against a sanitized build, with every other iTerm2 quit?
+  reached only because the harness leaves that factor at 0). A launch of
+  the instrumented app on VM2 reached the task setup, the session server
+  client and the Metal frame state with an idle shell (section 11); program
+  output under stress through those paths, resizing, more than one tab and
+  the legacy renderer are still not covered.
 - **Coverage.** The sanitizer sees only code the tests execute, and at
   `-O0` the `bounds` check covers only indexing into arrays of known size;
   divide-by-zero and shift reported nothing in either run. The first run's
@@ -627,20 +633,87 @@ without a report last, by severity:
    Development builds and ModernTests): treat `last > now` as just heard from; `fix` commit, test
    first with the injected clock (`bugs.md`).
 
-Not on the list, because the C is intended and the port only has to follow
-section 8: 7.3, 7.5, 7.8, 7.10, 7.12, and the intended wraps of section 3.
+Not on the list, because the C is intended or benign and the port only has to follow
+section 8 or section 12: 7.3, 7.5, 7.8, 7.10, 7.12, the intended wraps of
+section 3, and 11.1 to 11.3.
 The hazard at `VT100ScreenMutableState.m:7263` (8.2) needs a test before it
 needs a fix.
 
-The stress harness itself, by hand (UNVERIFIED: none of this was run).
-What was known then: the harness refused to start while any other iTerm2
-ran and addressed the app by name, so every other instance had to be quit
-first (no longer so since 2026-11-22: [performance.md](performance.md)); it
-takes the app's path and a `--suite=NAME` option; and
-`tools/swift_migration/sanitizer_app.sh` builds a sanitized app at
-`tmp/sanitizers/app/Build/Development/iTerm2.app` with the nullability and
-integer groups but not the sign-change flags. What is not known: whether
-the reports would be collected at all. The harness launches the app with
-`open -a`, and whether that passes `UBSAN_OPTIONS` (and so `log_path`) from
-the shell to the app was not checked; if it does not, the reports go to
-the app's stderr and are lost.
+The stress harness itself, under the sanitizers, is still to be run
+(section 5). The build is
+`tools/swift_migration/sanitizer_app.sh --integer-sign`
+(`tmp/sanitizers/app-integer-sign/Build/Development/iTerm2.app`, the
+integer-sign mode's checks, recovering). It runs on VM2, which has the same
+Xcode as the build machine (the app loads the UBSan runtime from the
+toolchain by absolute path). `open -n` passes `UBSAN_OPTIONS` to the app, so
+the harness collects reports if it is started with `UBSAN_OPTIONS`
+(including `log_path`) in its environment, with `--suite=qa` so that
+`tools/vm/qa.sh --host vm2 quit` and `clean` deal with what it leaves. What
+blocks it is the Automation consent of section 5.
+
+## 11. A launch of the instrumented app on VM2 (the harness did not run)
+
+| | |
+|---|---|
+| Date | 2026-12-19 |
+| Build | `tools/swift_migration/sanitizer_app.sh --integer-sign`: the iTerm2 scheme, Development, with the checks of the `integer-sign` mode, recovering; Objective-C, C and C++ only |
+| Where | VM2 (macOS 27.0.1, arm64), the app copied there and launched with `-suite qa` and `UBSAN_OPTIONS` naming a report directory |
+| What ran | Two launches by `open -n`: one by hand, idle for about 15 seconds; one by `run_stress_test.sh --suite=qa --mode=normal --tabs=1 -t 5`, which waited two minutes on its first Apple Event and then ended the app (section 5). Each instance showed one window with a login shell at its prompt. No stress output ran |
+| Renderer | The Metal renderer (`iTermMetalPerFrameState` reported); the legacy renderer did not run |
+| Reports | 11 at 11 locations in each instance, the same locations in both, all in scope: sign change 7, signed truncation 2, truncation that also changes sign 2 |
+
+Six of the eleven locations are already in section 7: 7.1 and 7.2 (now
+`iTermMetalPerFrameState.m:1740`), 7.3, 7.4, 7.9 and 7.10, with the same
+values. The other five, at three causes, are new; ModernTests did not reach
+them in the second run, since they need a real session, its task or a
+beta-only check:
+
+| # | Location | Expression | Kind | Values seen | Reached from | Verdict |
+|---|---|---|---|---|---|---|
+| 11.1 | `sources/Infrastructure/iTermThreadSafety.m:314:18` and `:325:5` | `_magic = 0xdeadbeef;` in `-[iTermCallback initWithThread:block:]`, and `assert(_magic == 0xdeadbeef);` in `-dealloc` (`int _magic`, compiled when `CHECK_DOUBLE_INVOKES`, which is `BETA`) | sign change | `unsigned` 3735928559 to `int` -559038737, and back | every `iTermCallback` at launch | intended canary, benign |
+| 11.2 | `sources/Tasks/iTermFileDescriptorMultiClient.m:452:12` | `return (long long)result;` from `unsigned long long MakeUniqueID(void)` | sign change | `long long` -8350595680220334378 to `unsigned long long` 10096148393489217238 | launching the session's task through the session server | benign, unintended |
+| 11.3 | `sources/Tasks/iTermTTYState.c:54:24` and `:55:25` | `term->c_cc[VEOL] = -1;` and `term->c_cc[VEOL2] = -1;` in `iTermTTYStateInit` | signed truncation | `int` -1 to `cc_t` 255 | every new session's terminal settings | intended sentinel |
+
+Totals for the new locations: no real bug; benign but unintended 1 (11.2);
+intended canary or sentinel 2 (11.1, 11.3). None goes on the work list
+(section 10).
+
+The raw reports are kept in the lane that ran them, under
+`tmp/stress-vm/reports/` (not committed).
+
+## 12. Each location of the launch
+
+### 12.1 `iTermThreadSafety.m:314` and `:325`: a canary in an `int` (intended)
+
+`_magic` is an `int`, and `0xdeadbeef` is an `unsigned int` constant, so the
+store gives -559038737 and the comparison in `-dealloc` converts it back to
+`unsigned`, where it equals the constant again. The canary detects use of a
+freed callback in beta builds and works as intended; only the field's type
+is mismatched.
+
+Port: a `UInt32` field holding `0xDEADBEEF`, so that neither the store nor
+the comparison converts anything; never `it_narrow`, which would assert on
+every callback in a beta build.
+
+### 12.2 `iTermFileDescriptorMultiClient.m:452`: a random identifier cast to signed and back (benign, unintended)
+
+`MakeUniqueID` builds a 64-bit `unsigned long long` from two random 32-bit
+halves, casts it to `long long` and returns it as `unsigned long long`
+again. The round trip keeps every bit, so the identifier is unchanged; the
+cast to `long long` does nothing useful. The run saw it on the identifier of
+the first session's launch request.
+
+Port: compute and return a `UInt64` with no signed step, for example
+`UInt64(high) << 32 | UInt64(low)`; no conversion and no helper.
+
+### 12.3 `iTermTTYState.c:54` and `:55`: -1 stored in a `cc_t` (intended sentinel)
+
+`c_cc` holds `cc_t`, an `unsigned char`. Storing -1 gives 0xFF, which is
+`_POSIX_VDISABLE` on macOS: the end-of-line characters are disabled. The
+value is the one the code means.
+
+Port: if this C file is ported, store `0xFF` in the `cc_t`, with a comment
+that it is `_POSIX_VDISABLE`, which disables the character and which Swift
+does not import (the macro is a cast, so `cc_t(_POSIX_VDISABLE)` does not
+compile); never `it_narrow(-1, ...)`, which would assert for every new
+session.
