@@ -243,6 +243,45 @@
     [[iTermBuiltInFunctions sharedInstance] registerFunction:func namespace:@"iterm2"];
 }
 
+// The error for arguments that cannot make a poly-modal alert, or nil when they can. Code 1: the
+// checkboxes and their defaults differ in number. Code 2: a combo box item is not a string. Code
+// 3: a checkbox default is neither a number nor a string.
++ (NSError *)polyModalInputErrorForCheckboxes:(NSArray *)checkboxes
+                             checkboxDefaults:(NSArray *)checkboxDefaults
+                                comboboxItems:(NSArray *)comboboxItems {
+    BOOL allItemsAreStrings = YES;
+    for (id item in comboboxItems) {
+        if (![item isKindOfClass:[NSString class]]) {
+            allItemsAreStrings = NO;
+            break;
+        }
+    }
+    BOOL allDefaultsHaveIntegerValues = YES;
+    for (id value in checkboxDefaults) {
+        if (![value isKindOfClass:[NSNumber class]] && ![value isKindOfClass:[NSString class]]) {
+            allDefaultsHaveIntegerValues = NO;
+            break;
+        }
+    }
+    NSInteger code;
+    NSString *errorMessage;
+    if (!allItemsAreStrings) {
+        code = 2;
+        errorMessage = NSLocalizedStringWithDefaultValue(@"PolyModalAlert.ComboBoxItemNotString", nil, [NSBundle mainBundle], @"Every combo box item must be a string", @"Error when a script gives a poly-modal alert a combo box item that is not a string, such as a number");
+    } else if (checkboxes.count != checkboxDefaults.count) {
+        code = 1;
+        errorMessage = NSLocalizedStringWithDefaultValue(@"PolyModalAlert.CheckboxDefaultsMismatch", nil, [NSBundle mainBundle], @"Number of checkboxes does not match number of defaults", @"Error when the checkboxes and checkboxDefaults arrays have different lengths");
+    } else if (!allDefaultsHaveIntegerValues) {
+        code = 3;
+        errorMessage = NSLocalizedStringWithDefaultValue(@"PolyModalAlert.CheckboxDefaultNotNumber", nil, [NSBundle mainBundle], @"Every checkbox default must be a number", @"Error when a script gives a poly-modal alert a checkbox default that is not a number, such as None or a list");
+    } else {
+        return nil;
+    }
+    return [NSError errorWithDomain:@"iTermPolyModalAlertError"
+                               code:code
+                           userInfo:@{NSLocalizedDescriptionKey: errorMessage}];
+}
+
 + (void)showPolyModalAlert:(NSString *)title
                   subtitle:(NSString *)subtitle
                    buttons:(NSArray<NSString *> *)buttons
@@ -254,6 +293,17 @@
                 alertWidth:(NSNumber *)alertWidth
                   windowID:(NSString *)windowID
                 completion:(iTermBuiltInFunctionCompletionBlock)completion {
+    // A script can put any JSON value in the arrays, so elements that the controls cannot use
+    // fail the call here, before anything is built or shown.
+    NSError *inputError = [self polyModalInputErrorForCheckboxes:checkboxes
+                                                checkboxDefaults:checkboxDefaults
+                                                   comboboxItems:comboboxItems];
+    if (inputError) {
+        if (completion) {
+            completion(nil, inputError);
+        }
+        return;
+    }
     NSAlert *alert = [[NSAlert alloc] init];
     alert.messageText = title;
     alert.informativeText = subtitle;
@@ -276,16 +326,6 @@
         }
         [stackViews addObject:comboBox];
         polyModalItems.comboBox = comboBox;
-    }
-    if ([checkboxes count] != [checkboxDefaults count]) {
-        if (completion) {
-            NSString *errorMessage = NSLocalizedStringWithDefaultValue(@"PolyModalAlert.CheckboxDefaultsMismatch", nil, [NSBundle mainBundle], @"Number of checkboxes does not match number of defaults", @"Error when the checkboxes and checkboxDefaults arrays have different lengths");
-            NSError *error = [NSError errorWithDomain:@"iTermPolyModalAlertError"
-                                                 code:1
-                                             userInfo:@{NSLocalizedDescriptionKey: errorMessage}];
-            completion(nil, error);
-        }
-        return;
     }
     if ([checkboxes count] > 0) {
         NSMutableArray *checkboxViews = [NSMutableArray array];
