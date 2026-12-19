@@ -172,6 +172,15 @@
       "profileTypes" : 3
     },
     {
+      "displayName" : "Hide title bar and window buttons",
+      "identifier" : "HideTitleBar",
+      "keywordPhrases" : [
+        "Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window.",
+        "Hide title bar and window buttons"
+      ],
+      "profileTypes" : 3
+    },
+    {
       "displayName" : "New tabs open at end of tab bar",
       "identifier" : "AddNewTabAtEndOfTabs",
       "keywordPhrases" : [
@@ -509,10 +518,10 @@
         "action" : "settingChanged:",
         "class" : "NSButton",
         "nextKeyView" : "key:DimInactiveSplitPanes",
-        "title" : "Show line under title bar when the tab bar is not visible",
-        "toolTip" : "If this is on then transparency can be toggled window-by-window under View>Use Transparency"
+        "title" : "Hide title bar and window buttons",
+        "toolTip" : "Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window."
       },
-      "key" : "EnableDivisionView",
+      "key" : "HideTitleBar",
       "range" : [
         0,
         2147483647
@@ -524,10 +533,10 @@
         "action" : "settingChanged:",
         "class" : "NSButton",
         "nextKeyView" : "key:DimInactiveSplitPanes",
-        "title" : "Show proxy icon in window title bar",
-        "toolTip" : "Enables an icon in the window title bar that represents the current working directory."
+        "title" : "Show line under title bar when the tab bar is not visible",
+        "toolTip" : "If this is on then transparency can be toggled window-by-window under View>Use Transparency"
       },
-      "key" : "EnableProxyIcon",
+      "key" : "EnableDivisionView",
       "range" : [
         0,
         2147483647
@@ -670,6 +679,21 @@
         "toolTip" : "For this setting to take effect you must disable \"Native full screen windows\" in Settings > General. If this setting is enabled, the menu bar will remain visible. This is useful for multi-monitor systems."
       },
       "key" : "HideMenuBarInFullscreen",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:HideTitleBar",
+        "title" : "Show proxy icon in window title bar",
+        "toolTip" : "Enables an icon in the window title bar that represents the current working directory."
+      },
+      "key" : "EnableProxyIcon",
       "range" : [
         0,
         2147483647

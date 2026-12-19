@@ -247,6 +247,13 @@ final class AppearanceWindowsPage: SettingsPage {
                                                      defaultValue: "Draws a border around the window when the OS otherwise would not. This is effective in light mode or when the window contains a transparent pane.",
                                                      comment: "Tooltip of the checkbox that gives windows a border"))
                     .onChange(AppearanceChange.refresh),
+                .checkbox(LocalizedStringResource("Settings.Appearance.Windows.HideTitleBar",
+                                                  defaultValue: "Hide title bar and window buttons",
+                                                  comment: "Checkbox: windows have no title bar and no close, minimize, and zoom buttons"),
+                          .hideTitleBar)
+                    .toolTip(LocalizedStringResource("Settings.Appearance.Windows.HideTitleBarToolTip",
+                                                     defaultValue: "Removes the title bar and the close, minimize, and zoom buttons from windows. Drag the margin around the terminal to move a window.",
+                                                     comment: "Tooltip of the checkbox that hides the title bar and window buttons")),
                 .checkbox(LocalizedStringResource("Settings.Appearance.Windows.HideScrollbars",
                                                   defaultValue: "Hide scrollbars",
                                                   comment: "Checkbox: sessions have no scroll bars"),

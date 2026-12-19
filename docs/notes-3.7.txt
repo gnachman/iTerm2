@@ -40,6 +40,9 @@ New Features:
   letters, while other text stays in its cells.
   Turn it on in the new Settings window, under
   General > Experimental.
+- Settings > Appearance > Windows > “Hide title
+  bar and window buttons” removes the title bar
+  from windows.
 
 Improvements:
 - A workgroup’s “Auto-request review when
@@ -148,6 +151,9 @@ Improvements:
   into, such as “Farben” for “Farbe” in German.
   Before, it knew only English word endings and
   applied them to every language.
+- A window with the “No Title Bar” style can be
+  moved by dragging the margin around the
+  terminal.
 
 Bug Fixes:
 - A key binding on a dead key (such as ⌘` on a

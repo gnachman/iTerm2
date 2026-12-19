@@ -1233,6 +1233,9 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
 }
 
 - (void)mouseDown:(NSEvent *)event {
+    if ([self dragWindowIfMouseDownInMargin:event]) {
+        return;
+    }
     [_webQuickLook mouseDownFollowingLink:[_mouseHandler mouseDownWillFollowLink:event]];
     [_selectCommandTimer invalidate];
     [_selectCommandTimer release];
@@ -1306,6 +1309,17 @@ static NSString *iTermStringForEventPhase(NSEventPhase eventPhase) {
     }
     // Also check pill container areas
     return [self buttonInPillContainerAtPoint:point] != nil;
+}
+
+// Whether a click here folds a block: the mouse-up handler folds when the click is in the left margin
+// on a line of a foldable block.
+- (BOOL)mouseIsOverBlockFoldIndicatorInEvent:(NSEvent *)event {
+    const NSPoint point = [self convertPoint:event.locationInWindow fromView:nil];
+    if (point.x < 0 || point.x >= [iTermPreferences sideMargins] + PTYTextViewMarginClickGraceWidth) {
+        return NO;
+    }
+    const int line = [self coordForPoint:point allowRightMarginOverflow:NO].y;
+    return line >= 0 && [self foldableBlockIDOnLine:line] != nil;
 }
 
 // Find the button that should handle a click at the given point if it's within a pill container
