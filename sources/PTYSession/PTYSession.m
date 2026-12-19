@@ -170,7 +170,6 @@
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarUnreadCountController.h"
 #import "iTermStatusBarViewController.h"
-#import "iTermSwiftyStringGraph.h"
 #import "iTermSystemVersion.h"
 #import "iTermTermkeyKeyMapper.h"
 #import "iTermTextExtractor.h"

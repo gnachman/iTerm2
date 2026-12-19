@@ -2816,3 +2816,19 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - translation-rules.md (the rule that says to call `intValue` as the Objective-C did) does not say that Swift's `NSNumber.intValue` is Objective-C's `integerValue`; the Swift form of Objective-C's truncating `-intValue` is `int32Value`. The iTermMultiServerMessage dossier's first plan used `intValue` for a descriptor, which does not compile against `close(_: Int32)` and keeps 2^31 where the Objective-C guard rejected it. Found 2026-12-17; the rule could name `int32Value`.
 
 - `BidiCopyLogicalRangeTests.testVisualFullLineSweepCopiesLogicalSentence` failed once in a parallel whole-suite run on 2026-12-17 (job 20261217-053929-24535-0, a gate for a change to iTermMultiServerMessage.h and its tests only) and passed in two serial runs of its class right after (job 20261217-055610-33821-0). The parallel log does not name the assertion. A flaky test outside the migration; it held a gate for one more whole-suite run.
+
+## `-[iTermVariableDesignator initWithVariables:path:]` gets nil for its nonnull parameters, noted 2026-12-18
+
+- **Where:** `sources/Language/iTermVariableScope.m`, `designatorForPath:` (near line 341) passing the results of
+  `ownerOfTerminalForPath:forWriting:terminal:` to the private initializer declared under `NS_ASSUME_NONNULL` (near line 28).
+- **What:** a path whose first part names no frame (`nosuch.x`) has no owner and no terminal name, so both arguments are nil.
+  The nullability sanitizer reports `invalid-null-argument` at iTermVariableScope.m:346. Behavior is fine: such a designator
+  equals no other, so it never closes a cycle. A user reaches it with a badge, auto name or title format that refers to a
+  scope that does not exist (a typo such as `\(sesion.name)`), when the session checks its strings for a cycle.
+- **Meanwhile:** iTermSwiftyStringGraph's port leaves out the test of an unresolvable path, which ends the test host under
+  `-nullability`.
+- **Possible fix:** declare both parameters of `initWithVariables:path:` `nullable`, which changes no behavior, and add
+  to ModernTests/iTermSwiftyStringGraphTests.swift a test that adds an edge from `nosuch.x` to itself in a scope with one
+  unnamed frame and expects no cycle. That test fails the `-nullability` verdict without the declaration change and passes
+  with it.
+- **Found:** 2026-12-18, by the iTermSwiftyStringGraph author's first `-nullability` run of its tests.
