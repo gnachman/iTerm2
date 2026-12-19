@@ -9,7 +9,8 @@
 //  several clients repairing at once, or a crash partway through, converge.
 //
 //  Nothing the user ran is killed: a pane that is not a member is untagged or moved into a window
-//  of its own. Moving a pane that is alone in its window goes through a new window (a placeholder
+//  of its own. A member that has not started runs nothing of the user's, so a duplicate or unknown
+//  one is killed instead. Moving a pane that is alone in its window goes through a new window (a placeholder
 //  swapped with it, then its old window closed), because tmux would otherwise keep the window and
 //  clients would never see it come or go.
 //
@@ -93,6 +94,52 @@ final class TmuxWorkgroupRepairTests: XCTestCase {
     func testATagForAnUnknownPositionIsRemoved() {
         XCTAssertEqual(firstRepair(panes: ["%0 @1 80x24 \(tag(0))", "%7 @1 40x24 \(tag(9))"], windows: ["@1 "]),
                        .repair(C.releasePane(paneID: 7)))
+    }
+
+    // Issue 13310. A member that has not started runs only the waiting script, so a duplicate or
+    // unknown one is killed: untagged, it would be brought out into a window running nothing that
+    // no workgroup owns. The kill is guarded on the pane still having that waiting tag.
+    func testADuplicateWaitingMemberIsKilled() {
+        let waiting = S.PaneTag(instanceID: "I", position: 1, waiting: true)
+        XCTAssertEqual(firstRepair(panes: ["%0 @1 80x24 \(tag(0))", "%1 @2 80x24 \(tag(1))", "%5 @3 80x24 \(waiting.encoded)"],
+                                   windows: ["@1 ", "@2 \(parked)", "@3 \(parked)"]),
+                       .guardedRepair(C.killWaitingPane(paneID: 5, tag: waiting)))
+    }
+
+    func testAWaitingMemberAtAnUnknownPositionIsKilled() {
+        let waiting = S.PaneTag(instanceID: "I", position: 9, waiting: true)
+        XCTAssertEqual(firstRepair(panes: ["%0 @1 80x24 \(tag(0))", "%7 @2 80x24 \(waiting.encoded)"],
+                                   windows: ["@1 ", "@2 \(parked)"]),
+                       .guardedRepair(C.killWaitingPane(paneID: 7, tag: waiting)))
+    }
+
+    // The lower pane ID keeps the member even when it is the one waiting. The duplicate has started
+    // and may be running something, so it is untagged as before, not killed.
+    func testAStartedDuplicateOfAWaitingMemberIsUntagged() {
+        let waiting = S.PaneTag(instanceID: "I", position: 1, waiting: true)
+        XCTAssertEqual(firstRepair(panes: ["%0 @1 80x24 \(tag(0))", "%1 @2 80x24 \(waiting.encoded)", "%5 @3 80x24 \(tag(1))"],
+                                   windows: ["@1 ", "@2 \(parked)", "@3 \(parked)"]),
+                       .repair(C.releasePane(paneID: 5)))
+    }
+
+    func testKillWaitingPaneCommand() {
+        let waiting = S.PaneTag(instanceID: "I", position: 1, waiting: true)
+        XCTAssertEqual(C.killWaitingPane(paneID: 5, tag: waiting),
+                       "if -F -t %5 '#{==:#{@iterm2_wg},\(waiting.encoded)}' 'kill-pane -t %5' 'display -p iterm2_wg_guard_failed'")
+    }
+
+    // A guarded repair is followed by a fresh snapshot, like any other.
+    func testAGuardedRepairIsFollowedByASnapshot() {
+        let waiting = S.PaneTag(instanceID: "I", position: 1, waiting: true)
+        var r = Repair(sessionID: 3, instanceID: "I")
+        _ = r.start()
+        XCTAssertEqual(r.didSnapshot(snapshot(panes: ["%0 @1 80x24 \(tag(0))", "%1 @2 80x24 \(tag(1))", "%5 @3 80x24 \(waiting.encoded)"],
+                                              windows: ["@1 ", "@2 \(parked)", "@3 \(parked)"])),
+                       .guardedRepair(C.killWaitingPane(paneID: 5, tag: waiting)))
+        XCTAssertEqual(r.didRepair(), .snapshot(TmuxWorkgroupAdoption.queries(sessionID: 3)))
+        XCTAssertEqual(r.didSnapshot(snapshot(panes: ["%0 @1 80x24 \(tag(0))", "%1 @2 80x24 \(tag(1))"],
+                                              windows: ["@1 ", "@2 \(parked)"])),
+                       .finished(repairs: 1))
     }
 
     // MARK: - Two peers in view

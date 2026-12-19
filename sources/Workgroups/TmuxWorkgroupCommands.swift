@@ -54,6 +54,12 @@ enum TmuxWorkgroupCommands {
         return "if -F -t \(target) '\(condition)' '\(action)' 'display -p \(guardFailedMarker)'"
     }
 
+    /// True if the guard's target pane has exactly this tag. The tag is our own encoding, never
+    /// text tmux reported.
+    private static func paneHasTag(_ tag: TmuxWorkgroupState.PaneTag) -> String {
+        return "#{==:#{\(TmuxWorkgroupState.paneOptionName)},\(tag.encoded)}"
+    }
+
     /// True if the pane is in one of the instance's parked windows. The parked panes are listed by
     /// looping over every window in the session for the parked tag, so the guard is evaluated
     /// against the session; spaces around the IDs keep %3 from matching %30. Verified on tmux 3.2a
@@ -255,7 +261,7 @@ enum TmuxWorkgroupCommands {
     /// but still running the waiting script, until Reload.
     static func startWaitingMember(paneID: Int, tag: TmuxWorkgroupState.PaneTag) -> String {
         return guarded(target: "%\(paneID)",
-                       condition: "#{==:#{\(TmuxWorkgroupState.paneOptionName)},\(tag.encoded)}",
+                       condition: paneHasTag(tag),
                        action: tagPane(paneID: paneID, tag: tag.started))
     }
 
@@ -418,6 +424,16 @@ enum TmuxWorkgroupCommands {
 
     static func killPane(_ paneID: Int) -> String {
         return "kill-pane -t %\(paneID)"
+    }
+
+    /// Kills a member that has not started, so it runs only waitingScript and nothing is lost: a
+    /// duplicate, or a tag for no position. Only while it still has that waiting tag, so a pane
+    /// another client started since is left for the next repair to release instead.
+    static func killWaitingPane(paneID: Int, tag: TmuxWorkgroupState.PaneTag) -> String {
+        it_assert(tag.waiting, "Only a waiting member may be killed by a repair")
+        return guarded(target: "%\(paneID)",
+                       condition: paneHasTag(tag),
+                       action: killPane(paneID))
     }
 
     // MARK: - Lock

@@ -509,6 +509,15 @@ final class TmuxWorkgroupRepairer {
                 }
                 self.perform(self.repair.didRepair())
             }
+        case .guardedRepair(let command):
+            RLog("TmuxWorkgroupRepairer: \(redacted: command, or: "[guarded command]")")
+            gateway.sendGuarded(command) { [weak self] outcome in
+                guard let self else { return }
+                if outcome != .applied {
+                    RLog("TmuxWorkgroupRepairer: a guarded repair did not apply (\(outcome)); the next snapshot shows what is left")
+                }
+                self.perform(self.repair.didRepair())
+            }
         case .finished(let repairs):
             unlockThenFinish(.finished(repairs: repairs))
         case .abandoned:

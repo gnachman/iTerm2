@@ -872,6 +872,53 @@ final class TmuxWorkgroupLiveHarness: XCTestCase {
         XCTAssertTrue(try paneIDs().isSuperset(of: [duplicate, unknown]))
     }
 
+    // Issue 13310. A second waiting member at a position that already has one (two clients created
+    // it, e.g. after one took over the other's lock) runs only the placeholder, so nothing the user
+    // ran is lost by killing it. Untagging it instead strands it in its parked window, the next
+    // repair brings it out, and it is left forever in an ordinary window with no tags, running
+    // `while :; do sleep 86400; done`, which no workgroup owns or removes.
+    func testRepairDoesNotLeaveADuplicateWaitingMemberRunningUntagged() throws {
+        let a = try attach()
+        let (_, peers) = try completeInstance(a)
+        let directory = try temporaryDirectory()
+        let replies = sendList(a, C.createParkedPeer(sessionID: a.sessionID, instanceID: instance,
+                                                     position: 1, width: 80, height: 24,
+                                                     script: C.memberScript(command: C.waitingScript,
+                                                                            directory: directory),
+                                                     waiting: true))
+        let duplicate = try XCTUnwrap(C.paneID(fromReply: replies.first ?? nil))
+        XCTAssertEqual(try problems(a), [.duplicateMember(position: 1, paneID: duplicate),
+                                          .strandedInParkedWindow(paneID: duplicate)])
+
+        XCTAssertEqual(repair(a), .finished(repairs: 1), "killing it also ends its stranding")
+        XCTAssertEqual(try problems(a), [])
+        XCTAssertTrue(try paneIDs().isSuperset(of: peers), "the real members still run")
+        if try paneIDs().contains(duplicate) {
+            let state = try server.lines(["display", "-p", "-t", "%\(duplicate)",
+                                          "tag=#{@iterm2_wg} parked=#{@iterm2_wg_parked}"])
+            XCTFail("the duplicate waiting member is left running the placeholder: \(state)")
+        }
+    }
+
+    // The kill holds only while the pane still has the waiting tag the snapshot saw. A pane that
+    // another client started in between is left alone.
+    func testKillingAWaitingPaneOnlyWhileItIsStillWaiting() throws {
+        let a = try attach()
+        let directory = try temporaryDirectory()
+        let waiting = TmuxWorkgroupState.PaneTag(instanceID: instance, position: 1, waiting: true)
+
+        let started = try makeWaitingPeer(a, directory: directory)
+        _ = sendList(a, [C.tagPane(paneID: started, tag: waiting.started)])
+        wait(for: [guarded(a, C.killWaitingPane(paneID: started, tag: waiting))], timeout: 10)
+        XCTAssertEqual(a.outcomes.removeLast(), .guardFailed)
+        XCTAssertTrue(try paneIDs().contains(started))
+
+        let stillWaiting = try makeWaitingPeer(a, directory: directory)
+        wait(for: [guarded(a, C.killWaitingPane(paneID: stillWaiting, tag: waiting))], timeout: 10)
+        XCTAssertEqual(a.outcomes.removeLast(), .applied)
+        XCTAssertFalse(try paneIDs().contains(stillWaiting))
+    }
+
     // Both clients see the problem and repair at once. The lock serializes them, and the second
     // finds nothing left to do, so the peer is parked once.
     func testTwoClientsRepairingAtOnceRepairOnce() throws {

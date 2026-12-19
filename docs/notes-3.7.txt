@@ -742,3 +742,9 @@ Bug Fixes:
   in Settings > Shortcuts, its highlight faded
   early, and when no switch was needed it stayed
   too long. Fixed.
+- With Workgroups in tmux integration, a
+  workgroup could leave behind an empty tab that
+  ran nothing and was never removed, when two
+  copies of one of its sessions were made before
+  it started (such as Code Review before you
+  send its prompt). Fixed.

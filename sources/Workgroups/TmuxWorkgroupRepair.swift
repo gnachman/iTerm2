@@ -11,8 +11,10 @@
 //  decided from a fresh snapshot, and is followed by another snapshot that shows what is left. So
 //  clients repairing at once, which the lock serializes, or a client that crashes partway, leave
 //  the next one only what is still wrong. Nothing the user runs is killed: a pane that is not a
-//  member is untagged, and panes are moved, never closed. An instance whose leader is gone is being
-//  removed and is left alone.
+//  member is untagged, and panes are moved, never closed. The exception is a pane that claims a
+//  member but has not started, so it runs only the waiting script: it is killed, since untagged it
+//  would be brought out into a window running nothing that no workgroup owns (issue 13310). An
+//  instance whose leader is gone is being removed and is left alone.
 //
 
 import Foundation
@@ -31,6 +33,9 @@ struct TmuxWorkgroupRepair: TmuxWorkgroupLockedRepair {
         case snapshot([String])
         /// Send as one list; report with didRepair().
         case repair([String])
+        /// Send as one guarded command (see TmuxWorkgroupCommands); report with didRepair()
+        /// whatever its outcome, since the next snapshot shows what is left.
+        case guardedRepair(String)
         /// Nothing (more) to repair, or the limit was reached.
         case finished(repairs: Int)
         /// The instance is gone, unreadable, or tmux could not say.
@@ -84,12 +89,12 @@ struct TmuxWorkgroupRepair: TmuxWorkgroupLockedRepair {
             state = .done
             return .abandoned
         }
-        guard let commands = Self.nextRepair(instance: instance, panes: panes, sessionID: sessionID) else {
+        guard let repair = Self.nextRepair(instance: instance, panes: panes, sessionID: sessionID) else {
             state = .done
             return .finished(repairs: repairs)
         }
         state = .repairing
-        return .repair(commands)
+        return repair
     }
 
     mutating func didRepair() -> Action? {
@@ -105,11 +110,11 @@ struct TmuxWorkgroupRepair: TmuxWorkgroupLockedRepair {
         return .snapshot(TmuxWorkgroupAdoption.queries(sessionID: sessionID))
     }
 
-    /// The command list that repairs the first of the instance's problems, or nil if there is
-    /// nothing to repair.
+    /// The repair (.repair or .guardedRepair) for the first of the instance's problems, or nil if
+    /// there is nothing to repair.
     static func nextRepair(instance: TmuxWorkgroupState.Instance,
                            panes: [TmuxWorkgroupState.Pane],
-                           sessionID: Int) -> [String]? {
+                           sessionID: Int) -> Action? {
         guard !instance.problems.contains(.leaderMissing) else {
             return nil
         }
@@ -121,7 +126,10 @@ struct TmuxWorkgroupRepair: TmuxWorkgroupLockedRepair {
         for problem in instance.problems {
             switch problem {
             case let .duplicateMember(_, paneID), let .unknownPosition(paneID, _):
-                return TmuxWorkgroupCommands.releasePane(paneID: paneID)
+                if let tag = waitingTag(ofPaneID: paneID, panes: panes) {
+                    return .guardedRepair(TmuxWorkgroupCommands.killWaitingPane(paneID: paneID, tag: tag))
+                }
+                return .repair(TmuxWorkgroupCommands.releasePane(paneID: paneID))
             case .leaderMissing:
                 return nil
             case let .extraVisiblePeers(host, positions):
@@ -136,13 +144,13 @@ struct TmuxWorkgroupRepair: TmuxWorkgroupLockedRepair {
                         instance.sizeForPosition[position] else {
                     continue
                 }
-                return TmuxWorkgroupCommands.parkPane(sessionID: sessionID,
-                                                      instanceID: instance.instanceID,
-                                                      paneID: paneID,
-                                                      windowID: windowID,
-                                                      sharesWindow: sharesWindow(paneID),
-                                                      width: size.width,
-                                                      height: size.height)
+                return .repair(TmuxWorkgroupCommands.parkPane(sessionID: sessionID,
+                                                              instanceID: instance.instanceID,
+                                                              paneID: paneID,
+                                                              windowID: windowID,
+                                                              sharesWindow: sharesWindow(paneID),
+                                                              width: size.width,
+                                                              height: size.height))
             case let .noVisiblePeer(host):
                 guard let group = instance.peerGroups.first(where: { $0.host == host }),
                       let position = group.hidden.contains(host) ? host : group.hidden.first,
@@ -150,20 +158,32 @@ struct TmuxWorkgroupRepair: TmuxWorkgroupLockedRepair {
                       let windowID = windowOfPane[paneID] else {
                     continue
                 }
-                return TmuxWorkgroupCommands.bringOutPane(sessionID: sessionID,
-                                                          paneID: paneID,
-                                                          windowID: windowID,
-                                                          sharesWindow: sharesWindow(paneID))
+                return .repair(TmuxWorkgroupCommands.bringOutPane(sessionID: sessionID,
+                                                                  paneID: paneID,
+                                                                  windowID: windowID,
+                                                                  sharesWindow: sharesWindow(paneID)))
             case let .strandedInParkedWindow(paneID):
                 guard let windowID = windowOfPane[paneID] else {
                     continue
                 }
-                return TmuxWorkgroupCommands.bringOutPane(sessionID: sessionID,
-                                                          paneID: paneID,
-                                                          windowID: windowID,
-                                                          sharesWindow: sharesWindow(paneID))
+                return .repair(TmuxWorkgroupCommands.bringOutPane(sessionID: sessionID,
+                                                                  paneID: paneID,
+                                                                  windowID: windowID,
+                                                                  sharesWindow: sharesWindow(paneID)))
             }
         }
         return nil
+    }
+
+    /// The pane's tag if it says the member has not started (PaneTag.waiting), so the pane runs
+    /// only TmuxWorkgroupCommands.waitingScript.
+    private static func waitingTag(ofPaneID paneID: Int,
+                                   panes: [TmuxWorkgroupState.Pane]) -> TmuxWorkgroupState.PaneTag? {
+        guard let raw = panes.first(where: { $0.paneID == paneID })?.tag,
+              let tag = TmuxWorkgroupState.PaneTag(encoded: raw),
+              tag.waiting else {
+            return nil
+        }
+        return tag
     }
 }
