@@ -112,7 +112,6 @@
 #import "iTermRecentDirectoryMO+Additions.h"
 #import "iTermRemotePreferences.h"
 #import "iTermRightGutterPanel.h"
-#import "iTermRightGutterPanelRegistry.h"
 #import "iTermRule.h"
 #import "iTermSearchField.h"
 #import "iTermSearchFieldCell.h"
