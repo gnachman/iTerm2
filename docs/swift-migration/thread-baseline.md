@@ -80,6 +80,8 @@ retain and release). None of them is a race report.
 
 ## 2. The races
 
+Accepted: 2.1, 2.3 and 2.4. Resolved: 2.2.
+
 In the first run app frames carried function names but no file and line:
 the Development build keeps its debug information in the object files, and
 neither the sanitizer's symbolizer nor `atos` found it. The run of
@@ -204,6 +206,92 @@ handler. Why the first run did not report it is not known.
 Re-judge when: a port changes what the scheduled handler captures, moves
 the stats code, or ports `iTermMetalDriver`.
 
+### 2.4 A process info's destroyer after a read of its `parent`
+
+| | |
+|---|---|
+| Kind | data race, 8-byte write against 8-byte read |
+| Count | 1 report, from one process, in each of the closing checks' thread runs of 2026-12-17 (`thread-20261217-063228`) and of 2026-12-18 (`thread-20261218-054248`), both in the nightly clone's `tmp/sanitizers/runs/`. The run of 2026-12-17 at 23:18 (`thread-20261217-231855`) did not report it, so an interleaving reaches it only sometimes |
+| Tests | `TabBarOrderWindowTests.testASectionHeadingShowsTheFullPathAsItsToolTip`, on the main thread's stack each time |
+| Variable | the stored `parent` property of an `iTermProcessInfo`: the block is the 192-byte instance, allocated in `ProcessCollection.addProcess(withProcessID:parentProcessID:name:isForeground:)`, and both accesses are at its offset 48 |
+| Verdict | **false report**: reference counting orders the two accesses, and the sanitizer does not treat reference counts as synchronization |
+| Gate | baseline entry 2.4 in `thread-baseline.tsv` |
+
+Write, on a GCD worker thread of the process cache:
+
+```
+@objc iTermProcessInfo.__ivar_destroyer
+object_cxxDestructFromClass(objc_object*, objc_class*) (libobjc.A.dylib)
+__44-[iTermProcessMonitor setProcessInfo:depth:]_block_invoke.11
+-[iTermProcessMonitor setProcessInfo:]
+__33-[iTermProcessCache reallyUpdate]_block_invoke_2
+-[iTermProcessCache reallyUpdate]
+```
+
+Previous read, on the main thread:
+
+```
+iTermProcessInfo.parent.getter
+iTermProcessInfo.foregroundJobAncestorChain()
+iTermProcessInfo.foregroundJobAncestorNames.getter
+-[PTYSession setCurrentForegroundJobProcessInfo:]
+-[PTYSession refreshForegroundJobFromCacheIfAvailable]
+-[PTYSession updateDisplayBecause:]
+```
+
+Heap block of 192 bytes allocated on another worker thread in
+`ProcessCollection.addProcess(withProcessID:parentProcessID:name:isForeground:)`,
+called from `+[iTermProcessCache newProcessCollection]`.
+
+Reasoning from the source. `parent` (`sources/ProcessInfo/iTermProcessInfo.swift`)
+is a strong `var`. Its only assignment in the app is in
+`ProcessCollection.commit()` (`sources/ProcessInfo/iTermProcessCollection.swift`),
+which links each info to the info of its parent process ID. `commit()` has
+two callers, and each calls it on a collection it has just built in a local
+variable, before anything else can reach an info of it:
+`+[iTermProcessCache newProcessCollection]` (`sources/ProcessInfo/iTermProcessCache.m`)
+returns the collection after `commit`, and `-[iTermProcessCache reallyUpdate]`
+publishes it to other threads only afterwards, inside `dispatch_sync` on the
+cache's lock queue, which the sanitizer sees; `SSHProcessInfoProvider.handlePS`
+(`sources/SSH/SSHProcessInfoProvider.swift`) stores its collection only after
+`commit()`. (`child.parent = ...` in `iTermProcessMonitor.m` assigns the
+monitor's own weak `parent`, a property of another class.) So after
+publication nothing writes `parent` but the deinitializer, whose generated
+`__ivar_destroyer` releases it: that release is the reported write. The
+reported read is the main thread walking a foreground job's ancestors in
+`foregroundJobAncestorChain()`, where each step reads `parent` of an info it
+holds strongly (`current`, then the `let info` bound from it), having taken
+that reference from the previous info's `parent` or from the deepest job the
+session keeps. An object's destroyer runs only after its last strong
+reference is released, so it cannot start while the main thread holds one;
+the read ends before the main thread's release, and the release and the
+final release on the cache's queue are atomic operations on the reference
+count that order the two. The sanitizer instruments neither, so it sees a
+read on one thread and a write on another with no edge between them.
+`parent` became a strong reference in the owner's commit “Retain
+foreground-job ancestors via strong parent links”, which is why the
+destroyer now writes the field; no migration unit touches these files.
+
+The baseline's key matches a `parent.getter` read from any caller, not only
+this one, and every reader in the app holds a strong reference to the object
+whose `parent` it reads: the ancestor walks and the diagnostic dump in
+`iTermProcessInfo.swift`, `ClaudeInteractivity.swift`,
+`iTermStatusBarJobComponent.m`, `iTermGraphicSource.m` and
+`iTermProcessCache.m` each read it through a local strong variable. The
+re-judge condition below about a reader without a strong reference applies
+to all of them.
+
+The owner, 2026-12-19, offered the choice of accepting it here after
+confirming by reading that `parent` is assigned only before the object is
+published to other threads, changing the code, or leaving it open
+(owner-queue.md Q53), answered “1”: accept it. decisions.md records it.
+
+Re-judge when: a second writer of `parent` appears, or `parent` is assigned
+after a collection is published (for example a collection updated in place
+instead of built afresh); a reader reaches an info without holding a strong
+reference to it (an `unowned` or unretained pointer); or a port touches
+`iTermProcessInfo`, `ProcessCollection` or `-[iTermProcessMonitor setProcessInfo:]`.
+
 ### 2.2 `VT100Grid.currentDate`: resolved
 
 Resolved by the unit `flag-across-writes-fixture` (kind `test`). The race
@@ -225,10 +313,10 @@ for these entries. The gate compares each report with a machine-readable
 baseline instead: `thread-baseline.tsv`, beside this file, read by
 `tools/swift_migration/sanitizer_summary.py --baseline`.
 
-**Why not a suppression.** Entries 2.1 and 2.3 are the reports the
+**Why not a suppression.** Entries 2.1, 2.3 and 2.4 are the reports the
 baseline accepts (2.2 is resolved). The argument below is made for 2.1 and
 holds for 2.3 the same way (its write frame, `__copy_helper_block_e8_32s40b`,
-is as widely shared). A suppression for it cannot be written soundly
+is as widely shared). A suppression for 2.1 cannot be written soundly
 in the sanitizer's syntax, whose patterns are substrings of a frame's
 function, file or module name, with only `*`, `^` and `$` as operators:
 
@@ -251,6 +339,11 @@ function, file or module name, with only `*`, `^` and `$` as operators:
 - Suppressing `MTLDispatchListApply` or the Metal module would hide every
   race in every Metal callback, and a pattern of `Metal` also matches our
   own class names.
+
+For 2.4 a suppression on either frame would hide every race on any stored
+property of `iTermProcessInfo` that its destroyer releases, or every race on
+`parent` whatever its other side, while the baseline's key requires both
+frames and the 192-byte instance.
 
 **The key.** The summary tool groups every thread report by four parts
 (the full definition is in the tool's documentation):

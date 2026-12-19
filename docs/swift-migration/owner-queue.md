@@ -217,36 +217,6 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 - **Where:** `tmp/resume/iTermStatusBarMemoryUtilizationComponent.patch` in the nightly clone, with its evidence in `tmp/night1218c/memutil-evidence/` and message in `tmp/iTermStatusBarMemoryUtilizationComponent-port.msg`. The patch also adds a traps.md entry describing this.
 - **Blocked:** this unit, and any port of another `iTermStatusBarGraphicComponent` subclass named from Objective-C.
 
-### Q53. A thread report outside the baseline in the closing checks of the night of 2026-12-16 (2026-12-17)
-
-- **Added:** 2026-12-17, by the day's orchestrator.
-- **What:** the thread run reported one data race, once, in
-  `TabBarOrderWindowTests.testASectionHeadingShowsTheFullPathAsItsToolTip`:
-  the main thread read `iTermProcessInfo.parent` (walking a foreground
-  job's ancestors from `-[PTYSession setCurrentForegroundJobProcessInfo:]`)
-  and the process cache's queue later released the last reference to the
-  same object and freed it (`-[iTermProcessMonitor setProcessInfo:]`). No
-  test failed. The other closing checks passed.
-- **The orchestrator's reading:** not from the night's commits (none
-  touches the file, and the thread run of 2026-12-15 passed) and probably
-  benign: the read ended before the free, which reference counting orders
-  and the sanitizer does not see. Not yet confirmed by reading the code end
-  to end.
-- **What is needed:** nothing now. Say so if you want it fixed in the code
-  or accepted in the thread baseline; by the rule (decisions.md, 2026-12-10)
-  nothing is added to the baseline meanwhile.
-- **Blocked:** the night's units stay *landed, closing checks pending*
-  until a thread run passes.
-- **Meanwhile:** the next closing checks run the thread run again.
-- **Seen again (2026-12-18):** the closing checks of the night of 2026-12-18
-  reported the same race once more, in the same test: the
-  `@objc iTermProcessInfo.__ivar_destroyer` against
-  `iTermProcessInfo.parent.getter`. No test failed and the other checks
-  passed. The object's `parent` became a strong reference in your commit
-  “Retain foreground-job ancestors via strong parent links”, so
-  the destroyer now releases it; no migration unit touches the file. It
-  now recurs, so a thread run is unlikely to pass until you decide.
-
 ### Q52. Look for interference between two shell-integration installer test classes? (2026-12-14)
 
 - **Added:** 2026-12-14, by the day's orchestrator.
