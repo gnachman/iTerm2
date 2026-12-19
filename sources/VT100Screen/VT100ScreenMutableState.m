@@ -8584,7 +8584,7 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     // line buffer, grab each wrapped line and trim spaces from it, and then append those modified
     // line (excluding empty ones at the end) to the real line buffer.
     [self clearBufferWithoutTriggersSavingPrompt:YES];
-    // tmux doesn't say how many of these lines scrolled off since the screen was last cleared.
+    // The count of lines scrolled since the screen was last cleared is unknown until -setTmuxState:.
     [self.tmuxScrolledLines forget];
     LineBuffer *temp = [[LineBuffer alloc] init];
     temp.mayHaveDoubleWidthCharacter = YES;
@@ -8816,6 +8816,19 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     if (wrap) {
         [self.terminal setWraparoundMode:!!wrap.intValue];
     }
+
+    // Before the pending output, so lines it scrolls are added to the count tmux reported. The
+    // count is for tmux's main screen, so it only applies when the pane was loaded at its size. A
+    // pane zoomed in tmux is loaded at its unzoomed size and zoomed afterwards. While the
+    // alternate screen shows, tmux's main screen keeps the size it had when the alternate screen
+    // was entered and is resized when it is left, which pulls lines from history. In both cases the
+    // count stays unknown.
+    const BOOL countApplies = (!inAltScreen &&
+                               [state[kStateDictPaneWidth] intValue] == self.primaryGrid.size.width &&
+                               [state[kStateDictPaneHeight] intValue] == self.primaryGrid.size.height);
+    [self.tmuxScrolledLines setCountFromFormatValue:countApplies ? [NSString castFrom:state[kStateDictHistoryScrolled]] : nil
+                                          screenTop:self.screenTopAbsLine
+                                              width:self.primaryGrid.size.width];
 
     NSData *pendingOutput = state[kTmuxWindowOpenerStatePendingOutput];
     if (pendingOutput && pendingOutput.length) {

@@ -371,6 +371,30 @@ final class TmuxScrolledLinesTests: XCTestCase {
                               rows: plainRows(14)), -1)
     }
 
+    // tmux with the history_scrolled format reports its count when attaching. Lines that scroll
+    // afterwards are added to it.
+    func testTrackerTakesTheCountTmuxReports() {
+        let tracker = TmuxScrolledLinesTracker()
+        tracker.setCount(fromFormatValue: "3", screenTop: 50, width: 80)
+        XCTAssertEqual(tracker.count, 3)
+        // 2 more lines scroll off, then the pane grows by 8.
+        XCTAssertEqual(resize(tracker, screenTop: 52, from: (80, 4), to: (80, 12), cursorY: 3,
+                              rows: plainRows(56)), 5)
+        XCTAssertEqual(tracker.count, 0)
+    }
+
+    // tmux versions without the format give an empty string, which makes the count unknown even
+    // if one was known before.
+    func testTrackerMakesTheCountUnknownForAMissingOrMalformedValue() {
+        let tracker = TmuxScrolledLinesTracker()
+        for value in [nil, "", "x", "-1"] as [String?] {
+            tracker.historyCleared(screenTop: 50, width: 80)
+            XCTAssertEqual(tracker.count, 0)
+            tracker.setCount(fromFormatValue: value, screenTop: 50, width: 80)
+            XCTAssertNil(tracker.count, "\(value ?? "nil")")
+        }
+    }
+
     func testTrackerCountsScrollingOnlyAtOneWidth() {
         let tracker = TmuxScrolledLinesTracker()
         tracker.historyCleared(screenTop: 10, width: 80)

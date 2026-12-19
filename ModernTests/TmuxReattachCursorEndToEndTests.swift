@@ -137,6 +137,40 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         return text
     }
 
+    // Each row of iTerm2's screen, without trailing spaces, as tmux's capture-pane -p gives them.
+    private func rows(_ session: PTYSession) -> [String] {
+        var result = [String]()
+        session.screen.performBlock(joinedThreads: { _, mutableState, _ in
+            let grid = mutableState.currentGrid
+            for y in 0..<grid.size.height {
+                var row = ""
+                for x in 0..<grid.size.width {
+                    let s = grid.stringForCharacter(at: VT100GridCoordMake(x, y)) ?? ""
+                    row += s.isEmpty ? " " : s
+                }
+                result.append(String(row.reversed().drop(while: { $0 == " " }).reversed()))
+            }
+        })
+        return result
+    }
+
+    // The count of scrolled lines iTerm2 follows for the pane, or nil when it is unknown.
+    private func trackedCount(_ session: PTYSession) -> Int? {
+        var count: Int?
+        session.screen.performBlock(joinedThreads: { _, mutableState, _ in
+            count = mutableState.tmuxScrolledLines.count
+        })
+        return count
+    }
+
+    private func tmuxRows(_ pane: Int, height: Int32) throws -> [String] {
+        var lines = try server.lines(["capture-pane", "-p", "-t", "%\(pane)"])
+        while lines.count < Int(height) {
+            lines.append("")
+        }
+        return Array(lines.prefix(Int(height)))
+    }
+
     private func sendKeys(_ pane: Int, _ text: String) throws {
         _ = try server.lines(["send-keys", "-t", "%\(pane)", text, "Enter"])
     }
@@ -338,6 +372,156 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         let reattached = try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))
         XCTAssertFalse(screenText(reattached).contains("1300"),
                        "lines tmux hid by clearing came back:\n\(screenText(reattached))")
+        XCTAssertEqual(warnings, [])
+    }
+
+    // Cleared, then a few lines scrolled, before detaching. tmux brings back only those few lines
+    // when the pane grows. Only tmux versions with the history_scrolled format say how many there
+    // are, so on others iTerm2 can't know after reattaching and the test is skipped.
+    func testGrowingAfterReattachBringsBackOnlyLinesScrolledSinceClear() throws {
+        try growAfterReattach(widthChange: 0)
+    }
+
+    // The same, but the pane also gets narrower, so tmux rewraps its history as it grows.
+    func testGrowingAndNarrowingAfterReattachBringsBackOnlyLinesScrolledSinceClear() throws {
+        try growAfterReattach(widthChange: -300)
+    }
+
+    private func growAfterReattach(widthChange: CGFloat) throws {
+        guard try server.lines(["display", "-p", "-t", "%0", "#{history_scrolled}"]).first?.isEmpty == false else {
+            throw XCTSkip("This tmux has no history_scrolled format")
+        }
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        let panes = [0]
+        try settle(gateway, panes: panes)
+        let initial = try tmuxState(0)
+
+        try sendKeys(0, "seq 1000 1300")
+        try waitUntil("seq to finish") {
+            try server.lines(["capture-pane", "-p", "-t", "%0"]).contains("1300")
+        }
+        // ESC[2J rather than clear(1), which can also send ESC[3J and empty tmux's history. Lines
+        // of 100 digits, so they wrap when the pane is made narrower.
+        let last = initial.height + 3
+        try sendKeys(0, "printf '\\033[H\\033[2J'; for i in {1..\(last)}; do printf '%0100d\\n' $i; done")
+        try waitUntil("the clear and long lines") {
+            try server.lines(["capture-pane", "-p", "-t", "%0"]).contains(String(format: "%0100d", last))
+        }
+        try settle(gateway, panes: panes)
+        let scrolledBeforeDetaching = try XCTUnwrap(Int(try XCTUnwrap(
+            try server.lines(["display", "-p", "-t", "%0", "#{history_scrolled}"]).first)))
+        XCTAssertGreaterThan(scrolledBeforeDetaching, 0)
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        try settle(again, panes: panes)
+        XCTAssertEqual(try report(again, panes: panes), [], "after reattaching")
+        XCTAssertNotNil(trackedCount(try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))),
+                        "the count tmux reported should be used")
+
+        // Scroll a few more lines after attaching, so the count iTerm2 follows starts from the
+        // one tmux reported.
+        try sendKeys(0, "seq 2001 2003")
+        try waitUntil("the third seq") {
+            try server.lines(["capture-pane", "-p", "-t", "%0"]).contains("2003")
+        }
+        try settle(again, panes: panes)
+        let scrolled = try XCTUnwrap(Int(try XCTUnwrap(
+            try server.lines(["display", "-p", "-t", "%0", "#{history_scrolled}"]).first)))
+
+        let session = try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))
+        let window = try XCTUnwrap(session.delegate?.realParentWindow()?.window)
+        let original = window.frame
+        window.setFrame(NSRect(x: original.minX, y: original.minY - 400,
+                               width: original.width + widthChange, height: original.height + 400),
+                        display: true)
+        try settle(again, panes: panes)
+        let grown = try tmuxState(0)
+        XCTAssertGreaterThan(Int(grown.height - initial.height), scrolled,
+                             "the pane should grow by more rows than tmux can bring back")
+        XCTAssertEqual(try report(again, panes: panes), [], "after growing")
+        XCTAssertEqual(rows(session), try tmuxRows(0, height: grown.height))
+        XCTAssertFalse(rows(session).contains("1300"), "lines tmux hid by clearing came back")
+        XCTAssertEqual(warnings, [])
+    }
+
+    // Reattaching to a zoomed pane loads it at its unzoomed size and then zooms it. tmux's count is
+    // for the zoomed pane, so iTerm2 doesn't use it and the count stays unknown, as before tmux
+    // reported it.
+    func testReattachingToAZoomedPaneLeavesTheCountUnknown() throws {
+        guard try server.lines(["display", "-p", "-t", "%0", "#{history_scrolled}"]).first?.isEmpty == false else {
+            throw XCTSkip("This tmux has no history_scrolled format")
+        }
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        _ = try server.lines(["split-window", "-v", "-t", "%0", bash])
+        try waitUntil("the second pane") {
+            gateway.tmuxController?.session(forWindowPane: 1) != nil
+        }
+        _ = try server.lines(["resize-pane", "-Z", "-t", "%0"])
+        try waitUntil("the pane to zoom") {
+            try server.lines(["display", "-p", "-t", "%0", "#{window_zoomed_flag}"]).first == "1"
+        }
+        try settle(gateway, panes: [0])
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        let zoomed = try tmuxState(0)
+        try waitUntil("the pane to be zoomed in iTerm2") {
+            guard let session = again.tmuxController?.session(forWindowPane: 0) else {
+                return false
+            }
+            return itermState(session).height == zoomed.height
+        }
+        XCTAssertNil(trackedCount(try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))))
+        XCTAssertEqual(warnings, [])
+    }
+
+    // While the alternate screen shows, tmux's main screen keeps the size it had when the
+    // alternate screen was entered, so a pane resized since then has a count for another size.
+    // Reattaching there leaves the count unknown.
+    func testReattachingInTheAlternateScreenLeavesTheCountUnknown() throws {
+        guard try server.lines(["display", "-p", "-t", "%0", "#{history_scrolled}"]).first?.isEmpty == false else {
+            throw XCTSkip("This tmux has no history_scrolled format")
+        }
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        _ = try server.lines(["split-window", "-v", "-t", "%0", bash])
+        try waitUntil("the second pane") {
+            gateway.tmuxController?.session(forWindowPane: 1) != nil
+        }
+        try settle(gateway, panes: [0, 1])
+        try sendKeys(0, "printf '\\033[?1049h'")
+        try waitUntil("the alternate screen") {
+            try server.lines(["display", "-p", "-t", "%0", "#{alternate_on}"]).first == "1"
+        }
+        let before = try tmuxState(0)
+        _ = try server.lines(["resize-pane", "-t", "%0", "-D", "5"])
+        try waitUntil("the pane to grow") {
+            try tmuxState(0).height == before.height + 5
+        }
+        try settle(gateway, panes: [0, 1])
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        try settle(again, panes: [0, 1])
+        XCTAssertNil(trackedCount(try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))))
         XCTAssertEqual(warnings, [])
     }
 }

@@ -11,8 +11,8 @@ import Foundation
 // rows blank. iTerm2 would otherwise move as many lines back as fit, and then its screen and
 // cursor would no longer match tmux's (issue 13300).
 //
-// The count is unknown after attaching, because tmux doesn't report it. Then nothing limits how
-// many lines come back, as before.
+// After attaching, the count comes from tmux's #{history_scrolled} format. tmux versions without it
+// leave the count unknown, and then nothing limits how many lines come back, as before.
 //
 // A line scrolls into history when the absolute line number of the top of the screen grows, so
 // the tracker keeps the screen top it last saw and adds the change. A new width rewraps history
@@ -47,7 +47,23 @@ final class TmuxScrolledLinesTracker: NSObject {
         scrollOnClear = !(value == "0" || value == "off")
     }
 
-    // After attaching, the count is unknown.
+    // Sets the count to the value tmux gives for #{history_scrolled} when attaching, as of the screen
+    // top and width iTerm2 has after loading the pane. tmux versions without the format give
+    // nothing, and then the count is unknown.
+    @objc(setCountFromFormatValue:screenTop:width:)
+    func setCount(fromFormatValue value: String?, screenTop: Int64, width: Int32) {
+        guard let value, let tmuxCount = Int(value), tmuxCount >= 0 else {
+            DLog("Count of scrolled lines unknown. tmux gave \(value ?? "nil")")
+            count = nil
+            return
+        }
+        DLog("tmux reports \(tmuxCount) scrolled lines")
+        count = tmuxCount
+        lastScreenTop = screenTop
+        lastWidth = width
+    }
+
+    // Loading history from tmux makes the count unknown until tmux reports it.
     @objc func forget() {
         DLog("Forget the count of scrolled lines")
         count = nil

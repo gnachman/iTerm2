@@ -23,6 +23,8 @@ NSString *kStateDictCursorY = @"cursor_y";
 NSString *kStateDictScrollRegionUpper = @"scroll_region_upper";
 NSString *kStateDictScrollRegionLower = @"scroll_region_lower";
 NSString *kStateDictPaneId = @"pane_id";
+NSString *kStateDictPaneWidth = @"pane_width";
+NSString *kStateDictPaneHeight = @"pane_height";
 NSString *kStateDictTabstops = @"pane_tabs";
 
 // Cursor visible? (DECTCEM)
@@ -46,6 +48,9 @@ NSString *kStateDictBracketedPasteMode = @"bracket_paste_flag";  // Requires tmu
 NSString *kStateDictPaneKeyMode = @"pane_key_mode";  // tmux 3.5+; reports per-pane modifyOtherKeys state
 // A pane option, not a format variable. tmux formats look up options by name.
 NSString *kStateDictScrollOnClear = @"scroll-on-clear";  // tmux 3.3+
+// Lines scrolled into history since the screen was last cleared. Requires tmux patch (not yet in
+// any release).
+NSString *kStateDictHistoryScrolled = @"history_scrolled";
 
 @interface NSString (TmuxStateParser)
 - (NSArray *)it_intlistValue;
@@ -87,7 +92,7 @@ NSString *kStateDictScrollOnClear = @"scroll-on-clear";  // tmux 3.3+
 + (NSString *)format {
     NSMutableString *format = [NSMutableString string];
     NSArray *theModes = @[
-                         kStateDictPaneId, kStateDictSavedGrid, kStateDictAltSavedCX,
+                         kStateDictPaneId, kStateDictPaneWidth, kStateDictPaneHeight, kStateDictSavedGrid, kStateDictAltSavedCX,
                          kStateDictAltSavedCY,
                          kStateDictCursorX, kStateDictCursorY, kStateDictScrollRegionUpper,
                          kStateDictScrollRegionLower, kStateDictTabstops, kStateDictCursorMode,
@@ -96,7 +101,7 @@ NSString *kStateDictScrollOnClear = @"scroll-on-clear";  // tmux 3.3+
                          kStateDictMouseStandardMode, kStateDictMouseButtonMode,
                          kStateDictMouseAnyMode, kStateDictMouseUTF8Mode, kStateDictMouseSGRMode,
                          kStateDictBracketedPasteMode, kStateDictPaneKeyMode,
-                         kStateDictScrollOnClear ];
+                         kStateDictScrollOnClear, kStateDictHistoryScrolled ];
     for (NSString *value in theModes) {
         [format appendFormat:@"%@=#{%@}", value, value];
         if (value != [theModes lastObject]) {
@@ -131,6 +136,8 @@ NSString *kStateDictScrollOnClear = @"scroll-on-clear";  // tmux 3.3+
                                 intType, kStateDictSavedGrid,
                                 intType, kStateDictCursorX,
                                 intType, kStateDictCursorY,
+                                intType, kStateDictPaneWidth,
+                                intType, kStateDictPaneHeight,
                                 intType, kStateDictAltSavedCX,
                                 intType, kStateDictAltSavedCY,
                                 uintType, kStateDictCursorMode,
