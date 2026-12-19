@@ -9,8 +9,13 @@
 //
 
 #import <XCTest/XCTest.h>
+#import <AppKit/AppKit.h>
 
-#import "iTermAdvancedGPUSettingsViewController.h"
+// The class under test, declared here rather than imported so that these tests compile against an
+// implementation in either language.
+@interface iTermAdvancedGPUSettingsViewController : NSViewController
++ (BOOL)canPreferIntegratedGPUWithLowPowerFlags:(NSArray<NSNumber *> *)lowPowerFlags;
+@end
 
 @interface PreferIntegratedGPUEnabledTests : XCTestCase
 @end
@@ -27,6 +32,12 @@
 
 - (void)testNoGPUCannotPreferIntegrated {
     XCTAssertFalse([iTermAdvancedGPUSettingsViewController canPreferIntegratedGPUWithLowPowerFlags:[NSArray array]]);
+}
+
+// A nil list, sent from Objective-C, is the same as an empty one.
+- (void)testNilFlagsCannotPreferIntegrated {
+    NSArray<NSNumber *> *flags = nil;
+    XCTAssertFalse([iTermAdvancedGPUSettingsViewController canPreferIntegratedGPUWithLowPowerFlags:flags]);
 }
 
 - (void)testIntegratedAndDiscreteCanPreferIntegrated {

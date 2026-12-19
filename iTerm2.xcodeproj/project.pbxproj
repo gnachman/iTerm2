@@ -2983,8 +2983,7 @@
 		A697100B18D94CDA007E901D /* iTermAdvancedSettingsModel.h in Headers */ = {isa = PBXBuildFile; fileRef = A697100918D94CDA007E901D /* iTermAdvancedSettingsModel.h */; };
 		A697101218DFA7D5007E901D /* closebutton@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A697101018DFA7D5007E901D /* closebutton@2x.png */; };
 		A697101318DFA7D5007E901D /* closebutton.png in Resources */ = {isa = PBXBuildFile; fileRef = A697101118DFA7D5007E901D /* closebutton.png */; };
-		A6971F3320D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6971F3020D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.h */; };
-		A6971F3420D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A6971F3120D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.m */; };
+		71DFFC4B318367BC12512ADF /* iTermAdvancedGPUSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F01BAC64F0E5C7D10CCAF40 /* iTermAdvancedGPUSettingsViewController.swift */; };
 		A6971F3520D8D3CB0075CFD4 /* iTermAdvancedGPUSettingsWindowController.xib in Resources */ = {isa = PBXBuildFile; fileRef = A6971F3220D8D3C30075CFD4 /* iTermAdvancedGPUSettingsWindowController.xib */; };
 		A6971F3720D8D3CE0075CFD4 /* iTermAdvancedGPUSettingsWindowController.xib in Resources */ = {isa = PBXBuildFile; fileRef = A6971F3220D8D3C30075CFD4 /* iTermAdvancedGPUSettingsWindowController.xib */; };
 		A6971F3820DA295A0075CFD4 /* ToolWebView.m in Sources */ = {isa = PBXBuildFile; fileRef = 53AFFC911DD38F1500E6CEC6 /* ToolWebView.m */; };
@@ -7760,8 +7759,7 @@
 		A697100A18D94CDA007E901D /* iTermAdvancedSettingsModel.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermAdvancedSettingsModel.m; sourceTree = "<group>"; tabWidth = 4; };
 		A697101018DFA7D5007E901D /* closebutton@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "closebutton@2x.png"; path = "images/closebutton@2x.png"; sourceTree = "<group>"; };
 		A697101118DFA7D5007E901D /* closebutton.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = closebutton.png; path = images/closebutton.png; sourceTree = "<group>"; };
-		A6971F3020D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermAdvancedGPUSettingsViewController.h; sourceTree = "<group>"; };
-		A6971F3120D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermAdvancedGPUSettingsViewController.m; sourceTree = "<group>"; };
+		5F01BAC64F0E5C7D10CCAF40 /* iTermAdvancedGPUSettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermAdvancedGPUSettingsViewController.swift; sourceTree = "<group>"; };
 		A6976AED2F47EFD3002875A1 /* SerpApi.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = SerpApi.png; path = images/sponsors/SerpApi.png; sourceTree = "<group>"; };
 		A697CD702D973E370031583F /* iTermApplicationDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermApplicationDelegate.swift; sourceTree = "<group>"; };
 		A697CEB62D987C5A0031583F /* OpenQuicklyNamedMark.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = OpenQuicklyNamedMark.png; path = images/icons/OpenQuicklyNamedMark.png; sourceTree = "<group>"; };
@@ -13364,8 +13362,7 @@
 				A635F1E0250761F9008C3038 /* iTermActionsEditingViewController.xib */,
 				A6024B7E254CE2000036D6CF /* iTermAddTriggerViewController.h */,
 				A6024B7F254CE2000036D6CF /* iTermAddTriggerViewController.m */,
-				A6971F3020D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.h */,
-				A6971F3120D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.m */,
+				5F01BAC64F0E5C7D10CCAF40 /* iTermAdvancedGPUSettingsViewController.swift */,
 				A6971F3220D8D3C30075CFD4 /* iTermAdvancedGPUSettingsWindowController.xib */,
 				A697100918D94CDA007E901D /* iTermAdvancedSettingsModel.h */,
 				A697100A18D94CDA007E901D /* iTermAdvancedSettingsModel.m */,
@@ -16739,7 +16736,6 @@
 				A62A78F42F9882BC007CAA0B /* iTermMetalDriver.h in Headers */,
 				A62A78F52F9882BC007CAA0B /* iTermUnderlineSpanTestHelper.h in Headers */,
 				A605943E2583305E00CACEE6 /* iTermSharedImageStore.h in Headers */,
-				A6971F3320D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.h in Headers */,
 				A61ED2A920E9E92E0035BECD /* iTermStatusBarVariableBaseComponent.h in Headers */,
 				A6EC936B24E7868D00EEADEF /* iTermToolSnippets.h in Headers */,
 				A63493F823F2685A0047C31B /* iTermPromise.h in Headers */,
@@ -20152,7 +20148,7 @@
 				A6EEAED128306F350039E850 /* NSRegularExpression+iTerm.swift in Sources */,
 				A6F1B3AB268FCAC000546767 /* iTermStatusBarTriggersComponent.swift in Sources */,
 				A6069F302DF3ACDA00EE6CC7 /* HTTPHelpers.swift in Sources */,
-				A6971F3420D8D3C30075CFD4 /* iTermAdvancedGPUSettingsViewController.m in Sources */,
+				71DFFC4B318367BC12512ADF /* iTermAdvancedGPUSettingsViewController.swift in Sources */,
 				A6A9838C27E5A83C003319D1 /* PasswordManagerDataSource.swift in Sources */,
 				A6FBEFC12C361BAA00FA73BD /* UserDefaultsUnsavedController.swift in Sources */,
 				A65EC0341F3181E700AC0A6B /* NSTimer+iTerm.m in Sources */,

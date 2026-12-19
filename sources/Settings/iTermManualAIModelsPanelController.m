@@ -23,7 +23,6 @@
 #import "iTermSlider.h"
 #import "NSObject+iTerm.h"
 #import "iTermAPIHelper.h"
-#import "iTermAdvancedGPUSettingsViewController.h"
 #import "iTermApplicationDelegate.h"
 #import "iTermBuriedSessions.h"
 #import "iTermHotKeyController.h"
