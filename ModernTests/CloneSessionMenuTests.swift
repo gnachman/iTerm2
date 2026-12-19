@@ -42,7 +42,7 @@ final class CloneSessionMenuTests: XCTestCase, iTermWarningHandler {
     }
 
     private func choose() {
-        CloneSessionMenu.clone(session, placement: .tab, window: nil) { [weak self] _ in
+        CloneSessionMenu.clone(session, placement: .tab, window: nil) { [weak self] in
             self?.duplicates += 1
         }
     }

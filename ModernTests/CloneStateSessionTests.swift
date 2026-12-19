@@ -211,7 +211,7 @@ final class CloneStateSessionTests: XCTestCase {
         CloneSessionMenu.clone(session,
                                source: { self.session.cloneSource(innermostConnectionDepth: 0) },
                                placement: .tab,
-                               window: nil) { _ in
+                               window: nil) {
             duplicated = true
         }
         XCTAssertEqual(recorder.warnings.count, 1)

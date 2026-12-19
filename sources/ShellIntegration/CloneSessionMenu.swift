@@ -21,12 +21,13 @@ enum CloneSessionMenu {
         // in place of the real one, which is in no window meanwhile. The state is the real one's;
         // the clone goes beside the stand-in. Duplicate Session acts on the stand-in, as from
         // its menu item.
-        let duplicate: ((Bool) -> Void)? = windowController.canDuplicate(current) ? { [weak current] offeringHints in
+        let duplicate: (() -> Void)? = windowController.canDuplicate(current) ? { [weak current] in
             // The session may have moved to another window since.
             guard let current, let terminal = iTermController.sharedInstance().terminal(with: current) else {
                 return
             }
-            terminal.duplicate(current, offeringHints: offeringHints)
+            // Clone Session has just explained itself, so CloneHint's suggestions would repeat it.
+            terminal.duplicate(current, offeringHints: false)
         } : nil
         clone(current.sessionBeneathStandIns,
               beside: current,
@@ -36,13 +37,12 @@ enum CloneSessionMenu {
     }
 
     /// `anchor` is as for CloneSessionBuiltInFunction.clone. `duplicate` runs Duplicate Session,
-    /// for when the user picks it in place of a clone, or is nil if it can't. Its argument says whether CloneHint may follow it with a
-    /// suggestion.
+    /// for when the user picks it in place of a clone, or is nil if it can't run.
     static func clone(_ session: PTYSession,
                       beside anchor: PTYSession? = nil,
                       placement: CloneSessionBuiltInFunction.Placement,
                       window: NSWindow?,
-                      duplicate: ((_ offeringHints: Bool) -> Void)?) {
+                      duplicate: (() -> Void)?) {
         clone(session,
               beside: anchor,
               source: { session.cloneSourceForMenu() },
@@ -58,7 +58,7 @@ enum CloneSessionMenu {
                       source sourceProvider: () -> (state: String, remote: Bool)?,
                       placement: CloneSessionBuiltInFunction.Placement,
                       window: NSWindow?,
-                      duplicate: ((_ offeringHints: Bool) -> Void)?) {
+                      duplicate: (() -> Void)?) {
         if session.isTmuxClient || session.isTmuxGateway {
             // Duplicate Session doesn't work there either.
             offerDuplicate(nil,
@@ -81,8 +81,9 @@ enum CloneSessionMenu {
             return
         }
         // Only while ssh runs: a host that's remembered after ssh ended, or a container's shell,
-        // leaves the local shell's state to clone.
-        if let ssh = CloneHint.plainSSHClient(for: session) {
+        // leaves the local shell's state to clone. The host needn't have Shell Integration: the
+        // state there would be the Mac's, from before ssh.
+        if let ssh = plainSSHLogin(in: session) {
             explainPlainSSH(ssh, window: window, duplicate: duplicate)
             return
         }
@@ -141,11 +142,20 @@ enum CloneSessionMenu {
         return selection == .kiTermWarningSelection0
     }
 
+    /// The plain ssh `session` is logged in to another host with, if any. Over SSH Integration
+    /// there's none: a plain ssh from the host it reached leaves that host's shell to clone.
+    private static func plainSSHLogin(in session: PTYSession) -> SSHClientProcessLocator.PlainSSHClient? {
+        guard session.sshIdentity == nil else {
+            return nil
+        }
+        return SSHClientProcessLocator.shared.plainSSHClient(amongDescendantsOf: session.shell.processInfoPID)
+    }
+
     /// Says why it can't clone, offering Duplicate Session if it can run.
-    private static func offerDuplicate(_ duplicate: ((Bool) -> Void)?, reason: String, window: NSWindow?) {
+    private static func offerDuplicate(_ duplicate: (() -> Void)?, reason: String, window: NSWindow?) {
         var buttons = [Button]()
         if let duplicate {
-            buttons.append(Button(label: duplicateLabel) { duplicate(true) })
+            buttons.append(Button(label: duplicateLabel) { duplicate() })
             buttons.append(Button(label: iTermLocalizedCancel()))
         } else {
             buttons.append(Button(label: iTermLocalizedOK()))
@@ -175,7 +185,7 @@ enum CloneSessionMenu {
     /// The shell is on a host reached without SSH Integration, where iTerm2 can't reconnect.
     private static func explainPlainSSH(_ ssh: SSHClientProcessLocator.PlainSSHClient,
                                         window: NSWindow?,
-                                        duplicate: ((Bool) -> Void)?) {
+                                        duplicate: (() -> Void)?) {
         var buttons = [Button]()
         if let command = CloneHintCommand.it2sshCommand(sshArguments: ssh.arguments) {
             // It copies to this Mac's clipboard.
@@ -188,8 +198,7 @@ enum CloneSessionMenu {
             })
         }
         if let duplicate {
-            // It just explained what CloneHint's suggestion would.
-            buttons.append(Button(label: duplicateLabel) { duplicate(false) })
+            buttons.append(Button(label: duplicateLabel) { duplicate() })
         }
         buttons.append(Button(label: iTermLocalizedCancel()))
         show(String(localized: "CloneSession.PlainSSH",
