@@ -372,7 +372,9 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
             }
         }
     }
-    if (_string) {
+    if (self.isCloneStateReport) {
+        [params appendString:@" CloneState report"];
+    } else if (_string) {
         [params appendFormat:@" string=“%@”", _string];
     }
     if (_asciiData.length) {
@@ -397,6 +399,10 @@ void iTermAsciiDataSet(AsciiData *asciiData, const char *bytes, int length, Scre
         _csi = iTermCalloc(sizeof(*_csi), 1);
     }
     return _csi;
+}
+
+- (BOOL)isCloneStateReport {
+    return type == XTERMCC_SET_KVP && [_kvpKey isEqualToString:@"CloneState"];
 }
 
 - (BOOL)isAscii {

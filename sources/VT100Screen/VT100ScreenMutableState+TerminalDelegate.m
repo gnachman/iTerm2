@@ -2353,6 +2353,15 @@ typedef struct {
     } name:@"set badge format"];
 }
 
+- (void)terminalDidReportCloneState:(NSString *)payload connectionDepth:(int)depth {
+    // Not the payload: it holds a token, a key and exported variables.
+    DLog(@"begin depth=%d", depth);
+    NSString *copy = [payload copy];
+    [self addSideEffect:^(id<VT100ScreenDelegate> delegate) {
+        [delegate screenDidReportCloneState:copy connectionDepth:depth];
+    } name:@"clone state report"];
+}
+
 - (void)terminalSetUserVar:(NSString *)kvp {
     DLog(@"begin %@", kvp);
     [self addSideEffect:^(id<VT100ScreenDelegate> delegate) {

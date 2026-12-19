@@ -47,6 +47,12 @@
 # interactive REPL, so nothing here fires under `nu -c` or `nu
 # script.nu` -- which is exactly what we want.
 
+# Clone Session's token (see below) is taken out of the environment
+# first, so a command doesn't get it even when the rest of this script
+# doesn't load.
+let iterm2_clone_token = ($env.ITERM2_CLONE_TOKEN? | default "")
+hide-env -i ITERM2_CLONE_TOKEN
+
 # Emit an OSC sequence: ESC ] <payload> BEL.
 #
 # \u{1B} and \u{07} are used rather than \e and \a (which nushell's
@@ -296,6 +302,93 @@ if $iterm2_active {
     iterm2 osc "1337;ShellIntegrationVersion=3;shell=nu"
 }
 
+# Clone Session from the menu. With the user's consent iTerm2 gives each
+# shell a token in ITERM2_CLONE_TOKEN, and at each prompt where something
+# changed the shell reports its directory and the variables a command would
+# get that changed since this file was loaded, in the form ITERM2_CLONE_STATE
+# takes below (a bare NAME for one it unset), so a clone runs its own config
+# and then applies just those changes. The token is good for one report,
+# which registers a key the shell makes; later reports carry the key. They're
+# kept in a record in $env.__iterm2_clone, and nushell passes only strings to
+# commands it runs, so nothing gets them. Nothing is reported in tmux, which
+# would carry it to every client.
+
+# Whether a variable belongs to a session, a connection, a terminal or a
+# shell, so a clone neither takes nor sends it. The same names
+# clone-state.sh leaves out: keep them in step.
+def "iterm2 clone-skips" [name: string] {
+    ($name =~ '^(PWD|_|OLDPWD|SHLVL|TERM|TERM_PROGRAM|TERM_PROGRAM_VERSION|TERM_FEATURES|TERM_SESSION_ID|COLORTERM|LC_TERMINAL|LC_TERMINAL_VERSION|COLUMNS|LINES|WINDOWID|GPG_TTY|XPC_SERVICE_NAME|XPC_FLAGS|TMUX|TMUX_PANE|STY|WINDOW|ZELLIJ|ZELLIJ_.*|XDG_SESSION_ID|SSH_CONNECTION|SSH_CLIENT|SSH_TTY|SSH_AUTH_SOCK|SSH_AGENT_PID|DISPLAY|PS[1-4]|PROMPT|PROMPT_COMMAND|RPROMPT|RPS1|RPS2|VIRTUAL_ENV_PROMPT|_OLD_VIRTUAL_.*|_OLD_FISH_PROMPT_OVERRIDE|BASH|BASH_.*|BASHOPTS|SHELLOPTS|EUID|UID|PPID|HOSTNAME|HOSTTYPE|MACHTYPE|OSTYPE|FISH_VERSION|NU_VERSION|XONSH.*|CURRENT_FILE|FILE_PWD|LAST_EXIT_CODE|LAST_RETURN_CODE|CMD_DURATION_MS|IT2_.*|ITERM_.*|iterm2_.*|__iterm2_.*|_iterm2_.*|__bp_.*|.*[^A-Za-z0-9_].*|[0-9].*)$'
+     or (($name | str starts-with "ITERM2_") and not ($name | str starts-with "ITERM2_SQUELCH_")))
+}
+
+def "iterm2 clone-quote" [word: string] {
+    "'" + ($word | str replace -a "'" "'\\''") + "'"
+}
+
+# What a command this shell runs gets: strings as they are, and what
+# ENV_CONVERSIONS or nushell's own rule for PATH makes of the rest.
+def "iterm2 clone-exported" [] {
+    let conversions = ($env.ENV_CONVERSIONS? | default {})
+    $env | transpose name value | reduce -f {} {|row, acc|
+        let type = ($row.value | describe)
+        let conversion = if $row.name in ($conversions | columns) { $conversions | get $row.name } else { {} }
+        if $type == "string" {
+            $acc | upsert $row.name $row.value
+        } else if ($conversion | describe | str starts-with "record") and ("to_string" in ($conversion | columns)) {
+            let converted = (try { do $conversion.to_string $row.value } catch { null })
+            if ($converted | describe) == "string" { $acc | upsert $row.name $converted } else { $acc }
+        } else if $row.name in ["PATH" "Path"] and ($type | str starts-with "list") {
+            $acc | upsert $row.name ($row.value | each {|dir| $dir | into string } | str join (char esep))
+        } else {
+            $acc
+        }
+    }
+}
+
+def --env "iterm2 report-clone-state" [] {
+    let clone = ($env.__iterm2_clone? | default null)
+    if $clone == null {
+        return
+    }
+    let now = (iterm2 clone-exported)
+    let baseline = $clone.baseline
+    let baseline_names = ($baseline | columns)
+    let now_names = ($now | columns)
+    let changed = ($now_names | sort | where {|name|
+        not (iterm2 clone-skips $name) and (not ($name in $baseline_names) or ($baseline | get $name) != ($now | get $name))
+    } | each {|name| iterm2 clone-quote $"($name)=($now | get $name)" })
+    let removed = ($baseline_names | sort | where {|name|
+        not ($name in $now_names) and not (iterm2 clone-skips $name)
+    } | each {|name| iterm2 clone-quote $name })
+    let state = ([(iterm2 clone-quote $env.PWD)] | append $changed | append $removed | str join " ")
+    if $state == $clone.reported {
+        return
+    }
+    # Values may hold secrets: encoded here, never put in an argument.
+    let encoded = ($state | encode base64 | str replace -a "+" "-" | str replace -a "/" "_" | str replace -a "=" "")
+    print -n $"(ansi escape)]1337;CloneState=($clone.token):($clone.key):($encoded)(char bel)"
+    $env.__iterm2_clone = ($clone | upsert reported $state | upsert token "")
+}
+
+if $iterm2_active and $iterm2_clone_token != "" and ($env.TMUX? | default "") == "" and ($env.__iterm2_clone? | default null) == null {
+    # From /dev/urandom through a pipe, so it never appears in an argument.
+    let iterm2_clone_key = (try { ^od -An -N16 -tx1 /dev/urandom | str replace -ra '[^0-9a-f]' '' } catch { "" })
+    if ($iterm2_clone_key | str length) == 32 {
+        # Now, before the state a clone was given is loaded below, so a clone
+        # of this shell gets that state too.
+        $env.__iterm2_clone = {
+            token: $iterm2_clone_token
+            key: $iterm2_clone_key
+            baseline: (iterm2 clone-exported)
+            reported: ""
+        }
+        $env.config = (
+            $env.config
+            | upsert hooks.pre_prompt (($env.config?.hooks?.pre_prompt? | default []) | append "iterm2 report-clone-state")
+        )
+    }
+}
+
 # `it2 clone` opened this shell to pick up where another left off.
 # ITERM2_CLONE_STATE holds the other shell's directory and exported
 # variables; clone-state.sh, carried here in base64, reads it. It's taken
@@ -317,7 +410,7 @@ if $iterm2_active and ("ITERM2_CLONE_STATE" in $env) {
     # any user can read.
     let iterm2_result = (try {
         with-env { ITERM2_CLONE_STATE: $iterm2_clone_state } {
-            "IyBSZWFkcyB0aGUgc3RhdGUgYGl0MiBjbG9uZWAgc2VuZHMgdG8gYSBuZXcgc2hlbGwsIGZvciB0aGUgc2hlbGxzIHdob3NlIG93biBzeW50YXggY2FuJ3QgdGFrZSBpdAojIGFwYXJ0IChmaXNoLCBudXNoZWxsLCB4b25zaCBhbmQgdGNzaCkuIFRoZWlyIHNjcmlwdHMgY2FycnkgdGhpcyBmaWxlIGluIGJhc2U2NCBhbmQgcnVuIGl0IHdpdGgKIyBzaCAtcywgc28gdGhlIHJ1bGVzIGZvciB3aGljaCB2YXJpYWJsZXMgdG8gdGFrZSBsaXZlIGluIG9uZSBwbGFjZTsgenNoIGFuZCBiYXNoIGRvIHRoZSBzYW1lIGluCiMgdGhlaXIgb3duIHN5bnRheC4KIwojIFVzYWdlOiBJVEVSTTJfQ0xPTkVfU1RBVEU9U1RBVEUgc2ggLXMgLS0gRk9STUFUCiMKIyBTVEFURSBpcyBzaW5nbGUtcXVvdGVkIHNoZWxsIHdvcmRzIGluIGJhc2U2NCAod2l0aCAtIGFuZCBfIGZvciArIGFuZCAvLCB1bnBhZGRlZCksIHRoZSBvdGhlcgojIHNoZWxsJ3MgZGlyZWN0b3J5IGFuZCB0aGVuIE5BTUU9VkFMVUUgZm9yIGVhY2ggb2YgaXRzIGV4cG9ydGVkIHZhcmlhYmxlcywgd2hpY2ggbWF5IHdlbGwgaG9sZAojIHNlY3JldHMuIFNvIGl0IGNvbWVzIGluIHRoZSBlbnZpcm9ubWVudCwgd2hpY2ggb25seSBpdHMgb3duZXIgY2FuIHJlYWQsIGFuZCBuZXZlciBnb2VzIGluIGFuCiMgYXJndW1lbnQsIHRvIHRoaXMgb3IgYW55IGNvbW1hbmQgdGhpcyBydW5zOiBhbnkgdXNlciBjYW4gcmVhZCBhIHByb2Nlc3MncyBhcmd1bWVudHMuIFZhbHVlcyBnbwojIHRvIG90aGVyIGNvbW1hbmRzIG9ubHkgb24gdGhlaXIgaW5wdXQuCiMgRk9STUFUIHNheXMgaG93IHRvIHByaW50IHdoYXQgdG8gdGFrZToKIyAgIG51bCAgIHRoZSBkaXJlY3RvcnksIHRoZW4gZWFjaCBuYW1lIGFuZCBpdHMgdmFsdWUsIGVhY2ggZm9sbG93ZWQgYnkgYSBOVUwgYnl0ZQojICAgdGNzaCAgYSBzZXRlbnYgY29tbWFuZCBmb3IgZWFjaCB2YXJpYWJsZSwgdGhlbiBvbmUgc2V0dGluZyBfaXRlcm0yX2Nsb25lX2RpcmVjdG9yeQojIFRoZSBkaXJlY3RvcnkgaXMgdGhlIG90aGVyIHNoZWxsJ3Mgb3duIG5hbWUgZm9yIGl0LCB0aHJvdWdoIHN5bWJvbGljIGxpbmtzLCBpZiBpdCdzIHN0aWxsIGl0LgojIFZhcmlhYmxlcyB0aGF0IGJlbG9uZyB0byBhIHNlc3Npb24sIGEgY29ubmVjdGlvbiwgYSB0ZXJtaW5hbCBvciBhIHNoZWxsIGFyZW4ndCB0YWtlbi4KIyBFeGl0cyBub256ZXJvLCBwcmludGluZyBub3RoaW5nLCBpZiBTVEFURSBjYW4ndCBiZSByZWFkOyBvdGhlcndpc2UgemVybywgd2hpY2hldmVyIHZhcmlhYmxlcwojIHdlcmUgdGFrZW4uIFNheXMgbm90aGluZyBvbiBzdGRlcnI6IHRoZSBzaGVsbCB0aGF0IHJ1bnMgdGhpcyBzaG93cyBpdC4KCiMgTmFtZXMgYXJlIG1hdGNoZWQgYnl0ZSBieSBieXRlOiBpbiBhbm90aGVyIGxvY2FsZSBzb21lIHNoZWxscyB0YWtlIGxldHRlcnMgb3V0c2lkZSBBU0NJSSBmb3IKIyBvbmVzIGluIEEtWi4KTENfQUxMPUMKZXhwb3J0IExDX0FMTApleGVjIDI+L2Rldi9udWxsCgpmb3JtYXQ9JDEKc3RhdGU9JHtJVEVSTTJfQ0xPTkVfU1RBVEUtfQp1bnNldCBJVEVSTTJfQ0xPTkVfU1RBVEUKIyBWYWx1ZXMgYXJlIHByaW50ZWQgd2l0aCBwcmludGYsIHdoaWNoIG11c3QgYmUgdGhlIHNoZWxsJ3Mgb3duOiBhbiBleHRlcm5hbCBvbmUgd291bGQgZ2V0IHRoZW0gYXMKIyBhcmd1bWVudHMuIEJ1aWx0IGludG8gZGFzaCwgYmFzaCwgYnVzeWJveCBhbmQgenNoLCBidXQgbm90IGV2ZXJ5IGtzaC4KY2FzZSAkKGNvbW1hbmQgLXYgcHJpbnRmKSBpbgogIHByaW50ZikgOzsKICAqKSBleGl0IDEgOzsKZXNhYwplbmNvZGVkPSQocHJpbnRmICclcycgIiRzdGF0ZSIgfCB0ciAtLSAnLV8nICcrLycpCmNhc2UgJGVuY29kZWQgaW4KICAnJ3wqWyFBLVphLXowLTkrL10qKSBleGl0IDEgOzsKZXNhYwp3aGlsZSBbICQoKCAkeyNlbmNvZGVkfSAlIDQgKSkgLW5lIDAgXTsgZG8gZW5jb2RlZD0iJGVuY29kZWQ9IjsgZG9uZQpkZWNvZGVkPSQocHJpbnRmICclcycgIiRlbmNvZGVkIiB8IGJhc2U2NCAtZCAyPi9kZXYvbnVsbCkgfHwgZXhpdCAxCiMgT25seSBxdW90ZWQgd29yZHMsIHdoaWNoIGlUZXJtMiB3cm90ZSwgc28gZXZhbCBqdXN0IHNwbGl0cyB0aGVtLgpldmFsICJzZXQgLS0gJGRlY29kZWQiIDI+L2Rldi9udWxsIHx8IGV4aXQgMQpbICQjIC1ndCAwIF0gfHwgZXhpdCAxCmRpcmVjdG9yeT0kMQpzaGlmdAoKIyBXaGV0aGVyIE5BTUU9VkFMVUUgaW4gJDEgaXMgdG8gYmUgdGFrZW47IHNldHMgbmFtZSBhbmQgdmFsdWUuCnRha2UoKSB7CiAgY2FzZSAkMSBpbgogICAgKj0qKSA7OwogICAgKikgcmV0dXJuIDEgOzsKICBlc2FjCiAgbmFtZT0kezElJT0qfQogIHZhbHVlPSR7MSMqPX0KICAjIFRoZSBzYW1lIGFzIHpzaC5pbiBhbmQgYmFzaC4xIGxlYXZlIG91dCwgcGx1cyBmaXNoJ3MsIG51c2hlbGwncyBhbmQgeG9uc2gncyBvd246IGtlZXAgdGhlCiAgIyB0aHJlZSBsaXN0cyBpbiBzdGVwLgogIGNhc2UgJG5hbWUgaW4KICAgICcnfFswLTldKnwqWyFBLVphLXowLTlfXSopIHJldHVybiAxIDs7CiAgICBQV0R8X3xPTERQV0R8U0hMVkx8VEVSTXxURVJNX1BST0dSQU18VEVSTV9QUk9HUkFNX1ZFUlNJT058VEVSTV9GRUFUVVJFU3xURVJNX1NFU1NJT05fSUQpIHJldHVybiAxIDs7CiAgICBDT0xPUlRFUk18TENfVEVSTUlOQUx8TENfVEVSTUlOQUxfVkVSU0lPTnxDT0xVTU5TfExJTkVTfFdJTkRPV0lEfEdQR19UVFkpIHJldHVybiAxIDs7CiAgICBUTVVYfFRNVVhfUEFORXxTVFl8V0lORE9XfFpFTExJSnxaRUxMSUpfKnxYREdfU0VTU0lPTl9JRCkgcmV0dXJuIDEgOzsKICAgIFNTSF9DT05ORUNUSU9OfFNTSF9DTElFTlR8U1NIX1RUWXxTU0hfQVVUSF9TT0NLfFNTSF9BR0VOVF9QSUR8RElTUExBWSkgcmV0dXJuIDEgOzsKICAgIFBTMXxQUzJ8UFMzfFBTNHxQUk9NUFR8UFJPTVBUX0NPTU1BTkR8VklSVFVBTF9FTlZfUFJPTVBUfF9PTERfVklSVFVBTF8qfF9PTERfRklTSF9QUk9NUFRfT1ZFUlJJREUpIHJldHVybiAxIDs7CiAgICBCQVNIfEJBU0hfKnxCQVNIT1BUU3xTSEVMTE9QVFN8RVVJRHxVSUR8UFBJRHxIT1NUTkFNRXxIT1NUVFlQRXxNQUNIVFlQRXxPU1RZUEUpIHJldHVybiAxIDs7CiAgICBGSVNIX1ZFUlNJT058TlVfVkVSU0lPTnxYT05TSCp8Q1VSUkVOVF9GSUxFfEZJTEVfUFdEfExBU1RfRVhJVF9DT0RFfENNRF9EVVJBVElPTl9NUykgcmV0dXJuIDEgOzsKICAgIElUMl8qfElURVJNXyopIHJldHVybiAxIDs7CiAgICBJVEVSTTJfU1FVRUxDSF8qKSA7OwogICAgSVRFUk0yXyopIHJldHVybiAxIDs7CiAgZXNhYwogIHJldHVybiAwCn0KCmZvciBlbnRyeSBpbiAiJEAiOyBkbwogIGNhc2UgJGVudHJ5IGluCiAgICBQV0Q9KikKICAgICAgaWYgWyAiJHtlbnRyeSNQV0Q9fSIgLWVmICIkZGlyZWN0b3J5IiBdOyB0aGVuCiAgICAgICAgZGlyZWN0b3J5PSR7ZW50cnkjUFdEPX0KICAgICAgZmkKICAgICAgOzsKICBlc2FjCmRvbmUKCiMgU2V0cyByZXBseSB0byAkMSBhcyBhIHNpbmdsZS1xdW90ZWQgdGNzaCB3b3JkLiB0Y3NoIGV4cGFuZHMgaGlzdG9yeSBldmVuIGluIHNpbmdsZSBxdW90ZXMsIGFuZAojIGEgbmV3bGluZSBpbiB0aGVtIG5lZWRzIGEgYmFja3NsYXNoLiBPbmUgc2VkIHBhc3MgZG9lcyBhbGwgdGhyZWUsIHNvIGEgbG9uZyB2YWx1ZSB3aXRoIG1hbnkgb2YKIyB0aGVtIGRvZXNuJ3QgdGFrZSBsb25nOyBtb3N0IHZhbHVlcyBoYXZlIG5vbmUuIFRoZSB4IGtlZXBzIHRoZSB2YWx1ZSdzIHRyYWlsaW5nIG5ld2xpbmVzIGZyb20KIyBjb21tYW5kIHN1YnN0aXR1dGlvbiwgYW5kIHRoZSBuZXdsaW5lIHByaW50ZiBhZGRzIGlzIHRha2VuIGJhY2sgb2ZmLgp0Y3NoX3F1b3RlKCkgewogIGNhc2UgJDEgaW4KICAgICpbXCchXSp8KiIKIiopCiAgICAgIHJlcGx5PSQocHJpbnRmICclc1xuJyAiJDEiIHwgc2VkIC1lICJzLycvJ1xcXFwnJy9nIiAtZSAncy8hL1xcIS9nJyAtZSAnJCFzLyQvXFwvJzsgcHJpbnRmIHgpCiAgICAgIHJlcGx5PSR7cmVwbHkleH0KICAgICAgcmVwbHk9JHtyZXBseSUiCiJ9CiAgICAgIDs7CiAgICAqKSByZXBseT0kMSA7OwogIGVzYWMKICByZXBseT0iJyRyZXBseSciCn0KCmNhc2UgJGZvcm1hdCBpbgogIG51bCkKICAgIHByaW50ZiAnJXNcMCcgIiRkaXJlY3RvcnkiCiAgICBmb3IgZW50cnkgaW4gIiRAIjsgZG8KICAgICAgaWYgdGFrZSAiJGVudHJ5IjsgdGhlbgogICAgICAgIHByaW50ZiAnJXNcMCVzXDAnICIkbmFtZSIgIiR2YWx1ZSIKICAgICAgZmkKICAgIGRvbmUKICAgIDs7CiAgdGNzaCkKICAgIGZvciBlbnRyeSBpbiAiJEAiOyBkbwogICAgICBpZiB0YWtlICIkZW50cnkiOyB0aGVuCiAgICAgICAgdGNzaF9xdW90ZSAiJHZhbHVlIgogICAgICAgIHByaW50ZiAnc2V0ZW52ICVzICVzXG4nICIkbmFtZSIgIiRyZXBseSIKICAgICAgZmkKICAgIGRvbmUKICAgIHRjc2hfcXVvdGUgIiRkaXJlY3RvcnkiCiAgICBwcmludGYgJ3NldCBfaXRlcm0yX2Nsb25lX2RpcmVjdG9yeSA9ICVzXG4nICIkcmVwbHkiCiAgICA7OwogICopCiAgICBleGl0IDEKICAgIDs7CmVzYWMK" | ^base64 -d | ^/bin/sh -s -- nul | complete
+            "IyBSZWFkcyB0aGUgc3RhdGUgYGl0MiBjbG9uZWAgc2VuZHMgdG8gYSBuZXcgc2hlbGwsIGZvciB0aGUgc2hlbGxzIHdob3NlIG93biBzeW50YXggY2FuJ3QgdGFrZSBpdAojIGFwYXJ0IChmaXNoLCBudXNoZWxsLCB4b25zaCBhbmQgdGNzaCkuIFRoZWlyIHNjcmlwdHMgY2FycnkgdGhpcyBmaWxlIGluIGJhc2U2NCBhbmQgcnVuIGl0IHdpdGgKIyBzaCAtcywgc28gdGhlIHJ1bGVzIGZvciB3aGljaCB2YXJpYWJsZXMgdG8gdGFrZSBsaXZlIGluIG9uZSBwbGFjZTsgenNoIGFuZCBiYXNoIGRvIHRoZSBzYW1lIGluCiMgdGhlaXIgb3duIHN5bnRheC4KIwojIFVzYWdlOiBJVEVSTTJfQ0xPTkVfU1RBVEU9U1RBVEUgc2ggLXMgLS0gRk9STUFUCiMgICAgICAgIHNoIC1zIC0tIGJhc2VsaW5lCiMgICAgICAgIElURVJNMl9DTE9ORV9CQVNFTElORT1CQVNFTElORSBzaCAtcyAtLSByZXBvcnQKIwojIFNUQVRFIGlzIHNpbmdsZS1xdW90ZWQgc2hlbGwgd29yZHMgaW4gYmFzZTY0ICh3aXRoIC0gYW5kIF8gZm9yICsgYW5kIC8sIHVucGFkZGVkKSwgdGhlIG90aGVyCiMgc2hlbGwncyBkaXJlY3RvcnkgYW5kIHRoZW4gTkFNRT1WQUxVRSBmb3IgZWFjaCBvZiBpdHMgZXhwb3J0ZWQgdmFyaWFibGVzIChvciBhIGJhcmUgTkFNRSwgZnJvbQojIENsb25lIFNlc3Npb24sIGZvciBvbmUgdGhlIG90aGVyIHNoZWxsIHVuc2V0KSwgd2hpY2ggbWF5IHdlbGwgaG9sZAojIHNlY3JldHMuIFNvIGl0IGNvbWVzIGluIHRoZSBlbnZpcm9ubWVudCwgd2hpY2ggb25seSBpdHMgb3duZXIgY2FuIHJlYWQsIGFuZCBuZXZlciBnb2VzIGluIGFuCiMgYXJndW1lbnQsIHRvIHRoaXMgb3IgYW55IGNvbW1hbmQgdGhpcyBydW5zOiBhbnkgdXNlciBjYW4gcmVhZCBhIHByb2Nlc3MncyBhcmd1bWVudHMuIFZhbHVlcyBnbwojIHRvIG90aGVyIGNvbW1hbmRzIG9ubHkgb24gdGhlaXIgaW5wdXQuCiMgRk9STUFUIHNheXMgaG93IHRvIHByaW50IHdoYXQgdG8gdGFrZToKIyAgIG51bCAgIHRoZSBkaXJlY3RvcnksIHRoZW4gZWFjaCBuYW1lIGFuZCBpdHMgdmFsdWUsIGVhY2ggZm9sbG93ZWQgYnkgYSBOVUwgYnl0ZTsgYSBuYW1lIHRvCiMgICAgICAgICB1bnNldCBjb21lcyBhcyAtTkFNRSB3aXRoIGFuIGVtcHR5IHZhbHVlCiMgICB0Y3NoICBhIHNldGVudiBvciB1bnNldGVudiBjb21tYW5kIGZvciBlYWNoIHZhcmlhYmxlLCB0aGVuIG9uZSBzZXR0aW5nCiMgICAgICAgICBfaXRlcm0yX2Nsb25lX2RpcmVjdG9yeQojIFRoZSBkaXJlY3RvcnkgaXMgdGhlIG90aGVyIHNoZWxsJ3Mgb3duIG5hbWUgZm9yIGl0LCB0aHJvdWdoIHN5bWJvbGljIGxpbmtzLCBpZiBpdCdzIHN0aWxsIGl0LgojIFZhcmlhYmxlcyB0aGF0IGJlbG9uZyB0byBhIHNlc3Npb24sIGEgY29ubmVjdGlvbiwgYSB0ZXJtaW5hbCBvciBhIHNoZWxsIGFyZW4ndCB0YWtlbi4KIyBFeGl0cyBub256ZXJvLCBwcmludGluZyBub3RoaW5nLCBpZiBTVEFURSBjYW4ndCBiZSByZWFkOyBvdGhlcndpc2UgemVybywgd2hpY2hldmVyIHZhcmlhYmxlcwojIHdlcmUgdGFrZW4uIFNheXMgbm90aGluZyBvbiBzdGRlcnI6IHRoZSBzaGVsbCB0aGF0IHJ1bnMgdGhpcyBzaG93cyBpdC4KIwojIGJhc2VsaW5lIGFuZCByZXBvcnQgYXJlIGZvciB0Y3NoLCB3aGljaCBjYW4ndCBjb21wYXJlIGl0cyB2YXJpYWJsZXMgaXRzZWxmLCB0byByZXBvcnQgaXRzIHN0YXRlCiMgZm9yIENsb25lIFNlc3Npb24gKHNlZSBpdGVybTJfc2hlbGxfaW50ZWdyYXRpb24uenNoKS4gYmFzZWxpbmUgcHJpbnRzLCBpbiBiYXNlNjQgb24gb25lIGxpbmUsCiMgdGhlIGV4cG9ydGVkIHZhcmlhYmxlcyB0aGlzIHdhcyBzdGFydGVkIHdpdGguIHJlcG9ydCBwcmludHMgU1RBVEUsIGluIHRoZSBmb3JtIGFib3ZlIGFuZCBpbgojIGJhc2U2NHVybCwgZm9yIHRoZSBleHBvcnRlZCB2YXJpYWJsZXMgY2hhbmdlZCBzaW5jZSBJVEVSTTJfQ0xPTkVfQkFTRUxJTkUsIHdoaWNoIGJhc2VsaW5lCiMgcHJpbnRlZDogdGhlIGRpcmVjdG9yeSwgTkFNRT1WQUxVRSBmb3IgZWFjaCBvbmUgYWRkZWQgb3IgY2hhbmdlZCwgYW5kIGEgYmFyZSBOQU1FIGZvciBlYWNoIG9uZQojIHJlbW92ZWQuIFdpdGggSVRFUk0yX0NMT05FX0lEIGl0IGFsc28gc2VuZHMgdGhhdCB0byBpVGVybTIgb24gc3RkZXJyIHdoZW4gaXQgZGlmZmVycyBmcm9tCiMgSVRFUk0yX0NMT05FX1JFUE9SVEVELgoKIyByZXBvcnQgd3JpdGVzIHRvIHRoZSBzaGVsbCdzIHN0ZGVyciwga2VwdCBhcyAzLgpleGVjIDM+JjIgMj4vZGV2L251bGwKCiMgVmFsdWVzIGFyZSBwcmludGVkIHdpdGggcHJpbnRmLCB3aGljaCBtdXN0IGJlIHRoZSBzaGVsbCdzIG93bjogYW4gZXh0ZXJuYWwgb25lIHdvdWxkIGdldCB0aGVtIGFzCiMgYXJndW1lbnRzLiBCdWlsdCBpbnRvIGRhc2gsIGJhc2gsIGJ1c3lib3ggYW5kIHpzaCwgYnV0IG5vdCBldmVyeSBrc2guCmNhc2UgJChjb21tYW5kIC12IHByaW50ZikgaW4KICBwcmludGYpIDs7CiAgKikgZXhpdCAxIDs7CmVzYWMKCiMgV2hldGhlciBhIHZhcmlhYmxlIGJlbG9uZ3MgdG8gYSBzZXNzaW9uLCBhIGNvbm5lY3Rpb24sIGEgdGVybWluYWwgb3IgYSBzaGVsbCwgc28gYSBjbG9uZSBuZWl0aGVyCiMgdGFrZXMgbm9yIHNlbmRzIGl0LiBFdmVyeSBzaGVsbCdzIHNjcmlwdCBsZWF2ZXMgb3V0IHRoZSBzYW1lIG5hbWVzLCBzbyBhIHN0YXRlIGdvZXMgdG8gYSBjbG9uZQojIGluIGFub3RoZXIgc2hlbGwgdGhlIHNhbWU6IGtlZXAgdGhlIGxpc3RzIGluIHN0ZXAuCnNraXBzKCkgewogIGNhc2UgJDEgaW4KICAgICcnfFswLTldKnwqWyFBLVphLXowLTlfXSopIHJldHVybiAwIDs7CiAgICBQV0R8X3xPTERQV0R8U0hMVkx8VEVSTXxURVJNX1BST0dSQU18VEVSTV9QUk9HUkFNX1ZFUlNJT058VEVSTV9GRUFUVVJFU3xURVJNX1NFU1NJT05fSUQpIHJldHVybiAwIDs7CiAgICBDT0xPUlRFUk18TENfVEVSTUlOQUx8TENfVEVSTUlOQUxfVkVSU0lPTnxDT0xVTU5TfExJTkVTfFdJTkRPV0lEfEdQR19UVFl8WFBDX1NFUlZJQ0VfTkFNRXxYUENfRkxBR1MpIHJldHVybiAwIDs7CiAgICBUTVVYfFRNVVhfUEFORXxTVFl8V0lORE9XfFpFTExJSnxaRUxMSUpfKnxYREdfU0VTU0lPTl9JRCkgcmV0dXJuIDAgOzsKICAgIFNTSF9DT05ORUNUSU9OfFNTSF9DTElFTlR8U1NIX1RUWXxTU0hfQVVUSF9TT0NLfFNTSF9BR0VOVF9QSUR8RElTUExBWSkgcmV0dXJuIDAgOzsKICAgIFBTMXxQUzJ8UFMzfFBTNHxQUk9NUFR8UFJPTVBUX0NPTU1BTkR8UlBST01QVHxSUFMxfFJQUzJ8VklSVFVBTF9FTlZfUFJPTVBUfF9PTERfVklSVFVBTF8qfF9PTERfRklTSF9QUk9NUFRfT1ZFUlJJREUpIHJldHVybiAwIDs7CiAgICBCQVNIfEJBU0hfKnxCQVNIT1BUU3xTSEVMTE9QVFN8RVVJRHxVSUR8UFBJRHxIT1NUTkFNRXxIT1NUVFlQRXxNQUNIVFlQRXxPU1RZUEUpIHJldHVybiAwIDs7CiAgICBGSVNIX1ZFUlNJT058TlVfVkVSU0lPTnxYT05TSCp8Q1VSUkVOVF9GSUxFfEZJTEVfUFdEfExBU1RfRVhJVF9DT0RFfExBU1RfUkVUVVJOX0NPREV8Q01EX0RVUkFUSU9OX01TKSByZXR1cm4gMCA7OwogICAgSVQyXyp8SVRFUk1fKnxpdGVybTJfKnxfX2l0ZXJtMl8qfF9pdGVybTJfKnxfX2JwXyopIHJldHVybiAwIDs7CiAgICBJVEVSTTJfU1FVRUxDSF8qKSByZXR1cm4gMSA7OwogICAgSVRFUk0yXyopIHJldHVybiAwIDs7CiAgZXNhYwogIHJldHVybiAxCn0KCiMgYmFzZWxpbmUgYW5kIHJlcG9ydCByZWFkIHRoZSB2YXJpYWJsZXMgdGhpcyB3YXMgc3RhcnRlZCB3aXRoLCBzbyBldmVyeXRoaW5nIHRoZXkgc2V0IGlzCiMgcHJlZml4ZWQsIHdoaWNoIHRoZSBuYW1lcyBhYm92ZSBsZWF2ZSBvdXQsIHJhdGhlciB0aGFuIG92ZXJ3cml0ZSBvbmUgb2YgdGhlbS4KY2FzZSAkMSBpbgogIGJhc2VsaW5lfHJlcG9ydCkKICAgICMgU2V0cyBfX2l0ZXJtMl9yZXBseSB0byAkMSBpbiBzaW5nbGUgcXVvdGVzLCB3aXRob3V0IHN0YXJ0aW5nIGEgcHJvY2Vzcy4KICAgIF9faXRlcm0yX3F1b3RlKCkgewogICAgICBfX2l0ZXJtMl9yZXN0PSQxCiAgICAgIF9faXRlcm0yX3JlcGx5PQogICAgICB3aGlsZSA6OyBkbwogICAgICAgIGNhc2UgJF9faXRlcm0yX3Jlc3QgaW4KICAgICAgICAgICpcJyopIF9faXRlcm0yX3JlcGx5PSIkX19pdGVybTJfcmVwbHkke19faXRlcm0yX3Jlc3QlJVwnKn0nXFwnJyI7IF9faXRlcm0yX3Jlc3Q9JHtfX2l0ZXJtMl9yZXN0IypcJ30gOzsKICAgICAgICAgICopIF9faXRlcm0yX3JlcGx5PSInJF9faXRlcm0yX3JlcGx5JF9faXRlcm0yX3Jlc3QnIjsgYnJlYWsgOzsKICAgICAgICBlc2FjCiAgICAgIGRvbmUKICAgIH0KICAgICMgVGFrZW4gZmlyc3QsIHNvIHRoZSBjb21tYW5kcyB0aGlzIHJ1bnMgZG9uJ3QgZ2V0IHRoZW0uCiAgICBfX2l0ZXJtMl9iYXNlbGluZT0ke0lURVJNMl9DTE9ORV9CQVNFTElORS19CiAgICBfX2l0ZXJtMl9pZD0ke0lURVJNMl9DTE9ORV9JRC19CiAgICBfX2l0ZXJtMl9yZXBvcnRlZD0ke0lURVJNMl9DTE9ORV9SRVBPUlRFRC19CiAgICB1bnNldCBJVEVSTTJfQ0xPTkVfQkFTRUxJTkUgSVRFUk0yX0NMT05FX0lEIElURVJNMl9DTE9ORV9SRVBPUlRFRAogICAgIyBUaGUgbmFtZXMgb2YgdGhlIHZhcmlhYmxlcyB0aGlzIHdhcyBzdGFydGVkIHdpdGguIEEgbGluZSBvZiBhIHZhbHVlIGNhbiBsb29rIGxpa2Ugb25lIG9mCiAgICAjIGV4cG9ydCAtcCdzLCBzbyBvbmx5IHRoZSBuYW1lcyBvZiB2YXJpYWJsZXMgdGhhdCBhcmUgc2V0IGNvdW50LgogICAgX19pdGVybTJfbmFtZXM9CiAgICBmb3IgX19pdGVybTJfbmFtZSBpbiAkKGV4cG9ydCAtcCB8IExDX0FMTD1DIHNlZCAtbiAncy9eZXhwb3J0IFwoW0EtWmEtel9dW0EtWmEtejAtOV9dKlwpLiovXDEvcCcpOyBkbwogICAgICBldmFsICJbIC1uIFwiXCR7JF9faXRlcm0yX25hbWUreH1cIiBdIiAmJiBfX2l0ZXJtMl9uYW1lcz0iJF9faXRlcm0yX25hbWVzCiRfX2l0ZXJtMl9uYW1lIgogICAgZG9uZQogICAgaWYgWyAiJDEiID0gYmFzZWxpbmUgXTsgdGhlbgogICAgICAjIFNoZWxsIGNvZGUgdGhhdCBzZXRzIF9faXRlcm0yX2JfTkFNRSBmb3IgZWFjaCBhbmQgX19pdGVybTJfYmFzZWxpbmVfbmFtZXMgdG8gdGhlIG5hbWVzLgogICAgICB7CiAgICAgICAgZm9yIF9faXRlcm0yX25hbWUgaW4gJF9faXRlcm0yX25hbWVzOyBkbwogICAgICAgICAgZXZhbCAiX19pdGVybTJfcXVvdGUgXCJcJHskX19pdGVybTJfbmFtZX1cIiIKICAgICAgICAgIHByaW50ZiAnX19pdGVybTJfYl8lcz0lc1xuJyAiJF9faXRlcm0yX25hbWUiICIkX19pdGVybTJfcmVwbHkiCiAgICAgICAgZG9uZQogICAgICAgIF9faXRlcm0yX3F1b3RlICIkX19pdGVybTJfbmFtZXMiCiAgICAgICAgcHJpbnRmICdfX2l0ZXJtMl9iYXNlbGluZV9uYW1lcz0lc1xuJyAiJF9faXRlcm0yX3JlcGx5IgogICAgICB9IHwgYmFzZTY0IHwgdHIgLWQgJ1xuJwogICAgICBleGl0IDAKICAgIGZpCiAgICAjIE9ubHkgYXNzaWdubWVudHMgb2YgcXVvdGVkIHdvcmRzLCB3aGljaCBiYXNlbGluZSB3cm90ZSwgc28gZXZhbCBqdXN0IHNldHMgdGhlbS4KICAgIF9faXRlcm0yX2Jhc2VsaW5lPSQocHJpbnRmICclcycgIiRfX2l0ZXJtMl9iYXNlbGluZSIgfCBiYXNlNjQgLWQgMj4vZGV2L251bGwpIHx8IGV4aXQgMQogICAgZXZhbCAiJF9faXRlcm0yX2Jhc2VsaW5lIiB8fCBleGl0IDEKICAgICMgVGhlIGludGVncmF0aW9uIHNjcmlwdCBtb3ZlcyBpdDIncyBkaXJlY3RvcnkgdG8gdGhlIGZyb250IG9mIFBBVEggYWZ0ZXIgdGhlIGJhc2VsaW5lIGlzCiAgICAjIHRha2VuLCB3aGljaCBzaG91bGRuJ3QgY291bnQgYXMgYSBjaGFuZ2UuCiAgICBfX2l0ZXJtMl9iaW49JEhPTUUvLml0ZXJtMi9iaW4KICAgIGlmIFsgLW4gIiR7X19pdGVybTJfYl9QQVRIK3h9IiBdICYmIFsgLWQgIiRfX2l0ZXJtMl9iaW4iIF07IHRoZW4KICAgICAgX19pdGVybTJfcmVzdD0kX19pdGVybTJfYl9QQVRICiAgICAgIF9faXRlcm0yX2JfUEFUSD0kX19pdGVybTJfYmluCiAgICAgIHdoaWxlIFsgLW4gIiRfX2l0ZXJtMl9yZXN0IiBdOyBkbwogICAgICAgIF9faXRlcm0yX2Rpcj0ke19faXRlcm0yX3Jlc3QlJToqfQogICAgICAgIGNhc2UgJF9faXRlcm0yX3Jlc3QgaW4gKjoqKSBfX2l0ZXJtMl9yZXN0PSR7X19pdGVybTJfcmVzdCMqOn0gOzsgKikgX19pdGVybTJfcmVzdD0gOzsgZXNhYwogICAgICAgIFsgIiRfX2l0ZXJtMl9kaXIiID0gIiRfX2l0ZXJtMl9iaW4iIF0gfHwgX19pdGVybTJfYl9QQVRIPSRfX2l0ZXJtMl9iX1BBVEg6JF9faXRlcm0yX2RpcgogICAgICBkb25lCiAgICBmaQogICAgX19pdGVybTJfZGlyZWN0b3J5PSRQV0QKICAgIFsgLW4gIiRfX2l0ZXJtMl9kaXJlY3RvcnkiIF0gJiYgWyAiJF9faXRlcm0yX2RpcmVjdG9yeSIgLWVmIC4gXSB8fCBfX2l0ZXJtMl9kaXJlY3Rvcnk9JChwd2QgLVApCiAgICBfX2l0ZXJtMl9xdW90ZSAiJF9faXRlcm0yX2RpcmVjdG9yeSIKICAgIF9faXRlcm0yX3dvcmRzPSRfX2l0ZXJtMl9yZXBseQogICAgZm9yIF9faXRlcm0yX25hbWUgaW4gJF9faXRlcm0yX25hbWVzOyBkbwogICAgICBza2lwcyAiJF9faXRlcm0yX25hbWUiICYmIGNvbnRpbnVlCiAgICAgIGV2YWwgIl9faXRlcm0yX3ZhbHVlPVwkeyRfX2l0ZXJtMl9uYW1lfTsgX19pdGVybTJfd2FzPVwke19faXRlcm0yX2JfJF9faXRlcm0yX25hbWUtfTsgX19pdGVybTJfaGFkPVwke19faXRlcm0yX2JfJF9faXRlcm0yX25hbWUreH0iCiAgICAgIFsgLW4gIiRfX2l0ZXJtMl9oYWQiIF0gJiYgWyAiJF9faXRlcm0yX3dhcyIgPSAiJF9faXRlcm0yX3ZhbHVlIiBdICYmIGNvbnRpbnVlCiAgICAgIF9faXRlcm0yX3F1b3RlICIkX19pdGVybTJfbmFtZT0kX19pdGVybTJfdmFsdWUiCiAgICAgIF9faXRlcm0yX3dvcmRzPSIkX19pdGVybTJfd29yZHMgJF9faXRlcm0yX3JlcGx5IgogICAgZG9uZQogICAgZm9yIF9faXRlcm0yX25hbWUgaW4gJHtfX2l0ZXJtMl9iYXNlbGluZV9uYW1lcy19OyBkbwogICAgICBza2lwcyAiJF9faXRlcm0yX25hbWUiICYmIGNvbnRpbnVlCiAgICAgIGNhc2UgIgokX19pdGVybTJfbmFtZXMKIiBpbgogICAgICAgICoiCiRfX2l0ZXJtMl9uYW1lCiIqKSA7OwogICAgICAgICopIF9faXRlcm0yX3dvcmRzPSIkX19pdGVybTJfd29yZHMgJyRfX2l0ZXJtMl9uYW1lJyIgOzsKICAgICAgZXNhYwogICAgZG9uZQogICAgX19pdGVybTJfZW5jb2RlZD0kKHByaW50ZiAnJXMnICIkX19pdGVybTJfd29yZHMiIHwgYmFzZTY0IHwgdHIgLWQgJ1xuPScgfCB0ciAnKy8nICctXycpCiAgICAjIElURVJNMl9DTE9ORV9JRCBpcyB0aGUgdG9rZW4gYW5kIGtleSwgVE9LRU46S0VZLCBnaXZlbiBoZXJlIGluIHRoZSBlbnZpcm9ubWVudCByYXRoZXIgdGhhbgogICAgIyBhcyBhcmd1bWVudHMsIHdoaWNoIGFueSB1c2VyIGNhbiByZWFkLiBUaGUgcmVwb3J0IGdvZXMgb3V0IG9ubHkgaWYgdGhlIHN0YXRlIGNoYW5nZWQgc2luY2UKICAgICMgSVRFUk0yX0NMT05FX1JFUE9SVEVELCB0aGUgbGFzdCBvbmUsIGFuZCBpbiBhbnkgY2FzZSB0aGUgc3RhdGUgaXMgcHJpbnRlZCB0byBiZSB0aGF0IG5leHQKICAgICMgdGltZS4KICAgIGlmIFsgLW4gIiRfX2l0ZXJtMl9pZCIgXSAmJiBbIC1uICIkX19pdGVybTJfZW5jb2RlZCIgXSAmJiBbICIkX19pdGVybTJfZW5jb2RlZCIgIT0gIiRfX2l0ZXJtMl9yZXBvcnRlZCIgXTsgdGhlbgogICAgICBwcmludGYgJ1wwMzNdMTMzNztDbG9uZVN0YXRlPSVzOiVzXDAwNycgIiRfX2l0ZXJtMl9pZCIgIiRfX2l0ZXJtMl9lbmNvZGVkIiA+JjMKICAgIGZpCiAgICBwcmludGYgJyVzJyAiJF9faXRlcm0yX2VuY29kZWQiCiAgICBleGl0IDAKICAgIDs7CmVzYWMKZm9ybWF0PSQxCgojIE5hbWVzIGFyZSBtYXRjaGVkIGJ5dGUgYnkgYnl0ZTogaW4gYW5vdGhlciBsb2NhbGUgc29tZSBzaGVsbHMgdGFrZSBsZXR0ZXJzIG91dHNpZGUgQVNDSUkgZm9yCiMgb25lcyBpbiBBLVouCkxDX0FMTD1DCmV4cG9ydCBMQ19BTEwKc3RhdGU9JHtJVEVSTTJfQ0xPTkVfU1RBVEUtfQp1bnNldCBJVEVSTTJfQ0xPTkVfU1RBVEUKZW5jb2RlZD0kKHByaW50ZiAnJXMnICIkc3RhdGUiIHwgdHIgLS0gJy1fJyAnKy8nKQpjYXNlICRlbmNvZGVkIGluCiAgJyd8KlshQS1aYS16MC05Ky9dKikgZXhpdCAxIDs7CmVzYWMKd2hpbGUgWyAkKCggJHsjZW5jb2RlZH0gJSA0ICkpIC1uZSAwIF07IGRvIGVuY29kZWQ9IiRlbmNvZGVkPSI7IGRvbmUKZGVjb2RlZD0kKHByaW50ZiAnJXMnICIkZW5jb2RlZCIgfCBiYXNlNjQgLWQgMj4vZGV2L251bGwpIHx8IGV4aXQgMQojIE9ubHkgcXVvdGVkIHdvcmRzLCB3aGljaCBpVGVybTIgd3JvdGUsIHNvIGV2YWwganVzdCBzcGxpdHMgdGhlbS4KZXZhbCAic2V0IC0tICRkZWNvZGVkIiAyPi9kZXYvbnVsbCB8fCBleGl0IDEKWyAkIyAtZ3QgMCBdIHx8IGV4aXQgMQpkaXJlY3Rvcnk9JDEKc2hpZnQKCiMgV2hldGhlciBOQU1FPVZBTFVFIG9yIGEgYmFyZSBOQU1FIGluICQxIGlzIHRvIGJlIHRha2VuOyBzZXRzIG5hbWUsIGFuZCB2YWx1ZSBmb3IgTkFNRT1WQUxVRS4KIyBMZWF2ZXMgdW5zZXR0aW5nIGVtcHR5IGZvciBOQU1FPVZBTFVFIGFuZCBzZXRzIGl0IHRvIDEgZm9yIE5BTUUuCnRha2UoKSB7CiAgbmFtZT0kezElJT0qfQogIGNhc2UgJDEgaW4KICAgICo9KikgdmFsdWU9JHsxIyo9fTsgdW5zZXR0aW5nPSA7OwogICAgKikgdmFsdWU9OyB1bnNldHRpbmc9MSA7OwogIGVzYWMKICAhIHNraXBzICIkbmFtZSIKfQoKZm9yIGVudHJ5IGluICIkQCI7IGRvCiAgY2FzZSAkZW50cnkgaW4KICAgIFBXRD0qKQogICAgICBpZiBbICIke2VudHJ5I1BXRD19IiAtZWYgIiRkaXJlY3RvcnkiIF07IHRoZW4KICAgICAgICBkaXJlY3Rvcnk9JHtlbnRyeSNQV0Q9fQogICAgICBmaQogICAgICA7OwogIGVzYWMKZG9uZQoKIyBTZXRzIHJlcGx5IHRvICQxIGFzIGEgc2luZ2xlLXF1b3RlZCB0Y3NoIHdvcmQuIHRjc2ggZXhwYW5kcyBoaXN0b3J5IGV2ZW4gaW4gc2luZ2xlIHF1b3RlcywgYW5kCiMgYSBuZXdsaW5lIGluIHRoZW0gbmVlZHMgYSBiYWNrc2xhc2guIE9uZSBzZWQgcGFzcyBkb2VzIGFsbCB0aHJlZSwgc28gYSBsb25nIHZhbHVlIHdpdGggbWFueSBvZgojIHRoZW0gZG9lc24ndCB0YWtlIGxvbmc7IG1vc3QgdmFsdWVzIGhhdmUgbm9uZS4gVGhlIHgga2VlcHMgdGhlIHZhbHVlJ3MgdHJhaWxpbmcgbmV3bGluZXMgZnJvbQojIGNvbW1hbmQgc3Vic3RpdHV0aW9uLCBhbmQgdGhlIG5ld2xpbmUgcHJpbnRmIGFkZHMgaXMgdGFrZW4gYmFjayBvZmYuCnRjc2hfcXVvdGUoKSB7CiAgY2FzZSAkMSBpbgogICAgKltcJyFdKnwqIgoiKikKICAgICAgcmVwbHk9JChwcmludGYgJyVzXG4nICIkMSIgfCBzZWQgLWUgInMvJy8nXFxcXCcnL2ciIC1lICdzLyEvXFwhL2cnIC1lICckIXMvJC9cXC8nOyBwcmludGYgeCkKICAgICAgcmVwbHk9JHtyZXBseSV4fQogICAgICByZXBseT0ke3JlcGx5JSIKIn0KICAgICAgOzsKICAgICopIHJlcGx5PSQxIDs7CiAgZXNhYwogIHJlcGx5PSInJHJlcGx5JyIKfQoKY2FzZSAkZm9ybWF0IGluCiAgbnVsKQogICAgcHJpbnRmICclc1wwJyAiJGRpcmVjdG9yeSIKICAgIGZvciBlbnRyeSBpbiAiJEAiOyBkbwogICAgICBpZiAhIHRha2UgIiRlbnRyeSI7IHRoZW4KICAgICAgICA6CiAgICAgIGVsaWYgWyAtbiAiJHVuc2V0dGluZyIgXTsgdGhlbgogICAgICAgIHByaW50ZiAtLSAnLSVzXDBcMCcgIiRuYW1lIgogICAgICBlbHNlCiAgICAgICAgcHJpbnRmICclc1wwJXNcMCcgIiRuYW1lIiAiJHZhbHVlIgogICAgICBmaQogICAgZG9uZQogICAgOzsKICB0Y3NoKQogICAgZm9yIGVudHJ5IGluICIkQCI7IGRvCiAgICAgIGlmICEgdGFrZSAiJGVudHJ5IjsgdGhlbgogICAgICAgIDoKICAgICAgZWxpZiBbIC1uICIkdW5zZXR0aW5nIiBdOyB0aGVuCiAgICAgICAgcHJpbnRmICd1bnNldGVudiAlc1xuJyAiJG5hbWUiCiAgICAgIGVsc2UKICAgICAgICB0Y3NoX3F1b3RlICIkdmFsdWUiCiAgICAgICAgcHJpbnRmICdzZXRlbnYgJXMgJXNcbicgIiRuYW1lIiAiJHJlcGx5IgogICAgICBmaQogICAgZG9uZQogICAgdGNzaF9xdW90ZSAiJGRpcmVjdG9yeSIKICAgIHByaW50ZiAnc2V0IF9pdGVybTJfY2xvbmVfZGlyZWN0b3J5ID0gJXNcbicgIiRyZXBseSIKICAgIDs7CiAgKikKICAgIGV4aXQgMQogICAgOzsKZXNhYwo=" | ^base64 -d | ^/bin/sh -s -- nul | complete
         }
     } catch {
         { exit_code: 1, stdout: "" }
@@ -340,7 +433,7 @@ if $iterm2_active and ("ITERM2_CLONE_STATE" in $env) {
     let iterm2_variables = (0..<(($iterm2_entries | length) // 2) | reduce -f {} {|i, acc|
         let name = ($iterm2_entries | get ($i * 2))
         let lowercase = ($name | str downcase)
-        if $lowercase in $iterm2_own or ($lowercase in $iterm2_lowercase_names and not ($name in $iterm2_names)) {
+        if ($name | str starts-with "-") or $lowercase in $iterm2_own or ($lowercase in $iterm2_lowercase_names and not ($name in $iterm2_names)) {
             $acc
         } else {
             $acc | upsert $name ($iterm2_entries | get ($i * 2 + 1))
@@ -352,6 +445,14 @@ if $iterm2_active and ("ITERM2_CLONE_STATE" in $env) {
         $iterm2_variables
     }
     try { load-env $iterm2_variables }
+    # -NAME is a variable the other shell unset. Left alone, like above, if it's nushell's own.
+    for iterm2_entry in (0..<(($iterm2_entries | length) // 2) | each {|i| $iterm2_entries | get ($i * 2) } | where {|name| $name | str starts-with "-" }) {
+        let name = ($iterm2_entry | str substring 1..)
+        let lowercase = ($name | str downcase)
+        if not ($lowercase in $iterm2_own or ($lowercase in $iterm2_lowercase_names and not ($name in $iterm2_names))) {
+            hide-env --ignore-errors $name
+        }
+    }
     let iterm2_directory = ($iterm2_fields | first)
     if $iterm2_directory != "" and ($iterm2_directory | path exists) {
         cd $iterm2_directory
@@ -376,6 +477,12 @@ if $iterm2_home != "" and ($iterm2_bin | path exists) {
     }
     # $it rather than a closure, which `where` takes only from 0.105 on.
     $env.PATH = ([$iterm2_bin] | append ($iterm2_path | where $it != $iterm2_bin))
+    # Clone Session's baseline gets the same move, so it doesn't count as a change.
+    let iterm2_clone = ($env.__iterm2_clone? | default null)
+    if $iterm2_clone != null and "PATH" in ($iterm2_clone.baseline | columns) {
+        let iterm2_old = ($iterm2_clone.baseline.PATH | split row (char esep))
+        $env.__iterm2_clone = ($iterm2_clone | upsert baseline.PATH (([$iterm2_bin] | append ($iterm2_old | where $it != $iterm2_bin)) | str join (char esep)))
+    }
 }
 
 # it2 CLI over iTerm2 SSH integration: materialize the embedded copy

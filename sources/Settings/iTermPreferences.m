@@ -298,6 +298,7 @@ NSString *const kPreferenceKeyAIPermissionControlTerminal = @"AIPermissionTypeFo
 NSString *const kPreferenceKeyAIPermissionViewManpages = @"AIPermissionViewManpages";
 NSString *const kPreferenceKeyAIPermissionWriteToFilesystem = @"AIPermissionWriteToFilesystem";
 NSString *const kPreferenceKeyAIPermissionActInWebBrowser = @"AIPermissionActInWebBrowser";
+NSString *const kPreferenceKeyTrackShellStateForCloning = @"TrackShellStateForCloning";
 
 // Localization unneeded
 NSString *const iTermDefaultAIPrompt = @"Return a command suitable for copy/pasting into \\(shell) on \\(uname). Do NOT include commentary NOR Markdown triple-backtick code blocks as your whole response will be copied into my terminal automatically.\n"
@@ -969,6 +970,7 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
                   kPreferenceKeyNeverBlockSystemShutdown: @NO,
 
                   kPreferenceKeyMenuActionImages: @YES,
+                  kPreferenceKeyTrackShellStateForCloning: @NO,
               };
     }
     return dict;

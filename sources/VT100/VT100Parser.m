@@ -403,7 +403,7 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
 
 
         if (VT100ByteStreamConsumerGetConsumed(&consumer) > 0) {
-            if (logConsumedBytes && token->type != DCS_SSH_HOOK) {
+            if (logConsumedBytes && token->type != DCS_SSH_HOOK && !token.isCloneStateReport) {
                 // The copy of what a string may have rewritten, then the rest as it is.
                 const int count = VT100ByteStreamConsumerGetConsumed(&consumer);
                 const int copied = MIN(count, (int)_stringBytesForLog.length);
@@ -437,7 +437,8 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
                    protectedMode:_shadowProtectedMode];
         }
 
-        if (gDebugLogging) {
+        // Not a Clone Session report's bytes: they hold a token, a key and exported variables.
+        if (gDebugLogging && !token.isCloneStateReport) {
             NSString *prefix = _controlParser.hookDescription;
             if (prefix) {
                 prefix = [prefix stringByAppendingString:@" "];

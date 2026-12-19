@@ -252,6 +252,7 @@ class PreferenceKey(enum.Enum):
     AI_PERMISSION_VIEW_MANPAGES = "AIPermissionViewManpages"  #: May AI chat view man pages?  Takes an integer.  0=Ask each time, 1=Always allow, 2=Never allow.
     AI_PERMISSION_WRITE_TO_FILESYSTEM = "AIPermissionWriteToFilesystem"  #: May AI chat write to the filesystem?  Takes an integer.  0=Ask each time, 1=Always allow, 2=Never allow.
     AI_PERMISSION_ACT_IN_WEB_BROWSER = "AIPermissionActInWebBrowser"  #: May AI chat act in the web browser?  Takes an integer.  0=Ask each time, 1=Always allow, 2=Never allow.
+    TRACK_SHELL_STATE_FOR_CLONING = "TrackShellStateForCloning"  #: Do shells tell iTerm2 their directory and the exported variables they changed, so Session > Clone Session can copy them at any time? Turning it off forgets them at once. Takes a boolean.
 
 
 # pylint: enable=line-too-long

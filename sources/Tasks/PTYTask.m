@@ -791,7 +791,10 @@ static void HandleSigChld(int n) {
                                                                   // session of another instance)
                                                                   // names that instance, so it
                                                                   // must not reach a job here.
-                                                                  @"IT2_APP_PATH" ]];
+                                                                  @"IT2_APP_PATH",
+                                                                  // Likewise Clone Session's token,
+                                                                  // which is for one shell.
+                                                                  @"ITERM2_CLONE_TOKEN" ]];
         for (int i = 0; environ[i]; i++) {
             NSString *kvp = [NSString stringWithUTF8String:environ[i]];
             NSRange equalsRange = [kvp rangeOfString:@"=" options:NSLiteralSearch];

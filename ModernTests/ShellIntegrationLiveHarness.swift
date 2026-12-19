@@ -446,6 +446,103 @@ final class ShellIntegrationLiveHarness: XCTestCase {
         try assertCloneStateControlCharactersSurvive(.bash)
     }
 
+    // MARK: Clone Session reports
+
+    /// With a token from iTerm2 the shell reports, at each prompt where it changed, its directory
+    /// and the exported variables changed since it started: added or changed as NAME=VALUE,
+    /// removed as a bare NAME. The first report carries the token and a key; later ones only the
+    /// key. Neither is left in the environment.
+    func testZsh_cloneReport_carriesChangesSinceStartup() throws {
+        try assertCloneReportCarriesChangesSinceStartup(.zsh)
+    }
+
+    func testBash_cloneReport_carriesChangesSinceStartup() throws {
+        try assertCloneReportCarriesChangesSinceStartup(.bash)
+    }
+
+    /// Under errexit a failed command substitution in an assignment ends the shell.
+    func testBash_cloneReport_underErrexit() throws {
+        try assertCloneReportCarriesChangesSinceStartup(.bash, beforeSourcing: ["set -e"])
+    }
+
+    /// Under allexport an assignment exports, which mustn't hand the key to every command.
+    func testZsh_cloneReport_allexportLeaksNothing() throws {
+        try assertCloneReportCarriesChangesSinceStartup(.zsh, beforeSourcing: ["setopt allexport"])
+    }
+
+    func testFish_cloneReport_carriesChangesSinceStartup() throws {
+        try assertCloneReportCarriesChangesSinceStartup(.fish)
+    }
+
+    func testXonsh_cloneReport_carriesChangesSinceStartup() throws {
+        try assertCloneReportCarriesChangesSinceStartup(.xonsh)
+    }
+
+    func testNu_cloneReport_carriesChangesSinceStartup() throws {
+        try assertCloneReportCarriesChangesSinceStartup(.nu)
+    }
+
+    func testTcsh_cloneReport_carriesChangesSinceStartup() throws {
+        try assertCloneReportCarriesChangesSinceStartup(.tcsh)
+    }
+
+    /// fish, nushell, xonsh and tcsh unset a bare NAME through clone-state.sh.
+    func testFish_cloneState_bareNameUnsets() throws {
+        try assertCloneStateBareNameUnsets(.fish)
+    }
+
+    func testXonsh_cloneState_bareNameUnsets() throws {
+        try assertCloneStateBareNameUnsets(.xonsh)
+    }
+
+    func testNu_cloneState_bareNameUnsets() throws {
+        try assertCloneStateBareNameUnsets(.nu)
+    }
+
+    func testTcsh_cloneState_bareNameUnsets() throws {
+        try assertCloneStateBareNameUnsets(.tcsh)
+    }
+
+    /// Under set -a an assignment exports, which would hand the key and the baseline to every
+    /// command.
+    func testBash_cloneReport_allexportLeaksNothing() throws {
+        try assertCloneReportCarriesChangesSinceStartup(.bash, beforeSourcing: ["set -a"])
+    }
+
+    /// Nothing is reported in tmux, or without a token, and the token is gone either way.
+    func testZsh_cloneReport_notInTmuxOrWithoutAToken() throws {
+        try assertNoCloneReportInTmuxOrWithoutAToken(.zsh)
+    }
+
+    func testBash_cloneReport_notInTmuxOrWithoutAToken() throws {
+        try assertNoCloneReportInTmuxOrWithoutAToken(.bash)
+    }
+
+    func testFish_cloneReport_notInTmuxOrWithoutAToken() throws {
+        try assertNoCloneReportInTmuxOrWithoutAToken(.fish)
+    }
+
+    func testXonsh_cloneReport_notInTmuxOrWithoutAToken() throws {
+        try assertNoCloneReportInTmuxOrWithoutAToken(.xonsh)
+    }
+
+    func testNu_cloneReport_notInTmuxOrWithoutAToken() throws {
+        try assertNoCloneReportInTmuxOrWithoutAToken(.nu)
+    }
+
+    func testTcsh_cloneReport_notInTmuxOrWithoutAToken() throws {
+        try assertNoCloneReportInTmuxOrWithoutAToken(.tcsh)
+    }
+
+    /// A bare NAME in the state unsets that variable.
+    func testZsh_cloneState_bareNameUnsets() throws {
+        try assertCloneStateBareNameUnsets(.zsh)
+    }
+
+    func testBash_cloneState_bareNameUnsets() throws {
+        try assertCloneStateBareNameUnsets(.bash)
+    }
+
     /// fish, nushell, xonsh and tcsh load ITERM2_CLONE_STATE through clone-state.sh, with the
     /// same rules as zsh and bash: the other shell's directory by its own name for it, its
     /// variables, values taken as they are, never run, and not one that belongs to a session.
@@ -1187,6 +1284,116 @@ final class ShellIntegrationLiveHarness: XCTestCase {
                        file: file, line: line)
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker),
                        "[\(shell.rawValue)] a value was run", file: file, line: line)
+    }
+
+    /// The Clone Session reports in a shell's output: the token, the key, and the decoded words.
+    private static func cloneReports(in output: String) -> [(token: String, key: String, words: String)] {
+        let pattern = "\u{1B}\\]1337;CloneState=([^:\u{07}]*):([^:\u{07}]*):([^\u{07}]*)\u{07}"
+        guard let regex = try? NSRegularExpression(pattern: pattern) else {
+            return []
+        }
+        return regex.matches(in: output, range: NSRange(output.startIndex..., in: output)).compactMap { match in
+            func group(_ i: Int) -> String {
+                return Range(match.range(at: i), in: output).map { String(output[$0]) } ?? ""
+            }
+            var encoded = group(3).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+            encoded += String(repeating: "=", count: (4 - encoded.count % 4) % 4)
+            guard let data = Data(base64Encoded: encoded), let words = String(data: data, encoding: .utf8) else {
+                return nil
+            }
+            return (group(1), group(2), words)
+        }
+    }
+
+    private func assertCloneReportCarriesChangesSinceStartup(_ shell: SupportedShell,
+                                                             beforeSourcing: [String] = [],
+                                                             file: StaticString = #filePath,
+                                                             line: UInt = #line) throws {
+        let (real, _) = try makeCloneDirectories()
+        let changes: String
+        switch shell {
+        case .fish: changes = "set -gx CLONE_NEW \"it's\"; set -gx CLONE_COPY \"$CLONE_LINES\"; set -e CLONE_GONE"
+        case .xonsh: changes = "$CLONE_NEW = \"it's\"; $CLONE_COPY = $CLONE_LINES; del $CLONE_GONE"
+        case .nu: changes = "$env.CLONE_NEW = \"it's\"; $env.CLONE_COPY = $env.CLONE_LINES; hide-env CLONE_GONE"
+        case .tcsh: changes = "setenv CLONE_NEW \"it's\"; setenv CLONE_COPY $CLONE_LINES:q; unsetenv CLONE_GONE"
+        default: changes = "export CLONE_NEW=\"it's\" CLONE_COPY=\"$CLONE_LINES\"; unset CLONE_GONE"
+        }
+        // Unchanged variables named like ones the reporting code uses itself, which must neither
+        // be mistaken for changes nor hide real ones.
+        // CLONE_LINES is copied, to see a value's own newlines, inside and at the end, come through.
+        var environment = ["ITERM2_CLONE_TOKEN": "token-123", "CLONE_GONE": "x", "CLONE_SAME": "y",
+                           "CLONE_LINES": "it's\nhere\n\n"]
+        for name in ["name", "names", "value", "words", "word", "dir", "directory", "format", "reply",
+                     "rest", "id", "reported", "encoded", "baseline", "state", "was", "had", "now", "STATUS"] {
+            environment[name] = "kept"
+        }
+        let output = try runShell(shell,
+                                  environment: environment,
+                                  beforeSourcing: beforeSourcing,
+                                  steps: [.command(changes + "; cd '\(real)'\n"),
+                                          .command("true\n"),
+                                          .keys(Self.printValuesWithSh("$(env | grep -c -e token-123 -e ^__iterm2_clone -e ^__iterm2_cb_)", shell: shell)),
+                                          // Last: under bash's set -a it prints exported functions,
+                                          // whose [[ ]] would look like the printed value.
+                                          .command("/usr/bin/env\n")])
+        let reports = Self.cloneReports(in: output)
+        let log = "[\(shell.rawValue)] captured:\n" + Data(output.utf8).escapedForLog
+        guard reports.count >= 2 else {
+            XCTFail("expected two reports; " + log, file: file, line: line)
+            return
+        }
+        XCTAssertEqual(reports[0].token, "token-123", log, file: file, line: line)
+        XCTAssertEqual(reports[0].key.count, 32, log, file: file, line: line)
+        XCTAssertFalse(reports[0].words.contains("CLONE"), log, file: file, line: line)
+        XCTAssertFalse(reports[0].words.contains("kept"), log, file: file, line: line)
+        XCTAssertEqual(reports[1].token, "", log, file: file, line: line)
+        XCTAssertEqual(reports[1].key, reports[0].key, log, file: file, line: line)
+        XCTAssertEqual(reports[1].words,
+                       "'\(real)' 'CLONE_COPY=it'\\''s\nhere\n\n' 'CLONE_NEW=it'\\''s' 'CLONE_GONE'",
+                       log, file: file, line: line)
+        // Nothing changed at the prompt after `true`, so nothing more was reported.
+        XCTAssertEqual(reports.count, 2, log, file: file, line: line)
+        XCTAssertEqual(Self.printedValues(in: output), "0", "token or key in the environment; " + log,
+                       file: file, line: line)
+        // The key appears in each report and nowhere else, so not in what env printed.
+        XCTAssertEqual(output.components(separatedBy: reports[0].key).count - 1, reports.count,
+                       "key in the environment; " + log, file: file, line: line)
+    }
+
+    private func assertNoCloneReportInTmuxOrWithoutAToken(_ shell: SupportedShell,
+                                                         file: StaticString = #filePath,
+                                                         line: UInt = #line) throws {
+        let change: String
+        switch shell {
+        case .fish: change = "set -gx CLONE_NEW 1"
+        case .xonsh: change = "$CLONE_NEW = '1'"
+        case .nu: change = "$env.CLONE_NEW = '1'"
+        case .tcsh: change = "setenv CLONE_NEW 1"
+        default: change = "export CLONE_NEW=1"
+        }
+        for environment in [["ITERM2_CLONE_TOKEN": "token-123", "TMUX": "/tmp/tmux,1,0"], [:]] {
+            let output = try runShell(shell, environment: environment, beforeSourcing: [],
+                                      steps: [.command(change + "\n"),
+                                              .command("true\n"),
+                                              .keys(Self.printValuesWithSh("$(env | grep -c token-123)", shell: shell))])
+            let log = "[\(shell.rawValue)] \(environment): " + Data(output.utf8).escapedForLog
+            XCTAssertTrue(Self.cloneReports(in: output).isEmpty, log, file: file, line: line)
+            XCTAssertEqual(Self.printedValues(in: output), "0", log, file: file, line: line)
+        }
+    }
+
+    private func assertCloneStateBareNameUnsets(_ shell: SupportedShell,
+                                                file: StaticString = #filePath,
+                                                line: UInt = #line) throws {
+        let (real, _) = try makeCloneDirectories()
+        let words = "'\(real)' 'CLONE_TEST=cloned' 'CLONE_GONE'"
+        let output = try runShell(shell,
+                                  environment: ["ITERM2_CLONE_STATE": CloneSessionBuiltInFunction.environmentValue(for: words),
+                                                "CLONE_GONE": "still here"],
+                                  beforeSourcing: [],
+                                  steps: [.keys(Self.printValuesWithSh("$CLONE_TEST|${CLONE_GONE-unset}", shell: shell))])
+        XCTAssertEqual(Self.printedValues(in: output), "cloned|unset",
+                       "[\(shell.rawValue)] captured:\n" + Data(output.utf8).escapedForLog, file: file, line: line)
     }
 
     /// A command any shell can run that prints, in [[ ]], what /bin/sh sees of `values`. It's

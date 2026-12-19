@@ -4542,7 +4542,18 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
     NSArray *kvp = [self keyValuePairInToken:token];
     NSString *key = kvp[0];
     NSString *value = kvp[1];
-    if ([key isEqualToString:@"CursorShape"]) {
+    if (token.isCloneStateReport) {
+        // Only from a shell iTerm2 gave a token: the session's own, or the login shell of an SSH
+        // Integration connection (channel -1), not another process the framer runs.
+        const SSHInfo info = token.sshInfo;
+        if (!info.valid) {
+            [_delegate terminalDidReportCloneState:value connectionDepth:-1];
+        } else if (info.channel == -1 && info.pid > 0) {
+            [_delegate terminalDidReportCloneState:value connectionDepth:info.depth];
+        } else {
+            DLog(@"Ignore a CloneState report from %@", SSHInfoDescription(info));
+        }
+    } else if ([key isEqualToString:@"CursorShape"]) {
         // Value must be an integer. Bogusly, non-numbers are treated as 0.
         int shape = [value intValue];
         ITermCursorType shapeMap[] = { CURSOR_BOX, CURSOR_VERTICAL, CURSOR_UNDERLINE };

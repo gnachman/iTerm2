@@ -522,6 +522,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)terminalSetBackgroundImageFile:(NSString *)filename;
 - (void)terminalSetBadgeFormat:(NSString *)badge;
 - (void)terminalSetUserVar:(NSString *)kvp;
+// A shell's report of its state for Clone Session: TOKEN:KEY:STATE. depth is -1 for the session's
+// own shell, or the depth of the SSH Integration connection whose login shell sent it.
+- (void)terminalDidReportCloneState:(NSString *)payload connectionDepth:(int)depth;
 - (void)terminalSetProfileProperty:(NSString *)kvp;
 
 - (BOOL)terminalFocusReportingAllowed;

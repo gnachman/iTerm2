@@ -1267,12 +1267,17 @@ extension Conductor {
         }
 
         /// The command for an error message, which the user sees and the log keeps: stringValue,
-        /// but without it2 clone's state, which holds a whole environment.
+        /// but without it2 clone's state, which holds a whole environment, or Clone Session's token.
         var failureDescription: String {
-            if case .setenv(let key, _) = self, key == CloneSessionBuiltInFunction.environmentVariable {
+            if case .setenv(let key, _) = self, Self.isSecret(key) {
                 return "setenv \(key)"
             }
             return stringValue
+        }
+
+        private static func isSecret(_ key: String) -> Bool {
+            return key == CloneSessionBuiltInFunction.environmentVariable ||
+                key == CloneStateRegistry.tokenEnvironmentVariable
         }
 
         var operationDescription: String {
@@ -1280,6 +1285,9 @@ extension Conductor {
             case .execLoginShell(let args):
                 return "starting login shell with args \(args.joined(separator: " "))"
             case .setenv(let key, let value):
+                if Self.isSecret(key) {
+                    return "setting \(key)"
+                }
                 return "setting \(key)=\(value)"
             case .run(let cmd):
                 return "running “\(cmd)”"
@@ -2443,6 +2451,14 @@ extension Conductor {
 
     private func cd(_ dir: String) {
         send(.cd(dir), .failIfNonzeroStatus)
+    }
+
+    /// Whether the connection's program is an interactive shell, which may report its state for
+    /// Clone Session: the login shell, or a shell named in the ssh command, run without a command
+    /// of its own. Another program, like tmux, mustn't get the token.
+    @objc var launchesInteractiveShell: Bool {
+        let commandArgs = parsedSSHArguments.commandArgs
+        return commandArgs.isEmpty || ShellIntegrationInjector.launchesInteractiveShell(argv: commandArgs)
     }
 
     private func execLoginShell() {

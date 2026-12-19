@@ -279,6 +279,10 @@ extern NSString *const kPreferenceKeyAIPermissionViewManpages;
 extern NSString *const kPreferenceKeyAIPermissionWriteToFilesystem;
 extern NSString *const kPreferenceKeyAIPermissionActInWebBrowser;
 
+// Bool. Whether shells tell iTerm2 their directory and the exported variables they changed, for
+// Session > Clone Session. Off until the user agrees.
+extern NSString *const kPreferenceKeyTrackShellStateForCloning;
+
 // Appearance
 extern NSString *const kPreferenceKeyTabStyle_Deprecated;
 extern NSString *const kPreferenceKeyTabStyle;

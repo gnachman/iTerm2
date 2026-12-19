@@ -1,5 +1,13 @@
 #!/bin/fish
 
+# Clone Session: take iTerm2's token out of the environment before config.fish runs, so nothing it
+# starts gets it. It goes in a variable that isn't exported, for the Shell Integration script,
+# which reports with it (see iterm2_shell_integration.fish).
+if set -q ITERM2_CLONE_TOKEN
+    set -g __iterm2_clone_token $ITERM2_CLONE_TOKEN
+    set -e ITERM2_CLONE_TOKEN
+end
+
 # To use fish's autoloading feature, iTerm2 prepends the vendored integration script directory to XDG_DATA_DIRS.
 # The original paths needs to be restored here to not affect other programs.
 # In particular, if the original XDG_DATA_DIRS does not exist, it needs to be removed.

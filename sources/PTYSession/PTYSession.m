@@ -4034,6 +4034,17 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
                                                           arrangement:arrangementName
                                                       fromArrangement:fromArrangement
                                                      sshConfiguration:[NSDictionary castFrom:self.profile[KEY_SSH_CONFIG]]];
+        if (_sshState == iTermSSHStateNone &&
+            [ShellIntegrationInjector launchesInteractiveShellWithArgv:argv]) {
+            // An SSH profile's program is ssh, whose remote shell gets its token through the
+            // conductor instead. Another program, like tmux, doesn't report and mustn't hold it.
+            NSString *cloneToken = [self cloneTokenForNewLocalShell];
+            if (cloneToken) {
+                NSMutableDictionary *withToken = [[env mutableCopy] autorelease];
+                withToken[iTermCloneStateRegistry.tokenEnvironmentVariable] = cloneToken;
+                env = withToken;
+            }
+        }
         [self fetchAutoLogFilenameWithCompletion:^(NSString * _Nullable autoLogFilename) {
             [_logging stop];
             [_logging autorelease];
@@ -4360,6 +4371,8 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         [_conductor release];
         _conductor = nil;
     }
+    // Every connection ended with the old program, framed or not.
+    [self cloneStateConnectionDidEndWithDepth:0];
     _shell.sshIntegrationActive = NO;
 
     if (_newInstancePending) {
@@ -19570,6 +19583,10 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
     }
 }
 
+- (void)screenDidReportCloneState:(NSString *)payload connectionDepth:(int)depth {
+    [self handleCloneStateReport:payload connectionDepth:depth];
+}
+
 - (void)screenSetUserVar:(NSString *)kvpString {
     iTermUserVariableAssignment *assignment = [[[iTermUserVariableAssignment alloc] initWithPayload:kvpString] autorelease];
     if (!assignment) {
@@ -21099,6 +21116,12 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
                            mark:(id<VT100ScreenMarkReading>)mark
               keyReportingFlags:(VT100TerminalKeyReportingFlags)keyReportingFlags
                          paused:(BOOL)paused {
+    if (command) {
+        // Not an aborted prompt, which zsh, fish and tcsh report before their first CloneState
+        // report when a prompt was drawn before they started, as by powerlevel10k's instant
+        // prompt or a restarted session.
+        [self cloneStateCommandDidStart];
+    }
     [[self stuckKeyReportingDetector] commandDidStart:command keyReportingFlags:keyReportingFlags];
     if (_eventTriggerEvaluator.hasLongRunningCommandTrigger) {
         [_eventTriggerEvaluator commandStartedWithCommand:command];
@@ -22853,6 +22876,13 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
                  shouldInjectShellIntegration:shouldInjectShellIntegration
                                        parent:previousConductor];
     _shell.sshIntegrationActive = YES;
+    // Only for a connection iTerm2 made itself, as with varsToSend, to a shell.
+    NSString *cloneToken = (localOrigin && _conductor.launchesInteractiveShell) ? [self cloneTokenForConnectionWithDepth:_conductor.depth] : nil;
+    if (cloneToken) {
+        NSMutableDictionary<NSString *, NSString *> *vars = [[jumpEnvironment mutableCopy] autorelease];
+        vars[iTermCloneStateRegistry.tokenEnvironmentVariable] = cloneToken;
+        jumpEnvironment = vars;
+    }
     _conductor.transientVarsToSend = jumpEnvironment;
     _conductor.terminalConfiguration = savedState;
     if (localOrigin) {
@@ -22916,6 +22946,7 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
         // and a no-op when no prompt is pending.
         [_conductor resolveIT2AuthorizationFailClosed];
         [self removeChannelClientsForConductor:_conductor];
+        [self cloneStateConnectionDidEndWithDepth:_conductor.depth];
         if (_conductor.dcsID.length) {
             // Its hook may still end later; that is not the end of its parent (F-787).
             [_letGoConductorDCSIDs addObject:_conductor.dcsID];

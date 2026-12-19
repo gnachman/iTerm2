@@ -50,6 +50,9 @@ class PTYSessionClipping: NSObject {
 
 @objc
 class PTYSessionSwiftState: NSObject {
+    // Clone Session's tokens and the states this session's shells reported. Memory only.
+    let cloneStateRegistry = CloneStateRegistry()
+
     // The iTermWorkgroupInstance owns the peer port (held
     // strongly by it and by the workgroup controller's dict).
     weak var peerPort: PTYSessionPeerPort?
@@ -2349,11 +2352,13 @@ extension PTYSession {
 
     /// What a session keeps of the environment it launched with, for a restart, a coprocess
     /// and its saved state: all of it except it2 clone's state, which holds another shell's
-    /// whole environment, is for the first launch alone, and must not be written to disk.
+    /// whole environment, is for the first launch alone, and must not be written to disk, and
+    /// Clone Session's token, which is for that shell alone.
     @objc(environmentToRemember:)
     static func environmentToRemember(_ environment: [AnyHashable: Any]?) -> [AnyHashable: Any] {
         var result = environment ?? [:]
         result.removeValue(forKey: CloneSessionBuiltInFunction.environmentVariable)
+        result.removeValue(forKey: CloneStateRegistry.tokenEnvironmentVariable)
         return result
     }
 

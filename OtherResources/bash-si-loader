@@ -1,5 +1,14 @@
 it2_saved_env="$ENV"
 
+# Clone Session: take iTerm2's token out of the environment before any startup file runs, so
+# nothing they start gets it. It goes in a variable that isn't exported, for the Shell Integration
+# script, which reports with it (see iterm2_shell_integration.bash).
+if [[ -n "${ITERM2_CLONE_TOKEN-}" ]]; then
+    __iterm2_clone_token="$ITERM2_CLONE_TOKEN"
+    builtin export -n __iterm2_clone_token
+fi
+builtin unset ITERM2_CLONE_TOKEN
+
 _it2_inject() {
     _it2_safe_source() {
         if [[ -f "$1" && -r "$1" ]]; then

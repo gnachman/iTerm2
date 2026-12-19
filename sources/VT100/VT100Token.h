@@ -475,6 +475,11 @@ NS_INLINE NSString *SSHInfoDescription(SSHInfo info) {
 @property(nonatomic, retain, nullable) NSString *kvpKey;
 @property(nonatomic, retain, nullable) NSString *kvpValue;
 
+// A shell's report of its state for Clone Session (OSC 1337 ; CloneState=...), whose token, key
+// and exported variables are kept out of raw and asciicast logs and the token's description,
+// valid or not.
+@property(nonatomic, readonly) BOOL isCloneStateReport;
+
 // For VT100CSI_ codes that take parameters.
 @property(nonatomic, readonly) CSIParam *csi;
 

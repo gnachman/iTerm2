@@ -67,6 +67,35 @@ import Foundation
         }
     }
 
+    /// Whether `argv` starts an interactive shell that may report its state for Clone Session:
+    /// the login shell, a custom shell, or one of the shells Shell Integration supports run
+    /// without a command. Not anything else, such as tmux, which would keep the token in its
+    /// server's environment for every pane.
+    @objc static func launchesInteractiveShell(argv: [String]) -> Bool {
+        let shells: Set<String> = ["zsh", "bash", "fish", "tcsh", "csh", "nu", "xonsh"]
+        func isShell(_ path: String) -> Bool {
+            var name = (path as NSString).lastPathComponent
+            if name.hasPrefix("-") {
+                name.removeFirst()
+            }
+            return shells.contains(name)
+        }
+        switch ShellLauncherInfo(argv) {
+        case .loginShell:
+            return true
+        case .customShell(let shell):
+            // The custom shell may be any program, like tmux.
+            return isShell(shell)
+        case .command:
+            // Options alone: not a script, and no command, whether -c (alone or among others,
+            // like -lc) or fish's --command= and nu's --commands=.
+            return isShell(argv.first ?? "") && argv.dropFirst().allSatisfy { arg in
+                arg.hasPrefix("-") &&
+                    (arg.hasPrefix("--") ? !arg.hasPrefix("--command") : !arg.contains("c"))
+            }
+        }
+    }
+
     @objc func modifyShellEnvironment(shellIntegrationDir: String,
                                       env: [String: String],
                                       argv: [String],

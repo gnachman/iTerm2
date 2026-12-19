@@ -531,21 +531,25 @@ class LoginTests(CommandTestCase):
         out = []
 
         async def body():
-            with env(HOME=self.tmp, ITERM2_CLONE_STATE="abc"):
+            with env(HOME=self.tmp, ITERM2_CLONE_STATE="abc", ITERM2_CLONE_TOKEN="tok"):
                 # As main() does when the framer starts.
                 self.framer.claim_put_bin_flag()
                 self.assertNotIn("ITERM2_CLONE_STATE", os.environ)
+                self.assertNotIn("ITERM2_CLONE_TOKEN", os.environ)
             for _ in range(2):
                 pid = await self.h.start("login", self.tmp,
-                                         'echo "STATE=[${ITERM2_CLONE_STATE-unset}]"')
+                                         'echo "STATE=[${ITERM2_CLONE_STATE-unset}]'
+                                         ' TOKEN=[${ITERM2_CLONE_TOKEN-unset}]"')
                 await self.h.wait_terminated(pid)
                 out.append(self.output(pid).decode())
         try:
             self.run_async(body)
         finally:
             self.framer.CLONE_STATE = None
-        self.assertIn("STATE=[abc]", out[0])
-        self.assertIn("STATE=[unset]", out[1])
+            self.framer.CLONE_TOKEN = None
+        # Clone Session's token likewise: only the shell it was given to may report.
+        self.assertIn("STATE=[abc] TOKEN=[tok]", out[0])
+        self.assertIn("STATE=[unset] TOKEN=[unset]", out[1])
 
     def test_no_flag_leaves_path_alone(self):
         _, out = self.login_path(None)

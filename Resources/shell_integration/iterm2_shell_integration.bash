@@ -30,6 +30,20 @@
 # Set ITERM2_SQUELCH_COMMAND_MARKS and ITERM2_SQUELCH_KEY_BINDINGS before the script is sourced.
 # The others take effect at the next prompt.
 
+# Clone Session's token (see bash.1) is taken out of the environment first, so a command doesn't
+# get it even when the rest of this script doesn't load. Not exported, even under set -a, before
+# anything runs.
+# One that came in the environment is another shell's. (declare -p prints its flags first.)
+__iterm2_flags="$(declare -p __iterm2_clone_token 2>/dev/null)" || :
+__iterm2_flags="${__iterm2_flags#declare -}"
+[[ "${__iterm2_flags%% *}" != *x* ]] || unset __iterm2_clone_token
+unset __iterm2_flags
+if [[ -z "${__iterm2_clone_token-}" && -n "${ITERM2_CLONE_TOKEN-}" ]]; then
+  __iterm2_clone_token="$ITERM2_CLONE_TOKEN"
+  export -n __iterm2_clone_token 2>/dev/null
+fi
+unset ITERM2_CLONE_TOKEN
+
 # Inside tmux (TERM=tmux*, or $TMUX set when tmux uses a screen* TERM), tmux Integration passes the
 # escape codes on intact and plain tmux discards them, so this loads; TERM=tmux* also reaches a host
 # sshed to from a tmux pane. So does TERM=screen-256color, which many tmux users set. Other screen*
@@ -907,12 +921,33 @@ function __iterm2_drop_stale_it2ssh_alias () {
 
 # `it2 clone` opened this shell to pick up where another left off. ITERM2_CLONE_STATE holds
 # single-quoted words in base64 (with - and _ for + and /, unpadded): the other shell's
-# directory, then NAME=VALUE for each of its exported variables. It's loaded now, where Shell
+# directory, then NAME=VALUE for each of its exported variables, or a bare NAME for one to unset
+# (Clone Session sends only what changed since the other shell started). It's loaded now, where Shell
 # Integration is sourced (after the startup files when iTerm2 loads it automatically, and
 # usually at their end otherwise), so the first prompt a theme draws shows it, and unset, so
 # nothing started later gets it. Variables that belong to a session, a
 # connection or a terminal aren't taken. A Python virtual environment is activated again, so
 # deactivate and its prompt work.
+# Whether a variable belongs to a session, a connection, a terminal or a shell, or isn't a name,
+# so a clone neither takes nor sends it. Every shell's script leaves out the same names, so a
+# state goes to a clone in another shell the same: keep the lists in step.
+function __iterm2_clone_skips_name() {
+  case "$1" in
+    ''|[0-9]*|*[!A-Za-z0-9_]*) return 0 ;;
+    PWD|_|OLDPWD|SHLVL|TERM|TERM_PROGRAM|TERM_PROGRAM_VERSION|TERM_FEATURES|TERM_SESSION_ID) return 0 ;;
+    COLORTERM|LC_TERMINAL|LC_TERMINAL_VERSION|COLUMNS|LINES|WINDOWID|GPG_TTY|XPC_SERVICE_NAME|XPC_FLAGS) return 0 ;;
+    TMUX|TMUX_PANE|STY|WINDOW|ZELLIJ|ZELLIJ_*|XDG_SESSION_ID) return 0 ;;
+    SSH_CONNECTION|SSH_CLIENT|SSH_TTY|SSH_AUTH_SOCK|SSH_AGENT_PID|DISPLAY) return 0 ;;
+    PS1|PS2|PS3|PS4|PROMPT|PROMPT_COMMAND|RPROMPT|RPS1|RPS2|VIRTUAL_ENV_PROMPT|_OLD_VIRTUAL_*|_OLD_FISH_PROMPT_OVERRIDE) return 0 ;;
+    BASH|BASH_*|BASHOPTS|SHELLOPTS|EUID|UID|PPID|HOSTNAME|HOSTTYPE|MACHTYPE|OSTYPE) return 0 ;;
+    FISH_VERSION|NU_VERSION|XONSH*|CURRENT_FILE|FILE_PWD|LAST_EXIT_CODE|LAST_RETURN_CODE|CMD_DURATION_MS) return 0 ;;
+    IT2_*|ITERM_*|iterm2_*|__iterm2_*|_iterm2_*|__bp_*) return 0 ;;
+    ITERM2_SQUELCH_*) return 1 ;;
+    ITERM2_*) return 0 ;;
+  esac
+  return 1
+}
+
 function __iterm2_load_clone_state() {
   # Locals are prefixed: what this exports would land in a local of the same name.
   local -a __iterm2_entries
@@ -943,22 +978,16 @@ function __iterm2_load_clone_state() {
   for (( __iterm2_i = 1; __iterm2_i < ${#__iterm2_entries[@]}; __iterm2_i++ )); do
     __iterm2_entry="${__iterm2_entries[__iterm2_i]}"
     __iterm2_name="${__iterm2_entry%%=*}"
-    [[ "$__iterm2_entry" == *=* ]] || continue
-    # zsh.in and clone-state.sh leave out the same names: keep the three lists in step.
-    case "$__iterm2_name" in
-      ''|[0-9]*|*[!A-Za-z0-9_]*) continue ;;
-      PWD) __iterm2_pwd="${__iterm2_entry#*=}"; continue ;;
-      _|OLDPWD|SHLVL|TERM|TERM_PROGRAM|TERM_PROGRAM_VERSION|TERM_FEATURES|TERM_SESSION_ID) continue ;;
-      COLORTERM|LC_TERMINAL|LC_TERMINAL_VERSION|COLUMNS|LINES|WINDOWID|GPG_TTY) continue ;;
-      TMUX|TMUX_PANE|STY|WINDOW|ZELLIJ|ZELLIJ_*|XDG_SESSION_ID) continue ;;
-      SSH_CONNECTION|SSH_CLIENT|SSH_TTY|SSH_AUTH_SOCK|SSH_AGENT_PID|DISPLAY) continue ;;
-      PS1|PS2|PS3|PS4|PROMPT|PROMPT_COMMAND|VIRTUAL_ENV_PROMPT|_OLD_VIRTUAL_*) continue ;;
-      BASH|BASH_*|BASHOPTS|SHELLOPTS|EUID|UID|PPID|HOSTNAME|HOSTTYPE|MACHTYPE|OSTYPE) continue ;;
-      IT2_*|ITERM_*) continue ;;
-      ITERM2_SQUELCH_*) ;;
-      ITERM2_*) continue ;;
-    esac
-    export "$__iterm2_name=${__iterm2_entry#*=}" 2>/dev/null
+    if [[ "$__iterm2_name" == PWD && "$__iterm2_entry" == *=* ]]; then
+      __iterm2_pwd="${__iterm2_entry#*=}"
+      continue
+    fi
+    __iterm2_clone_skips_name "$__iterm2_name" && continue
+    if [[ "$__iterm2_entry" == *=* ]]; then
+      export "$__iterm2_name=${__iterm2_entry#*=}" 2>/dev/null
+    else
+      unset -v "$__iterm2_name" 2>/dev/null
+    fi
   done
   [[ -z "$__iterm2_errexit" ]] || set -e
   # The other shell's own name for its directory, through symbolic links, if it's still it.
@@ -975,6 +1004,91 @@ function __iterm2_load_clone_state() {
     builtin source "$__iterm2_venv/bin/activate"
   fi
 }
+
+# Clone Session from the menu. With the user's consent iTerm2 gives each shell a token in
+# ITERM2_CLONE_TOKEN, and at each prompt where something changed the shell reports its directory
+# and the exported variables changed since it started, in the form above, so a clone runs its own
+# startup files and then applies just those changes. The token is good for one report, which
+# registers a key the shell makes; later reports carry the key. Neither is exported, so nothing
+# this shell runs gets them. iTerm2's bash-si-loader takes the token before any startup file runs;
+# a manual install takes it here. Nothing is reported in tmux, which would carry it to every client.
+# (The token was taken at the top of the script.) One that came in the environment is another
+# shell's.
+__iterm2_flags="$(declare -p __iterm2_clone_key 2>/dev/null)" || :
+__iterm2_flags="${__iterm2_flags#declare -}"
+[[ "${__iterm2_flags%% *}" != *x* ]] || unset __iterm2_clone_key
+unset __iterm2_flags
+if [[ -n "${__iterm2_clone_token-}" && -z "${TMUX-}" && -z "${__iterm2_clone_key-}" ]]; then
+  # From /dev/urandom through a pipe, so it never appears in an argument.
+  __iterm2_clone_key="$(command od -An -N16 -tx1 /dev/urandom 2>/dev/null)"
+  __iterm2_clone_key="${__iterm2_clone_key//[^0-9a-f]/}"
+fi
+if [[ ${#__iterm2_clone_key} -eq 32 ]]; then
+  # The baseline is a variable per name, __iterm2_cb_NAME, since bash 3.2 has no associative
+  # arrays, plus the names, space-separated.
+  __iterm2_clone_baseline_names=" "
+  __iterm2_clone_reported=""
+  # Under set -a an assignment exports.
+  export -n __iterm2_clone_token __iterm2_clone_key __iterm2_clone_baseline_names __iterm2_clone_reported 2>/dev/null
+
+  # Sets __iterm2_quoted to $1 in single quotes.
+  function __iterm2_clone_quote() {
+    local sq="'" esc="'\\''"
+    __iterm2_quoted="'${1//$sq/$esc}'"
+  }
+
+  # Runs its arguments with set -a off, so what it assigns stays out of the environment.
+  function __iterm2_clone_without_allexport() {
+    case $- in
+      *a*) set +a; "$@"; set -a ;;
+      *) "$@" ;;
+    esac
+  }
+
+  # Where Shell Integration is sourced, before it loads any state a clone was given, so a clone
+  # of this shell gets that state too.
+  function __iterm2_clone_take_baseline() {
+    local IFS=$' \t\n' __iterm2_name
+    for __iterm2_name in $(compgen -e); do
+      printf -v "__iterm2_cb_$__iterm2_name" '%s' "${!__iterm2_name}"
+      __iterm2_clone_baseline_names="$__iterm2_clone_baseline_names$__iterm2_name "
+    done
+  }
+  __iterm2_clone_without_allexport __iterm2_clone_take_baseline
+
+  function __iterm2_report_clone_state() {
+    local IFS=$' \t\n' __iterm2_name __iterm2_baseline __iterm2_quoted __iterm2_state __iterm2_now=" " __iterm2_encoded
+    __iterm2_clone_quote "$PWD"
+    __iterm2_state="$__iterm2_quoted"
+    for __iterm2_name in $(compgen -e); do
+      __iterm2_now="$__iterm2_now$__iterm2_name "
+      __iterm2_clone_skips_name "$__iterm2_name" && continue
+      __iterm2_baseline="__iterm2_cb_$__iterm2_name"
+      if [[ "$__iterm2_clone_baseline_names" == *" $__iterm2_name "* &&
+            "${!__iterm2_baseline}" == "${!__iterm2_name}" ]]; then
+        continue
+      fi
+      __iterm2_clone_quote "$__iterm2_name=${!__iterm2_name}"
+      __iterm2_state="$__iterm2_state $__iterm2_quoted"
+    done
+    for __iterm2_name in $__iterm2_clone_baseline_names; do
+      [[ "$__iterm2_now" != *" $__iterm2_name "* ]] || continue
+      __iterm2_clone_skips_name "$__iterm2_name" && continue
+      __iterm2_state="$__iterm2_state '$__iterm2_name'"
+    done
+    [[ "$__iterm2_state" != "$__iterm2_clone_reported" ]] || return 0
+    # Values may hold secrets, so they go through a pipe, never in an argument.
+    __iterm2_encoded="$(printf '%s' "$__iterm2_state" | command base64 | command tr -d '\n=' | command tr '+/' '-_')"
+    [[ -n "$__iterm2_encoded" ]] || return 0
+    printf '\033]1337;CloneState=%s:%s:%s\007' "${__iterm2_clone_token-}" "$__iterm2_clone_key" "$__iterm2_encoded"
+    __iterm2_clone_reported="$__iterm2_state"
+    unset __iterm2_clone_token
+  }
+else
+  unset __iterm2_clone_token __iterm2_clone_key
+  export -n __iterm2_clone_token __iterm2_clone_key 2>/dev/null
+fi
+
 if [[ -n "${ITERM2_CLONE_STATE-}" ]]; then
   __iterm2_load_clone_state
 fi
@@ -1081,6 +1195,9 @@ function __iterm2_prompt_command () {
 
     # Send escape sequences with current directory and hostname.
     iterm2_print_state_data
+    if declare -F __iterm2_report_clone_state >/dev/null; then
+      __iterm2_clone_without_allexport __iterm2_report_clone_state
+    fi
 
     # Reset $? to its saved value, which might be used in $ITERM_ORIG_PS1.
     __bp_set_ret_value "$__iterm2_last_ret_value" "$__bp_last_argument_prev_command"
@@ -1164,14 +1281,25 @@ fi
 # duplicated, so re-sourcing does not stack copies.
 # Split with read rather than a pattern substitution, which macOS's bash 3.2 quotes differently.
 if [ -d "${HOME}/.iterm2/bin" ]; then
-  IFS=: read -r -a _iterm2_dirs <<< "$PATH"
-  _iterm2_path="${HOME}/.iterm2/bin"
-  for _iterm2_dir in ${_iterm2_dirs[@]+"${_iterm2_dirs[@]}"}; do
-    [ "$_iterm2_dir" = "${HOME}/.iterm2/bin" ] || _iterm2_path="${_iterm2_path}:${_iterm2_dir}"
-  done
+  # Sets _iterm2_path to the PATH in $1 with it2's directory first.
+  function __iterm2_put_it2_first() {
+    IFS=: read -r -a _iterm2_dirs <<< "$1"
+    _iterm2_path="${HOME}/.iterm2/bin"
+    for _iterm2_dir in ${_iterm2_dirs[@]+"${_iterm2_dirs[@]}"}; do
+      [ "$_iterm2_dir" = "${HOME}/.iterm2/bin" ] || _iterm2_path="${_iterm2_path}:${_iterm2_dir}"
+    done
+  }
+  __iterm2_put_it2_first "$PATH"
   PATH="$_iterm2_path"
   export PATH
+  # Clone Session's baseline gets the same move, so it doesn't count as a change.
+  if [ -n "${__iterm2_cb_PATH+x}" ]; then
+    __iterm2_put_it2_first "$__iterm2_cb_PATH"
+    __iterm2_cb_PATH="$_iterm2_path"
+    export -n __iterm2_cb_PATH
+  fi
   unset _iterm2_dirs _iterm2_dir _iterm2_path
+  unset -f __iterm2_put_it2_first
 fi
 
 # it2 CLI over iTerm2 SSH integration: unless it2 already exists, define it as a

@@ -63,6 +63,34 @@ final class VT100ParserRawLogTests: XCTestCase {
                        "hi\u{1b}[1m there")
     }
 
+    /// A shell's report for Clone Session holds a token, a key and exported variables, so it
+    /// never reaches a log, valid or not, locally or over SSH Integration, even when split.
+    func testCloneStateReportsAreNotLogged() {
+        let report = "\u{1b}]1337;CloneState=:\(String(repeating: "a", count: 32)):J3NlY3JldCc\u{07}"
+        XCTAssertEqual(log("a" + report + "b"), "ab")
+        let bytes = Array(report.utf8)
+        for split in 1..<bytes.count {
+            parser.reset()
+            XCTAssertEqual(log(Array(bytes[..<split])) + log(Array(bytes[split...])), "", "split at \(split)")
+        }
+        parser.reset()
+        XCTAssertEqual(log(hook + frame("a", "c" + report + "d")), "cd")
+        // Other OSC 1337 reports are still logged.
+        parser.reset()
+        XCTAssertEqual(log("\u{1b}]1337;SetUserVar=a=Yg\u{07}"), "\u{1b}]1337;SetUserVar=a=Yg\u{07}")
+    }
+
+    func testTokenDescriptionLeavesOutACloneStateReport() {
+        let token = VT100Token()
+        token.type = XTERMCC_SET_KVP
+        token.string = "CloneState=:key:secret"
+        token.kvpKey = "CloneState"
+        token.kvpValue = ":key:secret"
+        XCTAssertFalse(token.description.contains("secret"), token.description)
+        token.kvpKey = "SetUserVar"
+        XCTAssertTrue(token.description.contains("secret"), token.description)
+    }
+
     func testAHookSplitAcrossReadsIsNotLogged() {
         let bytes = Array(hook.utf8)
         for split in 1..<bytes.count {

@@ -26,6 +26,16 @@
 # ITERM2_SQUELCH_KEY_BINDINGS takes effect if set before the first prompt, as in .zshrc. The
 # others take effect at the next prompt.
 
+# Clone Session's token (see below) is taken out of the environment first, so a command doesn't
+# get it even when the rest of this script doesn't load.
+# One that came in the environment is another shell's.
+[[ "${parameters[__iterm2_clone_token]-}" != *export* ]] || unset __iterm2_clone_token
+if [[ -z "${__iterm2_clone_token-}" && -n "${ITERM2_CLONE_TOKEN-}" ]]; then
+  typeset -gH __iterm2_clone_token="$ITERM2_CLONE_TOKEN"
+  typeset +x __iterm2_clone_token
+fi
+unset ITERM2_CLONE_TOKEN
+
 if [[ -o interactive ]]; then
   # Don't run in IDE terminals. TERM_PROGRAM is set by the local terminal but not
   # forwarded over SSH. LC_TERMINAL is set by iTerm2 and may be forwarded over SSH.
@@ -130,7 +140,7 @@ if [[ -o interactive ]]; then
     # counter increments AFTER this call so the new A/B/C cycle starts fresh.
     iterm2_after_cmd_executes() {
       if [[ -z "${ITERM2_SQUELCH_COMMAND_MARKS-}" ]]; then
-        printf "\033]133;D;%s;aid=%s\007" "$STATUS" "$ITERM2_CURRENT_AID"
+        printf "\033]133;D;%s;aid=%s\007" "$1" "$ITERM2_CURRENT_AID"
       fi
       iterm2_print_state_data
     }
@@ -294,13 +304,34 @@ if [[ -o interactive ]]; then
 
     # `it2 clone` opened this shell to pick up where another left off. ITERM2_CLONE_STATE holds
     # single-quoted words in base64 (with - and _ for + and /, unpadded): the other shell's
-    # directory, then NAME=VALUE for each of its exported variables. It's taken out of the
+    # directory, then NAME=VALUE for each of its exported variables, or a bare NAME for one to unset
+    # (Clone Session sends only what changed since the other shell started). It's taken out of the
     # environment now, so nothing started later gets it. It's loaded by a hook at the front of
     # precmd_functions, once: after the startup files, which an automatic install runs after
     # this (it's sourced from .zshenv), so they don't override it, and before a theme's hook
     # builds the first prompt. Variables that belong to a session, a connection or a terminal
     # aren't taken. A Python virtual environment is activated again, so deactivate and its
     # prompt work.
+    # Whether a variable belongs to a session, a connection, a terminal or a shell, so a clone
+    # neither takes nor sends it. Every shell's script leaves out the same names, so a state goes
+    # to a clone in another shell the same: keep the lists in step.
+    iterm2_clone_skips_name() {
+      case "$1" in
+        (''|[0-9]*|*[!A-Za-z0-9_]*) return 0 ;;
+        (PWD|_|OLDPWD|SHLVL|TERM|TERM_PROGRAM|TERM_PROGRAM_VERSION|TERM_FEATURES|TERM_SESSION_ID) return 0 ;;
+        (COLORTERM|LC_TERMINAL|LC_TERMINAL_VERSION|COLUMNS|LINES|WINDOWID|GPG_TTY|XPC_SERVICE_NAME|XPC_FLAGS) return 0 ;;
+        (TMUX|TMUX_PANE|STY|WINDOW|ZELLIJ|ZELLIJ_*|XDG_SESSION_ID) return 0 ;;
+        (SSH_CONNECTION|SSH_CLIENT|SSH_TTY|SSH_AUTH_SOCK|SSH_AGENT_PID|DISPLAY) return 0 ;;
+        (PS1|PS2|PS3|PS4|PROMPT|PROMPT_COMMAND|RPROMPT|RPS1|RPS2|VIRTUAL_ENV_PROMPT|_OLD_VIRTUAL_*|_OLD_FISH_PROMPT_OVERRIDE) return 0 ;;
+        (BASH|BASH_*|BASHOPTS|SHELLOPTS|EUID|UID|PPID|HOSTNAME|HOSTTYPE|MACHTYPE|OSTYPE) return 0 ;;
+        (FISH_VERSION|NU_VERSION|XONSH*|CURRENT_FILE|FILE_PWD|LAST_EXIT_CODE|LAST_RETURN_CODE|CMD_DURATION_MS) return 0 ;;
+        (IT2_*|ITERM_*|iterm2_*|__iterm2_*|_iterm2_*|__bp_*) return 0 ;;
+        (ITERM2_SQUELCH_*) return 1 ;;
+        (ITERM2_*) return 0 ;;
+      esac
+      return 1
+    }
+
     iterm2_load_clone_state() {
       emulate -L zsh
       # Locals are prefixed: what this exports would land in a local of the same name.
@@ -322,26 +353,23 @@ if [[ -o interactive ]]; then
       unset VIRTUAL_ENV VIRTUAL_ENV_PROMPT _OLD_VIRTUAL_PATH _OLD_VIRTUAL_PYTHONHOME _OLD_VIRTUAL_PS1
       for __iterm2_entry in "${(@)__iterm2_entries[2,-1]}"; do
         __iterm2_name="${__iterm2_entry%%=*}"
-        [[ "$__iterm2_entry" == *=* && "$__iterm2_name" =~ '^[A-Za-z_][A-Za-z0-9_]*$' ]] || continue
-        # bash.1 and clone-state.sh leave out the same names: keep the three lists in step.
-        case "$__iterm2_name" in
-          (PWD) __iterm2_pwd="${__iterm2_entry#*=}"; continue ;;
-          (_|OLDPWD|SHLVL|TERM|TERM_PROGRAM|TERM_PROGRAM_VERSION|TERM_FEATURES|TERM_SESSION_ID) continue ;;
-          (COLORTERM|LC_TERMINAL|LC_TERMINAL_VERSION|COLUMNS|LINES|WINDOWID|GPG_TTY) continue ;;
-          (TMUX|TMUX_PANE|STY|WINDOW|ZELLIJ|ZELLIJ_*|XDG_SESSION_ID) continue ;;
-          (SSH_CONNECTION|SSH_CLIENT|SSH_TTY|SSH_AUTH_SOCK|SSH_AGENT_PID|DISPLAY) continue ;;
-          (PS1|PS2|PS3|PS4|PROMPT|PROMPT_COMMAND|VIRTUAL_ENV_PROMPT|_OLD_VIRTUAL_*) continue ;;
-          (IT2_*|ITERM_*) continue ;;
-          (ITERM2_SQUELCH_*) ;;
-          (ITERM2_*) continue ;;
-        esac
+        [[ "$__iterm2_name" =~ '^[A-Za-z_][A-Za-z0-9_]*$' ]] || continue
+        if [[ "$__iterm2_name" == PWD && "$__iterm2_entry" == *=* ]]; then
+          __iterm2_pwd="${__iterm2_entry#*=}"
+          continue
+        fi
+        ! iterm2_clone_skips_name "$__iterm2_name" || continue
         # Leave alone what zsh won't let a variable change, and its lowercase specials, like
         # path, which an exported variable shouldn't set.
         if [[ "${parameters[$__iterm2_name]-}" == *readonly* ||
               ( "${parameters[$__iterm2_name]-}" == *special* && "$__iterm2_name" != "${(U)__iterm2_name}" ) ]]; then
           continue
         fi
-        export "$__iterm2_name=${__iterm2_entry#*=}"
+        if [[ "$__iterm2_entry" == *=* ]]; then
+          export "$__iterm2_name=${__iterm2_entry#*=}"
+        else
+          unset "$__iterm2_name"
+        fi
       done
       # The other shell's own name for its directory, through symbolic links, if it's still it.
       if [[ -n "$__iterm2_pwd" && "$__iterm2_pwd" -ef "$__iterm2_directory" ]]; then
@@ -377,10 +405,89 @@ if [[ -o interactive ]]; then
       precmd_functions=(iterm2_load_clone_state_once ${precmd_functions-})
     fi
 
+    # Clone Session from the menu. With the user's consent iTerm2 gives each shell a token in
+    # ITERM2_CLONE_TOKEN, and at each prompt where something changed the shell reports its
+    # directory and the exported variables changed since its first prompt, in the form above,
+    # so a clone runs its own startup files and then applies just those changes. The token is
+    # good for one report, which registers a key the shell makes; later reports carry the key.
+    # Neither is exported, so nothing this shell runs gets them. iTerm2's .zshenv takes the
+    # token before any startup file runs; a manual install takes it here. Nothing is reported
+    # in tmux, which would carry it to every client.
+    # One that came in the environment is another shell's.
+    [[ "${parameters[__iterm2_clone_key]-}" != *export* ]] || unset __iterm2_clone_key
+    if [[ -n "${__iterm2_clone_token-}" && -z "${TMUX-}" && -z "${__iterm2_clone_key-}" ]]; then
+      # From /dev/urandom through a pipe, so it never appears in an argument. One assignment,
+      # and then not exported: under allexport each assignment exports again.
+      typeset -gH __iterm2_clone_key="${$(command od -An -N16 -tx1 /dev/urandom 2>/dev/null)//[^0-9a-f]/}"
+      typeset +x __iterm2_clone_key
+    fi
+    if (( ${#${__iterm2_clone_key-}} == 32 )); then
+      typeset -gHA __iterm2_clone_baseline
+      typeset -gH __iterm2_clone_reported=""
+      typeset +x __iterm2_clone_reported
+      # At the first prompt, after the startup files and before the hook above loads any state a
+      # clone was given, so a clone of this shell gets that state too.
+      # Whether a command gets the variable named $1. Under allexport zsh marks a hash or array
+      # exported too, which a command never gets, and a caller's local, which this shouldn't
+      # count: the report runs from a hook with locals of its own.
+      iterm2_clone_is_exported() {
+        [[ "${parameters[$1]-}" == *export* && "${parameters[$1]}" != (association|array)* &&
+           "${parameters[$1]}" != *local* ]]
+      }
+
+      iterm2_clone_take_baseline() {
+        emulate -L zsh
+        precmd_functions=(${precmd_functions:#iterm2_clone_take_baseline})
+        # iTerm2's .zshenv moves it2's directory to the front of PATH at the first prompt. Done
+        # first, so it doesn't count as a change.
+        (( ! ${+functions[_iterm2_put_bin_first]} )) || _iterm2_put_bin_first
+        # Locals are prefixed, so they don't hide exported variables of the same name.
+        local __iterm2_name
+        for __iterm2_name in ${(k)parameters[(R)*export*]}; do
+          iterm2_clone_is_exported "$__iterm2_name" || continue
+          __iterm2_clone_baseline[$__iterm2_name]="${(P)__iterm2_name}"
+        done
+      }
+      precmd_functions=(iterm2_clone_take_baseline ${precmd_functions-})
+
+      iterm2_report_clone_state() {
+        emulate -L zsh
+        # Locals are prefixed, so they don't hide exported variables of the same name.
+        local __iterm2_name __iterm2_value __iterm2_state __iterm2_encoded
+        local -a __iterm2_words
+        __iterm2_words=("${(qq)PWD}")
+        for __iterm2_name in ${(ko)parameters[(R)*export*]}; do
+          iterm2_clone_is_exported "$__iterm2_name" || continue
+          ! iterm2_clone_skips_name "$__iterm2_name" || continue
+          __iterm2_value="${(P)__iterm2_name}"
+          if (( ! ${+__iterm2_clone_baseline[$__iterm2_name]} )) ||
+             [[ "${__iterm2_clone_baseline[$__iterm2_name]}" != "$__iterm2_value" ]]; then
+            __iterm2_words+=("${(qq):-$__iterm2_name=$__iterm2_value}")
+          fi
+        done
+        for __iterm2_name in ${(ko)__iterm2_clone_baseline}; do
+          ! iterm2_clone_is_exported "$__iterm2_name" || continue
+          ! iterm2_clone_skips_name "$__iterm2_name" || continue
+          __iterm2_words+=("${(qq)__iterm2_name}")
+        done
+        __iterm2_state="${(j: :)__iterm2_words}"
+        [[ "$__iterm2_state" != "$__iterm2_clone_reported" ]] || return 0
+        # Values may hold secrets, so they go through a pipe, never in an argument.
+        __iterm2_encoded="$(print -rn -- "$__iterm2_state" | command base64 | command tr -d '\n=' | command tr '+/' '-_')"
+        [[ -n "$__iterm2_encoded" ]] || return 0
+        printf '\033]1337;CloneState=%s:%s:%s\007' "${__iterm2_clone_token-}" "$__iterm2_clone_key" "$__iterm2_encoded"
+        __iterm2_clone_reported="$__iterm2_state"
+        unset __iterm2_clone_token
+      }
+    else
+      unset __iterm2_clone_token __iterm2_clone_key
+    fi
+
     # Report the end of the previous command. This runs where the script was sourced among the
     # precmd hooks, so what later hooks print belongs to the prompt, not to that command's output.
     iterm2_precmd() {
-      local STATUS="$?"
+      # Prefixed, so it doesn't hide a variable of the user's from the hooks this calls.
+      local __iterm2_status="$?"
       if [[ -z "${ITERM2_CHECKED_IT2SSH_ALIAS-}" ]]; then
         ITERM2_CHECKED_IT2SSH_ALIAS=1
         iterm2_drop_stale_it2ssh_alias
@@ -390,7 +497,8 @@ if [[ -o interactive ]]; then
         iterm2_before_cmd_executes
       fi
 
-      iterm2_after_cmd_executes "$STATUS"
+      iterm2_after_cmd_executes "$__iterm2_status"
+      (( ! ${+functions[iterm2_report_clone_state]} )) || iterm2_report_clone_state
 
       # Once, at the first prompt, after the startup files. See iterm2_bind_word_movement.
       if (( ${+functions[iterm2_bind_word_movement]} )); then

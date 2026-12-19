@@ -471,6 +471,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionResizePermission) {
 - (void)screenSetBackgroundImageFile:(NSString * _Nonnull)filename;
 - (void)screenSetBadgeFormat:(NSString * _Nonnull)theFormat;
 - (void)screenSetUserVar:(NSString * _Nonnull)kvp;
+// See terminalDidReportCloneState:connectionDepth:.
+- (void)screenDidReportCloneState:(NSString * _Nonnull)payload connectionDepth:(int)depth;
 - (void)screenSetProfileProperties:(NSDictionary * _Nonnull)dict;
 
 - (BOOL)screenShouldReduceFlicker;

@@ -916,24 +916,30 @@ def guess_login_shell():
 PUT_IT2_BIN_ON_PATH = False
 
 def claim_put_bin_flag():
-    """Take IT2_PUT_BIN_ON_PATH and ITERM2_CLONE_STATE out of the framer's own environment,
-    remembering them. They are for the framer and its login shell: left in os.environ, every
-    process the framer starts would inherit them."""
-    global PUT_IT2_BIN_ON_PATH, CLONE_STATE
+    """Take IT2_PUT_BIN_ON_PATH, ITERM2_CLONE_STATE and ITERM2_CLONE_TOKEN out of the framer's
+    own environment, remembering them. They are for the framer and its login shell: left in
+    os.environ, every process the framer starts would inherit them."""
+    global PUT_IT2_BIN_ON_PATH, CLONE_STATE, CLONE_TOKEN
     PUT_IT2_BIN_ON_PATH = os.environ.pop("IT2_PUT_BIN_ON_PATH", None) == "1"
     CLONE_STATE = os.environ.pop("ITERM2_CLONE_STATE", None)
+    CLONE_TOKEN = os.environ.pop("ITERM2_CLONE_TOKEN", None)
 
-# Set from ITERM2_CLONE_STATE by claim_put_bin_flag; see take_clone_state.
+# Set from ITERM2_CLONE_STATE and ITERM2_CLONE_TOKEN by claim_put_bin_flag; see take_clone_state.
 CLONE_STATE = None
+CLONE_TOKEN = None
 
 def take_clone_state(env):
-    """Add it2 clone's state to `env`, the environment of the login shell this connection was
-    made for, the first time only. The state is meant for that one shell: a pane or job started
-    later would otherwise load it again."""
-    global CLONE_STATE
+    """Add it2 clone's state and Clone Session's token to `env`, the environment of the login
+    shell this connection was made for, the first time only. They are meant for that one shell:
+    a pane or job started later would otherwise load the state again, and the token lets only
+    the shell it was given to report its state."""
+    global CLONE_STATE, CLONE_TOKEN
     if CLONE_STATE is not None:
         env["ITERM2_CLONE_STATE"] = CLONE_STATE
         CLONE_STATE = None
+    if CLONE_TOKEN is not None:
+        env["ITERM2_CLONE_TOKEN"] = CLONE_TOKEN
+        CLONE_TOKEN = None
     return env
 
 def login_shell_environment():

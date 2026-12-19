@@ -1,3 +1,12 @@
+# Clone Session: take iTerm2's token out of the environment before any startup file runs, so
+# nothing they start gets it. It goes in a variable that isn't exported, for the Shell Integration
+# script, which reports with it (see iterm2_shell_integration.zsh).
+if [[ -n "${ITERM2_CLONE_TOKEN-}" ]]; then
+    'builtin' 'typeset' '-gH' __iterm2_clone_token="$ITERM2_CLONE_TOKEN"
+    'builtin' 'typeset' '+x' __iterm2_clone_token
+fi
+'builtin' 'unset' 'ITERM2_CLONE_TOKEN'
+
 # Restore ZDOTDIR to its original value (typically empty since macOS doesn't set it by default)
 if [[ -n "${IT2_ORIG_ZDOTDIR+X}" ]]; then
     'builtin' 'export' ZDOTDIR="$IT2_ORIG_ZDOTDIR"

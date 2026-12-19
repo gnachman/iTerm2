@@ -2678,6 +2678,9 @@ class FakeSession: NSObject, VT100ScreenDelegate {
     func screenSetUserVar(_ kvp: String) {
 
     }
+
+    func screenDidReportCloneState(_ payload: String, connectionDepth depth: Int32) {
+    }
     
     func screenShouldReduceFlicker() -> Bool {
         false
