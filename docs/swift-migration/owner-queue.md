@@ -209,6 +209,14 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 ## Needs a decision
 
+### Q54. iTermStatusBarMemoryUtilizationComponent: a Swift subclass of a lightweight generic class is hidden from Objective-C (2026-12-19)
+
+- **Added:** 2026-12-19, by the night's orchestrator.
+- **What:** the port of `iTermStatusBarMemoryUtilizationComponent` is authored and its own tests pass, but it is not reviewed or landed. Its grandparent `iTermStatusBarGraphicComponent<T>` is a lightweight generic, so Swift gives the new class generic ancestry: the generated `iTerm2SharedARC-Swift.h` leaves it out and the object file defines no `_OBJC_CLASS_$_` symbol, though the class is still registered under its name. `[iTermStatusBarMemoryUtilizationComponent class]` in `-[iTermStatusBarSetupViewController loadElements]` no longer compiles, so the patch changes that line to `NSClassFromString(@"iTermStatusBarMemoryUtilizationComponent")`.
+- **Choices:** keep the by-name lookup (the class name is already persisted by name; a reflective-sites.md entry would be added), or defer this unit and the other sparkline and graphic component subclasses until the generic is removed from `iTermStatusBarGraphicComponent`.
+- **Where:** `tmp/resume/iTermStatusBarMemoryUtilizationComponent.patch` in the nightly clone, with its evidence in `tmp/night1218c/memutil-evidence/` and message in `tmp/iTermStatusBarMemoryUtilizationComponent-port.msg`. The patch also adds a traps.md entry describing this.
+- **Blocked:** this unit, and any port of another `iTermStatusBarGraphicComponent` subclass named from Objective-C.
+
 ### Q53. A thread report outside the baseline in the closing checks of the night of 2026-12-16 (2026-12-17)
 
 - **Added:** 2026-12-17, by the day's orchestrator.
@@ -230,6 +238,14 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 - **Blocked:** the night's units stay *landed, closing checks pending*
   until a thread run passes.
 - **Meanwhile:** the next closing checks run the thread run again.
+- **Seen again (2026-12-18):** the closing checks of the night of 2026-12-18
+  reported the same race once more, in the same test: the
+  `@objc iTermProcessInfo.__ivar_destroyer` against
+  `iTermProcessInfo.parent.getter`. No test failed and the other checks
+  passed. The object's `parent` became a strong reference in your commit
+  “Retain foreground-job ancestors via strong parent links”, so
+  the destroyer now releases it; no migration unit touches the file. It
+  now recurs, so a thread run is unlikely to pass until you decide.
 
 ### Q52. Look for interference between two shell-integration installer test classes? (2026-12-14)
 

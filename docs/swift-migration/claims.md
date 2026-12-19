@@ -72,3 +72,29 @@ history is in the `Swift-Port:` commit trailers.
 | `2-wrong-behavior-settings-search-reports-the-shortcuts-tab-switch-backwards` | fix | 2026-12-17 | *landed, closing checks pending* (night of 2026-12-17). |
 | `iTermShortcutsViewController` | full, landed | 2026-12-18 | Landed, closing checks pending: port. Not in the sdef. |
 | `iTermSSHHelpers` | full, landed | 2026-12-18 | Landed, closing checks pending: dossier, test, port. Not in the sdef. |
+| `iTermRecordedVariable` | light, port | 2026-12-18 | Evening session of 2026-12-18: landed, closing checks pending. |
+| `iTermSwiftyStringGraph` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermNumberOfSpacesAccessoryViewController` | full, landed | 2026-12-18 | Dossier, test, arc and port (night of 2026-12-18) landed, closing checks pending. Not in the sdef. |
+| `iTermStatusBarFixedSpacerComponent` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermAdvancedGPUSettingsViewController`, `iTermAdvancedGPUSettingsWindowController` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermCursorBlinkFadePreset` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermSizeRememberingView`, `iTermPrefsProfilesGeneralView` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `PointerPreferencesViewController` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermUntitledWindowStateMachine` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermStatusBarSetupConfigureComponentWindowController` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermShellIntegrationSecondPageViewController` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermStatusBarSnippetMenuComponent` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `PasteView`, `MinimalPasteView` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `AdvancedWorkingDirectoryWindowController` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermStatusBarKnobActionViewController` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermStatusBarKnobNumericViewController` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermStatusBarProgressComponent` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermPresetKeyMappings` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermStatusBarMemoryUtilizationComponent` | light, port | 2026-12-18 | Night of 2026-12-18: port authored, not reviewed; saved as `tmp/resume/iTermStatusBarMemoryUtilizationComponent.patch` in this clone (evidence in `tmp/night1218c/memutil-evidence/`, message in `tmp/iTermStatusBarMemoryUtilizationComponent-port.msg`). Owner decision owed (owner-queue Q54): its grandparent `iTermStatusBarGraphicComponent` is a lightweight generic, so the Swift class is left out of the generated header and the patch changes `iTermStatusBarSetupViewController.m` to `NSClassFromString`; keep that (and add a reflective-sites.md entry) or defer until the generic is removed. The patch also adds a traps.md entry. |
+| `iTermStatusBarSpringComponent` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| `iTermStatusBarKnobTextViewController` | light, landed | 2026-12-18 | Landed (night of 2026-12-18), closing checks pending. Not in the sdef. |
+| (interrupted session) | note | 2026-12-18 | The evening session of 2026-12-18 was terminated from outside at 17:40; the night of 2026-12-18 resumed every unit it had in flight from `tmp/interrupted-2026-12-18-1740/` in this clone. |
+| `iTermFlexibleView` | light, landed | 2026-12-19 | Landed (night of 2026-12-19), closing checks pending. Not in the sdef. |
+| `iTermWindowOcclusionChangeMonitor` | light, landed | 2026-12-19 | Landed (night of 2026-12-19), closing checks pending. Not in the sdef. |
+| `iTermRightGutterPanelRegistry` | light, landed | 2026-12-19 | Landed (night of 2026-12-19), closing checks pending. Not in the sdef. |
+| `iTermTextPopoverViewController` | light, landed | 2026-12-19 | Landed (night of 2026-12-19), closing checks pending. Not in the sdef. |
