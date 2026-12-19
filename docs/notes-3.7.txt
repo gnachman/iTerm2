@@ -206,6 +206,9 @@ Bug Fixes:
   selecting the command. Fixed.
 - A key binding on a dead key (such as ⌘` on a
   French keyboard) did nothing. Fixed.
+- it2ssh failed to connect when an ssh option
+  was combined with others or with its value,
+  as in -AX or -p2222. Fixed.
 - SSH profiles that use SSH Integration failed
   to connect when your login shell was nushell
   or xonsh. Fixed.

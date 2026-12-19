@@ -23,7 +23,14 @@ final class CloneHint: NSObject {
     static let suppressedUserDefaultsKey = "NoSyncCloneHintSuppressed"
     static let documentationURL = URL(string: "https://iterm2.com/documentation-utilities.html#it2-clone")!
 
+    /// Set once the suggestion to use SSH Integration is turned off for good. Separate from
+    /// suppressedUserDefaultsKey: someone who uses it2 clone at home may still reach other hosts
+    /// with plain ssh.
+    static let sshSuppressedUserDefaultsKey = "NoSyncCloneSSHHintSuppressed"
+    static let sshDocumentationURL = URL(string: "https://iterm2.com/documentation-shell-integration.html#ssh-integration")!
+
     private var shownThisLaunch = false
+    private var sshHintShownThisLaunch = false
 
     /// The virtual environment each session last activated, by session GUID. See
     /// CloneHintCommand.activatedEnvironment.
@@ -53,23 +60,51 @@ final class CloneHint: NSObject {
         }
     }
 
+    private var sshSuppressed: Bool {
+        get {
+            iTermUserDefaults.userDefaults().bool(forKey: Self.sshSuppressedUserDefaultsKey)
+        }
+        set {
+            iTermUserDefaults.userDefaults().set(newValue, forKey: Self.sshSuppressedUserDefaultsKey)
+        }
+    }
+
     private var mayShow: Bool {
         return !suppressed && !shownThisLaunch
     }
 
-    /// Whether `it2 clone` would work in `session`.
+    private var mayShowSSHHint: Bool {
+        return !sshSuppressed && !sshHintShownThisLaunch
+    }
+
+    /// Whether `session` is at a shell running Shell Integration, outside tmux integration.
+    private static func hasShellIntegration(_ session: PTYSession) -> Bool {
+        return !session.isTmuxClient && !session.isTmuxGateway && !session.exited &&
+            session.screen.shellIntegrationInstalled
+    }
+
+    /// Whether the shell in `session` is on another host without SSH Integration.
+    private static func isOnHostWithoutSSHIntegration(_ session: PTYSession) -> Bool {
+        guard let host = session.currentHost, host.isRemoteHost else {
+            return false
+        }
+        return session.sshIdentity == nil
+    }
+
+    /// Whether `it2 clone` would work in `session`. A host reached with plain ssh has no way back
+    /// to iTerm2 for it2.
     private static func canClone(_ session: PTYSession) -> Bool {
-        guard !session.isTmuxClient, !session.isTmuxGateway, !session.exited else {
-            return false
+        return hasShellIntegration(session) && !isOnHostWithoutSSHIntegration(session)
+    }
+
+    /// The plain ssh that took `session` to the host its shell is on, or nil if the shell isn't
+    /// on another host, the connection is SSH Integration's, or no ssh runs in the session (as
+    /// for a container's shell, or after the ssh ended while the host is still remembered).
+    private static func plainSSHClient(for session: PTYSession) -> SSHClientProcessLocator.PlainSSHClient? {
+        guard hasShellIntegration(session), isOnHostWithoutSSHIntegration(session) else {
+            return nil
         }
-        guard session.screen.shellIntegrationInstalled else {
-            return false
-        }
-        // A host reached with plain ssh has no way back to iTerm2 for it2.
-        if let host = session.currentHost, host.isRemoteHost {
-            return session.sshIdentity != nil
-        }
-        return true
+        return SSHClientProcessLocator.shared.plainSSHClient(amongDescendantsOf: session.shell.processInfoPID)
     }
 
     // MARK: Events
@@ -77,6 +112,20 @@ final class CloneHint: NSObject {
     /// Session > Duplicate Session made `duplicate` from `source`.
     @objc(sessionWasDuplicatedFrom:to:)
     func sessionWasDuplicated(from source: PTYSession, to duplicate: PTYSession) {
+        if let ssh = Self.plainSSHClient(for: source) {
+            // When the session runs ssh itself (a profile whose command is ssh), the duplicate
+            // runs it again and does reach the host.
+            guard mayShowSSHHint, ssh.startedByShell else {
+                return
+            }
+            DLog("Suggesting SSH Integration after Duplicate Session of \(source)")
+            showSSHHint(in: duplicate,
+                        ssh: ssh,
+                        title: String(localized: "CloneHint.SSHAfterDuplicate",
+                                      defaultValue: "Duplicate Session can’t reconnect to a host you reached with plain ssh. Connect with SSH Integration by running `it2ssh` in place of `ssh`, and it can. Then `it2 clone` can bring the shell’s directory, exported variables, and Python virtual environment too.",
+                                      comment: "Hint shown after Session > Duplicate Session in a session connected to another computer with the ssh command. it2ssh, ssh and it2 clone are commands, not translated. Markdown: the backticks mark code."))
+            return
+        }
         guard mayShow, Self.canClone(source) else {
             return
         }
@@ -110,6 +159,14 @@ final class CloneHint: NSObject {
     @objc(commandDidStart:inSession:directory:home:)
     func commandDidStart(_ command: String, in session: PTYSession, directory: String?, home: String?) {
         let guid = session.guid
+        if mayShowSSHHint, CloneHintCommand.runsIt2Clone(command), let ssh = Self.plainSSHClient(for: session) {
+            DLog("it2 clone run on a host reached with plain ssh in \(session)")
+            showSSHHint(in: session,
+                        ssh: ssh,
+                        title: String(localized: "CloneHint.SSHAfterIt2Clone",
+                                      defaultValue: "`it2 clone` works on another host only when you connect with SSH Integration, which also lets you download files, run `it2` there, and more. Connect by running `it2ssh` in place of `ssh`.",
+                                      comment: "Hint shown when someone runs it2 clone on a computer they reached with the ssh command. it2 clone, it2, it2ssh and ssh are commands, not translated. Markdown: the backticks mark code."))
+        }
         let activated = CloneHintCommand.activatedEnvironment(command: command,
                                                               directory: directory,
                                                               home: home)
@@ -180,37 +237,75 @@ final class CloneHint: NSObject {
     private func show(in session: PTYSession, title: String, command: String) {
         shownThisLaunch = true
         watches.removeAll()
-        let actions = [
-            String(localized: "CloneHint.CopyCommand",
-                   defaultValue: "Copy Command",
-                   comment: "Button in the it2 clone hint that copies the command to the clipboard"),
-            String(localized: "CloneHint.LearnMore",
-                   defaultValue: "Learn More",
-                   comment: "Button in the it2 clone hint that opens its documentation"),
-            String(localized: "CloneHint.DontShowAgain",
-                   defaultValue: "Don’t Show Again",
-                   comment: "Button in the it2 clone hint that turns it off for good")
-        ]
-        let completion: (Int32) -> Void = { [weak self] choice in
-            switch choice {
-            case 0:
+        present(in: session,
+                title: title,
+                command: command,
+                documentationURL: Self.documentationURL,
+                identifier: "CloneHint") { [weak self] in
+            self?.suppressed = true
+        }
+    }
+
+    /// Suggests SSH Integration. Copy Command gives it2ssh with the arguments of `ssh`, rather
+    /// than the host name Shell Integration reports, which may be an alias or behind a jump host.
+    private func showSSHHint(in session: PTYSession, ssh: SSHClientProcessLocator.PlainSSHClient, title: String) {
+        sshHintShownThisLaunch = true
+        present(in: session,
+                title: title,
+                command: CloneHintCommand.it2sshCommand(sshArguments: ssh.arguments),
+                documentationURL: Self.sshDocumentationURL,
+                identifier: "CloneSSHHint") { [weak self] in
+            self?.sshSuppressed = true
+        }
+    }
+
+    private func present(in session: PTYSession,
+                         title: String,
+                         command: String?,
+                         documentationURL: URL,
+                         identifier: String,
+                         dontShowAgain: @escaping () -> Void) {
+        enum Choice {
+            case copy(String)
+            case learnMore
+            case dontShowAgain
+        }
+        var choices = [(title: String, choice: Choice)]()
+        if let command {
+            choices.append((String(localized: "CloneHint.CopyCommand",
+                                   defaultValue: "Copy Command",
+                                   comment: "Button in a hint about it2 clone or SSH Integration that copies a command to the clipboard"),
+                            .copy(command)))
+        }
+        choices.append((String(localized: "CloneHint.LearnMore",
+                               defaultValue: "Learn More",
+                               comment: "Button in a hint about it2 clone or SSH Integration that opens its documentation"),
+                        .learnMore))
+        choices.append((String(localized: "CloneHint.DontShowAgain",
+                               defaultValue: "Don’t Show Again",
+                               comment: "Button in a hint about it2 clone or SSH Integration that turns that hint off for good"),
+                        .dontShowAgain))
+        let completion: (Int32) -> Void = { index in
+            guard index >= 0, Int(index) < choices.count else {
+                return
+            }
+            switch choices[Int(index)].choice {
+            case .copy(let command):
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(command, forType: .string)
-            case 1:
-                NSWorkspace.shared.open(Self.documentationURL)
-            case 2:
-                self?.suppressed = true
-            default:
-                break
+            case .learnMore:
+                NSWorkspace.shared.open(documentationURL)
+            case .dontShowAgain:
+                dontShowAgain()
             }
         }
         guard let announcement = iTermAnnouncementViewController.announcement(withMarkdownTitle: title,
                                                                                 style: .kiTermAnnouncementViewStyleQuestion,
-                                                                                withActions: actions,
+                                                                                withActions: choices.map { $0.title },
                                                                                 completion: completion) else {
             return
         }
-        session.queueAnnouncement(announcement, identifier: "CloneHint")
+        session.queueAnnouncement(announcement, identifier: identifier)
     }
 }
 
@@ -256,6 +351,58 @@ enum CloneHintCommand {
             }
         }
         return activated
+    }
+
+    /// Whether `command` runs it2 clone.
+    static func runsIt2Clone(_ command: String) -> Bool {
+        // Most commands don't mention it: skip taking them apart.
+        guard command.contains("clone") else {
+            return false
+        }
+        return segments(of: command).contains { segment in
+            // Past assignments and the words that run the command after them.
+            var words = segment[...]
+            while let first = words.first,
+                  commandPrefixes.contains(first) || isAssignment(first) {
+                words = words.dropFirst()
+            }
+            guard words.count >= 2, words[words.startIndex + 1] == "clone", let it2 = words.first else {
+                return false
+            }
+            return it2 == "it2" || it2.hasSuffix("/it2")
+        }
+    }
+
+    private static let commandPrefixes: Set<String> = ["command", "exec", "time", "env", "nohup", "builtin"]
+
+    private static func isAssignment(_ word: String) -> Bool {
+        guard let equals = word.firstIndex(of: "="), equals != word.startIndex else {
+            return false
+        }
+        let name = word[..<equals]
+        guard let first = name.first, !first.isNumber else {
+            return false
+        }
+        return name.allSatisfy { $0 == "_" || $0.isASCII && ($0.isLetter || $0.isNumber) }
+    }
+
+    /// `it2ssh` followed by ssh's arguments (after its own name), each quoted for a POSIX shell
+    /// (and fish) where it needs to be. In nushell or tcsh an unusual argument may need editing.
+    static func it2sshCommand(sshArguments: [String]) -> String? {
+        guard sshArguments.count >= 2 else {
+            return nil
+        }
+        return (["it2ssh"] + sshArguments.dropFirst().map(quotedIfNeeded)).joined(separator: " ")
+    }
+
+    private static let unquotedCharacters = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@%+=:,./_-")
+
+    private static func quotedIfNeeded(_ word: String) -> String {
+        // A leading = would be zsh's =command expansion.
+        if !word.isEmpty, !word.hasPrefix("="), word.allSatisfy({ unquotedCharacters.contains($0) }) {
+            return word
+        }
+        return "'" + word.replacingOccurrences(of: "'", with: #"'\''"#) + "'"
     }
 
     /// Whether `command` runs deactivate.

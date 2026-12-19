@@ -49,4 +49,121 @@ final class SSHClientProcessLocatorTests: XCTestCase {
         XCTAssertFalse(locator.hasSSHClient(amongDescendantsOf: 100))
         XCTAssertFalse(locator.hasSSHClient(amongDescendantsOf: 0))
     }
+
+    func testPlainSSHClientStartedByAShell() {
+        let inspector = FakeProcessInspector()
+        // login (100) -> zsh (110) -> ssh (120) -> sh -c (130) -> ssh, a ProxyCommand (140)
+        inspector.processes[100] = .init(parent: 1, arguments: ["login", "-pf", "me"])
+        inspector.processes[110] = .init(parent: 100, arguments: ["-zsh"])
+        inspector.processes[120] = .init(parent: 110, arguments: ["ssh", "-p", "2222", "host"])
+        inspector.processes[130] = .init(parent: 120, arguments: ["/bin/sh", "-c", "ssh -W %h:%p jump"])
+        inspector.processes[140] = .init(parent: 130, arguments: ["ssh", "-W", "host:2222", "jump"])
+        let locator = SSHClientProcessLocator(inspector: inspector)
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100),
+                       .init(arguments: ["ssh", "-p", "2222", "host"], startedByShell: true))
+    }
+
+    // A profile whose command is ssh: Duplicate Session would run it again.
+    func testPlainSSHClientStartedByTheSession() {
+        let inspector = FakeProcessInspector()
+        inspector.processes[100] = .init(parent: 1, arguments: ["/usr/bin/ssh", "host"])
+        let locator = SSHClientProcessLocator(inspector: inspector)
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100),
+                       .init(arguments: ["/usr/bin/ssh", "host"], startedByShell: false))
+
+        // Under login, still not started by a shell.
+        inspector.processes[100] = .init(parent: 1, arguments: ["login", "-pf", "me"])
+        inspector.processes[110] = .init(parent: 100, arguments: ["ssh", "host"])
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100),
+                       .init(arguments: ["ssh", "host"], startedByShell: false))
+    }
+
+    // A profile's command run in the login shell (`-fish -i -c 'ssh host'`): fish and tcsh fork
+    // ssh rather than exec it, and Duplicate Session would run it again.
+    func testSSHUnderAShellRunningACommandIsNotStartedByAShell() {
+        let inspector = FakeProcessInspector()
+        inspector.processes[100] = .init(parent: 1, arguments: ["login", "-pf", "me"])
+        inspector.processes[110] = .init(parent: 100, arguments: ["-fish", "-i", "-c", "ssh host"])
+        inspector.processes[120] = .init(parent: 110, arguments: ["ssh", "host"])
+        let locator = SSHClientProcessLocator(inspector: inspector)
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100)?.startedByShell, false)
+    }
+
+    // A tunnel or other ssh that isn't a login is passed over for the one that is.
+    func testNoninteractiveSSHIsSkipped() {
+        let inspector = FakeProcessInspector()
+        inspector.processes[110] = .init(parent: 100, arguments: ["-zsh"])
+        inspector.processes[111] = .init(parent: 110, arguments: ["ssh", "-N", "-L", "8080:x:80", "tunnel"])
+        inspector.processes[112] = .init(parent: 110, arguments: ["ssh", "-fN", "other"])
+        inspector.processes[113] = .init(parent: 110, arguments: ["ssh", "-W", "h:22", "jump"])
+        inspector.processes[114] = .init(parent: 110, arguments: ["ssh", "-p2222", "-L", "1:x:1", "host"])
+        let locator = SSHClientProcessLocator(inspector: inspector)
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100)?.arguments,
+                       ["ssh", "-p2222", "-L", "1:x:1", "host"])
+        inspector.processes[114] = nil
+        XCTAssertNil(locator.plainSSHClient(amongDescendantsOf: 100))
+    }
+
+    private func isLogin(_ arguments: [String]) -> Bool {
+        let inspector = FakeProcessInspector()
+        inspector.processes[110] = .init(parent: 100, arguments: ["-zsh"])
+        inspector.processes[111] = .init(parent: 110, arguments: arguments)
+        return SSHClientProcessLocator(inspector: inspector).plainSSHClient(amongDescendantsOf: 100) != nil
+    }
+
+    func testWhichSSHIsALogin() {
+        XCTAssertTrue(isLogin(["ssh", "host"]))
+        XCTAssertTrue(isLogin(["ssh", "-p2222", "-A", "host"]))
+        // A value holding an option letter is not that option.
+        XCTAssertTrue(isLogin(["ssh", "-oGatewayPorts=yes", "host"]))
+        XCTAssertTrue(isLogin(["ssh", "-o", "GatewayPorts=yes", "host"]))
+        // ssh reads options after the destination too.
+        XCTAssertTrue(isLogin(["ssh", "host", "-A"]))
+        XCTAssertTrue(isLogin(["ssh", "-t", "host", "tmux", "attach"]))
+        XCTAssertTrue(isLogin(["ssh", "--", "host"]))
+        XCTAssertFalse(isLogin(["ssh", "--", "host", "-A"]))
+
+        // -L takes the next word, so 8080:x:80 is not the destination.
+        XCTAssertFalse(isLogin(["ssh", "-L", "8080:x:80", "-N", "tunnel"]))
+        XCTAssertFalse(isLogin(["ssh", "tunnel", "-N", "-L", "8080:x:80"]))
+        XCTAssertFalse(isLogin(["ssh", "host", "-fN"]))
+        XCTAssertFalse(isLogin(["ssh", "host", "tail", "-f", "log"]))
+        XCTAssertFalse(isLogin(["ssh", "-s", "host", "sftp"]))
+        XCTAssertFalse(isLogin(["ssh", "-V"]))
+    }
+
+    // xonsh runs as an argument to python.
+    func testPlainSSHClientUnderXonsh() {
+        let inspector = FakeProcessInspector()
+        inspector.processes[100] = .init(parent: 1, arguments: ["/usr/bin/python3", "/usr/local/bin/xonsh"])
+        inspector.processes[110] = .init(parent: 100, arguments: ["ssh", "host"])
+        let locator = SSHClientProcessLocator(inspector: inspector)
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100)?.startedByShell, true)
+        // How macOS reports framework Python, as Homebrew's xonsh uses.
+        inspector.processes[100] = .init(parent: 1, arguments: ["/opt/homebrew/Cellar/python@3.13/3.13.1/Frameworks/Python.framework/Versions/3.13/Resources/Python.app/Contents/MacOS/Python",
+                                                                 "-W", "ignore", "/opt/homebrew/bin/xonsh", "--login"])
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100)?.startedByShell, true)
+        inspector.processes[100] = .init(parent: 1, arguments: ["python3", "-m", "xonsh"])
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100)?.startedByShell, true)
+        inspector.processes[100] = .init(parent: 1, arguments: ["python3", "/usr/local/bin/xonsh", "-c", "ssh host"])
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100)?.startedByShell, false)
+        inspector.processes[100] = .init(parent: 1, arguments: ["python3", "--", "/usr/local/bin/xonsh"])
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100)?.startedByShell, true)
+        inspector.processes[100] = .init(parent: 1, arguments: ["python3", "server.py"])
+        XCTAssertEqual(locator.plainSSHClient(amongDescendantsOf: 100)?.startedByShell, false)
+    }
+
+    // SSH Integration's ssh runs under it2ssh, and isn't a plain connection.
+    func testNoPlainSSHClientUnderIt2ssh() {
+        let inspector = FakeProcessInspector()
+        inspector.processes[110] = .init(parent: 100, arguments: ["-zsh"])
+        inspector.processes[120] = .init(parent: 110, arguments: it2sshArgs)
+        inspector.processes[130] = .init(parent: 120, arguments: ["/usr/bin/ssh", "-t", "example.com"])
+        let locator = SSHClientProcessLocator(inspector: inspector)
+        XCTAssertNil(locator.plainSSHClient(amongDescendantsOf: 100))
+        inspector.processes[120] = nil
+        inspector.processes[130] = nil
+        XCTAssertNil(locator.plainSSHClient(amongDescendantsOf: 100))
+        XCTAssertNil(locator.plainSSHClient(amongDescendantsOf: 0))
+    }
 }

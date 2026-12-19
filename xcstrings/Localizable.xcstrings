@@ -437565,12 +437565,6 @@
       "comment" : "Hint shown after Session > Duplicate Session. it2 clone is a command, not translated. Markdown: the backticks mark code.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Duplicate Session doesn’t bring a shell’s exported variables or Python virtual environment. To copy those too, run `it2 clone` in the session you want to copy."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -437599,6 +437593,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Η «Δημιουργία διπλότυπου συνεδρίας» δεν μεταφέρει τις εξαγόμενες μεταβλητές του κελύφους ούτε το εικονικό περιβάλλον Python. Για να τα αντιγράψετε κι αυτά, εκτελέστε `it2 clone` στη συνεδρία που θέλετε να αντιγράψετε."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Duplicate Session doesn’t bring a shell’s exported variables or Python virtual environment. To copy those too, run `it2 clone` in the session you want to copy."
           }
         },
         "en-AU" : {
@@ -437829,12 +437829,6 @@
       "comment" : "Hint shown when someone splits a pane and then goes to the other pane’s directory or activates its Python virtual environment by hand. %@ is a command such as “it2 clone --split-vertical”, not translated. Markdown: the backticks mark code.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Next time, run `%@` in the pane you want to copy. It opens a pane in the same directory, with the same exported variables and Python virtual environment."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -437863,6 +437857,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Την επόμενη φορά, εκτελέστε `%@` στο πλαίσιο που θέλετε να αντιγράψετε. Ανοίγει ένα πλαίσιο στον ίδιο κατάλογο, με τις ίδιες εξαγόμενες μεταβλητές και το ίδιο εικονικό περιβάλλον Python."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Next time, run `%@` in the pane you want to copy. It opens a pane in the same directory, with the same exported variables and Python virtual environment."
           }
         },
         "en-AU" : {
@@ -438090,15 +438090,9 @@
       }
     },
     "CloneHint.CopyCommand" : {
-      "comment" : "Button in the it2 clone hint that copies the command to the clipboard",
+      "comment" : "Button in a hint about it2 clone or SSH Integration that copies a command to the clipboard",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Copy Command"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -438127,6 +438121,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Αντιγραφή εντολής"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copy Command"
           }
         },
         "en-AU" : {
@@ -438354,15 +438354,9 @@
       }
     },
     "CloneHint.DontShowAgain" : {
-      "comment" : "Button in the it2 clone hint that turns it off for good",
+      "comment" : "Button in a hint about it2 clone or SSH Integration that turns that hint off for good",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Don’t Show Again"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -438391,6 +438385,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Να μην εμφανιστεί ξανά"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Don’t Show Again"
           }
         },
         "en-AU" : {
@@ -438618,15 +438618,9 @@
       }
     },
     "CloneHint.LearnMore" : {
-      "comment" : "Button in the it2 clone hint that opens its documentation",
+      "comment" : "Button in a hint about it2 clone or SSH Integration that opens its documentation",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Learn More"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -438655,6 +438649,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Μάθετε περισσότερα"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Learn More"
           }
         },
         "en-AU" : {
@@ -438877,6 +438877,534 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "進一步了解"
+          }
+        }
+      }
+    },
+    "CloneHint.SSHAfterDuplicate" : {
+      "comment" : "Hint shown after Session > Duplicate Session in a session connected to another computer with the ssh command. it2ssh, ssh and it2 clone are commands, not translated. Markdown: the backticks mark code.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Duplicate Session can’t reconnect to a host you reached with plain ssh. Connect with SSH Integration by running `it2ssh` in place of `ssh`, and it can. Then `it2 clone` can bring the shell’s directory, exported variables, and Python virtual environment too."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplica la sessió” no pot tornar a connectar-se a un amfitrió al qual has arribat amb ssh normal. Connecta’t amb la integració SSH executant `it2ssh` en lloc de `ssh`, i podrà fer-ho. Aleshores `it2 clone` també podrà portar el directori, les variables exportades i l’entorn virtual de Python de l’intèrpret d’ordres."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Duplikovat relaci“ se nemůže znovu připojit k hostiteli, ke kterému jste se dostali obyčejným ssh. Připojte se přes integraci SSH spuštěním `it2ssh` místo `ssh` a pak to půjde. Potom `it2 clone` přenese i adresář shellu, exportované proměnné a virtuální prostředí Pythonu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Dubler session” kan ikke genoprette forbindelsen til en vært, du har nået med almindelig ssh. Opret forbindelse med SSH-integration ved at køre `it2ssh` i stedet for `ssh`, så kan den. Så kan `it2 clone` også tage shellens mappe, eksporterede variabler og Python-virtuelle miljø med."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Sitzung duplizieren“ kann sich nicht erneut mit einem Host verbinden, den Sie mit einfachem ssh erreicht haben. Verbinden Sie sich mit der SSH-Integration, indem Sie `it2ssh` statt `ssh` ausführen, dann geht es. Danach kann `it2 clone` auch das Verzeichnis der Shell, ihre exportierten Variablen und ihre virtuelle Python-Umgebung übernehmen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η «Δημιουργία διπλότυπου συνεδρίας» δεν μπορεί να συνδεθεί ξανά σε κεντρικό υπολογιστή στον οποίο φτάσατε με απλό ssh. Συνδεθείτε με την ενσωμάτωση SSH εκτελώντας `it2ssh` αντί για `ssh`, και θα μπορεί. Τότε το `it2 clone` μπορεί να μεταφέρει επίσης τον κατάλογο, τις εξαγόμενες μεταβλητές και το εικονικό περιβάλλον Python του κελύφους."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session can’t reconnect to a host you reached with plain ssh. Connect with SSH Integration by running `it2ssh` in place of `ssh`, and it can. Then `it2 clone` can bring the shell’s directory, exported variables, and Python virtual environment too."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session can’t reconnect to a host you reached with plain ssh. Connect with SSH Integration by running `it2ssh` in place of `ssh`, and it can. Then `it2 clone` can bring the shell’s directory, exported variables, and Python virtual environment too."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session can’t reconnect to a host you reached with plain ssh. Connect with SSH Integration by running `it2ssh` in place of `ssh`, and it can. Then `it2 clone` can bring the shell’s directory, exported variables, and Python virtual environment too."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session can’t reconnect to a host you reached with plain ssh. Connect with SSH Integration by running `it2ssh` in place of `ssh`, and it can. Then `it2 clone` can bring the shell’s directory, exported variables, and Python virtual environment too."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session can’t reconnect to a host you reached with plain ssh. Connect with SSH Integration by running `it2ssh` in place of `ssh`, and it can. Then `it2 clone` can bring the shell’s directory, exported variables, and Python virtual environment too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplicar sesión” no puede volver a conectarse a un host al que llegaste con ssh normal. Conéctate con la integración SSH ejecutando `it2ssh` en lugar de `ssh`, y podrá hacerlo. Entonces `it2 clone` también podrá traer el directorio, las variables exportadas y el entorno virtual de Python del shell."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplicar sesión” no puede volver a conectarse a un host al que llegaste con ssh normal. Conéctate con la integración SSH ejecutando `it2ssh` en lugar de `ssh`, y podrá hacerlo. Entonces `it2 clone` también podrá traer el directorio, las variables exportadas y el entorno virtual de Python del shell."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplicar sesión” no puede volver a conectarse a un host al que llegaste con ssh normal. Conéctate con la integración SSH ejecutando `it2ssh` en lugar de `ssh`, y podrá hacerlo. Entonces `it2 clone` también podrá traer el directorio, las variables exportadas y el entorno virtual de Python del shell."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Monista istunto” ei voi yhdistää uudelleen palvelimeen, jolle pääsit tavallisella ssh:lla. Yhdistä SSH-integraatiolla suorittamalla `it2ssh` komennon `ssh` sijaan, niin se onnistuu. Sen jälkeen `it2 clone` voi tuoda myös komentotulkin hakemiston, viedyt muuttujat ja Pythonin virtuaaliympäristön."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Dupliquer la session » ne peut pas se reconnecter à un hôte atteint avec ssh simple. Connectez-vous avec l’intégration SSH en exécutant `it2ssh` au lieu de `ssh`, et ce sera possible. `it2 clone` pourra alors aussi apporter le répertoire, les variables exportées et l’environnement virtuel Python du shell."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Dupliquer la session » ne peut pas se reconnecter à un hôte atteint avec ssh simple. Connectez-vous avec l’intégration SSH en exécutant `it2ssh` au lieu de `ssh`, et ce sera possible. `it2 clone` pourra alors aussi apporter le répertoire, les variables exportées et l’environnement virtuel Python du shell."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“सत्र की नक़ल बनाएँ” उस होस्ट से दोबारा नहीं जुड़ सकता जिस तक आप सामान्य ssh से पहुँचे हैं। `ssh` की जगह `it2ssh` चलाकर SSH इंटीग्रेशन से जुड़ें, तब यह जुड़ सकेगा। फिर `it2 clone` शेल की डायरेक्टरी, एक्सपोर्ट किए गए वेरिएबल और Python वर्चुअल एनवायरनमेंट भी साथ ला सकेगा।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Dupliciraj sesiju” ne može se ponovno povezati s računalom do kojeg ste došli običnim ssh-om. Povežite se SSH integracijom pokretanjem `it2ssh` umjesto `ssh` i moći će. Tada `it2 clone` može prenijeti i direktorij ljuske, izvezene varijable i virtualno okruženje Pythona."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A „Munkamenet megkettőzése” nem tud újra csatlakozni olyan géphez, amelyet sima ssh-val ért el. Csatlakozzon SSH-integrációval úgy, hogy az `ssh` helyett az `it2ssh` parancsot futtatja, és akkor tud. Ezután az `it2 clone` a shell könyvtárát, exportált változóit és Python virtuális környezetét is átviheti."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplikatkan Sesi” tidak dapat menyambung kembali ke host yang Anda jangkau dengan ssh biasa. Sambungkan dengan Integrasi SSH dengan menjalankan `it2ssh` sebagai ganti `ssh`, dan ia dapat melakukannya. Lalu `it2 clone` juga dapat membawa direktori, variabel yang diekspor, dan lingkungan virtual Python dari shell."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplica sessione” non può ricollegarsi a un host raggiunto con un semplice ssh. Collegati con l’integrazione SSH eseguendo `it2ssh` al posto di `ssh` e potrà farlo. Allora `it2 clone` potrà portare anche la directory, le variabili esportate e l’ambiente virtuale Python della shell."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「セッションを複製」は、通常のsshで接続したホストには再接続できません。`ssh`の代わりに`it2ssh`を実行してSSH統合で接続すれば再接続できます。さらに`it2 clone`で、シェルのディレクトリ、エクスポートした変数、Pythonの仮想環境も引き継げます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘세션 복제’는 일반 ssh로 접속한 호스트에 다시 연결할 수 없습니다. `ssh` 대신 `it2ssh`를 실행하여 SSH 통합으로 연결하면 가능합니다. 그러면 `it2 clone`으로 셸의 디렉토리, 내보낸 변수, Python 가상 환경도 가져올 수 있습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplikasi Sesi” tidak dapat bersambung semula ke hos yang anda capai dengan ssh biasa. Sambung dengan Integrasi SSH dengan menjalankan `it2ssh` dan bukannya `ssh`, dan ia boleh. Kemudian `it2 clone` juga boleh membawa direktori, pemboleh ubah yang dieksport dan persekitaran maya Python cangkerang."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Dupliser økt» kan ikke koble til igjen en vert du nådde med vanlig ssh. Koble til med SSH-integrering ved å kjøre `it2ssh` i stedet for `ssh`, så kan den det. Da kan `it2 clone` også ta med skallets mappe, eksporterte variabler og virtuelle Python-miljø."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘Dupliceer sessie’ kan niet opnieuw verbinden met een host die je met gewone ssh hebt bereikt. Maak verbinding met SSH-integratie door `it2ssh` uit te voeren in plaats van `ssh`, dan kan het wel. Daarna kan `it2 clone` ook de map, de geëxporteerde variabelen en de virtuele Python-omgeving van de shell meenemen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Duplikuj sesję” nie może ponownie połączyć się z hostem, do którego dotarłeś zwykłym ssh. Połącz się przez integrację SSH, uruchamiając `it2ssh` zamiast `ssh`, a będzie to możliwe. Wtedy `it2 clone` przeniesie też katalog powłoki, wyeksportowane zmienne i środowisko wirtualne Pythona."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplicar sessão” não consegue se reconectar a um host que você acessou com ssh comum. Conecte-se com a Integração SSH executando `it2ssh` em vez de `ssh`, e ele conseguirá. Então `it2 clone` também poderá trazer o diretório, as variáveis exportadas e o ambiente virtual Python do shell."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Duplicar sessão” não consegue voltar a ligar-se a um anfitrião a que chegou com ssh simples. Ligue-se com a Integração SSH executando `it2ssh` em vez de `ssh`, e já consegue. Depois, `it2 clone` também pode trazer o diretório, as variáveis exportadas e o ambiente virtual Python do shell."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Duplicați sesiunea” nu se poate reconecta la o gazdă la care ați ajuns cu ssh simplu. Conectați-vă cu integrarea SSH rulând `it2ssh` în loc de `ssh` și va putea. Apoi `it2 clone` poate aduce și directorul, variabilele exportate și mediul virtual Python ale shellului."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Дублировать сеанс» не может снова подключиться к хосту, на который вы зашли обычным ssh. Подключитесь с интеграцией SSH, выполнив `it2ssh` вместо `ssh`, и это станет возможно. Тогда `it2 clone` перенесёт также каталог оболочки, экспортированные переменные и виртуальное окружение Python."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Duplikovať reláciu“ sa nemôže znova pripojiť k hostiteľovi, ku ktorému ste sa dostali obyčajným ssh. Pripojte sa cez integráciu SSH spustením `it2ssh` namiesto `ssh` a potom to pôjde. Potom `it2 clone` prenesie aj adresár shellu, exportované premenné a virtuálne prostredie Pythonu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "»Podvoji sejo« se ne more znova povezati z gostiteljem, do katerega ste prišli z navadnim ssh. Povežite se z integracijo SSH tako, da namesto `ssh` zaženete `it2ssh`, in potem bo lahko. Nato lahko `it2 clone` prenese tudi mapo lupine, izvožene spremenljivke in navidezno okolje Python."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Duplicera session” kan inte ansluta igen till en värd du nått med vanlig ssh. Anslut med SSH-integrering genom att köra `it2ssh` i stället för `ssh`, så kan den det. Då kan `it2 clone` också ta med skalets katalog, exporterade variabler och virtuella Python-miljö."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“ทำสำเนาเซสชั่น” ไม่สามารถเชื่อมต่อใหม่กับโฮสต์ที่คุณเข้าถึงด้วย ssh ธรรมดาได้ ให้เชื่อมต่อด้วยการผสานรวม SSH โดยเรียกใช้ `it2ssh` แทน `ssh` แล้วจะทำได้ จากนั้น `it2 clone` ก็จะนำไดเรกทอรี ตัวแปรที่ export ไว้ และสภาพแวดล้อมเสมือนของ Python ของเชลล์มาด้วยได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Oturumu Çoğalt”, düz ssh ile ulaştığınız bir ana bilgisayara yeniden bağlanamaz. `ssh` yerine `it2ssh` çalıştırarak SSH Entegrasyonu ile bağlanın, o zaman bağlanabilir. Ardından `it2 clone` kabuğun dizinini, dışa aktarılan değişkenlerini ve Python sanal ortamını da getirebilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Дублювати сеанс» не може знову під’єднатися до хоста, на який ви зайшли звичайним ssh. Під’єднайтеся з інтеграцією SSH, виконавши `it2ssh` замість `ssh`, і тоді це стане можливим. Тоді `it2 clone` перенесе також каталог командного процесора, експортовані змінні й віртуальне середовище Python."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Tạo bản sao phiên” không thể kết nối lại với máy chủ bạn đã truy cập bằng ssh thông thường. Hãy kết nối bằng Tích hợp SSH bằng cách chạy `it2ssh` thay cho `ssh`, khi đó nó sẽ làm được. Sau đó `it2 clone` cũng có thể mang theo thư mục, các biến đã export và môi trường ảo Python của shell."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“复制会话”冇办法重新连接你用普通ssh登入嘅主机。用`it2ssh`代替`ssh`，以SSH集成连接，就做到。之后`it2 clone`仲可以带埋shell嘅目录、导出咗嘅变量同Python虚拟环境。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「製作工作階段副本」無法重新連線到你以一般 ssh 連上的主機。請改為執行 `it2ssh` 而非 `ssh`，以 SSH 整合連線，就可以了。之後 `it2 clone` 也能帶上 shell 的目錄、匯出的變數和 Python 虛擬環境。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“拷贝会话”无法重新连接到你通过普通ssh登录的主机。改为运行`it2ssh`而不是`ssh`，以SSH集成连接，就可以了。之后`it2 clone`还能带上shell的目录、导出的变量和Python虚拟环境。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「複製工作階段」無法重新連線到你以一般 ssh 連上的主機。請改為執行 `it2ssh` 而非 `ssh`，以 SSH 整合連線，就可以了。之後 `it2 clone` 也能帶上 shell 的目錄、匯出的變數和 Python 虛擬環境。"
+          }
+        }
+      }
+    },
+    "CloneHint.SSHAfterIt2Clone" : {
+      "comment" : "Hint shown when someone runs it2 clone on a computer they reached with the ssh command. it2 clone, it2, it2ssh and ssh are commands, not translated. Markdown: the backticks mark code.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "`it2 clone` works on another host only when you connect with SSH Integration, which also lets you download files, run `it2` there, and more. Connect by running `it2ssh` in place of `ssh`."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` només funciona en un altre amfitrió si et connectes amb la integració SSH, que també et permet baixar fitxers, executar-hi `it2` i més. Connecta’t executant `it2ssh` en lloc de `ssh`."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` funguje na jiném hostiteli, jen když se připojíte přes integraci SSH, která také umožňuje stahovat soubory, spouštět tam `it2` a další. Připojte se spuštěním `it2ssh` místo `ssh`."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` virker kun på en anden vært, når du opretter forbindelse med SSH-integration, som også lader dig hente filer, køre `it2` der og mere. Opret forbindelse ved at køre `it2ssh` i stedet for `ssh`."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` funktioniert auf einem anderen Host nur, wenn Sie sich mit der SSH-Integration verbinden, mit der Sie auch Dateien herunterladen, dort `it2` ausführen und mehr können. Verbinden Sie sich, indem Sie `it2ssh` statt `ssh` ausführen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το `it2 clone` λειτουργεί σε άλλο κεντρικό υπολογιστή μόνο όταν συνδέεστε με την ενσωμάτωση SSH, η οποία σας επιτρέπει επίσης να κατεβάζετε αρχεία, να εκτελείτε εκεί το `it2` και άλλα. Συνδεθείτε εκτελώντας `it2ssh` αντί για `ssh`."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` works on another host only when you connect with SSH Integration, which also lets you download files, run `it2` there, and more. Connect by running `it2ssh` in place of `ssh`."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` works on another host only when you connect with SSH Integration, which also lets you download files, run `it2` there, and more. Connect by running `it2ssh` in place of `ssh`."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` works on another host only when you connect with SSH Integration, which also lets you download files, run `it2` there, and more. Connect by running `it2ssh` in place of `ssh`."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` works on another host only when you connect with SSH Integration, which also lets you download files, run `it2` there, and more. Connect by running `it2ssh` in place of `ssh`."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` works on another host only when you connect with SSH Integration, which also lets you download files, run `it2` there, and more. Connect by running `it2ssh` in place of `ssh`."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` solo funciona en otro host cuando te conectas con la integración SSH, que también te permite descargar archivos, ejecutar `it2` allí y más. Conéctate ejecutando `it2ssh` en lugar de `ssh`."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` solo funciona en otro host cuando te conectas con la integración SSH, que también te permite descargar archivos, ejecutar `it2` allí y más. Conéctate ejecutando `it2ssh` en lugar de `ssh`."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` solo funciona en otro host cuando te conectas con la integración SSH, que también te permite descargar archivos, ejecutar `it2` allí y más. Conéctate ejecutando `it2ssh` en lugar de `ssh`."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` toimii toisella palvelimella vain, kun yhdistät SSH-integraatiolla, jonka avulla voit myös ladata tiedostoja, suorittaa siellä `it2`:ta ja muuta. Yhdistä suorittamalla `it2ssh` komennon `ssh` sijaan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` ne fonctionne sur un autre hôte que si vous vous connectez avec l’intégration SSH, qui permet aussi de télécharger des fichiers, d’y exécuter `it2` et plus encore. Connectez-vous en exécutant `it2ssh` au lieu de `ssh`."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` ne fonctionne sur un autre hôte que si vous vous connectez avec l’intégration SSH, qui permet aussi de télécharger des fichiers, d’y exécuter `it2` et plus encore. Connectez-vous en exécutant `it2ssh` au lieu de `ssh`."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` किसी दूसरे होस्ट पर तभी काम करता है जब आप SSH इंटीग्रेशन से जुड़ते हैं, जिससे आप फ़ाइलें डाउनलोड कर सकते हैं, वहाँ `it2` चला सकते हैं और भी बहुत कुछ। `ssh` की जगह `it2ssh` चलाकर जुड़ें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` radi na drugom računalu samo kada se povežete SSH integracijom, koja vam omogućuje i preuzimanje datoteka, pokretanje `it2` ondje i više. Povežite se pokretanjem `it2ssh` umjesto `ssh`."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az `it2 clone` csak akkor működik más gépen, ha SSH-integrációval csatlakozik, amellyel fájlokat is letölthet, ott is futtathatja az `it2` parancsot, és még sok mást. Csatlakozzon úgy, hogy az `ssh` helyett az `it2ssh` parancsot futtatja."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` hanya berfungsi di host lain jika Anda tersambung dengan Integrasi SSH, yang juga memungkinkan Anda mengunduh file, menjalankan `it2` di sana, dan lainnya. Sambungkan dengan menjalankan `it2ssh` sebagai ganti `ssh`."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` funziona su un altro host solo se ti colleghi con l’integrazione SSH, che ti permette anche di scaricare file, eseguire `it2` lì e altro ancora. Collegati eseguendo `it2ssh` al posto di `ssh`."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone`が別のホストで使えるのは、SSH統合で接続した場合だけです。SSH統合ではファイルのダウンロードやホスト上での`it2`の実行などもできます。`ssh`の代わりに`it2ssh`を実行して接続してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone`은 SSH 통합으로 연결했을 때만 다른 호스트에서 작동합니다. SSH 통합으로 파일 다운로드, 해당 호스트에서 `it2` 실행 등도 할 수 있습니다. `ssh` 대신 `it2ssh`를 실행하여 연결하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` hanya berfungsi pada hos lain apabila anda bersambung dengan Integrasi SSH, yang juga membolehkan anda memuat turun fail, menjalankan `it2` di sana dan banyak lagi. Sambung dengan menjalankan `it2ssh` dan bukannya `ssh`."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` fungerer bare på en annen vert når du kobler til med SSH-integrering, som også lar deg laste ned filer, kjøre `it2` der og mer. Koble til ved å kjøre `it2ssh` i stedet for `ssh`."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` werkt alleen op een andere host als je verbinding maakt met SSH-integratie, waarmee je ook bestanden kunt downloaden, daar `it2` kunt uitvoeren en meer. Maak verbinding door `it2ssh` uit te voeren in plaats van `ssh`."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` działa na innym hoście tylko wtedy, gdy łączysz się przez integrację SSH, która pozwala też pobierać pliki, uruchamiać tam `it2` i nie tylko. Połącz się, uruchamiając `it2ssh` zamiast `ssh`."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` só funciona em outro host quando você se conecta com a Integração SSH, que também permite baixar arquivos, executar `it2` lá e muito mais. Conecte-se executando `it2ssh` em vez de `ssh`."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` só funciona noutro anfitrião quando se liga com a Integração SSH, que também permite transferir ficheiros, executar `it2` lá e muito mais. Ligue-se executando `it2ssh` em vez de `ssh`."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` funcționează pe altă gazdă doar când vă conectați cu integrarea SSH, care vă permite și să descărcați fișiere, să rulați `it2` acolo și multe altele. Conectați-vă rulând `it2ssh` în loc de `ssh`."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` работает на другом хосте, только если вы подключены с интеграцией SSH, которая также позволяет загружать файлы, запускать там `it2` и многое другое. Подключитесь, выполнив `it2ssh` вместо `ssh`."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` funguje na inom hostiteľovi, len keď sa pripojíte cez integráciu SSH, ktorá tiež umožňuje sťahovať súbory, spúšťať tam `it2` a ďalšie. Pripojte sa spustením `it2ssh` namiesto `ssh`."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` deluje na drugem gostitelju le, če se povežete z integracijo SSH, ki vam omogoča tudi prenos datotek, zagon `it2` tam in še več. Povežite se tako, da namesto `ssh` zaženete `it2ssh`."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` fungerar bara på en annan värd när du ansluter med SSH-integrering, som också låter dig hämta filer, köra `it2` där och mer. Anslut genom att köra `it2ssh` i stället för `ssh`."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` ใช้งานได้บนโฮสต์อื่นเฉพาะเมื่อคุณเชื่อมต่อด้วยการผสานรวม SSH ซึ่งยังช่วยให้คุณดาวน์โหลดไฟล์ เรียกใช้ `it2` บนโฮสต์นั้น และอื่นๆ ได้ด้วย ให้เชื่อมต่อโดยเรียกใช้ `it2ssh` แทน `ssh`"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone`, başka bir ana bilgisayarda yalnızca SSH Entegrasyonu ile bağlandığınızda çalışır; bu entegrasyon ayrıca dosya indirmenize, orada `it2` çalıştırmanıza ve daha fazlasına olanak tanır. `ssh` yerine `it2ssh` çalıştırarak bağlanın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` працює на іншому хості, лише якщо ви під’єднані з інтеграцією SSH, яка також дає змогу завантажувати файли, запускати там `it2` і багато іншого. Під’єднайтеся, виконавши `it2ssh` замість `ssh`."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` chỉ hoạt động trên máy chủ khác khi bạn kết nối bằng Tích hợp SSH, tính năng này còn cho phép bạn tải tệp xuống, chạy `it2` ở đó và nhiều hơn nữa. Hãy kết nối bằng cách chạy `it2ssh` thay cho `ssh`."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone`只有喺你用SSH集成连接嗰阵先可以喺其他主机用，SSH集成仲可以俾你下载文件、喺嗰度运行`it2`等等。用`it2ssh`代替`ssh`嚟连接。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` 只有在你以 SSH 整合連線時才能在其他主機上使用，SSH 整合還能讓你下載檔案、在該主機執行 `it2` 等等。請執行 `it2ssh` 而非 `ssh` 來連線。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone`只有在你通过SSH集成连接时才能在其他主机上使用，SSH集成还能让你下载文件、在该主机上运行`it2`等等。请运行`it2ssh`而不是`ssh`来连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "`it2 clone` 只有在你以 SSH 整合連線時才能在其他主機上使用，SSH 整合還能讓你下載檔案、在該主機執行 `it2` 等等。請執行 `it2ssh` 而非 `ssh` 來連線。"
           }
         }
       }
@@ -1772298,12 +1772826,6 @@
       "comment" : "Tip of the day body, id 0144. it2 clone and the options starting with -- are commands, not translated.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1772332,6 +1772854,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Εκτελέστε «it2 clone» για να ανοίξετε μια νέα καρτέλα στον ίδιο κατάλογο, με τις ίδιες εξαγόμενες μεταβλητές και το ίδιο εικονικό περιβάλλον Python, ακόμη και σε κεντρικό υπολογιστή που συνδέεται μέσω της ενσωμάτωσης SSH. Προσθέστε --window, --split-vertical ή --split-horizontal για να την τοποθετήσετε αλλού."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else."
           }
         },
         "en-AU" : {
@@ -1772562,12 +1773090,6 @@
       "comment" : "Tip of the day title, id 0144",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Clone a Shell"
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -1772596,6 +1773118,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Κλωνοποίηση κελύφους"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clone a Shell"
           }
         },
         "en-AU" : {

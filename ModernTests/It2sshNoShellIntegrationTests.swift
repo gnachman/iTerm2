@@ -132,6 +132,22 @@ final class It2sshNoShellIntegrationTests: XCTestCase {
         XCTAssertTrue(try reportedSSHArgs(remote).contains("--no-shell-integration"))
     }
 
+    // Before the host, as after it, getopt reads flags until one that takes a value: -AX is two
+    // flags and -p2222 carries its own value, so the next word is still the host.
+    func testCombinedOptionsBeforeTheHost() throws {
+        for (arguments, options) in [(["-AX", "host"], ["-AX"]),
+                                     (["-p2222", "host"], ["-p2222"]),
+                                     (["-vp2222", "host"], ["-vp2222"]),
+                                     (["-Ap", "2222", "host"], ["-Ap", "2222"]),
+                                     (["-p", "2222", "-A", "host"], ["-p", "2222", "-A"])] {
+            try? FileManager.default.removeItem(at: record)
+            let args = try sshArguments(arguments)
+            let separator = try XCTUnwrap(args.firstIndex(of: "--"), "\(arguments): \(args)")
+            XCTAssertEqual(args[separator + 1], "host", "\(arguments): \(args)")
+            XCTAssertEqual(Array(args[..<separator].filter { $0 != "-t" }), options, "\(arguments): \(args)")
+        }
+    }
+
     // ssh's usage exits 255, which used to end it2ssh (set -e, pipefail) before its `exit 1`.
     func testUsageExitsOne() throws {
         for arguments in [[], ["--no-shell-integration"]] {

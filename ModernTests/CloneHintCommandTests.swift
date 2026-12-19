@@ -77,6 +77,38 @@ final class CloneHintCommandTests: XCTestCase {
         XCTAssertFalse(CloneHintCommand.deactivates("echo deactivate"))
     }
 
+    func testRunsIt2Clone() {
+        XCTAssertTrue(CloneHintCommand.runsIt2Clone("it2 clone"))
+        XCTAssertTrue(CloneHintCommand.runsIt2Clone("it2 clone --window"))
+        XCTAssertTrue(CloneHintCommand.runsIt2Clone("~/.iterm2/bin/it2 clone"))
+        XCTAssertTrue(CloneHintCommand.runsIt2Clone("cd /tmp && it2 clone"))
+        XCTAssertFalse(CloneHintCommand.runsIt2Clone("it2 session list"))
+        XCTAssertFalse(CloneHintCommand.runsIt2Clone("echo it2 clone"))
+        XCTAssertFalse(CloneHintCommand.runsIt2Clone("git clone url"))
+        XCTAssertFalse(CloneHintCommand.runsIt2Clone("myit2 clone"))
+        XCTAssertTrue(CloneHintCommand.runsIt2Clone("FOO=1 it2 clone"))
+        XCTAssertTrue(CloneHintCommand.runsIt2Clone("command it2 clone"))
+        XCTAssertTrue(CloneHintCommand.runsIt2Clone("time env A=b it2 clone --tab"))
+        XCTAssertFalse(CloneHintCommand.runsIt2Clone("=x it2 clone"))
+        XCTAssertFalse(CloneHintCommand.runsIt2Clone("1A=b it2 clone"))
+        XCTAssertFalse(CloneHintCommand.runsIt2Clone("it2"))
+    }
+
+    func testIt2sshCommand() {
+        XCTAssertEqual(CloneHintCommand.it2sshCommand(sshArguments: ["ssh", "-p", "2222", "me@host.example.com"]),
+                       "it2ssh -p 2222 me@host.example.com")
+        XCTAssertEqual(CloneHintCommand.it2sshCommand(sshArguments: ["/usr/bin/ssh", "-o", "ProxyJump=a b", "host"]),
+                       "it2ssh -o 'ProxyJump=a b' host")
+        XCTAssertEqual(CloneHintCommand.it2sshCommand(sshArguments: ["ssh", "host", "it's"]),
+                       "it2ssh host 'it'\\''s'")
+        XCTAssertEqual(CloneHintCommand.it2sshCommand(sshArguments: ["ssh", "", "host"]),
+                       "it2ssh '' host")
+        XCTAssertEqual(CloneHintCommand.it2sshCommand(sshArguments: ["ssh", "~/x", "$HOME", "a*", "a\nb", "=ls", "a=b"]),
+                       "it2ssh '~/x' '$HOME' 'a*' 'a\nb' '=ls' a=b")
+        XCTAssertNil(CloneHintCommand.it2sshCommand(sshArguments: ["ssh"]))
+        XCTAssertNil(CloneHintCommand.it2sshCommand(sshArguments: []))
+    }
+
     func testSegments() {
         XCTAssertEqual(CloneHintCommand.segments(of: "a 'b c' \"d\\\"e\" f\\ g | h;i&&j"),
                        [["a", "b c", "d\"e", "f g"], ["h"], ["i"], ["j"]])
