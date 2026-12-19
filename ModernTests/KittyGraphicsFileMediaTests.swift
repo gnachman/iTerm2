@@ -11,6 +11,11 @@
 //  program nothing about files it may not be allowed to read. A temporary file is deleted after
 //  it is opened, and a shared memory object is unlinked.
 //
+//  Unlike kitty, a file (t=f) is read only for a whole, uncompressed PNG (f=100, no o, S or O)
+//  that begins with the PNG signature, and no medium but direct data is read in a session known
+//  to be remote. Those options would otherwise let a program learn the size of any file or show
+//  its bytes as pixels.
+//
 //  Every file these tests create is inside a directory of their own under the temporary
 //  directory, and every shared memory object they create is unlinked when the test ends.
 //
@@ -44,6 +49,10 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
         }
         func kittyImageControllerScreenAbsLine() -> Int64 {
             return 0
+        }
+        var remote = false
+        func kittyImageControllerSessionIsRemote() -> Bool {
+            return remote
         }
     }
 
@@ -286,11 +295,10 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
     // MARK: - S and O
 
     // The file holds a blue image followed by a red one. O=16,S=16 reads the red one, as kitty
-    // does, from a file, a temporary file and a shared memory object.
+    // does, from a temporary file and a shared memory object.
     func testOffsetAndSizeSelectThePartRead() {
         let both = Self.blue + Self.red
-        let names = [("f", writeFile("both", both)),
-                     ("t", writeFile("tty-graphics-protocol-both", both)),
+        let names = [("t", writeFile("tty-graphics-protocol-both", both)),
                      ("s", makeSharedMemory(both))]
         for (index, (medium, name)) in names.enumerated() {
             let (controller, delegate) = makeController()
@@ -304,16 +312,17 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
     // Guard: S alone reads from the start of the file.
     func testSizeAloneReadsFromTheStart() {
         let (controller, delegate) = makeController()
-        send(controller, "a=T,i=2805,f=32,s=2,v=2,t=f,S=16,C=1,c=1,r=1", name: writeFile("both", Self.blue + Self.red))
+        send(controller, "a=T,i=2805,f=32,s=2,v=2,t=t,S=16,C=1,c=1,r=1",
+             name: writeFile("tty-graphics-protocol-both", Self.blue + Self.red))
         XCTAssertEqual(delegate.reports, [reply("i=2805;OK")])
         XCTAssertEqual(drawnColor(controller), Self.blueColor)
     }
 
-    // A PNG 100 bytes into a file loads with O=100 and S set to its length, from each medium.
+    // A PNG 100 bytes into a file loads with O=100 and S set to its length from a temporary file
+    // and a shared memory object.
     func testPNGAtAnOffsetLoads() {
         let file = Data(repeating: UInt8(ascii: "x"), count: 100) + Self.redPNG + Data(repeating: UInt8(ascii: "y"), count: 50)
-        let names = [("f", writeFile("png", file)),
-                     ("t", writeFile("tty-graphics-protocol-png", file)),
+        let names = [("t", writeFile("tty-graphics-protocol-png", file)),
                      ("s", makeSharedMemory(file))]
         for (index, (medium, name)) in names.enumerated() {
             let (controller, delegate) = makeController()
@@ -358,8 +367,7 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
     // A size larger than what follows the offset reads to the end.
     func testSizeLargerThanTheRestReadsToTheEnd() {
         let both = Self.blue + Self.red
-        let names = [("f", writeFile("both", both)),
-                     ("t", writeFile("tty-graphics-protocol-both", both)),
+        let names = [("t", writeFile("tty-graphics-protocol-both", both)),
                      ("s", makeSharedMemory(both))]
         for (medium, name) in names {
             let (controller, delegate) = makeController()
@@ -371,11 +379,11 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
 
     // MARK: - o=z
 
-    // Compressed data from each medium is inflated before it is used.
-    func testCompressedDataIsInflatedForEveryMedium() {
+    // Compressed data from a temporary file or a shared memory object is inflated before it is
+    // used. A file (t=f) refuses compressed data.
+    func testCompressedDataIsInflatedForEveryMediumButAFile() {
         let compressed = zlibCompressed(Self.red)
-        let names = [("f", writeFile("z", compressed), ""),
-                     ("t", writeFile("tty-graphics-protocol-z", compressed), ""),
+        let names = [("t", writeFile("tty-graphics-protocol-z", compressed), ""),
                      ("s", makeSharedMemory(compressed), ",S=\(compressed.count)")]
         for (index, (medium, name, size)) in names.enumerated() {
             let (controller, delegate) = makeController()
@@ -407,7 +415,7 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
     // checked on the descriptor that is read.
     func testFileReplacedByAFIFOAfterTheChecksGetsTheReadFailure() {
         for (index, medium) in ["f", "t"].enumerated() {
-            let path = writeFile("tty-graphics-protocol-swapped-\(medium)", Self.red)
+            let path = writeFile("tty-graphics-protocol-swapped-\(medium)", Self.redPNG)
             let (controller, delegate) = makeController()
             controller.willOpenFileForTesting = { opened in
                 XCTAssertEqual(opened, path)
@@ -416,7 +424,7 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
             }
             let id = UInt32(802 + index)
             runBounded("reading a FIFO swapped in", release: { releaseFIFO(path) }) {
-                self.send(controller, "a=q,i=\(id),f=32,s=2,v=2,t=\(medium)", name: path)
+                self.send(controller, "a=q,i=\(id),f=100,t=\(medium)", name: path)
             }
             XCTAssertEqual(delegate.reports, [readFailure(id)], medium)
         }
@@ -454,23 +462,17 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
         XCTAssertEqual(calls, 2)
     }
 
-    // A file named by t=f is refused when it is larger than the data budget, whatever part of it
-    // S and O choose, and read when it is exactly the budget. The files are sparse.
+    // A PNG named by t=f is refused when it is larger than the data budget and read when it is
+    // exactly the budget. The files are a PNG followed by zeros, which its decoder ignores.
     func testFileTransmissionRefusesAFileLargerThanTheBudget() {
         let budget = 64 * 1024
         for (index, size) in [budget, budget + 1].enumerated() {
-            let path = (directory as NSString).appendingPathComponent("sparse-\(size)")
-            let fd = open(path, O_CREAT | O_EXCL | O_WRONLY, 0o600)
-            XCTAssertGreaterThanOrEqual(fd, 0)
-            XCTAssertEqual(ftruncate(fd, off_t(size)), 0)
-            close(fd)
-            for keys in ["S=3", "O=\(size - 3),S=3"] {
-                let (controller, delegate) = makeController(budget: budget)
-                let id = UInt32(3021 + index)
-                send(controller, "a=q,i=\(id),f=24,s=1,v=1,t=f,\(keys)", name: path)
-                let expected = size > budget ? readFailure(id) : reply("i=\(id);OK")
-                XCTAssertEqual(delegate.reports, [expected], "\(size) \(keys)")
-            }
+            let path = writeFile("padded-\(size).png", Self.redPNG + Data(count: size - Self.redPNG.count))
+            let (controller, delegate) = makeController(budget: budget)
+            let id = UInt32(3021 + index)
+            send(controller, "a=q,i=\(id),f=100,t=f", name: path)
+            let expected = size > budget ? readFailure(id) : reply("i=\(id);OK")
+            XCTAssertEqual(delegate.reports, [expected], "\(size)")
         }
     }
 
@@ -531,8 +533,11 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
     // kitty reads a file, a temporary file or a shared memory object at once whatever m says, and
     // answers and displays it as for m=0.
     func testMoreFlagIsIgnoredForFileMedia() {
-        let names = [("f", writeFile("red", Self.red)),
-                     ("t", writeFile("tty-graphics-protocol-red", Self.red)),
+        let (fileController, fileDelegate) = makeController()
+        send(fileController, "a=T,i=2900,f=100,t=f,m=1,C=1,c=1,r=1", name: writeFile("red.png", Self.redPNG))
+        XCTAssertEqual(fileDelegate.reports, [reply("i=2900;OK")])
+        XCTAssertEqual(fileController.draws().count, 1)
+        let names = [("t", writeFile("tty-graphics-protocol-red", Self.red)),
                      ("s", makeSharedMemory(Self.red))]
         for (index, (medium, name)) in names.enumerated() {
             let (controller, delegate) = makeController()
@@ -585,17 +590,17 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
     // kitty decodes the name as it decodes every payload, up to the first character outside
     // base64, so characters after the name's base64 do not stop the read, from any medium.
     func testNameIsDecodedUpToTheFirstCharacterOutsideBase64() {
-        let names = [("f", writeFile("lenient", Self.blue)),
-                     ("t", writeFile("tty-graphics-protocol-lenient", Self.blue)),
-                     ("s", makeSharedMemory(Self.blue))]
-        for (index, (medium, name)) in names.enumerated() {
+        let names = [("f", writeFile("lenient.png", Self.redPNG), "f=100"),
+                     ("t", writeFile("tty-graphics-protocol-lenient", Self.blue), "f=32,s=2,v=2"),
+                     ("s", makeSharedMemory(Self.blue), "f=32,s=2,v=2")]
+        for (index, (medium, name, format)) in names.enumerated() {
             let (controller, delegate) = makeController()
             let id = 3100 + index
             var encoded = Data(name.utf8).base64EncodedString()
             while encoded.hasSuffix("=") {
                 encoded.removeLast()
             }
-            let apc = "a=q,i=\(id),f=32,s=2,v=2,t=\(medium);" + encoded + "*not base64"
+            let apc = "a=q,i=\(id),\(format),t=\(medium);" + encoded + "*not base64"
             guard let command = KittyImageCommand(apc) else {
                 XCTFail("the parser refused \(apc)")
                 continue
@@ -614,6 +619,109 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
             send(controller, "a=q,i=\(id),f=32,s=1,v=1,t=\(medium)", name: "/" + String(repeating: "a", count: 2048))
             send(controller, "a=q,i=\(id),f=32,s=1,v=1,t=\(medium)", name: "/" + String(repeating: "a", count: 2047))
             XCTAssertEqual(delegate.reports, [reply("i=\(id);EINVAL:Filename too long"), readFailure(UInt32(id))], medium)
+        }
+    }
+
+    // MARK: - t=f reads only whole PNG files
+
+    // Raw pixels, indexed colors, compressed data, an offset and a size are refused for t=f
+    // before the file is looked at, even when the file holds data they would read correctly.
+    // Otherwise a program could learn the exact size of any file by asking for a few raw pixels
+    // at growing offsets, or show any file's bytes as pixels.
+    func testFileTransmissionRefusesEverythingButAWholePNGWithoutOpeningTheFile() {
+        let raw = writeFile("raw", Self.blue + Self.red)
+        let png = writeFile("img.png", Self.redPNG)
+        let compressedPNG = writeFile("img.png.z", zlibCompressed(Self.redPNG))
+        let compressedRaw = writeFile("raw.z", zlibCompressed(Self.red))
+        let cases = [("f=32,s=2,v=2", raw),
+                     ("f=24,s=1,v=1", raw),
+                     ("f=24,s=1,v=1,O=29", raw),
+                     ("f=8,s=2,v=2", raw),
+                     ("f=32,s=2,v=2,o=z", compressedRaw),
+                     ("f=100,o=z", compressedPNG),
+                     ("f=100,O=1", png),
+                     ("f=100,S=\(Self.redPNG.count)", png),
+                     ("f=100,O=0,S=\(Self.redPNG.count)", png)]
+        for (index, (keys, path)) in cases.enumerated() {
+            let (controller, delegate) = makeController()
+            var opened = false
+            controller.willOpenFileForTesting = { _ in opened = true }
+            let id = UInt32(3301 + index)
+            send(controller, "a=q,i=\(id),t=f,\(keys)", name: path)
+            XCTAssertEqual(delegate.reports, [readFailure(id)], keys)
+            XCTAssertFalse(opened, keys)
+        }
+    }
+
+    // Guard: an animation frame from a file follows the same rule. A frame of raw pixels from a
+    // file is refused; a whole PNG file loads as a frame.
+    func testFrameFromAFileMustBeAWholePNG() {
+        let (controller, delegate) = makeController()
+        let root = Data((0..<(64 * 64)).flatMap { _ in [255, 255, 255, 255] as [UInt8] })
+        controller.execute(command: KittyImageCommand("a=T,i=2,f=32,s=64,v=64,q=2,C=1;" + root.base64EncodedString())!)
+        send(controller, "a=f,i=2,t=f,f=32,s=2,v=2", name: writeFile("frame", Self.red))
+        send(controller, "a=f,i=2,t=f,f=100", name: writeFile("frame.png", Self.redPNG))
+        XCTAssertEqual(delegate.reports, [reply("i=2,r=2;EBADF:Failed to read image file"),
+                                                   reply("i=2,r=2;OK")])
+    }
+
+    // A file that does not begin with the PNG signature gets the read failure, whatever its size,
+    // including a file larger than the budget, so its size is not revealed.
+    func testFileThatIsNotAPNGGetsTheReadFailureWhateverItsSize() {
+        let budget = 64 * 1024
+        let small = writeFile("small", Data("hello".utf8))
+        let large = writeFile("large", Data(repeating: 0x41, count: budget * 2))
+        let empty = writeFile("empty", Data())
+        let truncatedSignature = writeFile("truncated", Self.redPNG.prefix(7))
+        for (index, path) in [small, large, empty, truncatedSignature].enumerated() {
+            let (controller, delegate) = makeController(budget: budget)
+            let id = UInt32(3401 + index)
+            send(controller, "a=q,i=\(id),f=100,t=f", name: path)
+            XCTAssertEqual(delegate.reports, [readFailure(id)], path)
+        }
+    }
+
+    // MARK: - Remote sessions
+
+    // In a session known to be remote, no medium but direct data is read: the file, temporary
+    // file or shared memory object is not opened, and the temporary file and shared memory
+    // object are not removed.
+    func testRemoteSessionRefusesEveryMediumButDirectData() {
+        let png = writeFile("img.png", Self.redPNG)
+        let temporary = writeFile("tty-graphics-protocol-red", Self.red)
+        let sharedMemory = makeSharedMemory(Self.red)
+        let cases = [("t=f,f=100", png),
+                     ("t=t,f=32,s=2,v=2", temporary),
+                     ("t=s,f=32,s=2,v=2", sharedMemory)]
+        for (index, (keys, name)) in cases.enumerated() {
+            let (controller, delegate) = makeController()
+            delegate.remote = true
+            var opened = false
+            controller.willOpenFileForTesting = { _ in opened = true }
+            let id = UInt32(3501 + index)
+            send(controller, "a=q,i=\(id),\(keys)", name: name)
+            XCTAssertEqual(delegate.reports, [readFailure(id)], keys)
+            XCTAssertFalse(opened, keys)
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: temporary))
+        XCTAssertTrue(sharedMemoryExists(sharedMemory))
+
+        let (controller, delegate) = makeController()
+        delegate.remote = true
+        controller.execute(command: KittyImageCommand("a=q,i=3510,f=100;" + Self.redPNG.base64EncodedString())!)
+        XCTAssertEqual(delegate.reports, [reply("i=3510;OK")])
+    }
+
+    // Guard: the same transmissions load in a session that is not known to be remote.
+    func testLocalSessionReadsEveryMedium() {
+        let cases = [("t=f,f=100", writeFile("img.png", Self.redPNG)),
+                     ("t=t,f=32,s=2,v=2", writeFile("tty-graphics-protocol-red", Self.red)),
+                     ("t=s,f=32,s=2,v=2", makeSharedMemory(Self.red))]
+        for (index, (keys, name)) in cases.enumerated() {
+            let (controller, delegate) = makeController()
+            let id = UInt32(3601 + index)
+            send(controller, "a=q,i=\(id),\(keys)", name: name)
+            XCTAssertEqual(delegate.reports, [reply("i=\(id);OK")], keys)
         }
     }
 

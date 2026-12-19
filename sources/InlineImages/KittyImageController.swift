@@ -27,6 +27,11 @@ protocol KittyImageControllerDelegate: AnyObject {
     // loads, and again before a frame is drawn after a color may have changed. Without this
     // method every index is black.
     @objc optional func kittyImageControllerIndexedColorPalette() -> KittyIndexedColorPalette
+    // Whether the session is known to be running on another machine, as shell integration or
+    // the SSH integration reports it. A program there cannot mean a file, temporary file or
+    // shared memory object on this machine, so those media are refused without being looked
+    // at. Without this method the session is treated as local.
+    @objc optional func kittyImageControllerSessionIsRemote() -> Bool
 }
 
 @objc(iTermKittyImageController)
@@ -2050,6 +2055,16 @@ class KittyImageController: NSObject {
         if decodedData.count > Self.maximumMediumNameLength {
             return .failed("EINVAL:Filename too long")
         }
+        // Both refusals come before anything on this machine is looked at, so they take the
+        // same time whether or not the named file exists.
+        if delegate?.kittyImageControllerSessionIsRemote?() == true {
+            RLog("readMedium: ERROR - medium \(command.medium) refused because the session is remote")
+            return .failed(Self.fileReadFailedError)
+        }
+        if command.medium == .file && !Self.fileMediumKeysAreAllowed(command) {
+            RLog("readMedium: ERROR - t=f allows only a whole, uncompressed PNG file")
+            return .failed(Self.fileReadFailedError)
+        }
         // A name that is not UTF-8 cannot be read and gets the read failure.
         let name = Self.mediumName(decodedData)
         let read: Data?
@@ -2106,6 +2121,42 @@ class KittyImageController: NSObject {
     // and have “tty-graphics-protocol” in their path, and shared memory objects get kitty's
     // replies.
     private static let fileMediumAnswersEveryFailureAlike = true
+
+    // Whether a file transmission (t=f) asks for something a file may be read for: a whole PNG
+    // file, uncompressed (f=100, no o, no S, no O). kitty also reads raw pixels, compressed data
+    // and any part of a file. A file named by t=f may lie anywhere outside the deny list, and
+    // those options let a program, perhaps on a remote host, learn a file's exact size (by
+    // asking for a few raw pixels at growing offsets) or put any file's bytes on the screen as
+    // pixels. zlib is refused too because git stores its objects as zlib streams. Every program
+    // seen using t=f sends whole PNG files, and sends anything else through t=t, t=s or t=d.
+    static func fileMediumKeysAreAllowed(_ command: KittyImageCommand.ImageTransmission) -> Bool {
+        return command.format == .png &&
+            command.compression == .uncompressed &&
+            command.offset == 0 &&
+            command.size == 0
+    }
+
+    // The eight bytes every PNG file begins with.
+    private static let pngSignature: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
+
+    // Whether the file open as `fd` begins with the PNG signature.
+    private static func fileBeginsWithPNGSignature(_ fd: Int32) -> Bool {
+        var bytes = [UInt8](repeating: 0, count: pngSignature.count)
+        var used = 0
+        while used < bytes.count {
+            let n = bytes.withUnsafeMutableBytes { buffer in
+                pread(fd, buffer.baseAddress! + used, buffer.count - used, off_t(used))
+            }
+            if n < 0 && errno == EINTR {
+                continue
+            }
+            if n <= 0 {
+                return false
+            }
+            used += n
+        }
+        return bytes == pngSignature
+    }
 
     // Inflates the transmission's data when it is compressed and then decodes it, whatever
     // medium it came from, as kitty's process_image_data does. `data` is the decoded payload of
@@ -3009,7 +3060,8 @@ class KittyImageController: NSObject {
 
     // Reads the data of a file transmission (t=f) from the path the payload names, or returns
     // nil when it cannot be read. The path is resolved and refused if it lies in a denied
-    // directory before the file is opened, and checked again once the file is open.
+    // directory before the file is opened, and checked again once the file is open. Only a file
+    // that begins with the PNG signature is read (see fileMediumKeysAreAllowed).
     private func readFileMedium(_ command: KittyImageCommand.ImageTransmission,
                                 name: String) -> Data? {
         let path = Self.resolvedFileTransmissionURL(name).path
@@ -3020,14 +3072,6 @@ class KittyImageController: NSObject {
         }
         let budget = maximumDataSize
         return readRegularFile(command, path: path, opened: { fd, openedFile in
-            // A file named by t=f is refused when it is larger than the data budget, whatever
-            // part of it S and O choose, so that t=f, which can name a file anywhere outside the
-            // deny list, never reads any part of a large file. kitty reads part of any file, as
-            // iTerm2 does for temporary files and shared memory.
-            guard openedFile.st_size <= off_t(budget) else {
-                RLog("readFileMedium: ERROR - the file is \(openedFile.st_size) bytes, more than \(budget)")
-                return false
-            }
             // Something may have replaced a directory in the path with a symlink after the path
             // was checked. The path of the file actually opened, as the system reports it for
             // the descriptor, must not be in a denied directory. This must come before anything
@@ -3055,6 +3099,19 @@ class KittyImageController: NSObject {
                   current.st_dev == openedFile.st_dev,
                   current.st_ino == openedFile.st_ino else {
                 RLog("readFileMedium: ERROR - the path no longer names the file that was opened")
+                return false
+            }
+            // Only a PNG is read, and the signature is checked before the size, so a file that
+            // is not a PNG gets the same failure whatever its size.
+            guard Self.fileBeginsWithPNGSignature(fd) else {
+                RLog("readFileMedium: ERROR - the file is not a PNG")
+                return false
+            }
+            // A PNG larger than the data budget is refused, so that t=f, which can name a file
+            // anywhere outside the deny list, never reads part of a large file. kitty reads part
+            // of any file, as iTerm2 does for temporary files and shared memory.
+            guard openedFile.st_size <= off_t(budget) else {
+                RLog("readFileMedium: ERROR - the file is \(openedFile.st_size) bytes, more than \(budget)")
                 return false
             }
             return true
