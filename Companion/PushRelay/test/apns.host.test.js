@@ -22,7 +22,10 @@ class FakeReq extends EventEmitter {
 }
 
 class FakeSession extends EventEmitter {
-  constructor() { super(); this.closed = false; this.destroyed = false; this.requests = []; }
+  // connecting: true models a real session still in its TLS+h2 handshake; call
+  // finishConnect() to complete it. Left undefined, the session counts as open.
+  constructor({ connecting } = {}) { super(); this.closed = false; this.destroyed = false; this.requests = []; this.connecting = connecting; }
+  finishConnect() { this.connecting = false; this.emit("connect"); }
   unref() {}
   request(headers) { const r = new FakeReq(headers); this.requests.push(r); return r; }
   close() { this.closed = true; this.emit("close"); }
@@ -226,5 +229,91 @@ describe("createApnsClient", () => {
     expect(sessions[1].requests).toHaveLength(5);
     sessions[1].requests.forEach((r) => r.respond(200));
     await Promise.all(burst);
+  });
+
+  describe("before the connection opens", () => {
+    const connecting = (options = {}) => {
+      const sessions = [];
+      const events = [];
+      const apnsFetch = createApnsClient({
+        connect: () => { const s = new FakeSession({ connecting: true }); sessions.push(s); return s; },
+        connectTimeoutMs: 5,
+        minConnectIntervalMs: 0,
+        log: quiet,
+        onEvent: (name, data) => events.push([name, data?.kind ?? data?.outcome].filter(Boolean).join(":")),
+        ...options,
+      });
+      return { sessions, events, apnsFetch };
+    };
+    const waitFor = async (cond) => { while (!cond()) await new Promise((r) => setTimeout(r, 1)); };
+
+    it("sends nothing until the handshake completes", async () => {
+      const { sessions, apnsFetch } = connecting();
+      const p = apnsFetch("https://api.push.apple.com/3/device/a", { method: "POST", body: "{}" });
+      await flush();
+      expect(sessions[0].requests).toHaveLength(0);
+      sessions[0].finishConnect();
+      await flush();
+      sessions[0].requests[0].respond(200);
+      expect((await p).ok).toBe(true);
+    });
+
+    it("retries once on a new session when the connect times out", async () => {
+      const { sessions, events, apnsFetch } = connecting();
+      const p = apnsFetch("https://api.push.apple.com/3/device/a", { method: "POST", body: "{}" });
+      await waitFor(() => sessions.length === 2);
+      expect(sessions[0].destroyed).toBe(true);
+      expect(sessions[0].requests).toHaveLength(0); // Apple never saw the first attempt
+      sessions[1].finishConnect();
+      await flush();
+      sessions[1].requests[0].respond(200);
+      expect((await p).ok).toBe(true);
+      expect(events).toEqual(["connect", "discard:connect", "retry", "connect", "request:ok"]);
+    });
+
+    it("retries once when the session errors before connecting", async () => {
+      const { sessions, apnsFetch } = connecting();
+      const p = apnsFetch("https://api.push.apple.com/3/device/a", { method: "POST", body: "{}" });
+      await flush();
+      sessions[0].emit("error", new Error("ECONNREFUSED"));
+      await waitFor(() => sessions.length === 2);
+      sessions[1].finishConnect();
+      await flush();
+      sessions[1].requests[0].respond(200);
+      expect((await p).ok).toBe(true);
+    });
+
+    it("gives up after one retry and reports a timeout", async () => {
+      const { sessions, events, apnsFetch } = connecting();
+      const p = apnsFetch("https://api.push.apple.com/3/device/a", { method: "POST", body: "{}" });
+      await expect(p).rejects.toThrow("APNs connect timed out");
+      expect(sessions).toHaveLength(2);
+      expect(events.filter((e) => e === "retry")).toHaveLength(1);
+      expect(events.at(-1)).toBe("request:timeout");
+    });
+
+    it("shares one connect timeout among concurrent pushes", async () => {
+      const { sessions, events, apnsFetch } = connecting();
+      const results = await Promise.allSettled(["a", "b", "c"].map((id) =>
+        apnsFetch(`https://api.push.apple.com/3/device/${id}`, { method: "POST", body: "{}" })));
+      expect(results.map((r) => r.reason?.code)).toEqual(Array(3).fill("APNS_TIMEOUT"));
+      expect(sessions).toHaveLength(2);
+      const count = (name) => events.filter((e) => e === name).length;
+      expect(count("discard:connect")).toBe(2); // once per session, not per push
+      expect(count("retry")).toBe(3);
+      expect(count("request:timeout")).toBe(3);
+    });
+
+    it("close() fails a waiting push at once, without a retry", async () => {
+      const { sessions, events, apnsFetch } = connecting({ connectTimeoutMs: 60_000 });
+      const p = apnsFetch("https://api.push.apple.com/3/device/a", { method: "POST", body: "{}" });
+      await flush();
+      apnsFetch.close();
+      await expect(p).rejects.toThrow("closed before connecting");
+      await expect(apnsFetch("https://api.push.apple.com/3/device/b", { method: "POST", body: "{}" }))
+        .rejects.toThrow("APNs client is closed");
+      expect(sessions).toHaveLength(1);
+      expect(events).not.toContain("retry");
+    });
   });
 });

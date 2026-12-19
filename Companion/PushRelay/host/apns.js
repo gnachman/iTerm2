@@ -8,6 +8,13 @@
 // node:http2 directly and adapt the result to the tiny slice of the Response
 // interface the worker uses: { ok, status, text() }.
 //
+// Connecting: a push waits for its session's TLS+h2 handshake (bounded by
+// connectTimeoutMs) before its stream is opened. If the session fails or times
+// out before connecting, Apple never saw the push, so it is retried once on a
+// fresh session. A push whose stream was already sent is never retried, since
+// Apple may have delivered it. All pushes waiting on one session share a single
+// connect promise and timer, so a failed connect is counted once.
+//
 // Connection reuse: opening a TLS+h2 session per push would be slow and would
 // churn Apple's connection limits. We keep one persistent session per authority
 // (prod vs. sandbox) and multiplex every push over it — exactly APNs's intended
@@ -34,6 +41,9 @@ const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
 // handshake; pushes are infrequent enough that this is negligible.
 const DEFAULT_MAX_IDLE_MS = 5 * 60_000;
 
+// Bound on the TLS+h2 handshake to Apple, which is normally well under a second.
+const DEFAULT_CONNECT_TIMEOUT_MS = 5_000;
+
 // Floor on how often we open a new connection to the same APNs host, so an
 // outage (or a bad network) can't turn every incoming push into a fresh
 // connect attempt against Apple. A push that needs a connection sooner than
@@ -42,6 +52,7 @@ const DEFAULT_MIN_CONNECT_INTERVAL_MS = 1_000;
 
 export function createApnsClient({
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+  connectTimeoutMs = DEFAULT_CONNECT_TIMEOUT_MS,
   maxIdleMs = DEFAULT_MAX_IDLE_MS,
   minConnectIntervalMs = DEFAULT_MIN_CONNECT_INTERVAL_MS,
   // Injectable for tests: returns a ClientHttp2Session for an origin.
@@ -51,14 +62,18 @@ export function createApnsClient({
   log = (msg) => console.error(msg),
   // Telemetry hook: onEvent(name, data). Must never affect delivery, so every
   // call is guarded. Events: connect, connect_throttled, session_error,
-  // discard {kind: "idle"|"timeout"}, request {ms, outcome: "ok"|"rejected"|"timeout"|"error"}.
+  // discard {kind: "idle"|"timeout"|"connect"}, retry,
+  // request {ms, outcome: "ok"|"rejected"|"timeout"|"error"}.
   onEvent = () => {},
 } = {}) {
   const emit = (name, data) => { try { onEvent(name, data); } catch { /* telemetry only */ } };
-  // origin ("https://host") -> { session, lastUsedAt }, absent when none is open.
+  // origin ("https://host") -> { session, ready, lastUsedAt, openedAt }, absent
+  // when none is open. `ready` is null for a session that was already connected.
   const sessions = new Map();
   // origin -> time of the last connect attempt (successful or not).
   const lastConnectAt = new Map();
+  // Set by close(): no new sessions and no retries after that.
+  let clientClosed = false;
 
   function dropSession(origin, session) {
     if (sessions.get(origin)?.session === session) sessions.delete(origin);
@@ -72,8 +87,11 @@ export function createApnsClient({
     try { session.destroy(); } catch { /* already gone */ }
   }
 
+  // Returns the live sessions entry for an origin, opening a session if needed.
   async function sessionFor(origin) {
     for (;;) {
+      // Checked every time around: close() may have run during the throttle wait.
+      if (clientClosed) throw new Error("APNs client is closed");
       const entry = sessions.get(origin);
       if (entry) {
         const { session } = entry;
@@ -83,7 +101,7 @@ export function createApnsClient({
           discardSession(origin, session, "idle", "idle too long");
         } else {
           entry.lastUsedAt = now();
-          return session;
+          return entry;
         }
       }
 
@@ -104,9 +122,39 @@ export function createApnsClient({
       session.on("error", (e) => { log(`push-relay: APNs session to ${origin} error: ${e?.message || e}`); emit("session_error"); evict(); });
       session.on("close", evict);
       session.on("goaway", () => { evict(); try { session.close(); } catch { /* already gone */ } });
-      sessions.set(origin, { session, lastUsedAt: now(), openedAt: now() });
-      return session;
+      const ready = session.connecting === true ? waitForConnect(origin, session) : null;
+      ready?.catch(() => {}); // each waiting push handles the failure itself
+      const opened = { session, ready, lastUsedAt: now(), openedAt: now() };
+      sessions.set(origin, opened);
+      return opened;
     }
+  }
+
+  // Resolves once the session has finished its handshake. Rejects with
+  // err.beforeSend = true if it errors, closes, or times out first. Called once
+  // per session; every push on it awaits the same promise.
+  function waitForConnect(origin, session) {
+    return new Promise((resolve, reject) => {
+      const finish = (err) => {
+        clearTimeout(timer);
+        session.off("connect", onConnect);
+        session.off("error", onError);
+        session.off("close", onClose);
+        if (err) reject(Object.assign(err, { beforeSend: true }));
+        else resolve();
+      };
+      const onConnect = () => finish();
+      const onError = (e) => finish(e instanceof Error ? e : new Error(String(e)));
+      const onClose = () => finish(new Error("APNs session closed before connecting"));
+      const timer = setTimeout(() => {
+        // Settle first: destroying the session emits 'close' synchronously.
+        finish(Object.assign(new Error("APNs connect timed out"), { code: "APNS_TIMEOUT" }));
+        discardSession(origin, session, "connect", "connect timed out");
+      }, connectTimeoutMs);
+      session.once("connect", onConnect);
+      session.once("error", onError);
+      session.once("close", onClose);
+    });
   }
 
   // fetch-compatible: (urlString, { method, headers, body }) -> Response-like.
@@ -126,7 +174,8 @@ export function createApnsClient({
       h2headers[name] = v;
     }
 
-    const session = await sessionFor(origin);
+    const { session, ready } = await sessionFor(origin);
+    if (ready) await ready;
 
     return await new Promise((resolve, reject) => {
       let req;
@@ -173,7 +222,15 @@ export function createApnsClient({
   async function apnsFetch(urlString, init = {}) {
     const start = now();
     try {
-      const res = await doFetch(urlString, init);
+      let res;
+      try {
+        res = await doFetch(urlString, init);
+      } catch (e) {
+        if (!e?.beforeSend || clientClosed) throw e;
+        log(`push-relay: retrying push on a new APNs session: ${e.message}`);
+        emit("retry");
+        res = await doFetch(urlString, init);
+      }
       emit("request", { ms: now() - start, outcome: res.ok ? "ok" : "rejected" });
       return res;
     } catch (e) {
@@ -189,10 +246,16 @@ export function createApnsClient({
     return { sessions: sessions.size, oldestSessionAgeSeconds: Math.round(oldest / 1000) };
   };
 
-  // Close every open session (graceful shutdown).
+  // Graceful shutdown: pushes already sent get to finish, but a session still
+  // connecting is destroyed so the pushes waiting on it fail now (the Mac then
+  // tries the other relay) instead of holding up the exit.
   apnsFetch.close = () => {
-    for (const { session } of sessions.values()) {
-      try { session.close(); } catch { /* already closing */ }
+    clientClosed = true;
+    for (const { session } of [...sessions.values()]) {
+      try {
+        if (session.connecting === true) session.destroy();
+        else session.close();
+      } catch { /* already closing */ }
     }
     sessions.clear();
   };

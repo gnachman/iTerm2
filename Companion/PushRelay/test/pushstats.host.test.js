@@ -116,7 +116,8 @@ describe("Metrics: reasons and latency histogram", () => {
     expect(t).toContain('pushrelay_apns_latency_seconds_bucket{le="0.05"} 1');
     expect(t).toContain('pushrelay_apns_latency_seconds_bucket{le="0.25"} 3');
     expect(t).toContain('pushrelay_apns_latency_seconds_bucket{le="5"} 4');
-    expect(t).toContain('pushrelay_apns_latency_seconds_bucket{le="10"} 4');   // 12s only in +Inf
+    expect(t).toContain('pushrelay_apns_latency_seconds_bucket{le="10"} 4');
+    expect(t).toContain('pushrelay_apns_latency_seconds_bucket{le="25"} 5');   // the 12s push
     expect(t).toContain('pushrelay_apns_latency_seconds_bucket{le="+Inf"} 5');
     expect(t).toContain("pushrelay_apns_latency_seconds_count 5");
     expect(t).toMatch(/pushrelay_apns_latency_seconds_sum 15\.43/);
@@ -181,6 +182,20 @@ describe("APNs transport telemetry -> metrics", () => {
     // 5) a session error is counted.
     sessions[2].emit("error", new Error("ECONNRESET"));
     expect(text()).toContain("pushrelay_apns_session_errors_total 1");
+  });
+
+  it("counts connect-phase discards and retries", () => {
+    const metrics = new Metrics();
+    metrics.preregister(COUNTER_NAMES);
+    const sink = apnsEventSink(metrics);
+    sink("discard", { kind: "connect" });
+    sink("retry");
+    sink("discard", { kind: "timeout" });
+    const text = metrics.render();
+    expect(text).toContain("pushrelay_apns_discarded_connect_total 1");
+    expect(text).toContain("pushrelay_apns_retries_total 1");
+    expect(text).toContain("pushrelay_apns_discarded_timeout_total 1");
+    expect(text).toContain("pushrelay_apns_discarded_idle_total 0");
   });
 
   it("a throwing telemetry hook never breaks a push", async () => {

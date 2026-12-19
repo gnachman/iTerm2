@@ -290,8 +290,9 @@ off there); it's a host-only feature for the on-box dashboard.
 | `pushrelay_push_failed_total` | Pushes that failed on our side or Apple's (502 reject + 500 transport error). Client faults (bad secret, unknown token) are excluded. |
 | `pushrelay_apns_rejected_total{reason}` | Apple's rejections by reason (`BadDeviceToken`, `Unregistered`, `TooManyRequests`, …; unknown reasons fold into `other`). Bounded, non-identifying. |
 | `pushrelay_apns_latency_seconds` | Histogram of the round trip to Apple, incl. connect and any reconnect-throttle wait. |
-| `pushrelay_apns_request_timeouts_total` | Requests Apple never answered (10 s). The signature of a dead connection. |
-| `pushrelay_apns_connects_total`, `_connect_throttled_total`, `_session_errors_total`, `_discarded_idle_total`, `_discarded_timeout_total` | Connection churn: how often we reconnect, are held to the 1/sec floor, or throw a session away. |
+| `pushrelay_apns_request_timeouts_total` | Pushes that timed out: Apple never answered (10 s), or the connection didn't open on either of two tries (5 s each). The signature of a dead connection or an unreachable Apple. |
+| `pushrelay_apns_retries_total` | Pushes retried on a new connection because the first never opened (Apple had not seen them). |
+| `pushrelay_apns_connects_total`, `_connect_throttled_total`, `_session_errors_total`, `_discarded_idle_total`, `_discarded_timeout_total`, `_discarded_connect_total` | Connection churn: how often we reconnect, are held to the 1/sec floor, or throw a session away. |
 | `pushrelay_apns_sessions`, `_apns_oldest_session_age_seconds` | Open HTTP/2 sessions to Apple and how old the oldest is (gauges). |
 | `pushrelay_last_delivery_timestamp_seconds` | Unix time of the last accepted push; `0` until one succeeds after a restart (gauge). |
 
@@ -313,7 +314,8 @@ is needed once both run on the same box. On a host that runs only the push relay
 set `DASHBOARD_METRICS_URL=` (empty) to drop the companion-relay half.
 
 APNs connections are kept open and reused. A session is replaced after 5 minutes
-idle and thrown away when a request gets no answer, and a new connection to the
+idle and thrown away when it doesn't open within 5 seconds or a request gets no
+answer. A push whose connection never opened is retried once. A new connection to the
 same Apple host is opened at most once per second, so an outage cannot turn every
 incoming push into a fresh connect attempt (`host/apns.js`).
 

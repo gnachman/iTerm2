@@ -29,7 +29,9 @@ const COUNTER_HELP = {
   apns_session_errors_total: "APNs sessions that errored (reset, TLS failure, ...).",
   apns_discarded_idle_total: "APNs sessions replaced because they sat idle too long.",
   apns_discarded_timeout_total: "APNs sessions thrown away after a request timed out.",
-  apns_request_timeouts_total: "APNs requests that got no answer within the timeout.",
+  apns_discarded_connect_total: "APNs sessions thrown away because the connection did not open in time.",
+  apns_retries_total: "Pushes retried on a new APNs session because the first one never connected (Apple had not seen them).",
+  apns_request_timeouts_total: "Pushes that timed out connecting to APNs or waiting for its answer.",
   peer_forward_ok_total: "Registrations passed on to the peer relay.",
   peer_forward_failed_total: "Forwards to the peer relay that failed (queued for retry).",
   peer_forward_dropped_total: "Records the peer refused as malformed (400), dropped.",
@@ -61,8 +63,9 @@ const KNOWN_REASONS = [
 ];
 const MAX_REASONS = 40;
 
-// APNs round-trip latency, seconds. Upper bound is the 10s request timeout.
-export const LATENCY_BUCKETS = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10];
+// APNs round-trip latency, seconds. The worst case is about 21s: two 5s connect
+// timeouts' worth of handshakes, a 1s throttle wait, and the 10s request timeout.
+export const LATENCY_BUCKETS = [0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 25];
 const LATENCY_HELP = "Round-trip time of pushes sent to APNs (seconds), incl. connect and any throttle wait.";
 
 export class Metrics {
@@ -151,8 +154,10 @@ export function apnsEventSink(metrics) {
       case "connect_throttled": metrics.inc("apns_connect_throttled_total"); break;
       case "session_error": metrics.inc("apns_session_errors_total"); break;
       case "discard":
-        metrics.inc(data.kind === "idle" ? "apns_discarded_idle_total" : "apns_discarded_timeout_total");
+        metrics.inc({ idle: "apns_discarded_idle_total", connect: "apns_discarded_connect_total" }[data.kind]
+          ?? "apns_discarded_timeout_total");
         break;
+      case "retry": metrics.inc("apns_retries_total"); break;
       case "request":
         metrics.observeLatency(data.ms / 1000);
         if (data.outcome === "timeout") metrics.inc("apns_request_timeouts_total");
