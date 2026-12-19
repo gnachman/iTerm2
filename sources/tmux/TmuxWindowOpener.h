@@ -14,6 +14,8 @@ extern NSString * const kTmuxWindowOpenerStatePendingOutput;
 // NSArray<VT100Token *> of control sequences captured from output dropped before the pane had a
 // session. See iTermTmuxDroppedOutputScanner.
 extern NSString * const kTmuxWindowOpenerStateDeferredTokens;
+// @YES for a pane of a window that is zoomed in tmux and will be zoomed in iTerm2 after opening.
+extern NSString * const kTmuxWindowOpenerStateZoomed;
 
 extern NSString *const kTmuxWindowOpenerWindowOptionStyle;
 extern NSString *const kTmuxWindowOpenerWindowOptionStyleValueFullScreen;

@@ -375,7 +375,8 @@ final class TmuxScrolledLinesTests: XCTestCase {
     // afterwards are added to it.
     func testTrackerTakesTheCountTmuxReports() {
         let tracker = TmuxScrolledLinesTracker()
-        tracker.setCount(fromFormatValue: "3", screenTop: 50, width: 80)
+        tracker.setCount(fromFormatValue: "3", screenTop: 50, loadedSize: VT100GridSizeMake(80, 4),
+                         tmuxSize: VT100GridSizeMake(80, 4), zoomed: false)
         XCTAssertEqual(tracker.count, 3)
         // 2 more lines scroll off, then the pane grows by 8.
         XCTAssertEqual(resize(tracker, screenTop: 52, from: (80, 4), to: (80, 12), cursorY: 3,
@@ -390,8 +391,88 @@ final class TmuxScrolledLinesTests: XCTestCase {
         for value in [nil, "", "x", "-1"] as [String?] {
             tracker.historyCleared(screenTop: 50, width: 80)
             XCTAssertEqual(tracker.count, 0)
-            tracker.setCount(fromFormatValue: value, screenTop: 50, width: 80)
+            tracker.setCount(fromFormatValue: value, screenTop: 50, loadedSize: VT100GridSizeMake(80, 4),
+                             tmuxSize: VT100GridSizeMake(80, 4), zoomed: false)
             XCTAssertNil(tracker.count, "\(value ?? "nil")")
+        }
+    }
+
+    // Sets tmux's count of 7 for a zoomed 80x40 pane that iTerm2 loaded at `loaded`.
+    private func trackerWithCountForZoomedPane(loaded: VT100GridSize = VT100GridSizeMake(80, 20),
+                                               zoomed: Bool = true) -> TmuxScrolledLinesTracker {
+        let tracker = TmuxScrolledLinesTracker()
+        tracker.setCount(fromFormatValue: "7", screenTop: 50, loadedSize: loaded,
+                         tmuxSize: VT100GridSizeMake(80, 40), zoomed: zoomed)
+        return tracker
+    }
+
+    // A zoomed pane is loaded at its unzoomed size with tmux's count for the zoomed size. Growing
+    // to that size brings back as many lines as fit, and then the count is tmux's.
+    func testTrackerTakesACountForAZoomedPaneAfterResizingToItsSize() {
+        let tracker = trackerWithCountForZoomedPane()
+        XCTAssertNil(tracker.count)
+        XCTAssertEqual(resize(tracker, screenTop: 50, from: (80, 20), to: (80, 40), cursorY: 19,
+                              rows: plainRows(70)), -1)
+        tracker.finishResize(screenTop: 30, width: 80)
+        XCTAssertEqual(tracker.count, 7)
+        // A later grow brings back only those lines.
+        XCTAssertEqual(resize(tracker, screenTop: 30, from: (80, 40), to: (80, 50), cursorY: 39,
+                              rows: plainRows(70)), 7)
+    }
+
+    // The count is for one size and one screen, so it is dropped when the pane is first resized
+    // to another size, or lines scroll or the alternate screen shows before the resize.
+    func testTrackerDropsACountForAZoomedPaneAfterAnythingElse() {
+        var tracker = trackerWithCountForZoomedPane()
+        _ = resize(tracker, screenTop: 50, from: (80, 20), to: (80, 30), cursorY: 19, rows: plainRows(70))
+        tracker.finishResize(screenTop: 40, width: 80)
+        _ = resize(tracker, screenTop: 40, from: (80, 30), to: (80, 40), cursorY: 29, rows: plainRows(70))
+        tracker.finishResize(screenTop: 30, width: 80)
+        XCTAssertNil(tracker.count, "another height first")
+
+        tracker = trackerWithCountForZoomedPane()
+        _ = resize(tracker, screenTop: 50, from: (80, 20), to: (100, 40), cursorY: 19, rows: plainRows(70))
+        tracker.finishResize(screenTop: 30, width: 100)
+        XCTAssertNil(tracker.count, "another width")
+
+        tracker = trackerWithCountForZoomedPane()
+        _ = resize(tracker, screenTop: 51, from: (80, 20), to: (80, 40), cursorY: 19, rows: plainRows(71))
+        tracker.finishResize(screenTop: 31, width: 80)
+        XCTAssertNil(tracker.count, "scrolled first")
+
+        tracker = trackerWithCountForZoomedPane()
+        tracker.alternateScreenWillShow(screenTop: 50, width: 80)
+        tracker.primaryScreenDidShow(screenTop: 50, width: 80)
+        _ = resize(tracker, screenTop: 50, from: (80, 20), to: (80, 40), cursorY: 19, rows: plainRows(70))
+        tracker.finishResize(screenTop: 30, width: 80)
+        XCTAssertNil(tracker.count, "alternate screen first")
+
+        tracker = trackerWithCountForZoomedPane()
+        tracker.forget()
+        _ = resize(tracker, screenTop: 50, from: (80, 20), to: (80, 40), cursorY: 19, rows: plainRows(70))
+        tracker.finishResize(screenTop: 30, width: 80)
+        XCTAssertNil(tracker.count, "reloaded first")
+
+        // tmux resets its count when the screen is cleared, so the count is 0, not tmux's 7.
+        tracker = trackerWithCountForZoomedPane()
+        tracker.screenCleared(hadContent: true, screenTopBefore: 50, screenTopAfter: 70, width: 80)
+        _ = resize(tracker, screenTop: 70, from: (80, 20), to: (80, 40), cursorY: 0, rows: plainRows(90))
+        tracker.finishResize(screenTop: 70, width: 80)
+        XCTAssertEqual(tracker.count, 0, "cleared first")
+    }
+
+    // Only a zoomed pane that tmux has larger than iTerm2 keeps tmux's count for later. When
+    // iTerm2's pane is larger, tmux can scroll lines that iTerm2 doesn't, so the screen top
+    // wouldn't show the count went stale.
+    func testTrackerKeepsACountForAnotherSizeOnlyForALargerZoomedPane() {
+        for (loaded, zoomed, label) in [(VT100GridSizeMake(80, 60), true, "taller"),
+                                        (VT100GridSizeMake(100, 20), true, "wider"),
+                                        (VT100GridSizeMake(80, 20), false, "not zoomed")] {
+            let tracker = trackerWithCountForZoomedPane(loaded: loaded, zoomed: zoomed)
+            _ = resize(tracker, screenTop: 50, from: (loaded.width, loaded.height), to: (80, 40),
+                       cursorY: 0, rows: plainRows(110))
+            tracker.finishResize(screenTop: 50, width: 80)
+            XCTAssertNil(tracker.count, label)
         }
     }
 

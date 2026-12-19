@@ -155,6 +155,12 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
     }
 
     // The count of scrolled lines iTerm2 follows for the pane, or nil when it is unknown.
+    // tmux's count of lines scrolled since the pane's screen was last cleared.
+    private func tmuxHistoryScrolled(_ pane: Int) throws -> Int {
+        let value = try server.lines(["display", "-p", "-t", "%\(pane)", "#{history_scrolled}"]).first ?? ""
+        return try XCTUnwrap(Int(value), "history_scrolled is \(value)")
+    }
+
     private func trackedCount(_ session: PTYSession) -> Int? {
         var count: Int?
         session.screen.performBlock(joinedThreads: { _, mutableState, _ in
@@ -452,9 +458,8 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
     }
 
     // Reattaching to a zoomed pane loads it at its unzoomed size and then zooms it. tmux's count is
-    // for the zoomed pane, so iTerm2 doesn't use it and the count stays unknown, as before tmux
-    // reported it.
-    func testReattachingToAZoomedPaneLeavesTheCountUnknown() throws {
+    // for the zoomed pane, so iTerm2 takes it once the zoom gives the pane that size.
+    func testReattachingToAZoomedPaneTakesTheCountAfterTheZoom() throws {
         guard try server.lines(["display", "-p", "-t", "%0", "#{history_scrolled}"]).first?.isEmpty == false else {
             throw XCTSkip("This tmux has no history_scrolled format")
         }
@@ -462,12 +467,19 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
         let gateway = try attach()
         _ = try server.lines(["split-window", "-v", "-t", "%0", bash])
-        try waitUntil("the second pane") {
+        waitUntil("the second pane") {
             gateway.tmuxController?.session(forWindowPane: 1) != nil
         }
         _ = try server.lines(["resize-pane", "-Z", "-t", "%0"])
         try waitUntil("the pane to zoom") {
             try server.lines(["display", "-p", "-t", "%0", "#{window_zoomed_flag}"]).first == "1"
+        }
+        try settle(gateway, panes: [0])
+        let zoomed = try tmuxState(0)
+        // Clear, then scroll a few lines, so tmux's count is small but not 0.
+        try sendKeys(0, "printf '\\033[H\\033[2J'; printf '%s\\n' {101..\(100 + zoomed.height + 3)}")
+        try waitUntil("the lines") {
+            try server.lines(["capture-pane", "-p", "-t", "%0"]).contains("\(100 + zoomed.height + 3)")
         }
         try settle(gateway, panes: [0])
 
@@ -477,14 +489,33 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
             try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
         }
         let again = try attach()
-        let zoomed = try tmuxState(0)
-        try waitUntil("the pane to be zoomed in iTerm2") {
+        waitUntil("the pane to be zoomed in iTerm2") {
             guard let session = again.tmuxController?.session(forWindowPane: 0) else {
                 return false
             }
             return itermState(session).height == zoomed.height
         }
-        XCTAssertNil(trackedCount(try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))))
+        try settle(again, panes: [0])
+        let session = try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))
+        let tmuxCount = try tmuxHistoryScrolled(0)
+        XCTAssertGreaterThan(tmuxCount, 0)
+        XCTAssertEqual(trackedCount(session), tmuxCount)
+        XCTAssertEqual(rows(session), try tmuxRows(0, height: zoomed.height), "after reattaching")
+
+        // Grow by more than the count. tmux brings back only the lines scrolled since the clear.
+        let window = try XCTUnwrap(session.delegate?.realParentWindow()?.window)
+        let original = window.frame
+        window.setFrame(NSRect(x: original.minX, y: original.minY - 200,
+                               width: original.width, height: original.height + 200),
+                        display: true)
+        try waitUntil("the pane to grow") {
+            try tmuxState(0).height > zoomed.height
+        }
+        try settle(again, panes: [0])
+        let grown = try tmuxState(0)
+        XCTAssertGreaterThan(Int(grown.height - zoomed.height), tmuxCount)
+        XCTAssertEqual(try report(again, panes: [0]), [], "after growing")
+        XCTAssertEqual(rows(session), try tmuxRows(0, height: grown.height), "after growing")
         XCTAssertEqual(warnings, [])
     }
 
@@ -499,7 +530,7 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
         let gateway = try attach()
         _ = try server.lines(["split-window", "-v", "-t", "%0", bash])
-        try waitUntil("the second pane") {
+        waitUntil("the second pane") {
             gateway.tmuxController?.session(forWindowPane: 1) != nil
         }
         try settle(gateway, panes: [0, 1])
@@ -563,6 +594,82 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         try settle(again, panes: panes)
         XCTAssertEqual(try report(again, panes: panes), [], "after leaving the alternate screen")
         XCTAssertEqual(rows(session), try tmuxRows(0, height: initial.height), "after leaving the alternate screen")
+        XCTAssertEqual(warnings, [])
+    }
+
+    // A pane of a side-by-side split, zoomed when reattaching, grown, then unzoomed. Each step must
+    // match tmux's rows and cursor.
+    func testGrowingAndUnzoomingASideBySidePaneAfterReattaching() throws {
+        guard try server.lines(["display", "-p", "-t", "%0", "#{history_scrolled}"]).first?.isEmpty == false else {
+            throw XCTSkip("This tmux has no history_scrolled format")
+        }
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        _ = try server.lines(["split-window", "-h", "-t", "%0", bash])
+        waitUntil("the second pane") {
+            gateway.tmuxController?.session(forWindowPane: 1) != nil
+        }
+        let panes = [0]
+        try settle(gateway, panes: [0, 1])
+        _ = try server.lines(["resize-pane", "-Z", "-t", "%0"])
+        try waitUntil("the pane to zoom") {
+            try server.lines(["display", "-p", "-t", "%0", "#{window_zoomed_flag}"]).first == "1"
+        }
+        try settle(gateway, panes: panes)
+        let zoomed = try tmuxState(0)
+        // Brace expansion rather than seq, which can print malloc warnings under the test runner.
+        try sendKeys(0, "printf '%s\\n' {1..30}; printf '\\033[H\\033[2J'; printf '%s\\n' {101..\(100 + zoomed.height + 5)}")
+        try waitUntil("the lines") {
+            try server.lines(["capture-pane", "-p", "-t", "%0"]).contains("\(100 + zoomed.height + 5)")
+        }
+        try settle(gateway, panes: panes)
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        waitUntil("the pane to be zoomed in iTerm2") {
+            guard let session = again.tmuxController?.session(forWindowPane: 0) else {
+                return false
+            }
+            return itermState(session).height == zoomed.height
+        }
+        try settle(again, panes: panes)
+        let session = try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))
+        XCTAssertEqual(try report(again, panes: panes), [], "after reattaching")
+        XCTAssertEqual(rows(session), try tmuxRows(0, height: zoomed.height), "after reattaching")
+        let tmuxCount = try tmuxHistoryScrolled(0)
+        XCTAssertEqual(trackedCount(session), tmuxCount)
+
+        // Grow while zoomed. tmux brings back only the lines scrolled since the clear.
+        let window = try XCTUnwrap(session.delegate?.realParentWindow()?.window)
+        let original = window.frame
+        window.setFrame(NSRect(x: original.minX, y: original.minY - 200,
+                               width: original.width, height: original.height + 200),
+                        display: true)
+        try waitUntil("the pane to grow") {
+            try tmuxState(0).height > zoomed.height
+        }
+        try settle(again, panes: panes)
+        let grown = try tmuxState(0)
+        XCTAssertGreaterThan(Int(grown.height - zoomed.height), tmuxCount)
+        XCTAssertEqual(try report(again, panes: panes), [], "after growing")
+        XCTAssertEqual(rows(session), try tmuxRows(0, height: grown.height), "after growing")
+
+        _ = try server.lines(["resize-pane", "-Z", "-t", "%0"])
+        try waitUntil("the pane to unzoom") {
+            try server.lines(["display", "-p", "-t", "%0", "#{window_zoomed_flag}"]).first == "0"
+        }
+        let unzoomed = try tmuxState(0)
+        waitUntil("the pane to be unzoomed in iTerm2") {
+            itermState(session).width == unzoomed.width
+        }
+        try settle(again, panes: [0, 1])
+        XCTAssertEqual(try report(again, panes: panes), [], "after unzooming")
+        XCTAssertEqual(rows(session), try tmuxRows(0, height: unzoomed.height), "after unzooming")
         XCTAssertEqual(warnings, [])
     }
 }

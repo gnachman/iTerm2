@@ -8817,18 +8817,22 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
         [self.terminal setWraparoundMode:!!wrap.intValue];
     }
 
+    // Before the pending output, which may clear the screen. scroll-on-clear is a tmux 3.3+
+    // option. Older versions return an empty string and behave as though it were on.
+    [self.tmuxScrolledLines setScrollOnClearFromFormatValue:[NSString castFrom:state[kStateDictScrollOnClear]]];
+
     // Before the pending output, so lines it scrolls are added to the count tmux reported. The
-    // count is for tmux's main screen, so it only applies when the pane was loaded at its size. A
-    // pane zoomed in tmux is loaded at its unzoomed size and zoomed afterwards. While the
-    // alternate screen shows, tmux's main screen keeps the size it had when the alternate screen
-    // was entered and is resized when it is left, which pulls lines from history. In both cases the
-    // count stays unknown.
-    const BOOL countApplies = (!inAltScreen &&
-                               [state[kStateDictPaneWidth] intValue] == self.primaryGrid.size.width &&
-                               [state[kStateDictPaneHeight] intValue] == self.primaryGrid.size.height);
-    [self.tmuxScrolledLines setCountFromFormatValue:countApplies ? [NSString castFrom:state[kStateDictHistoryScrolled]] : nil
+    // count is for tmux's main screen at the pane's size. While the alternate screen shows, tmux's
+    // main screen keeps the size it had when the alternate screen was entered and is resized when
+    // it is left, which pulls lines from history, so the count stays unknown.
+    NSString *scrolled = inAltScreen ? nil : [NSString castFrom:state[kStateDictHistoryScrolled]];
+    const VT100GridSize tmuxSize = VT100GridSizeMake([state[kStateDictPaneWidth] intValue],
+                                                     [state[kStateDictPaneHeight] intValue]);
+    [self.tmuxScrolledLines setCountFromFormatValue:scrolled
                                           screenTop:self.screenTopAbsLine
-                                              width:self.primaryGrid.size.width];
+                                         loadedSize:self.primaryGrid.size
+                                           tmuxSize:tmuxSize
+                                             zoomed:[state[kTmuxWindowOpenerStateZoomed] boolValue]];
 
     NSData *pendingOutput = state[kTmuxWindowOpenerStatePendingOutput];
     if (pendingOutput && pendingOutput.length) {
@@ -8864,10 +8868,6 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     // in the pane has asked for keys to be encoded. Older tmux versions return an
     // empty string, which we leave alone.
     [self applyTmuxPaneKeyMode:[NSString castFrom:state[kStateDictPaneKeyMode]]];
-
-    // scroll-on-clear is a tmux 3.3+ option. Older versions return an empty string and behave as
-    // though it were on.
-    [self.tmuxScrolledLines setScrollOnClearFromFormatValue:[NSString castFrom:state[kStateDictScrollOnClear]]];
 
     // These arrived before the pane had a session and change state the snapshot above can't
     // restore, like user variables. Execute them after the cursor is restored so anything they

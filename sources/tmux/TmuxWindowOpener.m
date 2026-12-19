@@ -20,6 +20,7 @@
 
 NSString * const kTmuxWindowOpenerStatePendingOutput = @"pending_output";
 NSString * const kTmuxWindowOpenerStateDeferredTokens = @"deferred_tokens";
+NSString * const kTmuxWindowOpenerStateZoomed = @"zoomed";
 
 NSString *const kTmuxWindowOpenerWindowOptionStyle = @"WindowStyle";
 NSString *const kTmuxWindowOpenerWindowOptionStyleValueFullScreen = @"FullScreen";
@@ -490,6 +491,12 @@ static int OctalValue(const char *bytes) {
     NSDictionary *state = [[TmuxStateParser sharedInstance] parsedStateFromString:response
                                                                         forPaneId:[wp intValue]
                                                                  workAroundTabBug:self.shouldWorkAroundTabBug];
+    if (self.zoomed.boolValue && [self canKeepZoom]) {
+        // Otherwise the window is unzoomed (see -openWindows:) or isn't being opened here.
+        NSMutableDictionary *amended = [state mutableCopy];
+        amended[kTmuxWindowOpenerStateZoomed] = @YES;
+        state = amended;
+    }
     [states_ setObject:state forKey:wp];
     [self requestDidComplete];
 }
