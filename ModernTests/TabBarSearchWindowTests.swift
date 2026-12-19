@@ -311,6 +311,82 @@ final class TabBarSearchWindowTests: XCTestCase {
         }
     }
 
+    // The y of the first tab's top edge in the bar.
+    private func firstTabTop() throws -> CGFloat {
+        let cells = try tabBar.cells() as? [PSMTabBarCell] ?? []
+        return try XCTUnwrap(cells.first).frame.minY
+    }
+
+    // An advanced setting hides the band: no field, and no room kept for
+    // one, so the tabs move up. Nothing here resizes the window: changing the
+    // setting lays out the bar. More than one tab, so the bar is shown.
+    func testHidingTheBandRemovesTheFieldAndItsRoom() throws {
+        _ = try makeTabs()
+        _ = try searchField()
+        let bar = try tabBar
+        XCTAssertFalse(bar.isHidden, "precondition: the bar is shown")
+        let insetWithBand = bar.insets.top
+        let topWithBand = try firstTabTop()
+        pinAdvancedSetting("HideTabBarSearchField", to: true)
+        waitUntil("field removed") { bar.topAccessoryView == nil }
+        waitUntil("no room kept for the band") {
+            bar.insets.top == insetWithBand - TabBarSearchController.bandHeight
+        }
+        waitUntil("tabs moved up") {
+            (try? self.firstTabTop()) == topWithBand - TabBarSearchController.bandHeight
+        }
+    }
+
+    func testShowingTheBandAgainBringsTheFieldBack() throws {
+        _ = try makeTabs()
+        let bar = try tabBar
+        XCTAssertFalse(bar.isHidden, "precondition: the bar is shown")
+        let insetWithBand = bar.insets.top
+        let topWithBand = try firstTabTop()
+        pinAdvancedSetting("HideTabBarSearchField", to: true)
+        waitUntil("tabs moved up") {
+            (try? self.firstTabTop()) == topWithBand - TabBarSearchController.bandHeight
+        }
+        pinAdvancedSetting("HideTabBarSearchField", to: false)
+        waitUntil("field back") { bar.topAccessoryView != nil }
+        XCTAssertFalse(try searchField().isHidden)
+        waitUntil("room for the band again") { bar.insets.top == insetWithBand }
+        waitUntil("tabs moved back down") { (try? self.firstTabTop()) == topWithBand }
+    }
+
+    // A window that opens while the band is hidden never has the field.
+    func testAWindowOpenedWithTheBandHiddenHasNoField() throws {
+        pinAdvancedSetting("HideTabBarSearchField", to: true)
+        fixture.close()
+        fixture = TerminalWindowTestFixture()
+        fixture.window.contentView?.layoutSubtreeIfNeeded()
+        XCTAssertNil(try tabBar.topAccessoryView)
+        XCTAssertFalse(fixture.terminal.isSearchingTabBar())
+    }
+
+    // Without the band nothing could end a search, so hiding it ends the
+    // search, as moving the bar to the top does.
+    func testHidingTheBandEndsTheSearch() throws {
+        let tabs = try makeTabs()
+        try type("beta")
+        let field = try searchField()
+        pinAdvancedSetting("HideTabBarSearchField", to: true)
+        waitUntil("search ended") { field.stringValue.isEmpty }
+        waitUntil("tabs shown") { (try? self.hidden(tabs)) == [false, false, false] }
+    }
+
+    // The field is gone, so focus goes back to the terminal rather than
+    // nowhere, even with nothing typed.
+    func testHidingTheBandWhileTheFieldHasFocusFocusesTheTerminal() throws {
+        let field = try searchField()
+        XCTAssertTrue(fixture.window.makeFirstResponder(field))
+        let session = try XCTUnwrap(fixture.terminal.currentSession())
+        pinAdvancedSetting("HideTabBarSearchField", to: true)
+        waitUntil("the terminal has focus") {
+            self.fixture.window.firstResponder === session.textview
+        }
+    }
+
     private func order(_ tabs: [PTYTab]) throws -> [Int] {
         let current = try XCTUnwrap(fixture.terminal.tabs())
         return try current.map { tab in try XCTUnwrap(tabs.firstIndex { $0 === tab }) }

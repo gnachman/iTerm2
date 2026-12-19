@@ -203,6 +203,7 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 - (iTermTabBarOrderController *)tabBarOrderController;
 - (iTermTabBarOrderResult *)tabBarOrderResultForTabs:(NSArray<PTYTab *> *)tabs store:(BOOL)store;
 - (iTermTabBarSearchResult *)tabBarSearchResultForTabs:(NSArray<PTYTab *> *)tabs;
+- (BOOL)tabBarIsVertical;
 
 @end
 

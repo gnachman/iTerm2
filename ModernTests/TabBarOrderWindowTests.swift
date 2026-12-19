@@ -1005,6 +1005,22 @@ final class TabBarOrderWindowTests: XCTestCase {
         waitUntil("sorted again") { (try? self.shown(tabs)) == ["[Waiting]", "2", "[No Status]", "0", "1"] }
     }
 
+    // An advanced setting hides the band the order control is in. With no
+    // control to change the order back, the bar shows the window's order. The
+    // choice is kept, and applies again when the band comes back.
+    func testHidingTheBandShowsTheWindowsOrderUntilItComesBack() throws {
+        let tabs = try makeTabs(3)
+        setStatus("Waiting", on: tabs[2])
+        try pick(.status)
+        XCTAssertEqual(try shown(tabs), ["[Waiting]", "2", "[No Status]", "0", "1"])
+        pinAdvancedSetting("HideTabBarSearchField", to: true)
+        waitUntil("the window's order") { (try? self.shown(tabs)) == ["0", "1", "2"] }
+        XCTAssertFalse(fixture.terminal.tabBarIsSorted())
+        pinAdvancedSetting("HideTabBarSearchField", to: false)
+        waitUntil("sorted again") { (try? self.shown(tabs)) == ["[Waiting]", "2", "[No Status]", "0", "1"] }
+        XCTAssertEqual(try checkedOrder(), TabBarOrderMode.status.rawValue)
+    }
+
     // A sorted bar shows no groups, so collapsing one wouldn't show, but
     // would move the selection out of it.
     func testCollapsingAGroupIsIgnoredWhileSorted() throws {
