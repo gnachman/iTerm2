@@ -3,7 +3,28 @@
 # reports every difference. See docs/swift-migration/phase0.md section 9.
 #
 # Usage:
-#   tools/swift_migration/compare_runtime_snapshots.sh <before-file> <after-file>
+#   tools/swift_migration/compare_runtime_snapshots.sh [--message <commit-message-file>] <before-file> <after-file>
+#
+# With --message, the port's commit message is read for lines recording a
+# method that Swift cannot carry and the port dropped, one per method:
+#   Swift-Port-Dropped: -[Class dealloc]: nothing left to do
+#   Swift-Port-Dropped: +[Class initialize]: <where its work went>
+#   Swift-Port-Dropped: +[Class load]: <where its work went>
+# The lines go in a paragraph of their own, before the paragraph of the
+# Swift-Port trailer, because git reads the last paragraph as trailers only
+# when every line in it is one. The reason is the rest of its line; a line
+# after it that does not begin with the key is prose. A line ends at a line
+# feed, a carriage return, or both.
+# Exactly the drops so named become items under CHECK AGAINST THE SOURCE
+# instead of failures (the owner, 2026-12-19). A drop not named still fails.
+# A line naming any other method, not of that form, or naming a drop that
+# did not happen (the class did not move from Objective-C to Swift, or the
+# method is not listed before or is still listed after) is an error.
+# A line that begins with a space or a tab is not read, so a message may
+# quote the form indented. Without --message, every such drop fails.
+# gate_lints.py checks the same form in Python; the two readers agree on
+# printable ASCII, and a line holding control characters or combining marks
+# may be read differently by them.
 #
 # A class whose language is objc before and swift after (a class ported to
 # Swift) is compared by the rule "identical in meaning": the systematic
@@ -36,8 +57,10 @@
 #      (the owner, 2026-11-25).
 #   2  They cannot be compared: bad arguments, an unreadable file, input that is
 #      not a well-formed snapshot, snapshots from different architectures,
-#      build configurations, or variants, a failure to build this tool, or
-#      any other failure of this script itself.
+#      build configurations, or variants, a Swift-Port-Dropped line that is
+#      malformed, names another method or names a drop that did not happen,
+#      a failure to build this tool, or any other failure of this script
+#      itself.
 #   130  Interrupted.
 #
 # A pass means only that the recorded lines match. Known gaps, which this
@@ -82,7 +105,7 @@ set -euo pipefail
 # disk) must exit 2, not 1, which would mean that the snapshots differ.
 trap 'exit 2' ERR
 
-if [[ $# -ne 2 ]]; then
+if ! { [[ $# -eq 2 ]] || [[ $# -eq 4 && "$1" == "--message" ]]; }; then
     # Print the comment block above, without its leading "# ".
     awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "$0"
     exit 2
@@ -136,5 +159,5 @@ fi
 # failed exec, which would mean that the snapshots differ.
 set +e
 shopt -s execfail
-exec "$BINARY" "$1" "$2"
+exec "$BINARY" "$@"
 exit 2

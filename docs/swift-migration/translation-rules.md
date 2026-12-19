@@ -366,7 +366,10 @@ Switching to the Swift type is a stage-two change with its own tests.
   confirms whether it is banned too.
 - `+load` and `+initialize` have no Swift equivalent. Keep a small Objective-C
   shim or replace with an explicit call from a known startup point, as an
-  `undynamic`-style prep commit.
+  `undynamic`-style prep commit. The port that then drops the method names
+  the replacement in a `Swift-Port-Dropped` line of its message
+  ([lifecycle.md §1](lifecycle.md), step 5, “Methods Swift cannot
+  carry”).
 - C structs with bitfields, unions, or packing (for example `screen_char_t`)
   stay in C headers.
 - Atomic properties (about 270 are atomic by default, and about 190 more are

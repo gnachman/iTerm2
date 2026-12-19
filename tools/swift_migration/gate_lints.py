@@ -42,7 +42,19 @@ tree (translation-rules.md section 10): its findings, a type argument of
 a class that moved to Swift dropped from a user, fail the run like the
 lints' findings; its notices, a listed class that no Objective-C uses
 any more and so is due to become a Swift generic again, are printed and
-fail nothing. The run ends with one line per lint and a last line,
+fail nothing. The Swift-Port-Dropped lines of the --message files, each
+recording a -dealloc, +initialize or +load that a port dropped and where
+its work went (phase0.md section 9; the owner, 2026-12-19), are checked
+too: a line not of the form compare_runtime_snapshots.sh reads, one naming
+another method, one with no reason, one repeated, and one naming a class
+whose `@implementation` the staged change does not delete (so the change
+does not port it) are findings. So is a Swift-Port trailer line of a
+message that `git interpret-trailers --parse` does not read as a trailer:
+git reads the last paragraph as trailers only when every line in it is
+one, so a Swift-Port-Dropped reason wrapped onto a second line in the
+trailer's paragraph hides the unit's trailer from git (the reason the
+lines go in a paragraph of their own). The run ends with one line per lint and a
+last line,
 which is exactly one of
   Gate lints: PASS
   Gate lints: FAIL (findings)
@@ -81,6 +93,12 @@ EXIT_PASS, EXIT_FINDINGS, EXIT_ERROR, EXIT_NOT_CHECKED = 0, 1, 2, 3
 TRAILER = re.compile(r'^Swift-Port:[ \t]*\S.*$')
 DEFAULT_BUILD = os.path.join('tmp', 'sanitizers', 'nullability', 'Build')
 CAPTURE = os.path.join('tmp', 'codedb', 'cdb-fragments', 'swift')
+# The line a port's commit message carries for each method Swift cannot carry that the port dropped, in the
+# form ModernTests/RuntimeSnapshotComparison.swift (RuntimeSnapshotDroppedMethodLines) reads.
+DROPPED_PREFIX = 'Swift-Port-Dropped: '
+DROPPED_LINE = re.compile(r'^Swift-Port-Dropped: ([-+])\[([^\]]*)\]:(.*)$')
+DROPPABLE = ('-dealloc', '+initialize', '+load')
+REMOVED_IMPLEMENTATION = re.compile(r'^-[ \t]*@implementation[ \t]+([A-Za-z_][A-Za-z0-9_]*)\b(?![ \t]*\()')
 
 
 def git(root, *args):
@@ -110,6 +128,78 @@ def trailer_message(paths):
     if not lines:
         return None
     return 'Lint the staged change\n\n' + '\n'.join(lines) + '\n'
+
+
+def dropped_method_findings(paths, staged_diff):
+    """Findings for the Swift-Port-Dropped lines of the message files: the same form the comparison reads (a line
+    that does not begin with a space or a tab and whose ASCII letters and digits, lowercased, begin with
+    swiftportdropped is meant as one), one of the three methods, a reason, no repeat, and a class whose
+    @implementation the staged diff removes."""
+    ported = set()
+    for line in staged_diff.split('\n'):
+        m = REMOVED_IMPLEMENTATION.match(line)
+        if m:
+            ported.add(m.group(1))
+    findings = []
+    for path in paths:
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        seen = set()
+        for number, line in enumerate(text.split('\n'), 1):
+            line = line.rstrip(' \t\r')
+            if line[:1] in (' ', '\t') or \
+                    not re.sub(r'[^A-Za-z0-9]', '', line).lower().startswith('swiftportdropped'):
+                continue
+            where = '%s: message line %d' % (path, number)
+            m = DROPPED_LINE.match(line)
+            parts = m.group(2).split(' ') if m else []
+            if not m or len(parts) != 2 or any(not p or re.search(r'\s', p) for p in parts):
+                findings.append('%s is not of the form %s-[Class dealloc]: <reason> (or +[Class initialize], '
+                                '+[Class load]): %s' % (where, DROPPED_PREFIX, line))
+                continue
+            sign, (class_name, method), reason = m.group(1), parts, m.group(3).strip(' \t')
+            written = '%s[%s %s]' % (sign, class_name, method)
+            if sign + method not in DROPPABLE:
+                findings.append('%s names %s, but only -dealloc, +initialize and +load can be recorded as dropped, '
+                                'because Swift lists every other method a class implements' % (where, written))
+            elif not reason:
+                findings.append('%s names %s with no reason; say where its work went (for a -dealloc that only '
+                                'released, \u201cnothing left to do\u201d)' % (where, written))
+            elif (class_name, sign + method) in seen:
+                findings.append('%s names %s a second time' % (where, written))
+            elif class_name not in ported:
+                findings.append('%s names %s, but the staged change deletes no @implementation %s, so it does not '
+                                'port that class' % (where, written, class_name))
+            seen.add((class_name, sign + method))
+    return findings
+
+
+def unread_trailer_findings(root, paths):
+    """Findings for each Swift-Port line of the message files that git, reading the whole message as a commit
+    message, does not take for a trailer."""
+    findings = []
+    for path in paths:
+        with open(path, encoding='utf-8') as f:
+            text = f.read()
+        wanted = [line.rstrip() for line in text.split('\n') if TRAILER.match(line.rstrip())]
+        if not wanted:
+            continue
+        p = subprocess.run(['git', 'interpret-trailers', '--parse', '--no-divider'], cwd=root, input=text, stdout=subprocess.PIPE,
+                           stderr=subprocess.PIPE, universal_newlines=True)
+        read = set()
+        for line in p.stdout.split('\n'):
+            key, sep, value = line.partition(':')
+            if sep:
+                read.add((key.strip().lower(), value.strip()))
+        for line in wanted:
+            key, _, value = line.partition(':')
+            if (key.strip().lower(), value.strip()) not in read:
+                findings.append('%s: git does not read %r as a trailer (git interpret-trailers --parse), so the '
+                                'commit would not record its unit: git reads the last paragraph as trailers only when '
+                                'every line in it is one; move any other line, such as a Swift-Port-Dropped line or '
+                                'the second line of its wrapped reason, into a paragraph before the trailer\'s'
+                                % (path, line))
+    return findings
 
 
 def stale_build_warning(root, build_dir):
@@ -229,8 +319,14 @@ def main(argv=None):
         ast_status = EXIT_ERROR
     findings, missing, note = summary or ([], [], None)
     listed = erased_generics.listed_classes(root)
-    erased = erased_generics.lint(git(root, 'diff', '--cached', '--no-renames', '--no-color', '--no-ext-diff',
-                                      '-U0').stdout, listed)
+    staged_diff = git(root, 'diff', '--cached', '--no-renames', '--no-color', '--no-ext-diff', '-U0').stdout
+    erased = erased_generics.lint(staged_diff, listed)
+    try:
+        dropped = dropped_method_findings(args.message, staged_diff)
+        unread = unread_trailer_findings(root, args.message)
+    except OSError as e:
+        print('gate_lints.py: cannot read a message: %s' % e, file=sys.stderr)
+        return EXIT_ERROR
     due = erased_generics.due(root, listed)
 
     print()
@@ -249,7 +345,17 @@ def main(argv=None):
     for line in due:
         print('notice, not a failure: %s' % line)
     print()
+    print('Dropped methods (Swift-Port-Dropped lines of the messages; phase0.md section 9):')
+    for line in dropped:
+        print(line)
+    print()
+    print('Swift-Port trailers git does not read (git interpret-trailers --parse):')
+    for line in unread:
+        print(line)
+    print()
     print('erased_generics.py: %d finding(s), %d notice(s)' % (len(erased), len(due)))
+    print('Swift-Port-Dropped lines: %d finding(s)' % len(dropped))
+    print('Swift-Port trailers git does not read: %d finding(s)' % len(unread))
     print('swift_lints.py: %s (exit status %d)' % ({0: 'pass', 1: 'findings'}.get(token_status, 'error'),
                                                   token_status))
     if ast_status not in (0, 1, 3):
@@ -260,7 +366,7 @@ def main(argv=None):
     if token_status not in (0, 1) or ast_status not in (0, 1, 3):
         print('Gate lints: ERROR')
         return EXIT_ERROR
-    if token_status == 1 or findings or erased:
+    if token_status == 1 or findings or erased or dropped or unread:
         print('Gate lints: FAIL (findings)')
         return EXIT_FINDINGS
     if missing:

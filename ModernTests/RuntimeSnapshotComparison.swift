@@ -213,6 +213,119 @@ struct RuntimeSnapshotAllowedDifference: Equatable {
     var reason: String
 }
 
+// A method that a port to Swift drops because a Swift class cannot carry it:
+// -dealloc, which Swift lists only for a class that declares deinit, and
+// +initialize and +load, which Swift cannot implement. The port's commit
+// message records each such drop with one line saying where the method's
+// work went:
+//   Swift-Port-Dropped: -[Class dealloc]: nothing left to do
+//   Swift-Port-Dropped: +[Class initialize]: <the replacement>
+//   Swift-Port-Dropped: +[Class load]: <the replacement>
+// The comparison then lists that drop as an item to check against the
+// source, with the reason, instead of failing on it (the owner, 2026-12-19;
+// docs/swift-migration/phase0.md section 9).
+struct RuntimeSnapshotDroppedMethod: Equatable {
+    // The class's runtime name, as the snapshot's class line writes it.
+    var className: String
+    // "-dealloc", "+initialize" or "+load".
+    var selector: String
+    // Where the method's work went, in the port's words.
+    var reason: String
+}
+
+enum RuntimeSnapshotDroppedMethodLines {
+    static let prefix = "Swift-Port-Dropped: "
+    // The only methods a line may name. Swift lists every other method the
+    // class implements, so no other drop is forced by the language.
+    static let droppableSelectors = ["-dealloc", "+initialize", "+load"]
+
+    // Reads every Swift-Port-Dropped line of a commit message. A line is
+    // meant as one when it does not begin with a space or a tab and its ASCII
+    // letters and digits, lowercased, begin with swiftportdropped, so that a
+    // misspelled or misformatted line is reported rather than skipped, while
+    // an indented line, such as an example quoted in a message that describes
+    // the form, is not read. Each such line must be exactly
+    //   Swift-Port-Dropped: <sign>[<class> <method>]:<reason>
+    // where a line ends at a line feed, a carriage return or both, with
+    // trailing spaces and tabs ignored, a class and a
+    // method that are not empty and hold no white space or ], a reason that
+    // is not empty once leading spaces and tabs are removed, and <sign><method>
+    // one of droppableSelectors. A class and method named twice is an error.
+    // The reason is the rest of its line only: a line after it that does not
+    // begin with the key, such as the second line of a wrapped reason, is
+    // prose and not read.
+    // tools/swift_migration/gate_lints.py checks the same form in Python.
+    static func parse(message: String) -> (methods: [RuntimeSnapshotDroppedMethod], errors: [String]) {
+        var methods = [RuntimeSnapshotDroppedMethod]()
+        var errors = [String]()
+        let spacesAndTabs = CharacterSet(charactersIn: " \t")
+        // Swift treats "\r\n" as one Character, so each of the three line
+        // endings is named; Python's text mode, which gate_lints.py reads
+        // with, turns all three into a line feed.
+        let lines = message.split(omittingEmptySubsequences: false,
+                                  whereSeparator: { $0 == "\n" || $0 == "\r\n" || $0 == "\r" })
+        for (index, rawLine) in lines.enumerated() {
+            var line = Substring(rawLine)
+            while let last = line.last, last == " " || last == "\t" {
+                line = line.dropLast()
+            }
+            guard line.first != " ", line.first != "\t", isMeantAsDroppedLine(line) else {
+                continue
+            }
+            let location = "message line \(index + 1)"
+            guard let parsed = parseLine(line) else {
+                errors.append("\(location) is not of the form \(prefix)-[Class dealloc]: <reason> (or +[Class initialize], +[Class load]): \(line)")
+                continue
+            }
+            let reason = parsed.reason.trimmingCharacters(in: spacesAndTabs)
+            let selector = parsed.sign + parsed.method
+            let written = "\(parsed.sign)[\(parsed.className) \(parsed.method)]"
+            if !droppableSelectors.contains(selector) {
+                errors.append("\(location) names \(written), but only -dealloc, +initialize and +load can be recorded as dropped, because Swift lists every other method a class implements")
+            } else if reason.isEmpty {
+                errors.append("\(location) names \(written) with no reason; say where its work went (for a -dealloc that only released, “nothing left to do”)")
+            } else if methods.contains(where: { $0.className == parsed.className && $0.selector == selector }) {
+                errors.append("\(location) names \(written) a second time")
+            } else {
+                methods.append(RuntimeSnapshotDroppedMethod(className: parsed.className, selector: selector, reason: reason))
+            }
+        }
+        return (methods, errors)
+    }
+
+    private static func isMeantAsDroppedLine(_ line: Substring) -> Bool {
+        let alphanumerics = line.unicodeScalars.filter { scalar in
+            scalar.isASCII && (("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar) || ("0"..."9").contains(scalar))
+        }
+        return String(String.UnicodeScalarView(alphanumerics)).lowercased().hasPrefix("swiftportdropped")
+    }
+
+    // The parts of a line of the exact form, or nil when the line is not of it.
+    private static func parseLine(_ line: Substring) -> (sign: String, className: String, method: String, reason: Substring)? {
+        guard line.hasPrefix(prefix) else {
+            return nil
+        }
+        var rest = line.dropFirst(prefix.count)
+        guard let sign = rest.first, sign == "-" || sign == "+" else {
+            return nil
+        }
+        rest = rest.dropFirst()
+        guard rest.first == "[", let close = rest.firstIndex(of: "]") else {
+            return nil
+        }
+        let inside = rest[rest.index(after: rest.startIndex)..<close]
+        let tail = rest[rest.index(after: close)...]
+        guard tail.first == ":" else {
+            return nil
+        }
+        let parts = inside.split(separator: " ", omittingEmptySubsequences: false)
+        guard parts.count == 2, parts.allSatisfy({ part in !part.isEmpty && !part.contains(where: { $0.isWhitespace }) }) else {
+            return nil
+        }
+        return (String(sign), String(parts[0]), String(parts[1]), tail.dropFirst())
+    }
+}
+
 struct RuntimeSnapshotComparisonResult {
     // Duplicate-selector lines found in either snapshot that are new or
     // changed between them or have an entry in the app's own image, and
@@ -350,7 +463,8 @@ enum RuntimeSnapshotComparison {
 
     static func compare(before: String,
                         after: String,
-                        allowedDifferences: [RuntimeSnapshotAllowedDifference] = allowedDifferences) -> RuntimeSnapshotComparisonResult {
+                        allowedDifferences: [RuntimeSnapshotAllowedDifference] = allowedDifferences,
+                        droppedMethods: [RuntimeSnapshotDroppedMethod] = []) -> RuntimeSnapshotComparisonResult {
         var result = RuntimeSnapshotComparisonResult()
         // Everything is parsed as UTF-8 bytes and compared as bytes: two
         // strings that Swift considers equal because they are equal under
@@ -376,6 +490,10 @@ enum RuntimeSnapshotComparison {
             }
         }
 
+        let acceptedDrops = acceptDroppedMethods(droppedMethods,
+                                                 beforeClasses: beforeClasses,
+                                                 afterClasses: afterClasses,
+                                                 result: &result)
         let classNames = Set(beforeClasses.keys).union(afterClasses.keys).sorted()
         for className in classNames {
             guard let beforeClass = beforeClasses[className] else {
@@ -390,23 +508,91 @@ enum RuntimeSnapshotComparison {
                     before: beforeClass,
                     after: afterClass,
                     allowedDifferences: allowedDifferences,
+                    acceptedDrops: acceptedDrops[className] ?? [:],
                     result: &result)
         }
         return result
+    }
+
+    // The recorded drops that happened, as a map from class name to selector
+    // to reason. A drop happened when the class is Objective-C before and
+    // Swift after and the method is listed before and not after. Every other
+    // recorded drop is an error, so that a line left over from an earlier
+    // version of the port, or naming the wrong class, cannot stand.
+    private static func acceptDroppedMethods(_ droppedMethods: [RuntimeSnapshotDroppedMethod],
+                                             beforeClasses: [Bytes: ParsedClass],
+                                             afterClasses: [Bytes: ParsedClass],
+                                             result: inout RuntimeSnapshotComparisonResult) -> [Bytes: [String: String]] {
+        let languageKey = Key(kind: RuntimeSnapshotFormat.languageKeyword, name: "")
+        var accepted = [Bytes: [String: String]]()
+        for dropped in droppedMethods {
+            let className = Bytes(dropped.className)
+            let methodKey = Key(kind: dropped.selector.hasPrefix("+") ? "class-method" : "instance-method",
+                                name: dropped.selector)
+            let line = "\(RuntimeSnapshotDroppedMethodLines.prefix)\(dropped.selector.prefix(1))[\(dropped.className) \(dropped.selector.dropFirst())]"
+            let problem: String?
+            if let before = beforeClasses[className], let after = afterClasses[className] {
+                let beforeLanguage = before[languageKey].map { joined($0, " ") } ?? ""
+                let afterLanguage = after[languageKey].map { joined($0, " ") } ?? ""
+                if beforeLanguage != RuntimeSnapshotFormat.objcLanguage || afterLanguage != RuntimeSnapshotFormat.swiftLanguage {
+                    problem = "class \(dropped.className) did not move from Objective-C to Swift (language \(beforeLanguage) before, \(afterLanguage) after)"
+                } else if (before[methodKey] ?? []).isEmpty {
+                    problem = "the before snapshot has no \(describe(methodKey)) for class \(dropped.className)"
+                } else if !(after[methodKey] ?? []).isEmpty {
+                    problem = "the after snapshot still has \(describe(methodKey)) for class \(dropped.className)"
+                } else {
+                    problem = nil
+                }
+            } else {
+                problem = "class \(dropped.className) is not in \(beforeClasses[className] == nil ? "the before" : "the after") snapshot"
+            }
+            if let problem {
+                result.errors.append("The commit message's line \(line): names a drop that did not happen: \(problem). Remove or correct the line.")
+            } else {
+                accepted[className, default: [:]][dropped.selector] = dropped.reason
+            }
+        }
+        return accepted
     }
 
     // The command-line driver's behavior, here so that tests can reach it.
     // Exit status 0 means the snapshots match; 1 that they differ or that some
     // class gets no verdict; 2 that they cannot be compared: a usage error, an
     // unreadable file, input that is not a well-formed snapshot, or snapshots
-    // with different header lines.
+    // with different header lines. With --message FILE, the Swift-Port-Dropped
+    // lines of the commit message FILE are read (RuntimeSnapshotDroppedMethod),
+    // and a line not of the exact form, or naming another method, is also
+    // status 2.
     static func runCommandLine(arguments: [String],
                                readFile: (String) throws -> Data) -> (output: String, error: String, status: Int32) {
-        guard arguments.count == 3 else {
-            return ("", "Usage: compare_runtime_snapshots <before-file> <after-file>\n", 2)
+        var operands = Array(arguments.dropFirst())
+        var messagePath: String?
+        if operands.first == "--message", operands.count >= 2 {
+            messagePath = operands[1]
+            operands.removeFirst(2)
+        }
+        guard operands.count == 2 else {
+            return ("", "Usage: compare_runtime_snapshots [--message <commit-message-file>] <before-file> <after-file>\n", 2)
+        }
+        var droppedMethods = [RuntimeSnapshotDroppedMethod]()
+        if let messagePath {
+            let data: Data
+            do {
+                data = try readFile(messagePath)
+            } catch {
+                return ("", "Cannot read \(messagePath): \(error.localizedDescription)\n", 2)
+            }
+            guard let message = String(bytes: data, encoding: .utf8) else {
+                return ("", "\(messagePath) is not valid UTF-8\n", 2)
+            }
+            let (methods, errors) = RuntimeSnapshotDroppedMethodLines.parse(message: message)
+            guard errors.isEmpty else {
+                return ("", errors.map { "\(messagePath): \($0)\n" }.joined(), 2)
+            }
+            droppedMethods = methods
         }
         var contents = [String]()
-        for path in arguments[1...] {
+        for path in operands {
             do {
                 let data = try readFile(path)
                 if data.starts(with: [0xEF, 0xBB, 0xBF]) {
@@ -420,7 +606,7 @@ enum RuntimeSnapshotComparison {
                 return ("", "Cannot read \(path): \(error.localizedDescription)\n", 2)
             }
         }
-        let result = compare(before: contents[0], after: contents[1])
+        let result = compare(before: contents[0], after: contents[1], droppedMethods: droppedMethods)
         let status: Int32
         if !result.errors.isEmpty {
             status = 2
@@ -586,6 +772,7 @@ enum RuntimeSnapshotComparison {
                                 before: ParsedClass,
                                 after: ParsedClass,
                                 allowedDifferences: [RuntimeSnapshotAllowedDifference],
+                                acceptedDrops: [String: String],
                                 result: inout RuntimeSnapshotComparisonResult) {
         let languageKey = Key(kind: RuntimeSnapshotFormat.languageKeyword, name: "")
         // A verdict needs the language to be objc in both snapshots or swift
@@ -609,7 +796,7 @@ enum RuntimeSnapshotComparison {
         } else if let beforeLanguage, let afterLanguage, known.contains(beforeLanguage), known.contains(afterLanguage) {
             if beforeLanguage == Bytes(RuntimeSnapshotFormat.objcLanguage) && afterLanguage == Bytes(RuntimeSnapshotFormat.swiftLanguage) {
                 // A port: compared by the rule "identical in meaning".
-                compareAcrossLanguages(className: className, before: before, after: after, result: &result)
+                compareAcrossLanguages(className: className, before: before, after: after, acceptedDrops: acceptedDrops, result: &result)
                 return
             }
             noVerdict = beforeLanguage != afterLanguage
@@ -1111,9 +1298,15 @@ enum RuntimeSnapshotComparison {
 //   the class as a whole                       a check: the runtime does not
 //                                              say which members are dynamic
 //   +load, +initialize removed                 failure: Swift cannot implement
-//                                              them; the port must move the work
+//                                              them; the port must move the work.
+//                                              A check instead when the commit
+//                                              message records the drop with a
+//                                              Swift-Port-Dropped line
+//                                              (RuntimeSnapshotDroppedMethod)
 //   -dealloc removed                           failure: Swift lists -dealloc only
-//                                              when the class declares deinit
+//                                              when the class declares deinit.
+//                                              A check instead when the commit
+//                                              message records the drop
 //   a pointer encoded ^v against a pointer to
 //   an incomplete struct (^{_NSZone=}, an
 //   opaque struct), or with the const
@@ -1165,6 +1358,7 @@ extension RuntimeSnapshotComparison {
     private static func compareAcrossLanguages(className: Bytes,
                                                before: ParsedClass,
                                                after: ParsedClass,
+                                               acceptedDrops: [String: String],
                                                result: inout RuntimeSnapshotComparisonResult) {
         result.crossLanguageClasses.append(className.description)
         let prefix = "class \(className): "
@@ -1219,7 +1413,8 @@ extension RuntimeSnapshotComparison {
                              "a Swift class lists its stored properties as ivars named after the property, often with no Objective-C type encoding; their ownership comes from the Swift declaration")
                 }
             case "class-method", "instance-method":
-                compareMethodAcrossLanguages(name: name, kind: kind, before: b, after: a, fail: fail, classify: classify, check: check)
+                compareMethodAcrossLanguages(name: name, kind: kind, before: b, after: a, droppedReason: acceptedDrops[name],
+                                             fail: fail, classify: classify, check: check)
             case "class-property", "instance-property":
                 if b.isEmpty, a.count == 1,
                    let reason = swiftOverridePropertyReason(key: key, detail: a[0], before: before, after: after) {
@@ -1330,10 +1525,14 @@ extension RuntimeSnapshotComparison {
         return type.hasPrefix("@\"") ? "@" : type
     }
 
+    // droppedReason is the reason the port's commit message gives for
+    // dropping this method (RuntimeSnapshotDroppedMethod), or nil when it
+    // records no drop of it.
     private static func compareMethodAcrossLanguages(name: String,
                                                      kind: String,
                                                      before: [Bytes],
                                                      after: [Bytes],
+                                                     droppedReason: String?,
                                                      fail: (String) -> Void,
                                                      classify: (String, String) -> Void,
                                                      check: (String, String) -> Void) {
@@ -1343,9 +1542,20 @@ extension RuntimeSnapshotComparison {
             case "-.cxx_destruct":
                 classify("removed \(what)", "clang adds .cxx_destruct to destroy ARC and C++ ivars; Swift destroys its own storage")
             case "+load", "+initialize":
-                fail("removed \(what): a Swift class cannot implement \(name) (Swift rejects it), so the port must do its work elsewhere, explicitly, and this difference needs the owner")
+                if let droppedReason {
+                    let beforeMain = name == "+load" ? ", and that nothing depended on +load running before main" : ""
+                    check("removed \(what): the commit message says its work went to: \(droppedReason)",
+                          "a Swift class cannot implement \(name); check against the deleted Objective-C that this replacement does all of the work \(name) did and runs no later than the first use that \(name) prepared for\(beforeMain)")
+                } else {
+                    fail("removed \(what): a Swift class cannot implement \(name) (Swift rejects it), so the port must do its work elsewhere, explicitly, and record where with a line \(RuntimeSnapshotDroppedMethodLines.prefix)+[Class \(name.dropFirst())]: <the replacement> in its commit message, in a paragraph of its own before the trailer's, read with --message")
+                }
             case "-dealloc":
-                fail("removed \(what): Swift lists -dealloc only for a class that declares deinit, so the port has none; this fails, rather than asking for a check, until there is a way to record that nothing -dealloc did is still needed")
+                if let droppedReason {
+                    check("removed \(what): the commit message says: \(droppedReason)",
+                          "Swift lists -dealloc only for a class that declares deinit; check against the deleted Objective-C that everything -dealloc did besides releasing is done elsewhere or no longer needed: observers removed, timers invalidated, C memory freed, delegates and data sources cleared")
+                } else {
+                    fail("removed \(what): Swift lists -dealloc only for a class that declares deinit, so the port has none; when nothing -dealloc did is still needed, record that with a line \(RuntimeSnapshotDroppedMethodLines.prefix)-[Class dealloc]: nothing left to do in the commit message, in a paragraph of its own before the trailer's, read with --message")
+                }
             default:
                 fail("removed \(what) \(joined(before, " | "))")
             }

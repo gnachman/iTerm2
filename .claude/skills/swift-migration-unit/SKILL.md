@@ -247,8 +247,10 @@ without it.
    Objective-C declaration with the old header and the bridging-boundary
    probes (`lifecycle.md` §3, "What it keeps"; `orchestration.md` §5), and
    for a REQUIRES 9 `arc.md` and `lifetimes.md`. It checks each MANUAL reading and each REQUIRES (a missing one is blocking) in the
-   dossier, and every unsafe marker, pointer and C library call against
-   `translation-rules.md` §9 (one that nothing forces is blocking). Never the author's reasoning or earlier rounds.
+   dossier, every unsafe marker, pointer and C library call against
+   `translation-rules.md` §9 (one that nothing forces is blocking), and
+   each `Swift-Port-Dropped` line against the deleted Objective-C
+   (`lifecycle.md` §1 step 5, “Methods Swift cannot carry”). Never the author's reasoning or earlier rounds.
 5. **Findings.** Loop as in `orchestration.md` §3 steps 5 to 7 and
    `workflow.md` §1 and §2. A finding showing the unit fails a qualifying
    condition moves it to the full path.
@@ -267,7 +269,9 @@ without it.
    and the port, every unit path, including
    the project file; no bridging-header line (the port removed the one the
    tests needed in the lane) and no dossier (it is never committed).
-   Trailer `Swift-Port: <unit> kind=port`.
+   Trailer `Swift-Port: <unit> kind=port`, with the author's
+   `Swift-Port-Dropped` line for a dropped `-dealloc` in a paragraph of its own before the trailer's
+   (`phase0.md` §9, “Methods a port drops”).
 8. **Release** every lane the unit held.
 9. **Close**: new traps into `traps.md`; a bug in the app into its own
    file in `bugs/`, anything else into `bugs.md` (`README.md` §7, “Bugs
@@ -297,7 +301,7 @@ land`, as a batch or a batch of one, never by pathspec), release. Give every aut
 | 4 `undynamic` | `hidden-callers.md` |
 | 4 `explicit` | `warnings.md` |
 | 4 `decxx` | `objcxx.md` |
-| 5 `port` | `lifecycle.md` §1 steps 5 and 6 (§2 for a large file); `translation-rules.md`; `assertions.md`; `concurrency.md`; as the dossier shows, `objc-state.md`, `lifetimes.md`, `stored-state.md`, `interop.md`, `performance.md` |
+| 5 `port` | `lifecycle.md` §1 steps 5 and 6 (§2 for a large file; step 5's “Methods Swift cannot carry” for the message's `Swift-Port-Dropped` lines, which the reviewer verifies); `translation-rules.md`; `assertions.md`; `concurrency.md`; as the dossier shows, `objc-state.md`, `lifetimes.md`, `stored-state.md`, `interop.md`, `performance.md` |
 | `fix` | `README.md` §4 and §5 (“Fixing a bug in the app”); the bug's file in `bugs/` |
 
 Reviewers also get the tool outputs the kind requires (`orchestration.md`

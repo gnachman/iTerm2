@@ -111,6 +111,32 @@ says, on every path; a port that drops one fails the gate's lints.
 A large file is ported incrementally
 over many commits (section 2). Steps 6 and 7 apply to each port commit.
 
+**Methods Swift cannot carry** (the owner, 2026-12-19;
+[phase0.md §9](phase0.md), “Methods a port drops”). A port whose Swift
+class has no `deinit` drops the Objective-C `-dealloc`, and a port always
+drops `+initialize` and `+load` (the trivial path excludes all three and
+the light path the last two, so there this concerns only a light unit's
+`-dealloc`, and a full unit's port or flip). The author writes one line per dropped
+method in the commit message, in a paragraph of their own before the
+paragraph of the `Swift-Port` trailer, saying where
+its work went: `Swift-Port-Dropped: -[Class dealloc]: nothing left to do`
+for a `-dealloc` that only released, and `Swift-Port-Dropped: +[Class
+initialize]: <replacement>` or `+[Class load]: <replacement>` naming what
+now does the work (a lazy `static let`, an explicit call at startup). It
+runs `compare_runtime_snapshots.sh --message <its message file>`, which
+turns exactly those drops into check items, and `gate_lints.py`, which
+checks their form. A `-dealloc` that does more than release keeps its
+work in a `deinit` (section 3, 4c) and is not dropped. The reviewer
+verifies each line against the deleted Objective-C, and an unverified or
+wrong one is blocking: for `-dealloc`, that everything it did besides
+releasing is done elsewhere or no longer needed, naming each observer
+removed, timer invalidated, piece of C memory freed and delegate or data
+source cleared; for `+initialize` and `+load`, that the replacement does
+all of the old method's work and runs no later than the first use the old
+method prepared for, and for `+load` also that nothing depended on it
+running before `main` (a registration another class's `+load`, a
+framework or the first event reads).
+
 **Verifying runtime behavior.** Tests cannot reach everything: the responder
 chain with real focus, menu validation, nib loading with the real owner,
 drawing, and behavior that depends on the whole app running. Before a port
@@ -158,8 +184,9 @@ commit was followed, and checks every unsafe marker and every pointer, C
 array and C library call in the port against
 [translation-rules.md §9](translation-rules.md): one that nothing forces
 (no boundary, and for `SWIFT-MIGRATION-UNSAFE(hot)` no measurement) is a
-blocking finding. The port is not committed until a review produces no
-blocking findings.
+blocking finding. It verifies each `Swift-Port-Dropped` line as step 5,
+“Methods Swift cannot carry”, says. The port is not committed until a
+review produces no blocking findings.
 
 **Step 7. Crash reports.** The port ships in nightly builds once the owner
 pushes it. Nothing waits for that: units that depend on the port may be
@@ -562,7 +589,9 @@ qualified on a stale database can cost a session.
 - The claim, and characterization tests written and seen passing against the Objective-C
   before the port, and unchanged after it (§1, step 3).
 - The whole-class port in one commit, a translation.
-- The runtime snapshot comparison before and after, and the comparison of
+- The runtime snapshot comparison before and after, with the message's
+  `Swift-Port-Dropped` lines for a dropped `-dealloc` (§1, step 5,
+  “Methods Swift cannot carry”), and the comparison of
   the generated Objective-C declaration with the old header.
 - A probe of each bridging boundary whose parameter type changes meaning
   (for example `NSString *` to `String?`), with any difference declared in

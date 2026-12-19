@@ -871,9 +871,7 @@ except where an item says it waits.
    Swift property stored in a `MutableAtomicObject`, whose accessors take a
    lock as the synthesized Objective-C ones did (decisions.md). The
    comparison is to list atomic becoming nonatomic as a check item, not a
-   failure. Still open: `+load`, `+initialize` and a `-dealloc` whose port
-   has no `deinit` fail the comparison until a rule exists
-   ([phase0.md §9](phase0.md)).
+   failure.
 2. **The stress harness.** ANSWERED 2026-12-19: “Run the harness once
    against a sanitized build on VM2.” (decisions.md). Tried the same day and
    blocked, which raises a new question: the harness drives the app only

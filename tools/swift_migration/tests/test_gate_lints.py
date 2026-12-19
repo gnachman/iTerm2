@@ -226,6 +226,115 @@ class GateLintsTests(unittest.TestCase):
         self.assertIn('notice, not a failure: due: make Foo generic again', out)
         self.assertTrue(out.rstrip().endswith('Gate lints: PASS'), out)
 
+    def stage_port_of(self, *classes):
+        """Commits an Objective-C file implementing the classes (and a category of another), then stages its
+        deletion, as a port does."""
+        path = os.path.join(self.lane, 'Ported.m')
+        with open(path, 'w') as f:
+            f.write('#import "Ported.h"\n' + ''.join('@implementation %s\n- (void)dealloc {}\n@end\n' % c
+                                                     for c in classes) +
+                    '@implementation Other (Category)\n+ (void)load {}\n@end\n')
+        self.git(self.lane, 'add', 'Ported.m')
+        self.git(self.lane, 'commit', '-q', '-m', 'Ported')
+        self.git(self.lane, 'rm', '-q', 'Ported.m')
+
+    def dropped(self, *lines):
+        # The lines go in a paragraph of their own, before the trailer's.
+        return self.message('port.txt', 'Port Foo to Swift\n\n' + ''.join(l + '\n' for l in lines) +
+                            '\nSwift-Port: Foo kind=port\n')
+
+    def test_well_formed_dropped_lines_for_a_ported_class_pass(self):
+        self.stage_port_of('Foo')
+        status, out = self.run_script('--message', self.dropped(
+            'Swift-Port-Dropped: -[Foo dealloc]: nothing left to do',
+            'Swift-Port-Dropped: +[Foo initialize]: a static let',
+            'Swift-Port-Dropped: +[Foo load]:  an explicit call at startup  '))
+        self.assertEqual(status, 0, out)
+        self.assertIn('Swift-Port-Dropped lines: 0 finding(s)', out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: PASS'), out)
+
+    def assert_dropped_finding(self, line, text):
+        status, out = self.run_script('--message', self.dropped(line))
+        self.assertEqual(status, 1, out)
+        self.assertIn(text, out)
+        self.assertIn('Swift-Port-Dropped lines: 1 finding(s)', out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: FAIL (findings)'), out)
+
+    def test_a_dropped_line_for_another_method_is_a_finding(self):
+        self.stage_port_of('Foo')
+        self.assert_dropped_finding('Swift-Port-Dropped: -[Foo description]: not needed',
+                                    'message line 3 names -[Foo description], but only -dealloc, +initialize and '
+                                    '+load can be recorded as dropped')
+        self.assert_dropped_finding('Swift-Port-Dropped: +[Foo dealloc]: nothing left to do',
+                                    'names +[Foo dealloc], but only')
+
+    def test_a_malformed_dropped_line_is_a_finding(self):
+        self.stage_port_of('Foo')
+        for line in ['Swift-Port-Dropped: -[Foo dealloc] nothing left to do',
+                     'Swift-Port-Dropped -[Foo dealloc]: nothing left to do',
+                     'swift-port-dropped: -[Foo dealloc]: nothing left to do',
+                     'Swift-Port-Dropped: [Foo dealloc]: nothing left to do',
+                     'Swift-Port-Dropped: -[Foo  dealloc]: nothing left to do',
+                     'Swift-Port-Dropped: -[dealloc]: nothing left to do']:
+            self.assert_dropped_finding(line, 'is not of the form Swift-Port-Dropped: -[Class dealloc]: <reason>')
+
+    def test_a_wrapped_reason_in_the_trailer_paragraph_hides_the_trailer(self):
+        # The first reviewer's message: git reads the last paragraph as trailers only when every line in it is
+        # one, so the wrapped reason makes git read no trailer at all, although each line still looks right.
+        self.stage_port_of('Foo')
+        status, out = self.run_script('--message', self.message('wrapped.txt', (
+            'Port Foo\n\nBody.\n\nSwift-Port-Dropped: +[Foo initialize]: a static let read by each class\n'
+            'method before first use\nSwift-Port: Foo kind=port\n')))
+        self.assertEqual(status, 1, out)
+        self.assertIn("wrapped.txt: git does not read 'Swift-Port: Foo kind=port' as a trailer", out)
+        self.assertIn('Swift-Port trailers git does not read: 1 finding(s)', out)
+        self.assertIn('Swift-Port-Dropped lines: 0 finding(s)', out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: FAIL (findings)'), out)
+
+    def test_a_wrapped_reason_in_its_own_paragraph_is_fine(self):
+        # The reason is the first line only; the next line, at the margin, is prose and not a malformed line.
+        self.stage_port_of('Foo')
+        status, out = self.run_script('--message', self.dropped(
+            'Swift-Port-Dropped: +[Foo initialize]: a static let read by each class',
+            'method before first use',
+            'Swift-Port-Dropped: -[Foo dealloc]: nothing left to do'))
+        self.assertEqual(status, 0, out)
+        self.assertIn('Swift-Port-Dropped lines: 0 finding(s)', out)
+        self.assertIn('Swift-Port trailers git does not read: 0 finding(s)', out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: PASS'), out)
+
+    def test_an_indented_dropped_line_is_not_read(self):
+        # A message describing the form, such as the commit that added it, quotes it indented.
+        status, out = self.run_script('--message', self.dropped(
+            '  Swift-Port-Dropped: -[Class dealloc]: nothing left to do',
+            '\tSwift-Port-Dropped: -[Class description]: an example'))
+        self.assertEqual(status, 0, out)
+        self.assertIn('Swift-Port-Dropped lines: 0 finding(s)', out)
+
+    def test_a_dropped_line_with_no_reason_is_a_finding(self):
+        self.stage_port_of('Foo')
+        for line in ['Swift-Port-Dropped: -[Foo dealloc]:', 'Swift-Port-Dropped: -[Foo dealloc]: \t ']:
+            self.assert_dropped_finding(line, 'names -[Foo dealloc] with no reason')
+
+    def test_a_repeated_dropped_line_is_a_finding(self):
+        self.stage_port_of('Foo')
+        status, out = self.run_script('--message', self.dropped(
+            'Swift-Port-Dropped: -[Foo dealloc]: nothing left to do',
+            'Swift-Port-Dropped: -[Foo dealloc]: nothing at all'))
+        self.assertEqual(status, 1, out)
+        self.assertIn('message line 4 names -[Foo dealloc] a second time', out)
+
+    def test_a_dropped_line_for_a_class_the_change_does_not_port_is_a_finding(self):
+        # Bar is not deleted, and Other's @implementation is a category's, which ports no class, nor any class
+        # whose name begins its name (Othe).
+        self.stage_port_of('Foo')
+        self.assert_dropped_finding('Swift-Port-Dropped: -[Bar dealloc]: nothing left to do',
+                                    'names -[Bar dealloc], but the staged change deletes no @implementation Bar')
+        self.assert_dropped_finding('Swift-Port-Dropped: +[Other load]: an explicit call',
+                                    'deletes no @implementation Other')
+        self.assert_dropped_finding('Swift-Port-Dropped: +[Othe load]: an explicit call',
+                                    'deletes no @implementation Othe,')
+
     def test_type_aware_output_that_is_not_json_is_an_error(self):
         status, out = self.run_script(STUB_AST_STATUS='0', STUB_AST_OUT='not json')
         self.assertEqual(status, 2, out)

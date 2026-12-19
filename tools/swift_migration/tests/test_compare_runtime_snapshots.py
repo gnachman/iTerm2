@@ -26,9 +26,10 @@ CLASS = 'class RuntimeSnapshotPortObjCFixture: '
 ATOMIC_CLASS = 'class RuntimeSnapshotPortAtomicObjCFixture: '
 
 
-def compare(pair, before=None, after=None):
-    result = subprocess.run([TOOL, before or os.path.join(PAIRS, pair, 'before.txt'),
-                             after or os.path.join(PAIRS, pair, 'after.txt')],
+def compare(pair, before=None, after=None, message=None):
+    options = ['--message', message] if message else []
+    result = subprocess.run([TOOL] + options + [before or os.path.join(PAIRS, pair, 'before.txt'),
+                                                after or os.path.join(PAIRS, pair, 'after.txt')],
                             capture_output=True, text=True, timeout=600)
     return result.returncode, result.stdout, result.stderr
 
@@ -512,6 +513,252 @@ class SystemDuplicatesTest(unittest.TestCase):
                                         self.PROPERTY_A, self.PROPERTY_B)
         status, report, _ = self.run_pair(text, text)
         self.assertEqual(status, 1, report)
+
+
+LOAD_CLASS = 'RuntimeSnapshotPortLoadObjCFixture'
+PORT_CLASS = 'RuntimeSnapshotPortObjCFixture'
+DEALLOC = '  instance-method -dealloc types=v16@0:8 also-implemented-by=-NSObject\n'
+CHAR_VALUE = '  instance-method -charValue types=c16@0:8\n'
+
+
+class DroppedMethodTest(unittest.TestCase):
+    """A port drops -dealloc (the Swift class has no deinit), +initialize or
+    +load, which a Swift class cannot implement. Each such drop fails the
+    comparison unless the commit message given with --message names it on a
+    Swift-Port-Dropped line, which makes exactly that drop an item to check
+    against the source (the owner, 2026-12-19; phase0.md section 9). The
+    +load and +initialize pair is real; the -dealloc pairs are real pairs
+    with a -dealloc line, as the runtime lists one, added to the before
+    snapshot."""
+
+    def setUp(self):
+        os.makedirs(os.path.join(ROOT, 'tmp'), exist_ok=True)
+        self.scratch = tempfile.TemporaryDirectory(dir=os.path.join(ROOT, 'tmp'))
+
+    def tearDown(self):
+        self.scratch.cleanup()
+
+    def write(self, name, text):
+        path = os.path.join(self.scratch.name, name)
+        with open(path, 'w') as f:
+            f.write(text)
+        return path
+
+    def message(self, *lines, newline='\n'):
+        # The lines go in a paragraph of their own, before the trailer's.
+        text = 'Port a class to Swift\n\nBody.\n\n' + ''.join(l + '\n' for l in lines) + '\nSwift-Port: X kind=port\n'
+        path = os.path.join(self.scratch.name, 'message.txt')
+        with open(path, 'w', newline='') as f:
+            f.write(text.replace('\n', newline))
+        return path
+
+    def dealloc_pair(self, pair):
+        """The paths of a real pair whose before snapshot also lists -dealloc."""
+        with open(os.path.join(PAIRS, pair, 'before.txt')) as f:
+            text = f.read()
+        self.assertIn(CHAR_VALUE, text)
+        before = self.write(pair + '-before.txt', text.replace(CHAR_VALUE, DEALLOC + CHAR_VALUE))
+        return before, os.path.join(PAIRS, pair, 'after.txt')
+
+    def test_dropped_dealloc_fails_without_a_line(self):
+        before, after = self.dealloc_pair('faithful')
+        status, report, error = compare(None, before=before, after=after)
+        self.assertEqual(status, 1, report + error)
+        self.assertIn(CLASS + 'removed instance-method -dealloc: Swift lists -dealloc only for a class that declares '
+                      'deinit', section(report, 'DIFFERENCES:'))
+        # A message without the line changes nothing.
+        status, report, error = compare(None, before=before, after=after, message=self.message())
+        self.assertEqual(status, 1, report + error)
+        self.assertIn(CLASS + 'removed instance-method -dealloc', section(report, 'DIFFERENCES:'))
+
+    def test_dropped_dealloc_is_a_check_with_its_line(self):
+        before, after = self.dealloc_pair('faithful')
+        message = self.message('Swift-Port-Dropped: -[%s dealloc]: nothing left to do' % PORT_CLASS)
+        status, report, error = compare(None, before=before, after=after, message=message)
+        self.assertEqual(status, 0, report + error)
+        self.assertNotIn('DIFFERENCES:', report)
+        self.assertIn('with 15 items to check against the source', report)
+        checks = section(report, 'CHECK AGAINST THE SOURCE')
+        self.assertIn(CLASS + 'removed instance-method -dealloc: the commit message says: nothing left to do\n'
+                      '      check: Swift lists -dealloc only for a class that declares deinit; check against the '
+                      'deleted Objective-C that everything -dealloc did besides releasing is done elsewhere or no '
+                      'longer needed: observers removed, timers invalidated, C memory freed, delegates and data '
+                      'sources cleared', checks)
+
+    def test_dropped_load_and_initialize_are_checks_with_their_lines(self):
+        message = self.message('Swift-Port-Dropped: +[%s initialize]: a static let read by each class method' % LOAD_CLASS,
+                               'Swift-Port-Dropped: +[%s load]: an explicit call in applicationWillFinishLaunching' % LOAD_CLASS)
+        status, report, error = compare('load-initialize', message=message)
+        self.assertEqual(status, 0, report + error)
+        self.assertNotIn('DIFFERENCES:', report)
+        checks = section(report, 'CHECK AGAINST THE SOURCE')
+        self.assertIn('class %s: removed class-method +initialize: the commit message says its work went to: a static '
+                      'let read by each class method\n' % LOAD_CLASS, checks)
+        self.assertIn('runs no later than the first use that +initialize prepared for\n', checks)
+        self.assertIn('class %s: removed class-method +load: the commit message says its work went to: an explicit '
+                      'call in applicationWillFinishLaunching\n' % LOAD_CLASS, checks)
+        self.assertIn('runs no later than the first use that +load prepared for, and that nothing depended on +load '
+                      'running before main', checks)
+
+    def test_an_indented_line_is_not_read(self):
+        # A message describing the form quotes it indented; such a line
+        # records nothing, so the drop still fails, and is no error.
+        before, after = self.dealloc_pair('faithful')
+        for indent in ('  ', '\t'):
+            message = self.message(indent + 'Swift-Port-Dropped: -[%s dealloc]: nothing left to do' % PORT_CLASS,
+                                   indent + 'Swift-Port-Dropped: -[Class dealloc]: an example of the form')
+            status, report, error = compare(None, before=before, after=after, message=message)
+            self.assertEqual(status, 1, report + error)
+            self.assertIn(CLASS + 'removed instance-method -dealloc: Swift lists -dealloc only',
+                          section(report, 'DIFFERENCES:'))
+
+    def test_line_endings_other_than_a_line_feed(self):
+        # In Swift "\r\n" is one Character, so a split on "\n" alone would
+        # read a CRLF message as one line.
+        for newline in ('\r\n', '\r'):
+            message = self.message('Swift-Port-Dropped: +[%s load]: x' % LOAD_CLASS,
+                                   'Swift-Port-Dropped: +[%s initialize]: y' % LOAD_CLASS, newline=newline)
+            with open(message, 'rb') as f:
+                self.assertIn(newline.encode() + b'Swift-Port-Dropped', f.read())
+            status, report, error = compare('load-initialize', message=message)
+            self.assertEqual(status, 0, repr(newline) + report + error)
+            checks = section(report, 'CHECK AGAINST THE SOURCE')
+            self.assertIn('class %s: removed class-method +load: the commit message says its work went to: x\n'
+                          % LOAD_CLASS, checks)
+            self.assertIn('class %s: removed class-method +initialize: the commit message says its work went to: y\n'
+                          % LOAD_CLASS, checks)
+
+    def test_a_wrapped_reason_reads_its_first_line(self):
+        # The line after the reason, at the margin, is prose: neither part
+        # of the reason nor a malformed line.
+        before, after = self.dealloc_pair('faithful')
+        message = self.message('Swift-Port-Dropped: -[%s dealloc]: nothing left to do, since it only' % PORT_CLASS,
+                               'released its ivars')
+        status, report, error = compare(None, before=before, after=after, message=message)
+        self.assertEqual(status, 0, report + error)
+        self.assertIn(CLASS + 'removed instance-method -dealloc: the commit message says: nothing left to do, since '
+                      'it only\n', section(report, 'CHECK AGAINST THE SOURCE'))
+
+    def test_a_drop_named_for_one_class_leaves_another_class_failing(self):
+        # Two ported classes in one snapshot pair both drop -dealloc; the
+        # line names one, so the other's drop still fails.
+        def sections(path, insert_before=None):
+            with open(path) as f:
+                text = f.read()
+            if insert_before:
+                self.assertIn(insert_before, text)
+                text = text.replace(insert_before, DEALLOC + insert_before)
+            start = text.index('class ')
+            return text[:start], text[start:]
+        header, port_before = sections(os.path.join(PAIRS, 'faithful', 'before.txt'), CHAR_VALUE)
+        _, port_after = sections(os.path.join(PAIRS, 'faithful', 'after.txt'))
+        _, load_before = sections(os.path.join(PAIRS, 'load-initialize', 'before.txt'),
+                                  '  instance-method -method ')
+        _, load_after = sections(os.path.join(PAIRS, 'load-initialize', 'after.txt'))
+        before = self.write('two-before.txt', header + load_before + port_before)
+        after = self.write('two-after.txt', header + load_after + port_after)
+        message = self.message('Swift-Port-Dropped: -[%s dealloc]: nothing left to do' % PORT_CLASS,
+                               'Swift-Port-Dropped: +[%s load]: x' % LOAD_CLASS,
+                               'Swift-Port-Dropped: +[%s initialize]: y' % LOAD_CLASS)
+        status, report, error = compare(None, before=before, after=after, message=message)
+        self.assertEqual(status, 1, report + error)
+        differences = section(report, 'DIFFERENCES:')
+        self.assertIn('class %s: removed instance-method -dealloc: Swift lists -dealloc only' % LOAD_CLASS,
+                      differences)
+        self.assertEqual(len([l for l in differences.split('\n') if l.startswith('  class ')]), 1, differences)
+        self.assertIn(CLASS + 'removed instance-method -dealloc: the commit message says: nothing left to do',
+                      section(report, 'CHECK AGAINST THE SOURCE'))
+
+    def test_only_the_named_drop_becomes_a_check(self):
+        for named, unnamed in (('initialize', 'load'), ('load', 'initialize')):
+            message = self.message('Swift-Port-Dropped: +[%s %s]: somewhere else' % (LOAD_CLASS, named))
+            status, report, error = compare('load-initialize', message=message)
+            self.assertEqual(status, 1, report + error)
+            differences = section(report, 'DIFFERENCES:')
+            self.assertIn('class %s: removed class-method +%s: a Swift class cannot implement +%s'
+                          % (LOAD_CLASS, unnamed, unnamed), differences)
+            self.assertNotIn('+' + named, differences)
+            self.assertIn('class %s: removed class-method +%s: the commit message says its work went to: somewhere '
+                          'else' % (LOAD_CLASS, named), section(report, 'CHECK AGAINST THE SOURCE'))
+
+    def test_another_failure_in_the_same_comparison_still_fails(self):
+        before, after = self.dealloc_pair('dropped-method')
+        message = self.message('Swift-Port-Dropped: -[%s dealloc]: nothing left to do' % PORT_CLASS)
+        status, report, error = compare(None, before=before, after=after, message=message)
+        self.assertEqual(status, 1, report + error)
+        differences = section(report, 'DIFFERENCES:')
+        self.assertIn(CLASS + 'removed instance-method -charValue types=c16@0:8', differences)
+        self.assertNotIn('-dealloc', differences)
+        self.assertIn(CLASS + 'removed instance-method -dealloc: the commit message says: nothing left to do',
+                      section(report, 'CHECK AGAINST THE SOURCE'))
+
+    def assert_error(self, pair, line, *texts, before=None, after=None):
+        status, report, error = compare(pair, before=before, after=after, message=self.message(line))
+        self.assertEqual(status, 2, report + error)
+        for text in texts:
+            self.assertIn(text, report + error)
+        return report + error
+
+    def test_a_line_for_a_drop_that_did_not_happen_is_an_error(self):
+        # The faithful port has no -dealloc on either side.
+        self.assert_error('faithful', 'Swift-Port-Dropped: -[%s dealloc]: nothing left to do' % PORT_CLASS,
+                          'names a drop that did not happen: the before snapshot has no instance-method -dealloc '
+                          'for class %s' % PORT_CLASS, 'ERROR: the inputs cannot be compared.')
+        # The method is still listed after the port.
+        with open(os.path.join(PAIRS, 'load-initialize', 'after.txt')) as f:
+            text = f.read()
+        load = '  class-method +load types=v16@0:8 also-implemented-by=+NSObject\n'
+        kept = text.replace('  instance-method -init ', load + '  instance-method -init ')
+        self.assertNotEqual(kept, text)
+        self.assert_error(None, 'Swift-Port-Dropped: +[%s load]: nowhere' % LOAD_CLASS,
+                          'the after snapshot still has class-method +load for class %s' % LOAD_CLASS,
+                          before=os.path.join(PAIRS, 'load-initialize', 'before.txt'),
+                          after=self.write('after-with-load.txt', kept))
+        # A class not in the snapshots.
+        self.assert_error('load-initialize', 'Swift-Port-Dropped: +[NoSuchClass load]: nowhere',
+                          'class NoSuchClass is not in the before snapshot')
+
+    def test_a_line_for_a_class_that_stayed_in_objective_c_is_an_error(self):
+        with open(os.path.join(PAIRS, 'load-initialize', 'after.txt')) as f:
+            after = self.write('after.txt', f.read().replace('language swift', 'language objc'))
+        self.assert_error(None, 'Swift-Port-Dropped: +[%s load]: nowhere' % LOAD_CLASS,
+                          'class %s did not move from Objective-C to Swift (language objc before, objc after)'
+                          % LOAD_CLASS,
+                          before=os.path.join(PAIRS, 'load-initialize', 'before.txt'), after=after)
+
+    def test_a_line_for_another_method_is_an_error(self):
+        out = self.assert_error('dropped-method', 'Swift-Port-Dropped: -[%s charValue]: not needed' % PORT_CLASS,
+                                'names -[%s charValue], but only -dealloc, +initialize and +load can be recorded '
+                                'as dropped' % PORT_CLASS)
+        self.assertNotIn('PASS', out)
+        # The right method with the wrong sign is another method too.
+        self.assert_error('load-initialize', 'Swift-Port-Dropped: -[%s load]: x' % LOAD_CLASS,
+                          'names -[%s load], but only' % LOAD_CLASS)
+
+    def test_malformed_and_repeated_lines_are_errors(self):
+        for line, text in [
+                ('Swift-Port-Dropped: -[%s dealloc]:' % PORT_CLASS, 'with no reason'),
+                ('Swift-Port-Dropped: -[%s dealloc]:   ' % PORT_CLASS, 'with no reason'),
+                ('Swift-Port-Dropped: -[%s dealloc] nothing left to do' % PORT_CLASS, 'is not of the form'),
+                ('Swift-Port-Dropped -[%s dealloc]: nothing left to do' % PORT_CLASS, 'is not of the form'),
+                ('swift-port-dropped: -[%s dealloc]: nothing left to do' % PORT_CLASS, 'is not of the form'),
+                ('Swift-Port-Dropped: [%s dealloc]: nothing left to do' % PORT_CLASS, 'is not of the form'),
+                ('Swift-Port-Dropped: -[%s  dealloc]: nothing left to do' % PORT_CLASS, 'is not of the form'),
+                ('Swift-Port-Dropped: -[dealloc]: nothing left to do', 'is not of the form')]:
+            before, after = self.dealloc_pair('faithful')
+            self.assert_error(None, line, text, before=before, after=after)
+        before, after = self.dealloc_pair('faithful')
+        status, report, error = compare(None, before=before, after=after, message=self.message(
+            'Swift-Port-Dropped: -[%s dealloc]: nothing left to do' % PORT_CLASS,
+            'Swift-Port-Dropped: -[%s dealloc]: nothing at all' % PORT_CLASS))
+        self.assertEqual(status, 2, report + error)
+        self.assertIn('names -[%s dealloc] a second time' % PORT_CLASS, error)
+
+    def test_usage(self):
+        before, after = self.dealloc_pair('faithful')
+        for args in (['--message'], ['--message', before, after], ['--msg', before, before, after]):
+            result = subprocess.run([TOOL] + args, capture_output=True, text=True, timeout=600)
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
 
 
 if __name__ == '__main__':

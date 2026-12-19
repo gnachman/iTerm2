@@ -552,8 +552,9 @@ is not seen. The before and after snapshots must come from the same
 architecture, build configuration and variant; the comparison refuses them
 otherwise.
 
-**Comparing.** `tools/swift_migration/compare_runtime_snapshots.sh <before>
-<after>` compares two snapshots. Its report has these sections, each only
+**Comparing.** `tools/swift_migration/compare_runtime_snapshots.sh
+[--message <commit message file>] <before> <after>` compares two
+snapshots (for `--message`, see “Methods a port drops” below). Its report has these sections, each only
 when it has entries: NO VERDICT (classes it gives no verdict for, with the
 reason), ERRORS, DUPLICATES, DIFFERENCES, UNCLASSIFIED DIFFERENCES
 (differences in the classes that get no verdict, for a person to check),
@@ -569,7 +570,8 @@ lists what the comparison does not cover. Exit status:
   snapshot.
 - 2: they cannot be compared: bad arguments, an unreadable or malformed
   file, snapshots from different architectures, configurations or variants,
-  or a failure of the script itself.
+  a `Swift-Port-Dropped` line in error (below), or a failure of the script
+  itself.
 
 **What must match.** The snapshot is taken before and after a `port`
 commit.
@@ -630,8 +632,10 @@ commit.
   vanishes (a check), the `MutableAtomicObject` appears as Swift storage
   with no type encoding, and the accessors' encodings are unchanged. These do not change the exit
   status. Everything else fails, including a dropped `+load` or
-  `+initialize`, which Swift cannot implement, a dropped `-dealloc`
-  (Swift lists `-dealloc` only for a class that declares `deinit`), an
+  `+initialize`, which Swift cannot implement, and a dropped `-dealloc`
+  (Swift lists `-dealloc` only for a class that declares `deinit`),
+  unless the port's commit message records the drop (below, “Methods a
+  port drops”), an
   added initializer that overrides nothing, a property that lost its
   atomicity and also changed in a way that fails on its own (it became
   readonly, or its type or ownership changed), and nonatomic becoming
@@ -642,16 +646,47 @@ commit.
   test them (`tools/swift_migration/tests/test_compare_runtime_snapshots.py`).
   A class that moves from Swift to Objective-C still gets no verdict.
 
-**Open items in the cross-language comparison.** These ports fail the
-comparison today, and there is no way yet to record that a failure has
-been accepted:
+**Methods a port drops.** A Swift class cannot carry three methods: it
+lists `-dealloc` only when it declares `deinit`, and it cannot implement
+`+initialize` or `+load`. A port that drops one records, in its commit
+message, one line per dropped method saying where its work went:
 
-- A class with an Objective-C `-dealloc` whose Swift port has no `deinit`:
-  the `-dealloc` line is removed. It fails rather than becoming a check,
-  the stricter choice, until there is a way to record that nothing
-  `-dealloc` did is still needed.
-- A class that implements `+load` or `+initialize`, which a Swift class
-  cannot implement.
+```
+Swift-Port-Dropped: -[Class dealloc]: nothing left to do
+Swift-Port-Dropped: +[Class initialize]: <the replacement, such as a lazy static>
+Swift-Port-Dropped: +[Class load]: <the replacement, such as an explicit call at startup>
+```
+
+`Class` is the class's runtime name, as its snapshot's `class` line
+writes it. The reason is free text and must not be empty: “nothing left
+to do” for a `-dealloc` that only released, otherwise where the work
+went. The reason is the rest of that line only; a line after it that
+does not begin with the key is prose, so a wrapped reason is harmless
+there. The lines go in a paragraph of their own, before the paragraph of
+the `Swift-Port` trailer: git reads the last paragraph as trailers only
+when every line in it is one, so a wrapped reason in the trailer's
+paragraph would hide the unit's trailer from git, and `gate_lints.py
+--message` reports a message whose `Swift-Port` trailer git does not
+read. `compare_runtime_snapshots.sh --message <message
+file> <before> <after>` reads them and turns exactly the drops they name
+into CHECK AGAINST THE SOURCE items, with the reason, which do not change
+the exit status. A drop no line names still fails. A line naming any
+other method, a line not of this exact form (a line whose letters and
+digits begin `swiftportdropped`, in any case, is taken to be meant as
+one, unless it begins with a space or a tab: an indented line, such as
+an example quoted in a message, is not read), a repeated line, and a line naming a drop that did not happen (the
+class did not move from Objective-C to Swift between the snapshots, or
+the method is not listed before or is still listed after) are errors
+(exit 2), so that a stale line cannot stand. Without `--message` every
+such drop fails, as before. `gate_lints.py --message` checks the same
+form and also that the staged change deletes the named class's
+`@implementation` (a category's does not count), so a line naming a
+class the commit does not port is a finding. The author writes the lines
+and the reviewer verifies each against the deleted Objective-C
+([lifecycle.md §1](lifecycle.md), step 5). Only a comparison of a class
+that moves from Objective-C to Swift reads them: a category's `+load`
+dropped while its class stays in Objective-C still fails. The owner,
+2026-12-19, answered “1” to recording a reviewed acceptance (decisions.md).
 
 The snapshots come from arm64 only. On x86_64 swiftc encodes `Bool` as `c`,
 as clang encodes `BOOL` there (read with `otool -ov` from an Intel build in
