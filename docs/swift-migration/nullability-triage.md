@@ -319,7 +319,7 @@ named; "0" means no Swift call site has to change.
 | N10 text view events and views | `sources/TerminalView/PTYTextView+ARC.h`, `PTYMouseHandler.h`, `SessionView.h`, `iTermFakeWindowTitleLabel.h`, `iTermImageView.h`, `sources/ContextMenu/iTermTextViewContextMenuHelper.h` | 11 | 0 in the database (two returns) | annotate. **Done** (unit `nullability-n10-text-view-events`): all 11 claims made nullable. The only one Swift uses is `addSubviewBelowFindView:` (the right gutter controller, the chat mention picker, two workgroup overlays and two tests), always with a non-optional view, so every call compiles unchanged; the two protocols have one Objective-C conformer each (`PTYTextView`), in files outside `NS_ASSUME_NONNULL`. `-addSubviewBelowFindView:` tolerates nil only because AppKit's `-addSubview:` (declared nonnull) happens to ignore it; `iTermFakeWindowTitleLabel.windowIcon` is a further false outward claim, not visible to Swift, left for a later unit |
 | N11 categories and data structures | `sources/Categories/NSColor+iTerm.h`, `NSStringITerm.h`, `NSTableView+iTerm.h`, `NSURL+iTerm.m`, `sources/DataStructuresAlgorithms/IntervalTree.h`, `iTermOrderedDictionary.h`, `sources/Keyboard/iTermKeyMappings.h`, `iTermKeystroke.h` | 14 | 0 in the database (two returns: `firstComposedCharacter:`, `keyMappingsForProfile:`) | annotate. **Done** (unit `nullability-n11-categories-data-structures`): all 14 claims made nullable. No Swift line failed to compile: every changed parameter is inward, and no Swift code reads `firstComposedCharacter:` or `keyMappingsForProfile:`; `NSURL+iTerm.m`'s `URLWithUserSuppliedStringImpl:` is file-local and its public caller was already nullable |
 | N12 infrastructure, external attributes | `sources/ExternalSessionState/iTermExternalAttributeIndex.h`, `.m`, `sources/FileTransfer/TransferrableFile.h`, `sources/Infrastructure/iTermWarning.h`, `sources/InputBroadcasting/iTermBroadcastInputHelper.h`, `sources/ScreenChar/ScreenCharArray.h` | 8 | 0 in the database (two returns: `warningHandler`, `domainContainingSession:`) | annotate. **Done** (unit `nullability-n12-infrastructure`): all 8 claims made nullable, plus the `instancetype` return of `+[iTermUniformExternalAttributes withAttribute:]`. That return is the only Swift fallout: `ModernTests/LineBlockTests.swift` maps with `flatMap` instead of `map`, and four tests in `ModernTests/iTermExternalAttributeIndexEqualityTests.swift` unwrap it with `XCTUnwrap`; none of them passes nil, so they test the same thing. The changes are to declarations only; no code read per cell by the renderer changed (whether this unit counts as part of H1 was not confirmed with the orchestrator) |
-| N13 tab bar and pidinfo | `ThirdParty/PSMTabBarControl/source/PSMMinimalTabStyle.h`, `PSMTabStyle.h`, `PSMYosemiteTabStyle.h`, `pidinfo/iTermGitClient.m` | 4 | 0 (one Swift declaration shares `closeButtonRectForTabCell:`; check it is not a `PSMTabStyle` conformer) | annotate. **Partly done** (unit `nullability-n13-pidinfo`): the `pidinfo/iTermGitClient.m` row is made by declaring `-[iTermGitClient repo]` nullable in `pidinfo/iTermGitClient.h`, which removes the `_Nonnull` from its synthesized ivar; its readers already test it. The three `ThirdParty/PSMTabBarControl` rows wait for the owner: the tab bar is frozen while a large change to it is in progress elsewhere (owner queue Q12) |
+| N13 tab bar and pidinfo | `ThirdParty/PSMTabBarControl/source/PSMMinimalTabStyle.h`, `PSMTabStyle.h`, `PSMYosemiteTabStyle.h`, `pidinfo/iTermGitClient.m` | 4 | 0 (one Swift declaration shares `closeButtonRectForTabCell:`; check it is not a `PSMTabStyle` conformer) | annotate. **Partly done** (unit `nullability-n13-pidinfo`): the `pidinfo/iTermGitClient.m` row is made by declaring `-[iTermGitClient repo]` nullable in `pidinfo/iTermGitClient.h`, which removes the `_Nonnull` from its synthesized ivar; its readers already test it. The three `ThirdParty/PSMTabBarControl` rows waited while the tab bar was frozen; the owner lifted the freeze on 2026-11-23, and section 12 judged and fixed them |
 | H1 Metal renderer (owner first) | `sources/MetalRenderer/...` (9 files) | 28 | 0 in the database; the `iTermMetalViewDelegate` Swift protocol parameter becomes optional, and its Objective-C conformer `-[iTermMetalDriver metalView:drawableSizeWillChange:]` (`iTermMetalDriver.m:410`, explicit `nonnull`) must change in the same commit or the compiler warns of a nullability mismatch | annotate, hot path. **Done** (unit `nullability-h1-metal`, owner approval of 2026-11-20 for hot-path files): all 28 claims made nullable, with the implementations under `NS_ASSUME_NONNULL` annotated to match and the conformer changed. The renderer, glue and per-frame state headers are not visible to Swift; the one Swift change is the protocol parameter, whose two Swift callers pass `self`. No Swift hot-path site gained an unwrap, and the generated Objective-C code is identical |
 | H2 screen, line buffer, metadata (owner first) | `sources/VT100Screen/...`, `sources/LineBuffer/...`, `sources/VT100/iTermMetadata.h` (9 files) | 14 | 0 in the database (five returns: `-[VT100Screen namedMarks]`, `screenSSHLocation`, `bidiInfoForLine:`, `lastBlock`, `firstBlock`) | annotate, hot path. **Done** (unit `nullability-h2-screen-linebuffer`, owner approval of 2026-11-20 for hot-path files): all 14 claims made nullable. No app Swift code reads the five returns or passes an implicitly unwrapped value to the ten parameters; the two Swift test conformers of `VT100ScreenDelegate` (`VT100ScreenTests.swift`, `PerformanceTests.swift`) now return `String?`. No Swift hot-path site gained an unwrap, and the generated Objective-C code is identical |
 | H3 drawing (owner first) | `sources/Drawing/iTermSharedImageStore.h`, `iTermTextDrawingHelperDelegate.h`, `BidiDisplayInfo.swift` | 4 | 0 in the database | annotate, hot path. **Done** (unit `nullability-h3-drawing`, owner approval of 2026-11-20 for hot-path files): the 4 claims and the `image` property found beside them made nullable. No Swift line failed to compile and no Swift code reads the changed outward positions; the Swift conformer `TextClipDrawing` now declares an optional return (it still always returns a color), and `iTermBidiDisplayInfo.init(_:)` returns nil for a nil dictionary at a guard, which is what the hidden nil gave before. No Swift hot-path site gained an unwrap |
@@ -466,7 +466,7 @@ Classes: A, our claim is wrong (made nullable); B, nil passed to Apple's
 declaration (guarded, keeping today's result); C, caller bug against a
 right claim (bugs.md); D, nil passed to a non-optional Swift parameter;
 E, only a test passes the nil; P, in `ThirdParty/PSMTabBarControl`,
-frozen (owner queue Q12), reported only. Entries are numbered in the order
+frozen until 2026-11-23 (decisions.md), reported only. Entries are numbered in the order
 of the baseline as generated.
 
 | # | Function (file) | Declared | Class | What was done |
@@ -581,8 +581,8 @@ the interval tree, a prompt start); none is per character or per frame.
 word of 2026-11-22 allows guards on hot paths; these are named so they
 can be measured.
 
-**What remains** is in the baseline with a note on each entry, and in
-owner-queue.md Q28.
+**What remains** was in the baseline with a note on each entry, and was
+put to the owner; section 13 has his answer.
 
 ## 12. The tab bar, 2026-11-23
 
@@ -707,7 +707,7 @@ records their tab bar and touch bar sites.
 
 ## 13. The baseline outside the tab bar brought to zero (2026-11-23)
 
-On the owner's word of 2026-11-23 (owner-queue.md Q28: “fix tests that
+On the owner's word of 2026-11-23 (decisions.md: “fix tests that
 pass bogus nil values, fix the real caller bugs, analyze the 4
 VT100SavedColorsSlot instances, and correct calls to Apple methods that
 improperly pass nil”), the 18 entries of section 11.2 outside
@@ -759,8 +759,8 @@ it is (PTYSession skips a nil color). The parameters and getters are now
 optional, with a hand-written Codable conformance that writes the same keys,
 in the same order, and the same empty archive for a missing color, and still
 requires all four on decoding, so nothing observable changed. Storing a
-missing color as an absent key and restoring it as unset is owner-queue.md
-Q28. (2026-11-24: the decoding was fixed upstream by the owner's commit
+missing color as an absent key and restoring it as unset was agreed by
+the owner (decisions.md, 2026-11-23). (2026-11-24: the decoding was fixed upstream by the owner's commit
 “Keep a saved colors slot when one of its colors is missing”, with the
 stored form unchanged; bugs.md, “nil reaches non-optional Swift parameters
 from Objective-C”.)

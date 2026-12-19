@@ -345,8 +345,8 @@ its conditions say.
   file reads, so an import through another header is seen. It records no
   references to protocols, typedefs, enums or extern constants, so T10
   does not see a reserved file that uses only those. The owner approved
-  both on 2026-12-08 (R8 in
-  owner-queue.md), after `NSString(CommonAdditions)` printed trivial and
+  both on 2026-12-08 (proposal R8,
+  decisions.md), after `NSString(CommonAdditions)` printed trivial and
   met each in its port. Being named in the sdef, a
   xib, a selector string or the registry does not stop a trivial unit; the
   trivial path's runtime evidence covers it instead. Whatever its size, a
@@ -681,9 +681,6 @@ batches"). The author reports the exact `pbxproj_swap.py` command it
 ran, the orchestrator records the unit with those arguments, and the tool
 refuses arguments that do not make the author's project-file change.
 
-Still needed: the triage of the nullability report that every test creating a `PTYSession` reaches
-(bugs.md; owner queue Q23 item 12).
-
 ## 4. Dossier length
 
 A dossier lists what was found. A check that found nothing gets one line
@@ -747,7 +744,7 @@ run, and said “Yes, please do”.
    `whole_suite.sh` has it) with both groups compiled in, recovering, and
    gives three verdicts: the tests, as for the plain suite; nullability,
    failing on a nullability report outside the nullability baseline
-   ([nullability.md §7](nullability.md); owner-queue.md Q26); and integer,
+   ([nullability.md §7](nullability.md)); and integer,
    collected and informational ([integer-findings.md](integer-findings.md)).
    The script's header gives the exit statuses. Since 2026-12-15 each
    gate runs its whole suite and its targeted tests with the nullability

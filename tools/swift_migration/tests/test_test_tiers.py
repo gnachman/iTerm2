@@ -337,7 +337,7 @@ class ProposeRemovalsTests(Base):
     fast tier runs (fast_tests.sh --no-skip: mode fast-full, the default),
     or plain runs. A fast-tier run skips these tests, so it is no evidence."""
 
-    LIST = ("FramerFlowTwoHopSimulationTests  owner decision (owner-queue.md Q22)\n"
+    LIST = ("FramerFlowTwoHopSimulationTests  owner decision (decisions.md, recorded 2026-12-19)\n"
             "SlowTests/testA  ceiling: median 10.000 s, max 12.000 s in 3 asan runs\n"
             "MidTests/testM  one second: median 2.000 s, max 3.000 s in 3 asan runs\n"
             "GoneTests/testG  one second: median 1.500 s, max 2.000 s in 3 asan runs\n")

@@ -304,8 +304,9 @@ aborting form is for targeted classes only: a whole-suite run in it on
 everything, suppressed or not, and fails nothing, for triage.
 
 The baseline is the known, not yet triaged violations. It was proposed by
-the migration on 2026-11-23, and judging the closing checks against it awaits the
-owner's confirmation (owner-queue.md Q26). The app has several hundred
+the migration on 2026-11-23. That evening every entry was fixed on the
+owner's word, and since then it has been empty and an entry is added only
+with his word (decisions.md, 2026-11-23 and 2026-12-08). At the time, the app had several hundred
 untriaged violations (the collection of nullability-triage.md section 1
 found 1,794 reports at 364 locations), and without a baseline every
 session's closing checks would fail on reports that have nothing to do with the unit. It

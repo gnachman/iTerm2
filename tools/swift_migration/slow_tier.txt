@@ -18,11 +18,11 @@
 # entries are expected to shrink once enough runs of fast_tests.sh --no-skip
 # exist (test-tiers.md section 3).
 
-# The framer two-hop simulations. The owner's decision (owner-queue.md Q22)
+# The framer two-hop simulations. The owner's decision (decisions.md, recorded 2026-12-19)
 # covers the two slowest tests of the suite; the other eight are here by the
 # one-second rule like the entries at the end of this file.
-FramerFlowTwoHopSimulationTests/testANestedFloodRecoversWhenAJitteryOuterHopSpeedsUp  owner decision (owner-queue.md Q22): one of the two slowest tests; median 224.329 s, max 270.949 s in 21 asan runs; 28.457 s alone with asan on 2026-11-22 (load average about 50) after unit slow-tests-over-5s ran its 15 simulations per jitter at once
-FramerFlowTwoHopSimulationTests/testANestedFloodRecoversWhenTheOuterHopSpeedsUpAtAnyMoment  owner decision (owner-queue.md Q22): one of the two slowest tests; median 98.388 s, max 122.293 s in 21 asan runs; 12.727 s alone with asan on 2026-11-22 (load average about 50) after unit slow-tests-over-5s ran its 15 simulations per jitter at once
+FramerFlowTwoHopSimulationTests/testANestedFloodRecoversWhenAJitteryOuterHopSpeedsUp  owner decision (decisions.md, recorded 2026-12-19): one of the two slowest tests; median 224.329 s, max 270.949 s in 21 asan runs; 28.457 s alone with asan on 2026-11-22 (load average about 50) after unit slow-tests-over-5s ran its 15 simulations per jitter at once
+FramerFlowTwoHopSimulationTests/testANestedFloodRecoversWhenTheOuterHopSpeedsUpAtAnyMoment  owner decision (decisions.md, recorded 2026-12-19): one of the two slowest tests; median 98.388 s, max 122.293 s in 21 asan runs; 12.727 s alone with asan on 2026-11-22 (load average about 50) after unit slow-tests-over-5s ran its 15 simulations per jitter at once
 FramerFlowTwoHopSimulationTests/testASlowOuterHopBoundsCtrlCAtTheInnerHost  one second: 1.832 s alone with asan on 2026-11-22 after unit slow-tests-over-5s ran its 14 simulations at once (14.165 s before, same conditions); median 17.323 s, max 22.039 s in 21 asan runs
 FramerFlowTwoHopSimulationTests/testAJitteryOuterHopStillBoundsCtrlC  one second: 1.360 s alone with asan on 2026-11-22 after unit slow-tests-over-5s ran its 12 simulations at once (8.909 s before); median 10.000 s, max 12.681 s in 21 asan runs
 FramerFlowTwoHopSimulationTests/testFloodsOnBothHostsShareTheOuterHop  one second: 0.917 s and 1.042 s in two runs alone with asan on 2026-11-22 after unit slow-tests-over-5s ran its 14 simulations at once (6.254 s before); median 7.303 s, max 9.408 s in 21 asan runs

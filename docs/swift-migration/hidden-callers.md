@@ -395,8 +395,7 @@ unless `--allow-unreviewed` is given, on an UNREVIEWED row. By the owner's
 decision of 2026-11-20 ([decisions.md](decisions.md)) the readings live in
 this file, not in the reflective-site registry, which points to it, and
 anything unexpected or surprising about a macro that porting will need is
-also written as a comment in the code at the macro's definition. Whether
-UNREVIEWED rows fail the gate is still open for the owner. The table above counted multi-line macros only. The lint covers
+also written as a comment in the code at the macro's definition. The table above counted multi-line macros only. The lint covers
 the macros of these kinds that a captured unit reads, in the captured
 configuration. It does not see macros in code that no unit compiles
 (`STOPWATCH_START` and `STOPWATCH_LAP` in `DebugLogging.h`, the

@@ -19,8 +19,8 @@
 #                  (sanitizer_summary.py --fail-on-reports
 #                  --nullability-baseline) compares them with
 #                  docs/swift-migration/nullability-baseline.tsv, the known,
-#                  not yet triaged violations (proposed 2026-11-23, awaiting
-#                  the owner's confirmation; owner-queue.md Q26), keyed by
+#                  not yet triaged violations (empty since 2026-11-23; an
+#                  entry needs the owner's word, decisions.md), keyed by
 #                  check kind, file, function, message and the declaring
 #                  header's base name, not line (the file's header says
 #                  what still shares an entry). A report outside it fails

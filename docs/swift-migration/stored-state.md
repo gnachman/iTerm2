@@ -11,7 +11,7 @@ because people downgrade.
   arrangements, restorable state, `NSCoding` archives, user defaults, profile
   JSON, and any file formats the app writes. It is committed at
   `tests/stored-state-corpus/`, with a `manifest.json` giving each file's
-  origin; owner queue Q18 may move it. It was sanitized with
+  origin, where the owner chose to keep it (2026-11-20, decisions.md). It was sanitized with
   `tools/swift_migration/stored_state_sanitize.py`, which replaces private
   values with placeholders of the same length and keeps the structure, and
   not with `tools/sanitize_iterm2_plist.py`, which removes keys and replaces

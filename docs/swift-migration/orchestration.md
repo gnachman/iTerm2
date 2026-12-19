@@ -1046,9 +1046,9 @@ script's header is its manual):
   fails on every report outside the nullability baseline
   (`docs/swift-migration/nullability-baseline.tsv`, [nullability.md
   §7](nullability.md)), listing the tests where the stack shows them.
-  Judging this run against the baseline was proposed on 2026-11-23 and
-  awaits the owner's confirmation (owner-queue.md Q26); until he answers,
-  a report outside the baseline fails the closing checks. It was first
+  A report outside the baseline fails the closing checks. The baseline
+  has been empty since the evening of 2026-11-23, and an entry is added
+  only with the owner's word (decisions.md, 2026-11-23 and 2026-12-08). It was first
   generated on 2026-11-23 (69 entries). Generate or refresh it in the
   checkout that ran the whole-suite `--collect` run, with that checkout's
   script (or pass `--root`):

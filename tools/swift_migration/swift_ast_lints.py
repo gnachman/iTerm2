@@ -4,8 +4,8 @@
 
 Part of the Objective-C to Swift migration. The token lints
 (swift_lints.py) stay the fast check on a staged change; these lints run
-alongside them, for the rules that need types (owner-queue.md Q20 items 2
-and 6, answered 2026-11-20). They read the JSON AST the compiler dumps
+alongside them, for the rules that need types (decisions.md, the owner's
+answers of 2026-11-20, recorded on 2026-12-19). They read the JSON AST the compiler dumps
 (-dump-ast -dump-ast-format json) through a streaming reader,
 codedb/swiftreader/swift_ast_facts.cpp, which prints one line per node the
 lints need; this script turns those into findings.
@@ -22,7 +22,7 @@ THE LINTS
       exactly the placement swift_lints.py accepts for unsafe-pointer-unmarked
       (a marker comment, alone or at the end of a line, covers the line below
       it; a marker at the end of the converting line does not cover that
-      line). translation-rules.md section 8; owner-queue.md Q20 item 6.
+      line). translation-rules.md section 8; decisions.md 2026-11-20.
   iuo-objc-implicit-unwrap
       A value of an implicitly unwrapped type that the compiler force-unwraps
       implicitly (force_value_expr with implicit_iuo_unwrap), where the
@@ -194,7 +194,7 @@ WRITTEN_AGAINST = _written_against()
 
 LINTS = OrderedDict([
     ('unsafe-pointer-arg-unmarked',
-     'translation-rules.md section 8; owner-queue.md Q20 item 6: an argument converted implicitly to an unsafe '
+     'translation-rules.md section 8; decisions.md 2026-11-20: an argument converted implicitly to an unsafe '
      'pointer (&x, an array or &array, a string) needs "// SWIFT-MIGRATION-UNSAFE(hot): <reason>", '
      '"// SWIFT-MIGRATION-UNSAFE(system): <reason>" or "// SWIFT-MIGRATION-SHIM: <reason>" on the line above, '
      'placed as swift_lints.py requires'),
@@ -266,8 +266,8 @@ CLASSIFICATION = [
     ('An implicitly unwrapped property other than an outlet is listed in the commit message', 'review',
      'a property of the commit message'),
     ('A SWIFT-MIGRATION-IUO site is removed once it is no longer needed', 'review', 'a question of meaning'),
-    ('The rule for which files are migration files', 'review', 'provisional until the pilot; shared with '
-     'swift_lints.py'),
+    ('The rule for which files are migration files', 'review', 'the trailer history (decisions.md, 2026-12-19); '
+     'shared with swift_lints.py'),
     ('A SWIFT-MIGRATION-UNSAFE(hot) marker names the measurement that justifies it', 'review',
      'a question of meaning'),
     ('A port of a function over about 150 lines carries an Oversize-Port trailer', 'review',

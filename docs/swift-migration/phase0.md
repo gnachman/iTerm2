@@ -265,8 +265,9 @@ open class Foo : NSObject {
 
 ## 6. Lints for migration Swift
 
-Applied to files created by `port` commits (tracked by a marker comment or by
-the trailer history, to be decided in the pilot). The lints are
+Applied to files created by `port` commits, which are identified by the
+trailer history, not by a marker comment (the owner, 2026-12-19,
+decisions.md). The lints are
 `tools/swift_migration/swift_lints.py`. It uses the trailer history: a Swift
 file is a migration file when a commit with a `Swift-Port:` trailer of
 `kind=port` added it, with rules for renames, code carried into new files,
@@ -298,8 +299,8 @@ with the reason. They fail the gate on:
   `unsafeBitCast`, `Unmanaged`, and `OpaquePointer`. The marker on a call
   that passes `&x` to a pointer parameter is to be enforced by type-aware
   lints on the Swift AST, which knows whether `&x` becomes a pointer or an
-  `inout`; until that unit is done it is a review item (owner queue Q20
-  item 6). A pointer type in the signature of an `override` (its
+  `inout`: `swift_ast_lints.py` checks it (`unsafe-pointer-arg-unmarked`;
+  decisions.md, 2026-11-20, recorded on 2026-12-19). A pointer type in the signature of an `override` (its
   parameter types, result or property type, and where clause) needs no
   marker, because the overridden declaration already contains it, as in
   `NSFormatter`'s `isPartialStringValid(_:newEditingString:errorDescription:)`.

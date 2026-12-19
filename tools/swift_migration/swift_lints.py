@@ -210,11 +210,12 @@ var in backticks is a name. There is no marker for it. A file-scope var with an
 implicitly unwrapped type gets both findings; a file-scope let is not reported
 until the owner confirms whether it is banned too.
 
-Decided but not implemented here (owner-queue.md Q20, answered 2026-11-20):
-the unsafe marker on &x passed to a pointer parameter is to be enforced by
-type-aware lints on the Swift AST, a later unit, and until then is a review
-item; the rule for which files are migration files stays provisional until
-the pilot. A "Not checked by this tool" section
+Decided and checked elsewhere (decisions.md, 2026-11-20 and 2026-12-19):
+the unsafe marker on &x passed to a pointer parameter is enforced by
+type-aware lints on the Swift AST, swift_ast_lints.py
+(unsafe-pointer-arg-unmarked), not by this tool; the rule for which files are
+migration files is the trailer history, which this tool applies. A "Not
+checked by this tool" section
 names every rule the documents ask a lint (or a check of Swift text) to
 enforce that this tool does not, with the reason.
 
@@ -301,13 +302,13 @@ MIGRATION_RULE = ('A Swift file is a migration file when a commit reachable from
                   '--allow-incomplete-history is given. Source: phase0.md section 6 ("files created by port '
                   'commits"), read narrowly: no marker comment for this is defined in the documents.')
 
-# Decisions that this tool does not implement (owner-queue.md Q20, answered 2026-11-20). Printed by --help; each is
-# also a row of NOT_CHECKED.
+# Decisions that this tool does not implement itself (decisions.md, 2026-11-20 and 2026-12-19). Printed by --help;
+# each is also a row of NOT_CHECKED.
 DECIDED_NOT_IMPLEMENTED = (
-    'Decided but not implemented here: the unsafe marker on &x passed to a pointer parameter is to be enforced by '
-    'type-aware lints on the Swift AST, a later unit, and until then is a review item (owner-queue.md Q20 item 6); the '
-    'rule for which files are migration files stays provisional until the pilot, and this tool applies the trailer '
-    'history meanwhile (owner-queue.md Q20 item 3). To find every implicitly unwrapped type marked with SWIFT-MIGRATION-IUO, run '
+    'Decided and checked elsewhere: the unsafe marker on &x passed to a pointer parameter is enforced by '
+    'type-aware lints on the Swift AST, swift_ast_lints.py unsafe-pointer-arg-unmarked, not by this tool '
+    '(decisions.md, 2026-11-20); the rule for which files are migration files is the trailer history, which this '
+    'tool applies (decisions.md, 2026-12-19). To find every implicitly unwrapped type marked with SWIFT-MIGRATION-IUO, run '
     'swift_lints.py --list-iuo. A file-scope let is not reported until the owner confirms whether it is banned too '
     '(decisions.md, 2026-11-20); a file-scope var is reported by file-scope-var.')
 
@@ -365,11 +366,11 @@ NOT_CHECKED = [
      'phase0.md section 6; translation-rules.md section 1; swift_ast_lints.py integer-arithmetic checks it',
      'needs the compiler: the operand types decide whether an operator is integer arithmetic'),
     ('Calling an imported API whose signature takes a pointer (for example &x to an out-parameter) '
-     'needs the unsafe marker', 'translation-rules.md section 8; owner-queue.md Q20 item 6',
+     'needs the unsafe marker', 'translation-rules.md section 8; decisions.md 2026-11-20',
      'needs the compiler: "&x" passed to an inout parameter and to a pointer parameter look the same. Decided '
-     '(owner, 2026-11-20): it is to be enforced by type-aware lints on the Swift AST, a later unit, since the '
-     'AST says whether &x becomes a pointer or an inout; until then it is a review item. Uses that name an '
-     'unsafe pointer API are checked'),
+     '(owner, 2026-11-20): it is enforced by type-aware lints on the Swift AST, swift_ast_lints.py '
+     'unsafe-pointer-arg-unmarked, since the AST says whether &x becomes a pointer or an inout. Uses that name an '
+     'unsafe pointer API are checked here'),
     ('Use of an implicitly unwrapped value from Objective-C without binding it first',
      'phase0.md section 6; nullability.md section 4',
      'needs the compiler: which declarations are imported as implicitly unwrapped is in the importer'),
@@ -433,9 +434,9 @@ NOT_CHECKED = [
      'a question of meaning; the lint requires a non-empty reason, and --list-iuo lists every marked site and '
      'every marker that covers no implicitly unwrapped type'),
     ('The rule for which files are migration files (a marker comment or the trailer history)',
-     'phase0.md section 6; owner-queue.md Q20 item 3',
-     'provisional until the pilot (owner, 2026-11-20); this tool applies the trailer history as described under '
-     '"Migration files", and that logic is not a settled rule'),
+     'phase0.md section 6; decisions.md 2026-12-19',
+     'the trailer history is the rule (owner, 2026-12-19); this tool applies it as described under '
+     '"Migration files", and swift_ast_lints.py shares it'),
     ('A SWIFT-MIGRATION-UNSAFE(hot) marker names the measurement that justifies it',
      'README.md section 2; translation-rules.md section 8',
      'a question of meaning; the lint requires a non-empty reason'),

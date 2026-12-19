@@ -1191,8 +1191,9 @@ ROOT_HINT = "run with the same checkout's script, or pass --root"
 NULLABILITY_BASELINE_PREAMBLE = """\
 # Nullability sanitizer baseline: the known, not yet triaged report
 # locations that a nullability run of tools/swift_migration/sanitizer_tests.sh
-# accepts. PROPOSED by the migration on 2026-11-23; judging gate step 7
-# against it awaits the owner's confirmation (owner-queue.md Q26). Compared
+# accepts. Proposed by the migration on 2026-11-23; it has been empty since
+# that evening, and an entry is added only with the owner's word
+# (docs/swift-migration/decisions.md, 2026-11-23 and 2026-12-08). Compared
 # after the run by sanitizer_summary.py --nullability-baseline; nothing is
 # hidden at run time (the runtime suppressions file is separate and stays
 # empty).

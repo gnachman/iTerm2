@@ -160,7 +160,7 @@ then runs the body with no lock, as `@synchronized(nil)` does.
     is nil, and yields that same object to lock. It is in place at the 50 of
     those sites that are in `sources/`, so nightly builds report nil locks
     now. The other two, ivar sites in `pidinfo/`, are not wrapped because
-    that target has no beta assertion (owner queue Q18). Two sites among the
+    that target has no beta assertion (the owner, 2026-11-20, decisions.md). Two sites among the
     rest whose lock can be nil are in [bugs.md](bugs.md).
   - A new `@synchronized` statement, by anyone and for any reason, locks on
     `self`, on a class object (`[Foo class]`, `Foo.class`, `[self class]`,

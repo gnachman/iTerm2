@@ -128,7 +128,12 @@ measures time.
   agent debug it. It is never retried until it passes. Deleting or
   weakening a test, or disabling one for any other reason, still needs the
   owner.
-- The fast tier has a wall-clock budget, including the build. It is set
+- The fast tier has a wall-clock budget for its tests; the build's time
+  is reported separately and not counted (the owner, 2026-12-19,
+  decisions.md). `fast_tests.sh` does not do this yet: it still prints,
+  and with `--enforce-budget` enforces, the whole command's time against
+  the budget, build included, until a `tool` change makes it time the
+  tests alone (claims.md). It is set
   once the fast tier has been measured in Phase 0, at the measured time plus
   a quarter. A commit that pushes the fast tier over budget fails the gate
   until the offending test is fixed or reassigned. The budget is 300 s

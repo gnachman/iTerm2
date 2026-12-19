@@ -2154,7 +2154,7 @@ class RealTreeSmokeTest(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Implicitly unwrapped types outside properties (decisions.md, 2026-11-20; owner queue Q20 item 1)
+# Implicitly unwrapped types outside properties (decisions.md, 2026-11-20)
 
 # Each fixture: (name, source, the lint's findings as (line, column, lint), what the compiler says).
 # The compiler check (IuoCompilerTests, run with SWIFT_LINTS_COMPILER_CHECK=1) runs xcrun swiftc -parse on every
@@ -2463,18 +2463,18 @@ class DecidedNotImplementedTests(unittest.TestCase):
         pointer = [w for r, w in rows.items() if '&x' in r]
         self.assertEqual(len(pointer), 1)
         self.assertIn('type-aware lints on the Swift AST', pointer[0])
-        self.assertIn('review item', pointer[0])
+        self.assertIn('swift_ast_lints.py unsafe-pointer-arg-unmarked', pointer[0])
         rule = [w for r, w in rows.items() if 'which files are migration files' in r]
         self.assertEqual(len(rule), 1)
-        self.assertIn('provisional until the pilot', rule[0])
+        self.assertIn('the trailer history is the rule', rule[0])
 
     def test_help_states_the_decisions(self):
         r = GitRepo()
         self.addCleanup(r.cleanup)
         flat = ' '.join(r.run('--help')[1].split())
-        self.assertIn('the unsafe marker on &x passed to a pointer parameter is to be enforced by type-aware lints '
+        self.assertIn('the unsafe marker on &x passed to a pointer parameter is enforced by type-aware lints '
                       'on the Swift AST', flat)
-        self.assertIn('the rule for which files are migration files stays provisional until the pilot', flat)
+        self.assertIn('the rule for which files are migration files is the trailer history', flat)
         self.assertIn('--list-iuo', flat)
 
 

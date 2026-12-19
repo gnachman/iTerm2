@@ -105,9 +105,15 @@ runs.
 
 The 77 s was that run's whole-command wall time times 1.25, as
 test-speed.md section 3 then set the budget; the 300 s is the owner's fixed
-figure, not derived from a run. A cold build is not in either: whether one is to be budgeted
-is not decided (owner-queue.md Q24 item 3; the ceiling and the malloc
-settings are Q23 item 4). An untimed run a quarter of an hour earlier on
+figure, not derived from a run. A cold build is not in either: the budget
+covers the tests only, and the build's time is reported separately (the
+owner, 2026-12-19, decisions.md); `fast_tests.sh` still prints, and with
+`--enforce-budget` enforces, the whole command's time, build included,
+until a `tool` change makes it time the tests alone (claims.md).
+The 10-second ceiling is judged by a test's median (the owner,
+2026-11-22), and the tier keeps `MallocScribble`, `MallocGuardEdges` and
+`NSZombieEnabled`, its only memory checking since it runs without the
+address sanitizer (the owner, 2026-12-19). An untimed run a quarter of an hour earlier on
 the same machine also passed with no test at or over ten seconds.
 
 ## 2. The data (2026-11-20)
@@ -212,7 +218,8 @@ took out 27 and replaced one test with seven of the eight it split it into
 and another with one of the four, section 4):
 
 - The ten tests of `FramerFlowTwoHopSimulationTests`, each listed: the two
-  slowest by the owner's decision (owner-queue.md Q22), the other eight by
+  slowest by the owner's decision (decisions.md, 2026-11-20, recorded on
+  2026-12-19), the other eight by
   the one-second rule (medians 1.3 to 17 s).
   Since 2026-11-23 the class skips itself unless
   `ITERM2_FRAMER_SIMULATION_TESTS=1` is set, and runs its simulations one
@@ -414,14 +421,14 @@ machine:
 
 1. **The framer two-hop simulations** (`FramerFlowTwoHopSimulationTests`,
    233 s, 108 s, 20 s, 9.6 s, 8.6 s and less). Each simulation steps both
-   `FramerFlowController`s every simulated millisecond, and owner-queue.md
-   Q22 records 91 percent of the time inside `FramerFlowController`. There
+   `FramerFlowController`s every simulated millisecond, and about 91
+   percent of the time is spent inside `FramerFlowController`. There
    is no sleep, wait or repeated setup to remove, and no clock to inject
    (the simulation already runs on simulated time). Making it fast means
    an event-driven loop that jumps to the next arrival or tick, which
    changes when the controllers are called and so what is simulated, or
    making `FramerFlowController` itself cheaper, which the owner ruled out
-   (Q22). Fewer speed-up moments would weaken it. The owner put the two
+   (decisions.md). Fewer speed-up moments would weaken it. The owner put the two
    slowest in the slow tier; the others are there by the one-second rule.
 2. **`PSMTabGroupDragInvariantTests/testEveryPairOfItems`** (26 s). A
    deliberate exhaustive check (64 bar layouts, every draggable group, a
@@ -465,10 +472,10 @@ evidence that each still fails when it should is below the table.
 | `SwiftyStringTextFieldRenameTests/test_renameAfterReuseUpdatesTheField` | The same | The same | 5.11 | 0.003 |
 | `PSMTabGroupDragInvariantTests/testEveryPairOfItems` | 64 layouts in one test; a third of the time was the test's own fingerprint of the bar, made on every hold tick though only the last 8 of 24 are compared | Split into eight tests, one per first building block, the same 64 layouts in the same order, plus a test that there are still 8 building blocks; the fingerprint is made in one pass over the bar's array, and only on the 8 compared ticks (every tick still runs) | 22.8 | eight tests, 0.73 to 3.23 by the median of three class runs (seven at a second or more, listed) |
 | `PSMTabGroupDragTests/testStillMouseBeforeParentChipSettlesWhenDraggingCollapsedSubgroup` | 141 mouse positions in one test, each building a bar and starting and ending a drag; it slowed as it went (a quarter of the positions takes 0.6 s, the whole 9.4 s), most likely from what each drag leaves behind until the test ends | Split into four tests by mouse position (130 to 147.5, 148 to 165.5, 166 to 183.5, 184 to 200, in half points); each position still builds its own bar and drag | 8.16 (9.36 after the other changes) | four tests: medians 1.34 for `From130` (listed; its positions cost more, not its place in the class) and 0.60 to 0.64 for the others |
-| `FramerFlowTwoHopSimulationTests/testASlowOuterHopBoundsCtrlCAtTheInnerHost` | 14 independent 60-second simulations one after another, almost all the time in `FramerFlowController` (owner-queue.md Q22) | The simulations run at once (`DispatchQueue.concurrentPerform`) and the assertions run afterwards on the main thread; each simulation has its own controllers and paths and the controller has no shared state | 14.17 | 1.83 |
+| `FramerFlowTwoHopSimulationTests/testASlowOuterHopBoundsCtrlCAtTheInnerHost` | 14 independent 60-second simulations one after another, almost all the time in `FramerFlowController` | The simulations run at once (`DispatchQueue.concurrentPerform`) and the assertions run afterwards on the main thread; each simulation has its own controllers and paths and the controller has no shared state | 14.17 | 1.83 |
 | `FramerFlowTwoHopSimulationTests/testAJitteryOuterHopStillBoundsCtrlC` | 12 such simulations | The same | 8.91 | 1.36 |
 | `FramerFlowTwoHopSimulationTests/testFloodsOnBothHostsShareTheOuterHop` | 14 such simulations | The same | 6.25 | 0.92 |
-| The owner's two (`testANestedFloodRecovers...`), still in the slow tier by Q22 | 15 simulations of 100 seconds per jitter | The same | 240.6 and 111.5 in a full parallel run (not run alone before) | 28.5 and 12.7 alone, load average about 50 |
+| The owner's two (`testANestedFloodRecovers...`), still in the slow tier by his decision | 15 simulations of 100 seconds per jitter | The same | 240.6 and 111.5 in a full parallel run (not run alone before) | 28.5 and 12.7 alone, load average about 50 |
 | `ShellIntegrationInstallerStepsLayoutTests/testStepsFitInEveryLanguage` | Parsed the 1.3 MB `Localizable.strings` once per key (9 keys, 41 languages) and read the nib from disk for each of 82 view controllers | Each language's parsed table and the `NSNib` are kept for the run and filled in the class `+setUp` (a table that fails to load is not kept); each view controller is still a fresh instantiation; a pool per case | 8.51 | 1.35 by the median of three class runs, plus about 0.75 in `+setUp` that no test is charged for |
 | `ManualAIModelEditorKeyHintLayoutTests/testEveryTranslatedHintFitsTheEditor` | Kept all 41 editors alive, the cause found for the credential popup test, and parsed each table again | A pool per language; each parsed table kept for the run | 5.49 | 1.96 |
 | `ManualAIModelEditorTranslationLayoutTests/testTranslatedTitlesFit` | The same | The same | 4.48 | 3.26 |

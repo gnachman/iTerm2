@@ -311,8 +311,8 @@ its assertion.
   after 90.1 s, both looking like waits that timed out. Run alone on the
   same tree, both passed (3.1 s together). The same commit's earlier
   whole-suite run (with only a Python change) did not fail them. The cause
-  is unknown; the 9 `TabBarSearchWindowTests` that fail in the tree (below)
-  ran in the same run, and another lane was building and testing at the
+  is unknown; the 9 `TabBarSearchWindowTests` that failed in the tree then
+  (below) ran in the same run, and another lane was building and testing at the
   same time.
 - **Reproduce:** not reliably.
 - **Meanwhile:** disabled on 2026-11-24 with the `FLAKY-DISABLED` marker.
@@ -745,7 +745,7 @@ Fixed on 2026-11-20 by “Clamp CSI counts and positions that overflowed, and bo
     lines at 80x25, 2,562 at 200x60, 32,765 at 10x3; with a scrollback limit
     of 1,000 lines, 1,000 stayed in scrollback and the rest were dropped. A
     Deployment build was not measured; without the sanitizer it is
-    expected to be faster, not slower. So the earlier statement here and in owner-queue.md Q23 item 7,
+    expected to be faster, not slower. So the earlier statement here and in the owner queue,
     "a stall of several seconds", is false, also under the sanitizer, and so
     is the old comment in `CSIHugeCountTests.testForwardTabWithWraparound`
     that 65535 wrapping tabs take more than five seconds in a test build
@@ -753,7 +753,7 @@ Fixed on 2026-11-20 by “Clamp CSI counts and positions that overflowed, and bo
 - **Reproduce:** `printf '\e[2147483639I'` in a session; it now runs at
   most a screen width of tabs (65535 with `tabsWrapAround`).
 - **Meanwhile:** the owner does not believe the wrap-around stall exists
-  (owner-queue.md Q23 item 7) and the measurement agrees; CHT is left as
+  (decisions.md, 2026-11-22) and the measurement agrees; CHT is left as
   it is. The parked patch `tmp/parked/integer-findings-fixes-4b.patch`
   (owner's checkout, not committed) had a CHT change that skipped whole
   lines of wrapping tabs; it was not landed, because its review found it
@@ -806,7 +806,7 @@ Fixed: the parser makes the Nil expression from a nil interpolated string (Expre
     files and shared memory as kitty does”).
   - `t=f` reads any regular file the user can read except a denylist, by the
     protocol's design. The owner did not decide to restrict it further
-    (owner-queue.md Q23 item 9). Its two defects, three denylist entries
+    (decisions.md, 2026-11-22). Its two defects, three denylist entries
     that never matched and error replies that told which paths exist, were
     fixed on 2026-11-22 (unit `kitty-file-denylist`): the denylist matches
     after resolution, and every `t=f` failure gets the specification's one
@@ -826,7 +826,7 @@ Fixed: the parser makes the Nil expression from a nil interpolated string (Expre
     gets `EBADF:Failed to read image file`, as in kitty; data that was read
     but is not a usable image gets kitty's decoder reply. That a transmission
     succeeds still tells a program that the file or object exists, as in
-    kitty (owner-queue.md Q35).
+    kitty (decisions.md, 2026-12-02 answers recorded on 2026-12-19).
   - Fixed: `S=` and `O=` are honored for files, temporary files and shared
     memory, and `o=z` is inflated for every medium.
   - An OSC string cut at 1 MiB, the rest printed as text: left as it is by the owner's decision of 2026-12-04, below, “An OSC string over 1 MiB is cut off and the rest printed as text”. An APC string over 1 MiB is now dropped.
@@ -1162,8 +1162,8 @@ iTermColorSuggesterTests.testBackgroundLightnessIsFarEnoughFromAGreenDefault).
   configuration of iTerm2SharedARC, so it never compiled. When it was tried
   under `ITERM_DEBUG` (2026-11-20), it and the `discardTokensFromPTY()`
   assertion fired in four tests between them, and it fired from that app
-  path. The owner had the dormant blocks deleted on 2026-11-22 (owner
-  queue, item 7 of “For the owner, when back at the computer”), so the
+  path. The owner had the dormant blocks deleted on 2026-11-22
+  (decisions.md, 2026-11-22), so the
   witness is gone; this entry keeps the question.
 - **Reproduce:** put `iTermGCD.assertSafe(forMutationQueue: queue)` back at
   the top of `TokenExecutorImpl.pause()` and run the `TokenExecutor` and
@@ -1319,8 +1319,12 @@ tests in `ShellIntegrationOfflineTcshFromZshInstallerTests` and its subclasses.
 - **Meanwhile:** the night's gate runs count these two classes as failures
   that were already in the tree (orchestration.md section 1, step 4.5) and
   judge each commit by the failures it adds; the list is in
-  `tmp/baseline-failures-2026-11-24.txt` of the nightly clone. Queued for the
-  owner (owner-queue.md).
+  `tmp/baseline-failures-2026-11-24.txt` of the nightly clone.
+- **Resolved:** the cause was the locked screen, not the tests: the test
+  hosts were parked at the dispatch thread limit in AppKit's window
+  animation (above). Test hosts have run with window animations off since
+  2026-11-24, and the whole suite, these two classes included, has passed
+  since 2026-12-05.
 - **Found:** 2026-11-24, the nightly orchestrator's gate for
   `pbxproj-move-target`.
 
@@ -2160,7 +2164,7 @@ Fixed: `-[iTermTip attributedString]`, whose only caller is the tip window's Sha
   answered “Leave it”: today's truncate-and-print behavior stays and the
   discarding parser is not queued. Its file in `bugs/` is removed; do not
   raise it again. APC strings are dropped past the limit, as kitty does
-  (owner-queue.md Q35 item 12).
+  (the owner, 2026-12-02; decisions.md).
 - **Found:** 2026-11-21, hardening of the kitty graphics protocol.
 
 ## Under ISO protection, saving the screen before a repaint erases unprotected text without saving it, left as it is 2026-12-04
@@ -2644,8 +2648,10 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   hosts, or the two classes interfere when run in parallel: both drive
   tcsh-from-zsh installers at the same time.
 - **Meanwhile:** the unit landed on the rerun and no test was disabled
-  (decisions.md, 2026-12-14). owner-queue.md Q52 asks whether to look for
-  interference.
+  (decisions.md, 2026-12-14). On 2026-12-19 the owner chose not to look
+  for interference on one occurrence (decisions.md): a whole suite that
+  fails this way again is run again, and a second occurrence is
+  investigated then.
 - **Found:** 2026-12-14, by the orchestrator, at the gate.
 
 ## An evaluator made without a scope may hand nil to a nonnull scope parameter, noted 2026-12-15
