@@ -115,3 +115,21 @@ Setup for every case
      and back doesn't drag them along), since the old collection behavior is
      put back.
    - Remove the temporary change.
+
+12. macOS kept no saved state, iTerm2 did: windows still go back
+   (sources/TerminalView/SessionRestorationSpaces.swift)
+   - macOS loses its saved windows for iTerm2 when, for example, you switch
+     to a copy of iTerm2 signed by someone else. Imitate that by launching
+     with -ApplePersistenceIgnoreState YES, which makes AppKit skip its saved
+     state while iTerm2 still restores from its own.
+   - Check “Restore windows to same Spaces”. Put one window on Desktop 2 and
+     one on Desktop 3. Switch to Desktop 1 and quit with ⌘Q.
+   - Relaunch from Desktop 1 with
+       open -a <the build> --args -suite <suite> -ApplePersistenceIgnoreState YES
+   - Expect: the windows return to Desktops 2 and 3. The AppKit log shows
+     hasPersistentStateToRestore=0, and the debug log shows “macOS does not
+     restore” for each window.
+   - Repeat with the setting unchecked. Expect: both windows open on Desktop 1.
+   - Repeat without -ApplePersistenceIgnoreState. Expect: the windows return
+     to their Spaces as before, and the debug log shows “macOS restores” for
+     each window.

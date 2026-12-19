@@ -392,12 +392,30 @@ extension PseudoTerminal {
     /// since it appears on whatever Space the hotkey is pressed on.
     @objc(addSpaceToArrangement:)
     func addSpace(toArrangement arrangement: NSMutableDictionary) {
-        guard !isHotKeyWindow(),
-              let window,
-              let value = iTermWindowSpace.arrangementValue(for: window) else {
+        guard let value = spaceArrangementValue else {
             return
         }
         arrangement[iTermWindowSpace.arrangementKey] = value
+    }
+
+    /// Records the window’s Space in its restorable state, under the same key as
+    /// in an arrangement. AppKit puts the windows it restores back on their
+    /// Spaces, but it has nothing to restore when macOS has lost its saved state
+    /// for iTerm2 (for example after switching to a copy of iTerm2 signed by
+    /// someone else), and then iTerm2 restores the window from this state alone.
+    @objc(addSpaceToRestorableState:)
+    func addSpace(toRestorableState encoder: iTermEncoderAdapter) {
+        guard let value = spaceArrangementValue else {
+            return
+        }
+        encoder.setObject(value, forKey: iTermWindowSpace.arrangementKey)
+    }
+
+    private var spaceArrangementValue: [String: Any]? {
+        guard !isHotKeyWindow(), let window else {
+            return nil
+        }
+        return iTermWindowSpace.arrangementValue(for: window)
     }
 
     /// Puts the window back on the Space it was saved from.
@@ -407,15 +425,26 @@ extension PseudoTerminal {
     /// active Space. A window that joins all Spaces stays that way.
     ///
     /// Session restoration also loads arrangements, but there macOS decides the
-    /// Space (Settings > General > Startup > Restore windows to same Spaces), so
-    /// only arrangements the user opens are moved. Hotkey windows are skipped.
+    /// Space (Settings > General > Startup > Restore windows to same Spaces).
+    /// Only when macOS isn’t restoring the window too does iTerm2 move it, once
+    /// its restoration has finished (see SessionRestorationSpaces). Hotkey
+    /// windows are skipped.
     @objc(restoreSpaceFromArrangement:)
     func restoreSpace(fromArrangement arrangement: [AnyHashable: Any]) {
         guard let value = arrangement[iTermWindowSpace.arrangementKey] as? [String: Any],
-              !isPerformingSessionRestoration,
               !isHotKeyWindow(),
               let window,
               !window.collectionBehavior.contains(.canJoinAllSpaces) else {
+            return
+        }
+        if isPerformingSessionRestoration {
+            let controller = iTermRestorableStateController.sharedInstance()
+            let macOSRestoresWindow = terminalGuid.map {
+                controller.hasSystemRestorationCallback(forWindowIdentifier: $0)
+            } ?? false
+            SessionRestorationSpaces.shared.window(window,
+                                                   willBeRestoredToSpace: value,
+                                                   macOSRestoresWindow: macOSRestoresWindow)
             return
         }
         WindowSpaceRestorer.shared.enqueue(window, value: value)

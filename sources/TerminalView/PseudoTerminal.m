@@ -20523,6 +20523,7 @@ backgroundColor:(NSColor *)backgroundColor {
     [encoder encodeNumber:@(_sizeLocked) forKey:TERMINAL_ARRANGEMENT_SIZE_LOCKED];
     [encoder encodeNumber:@(_layoutLocked) forKey:TERMINAL_ARRANGEMENT_LAYOUT_LOCKED];
     [_locationLockController populateInArrangement:adapter];
+    [self addSpaceToRestorableState:adapter];
     return commit;
 }
 
@@ -20540,6 +20541,8 @@ backgroundColor:(NSColor *)backgroundColor {
     // where a restored location lock gets its first enforcement. Before the early
     // return below, which is about width adjustment and not about the lock.
     [_locationLockController enforce];
+    // Before the early return below, which is about width adjustment and not about Spaces.
+    [iTermSessionRestorationSpaces.shared windowDidFinishRestoring:self.window];
     if (_widthAdjustment == 0) {
         return;
     }
