@@ -387,6 +387,13 @@ launch_app_under_test() {
     return 1
   fi
   iterm_pid="$found"
+  if ! wait_for_window_of_app_under_test; then
+    # Quit the instance this function launched, so that the next run is not
+    # refused for finding it still running.
+    kill -TERM "$iterm_pid" 2>/dev/null || true
+    iterm_pid=""
+    return 1
+  fi
 }
 
 # Runs a one-line AppleScript command addressed to the app under test by its
@@ -394,6 +401,60 @@ launch_app_under_test() {
 # not running would launch it, without -suite.
 tell_app_under_test() {
   osascript -e "if application \"$as_app_path\" is running then tell application \"$as_app_path\" to $1"
+}
+
+# Prints the app under test's number of windows, asking with a 5-second
+# AppleScript timeout. Prints osascript's error text instead when the request
+# fails, for example "AppleEvent timed out. (-1712)" or "Not authorized to
+# send Apple events to ... (-1743)" when the Automation consent is missing.
+count_windows_of_app_under_test() {
+  osascript -e "if application \"$as_app_path\" is running then" \
+            -e "with timeout of 5 seconds" \
+            -e "tell application \"$as_app_path\" to count of windows" \
+            -e "end timeout" \
+            -e "end if" 2>&1
+}
+
+# Waits until the app under test has a window, because every later step
+# addresses its current window. A slow launch (a sanitized build, a virtual
+# machine) can still have none several seconds after the process appears,
+# and then setting the window's bounds fails. If no window appears within
+# 30 seconds, asks the app for one with the default profile and waits 10
+# seconds more. That fallback exists for a suite that opens no window at
+# startup; if the launch's own window arrives later anyway, the app ends up
+# with two windows. Fails at once, with osascript's error, when the request
+# times out or is not authorized (-1712, -1743), since every later step would
+# fail the same way. Returns 1 if there is still no window.
+wait_for_window_of_app_under_test() {
+  if poll_for_window_of_app_under_test 60; then
+    return 0
+  elif [[ $? == 2 ]]; then
+    return 1
+  fi
+  echo "No window after 30 seconds; creating one with the default profile."
+  tell_app_under_test 'create window with default profile' >/dev/null 2>&1 || true
+  poll_for_window_of_app_under_test 20 && return 0
+  echo "Error: the app under test has no window" >&2
+  return 1
+}
+
+# Asks for the app under test's window count up to $1 times, half a second
+# apart. Returns 0 once it has a window, 2 at once when the request times out
+# or is not authorized (with the error printed), and 1 when the tries run out.
+poll_for_window_of_app_under_test() {
+  local tries=$1 reply
+  for (( ; tries > 0; tries-- )); do
+    reply="$(count_windows_of_app_under_test)"
+    if [[ "$reply" =~ ^[0-9]+$ ]] && (( reply > 0 )); then
+      return 0
+    fi
+    if [[ "$reply" == *"(-1712)"* || "$reply" == *"(-1743)"* ]]; then
+      echo "Error: cannot ask the app under test for its windows: $reply" >&2
+      return 2
+    fi
+    sleep 0.5
+  done
+  return 1
 }
 
 # Extract build metadata from app's Info.plist

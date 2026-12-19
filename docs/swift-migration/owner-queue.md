@@ -22,13 +22,6 @@ How to use it:
 
 Things only the owner can do, noted on 2026-11-20 at his request.
 
-0. **Allow Automation on VM2 for the stress harness** (2026-12-19). The
-   harness drives the app under test with AppleScript, and macOS on VM2
-   asks at the VM's screen whether `sshd-keygen-wrapper` may control
-   iTerm2. While at VM2, have the orchestrator start one short harness run
-   against the instrumented build and click Allow when that prompt appears;
-   details in Q23 item 2.
-
 1. **Enable the commit hooks in each checkout** (done by the owner in
    `~/git/iterm2-alt` on 2026-11-20, which covers its linked worktrees;
    `~/git/iterm2-alt11` and `~/git/iterm2` remain): run `make install-hooks`
@@ -873,19 +866,10 @@ except where an item says it waits.
    comparison is to list atomic becoming nonatomic as a check item, not a
    failure.
 2. **The stress harness.** ANSWERED 2026-12-19: “Run the harness once
-   against a sanitized build on VM2.” (decisions.md). Tried the same day and
-   blocked, which raises a new question: the harness drives the app only
-   with AppleScript, and macOS on VM2 asks at the VM's screen whether
-   `sshd-keygen-wrapper` (the process behind every ssh session) may control
-   iTerm2. With nobody there to answer, the event times out after two
-   minutes and the harness exits. Recommended: when you are at VM2, have the
-   orchestrator start one short harness run against the instrumented build
-   and click Allow when the prompt appears; the full run then needs nobody,
-   if the consent holds for that build (whether it survives a rebuild of an
-   ad hoc signed app was not checked). The alternative is a driver for the
-   harness that types through `vmctl` instead of sending Apple Events, a
-   larger change. What a launch alone found is in
-   [integer-findings.md](integer-findings.md) section 11.
+   against a sanitized build on VM2.” (decisions.md). Done the same day,
+   after the owner gave VM2 the Automation consent the harness's AppleScript
+   needs: every stress and dashboard mode with both renderers, nothing that
+   needs a fix ([integer-findings.md](integer-findings.md) section 13).
 3. **The performance regression rule.** ANSWERED 2026-11-22, and
    simplified by the owner on 2026-11-23. Time and rate metrics are
    estimated by the best sample (“Given the variance you should take the

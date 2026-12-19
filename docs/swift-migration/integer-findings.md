@@ -10,8 +10,8 @@ conversion while the whole ModernTests suite ran on the Objective-C, each
 read, judged, and paired with what a port of that line must do. Sections 1
 to 4 are the first run (no sign changes, no stress inputs); sections 7 to 10
 are the second run, which added both; sections 11 and 12 are a launch of an
-instrumented app on VM2, where the stress harness was to run and could not
-yet (section 5).
+instrumented app on VM2; sections 13 and 14 are the third run, the stress
+harness itself on VM2.
 
 ## 1. The run
 
@@ -313,24 +313,19 @@ is not an integer finding and is preserved.)
   behavior that a great deal of code relies on; the wrap shows up only where
   its result is then converted to a signed type (entries 7.10 and 7.12 are
   of that kind).
-- **The stress harness itself has still not run under the sanitizers.**
+- **The stress harness ran once under the sanitizers (section 13).**
   When the second run was made, `tools/perf/run_stress_test.sh` could not
   run beside the owner's iTerm2 (since 2026-11-22 it addresses the app under
   test by path and process: [performance.md](performance.md)). On
   2026-12-19 the owner chose to run it once against a sanitized build on
-  VM2 (decisions.md). The attempt that day got as far as the harness's first
-  AppleScript command and stopped there (section 11): every step of its
-  driver (window bounds, new tabs, `write text`, `is at shell prompt`) is an
-  Apple Event sent to the app, and macOS asks at the VM's screen whether
-  `sshd-keygen-wrapper`, the responsible process of every ssh session, may
-  control iTerm2. Nobody answers there, so the event times out (-1712) after
-  two minutes and the harness exits. No mode can run until that Automation
-  consent is given at the VM's screen; `--inject` would also need consent
-  to control System Events. What is now known: the instrumented build
-  (`tools/swift_migration/sanitizer_app.sh --integer-sign`) runs on VM2
-  with a window, a login shell and the Metal renderer, and `open -n`, which
-  the harness launches with, passes `UBSAN_OPTIONS` to the app, so the
-  reports reach the `log_path` directory.
+  VM2 (decisions.md), and it ran there the same day: every stress and
+  dashboard mode, one tab, 20 seconds each, with the Metal renderer and
+  with the legacy renderer. Its driver is AppleScript sent to the app, so
+  it needs the Automation consent for `sshd-keygen-wrapper` to control
+  iTerm2, which the owner gave at VM2's screen. Not run: `--inject` (it
+  needs consent to control System Events), `--tmux` (no tmux on VM2),
+  `--dtrace` and `--self-time` (root), more than one tab, and `all` (the
+  same three stress modes again).
 - **Its inputs were replayed instead.**
   `ModernTests/StressStreamReplayTests.swift` feeds, through the pty path of
   a `VT100Screen` (parser, token executor, screen, line buffer) in reads of
@@ -350,11 +345,12 @@ is not an integer finding and is preserved.)
   (`PTYTextView` and its drawing), the Metal renderer drawing real frames,
   and every path that needs a window or a screen (`PTYSession`'s windowed
   configuration, resizing, the backing scale factor; 7.14 and 7.15 are
-  reached only because the harness leaves that factor at 0). A launch of
-  the instrumented app on VM2 reached the task setup, the session server
-  client and the Metal frame state with an idle shell (section 11); program
-  output under stress through those paths, resizing, more than one tab and
-  the legacy renderer are still not covered.
+  reached only because the harness leaves that factor at 0). The third run
+  (section 13) covered the task and session server code, the text view and
+  both renderers under the harness's stress output in one tab. Still not
+  covered: resizing, more than one tab or window, split panes, tab switches,
+  keyboard input and scrolling (the `--inject` events), and anything the
+  harness's output does not do, such as inline images.
 - **Coverage.** The sanitizer sees only code the tests execute, and at
   `-O0` the `bounds` check covers only indexing into arrays of known size;
   divide-by-zero and shift reported nothing in either run. The first run's
@@ -634,22 +630,22 @@ without a report last, by severity:
    first with the injected clock (`bugs.md`).
 
 Not on the list, because the C is intended or benign and the port only has to follow
-section 8 or section 12: 7.3, 7.5, 7.8, 7.10, 7.12, the intended wraps of
-section 3, and 11.1 to 11.3.
+section 8, 12 or 14: 7.3, 7.5, 7.8, 7.10, 7.12, the intended wraps of
+section 3, 11.1 to 11.3, and 13.1.
 The hazard at `VT100ScreenMutableState.m:7263` (8.2) needs a test before it
 needs a fix.
 
-The stress harness itself, under the sanitizers, is still to be run
-(section 5). The build is
+The stress harness under the sanitizers (section 13) added no item: every
+location it reported is intended or benign. To run it again, build with
 `tools/swift_migration/sanitizer_app.sh --integer-sign`
-(`tmp/sanitizers/app-integer-sign/Build/Development/iTerm2.app`, the
-integer-sign mode's checks, recovering). It runs on VM2, which has the same
-Xcode as the build machine (the app loads the UBSan runtime from the
-toolchain by absolute path). `open -n` passes `UBSAN_OPTIONS` to the app, so
-the harness collects reports if it is started with `UBSAN_OPTIONS`
-(including `log_path`) in its environment, with `--suite=qa` so that
-`tools/vm/qa.sh --host vm2 quit` and `clean` deal with what it leaves. What
-blocks it is the Automation consent of section 5.
+(`tmp/sanitizers/app-integer-sign/Build/Development/iTerm2.app`), copy the
+app and `tools/perf/` to VM2 through `tools/vm/qa.sh --host vm2 sh`, and
+start the harness there with `--suite=qa` and `UBSAN_OPTIONS` (including
+`log_path`) in its environment; `open -n`, which it launches with, passes
+them to the app. VM2 has the same Xcode as the build machine, which matters
+because the app loads the UBSan runtime from the toolchain by absolute path.
+The Automation consent of section 5 holds for that build; a rebuild may need
+it again.
 
 ## 11. A launch of the instrumented app on VM2 (the harness did not run)
 
@@ -717,3 +713,54 @@ that it is `_POSIX_VDISABLE`, which disables the character and which Swift
 does not import (the macro is a cast, so `cc_t(_POSIX_VDISABLE)` does not
 compile); never `it_narrow(-1, ...)`, which would assert for every new
 session.
+
+## 13. The third run: the stress harness in a window
+
+| | |
+|---|---|
+| Date | 2026-12-19 |
+| Command | On VM2, for each mode and renderer: `run_stress_test.sh --suite=qa --mode=MODE --tabs=1 -t 20 iTerm2.app` with `UBSAN_OPTIONS` naming the run's report directory; the qa suite's `UseMetal` set on or off with `defaults` before each launch |
+| Build | `tools/swift_migration/sanitizer_app.sh --integer-sign` (the iTerm2 scheme, Development, the `integer-sign` mode's checks, recovering; Objective-C, C and C++ only) |
+| Where | VM2 (macOS 27.0.1, arm64), one window at the harness's bounds |
+| Modes | `normal`, `buffer`, `clearcodes`, `flood`, `htop`, `watch`, `progress`, `table`, `status`, each 20 seconds with one tab, once with the Metal renderer and once with the legacy renderer: 18 runs, 13 minutes in all, every one exiting 0 |
+| Reports | 174 at 14 locations, all in scope, from 18 app processes (no other process reported): sign change 10 locations (120 reports), signed truncation 2 (36), truncation that also changes sign 2 (18); no overflow, float-cast, shift or bounds report |
+
+Counts are processes, as in section 1. Twelve of the fourteen locations
+are already in section 7 or section 11, with the same values: 7.1 and 7.2
+(now `iTermMetalPerFrameState.m:1740`, the nine Metal runs), 7.3 (all 18),
+7.4 (the nine Metal runs), 7.5 (now `iTermExternalAttributeIndex.m:864`,
+the `normal` and `clearcodes` runs of both renderers, whose patterns
+include OSC 8 hyperlinks, which are stored as external attributes), 7.9 (the nine Metal
+runs), 7.10 (all 18), 11.1 (all 18), 11.2 (12) and 11.3 (all 18). None of
+the real bugs of section 7 (7.13 to 7.15) fired: the harness's output has
+no huge counts and no images. The legacy renderer reported nothing of its
+own; 7.11, the legacy drawing site, did not fire, since the cursor row was
+never negative. The other two locations, at one cause, are new:
+
+| # | Location | Expression | Kind | Values seen | Count | Reached from | Verdict |
+|---|---|---|---|---|---|---|---|
+| 13.1 | `sources/MetalRenderer/Renderers/iTermTexturePage.h:50:16` and `:72:13` | `_magic(magic)` in the constructor of `iTerm2::TexturePage` and `assert(_magic == magic)` in `assert_valid()` (`int _magic`, `magic = 0xdeadbeef` in `enum iTerm2::dontcare`) | sign change | 3735928559 to `int` -559038737, and back | 7 | the Metal glyph texture pages, in seven of the nine Metal runs | intended canary, benign |
+
+Totals for the new locations: no real bug; one intended canary (13.1).
+Nothing goes on the work list (section 10).
+
+The raw reports, one directory per renderer and mode with the harness's
+own output beside them, are kept outside the repository, in the scratchpad
+of the session that ran them (not committed).
+
+## 14. Each new location of the third run
+
+### 14.1 `iTermTexturePage.h:50` and `:72`: a canary in an `int` (intended)
+
+The same pattern as 12.1, in C++: `_magic` is an `int` initialized from an
+enumerator whose value, 0xdeadbeef, does not fit in `int`, and
+`assert_valid()` compares it with the enumerator again, where it converts
+back and is equal. The canary detects use of a destroyed texture page and
+works as intended.
+
+Port: `iTermTexturePage.h` is C++ on the Metal hot path and may never be
+Swift. Whatever language it ends up in, the field is an unsigned 32-bit
+integer (`UInt32` in Swift, `unsigned int` in C or C++, as
+`iTermGlyphEntry.h` already has) holding 0xDEADBEEF, so that neither the
+initialization nor the comparison converts anything; never `it_narrow`,
+which would assert for every texture page.
