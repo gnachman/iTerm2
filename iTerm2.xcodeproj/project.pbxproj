@@ -2048,13 +2048,12 @@
 		A62A7AA12F988AE6007CAA0B /* iTermStatusBarSetupCollectionViewItem.xib in Resources */ = {isa = PBXBuildFile; fileRef = 1880E11A6C484A9A966F571B /* iTermStatusBarSetupCollectionViewItem.xib */; };
 		A62A7AA22F988AE6007CAA0B /* iTermStatusBarSetupConfigureComponentWindowController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 2CCE3A96D90C4518862BA15D /* iTermStatusBarSetupConfigureComponentWindowController.xib */; };
 		E88BD451E5BD8B975F299AA9 /* iTermStatusBarKnobColorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6402E3A6619BC275CEA13C58 /* iTermStatusBarKnobColorViewController.swift */; };
-		A62A7B322F988B78007CAA0B /* iTermStatusBarKnobTextViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A7B2E2F988B78007CAA0B /* iTermStatusBarKnobTextViewController.m */; };
+		24915E9D2C3490C092DF8A76 /* iTermStatusBarKnobTextViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0895EC4AA0ABA07325FDC3E6 /* iTermStatusBarKnobTextViewController.swift */; };
 		1ED8ED065429EC4787646BD0 /* iTermStatusBarKnobActionViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D58CED31FBE373EA7427273 /* iTermStatusBarKnobActionViewController.swift */; };
 		A62A7B342F988B78007CAA0B /* iTermStatusBarComponentKnob.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A7B242F988B78007CAA0B /* iTermStatusBarComponentKnob.m */; };
 		A62A7B352F988B78007CAA0B /* iTermStatusBarKnobCheckboxViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A7B282F988B78007CAA0B /* iTermStatusBarKnobCheckboxViewController.m */; };
 		A62A7B362F988B78007CAA0B /* StatusBarKnobFontViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A7B2F2F988B78007CAA0B /* StatusBarKnobFontViewController.swift */; };
 		565471A3D9A2B326C49F536B /* iTermStatusBarKnobNumericViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14370C2E6ACDB6C1EF5CF170 /* iTermStatusBarKnobNumericViewController.swift */; };
-		A62A7B3B2F988B78007CAA0B /* iTermStatusBarKnobTextViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A7B2D2F988B78007CAA0B /* iTermStatusBarKnobTextViewController.h */; };
 		A62A7B3C2F988B78007CAA0B /* iTermStatusBarKnobCheckboxViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A7B272F988B78007CAA0B /* iTermStatusBarKnobCheckboxViewController.h */; };
 		A62A7B3D2F988B78007CAA0B /* iTermStatusBarComponentKnob.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A7B232F988B78007CAA0B /* iTermStatusBarComponentKnob.h */; };
 		A62A7B432F988BAB007CAA0B /* iTermStatusBarKnobNumericViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 81FF9008F841468B969E5788 /* iTermStatusBarKnobNumericViewController.xib */; };
@@ -6987,8 +6986,7 @@
 		A62A7B282F988B78007CAA0B /* iTermStatusBarKnobCheckboxViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarKnobCheckboxViewController.m; sourceTree = "<group>"; };
 		6402E3A6619BC275CEA13C58 /* iTermStatusBarKnobColorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarKnobColorViewController.swift; sourceTree = "<group>"; };
 		14370C2E6ACDB6C1EF5CF170 /* iTermStatusBarKnobNumericViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarKnobNumericViewController.swift; sourceTree = "<group>"; };
-		A62A7B2D2F988B78007CAA0B /* iTermStatusBarKnobTextViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarKnobTextViewController.h; sourceTree = "<group>"; };
-		A62A7B2E2F988B78007CAA0B /* iTermStatusBarKnobTextViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarKnobTextViewController.m; sourceTree = "<group>"; };
+		0895EC4AA0ABA07325FDC3E6 /* iTermStatusBarKnobTextViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarKnobTextViewController.swift; sourceTree = "<group>"; };
 		A62A7B2F2F988B78007CAA0B /* StatusBarKnobFontViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarKnobFontViewController.swift; sourceTree = "<group>"; };
 		A62B36492D24884700FDF15E /* binding.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = binding.py; sourceTree = "<group>"; };
 		A62B364A2D24884700FDF15E /* filepanel.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = filepanel.py; sourceTree = "<group>"; };
@@ -12470,8 +12468,7 @@
 				A62A7B282F988B78007CAA0B /* iTermStatusBarKnobCheckboxViewController.m */,
 				6402E3A6619BC275CEA13C58 /* iTermStatusBarKnobColorViewController.swift */,
 				14370C2E6ACDB6C1EF5CF170 /* iTermStatusBarKnobNumericViewController.swift */,
-				A62A7B2D2F988B78007CAA0B /* iTermStatusBarKnobTextViewController.h */,
-				A62A7B2E2F988B78007CAA0B /* iTermStatusBarKnobTextViewController.m */,
+				0895EC4AA0ABA07325FDC3E6 /* iTermStatusBarKnobTextViewController.swift */,
 				A62A7B2F2F988B78007CAA0B /* StatusBarKnobFontViewController.swift */,
 			);
 			path = Knobs;
@@ -16469,7 +16466,6 @@
 				A62A78A02F987E11007CAA0B /* iTermScriptChooser.h in Headers */,
 				A62A78A12F987E11007CAA0B /* iTermSessionPicker.h in Headers */,
 				A62A78A22F987E11007CAA0B /* iTermScriptImporter.h in Headers */,
-				A62A7B3B2F988B78007CAA0B /* iTermStatusBarKnobTextViewController.h in Headers */,
 				A62A7B3C2F988B78007CAA0B /* iTermStatusBarKnobCheckboxViewController.h in Headers */,
 				A62A7B3D2F988B78007CAA0B /* iTermStatusBarComponentKnob.h in Headers */,
 				A62A78A42F987E11007CAA0B /* iTermOptionalComponentDownloadWindowController.h in Headers */,
@@ -19223,7 +19219,7 @@
 				A6A723502DB7157C00A8115D /* iTermRope.swift in Sources */,
 				A6A723522DB7157C00A8115D /* SubStringCache.swift in Sources */,
 				E88BD451E5BD8B975F299AA9 /* iTermStatusBarKnobColorViewController.swift in Sources */,
-				A62A7B322F988B78007CAA0B /* iTermStatusBarKnobTextViewController.m in Sources */,
+				24915E9D2C3490C092DF8A76 /* iTermStatusBarKnobTextViewController.swift in Sources */,
 				1ED8ED065429EC4787646BD0 /* iTermStatusBarKnobActionViewController.swift in Sources */,
 				A62A7B342F988B78007CAA0B /* iTermStatusBarComponentKnob.m in Sources */,
 				A62A7B352F988B78007CAA0B /* iTermStatusBarKnobCheckboxViewController.m in Sources */,

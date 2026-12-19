@@ -9,7 +9,6 @@
 
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermStatusBarKnobCheckboxViewController.h"
-#import "iTermStatusBarKnobTextViewController.h"
 #import "NSArray+iTerm.h"
 
 static const CGFloat iTermStatusBarSetupPopoverMargin = 5;
