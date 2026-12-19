@@ -310,14 +310,15 @@ enum WGFix {
                          displayName: String = "Peer",
                          perFileCommand: String = "",
                          command: String = "",
-                         mode: iTermWorkgroupSessionMode = .regular) -> iTermWorkgroupSessionConfig {
+                         mode: iTermWorkgroupSessionMode = .regular,
+                         urlString: String = "") -> iTermWorkgroupSessionConfig {
         return iTermWorkgroupSessionConfig(
             uniqueIdentifier: newID(),
             parentID: parentID,
             kind: .peer,
             profileGUID: nil,
             command: command,
-            urlString: "",
+            urlString: urlString,
             toolbarItems: items,
             displayName: displayName,
             perFileCommand: perFileCommand,

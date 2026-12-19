@@ -229,6 +229,9 @@ final class iTermWorkgroupInstance: NSObject {
         var failed = 0
         // Members that will get it when they start.
         var pending = 0
+        // Why a browser member would ignore the value, in which case
+        // nothing was set or queued.
+        var rejection: String?
     }
 
     // Sets a variable on the members named `name`, for
@@ -237,11 +240,27 @@ final class iTermWorkgroupInstance: NSObject {
     // may name a member before it exists, and a tmux peer may not exist until
     // the user first shows it. Waiting would hold up the agent, and dropping
     // the value would leave the member blank when it appears.
+    // A value a browser member would ignore is refused before anything is
+    // set, so the caller isn't told it worked when the page didn't change.
+    // `isBrowser` says whether a member that hasn't started will be a
+    // browser; a test replaces it.
     func setVariable(_ variable: String,
                      value: Any?,
-                     onMembersNamed name: String) -> MemberVariableResult {
+                     onMembersNamed name: String,
+                     isBrowser: (iTermWorkgroupSessionConfig) -> Bool = { $0.resolvedProfileIsBrowser }) -> MemberVariableResult {
         var result = MemberVariableResult()
         let live = liveMembers(named: name)
+        let starting = startingMemberIDs(named: name)
+        // A live member is judged by the binding it has, if any; one that is
+        // starting, by the URL it will be bound to.
+        let templates = live.compactMap { browserURLBindings[ObjectIdentifier($0)]?.urlString } +
+            starting.compactMap { config(forConfigID: $0) }.filter(isBrowser).map(\.urlString)
+        if let rejection = WorkgroupBrowserNavigation.rejection(ofValue: value,
+                                                                for: variable,
+                                                                urlTemplates: templates) {
+            result.rejection = rejection
+            return result
+        }
         for session in live {
             if session.genericScope.setValue(value, forVariableNamed: variable) {
                 result.set += 1
@@ -251,7 +270,7 @@ final class iTermWorkgroupInstance: NSObject {
         }
         // Also when some matched: another member with the name may still be
         // starting (startingMemberIDs leaves out the live ones).
-        for id in startingMemberIDs(named: name) {
+        for id in starting {
             if pendingVariables[id] == nil {
                 forgetPendingVariablesIfSpawnFails(memberID: id)
             }

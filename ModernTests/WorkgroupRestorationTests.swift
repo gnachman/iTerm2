@@ -475,6 +475,82 @@ final class WorkgroupRestorationTests: WorkgroupEntryTestBase {
         XCTAssertEqual(joined.genericScope.stringValue(forVariableName: "user.browserURL"), "https://example.com/")
     }
 
+    // Issue 13296: a value the browser would ignore is refused before
+    // anything is set, so it isn't queued for a member that is starting and
+    // the caller hears why instead of being told it was set.
+    func test_setVariable_refusesAValueAStartingBrowserCantShowAndQueuesNothing() throws {
+        let root = WGFix.makeRoot()
+        let peer = WGFix.makePeer(parentID: root.uniqueIdentifier, displayName: "Browser",
+                                  urlString: WorkgroupBrowserNavigation.defaultURLTemplate)
+        let wg = WGFix.wrap(name: "browser", sessions: [root, peer])
+        spawner.pendingPeerConfigIDs = [peer.uniqueIdentifier]
+        let inst = try XCTUnwrap(iTermWorkgroupController.instance.adopt(
+            workgroup: wg, leader: leader, instanceUniqueIdentifier: "wg-test",
+            activeIdentifier: root.uniqueIdentifier,
+            gitBase: CCGitBaseSelectorItem.defaultBase,
+            peerSessionsByConfigID: [:], nonPeerSessionsByConfigID: [:],
+            spawner: spawner))
+        defer { iTermWorkgroupController.instance.exit(on: leader) }
+
+        let refused = inst.setVariable("user.browserURL", value: "iterm2-file:///a.html",
+                                       onMembersNamed: "Browser", isBrowser: { _ in true })
+        XCTAssertNotNil(refused.rejection)
+        XCTAssertEqual(refused.set + refused.failed + refused.pending, 0)
+
+        let session = try XCTUnwrap(PTYSession(synthetic: false))
+        spawner.fulfillPendingPeer(configID: peer.uniqueIdentifier, with: session)
+        let expectation = expectation(description: "joined")
+        DispatchQueue.main.async { expectation.fulfill() }
+        wait(for: [expectation], timeout: 5)
+        XCTAssertEqual(session.genericScope.stringValue(forVariableName: "user.browserURL"), "")
+    }
+
+    // Only a browser can refuse: the same URL on a member switched to a
+    // terminal profile follows nothing, so any value is just a variable.
+    func test_setVariable_doesNotJudgeValuesForAStartingNonBrowser() throws {
+        let root = WGFix.makeRoot()
+        let peer = WGFix.makePeer(parentID: root.uniqueIdentifier, displayName: "Browser",
+                                  urlString: WorkgroupBrowserNavigation.defaultURLTemplate)
+        let wg = WGFix.wrap(name: "terminal", sessions: [root, peer])
+        spawner.pendingPeerConfigIDs = [peer.uniqueIdentifier]
+        let inst = try XCTUnwrap(iTermWorkgroupController.instance.adopt(
+            workgroup: wg, leader: leader, instanceUniqueIdentifier: "wg-test",
+            activeIdentifier: root.uniqueIdentifier,
+            gitBase: CCGitBaseSelectorItem.defaultBase,
+            peerSessionsByConfigID: [:], nonPeerSessionsByConfigID: [:],
+            spawner: spawner))
+        defer { iTermWorkgroupController.instance.exit(on: leader) }
+
+        let result = inst.setVariable("user.browserURL", value: "iterm2-file:///a.html",
+                                      onMembersNamed: "Browser", isBrowser: { _ in false })
+        XCTAssertNil(result.rejection)
+        XCTAssertEqual(result.pending, 1)
+        // A test spawner's promise must be settled before teardown.
+        spawner.rejectPendingPeer(configID: peer.uniqueIdentifier)
+    }
+
+    // A live member is judged by the URL binding it actually has. This
+    // terminal session has none, so its value is set as given.
+    func test_setVariable_doesNotJudgeValuesForALiveMemberWithoutABinding() throws {
+        let root = WGFix.makeRoot()
+        let peer = WGFix.makePeer(parentID: root.uniqueIdentifier, displayName: "Browser",
+                                  urlString: WorkgroupBrowserNavigation.defaultURLTemplate)
+        let wg = WGFix.wrap(name: "live", sessions: [root, peer])
+        let live = try XCTUnwrap(PTYSession(synthetic: false))
+        let inst = try XCTUnwrap(iTermWorkgroupController.instance.adopt(
+            workgroup: wg, leader: leader, instanceUniqueIdentifier: "wg-test",
+            activeIdentifier: root.uniqueIdentifier,
+            gitBase: CCGitBaseSelectorItem.defaultBase,
+            peerSessionsByConfigID: [peer.uniqueIdentifier: live], nonPeerSessionsByConfigID: [:]))
+        defer { iTermWorkgroupController.instance.exit(on: leader) }
+
+        let result = inst.setVariable("user.browserURL", value: "iterm2-file:///a.html",
+                                      onMembersNamed: "Browser", isBrowser: { _ in true })
+        XCTAssertNil(result.rejection)
+        XCTAssertEqual(result.set, 1)
+        XCTAssertEqual(live.genericScope.stringValue(forVariableName: "user.browserURL"), "iterm2-file:///a.html")
+    }
+
     // MARK: - trigger suppression bookkeeping
 
     func test_isRestoring_trueForEveryInvolvedGUIDWhilePending() {

@@ -204,4 +204,72 @@ final class WorkgroupBrowserNavigationTests: XCTestCase {
         XCTAssertNil(ClaudeCodeBrowserNavigation.adding(allowRule: "Bash(x:*)",
                                                         to: ["permissions": ["Bash(git:*)"]]))
     }
+
+    // MARK: - Rejecting values a browser can't show
+
+    private let template = "\\(user.browserURL)"
+
+    // Issue 13296: set-var claimed success for a URL the browser ignored.
+    func testLocalFileURLsAreRejected() {
+        for value in ["iterm2-file:///Users/me/a.html", "file:///Users/me/a.html", "/Users/me/a.html"] {
+            XCTAssertNotNil(Nav.rejection(ofValue: value, for: "user.browserURL", urlTemplates: [template]), value)
+        }
+    }
+
+    func testWebURLsAreNotRejected() {
+        for value in ["https://example.com/", "http://127.0.0.1:8000/a.html"] {
+            XCTAssertNil(Nav.rejection(ofValue: value, for: "user.browserURL", urlTemplates: [template]), value)
+        }
+    }
+
+    func testNonStringValuesAreRejected() {
+        XCTAssertNotNil(Nav.rejection(ofValue: NSNumber(value: 3), for: "user.browserURL", urlTemplates: [template]))
+    }
+
+    // Unsetting leaves the page alone, which is not an error.
+    func testUnsettingIsNotRejected() {
+        XCTAssertNil(Nav.rejection(ofValue: nil, for: "user.browserURL", urlTemplates: [template]))
+    }
+
+    // The binding treats an empty value as unset and leaves the page alone.
+    func testEmptyValuesAreNotRejected() {
+        for value in ["", "  \n"] {
+            XCTAssertNil(Nav.rejection(ofValue: value, for: "user.browserURL", urlTemplates: [template]))
+        }
+    }
+
+    // A variable that is only part of a URL may legitimately be a path.
+    func testVariablesThatArePartOfAURLAreNotJudged() {
+        XCTAssertNil(Nav.rejection(ofValue: "issues/1",
+                                   for: "user.path",
+                                   urlTemplates: ["https://github.com/\\(user.path)"]))
+    }
+
+    func testOtherVariablesAndPlainURLsAreNotJudged() {
+        XCTAssertNil(Nav.rejection(ofValue: "file:///a", for: "user.other", urlTemplates: [template]))
+        XCTAssertNil(Nav.rejection(ofValue: "file:///a", for: "user.browserURL", urlTemplates: ["https://example.com/"]))
+        XCTAssertNil(Nav.rejection(ofValue: "file:///a", for: "user.browserURL", urlTemplates: []))
+    }
+
+    func testRejectionWhenAnyMemberWouldRefuse() {
+        XCTAssertNotNil(Nav.rejection(ofValue: "file:///a",
+                                      for: "user.browserURL",
+                                      urlTemplates: ["https://example.com/", template]))
+    }
+
+    // A large value (a pasted file, say) isn't repeated in full.
+    func testRejectionShortensLongValues() throws {
+        let value = "file:///" + String(repeating: "a", count: 5000)
+        let message = try XCTUnwrap(Nav.rejection(ofValue: value, for: "user.browserURL", urlTemplates: [template]))
+        XCTAssertLessThan(message.count, 1000, message)
+        XCTAssertTrue(message.contains("file:///aaa"), message)
+    }
+
+    func testRejectionSuggestsALocalServer() throws {
+        let message = try XCTUnwrap(Nav.rejection(ofValue: "iterm2-file:///a.html",
+                                                  for: "user.browserURL",
+                                                  urlTemplates: [template]))
+        XCTAssertTrue(message.contains("iterm2-file:///a.html"), message)
+        XCTAssertTrue(message.contains("python3 -m http.server --bind 127.0.0.1"), message)
+    }
 }

@@ -61,6 +61,39 @@ enum WorkgroupBrowserNavigation {
         return path
     }
 
+    /// Why a browser member whose URL is one of `urlTemplates` would ignore
+    /// `value` for `variable`, or nil if none would. Only a URL that is
+    /// exactly that variable is judged: one where it is part of a URL, such
+    /// as https://github.com/\(user.path), legitimately takes values that
+    /// aren't URLs. Unsetting is never refused; it leaves the page alone, and
+    /// so does an empty value.
+    /// The binding would ignore a rejected value without a word, so
+    /// set_workgroup_member_variable reports it instead of claiming success.
+    static func rejection(ofValue value: Any?,
+                          for variable: String,
+                          urlTemplates: [String]) -> String? {
+        guard let value,
+              urlTemplates.contains(where: { soleVariable(in: $0) == variable }) else {
+            return nil
+        }
+        let string = value as? String
+        if let string,
+           string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ||
+            WorkgroupBrowserURLBinding.Template.acceptableURL(string) != nil {
+            return nil
+        }
+        // Shortened so a large value (a pasted file, say) isn't echoed whole.
+        let shown = (string ?? String(describing: value)).truncatedWithTrailingEllipsis(to: 200)
+        // Localization unneeded: a shell command.
+        let serverCommand = "python3 -m http.server --bind 127.0.0.1"
+        return String.localizedStringWithFormat(
+            String(localized: "WorkgroupBrowserNavigation.RejectedURL",
+                   defaultValue: "“%1$@” can’t be shown in the workgroup browser, which shows only http and https URLs. To show a local file, serve its folder from this Mac with a command like %2$@ and use the http://127.0.0.1 URL it prints.",
+                   comment: "Error when an agent sets a workgroup browser's URL variable to something that isn't a web address, such as a local file. %1$@ is the value it set. %2$@ is a shell command that starts a local web server; it is not translated."),
+            shown,
+            serverCommand)
+    }
+
     static func targets(in workgroup: iTermWorkgroup,
                         isBrowser: (iTermWorkgroupSessionConfig) -> Bool = { $0.resolvedProfileIsBrowser }) -> [Target] {
         return workgroup.sessions.compactMap { target(for: $0, isBrowser: isBrowser) }

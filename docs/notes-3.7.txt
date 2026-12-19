@@ -150,6 +150,12 @@ Improvements:
   applied them to every language.
 
 Bug Fixes:
+- it2 session set-var --peer-name reported
+  success when it set a workgroup browser’s URL
+  to something the browser can’t show, such as
+  a local file, and the page didn’t change. It
+  now fails and explains that the browser shows
+  only http and https URLs.
 - A key binding on a dead key (such as ⌘` on a
   French keyboard) did nothing. Fixed.
 - All sessions could end at once after iTerm2

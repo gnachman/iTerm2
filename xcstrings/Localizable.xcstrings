@@ -1945707,6 +1945707,270 @@
         }
       }
     },
+    "WorkgroupBrowserNavigation.RejectedURL" : {
+      "comment" : "Error when an agent sets a workgroup browser's URL variable to something that isn't a web address, such as a local file. %1$@ is the value it set. %2$@ is a shell command that starts a local web server; it is not translated.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” no es pot mostrar al navegador del grup de treball, que només mostra URL http i https. Per mostrar un fitxer local, serveix-ne la carpeta des d’aquest Mac amb una ordre com %2$@ i fes servir l’URL http://127.0.0.1 que mostri."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ nelze zobrazit v prohlížeči pracovní skupiny, který zobrazuje pouze adresy URL http a https. Chcete-li zobrazit místní soubor, zpřístupněte jeho složku z tohoto Macu příkazem jako %2$@ a použijte adresu URL http://127.0.0.1, kterou vypíše."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” kan ikke vises i arbejdsgruppens browser, som kun viser http- og https-URL’er. Hvis du vil vise en lokal fil, skal du servere dens mappe fra denne Mac med en kommando som %2$@ og bruge den http://127.0.0.1-URL, den udskriver."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ kann im Browser der Arbeitsgruppe nicht angezeigt werden, da er nur http- und https-URLs anzeigt. Um eine lokale Datei anzuzeigen, stelle ihren Ordner auf diesem Mac mit einem Befehl wie %2$@ bereit und verwende die ausgegebene http://127.0.0.1-URL."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το «%1$@» δεν μπορεί να εμφανιστεί στο πρόγραμμα περιήγησης της ομάδας εργασίας, το οποίο εμφανίζει μόνο URL http και https. Για να εμφανίσετε ένα τοπικό αρχείο, διαθέστε τον φάκελό του από αυτό το Mac με μια εντολή όπως %2$@ και χρησιμοποιήστε το URL http://127.0.0.1 που εμφανίζει."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” can’t be shown in the workgroup browser, which shows only http and https URLs. To show a local file, serve its folder from this Mac with a command like %2$@ and use the http://127.0.0.1 URL it prints."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” can’t be shown in the workgroup browser, which shows only http and https URLs. To show a local file, serve its folder from this Mac with a command like %2$@ and use the http://127.0.0.1 URL it prints."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” can’t be shown in the workgroup browser, which shows only http and https URLs. To show a local file, serve its folder from this Mac with a command like %2$@ and use the http://127.0.0.1 URL it prints."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” can’t be shown in the workgroup browser, which shows only http and https URLs. To show a local file, serve its folder from this Mac with a command like %2$@ and use the http://127.0.0.1 URL it prints."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” can’t be shown in the workgroup browser, which shows only http and https URLs. To show a local file, serve its folder from this Mac with a command like %2$@ and use the http://127.0.0.1 URL it prints."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” can’t be shown in the workgroup browser, which shows only http and https URLs. To show a local file, serve its folder from this Mac with a command like %2$@ and use the http://127.0.0.1 URL it prints."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” no se puede mostrar en el navegador del grupo de trabajo, que solo muestra URL http y https. Para mostrar un archivo local, sirve su carpeta desde este Mac con un comando como %2$@ y usa la URL http://127.0.0.1 que muestre."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” no se puede mostrar en el navegador del grupo de trabajo, que solo muestra URL http y https. Para mostrar un archivo local, sirve su carpeta desde esta Mac con un comando como %2$@ y usa la URL http://127.0.0.1 que muestre."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” no se puede mostrar en el navegador del grupo de trabajo, que solo muestra URL http y https. Para mostrar un archivo local, sirve su carpeta desde esta Mac con un comando como %2$@ y usa la URL http://127.0.0.1 que muestre."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”%1$@” ei voi näkyä työryhmän selaimessa, joka näyttää vain http- ja https-URL-osoitteita. Jos haluat näyttää paikallisen tiedoston, jaa sen kansio tästä Macista komennolla kuten %2$@ ja käytä sen tulostamaa http://127.0.0.1-osoitetta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » ne peut pas être affiché dans le navigateur du groupe de travail, qui n’affiche que les URL http et https. Pour afficher un fichier local, servez son dossier depuis ce Mac avec une commande comme %2$@ et utilisez l’URL http://127.0.0.1 qu’elle affiche."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %1$@ » ne peut pas être affiché dans le navigateur du groupe de travail, qui n’affiche que les URL http et https. Pour afficher un fichier local, servez son dossier depuis ce Mac avec une commande comme %2$@ et utilisez l’URL http://127.0.0.1 qu’elle affiche."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” को वर्कग्रुप ब्राउज़र में नहीं दिखाया जा सकता, जो केवल http और https URL दिखाता है। किसी लोकल फ़ाइल को दिखाने के लिए, उसके फ़ोल्डर को इस Mac से %2$@ जैसे कमांड से सर्व करें और उसके द्वारा दिखाया गया http://127.0.0.1 URL इस्तेमाल करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@” ne može se prikazati u pregledniku radne grupe, koji prikazuje samo http i https URL-ove. Za prikaz lokalne datoteke poslužite njezinu mapu s ovog Maca naredbom poput %2$@ i upotrijebite http://127.0.0.1 URL koji ispiše."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@” nem jeleníthető meg a munkacsoport böngészőjében, amely csak http és https URL-eket jelenít meg. Helyi fájl megjelenítéséhez szolgáld ki a mappáját erről a Macről egy olyan paranccsal, mint a %2$@, és használd a kiírt http://127.0.0.1 URL-t."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” tidak dapat ditampilkan di browser grup kerja, yang hanya menampilkan URL http dan https. Untuk menampilkan file lokal, sajikan foldernya dari Mac ini dengan perintah seperti %2$@ dan gunakan URL http://127.0.0.1 yang ditampilkannya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” non può essere mostrato nel browser del gruppo di lavoro, che mostra solo URL http e https. Per mostrare un file locale, servi la sua cartella da questo Mac con un comando come %2$@ e usa l’URL http://127.0.0.1 che stampa."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」はワークグループのブラウザに表示できません。このブラウザは http と https の URL のみを表示します。ローカルファイルを表示するには、%2$@ のようなコマンドでこの Mac からそのフォルダを配信し、表示される http://127.0.0.1 の URL を使用してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”은(는) 작업 그룹 브라우저에 표시할 수 없습니다. 이 브라우저는 http 및 https URL만 표시합니다. 로컬 파일을 표시하려면 %2$@ 같은 명령으로 이 Mac에서 해당 폴더를 제공하고, 출력되는 http://127.0.0.1 URL을 사용하세요."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” tidak boleh dipaparkan dalam pelayar kumpulan kerja, yang hanya memaparkan URL http dan https. Untuk memaparkan fail setempat, sajikan foldernya dari Mac ini dengan arahan seperti %2$@ dan gunakan URL http://127.0.0.1 yang dicetaknya."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» kan ikke vises i arbeidsgruppens nettleser, som bare viser http- og https-URL-er. For å vise en lokal fil, server mappen fra denne Macen med en kommando som %2$@ og bruk http://127.0.0.1-URL-en den skriver ut."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘%1$@’ kan niet worden weergegeven in de browser van de werkgroep, die alleen http- en https-URL’s weergeeft. Om een lokaal bestand weer te geven, serveer je de map vanaf deze Mac met een opdracht zoals %2$@ en gebruik je de http://127.0.0.1-URL die deze toont."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@” nie może zostać wyświetlony w przeglądarce grupy roboczej, która wyświetla tylko adresy URL http i https. Aby wyświetlić plik lokalny, udostępnij jego folder z tego Maca poleceniem takim jak %2$@ i użyj wypisanego adresu URL http://127.0.0.1."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” não pode ser exibido no navegador do grupo de trabalho, que exibe apenas URLs http e https. Para exibir um arquivo local, sirva a pasta dele a partir deste Mac com um comando como %2$@ e use a URL http://127.0.0.1 que ele mostrar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” não pode ser apresentado no navegador do grupo de trabalho, que só apresenta URL http e https. Para apresentar um ficheiro local, sirva a respetiva pasta a partir deste Mac com um comando como %2$@ e utilize o URL http://127.0.0.1 que este indicar."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@” nu poate fi afișat în browserul grupului de lucru, care afișează doar URL-uri http și https. Pentru a afișa un fișier local, servește dosarul său de pe acest Mac cu o comandă precum %2$@ și folosește URL-ul http://127.0.0.1 pe care îl afișează."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» нельзя показать в браузере рабочей группы: он показывает только URL-адреса http и https. Чтобы показать локальный файл, раздайте его папку с этого Mac командой вроде %2$@ и используйте выведенный ею URL http://127.0.0.1."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ nemožno zobraziť v prehliadači pracovnej skupiny, ktorý zobrazuje iba URL adresy http a https. Ak chcete zobraziť lokálny súbor, sprístupnite jeho priečinok z tohto Macu príkazom ako %2$@ a použite URL adresu http://127.0.0.1, ktorú vypíše."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "»%1$@« ni mogoče prikazati v brskalniku delovne skupine, ki prikazuje samo URL-je http in https. Za prikaz lokalne datoteke ponudite njeno mapo s tega Maca z ukazom, kot je %2$@, in uporabite URL http://127.0.0.1, ki ga izpiše."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”%1$@” kan inte visas i arbetsgruppens webbläsare, som bara visar http- och https-URL:er. Om du vill visa en lokal fil serverar du dess mapp från den här Macen med ett kommando som %2$@ och använder den http://127.0.0.1-URL som skrivs ut."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถแสดง “%1$@” ในเบราว์เซอร์ของกลุ่มงานได้ ซึ่งแสดงเฉพาะ URL แบบ http และ https หากต้องการแสดงไฟล์ในเครื่อง ให้เปิดให้บริการโฟลเดอร์ของไฟล์นั้นจาก Mac เครื่องนี้ด้วยคำสั่งอย่าง %2$@ แล้วใช้ URL http://127.0.0.1 ที่แสดงออกมา"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” çalışma grubu tarayıcısında gösterilemez; bu tarayıcı yalnızca http ve https URL’lerini gösterir. Yerel bir dosyayı göstermek için klasörünü bu Mac’ten %2$@ gibi bir komutla sunun ve yazdırdığı http://127.0.0.1 URL’sini kullanın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%1$@» не можна показати в браузері робочої групи, який показує лише URL-адреси http і https. Щоб показати локальний файл, роздайте його папку з цього Mac командою на кшталт %2$@ і використайте виведену нею URL-адресу http://127.0.0.1."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể hiển thị “%1$@” trong trình duyệt của nhóm làm việc, vốn chỉ hiển thị URL http và https. Để hiển thị tệp cục bộ, hãy phục vụ thư mục của tệp đó từ máy Mac này bằng lệnh như %2$@ và dùng URL http://127.0.0.1 mà lệnh in ra."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”无法在工作组浏览器中显示，该浏览器只显示 http 和 https URL。要显示本地文件，请在这台 Mac 上用 %2$@ 之类的命令提供其文件夹，并使用它输出的 http://127.0.0.1 URL。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」無法在工作群組瀏覽器中顯示，此瀏覽器只顯示 http 和 https URL。如要顯示本機檔案，請在這部 Mac 上用 %2$@ 之類的指令提供其檔案夾，並使用它輸出的 http://127.0.0.1 URL。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@”无法在工作组浏览器中显示，该浏览器只显示 http 和 https URL。要显示本地文件，请在这台 Mac 上用 %2$@ 之类的命令提供其文件夹，并使用它输出的 http://127.0.0.1 URL。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%1$@」無法在工作群組瀏覽器中顯示，此瀏覽器只顯示 http 和 https URL。若要顯示本機檔案，請在這台 Mac 上用 %2$@ 之類的指令提供其資料夾，並使用它輸出的 http://127.0.0.1 URL。"
+          }
+        }
+      }
+    },
     "WorkgroupBrowserNavigation.RestartAction" : {
       "comment" : "Button that confirms restarting running workgroups",
       "extractionState" : "extracted_with_value",

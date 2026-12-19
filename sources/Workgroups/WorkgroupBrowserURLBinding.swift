@@ -145,6 +145,8 @@ final class WorkgroupBrowserURLBinding {
     }
 
     private weak var session: PTYSession?
+    /// The URL template this binding follows, as configured.
+    let urlString: String
     private let template: Template
     private var references = [iTermVariableReference<AnyObject>]()
     // The last URL the binding produced. Navigation happens only when this
@@ -224,6 +226,7 @@ final class WorkgroupBrowserURLBinding {
         case .template(let template):
             self.template = template
         }
+        self.urlString = urlString
         self.session = session
         // Whatever the variables say now is already reflected in the page: a
         // fresh session has no user variables yet, and a restored one restored

@@ -85,6 +85,12 @@ extension WorkgroupMemberBuiltInFunction: iTermBuiltInFunctionProtocol {
                 // As iTermAPIHelper -handleVariableSetsInRequest:scope: does.
                 let value: Any? = jsonValue == "null" ? nil : (JSONSerialization.it_object(forJsonString: jsonValue) as Any?)
                 let result = instance.setVariable(variable, value: value, onMembersNamed: name)
+                // Nothing was set: tell the agent the page didn't load.
+                if let rejection = result.rejection {
+                    RLog("WorkgroupMemberBuiltInFunction: refused a value for \(variable) that a browser member named \(name) can't show")
+                    completion(nil, error(rejection))
+                    return
+                }
                 guard result.set + result.failed + result.pending > 0 else {
                     completion(nil, error(noMemberMessage(name: name, existing: instance.liveMemberNames)))
                     return
