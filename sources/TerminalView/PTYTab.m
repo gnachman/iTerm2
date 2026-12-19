@@ -8,7 +8,6 @@
 #import "iTermApplicationDelegate.h"
 #import "iTermController.h"
 #import "iTermExpressionEvaluator.h"
-#import "iTermFlexibleView.h"
 #import "iTermNotificationController.h"
 #import "iTermObject.h"
 #import "iTermOrderedDictionary.h"

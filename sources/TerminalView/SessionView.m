@@ -3,7 +3,6 @@
 #import "FutureMethods.h"
 #import "iTermTexture.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermFlexibleView.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermCursor.h"
 #import "iTermAnnouncementViewController.h"
