@@ -5,7 +5,11 @@ Part of the Objective-C to Swift migration process. Read
 
 210 files are compiled without ARC. Swift cannot express manual reference
 counting, so every one of them moves to ARC as its own `arc` commit before it
-is ported. This is one of the riskiest steps in the process because it changes
+is ported, except a unit on the light path whose manual memory management
+is plain retain and release: its port is its move to ARC, with no separate
+`arc` commit, and its dossier states the ownership this procedure's
+ownership table records ([lifecycle.md §3](lifecycle.md), light condition
+9; the owner, 2026-12-19). This is one of the riskiest steps in the process because it changes
 when objects die without changing any visible logic.
 
 Procedure for one file:

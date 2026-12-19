@@ -552,8 +552,58 @@ QUALIFY_FILES['sources/QPairL.m'] = ('#import "QPairL.h"\n@implementation iTermQ
                                      one_line_method('qpairMValue', 58) + '@end\n')
 QUALIFY_FILES['sources/iTermQPairM+Lock.m'] = ('#import "QPairL.h"\n@implementation iTermQPairM (Lock)\n'
                                                '- (void)qpairMLock {\n    @synchronized(self) {\n    }\n}\n@end\n')
-ARC_FILES = ('sources/QBlockArc.m', 'sources/QCFRelease.m', 'sources/QCFCreate.m', 'sources/QBridgeTransfer.m',
-             'sources/QRetainedNew.m', 'sources/QBorrowedCtx.m', 'sources/QDealloc.m', 'sources/QQueue.m',
+# Condition 9 for files not compiled with ARC: a synthesized object
+# property that does not retain, which FAILs alone.
+add_class(QUALIFY_FILES, 'iTermQAssignProp', '\n@property (nonatomic, assign) id qassignDelegate;', '')
+# Every signal of manual memory management beyond plain retain and release,
+# in one class, each with its own evidence line: Core Foundation ownership,
+# a manual pool, a retain count, an unretained instance variable, an
+# unretained property, an instance variable written without a retain while
+# another is retained, an associated object, Block_copy, dealloc sent to
+# another object, an override of -release, and work in -dealloc.
+add_class(QUALIFY_FILES, 'iTermQManualMix',
+          ' {\n    NSString *_owned;\n    NSString *_peer;\n    __unsafe_unretained id _loose;\n'
+          '    void (^_handler)(void);\n}\n@property (nonatomic, assign) id qmixDelegate;\n'
+          '- (void)qmixWork:(NSString *)s;\n- (void)qmixKill:(id)x;',
+          '- (void)qmixWork:(NSString *)s {\n    [_owned release];\n    _owned = [s retain];\n    _peer = s;\n'
+          '    _loose = s;\n    NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];\n    [pool drain];\n'
+          '    NSLog(@"%lu", (unsigned long)[s retainCount]);\n    CFRetain((CFTypeRef)s);\n'
+          '    CFRelease((CFTypeRef)s);\n    objc_setAssociatedObject(self, "k", s, OBJC_ASSOCIATION_RETAIN);\n'
+          '    _handler = Block_copy(^{\n    });\n}\n'
+          '- (void)qmixKill:(id)x {\n    [x dealloc];\n}\n'
+          '- (oneway void)release {\n    [super release];\n}\n'
+          '- (void)dealloc {\n    [[NSNotificationCenter defaultCenter] removeObserver:self];\n    [_owned release];\n'
+          '    [super dealloc];\n}\n',
+          imports='#import <objc/runtime.h>\n#import <Block.h>\n')
+# What may be more than plain and is read: an autorelease pool, a __block
+# object variable, keeping itself alive, a delegate cleared by hand, a cast
+# between C and Objective-C pointers, an instance variable written without a
+# retain in a class that retains none, and one the code never writes.
+add_class(QUALIFY_FILES, 'iTermQManualRead',
+          ' {\n    NSString *_unowned;\n    id _outlet;\n}\n- (void)qreadWork:(NSString *)s cache:(NSCache *)c;',
+          '- (void)qreadWork:(NSString *)s cache:(NSCache *)c {\n    _unowned = s;\n'
+          '    __block NSString *captured = s;\n    void (^b)(void) = ^{\n        captured = nil;\n    };\n    b();\n'
+          '    @autoreleasepool {\n        [[s retain] autorelease];\n    }\n    [self retain];\n'
+          '    [self autorelease];\n    c.delegate = nil;\n    void *p = (void *)self;\n    id back = (id)p;\n'
+          '    NSLog(@"%@ %@", back, _outlet);\n}\n')
+# Without ARC: an autorelease pool and nothing else (nothing ARC changes,
+# no object state); an instance variable retained in one method and
+# assigned without a retain in another, released in -dealloc; and a copy
+# property with no -dealloc, whose only memory evidence is its storage.
+add_class(QUALIFY_FILES, 'iTermQPoolOnly', '\n- (void)qpoolOnlyRun;',
+          '- (void)qpoolOnlyRun {\n    @autoreleasepool {\n        NSLog(@"x");\n    }\n}\n')
+add_class(QUALIFY_FILES, 'iTermQMixedWrite', ' {\n    NSString *_held;\n}\n- (void)qmixedKeep:(NSString *)s;\n'
+          '- (void)qmixedBorrow:(NSString *)s;',
+          '- (void)qmixedKeep:(NSString *)s {\n    [_held release];\n    _held = [s retain];\n}\n'
+          '- (void)qmixedBorrow:(NSString *)s {\n    _held = s;\n}\n'
+          '- (void)dealloc {\n    [_held release];\n    [super dealloc];\n}\n')
+add_class(QUALIFY_FILES, 'iTermQCopyOnly', '\n@property (nonatomic, copy) NSString *qcopyOnlyName;', '')
+# Leaf.m and QAssoc.m are compiled with ARC so that condition 9 has nothing
+# to say about them: the clean leaf passes every condition, and the
+# associated object fails only 4e.
+ARC_FILES = ('sources/Leaf.m', 'sources/QAssoc.m', 'sources/QBlockArc.m', 'sources/QCFRelease.m',
+             'sources/QCFCreate.m', 'sources/QBridgeTransfer.m', 'sources/QRetainedNew.m', 'sources/QBorrowedCtx.m',
+             'sources/QDealloc.m', 'sources/QQueue.m',
              'sources/QOnce.m', 'sources/QDeallocLog.m', 'sources/QStoreClient.m', 'sources/QTimerOnce.m')
 SDEF_CLASS = '    <class name="qscript" code="Qscr" plural="qscripts">\n      <cocoa class="iTermQScript"/>\n    </class>\n'
 
@@ -873,11 +923,14 @@ class QualifyTest(unittest.TestCase):
              ('4a', 'iTermQCxx'), ('4b', 'iTermQLoad'), ('4d', 'iTermQAtomic'),
              ('4e', 'iTermQAssoc'), ('4f', 'iTermQSwizzle'), ('4g', 'iTermQIvar'), ('5a', 'iTermQLock'),
              ('5b', 'iTermQQueue'), ('6', 'iTermQHot'), ('7', 'iTermQStore'), ('8', 'iTermQParent'),
-             ('8', 'iTermQCoreData'), ('9', 'iTermQRetain')]
-    REQUIRES_ALONE = [('3a', 'iTermQXib'), ('3d', 'iTermQReflect'), ('3f', 'iTermQSel'), ('4c', 'iTermQDealloc')]
+             ('8', 'iTermQCoreData'), ('9', 'iTermQAssignProp')]
+    REQUIRES_ALONE = [('3a', 'iTermQXib'), ('3d', 'iTermQReflect'), ('3f', 'iTermQSel'), ('4c', 'iTermQDealloc'),
+                      ('9', 'iTermQRel'), ('9', 'iTermQRetain')]
 
     def test_every_failable_condition_fails_alone_on_its_fixture(self):
-        never = set(cid for cid, _ in self.REQUIRES_ALONE) | {'5c'}
+        # 9 both names a check (plain retain and release) and FAILs (more
+        # than plain), so it is in both lists.
+        never = set(cid for cid, _ in self.REQUIRES_ALONE) - set(cid for cid, _ in self.ALONE) | {'5c'}
         self.assertEqual(sorted(set(cid for cid, _ in self.ALONE)), sorted(x for x in qu.CONDITION_IDS
                                                                            if x not in never))
         for cid, cls_name in self.ALONE:
@@ -1104,6 +1157,129 @@ class QualifyTest(unittest.TestCase):
         status, d = self.run_json('iTermQRel')
         self.assertEqual(self.statuses(d)['4c'], 'PASS', self.condition(d, '4c'))
 
+    # --- Condition 9: the move to ARC.
+
+    def test_plain_retain_and_release_without_arc_is_light_with_a_requirement(self):
+        status, d = self.run_json('iTermQRel')
+        c = self.condition(d, '9')
+        self.assertEqual(c['status'], qu.REQUIRES, c)
+        self.assertEqual(c['evidence'][0], 'requires: ' + qu.REQUIREMENTS['9'])
+        text = '\n'.join(c['evidence'])
+        self.assertIn('plain: sources/Rel.m: line 5 sends retain', text)
+        self.assertIn('object _held is retained (assigned-owned, release)', text)
+        self.assertEqual((d['path'], d['requires'], status), ('light', ['9'], 0))
+        status, text = self.run_text('iTermQRel')
+        self.assertIn('\nPath: light (not trivial: T2, T4, T7); requires: 9.\n', text)
+
+    def test_the_trivial_path_still_fails_what_arc_changes(self):
+        # 9's requirement is not read by any trivial condition: T4 judges
+        # the AST itself, and a unit that needs the move is not trivial.
+        for name in ('iTermQRel', 'iTermQRetain', 'iTermQMaker', 'iTermQBlock'):
+            status, d = self.run_json(name)
+            self.assertEqual(self.condition(d, '9')['status'], qu.REQUIRES, (name, self.condition(d, '9')))
+            self.assertEqual(self.trivial_statuses(d)['T4'], 'FAIL', name)
+            self.assertNotIn('9', ' '.join(c['how'] for c in d['trivial_conditions']), name)
+            self.assertEqual(d['path'], 'light', name)
+
+    def test_a_unit_without_arc_and_without_object_state_passes_9(self):
+        status, d = self.run_json('iTermQScript')
+        c = self.condition(d, '9')
+        self.assertEqual(c['status'], 'PASS', c)
+        self.assertIn('no object instance variable, so there is no ownership to state', c['evidence'])
+
+    def test_an_unretained_synthesized_property_fails_9(self):
+        status, d = self.run_json('iTermQAssignProp')
+        c = self.condition(d, '9')
+        self.assertEqual(c['status'], 'FAIL', c)
+        self.assertIn('@property qassignDelegate (nonatomic,assign) is synthesized with a setter that does not '
+                      'retain _qassignDelegate', '\n'.join(c['evidence']))
+        self.assertEqual(d['path'], 'full')
+
+    # Each signal of iTermQManualMix, with the text its evidence line holds.
+    MIX_SIGNALS = [
+        ('Core Foundation, by the AST', 'Core Foundation ownership: line 11 calls CFRetain'),
+        ('Core Foundation, by the text', 'CFRelease (text): Core Foundation ownership'),
+        ('a manual pool', 'NSAutoreleasePool (text): a manual autorelease pool'),
+        ('drain', 'line 9 sends drain'),
+        ('a retain count', 'retainCount (text): reads a retain count'),
+        ('__unsafe_unretained', 'sources/QManualMix.h:7: __unsafe_unretained (text): an unretained reference'),
+        ('an assign property', '@property qmixDelegate (nonatomic,assign) is synthesized with a setter that does not '
+                               'retain _qmixDelegate'),
+        ('written without a retain', 'object _peer is written without a retain and never released, while the '
+                                     'class retains another instance variable'),
+        ('an associated object', 'calls objc_setAssociatedObject (an associated object)'),
+        ('Block_copy', '(text): a block kept with Block_copy or Block_release'),
+        ('dealloc to another object', '[x dealloc] (text): sends dealloc to an object other than super'),
+        ('an override of release', '-[iTermQManualMix release] overrides reference counting'),
+        ('work in -dealloc', '-[iTermQManualMix dealloc] sends removeObserver:: work in -dealloc beyond releasing'),
+    ]
+
+    def test_each_signal_beyond_plain_retain_and_release_fails_9(self):
+        status, d = self.run_json('iTermQManualMix')
+        c = self.condition(d, '9')
+        self.assertEqual(c['status'], 'FAIL', c)
+        text = '\n'.join(c['evidence'])
+        for what, line in self.MIX_SIGNALS:
+            self.assertIn(line, text, what)
+        self.assertNotIn('object _owned', text, 'a retained and released instance variable is plain')
+        self.assertEqual(d['path'], 'full')
+        self.assertNotIn('9', d['requires'], 'a FAIL names no requirement')
+
+    # Each thing iTermQManualRead has to read.
+    READ_SIGNALS = [
+        ('@autoreleasepool', '@autoreleasepool (text): an autorelease pool: does an object made inside it escape?'),
+        ('__block', '__block NSString * (text): a __block object variable'),
+        ('[self retain]', '[self retain] (text): keeps itself alive by hand'),
+        ('[self autorelease]', '[self autorelease] (text): keeps itself alive by hand'),
+        ('a delegate cleared', '.delegate = nil (text): clears a delegate, data source or target by hand'),
+        ('a cast', 'a cast between C and Objective-C pointers (CPointerToObjCPointerCast): who owns the object'),
+        ('written without a retain', 'object _unowned is written without a retain and never released: ' +
+         qu.IVAR_READING),
+        ('never written', 'object _outlet is never written, retained or released by the unit\'s code (a nib outlet, '
+                          'or set some other way): ' + qu.IVAR_READING),
+    ]
+
+    def test_an_unowned_instance_variable_is_read_as_owned_only_by_this_class(self):
+        # The reading may settle only on this class's own ownership: an
+        # instance variable found unretained sends the unit to the full path.
+        self.assertIn('settles in the unit\'s favour only if this class in fact owns the object', qu.IVAR_READING)
+        self.assertIn('found unretained, deliberately or because another object keeps it alive, it sends the unit to '
+                      'the full path', qu.IVAR_READING)
+        self.assertIn('one found unretained sends the unit to the full path', qu.REQUIREMENTS['9'])
+        self.assertIn('every inner pointer kept from an autoreleased object', qu.REQUIREMENTS['9'])
+
+    def test_reads_without_object_state_or_anything_arc_changes_pass_9(self):
+        status, d = self.run_json('iTermQPoolOnly')
+        c = self.condition(d, '9')
+        self.assertEqual(c['status'], 'PASS', c)
+        self.assertIn('noted, not a requirement: sources/QPoolOnly.m:4: @autoreleasepool (text)',
+                      '\n'.join(c['evidence']))
+        self.assertEqual((d['path'], d['requires']), ('trivial', []))
+
+    def test_a_write_without_a_retain_beside_retained_ones_is_named(self):
+        status, d = self.run_json('iTermQMixedWrite')
+        c = self.condition(d, '9')
+        self.assertEqual(c['status'], qu.REQUIRES, c)
+        self.assertIn('object _held is retained (assigned-owned, release); also written without a retain at '
+                      'sources/QMixedWrite.m:8 in -[iTermQMixedWrite qmixedBorrow:]', '\n'.join(c['evidence']))
+
+    def test_object_state_alone_is_a_requirement(self):
+        status, d = self.run_json('iTermQCopyOnly')
+        c = self.condition(d, '9')
+        self.assertEqual(c['status'], qu.REQUIRES, c)
+        self.assertIn('is retained (property qcopyOnlyName (nonatomic,copy))', '\n'.join(c['evidence']))
+
+    def test_what_may_be_more_than_plain_is_read_with_the_requirement(self):
+        status, d = self.run_json('iTermQManualRead')
+        c = self.condition(d, '9')
+        self.assertEqual(c['status'], 'MANUAL', c)
+        self.assertEqual(c['evidence'][0], 'requires: ' + qu.REQUIREMENTS['9'])
+        text = '\n'.join(c['evidence'])
+        for what, line in self.READ_SIGNALS:
+            self.assertIn(line, text, what)
+        self.assertIn('9', d['requires'])
+        self.assertEqual(d['path'], 'light')
+
     def test_not_an_objective_c_class(self):
         err = io.StringIO()
         out = io.StringIO()
@@ -1115,10 +1291,14 @@ class QualifyTest(unittest.TestCase):
     def test_list_prints_the_classes_with_no_failure_sorted_by_size(self):
         status, d = self.run_json('--list')
         names = [c['class'] for c in d['classes']]
-        for good in ('iTermQLeaf', 'iTermQShy', 'iTermQShared', 'iTermQSel', 'iTermQDeallocLog'):
+        for good in ('iTermQLeaf', 'iTermQShy', 'iTermQShared', 'iTermQSel', 'iTermQDeallocLog', 'iTermQRel'):
             self.assertIn(good, names)
-        for bad in ('iTermQBusy', 'iTermQHot', 'iTermWidget', 'iTermQCxx', 'iTermQRel'):
+        for bad in ('iTermQBusy', 'iTermQHot', 'iTermWidget', 'iTermQCxx', 'iTermQAssignProp', 'iTermQManualMix'):
             self.assertNotIn(bad, names)
+        rel = next(c for c in d['classes'] if c['class'] == 'iTermQRel')
+        self.assertEqual(rel['requires'], ['9'])
+        read = next(c for c in d['classes'] if c['class'] == 'iTermQManualRead')
+        self.assertEqual((read['manual'], read['requires']), (['9'], ['9']))
         lines = [c['lines'] for c in d['classes']]
         self.assertEqual(lines, sorted(lines))
         shy = next(c for c in d['classes'] if c['class'] == 'iTermQShy')
@@ -1420,11 +1600,13 @@ class QualifyTest(unittest.TestCase):
         for name in ('iTermQScript', 'iTermQXib', 'iTermQFifty', 'iTermQErrorOut', 'NSString(QExtra)',
                      'iTermQApp(Scripting)'):
             self.assertEqual(by[name]['path'], 'trivial', by[name])
-        for name in ('iTermQFiftyOne', 'iTermQDeallocLog'):
+        # iTermQRel and iTermQManualRead manage their own memory, the first
+        # plainly and the second with things to read: the port is the move to
+        # ARC (light condition 9). iTermQAssignProp and iTermQManualMix do
+        # more than plain retain and release: full.
+        for name in ('iTermQFiftyOne', 'iTermQDeallocLog', 'iTermQRel', 'iTermQManualRead'):
             self.assertEqual(by[name]['path'], 'light', by[name])
-        # iTermQRel manages its own memory, so ARC would change it: full until
-        # the owner answers on ARC on the light path (light condition 9).
-        for name in ('iTermQBusy', 'iTermQApp(Blocks)', 'iTermQCxx', 'iTermQRel'):
+        for name in ('iTermQBusy', 'iTermQApp(Blocks)', 'iTermQCxx', 'iTermQAssignProp', 'iTermQManualMix'):
             self.assertEqual(by[name]['path'], 'full', by[name])
         self.assertEqual(by['iTermQFiftyOne']['not_trivial_because'], ['T1'])
         for name, tid in (('iTermQTwoTargets', 'T9'), ('iTermQImportedDirect', 'T10'), ('iTermQImportedVia', 'T10')):
@@ -1478,6 +1660,7 @@ class QualifyTest(unittest.TestCase):
             self.assertEqual(s, 0, c['class'])
             manual = sorted(x['id'] for x in one['conditions'] if x['status'] == 'MANUAL' and x['id'] != '5c')
             self.assertEqual(manual, c['manual'], c['class'])
+            self.assertEqual(sorted(one['requires']), c['requires'], c['class'])
 
 
 class StaleUnitTest(unittest.TestCase):

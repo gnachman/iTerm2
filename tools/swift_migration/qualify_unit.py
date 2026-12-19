@@ -144,9 +144,42 @@ condition MANUAL, naming it:
   [8]  no Objective-C subclass outside the unit, nothing archived by a
        container that is not one of the unit's classes, and no send to Core
        Data, in any of the unit's files (what T8 forces);
-  [9]  pending the owner's answer on ARC on the light path: T4. Without a
-       Clang parse (--list, --classify) a unit compiled with ARC whose text
-       names no Core Foundation ownership (OWNERSHIP_HINT) passes.
+  [9]  the move to ARC (the owner, 2026-12-19: a light port may include
+       it, with no separate arc commit). Compiled with ARC: PASS, or FAIL on
+       Core Foundation ownership (T4's retained list). Not compiled with
+       ARC: PASS when nothing in it is changed by ARC (T4) and it has no
+       object instance variable; REQUIRES (REQUIREMENTS: the dossier states
+       every ownership and every retain and release, which the reviewer
+       checks) when its manual memory management is plain: retain, release,
+       autorelease, [super dealloc], a result of the alloc, copy or new
+       families, a block literal, and object instance variables that are
+       retained (a retaining or copying property, or the code gives them an
+       owned object or releases them, ivar_ref.retain_hint) or weak; FAIL
+       (arc.md's full path) on Core Foundation ownership (the retained list,
+       or CFRetain, CFRelease, CFAutorelease, CFBridging*, __bridge_retained
+       or __bridge_transfer in the text), NSAutoreleasePool or drain,
+       retainCount, __unsafe_unretained, an associated object, Block_copy or
+       Block_release, dealloc sent to anything but super, an override of
+       retain, release, autorelease, retainCount or the weak-reference
+       methods, a -dealloc that does more than release (4c's evidence), a
+       synthesized readwrite object property that does not retain (assign,
+       unsafe_unretained, or no ownership attribute; any other property is
+       judged through its instance variable), and an object instance
+       variable the code writes without a retain and never releases while
+       the class retains another; MANUAL, with the requirement, on
+       @autoreleasepool (does an object escape it?), a __block object
+       variable, [self retain] or [self autorelease], a delegate, data
+       source or target cleared by hand, a cast between C and Objective-C
+       pointers, an ownership line of unit_ast.py not recognized as plain,
+       and an object instance variable whose owner the code does not show
+       (settled in the unit's favour only when this class in fact owns it;
+       found unretained, it sends the unit to the full path). With nothing
+       ARC changes (T4 PASS) and no object instance variable, what is left
+       to read is noted and 9 PASSes.
+       Without a Clang parse (--list, --classify) a unit compiled with ARC
+       whose text names no Core Foundation ownership (OWNERSHIP_HINT)
+       passes; a unit not compiled with ARC is parsed in every mode, so
+       --list and --classify judge it as the single-unit run does.
 
 Known limits: the read and write split of 7 is by selector name, so an
 unusual writer's name can read as a read; 9's text prefilter can miss
@@ -157,7 +190,19 @@ category files (CLASS+Something of a second class in the file); 7 does
 not see POSIX and C writes other than fprintf, fwrite, mkstemp and creat
 (write, open with O_WRONLY, unlink, rename, mkdir, fputs, fputc), nor an
 NSFileManager selector that creates without starting with "create"; and every
-answer is as current as the code database (--db-base, below).
+answer is as current as the code database (--db-base, below). 9 reads
+retains and releases by selector and ownership by retain_hint, so a retain
+hidden behind a helper method (an ivar set from [self retainedThing]) reads
+as a write without a retain; a manual break of a retain cycle is seen only
+as a delegate, data source or target cleared by hand (MANUAL), or as 4c's
+work when it happens in -dealloc. 9 does not see a release sent through
+performSelector: (a deferred release), nor an NSAutoreleasePool that a
+macro from another header spells (the AST shows only its alloc and
+release, which are plain). Objects held in a C struct instance variable, a
+void * instance variable or a static are not object instance variables to
+9 (nor to T4), so a unit whose only object state is held that way still
+PASSes when nothing else is found; a written __unsafe_unretained is the
+exception, found by its text.
 
 The trivial path's conditions (lifecycle.md section 3), each PASS, FAIL or
 MANUAL; the unit is trivial only when every one is PASS (a MANUAL is never
@@ -500,8 +545,9 @@ CONDITIONS = collections.OrderedDict([
     ('7', 'It writes nothing to user defaults, a profile, an arrangement or a file; a key used with no write is '
           'read, and a read is a requirement.'),
     ('8', 'No Objective-C subclass outside the unit, and no Core Data, in any of the unit\'s files.'),
-    ('9', 'Compiled with ARC, or nothing in it that ARC changes or rejects, and no Core Foundation ownership (T4); '
-          'pending the owner\'s answer on ARC on the light path.'),
+    ('9', 'No Core Foundation ownership (T4); not compiled with ARC is a requirement when its manual memory '
+          'management is plain retain and release (the port is the move to ARC), and the full path when it does '
+          'more.'),
 ])
 # The status of a condition that does not stop the light path but names a
 # check the author performs and the reviewer verifies (lifecycle.md section
@@ -522,6 +568,12 @@ REQUIREMENTS = {
           '(lifetimes.md)',
     '5b': 'dispatch_once becomes a static let',
     '7': 'reads use the same key constants, and a test sets each value and observes the read',
+    '9': 'the port is the move to ARC (no separate arc commit): the dossier states the ownership of every instance '
+         'variable and property (strong, weak or copy: one found unretained sends the unit to the full path), every '
+         'retain, release and autorelease of the old file, and every inner pointer kept from an autoreleased '
+         'object (UTF8String, bytes and the like, arc.md step 6), and the reviewer checks each against the deleted '
+         'Objective-C; a test for each instance variable the old code deliberately released early or kept alive '
+         'past a callback',
 }
 CONDITION_IDS = tuple(CONDITIONS)
 # The conditions light() does not judge again for each class of the unit's
@@ -657,14 +709,62 @@ STORAGE_WRITE_SELECTOR = re.compile(r'^(?:set|remove|register|synchronize|write|
                                     r'encode|archive|save|add|insert|update|truncate|flush|delete|change)|'
                                     r'ForWriting|ForUpdating')
 STORAGE_WRITE_CLASSES = ('NSKeyedArchiver', 'NSOutputStream')
-# Log macros whose expansion sends messages (stringWithFormat: and the like):
-# a send inside one of them in -dealloc is not work the dealloc does.
 # Text that may be Core Foundation ownership (T4's retained list): a call
 # of a Create, Copy, Retain or Release function, a bridging transfer, a
 # retained-result attribute, or a ...Ref type. Condition 9 asks Clang only
 # when this matches.
 OWNERSHIP_HINT = re.compile(r'\w*(?:Create|Copy|Retain|Release)\w*\s*\(|__bridge_(?:transfer|retained)|'
                             r'_RETURNS_RETAINED|CFBridging\w+|\b[A-Z][A-Za-z0-9]*Ref\b')
+# Condition 9 for a unit not compiled with ARC (lifecycle.md section 3):
+# manual memory management that is more than plain retain and release, so
+# that the move to ARC is not folded into a light port. Each is searched in
+# the unit's files with comments and strings left out. An associated object
+# is found in Clang's AST instead (arc_signals), which sees through macros.
+#   ARC_FULL_TEXT: what sends the unit to the full path.
+#   ARC_READ_TEXT: what may be more than plain and is settled by reading.
+ARC_FULL_TEXT = (
+    (re.compile(r'\b(?:CFRetain|CFRelease|CFAutorelease|CFBridgingRetain|CFBridgingRelease)\b|'
+                r'\b__bridge_(?:retained|transfer)\b'), 'Core Foundation ownership'),
+    (re.compile(r'\bNSAutoreleasePool\b'), 'a manual autorelease pool'),
+    (re.compile(r'\bretainCount\b'), 'reads a retain count'),
+    (re.compile(r'\b__unsafe_unretained\b'), 'an unretained reference'),
+    (re.compile(r'\b_?Block_(?:copy|release)\b'), 'a block kept with Block_copy or Block_release'),
+    (re.compile(r'\[\s*(?!super\b)[A-Za-z_]\w*\s+dealloc\s*\]'), 'sends dealloc to an object other than super'),
+)
+ARC_READ_TEXT = (
+    (re.compile(r'@autoreleasepool\b'), 'an autorelease pool: does an object made inside it escape?'),
+    (re.compile(r'\b__block\s+(?:__\w+\s+)*(?:id\b|[A-Za-z_]\w*\s*(?:<[^;>]*>)?\s*\*)'),
+     'a __block object variable, which ARC retains and manual counting does not: was it breaking a cycle?'),
+    (re.compile(r'\[\s*self\s+(?:retain|autorelease)\s*\]'),
+     'keeps itself alive by hand: for how long, and across which call?'),
+    (re.compile(r'\.\s*(?:delegate|dataSource|target)\s*=\s*nil\b|\bset(?:Delegate|DataSource|Target):\s*nil\b'),
+     'clears a delegate, data source or target by hand: does a release order depend on it?'),
+)
+# Lines of unit_ast.py's ownership list (moving the file to ARC changes or
+# rejects them) that are plain manual memory management: a retain, release,
+# autorelease, [super dealloc] (another receiver is ARC_FULL_TEXT's), a
+# retained result of the alloc, copy, mutableCopy or new families, sent or
+# defined, and a block literal. Any other line is not plain.
+ARC_PLAIN_OWNERSHIP = re.compile(r' sends (?:retain|release|autorelease|dealloc)$|, whose result the caller owns$|'
+                                 r' family \(returns a retained object\)$| a block literal$')
+ARC_FULL_OWNERSHIP = re.compile(r' sends (?:retainCount|drain)$| calls \w+$')
+ARC_READ_OWNERSHIP = re.compile(r' a cast between C and Objective-C pointers ')
+# How an instance variable whose owner the code does not show is read.
+IVAR_READING = ('this settles in the unit\'s favour only if this class in fact owns the object (retained by a route '
+                'the tool does not see, such as a helper that returns a retained object); found unretained, '
+                'deliberately or because another object keeps it alive, it sends the unit to the full path')
+# Overriding one of these takes over reference counting itself.
+REFCOUNT_SELECTORS = ('retain', 'release', 'autorelease', 'retainCount', 'allowsWeakReference',
+                      'retainWeakReference', '_tryRetain', '_isDeallocating')
+# Property attributes, as written, that say who owns the value.
+OWNING_ATTRIBUTES = ('retain', 'strong', 'copy')
+UNRETAINED_ATTRIBUTES = ('assign', 'unsafe_unretained')
+# ivar_ref.retain_hint values: the ivar is given an owned object, or
+# released.
+OWNED_HINTS = ('assigned-owned', 'retain', 'copy')
+RELEASE_HINTS = ('release', 'autorelease')
+# Log macros whose expansion sends messages (stringWithFormat: and the like):
+# a send inside one of them in -dealloc is not work the dealloc does.
 LOG_MACROS = ('DLog', 'RLog', 'NSLog', 'XLog', 'DebugLog', 'ELog')
 KVO_SELECTORS = ('willChangeValueForKey:', 'didChangeValueForKey:', 'willChange:valuesAtIndexes:forKey:',
                  'didChange:valuesAtIndexes:forKey:', 'willChangeValueForKey:withSetMutation:usingObjects:',
@@ -1619,14 +1719,14 @@ class Checker:
             out.append('%s:%d calls %s()' % (f, text.count('\n', 0, i + 1 + m.start()) + 1, name))
         return out
 
-    def check_4c(self):
+    def dealloc_work(self):
+        """(rows, work): the -dealloc definitions of the class as (file,
+        line, container), and a line for each thing one of them does beyond
+        releasing (condition 4c, which condition 9 also reads). A send a log
+        macro's expansion makes is not counted."""
         rows = self.con.execute(
             "SELECT DISTINCT file, line, container_name FROM objc_method WHERE class_name = ? AND selector = 'dealloc' "
             "AND is_class_method = 0 AND is_definition = 1 ORDER BY file, line", (self.cls,)).fetchall()
-        if not rows:
-            ev = ['no -dealloc']
-            return Condition('4c', self.db_status('PASS', ev), ev,
-                             'code database: objc_method definitions of -dealloc of %s' % self.cls)
         fail = []
         marks = ','.join('?' * len(LOG_MACROS))
         for f, line, container in rows:
@@ -1645,6 +1745,14 @@ class Checker:
                                   (sf, sl) not in logged)):
                 fail.append('%s sends %s' % (name, sel))
             fail += self.dealloc_body_calls(f, line)
+        return rows, fail
+
+    def check_4c(self):
+        rows, fail = self.dealloc_work()
+        if not rows:
+            ev = ['no -dealloc']
+            return Condition('4c', self.db_status('PASS', ev), ev,
+                             'code database: objc_method definitions of -dealloc of %s' % self.cls)
         # Teardown that does more than release is translated to a deinit
         # doing the same work, with a witness test of each side effect.
         ev = fail or ['-dealloc at %s only releases' % ', '.join('%s:%d' % (r[0], r[1]) for r in rows)]
@@ -1903,25 +2011,170 @@ class Checker:
                              CORE_DATA_CLASSES))
 
     def check_9(self):
-        """Condition T4 on the light path, pending the owner's answer on ARC
-        on the light path: a unit that needs an arc commit first, or holds
-        Core Foundation ownership, takes the full path. When Clang has not
-        already parsed the unit (--list, --classify), a file compiled with
+        """The move to ARC on the light path (the owner, 2026-12-19). A unit
+        compiled with ARC passes unless it holds Core Foundation ownership
+        (T4's retained list), which FAILs. A unit not compiled with ARC is
+        moved to ARC by its port: REQUIRES when its manual memory management
+        is plain (retain, release, autorelease, [super dealloc], retained or
+        copied instance variables released in -dealloc), FAIL when it shows
+        anything more (arc_signals), and MANUAL, still with the requirement,
+        when something may be more and is read. One with nothing that ARC
+        changes and no object instance variable passes, as T4 does: its port
+        is the move to ARC with no ownership to state. When Clang has not
+        already parsed the unit (--list, --classify), a unit compiled with
         ARC whose text names no Core Foundation ownership passes without
-        Clang; anything else is judged from the AST as T4 is."""
+        Clang; anything else is judged from the AST."""
         arc = self.arc_files()
         parsed = all(f in self.f._ast for f in self.impl)
-        if not parsed and arc and all(arc.get(f) for f in self.impl) and not any(
+        all_arc = bool(arc) and all(arc.get(f) for f in self.impl)
+        if all_arc and not parsed and not any(
                 OWNERSHIP_HINT.search(strip_comments(self.f.text(f))) for f in self.unit):
             ev = ['compiled with ARC, and the unit\'s text names no Core Foundation ownership (%s)' %
                   OWNERSHIP_HINT.pattern]
             return Condition('9', self.db_status('PASS', ev), ev, 'code database: objc_impl.arc; text of the unit')
         t4 = self.check_T4()
-        ev = list(t4.evidence)
-        if t4.status == 'FAIL':
-            ev.append('pending the owner\'s answer on ARC on the light path, a unit that is not ARC (when ARC would '
-                      'change it) or has Core Foundation ownership takes the full path')
-        return Condition('9', t4.status, ev, t4.how)
+        if all_arc:
+            return Condition('9', t4.status, list(t4.evidence), t4.how)
+        how = ('code database: objc_impl.arc; Clang\'s AST (unit_ast.py\'s ownership, retained and functions '
+               'lists); the unit\'s text, comments and strings left out (ARC_FULL_TEXT, ARC_READ_TEXT); objc_ivar, '
+               'ivar_ref.retain_hint and the synthesize rows of objc_property of %s; objc_method definitions of %s; '
+               'condition 4c\'s -dealloc work' % (self.cls, ', '.join(REFCOUNT_SELECTORS)))
+        if t4.status == 'MANUAL':
+            ev = ['not compiled with ARC, and Clang could not parse it, so its manual memory management was not '
+                  'judged: read it'] + list(t4.evidence)
+            return Condition('9', 'MANUAL', requires('9', ev), how)
+        fail, manual, plain, state, ivars = self.arc_signals()
+        if not (fail or manual or plain or state):
+            ev = list(t4.evidence) + ['no object instance variable, so there is no ownership to state']
+            return Condition('9', self.db_status('PASS', ev), ev, how)
+        if not fail and t4.status == 'PASS' and not ivars:
+            # Nothing ARC changes and no object state: what is left to read
+            # cannot change an ownership the port carries, so the port is
+            # the move to ARC with nothing to state, as T4 says.
+            ev = list(t4.evidence) + ['no object instance variable, so there is no ownership to state'] + [
+                'noted, not a requirement: %s' % x for x in manual]
+            return Condition('9', self.db_status('PASS', ev), ev, how)
+        if fail:
+            ev = fail + ['manual memory management beyond plain retain and release: the move to ARC takes the full '
+                         'path (arc.md)'] + ['read: %s' % x for x in manual]
+            return Condition('9', 'FAIL', ev, how)
+        ev = ['read: %s' % x for x in manual] + ['plain: %s' % x for x in plain + state]
+        status = self.db_status('MANUAL' if manual else REQUIRES, ev)
+        return Condition('9', status, requires('9', ev), how)
+
+    def arc_signals(self):
+        """(fail, manual, plain, state, ivars) for a class whose files are
+        not compiled with ARC: lines naming what sends it to the full path,
+        what is read, the plain manual memory management in its files
+        (Clang's AST), how each of its object instance variables is owned,
+        and how many object or block instance variables it has."""
+        fail, manual, plain = [], [], []
+        for f, facts in self.asts():
+            if isinstance(facts, unit_ast.ASTError):
+                manual.append('%s: not parsed: %s' % (f, facts))
+                continue
+            fail += ['%s: Core Foundation ownership: %s' % (f, x) for x in facts['retained']]
+            for x in facts['ownership']:
+                line = '%s: %s' % (f, x)
+                if ARC_PLAIN_OWNERSHIP.search(x):
+                    plain.append(line)
+                elif ARC_FULL_OWNERSHIP.search(x):
+                    fail.append(line)
+                elif ARC_READ_OWNERSHIP.search(x):
+                    manual.append(line + ': who owns the object on each side?')
+                else:
+                    manual.append(line + ': not recognized as plain')
+            fail += ['%s:%s calls %s (an associated object)' % (f, line, name) for line, name in facts['functions']
+                     if name in ASSOCIATED_FUNCTIONS]
+        for pattern, what in ARC_FULL_TEXT:
+            fail += ['%s: %s' % (x, what) for x in self.unit_text_hits(pattern)]
+        for pattern, what in ARC_READ_TEXT:
+            manual += ['%s: %s' % (x, what) for x in self.unit_text_hits(pattern)]
+        fail += ['%s overrides reference counting' % x for x in self.unit_definitions(
+            'is_class_method = 0 AND selector IN (%s)' % ','.join('?' * len(REFCOUNT_SELECTORS)),
+            REFCOUNT_SELECTORS)]
+        _, work = self.dealloc_work()
+        fail += ['%s: work in -dealloc beyond releasing, whose order relative to the releases ARC changes (4c)' % x
+                 for x in work]
+        ivar_fail, ivar_manual, state, ivars = self.ivar_ownership()
+        return (unit_ast.unique(fail + ivar_fail), unit_ast.unique(manual + ivar_manual), unit_ast.unique(plain),
+                state, ivars)
+
+    def ivar_ownership(self):
+        """(fail, manual, state, count) about the object and block
+        instance variables of the class, as a unit without ARC records them
+        (count is how many there are). A synthesized readwrite property
+        that does not retain (assign, unsafe_unretained, or no ownership
+        attribute, which is assign without ARC) FAILs; any other property
+        is judged through the instance variable that backs it. (Without
+        ARC the database records no __unsafe_unretained on an instance
+        variable; ARC_FULL_TEXT finds the qualifier.) An instance variable
+        is retained when a property it backs retains or copies, or when the
+        code gives it an owned object or releases it
+        (ivar_ref.retain_hint), and the code never writes it without a
+        retain unless it also releases it; such a write is named. Weak
+        stays weak. One the code writes without a retain and never releases
+        is deliberately unretained when the class retains another instance
+        variable (FAIL); otherwise it is read, and so is one the code never
+        writes, retains or releases (a nib outlet, or never set). The
+        reading settles in the unit's favour only when this class in fact
+        owns the object by a route the tool does not see."""
+        ivars = self.con.execute(
+            "SELECT DISTINCT name, type_class, ownership, file, line FROM objc_ivar WHERE class_name = ? AND arc = 0 "
+            "AND type_class IN ('object', 'block') ORDER BY file, line, name", (self.cls,)).fetchall()
+        props = collections.defaultdict(list)
+        for pname, attrs, readonly, ivar, f, line in self.con.execute(
+                "SELECT DISTINCT name, attributes, is_readonly, ivar_name, file, line FROM objc_property WHERE "
+                "class_name = ? AND kind = 'synthesize' AND ivar_name IS NOT NULL ORDER BY file, line", (self.cls,)):
+            props[ivar].append((pname, attrs.split(',') if attrs else [], readonly, f, line))
+        marks = ','.join('?' * len(self.unit))
+        refs = collections.defaultdict(list)
+        unretained_writes = collections.defaultdict(list)
+        for name, kind, access, hint, rf, rline, enclosing in self.con.execute(
+                'SELECT DISTINCT ivar_name, kind, access, retain_hint, file, line, enclosing_name FROM ivar_ref WHERE '
+                'ivar_class = ? AND file IN (%s) ORDER BY file, line' % marks, (self.cls,) + tuple(self.unit)):
+            refs[name].append((kind, access, hint))
+            if kind == 'direct' and access == 'write' and not hint:
+                unretained_writes[name].append('%s:%d in %s' % (rf, rline, enclosing or '(file scope)'))
+        fail, state, unsure = [], [], []
+        for name, type_class, ownership, f, line in ivars:
+            where = '%s:%d %s %s' % (f, line, 'block' if type_class == 'block' else 'object', name)
+            backing = props.get(name, [])
+            hints = set(h for _, _, h in refs.get(name, ()) if h)
+            unhinted_writes = any(k == 'direct' and a == 'write' and not h for k, a, h in refs.get(name, ()))
+            owning = [p for p in backing if set(p[1]) & set(OWNING_ATTRIBUTES)]
+            weak = ownership == 'weak' or any('weak' in p[1] for p in backing)
+            not_owning = [p for p in backing if not p[2] and not owning and not weak]
+            if not_owning:
+                fail += ['%s:%d @property %s (%s) is synthesized with a setter that does not retain %s: an '
+                         'unretained reference' % (pf, pline, pname, ','.join(attrs) or 'no attributes', name)
+                         for pname, attrs, _, pf, pline in not_owning]
+                continue
+            if weak:
+                state.append('%s is weak' % where)
+                continue
+            released = hints & set(RELEASE_HINTS)
+            retained = owning or hints & set(OWNED_HINTS) or released
+            if retained and (released or not unhinted_writes):
+                state.append('%s is retained (%s)%s' % (where, ', '.join(
+                    ['property %s (%s)' % (p[0], ','.join(p[1])) for p in owning] + sorted(hints)),
+                    '; also written without a retain at %s: say what each such write holds and who releases it' %
+                    '; '.join(unretained_writes[name]) if unhinted_writes else ''))
+            else:
+                unsure.append((where, unhinted_writes, bool(retained)))
+        retains_another = any(' is retained ' in s for s in state)
+        manual = []
+        for where, written, retained in unsure:
+            if written and not retained and retains_another:
+                fail.append('%s is written without a retain and never released, while the class retains another '
+                            'instance variable: deliberately unretained' % where)
+            elif written:
+                manual.append('%s is written without a retain%s and never released: %s' % (
+                    where, ' in some places' if retained else '', IVAR_READING))
+            else:
+                manual.append('%s is never written, retained or released by the unit\'s code (a nib outlet, or set '
+                              'some other way): %s' % (where, IVAR_READING))
+        return fail, manual, state, len(ivars)
 
     # --- The trivial path's conditions.
 

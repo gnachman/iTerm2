@@ -143,9 +143,14 @@ Each entry says:
   no Swift, has no bridging header and is set to `SWIFT_VERSION = 6.0`
   (`iTerm2SharedARC` is 5.0; Swift 6 thunks of `@MainActor` classes trap off
   the main thread).
-- **Write instead:** first an `arc` commit that moves the `.m` to
-  `iTerm2SharedARC` with `pbxproj_swap.py --m <path>.m --from-target
-  iTerm2Shared --to-target iTerm2SharedARC`, then the port's swap.
+- **Write instead:** move the `.m` to `iTerm2SharedARC` with
+  `pbxproj_swap.py --m <path>.m --from-target iTerm2Shared --to-target
+  iTerm2SharedARC`, then make the port's swap. On the full path the move
+  is its own `arc` commit before the port. On the trivial and light
+  paths, where the port is the move to ARC (lifecycle.md §3, condition
+  9), the port runs the move and then the swap in the same change and
+  reports both commands in that order; `batch_gate.py` takes one `--swap`
+  for each.
 - **Found in:** iTermApplication+Scripting, dossier E13.
 
 ### Casting a nonnull Objective-C string getter straight to `NSString` traps on nil

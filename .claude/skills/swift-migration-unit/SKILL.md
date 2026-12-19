@@ -209,7 +209,9 @@ without it.
    §3; `translation-rules.md`; `assertions.md`; `nullability.md` §6;
    `concurrency.md` §9; `phase0.md` §6 and §9; `traps.md`; `bugs.md`; the
    qualifying output; the lane instructions from the header of
-   `tools/swift_migration/lane_clone.py` with `LANE` filled in. It writes
+   `tools/swift_migration/lane_clone.py` with `LANE` filled in; for a
+   REQUIRES 9 (not compiled with ARC: the port is the move to ARC, with no
+   separate `arc` commit), also `arc.md` and `lifetimes.md`. It writes
    the short dossier, settling each MANUAL and each REQUIRES of the
    qualifying output in it, and the tests, sees them pass against the Objective-C (keeping the
    log for the reviewer), then ports, running `pbxproj_swap.py` in its
@@ -243,7 +245,8 @@ without it.
    `traps.md`; the dossier; the diff; the deleted Objective-C; the new
    Swift; the snapshot comparison, the comparison of the generated
    Objective-C declaration with the old header and the bridging-boundary
-   probes (`lifecycle.md` §3, "What it keeps"; `orchestration.md` §5). It checks each MANUAL reading and each REQUIRES (a missing one is blocking) in the
+   probes (`lifecycle.md` §3, "What it keeps"; `orchestration.md` §5), and
+   for a REQUIRES 9 `arc.md` and `lifetimes.md`. It checks each MANUAL reading and each REQUIRES (a missing one is blocking) in the
    dossier, and every unsafe marker, pointer and C library call against
    `translation-rules.md` §9 (one that nothing forces is blocking). Never the author's reasoning or earlier rounds.
 5. **Findings.** Loop as in `orchestration.md` §3 steps 5 to 7 and

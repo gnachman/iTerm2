@@ -371,9 +371,34 @@ implement, since a port moves them all):
   (a key used with no write is read and settled like a MANUAL).
 - It has no Objective-C subclass outside the unit and sends nothing to
   Core Data (what the trivial path's T8 forces, whatever the size).
-- Until the owner answers on ARC on the light path: it is compiled with
-  ARC or nothing in it is changed by ARC, and it has no Core Foundation
-  ownership (T4).
+- It has no Core Foundation ownership (T4), and, when it is not compiled
+  with ARC, its manual memory management is plain: retain, release,
+  autorelease, `[super dealloc]`, results of the alloc, copy,
+  mutableCopy and new families, block literals, and retained or copied
+  instance variables released in `-dealloc` (9; the owner, 2026-12-19).
+  Anything more takes the full path, whose `arc` commit comes before the
+  port ([arc.md](arc.md)): Core Foundation ownership (`CFRetain`,
+  `CFRelease`, `CFAutorelease`, `CFBridgingRetain`, `CFBridgingRelease`,
+  `__bridge_retained`, `__bridge_transfer`, a Create or Copy result); a
+  synthesized readwrite object property that does not retain (`assign`,
+  `unsafe_unretained`, or no ownership attribute; any other property is
+  judged through the instance variable behind it), an
+  `__unsafe_unretained` instance variable, or an object instance variable
+  written without a retain and never released in a class that retains
+  another; `NSAutoreleasePool` or `drain`; `retainCount`; `dealloc` sent
+  to anything but `super`; an override of `-retain` or `-release`; a
+  `-dealloc` that does more than release (4c's evidence); an associated
+  object; `Block_copy` or `Block_release`. An `@autoreleasepool`, a
+  `__block` object variable, `[self retain]`, a delegate, data source or
+  target cleared by hand, a cast between C and Objective-C pointers, and
+  an instance variable whose owner the code does not show are MANUAL,
+  read like any other. Such an instance variable settles in the unit's
+  favour only when this class in fact owns its object, by a route the
+  tool did not see (a helper that returns a retained object); one found
+  unretained, deliberately or because another object keeps it alive,
+  sends the unit to the full path. A unit with nothing that ARC changes
+  and no object instance variable passes 9, whatever it notes for
+  reading, unless one of the signals above sends it to the full path.
 
 **Requirements in place of conditions** (decisions.md, 2026-12-17). These
 no longer send a unit to the full path; `qualify_unit.py` prints each as
@@ -404,6 +429,18 @@ same names (runtime snapshot, a test through each door) made explicit:
 - `dispatch_once` (5b): a `static let`.
 - A read of user defaults, a preference or a file (7): the same key
   constants, and a test that sets each value and observes the read.
+- Not compiled with ARC, with plain manual memory management (9; the
+  owner, 2026-12-19: “Yeah, fold it into the port. I've never run into
+  trouble with an arc move.”): the port is the move to ARC, and there is
+  no separate `arc` commit on the light path. The dossier states the
+  ownership of every instance variable and property (strong, weak or
+  copy; one found unretained sends the unit to the full path), every
+  retain, release and autorelease the old file had, and every inner
+  pointer kept from an autoreleased object (`UTF8String`, `bytes` and the
+  like; [arc.md](arc.md) step 6), and the reviewer verifies each against
+  the deleted Objective-C; each instance variable the old code deliberately released
+  early or kept alive past a callback gets a test of that lifetime
+  ([lifetimes.md](lifetimes.md)).
 
 A unit whose author or reviewer finds, at any point, something its path's
 conditions were meant to exclude moves to a heavier path (trivial to light
@@ -588,6 +625,14 @@ qualified on a stale database can cost a session.
 
 **The project file.** `tools/swift_migration/pbxproj_swap.py` replaces a
 `.m` and `.h` with a `.swift` and refuses anything it cannot match exactly.
+A unit whose `.m` is compiled in the target without ARC
+(`iTerm2Shared`) on the trivial or light path, where the port is the
+move to ARC, runs the tool's move mode (`--m <the .m> --from-target
+iTerm2Shared --to-target iTerm2SharedARC`) and then its swap in the same
+change, and reports both commands in the order it ran them
+(`batch_gate.py` takes `--swap` once per run); the full path keeps the
+move in its own `arc` commit (traps.md, “A non-ARC file cannot take a
+Swift replacement in its own target”).
 A port that keeps its `.m` (the `.m` still holds code that cannot move)
 adds its new `.swift` beside it with `--m <the .m> --add-swift <the
 .swift>`, naming the target with `--target` when the `.m`'s own target
