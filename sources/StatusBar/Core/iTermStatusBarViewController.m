@@ -10,7 +10,6 @@
 #import "DebugLogging.h"
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarPlaceholderComponent.h"
-#import "iTermStatusBarSpringComponent.h"
 #import "iTermStatusBarUnreadCountController.h"
 #import "iTermStatusBarView.h"
 #import "iTermVariableScope.h"

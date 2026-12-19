@@ -8,9 +8,9 @@
 #import "iTermStatusBarLayout+tmux.h"
 
 #import "ITAddressBookMgr.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermProfilePreferences.h"
 #import "iTermStatusBarComponent.h"
-#import "iTermStatusBarSpringComponent.h"
 #import "iTermStatusBarSwiftyStringComponent.h"
 #import "iTermVariableScope.h"
 #import "NSArray+iTerm.h"

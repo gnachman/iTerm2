@@ -9,8 +9,15 @@
 
 #import <XCTest/XCTest.h>
 
+#import "iTermStatusBarBaseComponent.h"
 #import "iTermStatusBarContainerView.h"
-#import "iTermStatusBarSpringComponent.h"
+
+// iTermStatusBarSpringComponent is a Swift class, which ModernTests cannot
+// see through iTerm2SharedARC-Swift.h, so it is found by name and sent the one
+// class method these tests call.
+@protocol iTermStatusBarSpringComponentTestClass<NSObject>
++ (iTermStatusBarBaseComponent *)springComponentWithCompressionResistance:(double)compressionResistance;
+@end
 
 @protocol iTermStatusBarBaseLayoutAlgorithmTestInterface<NSObject>
 - (instancetype)initWithContainerViews:(NSArray<iTermStatusBarContainerView *> *)containerViews
@@ -26,7 +33,9 @@
 @implementation iTermStatusBarBaseLayoutAlgorithmObjCTests
 
 - (iTermStatusBarContainerView *)newView {
-    iTermStatusBarSpringComponent *spring = [iTermStatusBarSpringComponent springComponentWithCompressionResistance:1];
+    Class<iTermStatusBarSpringComponentTestClass> springClass =
+        (Class<iTermStatusBarSpringComponentTestClass>)NSClassFromString(@"iTermStatusBarSpringComponent");
+    iTermStatusBarBaseComponent *spring = [springClass springComponentWithCompressionResistance:1];
     return [[iTermStatusBarContainerView alloc] initWithComponent:spring];
 }
 

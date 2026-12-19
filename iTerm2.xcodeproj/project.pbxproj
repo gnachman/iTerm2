@@ -2148,8 +2148,7 @@
 		A63011C420E85132008114B7 /* iTermStatusBarBaseComponent.h in Headers */ = {isa = PBXBuildFile; fileRef = A63011C220E85132008114B7 /* iTermStatusBarBaseComponent.h */; };
 		A63011C520E85132008114B7 /* iTermStatusBarBaseComponent.m in Sources */ = {isa = PBXBuildFile; fileRef = A63011C320E85132008114B7 /* iTermStatusBarBaseComponent.m */; };
 		4220EE38D797DEFE45118D62 /* iTermStatusBarFixedSpacerComponent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F70F8589BC309737AFA9F1 /* iTermStatusBarFixedSpacerComponent.swift */; };
-		A63011CC20E851E0008114B7 /* iTermStatusBarSpringComponent.h in Headers */ = {isa = PBXBuildFile; fileRef = A63011CA20E851E0008114B7 /* iTermStatusBarSpringComponent.h */; };
-		A63011CD20E851E0008114B7 /* iTermStatusBarSpringComponent.m in Sources */ = {isa = PBXBuildFile; fileRef = A63011CB20E851E0008114B7 /* iTermStatusBarSpringComponent.m */; };
+		5F454AED7E073AD6B76C8E7F /* iTermStatusBarSpringComponent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50A8BFB86E8FC0B47053CF6E /* iTermStatusBarSpringComponent.swift */; };
 		A63011CE20E85B16008114B7 /* SessionTitleView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DEDC8FC1451F67D004F1615 /* SessionTitleView.m */; };
 		A6303A652ED626FB000CCDD2 /* AccountPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6303A642ED626F7000CCDD2 /* AccountPicker.swift */; };
 		A631749F21214698004F0142 /* iTermGenericStatusBarContainer.h in Headers */ = {isa = PBXBuildFile; fileRef = A631749D21214698004F0142 /* iTermGenericStatusBarContainer.h */; };
@@ -7067,8 +7066,7 @@
 		A63011C220E85132008114B7 /* iTermStatusBarBaseComponent.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarBaseComponent.h; sourceTree = "<group>"; };
 		A63011C320E85132008114B7 /* iTermStatusBarBaseComponent.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarBaseComponent.m; sourceTree = "<group>"; };
 		A1F70F8589BC309737AFA9F1 /* iTermStatusBarFixedSpacerComponent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarFixedSpacerComponent.swift; sourceTree = "<group>"; };
-		A63011CA20E851E0008114B7 /* iTermStatusBarSpringComponent.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarSpringComponent.h; sourceTree = "<group>"; };
-		A63011CB20E851E0008114B7 /* iTermStatusBarSpringComponent.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarSpringComponent.m; sourceTree = "<group>"; };
+		50A8BFB86E8FC0B47053CF6E /* iTermStatusBarSpringComponent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarSpringComponent.swift; sourceTree = "<group>"; };
 		A6303A642ED626F7000CCDD2 /* AccountPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountPicker.swift; sourceTree = "<group>"; };
 		A631749D21214698004F0142 /* iTermGenericStatusBarContainer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermGenericStatusBarContainer.h; sourceTree = "<group>"; };
 		A631749E21214698004F0142 /* iTermGenericStatusBarContainer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermGenericStatusBarContainer.m; sourceTree = "<group>"; };
@@ -12357,7 +12355,6 @@
 				5370ECD820F580F7000CC321 /* iTermStatusBarRPCProvidedTextComponent.h */,
 				A61ED2AB20E9FA230035BECD /* iTermStatusBarSearchFieldComponent.h */,
 				A6E2CC0924E0950600CBD957 /* iTermStatusBarSparklinesComponent.h */,
-				A63011CA20E851E0008114B7 /* iTermStatusBarSpringComponent.h */,
 				A630117820E69C23008114B7 /* iTermStatusBarSwiftyStringComponent.h */,
 				A630117420E6971D008114B7 /* iTermStatusBarTextComponent.h */,
 				A61ED2A720E9E92E0035BECD /* iTermStatusBarVariableBaseComponent.h */,
@@ -12392,7 +12389,7 @@
 				A61ED2AC20E9FA230035BECD /* iTermStatusBarSearchFieldComponent.m */,
 				3C7D8E06153DBB9BBC8DF541 /* iTermStatusBarSnippetMenuComponent.swift */,
 				A6E2CC0A24E0950600CBD957 /* iTermStatusBarSparklinesComponent.m */,
-				A63011CB20E851E0008114B7 /* iTermStatusBarSpringComponent.m */,
+				50A8BFB86E8FC0B47053CF6E /* iTermStatusBarSpringComponent.swift */,
 				A630117920E69C23008114B7 /* iTermStatusBarSwiftyStringComponent.m */,
 				A630117520E6971D008114B7 /* iTermStatusBarTextComponent.m */,
 				A61ED2A820E9E92E0035BECD /* iTermStatusBarVariableBaseComponent.m */,
@@ -16520,7 +16517,6 @@
 				A62A797D2F988328007CAA0B /* iTermGlyphCharacterSource.h in Headers */,
 				A6F385DE1FA55E2000739939 /* iTermSmartCursorColor.h in Headers */,
 				530AB89F20B08CAF00D2AA08 /* NSJSONSerialization+iTerm.h in Headers */,
-				A63011CC20E851E0008114B7 /* iTermStatusBarSpringComponent.h in Headers */,
 				A667191C1DCE36C3000CE608 /* iTermAppHotKey.h in Headers */,
 				A6AFD68C24496F1C007D0660 /* iTermClientServerProtocolMessageBox.h in Headers */,
 				A68400B81FF97138008D3EE2 /* iTermTimestampDrawHelper.h in Headers */,
@@ -19853,7 +19849,7 @@
 				53E9DFE0220D518E0070C9C0 /* AlertTrigger.m in Sources */,
 				A6D1A3E52C7E994B00FECDF2 /* VT100GridTypes+Swift.swift in Sources */,
 				F0BEAE437BE0592FEB425515 /* iTermIntegerNumberFormatter.swift in Sources */,
-				A63011CD20E851E0008114B7 /* iTermStatusBarSpringComponent.m in Sources */,
+				5F454AED7E073AD6B76C8E7F /* iTermStatusBarSpringComponent.swift in Sources */,
 				A6E1881D2A535EBB00416B1A /* ToastWindowController.m in Sources */,
 				539E4ECE22E172360084FE9A /* iTermAutomaticProfileSwitcher.m in Sources */,
 				A6EB64272D5BC1AA00481D33 /* ChatListDataSource.swift in Sources */,
