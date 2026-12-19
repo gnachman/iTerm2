@@ -122,7 +122,6 @@
 #import "iTermStatusBarComponent.h"
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarLayoutAlgorithmSetting.h"
-#import "iTermStatusBarProgressComponent.h"
 #import "PasteContext.h"
 #import "PasteViewController.h"
 #import "PopupEntry.h"
