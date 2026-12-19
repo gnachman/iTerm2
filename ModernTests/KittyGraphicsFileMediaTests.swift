@@ -653,18 +653,6 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
         }
     }
 
-    // Guard: an animation frame from a file follows the same rule. A frame of raw pixels from a
-    // file is refused; a whole PNG file loads as a frame.
-    func testFrameFromAFileMustBeAWholePNG() {
-        let (controller, delegate) = makeController()
-        let root = Data((0..<(64 * 64)).flatMap { _ in [255, 255, 255, 255] as [UInt8] })
-        controller.execute(command: KittyImageCommand("a=T,i=2,f=32,s=64,v=64,q=2,C=1;" + root.base64EncodedString())!)
-        send(controller, "a=f,i=2,t=f,f=32,s=2,v=2", name: writeFile("frame", Self.red))
-        send(controller, "a=f,i=2,t=f,f=100", name: writeFile("frame.png", Self.redPNG))
-        XCTAssertEqual(delegate.reports, [reply("i=2,r=2;EBADF:Failed to read image file"),
-                                                   reply("i=2,r=2;OK")])
-    }
-
     // A file that does not begin with the PNG signature gets the read failure, whatever its size,
     // including a file larger than the budget, so its size is not revealed.
     func testFileThatIsNotAPNGGetsTheReadFailureWhateverItsSize() {

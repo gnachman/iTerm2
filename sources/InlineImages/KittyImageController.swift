@@ -1982,13 +1982,13 @@ class KittyImageController: NSObject {
         }
         // Both refusals come before anything on this machine is looked at, so they take the
         // same time whether or not the named file exists.
-        if delegate?.kittyImageControllerSessionIsRemote?() == true {
-            RLog("readMedium: ERROR - medium \(command.medium) refused because the session is remote")
-            return .failed(Self.fileReadFailedError)
+        if command.medium != .direct && delegate?.kittyImageControllerSessionIsRemote?() == true {
+            RLog("loadTransmission: ERROR - medium \(command.medium) refused because the session is remote")
+            return Self.fileReadFailedError
         }
         if command.medium == .file && !Self.fileMediumKeysAreAllowed(command) {
-            RLog("readMedium: ERROR - t=f allows only a whole, uncompressed PNG file")
-            return .failed(Self.fileReadFailedError)
+            RLog("loadTransmission: ERROR - t=f allows only a whole, uncompressed PNG file")
+            return Self.fileReadFailedError
         }
         // A name that is not UTF-8 cannot be read and gets the read failure.
         let name = command.medium == .direct ? nil : Self.mediumName(decodedData)
