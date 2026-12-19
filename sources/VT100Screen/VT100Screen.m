@@ -1,5 +1,6 @@
 
 #import "VT100Screen.h"
+#import "iTermLoggingHelper.h"
 #import <stdatomic.h>
 #import "VT100Screen+Private.h"
 #import "VT100Screen+Search.h"
@@ -2058,8 +2059,13 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
 
 // Warning: this is called on PTYTask's thread.
 - (void)threadedReadTask:(char *)buffer length:(int)length {
+    [self threadedReadTask:buffer length:length rawLogger:nil];
+}
+
+// Warning: this is called on PTYTask's thread.
+- (void)threadedReadTask:(char *)buffer length:(int)length rawLogger:(nullable iTermLoggingHelper *)rawLogger {
     atomic_fetch_add_explicit(&_bytesReceived, length, memory_order_relaxed);
-    [_mutableState threadedReadTask:buffer length:length];
+    [_mutableState threadedReadTask:buffer length:length rawLogger:rawLogger];
 }
 
 - (long long)bytesReceived {

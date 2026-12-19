@@ -78,6 +78,8 @@ asciicastMetadata:(iTermAsciicastMetadata *)asciicastMetadata
 - (void)stop;
 
 - (void)logData:(NSData *)data;
+// Whether this is a raw or asciicast log that is on.
+- (BOOL)isLoggingRaw;
 - (void)logNewline:(NSData * _Nullable)data;
 - (void)logWithoutTimestamp:(NSData *)data;
 - (void)logSetSize:(VT100GridSize)size;

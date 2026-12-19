@@ -38,6 +38,11 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
     // Key is pid
     NSMutableDictionary<NSNumber *, VT100Parser *> *_sshParsers;
     int _mainSSHParserPID;
+    // Not nil while addParsedTokensToVector:consumedBytesForLog: runs. Not retained.
+    NSMutableData *_consumedBytesForLog;
+    // ParseString replaces undecodable bytes in the stream with a placeholder, and the log wants
+    // the bytes that were read: a copy of them from before it ran. Reused.
+    NSMutableData *_stringBytesForLog;
     // for ssh conductor recovery. When true this causes the parser to emit a special token
     // that marks the first post-recovery token to be parsed.
     BOOL _emitRecoveryToken;
@@ -76,6 +81,7 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
     [_savedStateForPartialParse release];
     [_controlParser release];
     [_sshParsers release];
+    [_stringBytesForLog release];
     [super dealloc];
 }
 
@@ -147,6 +153,10 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
     int length = 0;
     const int initialOffset = _byteStream.offset;
     BOOL isSignaling = NO;
+    // While SSH Integration hooks this parser, all it reads is the framer's protocol.
+    const BOOL logConsumedBytes = (_consumedBytesForLog != nil &&
+                                   !(_dcsHooked && _controlParser.dcsHookIsSSH));
+    _stringBytesForLog.length = 0;
     if (VT100ByteStreamCursorGetSize(&cursor) == 0) {
         DLog(@"datalen is 0");
         token->type = VT100CC_NULL;
@@ -161,6 +171,7 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
         const unsigned char firstChar = VT100ByteStreamCursorPeek(&cursor);
         const unsigned char secondChar = VT100ByteStreamCursorDoublePeek(&cursor);
         if (isMixedAsciiString(firstChar, secondChar) && !_dcsHooked) {
+            // ASCII is never rewritten, so there's nothing to copy for the log.
             ParseString(&consumer, token, encoding);
             position = cursor;
         } else if (iscontrol(firstChar) ||
@@ -243,7 +254,11 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
                         sshParser.carrierSendMilliseconds = token.sshFlowControlled ? token.sshSendMilliseconds : 0;
                         const int start = CVectorCount(vector);
                         DLog(@"count before adding parsed tokens is %@", @(start));
-                        [sshParser addParsedTokensToVector:vector];
+                        // The raw log gets what the login shell printed, as if there were no
+                        // framer. Its other processes' output is for iTerm2.
+                        const BOOL isLoginShell = (token.csi->p[1] == -1 && pid > 0);
+                        [sshParser addParsedTokensToVector:vector
+                                       consumedBytesForLog:isLoginShell ? _consumedBytesForLog : nil];
                         const int end = CVectorCount(vector);
                         DLog(@"count after adding parsed tokens is %@", @(end));
                         const SSHInfo myInfo = {
@@ -366,6 +381,9 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
             }
         } else {
             if (isString(firstChar, encoding)) {
+                if (logConsumedBytes) {
+                    [self copyStringBytesForLog:&cursor encoding:encoding];
+                }
                 ParseString(&consumer, token, encoding);
                 // If the encoding is UTF-8 then you get here only if *datap >= 0x80.
                 if (token->type != VT100_WAIT && VT100ByteStreamConsumerGetConsumed(&consumer) == 0) {
@@ -385,6 +403,16 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
 
 
         if (VT100ByteStreamConsumerGetConsumed(&consumer) > 0) {
+            if (logConsumedBytes && token->type != DCS_SSH_HOOK) {
+                // The copy of what a string may have rewritten, then the rest as it is.
+                const int count = VT100ByteStreamConsumerGetConsumed(&consumer);
+                const int copied = MIN(count, (int)_stringBytesForLog.length);
+                if (copied > 0) {
+                    [_consumedBytesForLog appendBytes:_stringBytesForLog.bytes length:copied];
+                }
+                [_consumedBytesForLog appendBytes:VT100ByteStreamCursorGetPointer(&cursor) + copied
+                                           length:count - copied];
+            }
             ITAssertWithMessage(VT100ByteStreamGetCapacity(&_byteStream) >= VT100ByteStreamGetConsumed(&_byteStream) + VT100ByteStreamConsumerGetConsumed(&consumer),
                                 @"Consumed more bytes than are available");
             // mark our current position in the stream
@@ -497,13 +525,38 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
     }
 }
 
+// Copies the bytes ParseString may rewrite. Usually that's only the first: the head of an invalid
+// UTF-8 sequence, or the placeholder for bytes that don't make a string. The EUC-CN and Big5
+// decoders rewrite later lead bytes too, but their characters have no byte below 0x40, so the
+// token ends before one.
+- (void)copyStringBytesForLog:(VT100ByteStreamCursor *)cursor encoding:(NSStringEncoding)encoding {
+    const unsigned char *bytes = VT100ByteStreamCursorGetPointer(cursor);
+    const int size = VT100ByteStreamCursorGetSize(cursor);
+    int length = MIN(size, 1);
+    if (isEUCCNEncoding(encoding) || isBig5Encoding(encoding)) {
+        while (length < size && bytes[length] >= 0x40) {
+            length++;
+        }
+    }
+    if (!_stringBytesForLog) {
+        _stringBytesForLog = [[NSMutableData alloc] init];
+    }
+    [_stringBytesForLog appendBytes:bytes length:length];
+}
+
 - (int)addParsedTokensToVector:(CVector *)vector {
+    return [self addParsedTokensToVector:vector consumedBytesForLog:nil];
+}
+
+- (int)addParsedTokensToVector:(CVector *)vector consumedBytesForLog:(NSMutableData *)log {
     @synchronized(self) {
+        _consumedBytesForLog = log;
         int sum = 0;
         int nsc = 0;
         while ([self addNextParsedTokensToVector:vector nonSignalingCount:&nsc]) {
             sum += nsc;
         }
+        _consumedBytesForLog = nil;
         return sum;
     }
 }

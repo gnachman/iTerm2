@@ -16,6 +16,7 @@
 #import "VT100Token.h"
 #import "iTermRowContentIdentity.h"
 
+@class iTermLoggingHelper;
 @class DVR;
 @class SCPPath;
 @class iTermByteBudget;
@@ -328,6 +329,8 @@ typedef NS_ENUM(NSUInteger, VT100ScreenTriggerCheckType) {
 - (void)setEchoProbeDelegate:(id<iTermEchoProbeDelegate>)echoProbeDelegate;
 - (void)resetEchoProbe;
 - (void)threadedReadTask:(char *)buffer length:(int)length;
+// rawLogger, if not nil, gets the output as the parser consumes it.
+- (void)threadedReadTask:(char *)buffer length:(int)length rawLogger:(nullable iTermLoggingHelper *)rawLogger;
 // Bytes read from the task so far, for the flow control monitor's receive rate. Safe on any thread.
 - (long long)bytesReceived;
 // Any thread. Whether -threadedReadTask:length: would return without blocking.

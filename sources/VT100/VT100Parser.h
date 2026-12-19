@@ -47,6 +47,10 @@
 // Returns the number of bytes of input that were executed excluding inband sigaling (ssh, tmux).
 - (int)addParsedTokensToVector:(CVector *)vector;
 
+// As above, and appends to log the bytes it consumed, for a raw log. It leaves out SSH
+// Integration's protocol and puts in what the remote login shell printed, decoded from it.
+- (int)addParsedTokensToVector:(CVector *)vector consumedBytesForLog:(NSMutableData *)log;
+
 // Reset all state.
 - (void)reset;
 

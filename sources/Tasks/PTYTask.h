@@ -163,6 +163,9 @@ typedef NS_OPTIONS(NSUInteger, iTermJobManagerAttachResults) {
 
 @property(atomic, readonly) BOOL hasMuteCoprocess;
 @property(atomic, weak) id<PTYTaskDelegate> delegate;
+// The raw (or asciicast) log while there is one, or nil. Its delegate logs output as the parser
+// consumes it, which drops SSH Integration's framing.
+@property(atomic, weak, readonly) iTermLoggingHelper *loggingHelper;
 
 // No reading or writing allowed for now.
 @property(atomic, assign) BOOL paused;

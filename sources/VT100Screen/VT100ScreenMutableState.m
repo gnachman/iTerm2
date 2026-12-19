@@ -7,6 +7,7 @@
 
 #import "VT100ScreenMutableState.h"
 #import "VT100ScreenMutableState+Private.h"
+#import "iTermLoggingHelper.h"
 #import "VT100ScreenMutableState+Resizing.h"
 #import "VT100ScreenMutableState+TerminalDelegate.h"
 #import "VT100ScreenState+Private.h"
@@ -119,6 +120,8 @@ static const int64_t VT100ScreenMutableStateSideEffectFlagLineBufferDidDropLines
     // Held while parsing and queueing tokens, so they are queued in the order they were parsed
     // when something besides the pty's thread parses (see -flushParserAsynchronously).
     NSLock *_parseLock;
+    // The raw log as of the last read. Guarded by _parseLock.
+    __weak iTermLoggingHelper *_rawLogger;
 }
 
 // Implemented by the superclass (VT100ScreenState), which owns the backing
@@ -7093,6 +7096,11 @@ basedAtAbsoluteLineNumber:(long long)absoluteLineNumber
 
 // WARNING: This is called on PTYTask's thread.
 - (void)threadedReadTask:(char *)buffer length:(int)length {
+    [self threadedReadTask:buffer length:length rawLogger:nil];
+}
+
+// WARNING: This is called on PTYTask's thread.
+- (void)threadedReadTask:(char *)buffer length:(int)length rawLogger:(iTermLoggingHelper *)rawLogger {
     [_parseLock lock];
     // Pass the input stream to the parser.
     [self.terminal.parser putStreamData:buffer length:length];
@@ -7100,7 +7108,9 @@ basedAtAbsoluteLineNumber:(long long)absoluteLineNumber
     // Parse the input stream into an array of tokens.
     CVector vector;
     CVectorCreate(&vector, 100);
-    int nonSignalingLength = [self.terminal.parser addParsedTokensToVector:&vector];
+    // For flushParser, which runs without a read.
+    _rawLogger = rawLogger;
+    int nonSignalingLength = [self addParsedTokensToVector:&vector rawLogger:rawLogger];
 
     if (CVectorCount(&vector) == 0) {
         // The parser holds all of it, such as the start of an escape sequence. The executor
@@ -7131,11 +7141,25 @@ lengthExcludingInBandSignaling:nonSignalingLength
     });
 }
 
+// Call with _parseLock held.
+- (int)addParsedTokensToVector:(CVector *)vector rawLogger:(iTermLoggingHelper *)rawLogger {
+    NSMutableData *consumed = rawLogger ? [NSMutableData data] : nil;
+    const int nonSignalingLength = [self.terminal.parser addParsedTokensToVector:vector
+                                                             consumedBytesForLog:consumed];
+    if (consumed.length > 0) {
+        [rawLogger logData:consumed];
+    }
+    return nonSignalingLength;
+}
+
 - (void)flushParser {
     [_parseLock lock];
     CVector vector;
     CVectorCreate(&vector, 1);
-    [self.terminal.parser addParsedTokensToVector:&vector];
+    // Conductor recovery can leave the login shell's output in the parser. The log may have
+    // stopped since the last read, or become a plain text log.
+    iTermLoggingHelper *rawLogger = _rawLogger;
+    [self addParsedTokensToVector:&vector rawLogger:rawLogger.isLoggingRaw ? rawLogger : nil];
     if (CVectorCount(&vector) == 0) {
         CVectorDestroy(&vector);
         [_parseLock unlock];

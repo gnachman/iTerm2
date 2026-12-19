@@ -12,6 +12,7 @@
 @protocol CapturedOutputReading;
 @protocol VT100ScreenConfiguration;
 @class iTermByteBudget;
+@class iTermLoggingHelper;
 @class iTermEchoProbe;
 @class iTermFramerFlowLedger;
 @class iTermExecutorUpdateTickerClient;
@@ -646,6 +647,7 @@ basedAtAbsoluteLineNumber:(long long)absoluteLineNumber
 - (void)pruneAidRegistry;
 
 - (void)threadedReadTask:(char *)buffer length:(int)length;
+- (void)threadedReadTask:(char *)buffer length:(int)length rawLogger:(nullable iTermLoggingHelper *)rawLogger;
 - (void)flushParserAsynchronously;
 - (void)addTokens:(CVector)vector
       lengthTotal:(int)lengthTotal

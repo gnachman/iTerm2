@@ -1073,11 +1073,6 @@ static void HandleSigChld(int n) {
 
 // The bytes in data were just read from the fd.
 - (void)readTask:(char *)buffer length:(int)length {
-    if (self.loggingHelper) {
-        [self.loggingHelper logData:[NSData dataWithBytes:buffer
-                                                   length:length]];
-    }
-
     // The delegate is responsible for parsing VT100 tokens here and sending them off to the
     // main thread for execution. If its queues get too large, it can block.
     [self.delegate threadedReadTask:buffer length:length];

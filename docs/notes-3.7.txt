@@ -206,6 +206,9 @@ Bug Fixes:
   selecting the command. Fixed.
 - A key binding on a dead key (such as ⌘` on a
   French keyboard) did nothing. Fixed.
+- Raw and asciicast session logs of SSH
+  Integration sessions were cluttered with data
+  iTerm2 uses to talk to the remote host. Fixed.
 - it2ssh failed to connect when an ssh option
   was combined with others or with its value,
   as in -AX or -p2222. Fixed.
