@@ -29,7 +29,6 @@
 #import "iTermController.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermSelectorSwizzler.h"
-#import "iTermWindowOcclusionChangeMonitor.h"
 #import "iTermPreferences.h"
 #import "iTermSessionLauncher.h"
 #import "NSArray+iTerm.h"
@@ -38,6 +37,7 @@
 
 NSString *const kTerminalWindowStateRestorationWindowArrangementKey = @"ptyarrangement";
 NSString *const iTermWindowDocumentedEditedDidChange = @"iTermWindowDocumentedEditedDidChange";
+NSString *const iTermWindowOcclusionDidChange = @"iTermWindowOcclusionDidChange";
 
 const NSTimeInterval iTermWindowTitleChangeMinimumInterval = 0.1;
 

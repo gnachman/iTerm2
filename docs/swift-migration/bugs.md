@@ -2832,3 +2832,16 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   unnamed frame and expects no cycle. That test fails the `-nullability` verdict without the declaration change and passes
   with it.
 - **Found:** 2026-12-18, by the iTermSwiftyStringGraph author's first `-nullability` run of its tests.
+
+## iTermWindowOcclusionChangeMonitor never hears a change of Space, noted 2026-12-19
+
+- **Where:** `-[iTermWindowOcclusionChangeMonitor init]` (now `iTermWindowOcclusionChangeMonitor.swift`), which registers
+  for `NSWorkspaceActiveSpaceDidChangeNotification` on the default notification center.
+- **What:** NSWorkspace posts that notification only on `NSWorkspace.sharedWorkspace.notificationCenter` (PTYSession,
+  iTermPresentationController and iTermOpenQuicklyWindowController observe it there), so the registration never fires and
+  a Space change alone does not invalidate the windows' cached occlusion. Unconfirmed as visible: a Space change usually
+  also changes the key or main window, which the monitor does observe, and the cached value only decides whether a
+  window on an integrated GPU drops out of Metal rendering when more than half covered.
+- **Meanwhile:** the port keeps the registration on the default center, with a comment, and a test posts it there.
+- **Possible fix:** register on the workspace's center, after showing a stale occlusion value after a Space change.
+- **Found:** 2026-12-19, by the iTermWindowOcclusionChangeMonitor author, reading the code.
