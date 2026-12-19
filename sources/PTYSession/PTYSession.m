@@ -16423,6 +16423,15 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
         [self requestRedraw];
         return;
     }
+    // A hidden window (see iTermWindowVisibility) can't show this rect. Partial invalidations keep
+    // arriving there regardless of the update cadence (every cursor move from
+    // -screenCursorDidMoveToLine: lands here), and each one costs a legacy draw or a whole Metal
+    // frame. -windowOcclusionStateDidChange: redraws the whole view when the window is revealed.
+    // A session with no window yet keeps the old behavior.
+    NSWindow *window = self.view.window;
+    if (window && ![iTermWindowVisibility windowShowsContent:window]) {
+        return;
+    }
     // Skip -updateWrapperAlphaForMetalEnabled: and
     // -configureIndicatorsHelperWithRightMargin: on the partial-rect path.
     // Both depend only on session-level state (porthole/annotation/nav-shortcut
@@ -25120,9 +25129,11 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
     // isVisible distinguishes windows that were ordered out (e.g., a hidden hotkey window) from
     // on-screen windows. Without it, a hidden hotkey window with a non-idle session redraws at
     // the full active cadence forever. See the offscreen predicate in -shouldAlert for precedent.
+    // The occlusion state also catches windows that are fully covered or on another Space, which
+    // are still isVisible; see iTermWindowVisibility. -windowOcclusionStateDidChange:
+    // re-evaluates the cadence and redraws when the window is revealed.
     state.visible = ([_delegate sessionBelongsToVisibleTab] &&
-                     self.view.window.isVisible &&
-                     !self.view.window.isMiniaturized);
+                     [iTermWindowVisibility windowShowsContent:self.view.window]);
 
     if (self.useMetal) {
         if ([iTermPreferences maximizeThroughput] &&
