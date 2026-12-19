@@ -204,7 +204,7 @@ final class GraphDatabaseCodingTests: XCTestCase {
 
         let graph = openGraphDatabase()
 
-        let app = try XCTUnwrap(graph.record?.childRecord(withKey: "app", identifier: ""))
+        let app = try XCTUnwrap(graph.record.childRecord(withKey: "app", identifier: ""))
         let urlStore = try XCTUnwrap(app.childRecord(withKey: "kURLStoreRestorableStateKey", identifier: ""))
         XCTAssertEqual(urlStore.pod as NSDictionary, [:])
         let screenChar = try XCTUnwrap(app.childRecord(withKey: "kScreenCharRestorableStateKey", identifier: ""))
