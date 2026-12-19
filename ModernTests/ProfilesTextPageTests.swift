@@ -191,7 +191,7 @@ final class ProfilesTextPageTests: XCTestCase {
         let presets = try XCTUnwrap(try node(controller, "text.blinkPresets") as? CursorBlinkPresetsButton)
         XCTAssertEqual(presets.itemTitle(at: 1), CursorBlinkPresetsButton.name(ofPreset: 0))
         let menu = try XCTUnwrap(presets.menu)
-        let breathing = try XCTUnwrap(iTermCursorBlinkFadePreset(tag: 0))
+        let breathing = try XCTUnwrap(iTermCursorBlinkFadePreset.preset(withTag: 0))
         menu.performActionForItem(at: 1)
         let stored = try profile(model)
         XCTAssertEqual((stored[KEY_CURSOR_BLINK_FADE_IN_DURATION] as? NSNumber)?.doubleValue, breathing.fadeInDuration)

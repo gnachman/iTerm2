@@ -6,7 +6,31 @@
 #import <XCTest/XCTest.h>
 
 #import "iTermCursorBlinkFadeAnimator.h"
-#import "iTermCursorBlinkFadePreset.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+// Declared here instead of importing a header, because the class is
+// implemented in Swift and this target cannot import the app's generated
+// Swift header.
+@interface iTermCursorBlinkFadePreset : NSObject
+@property (nonatomic, readonly) NSString *name;
+@property (nonatomic, readonly) NSTimeInterval fadeInDuration;
+@property (nonatomic, readonly) NSTimeInterval fadeOutDuration;
+@property (nonatomic, readonly) iTermCursorBlinkFadeCurve fadeInCurve;
+@property (nonatomic, readonly) iTermCursorBlinkFadeCurve fadeOutCurve;
+@property (nonatomic, readonly) NSTimeInterval visibleDwell;
+@property (nonatomic, readonly) NSTimeInterval hiddenDwell;
++ (NSArray<iTermCursorBlinkFadePreset *> *)presets;
++ (nullable iTermCursorBlinkFadePreset *)presetWithTag:(NSInteger)tag;
+- (BOOL)matchesFadeInDuration:(NSTimeInterval)fadeInDuration
+             fadeOutDuration:(NSTimeInterval)fadeOutDuration
+                 fadeInCurve:(iTermCursorBlinkFadeCurve)fadeInCurve
+                fadeOutCurve:(iTermCursorBlinkFadeCurve)fadeOutCurve
+                visibleDwell:(NSTimeInterval)visibleDwell
+                 hiddenDwell:(NSTimeInterval)hiddenDwell;
+@end
+
+NS_ASSUME_NONNULL_END
 
 @interface iTermCursorBlinkFadeAnimatorTest : XCTestCase
 @end

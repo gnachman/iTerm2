@@ -316,7 +316,6 @@
 #import "iTermHotkeyPreferencesWindowController.h"
 #import "iTermPresetKeyMappings.h"
 #import "FutureMethods.h"
-#import "iTermCursorBlinkFadePreset.h"
 #import "AdvancedWorkingDirectoryWindowController.h"
 #import "iTermBadgeConfigurationWindowController.h"
 #import "iTermLaunchServices.h"

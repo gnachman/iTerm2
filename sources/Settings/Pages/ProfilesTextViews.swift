@@ -123,7 +123,7 @@ final class CursorBlinkPresetsButton: NSPopUpButton, SettingsFormCustomView, NSM
             return String(localized: "Settings.Profiles.Text.BlinkPresetSubtle", defaultValue: "Subtle",
                           comment: "Cursor blink preset: short fades and a long visible time")
         default:
-            return iTermCursorBlinkFadePreset(tag: tag)?.name ?? ""
+            return iTermCursorBlinkFadePreset.preset(withTag: tag)?.name ?? ""
         }
     }
 
@@ -153,7 +153,7 @@ final class CursorBlinkPresetsButton: NSPopUpButton, SettingsFormCustomView, NSM
     }
 
     @objc private func choose(_ sender: NSMenuItem) {
-        guard let context, let preset = iTermCursorBlinkFadePreset(tag: sender.tag) else {
+        guard let context, let preset = iTermCursorBlinkFadePreset.preset(withTag: sender.tag) else {
             return
         }
         DLog("Choose cursor blink preset \(preset.name)")

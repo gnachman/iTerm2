@@ -1138,7 +1138,7 @@
 		72C54C1E052706E51D4EB54D /* SSHClientProcessLocator.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB1377960D087186B01E1DC8 /* SSHClientProcessLocator.swift */; };
 		72F96FAF9480758B4A2336E0 /* iTermAdapterSettingsRevealHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6373295DEB74E8DFC995A362 /* iTermAdapterSettingsRevealHelper.swift */; };
 		735B3770025197D62DB3DE9E /* MoveSessionBuiltInFunctions.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFF831B875F22773855E32DA /* MoveSessionBuiltInFunctions.swift */; };
-		73696CD1DE6460A41D2A67E0 /* iTermCursorBlinkFadePreset.m in Sources */ = {isa = PBXBuildFile; fileRef = 698A89FD3A725D31E135A5A6 /* iTermCursorBlinkFadePreset.m */; };
+		CB86F87CB159BE5A69532D1F /* iTermCursorBlinkFadePreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14E11629AA067A7132A31243 /* iTermCursorBlinkFadePreset.swift */; };
 		73F0DD080DECC72620D873FD /* iTermWorkgroupDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FA909C62C1C2AAAE8FA0BB3 /* iTermWorkgroupDetailViewController.swift */; };
 		7411C3148D834251ADC1B627 /* WorkgroupWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6939F904AA40A26F5FC90AB0 /* WorkgroupWatcher.swift */; };
 		744CA48D7CA218E894A7745D /* iTermTabGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9946FFB23BB5ECE2EDCA77F6 /* iTermTabGroup.swift */; };
@@ -1292,7 +1292,6 @@
 		9B6E36AC3CAB2D5149A1EE06 /* PSMIconContentBounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9C82788B82F791C280442F6 /* PSMIconContentBounds.swift */; };
 		9C00B7F08A146564D3E23EB2 /* CompanionAgentActivityNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A2A4F72E8C0C105D051F037 /* CompanionAgentActivityNotifier.swift */; };
 		9C08F768EA4EA1E37B6A7085 /* AddClippingBuiltInFunction.swift in Sources */ = {isa = PBXBuildFile; fileRef = C10C843E3FEB7FC74ADE7DC0 /* AddClippingBuiltInFunction.swift */; };
-		9C7078E2AF6B527E9E15B01E /* iTermCursorBlinkFadePreset.h in Sources */ = {isa = PBXBuildFile; fileRef = 530EEE3BD040B9AF8FBD0955 /* iTermCursorBlinkFadePreset.h */; };
 		9C7663E851E9AD62565598E5 /* iTermRightGutterPanel.h in Sources */ = {isa = PBXBuildFile; fileRef = B15DB929A47296D3B8F7CBF9 /* iTermRightGutterPanel.h */; };
 		9C84C4320A70104EEB9C0D65 /* WindowLocationLockController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AE7A6B656E953B6C1CAA73F /* WindowLocationLockController.swift */; };
 		9CA36901F4CDF382A15F7569 /* iTermExternalAttributeIndex+DoubleWidth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6144D470F52D8BB08913313A /* iTermExternalAttributeIndex+DoubleWidth.swift */; };
@@ -6010,7 +6009,6 @@
 		530AB8BF20B4E1DE00D2AA08 /* iTermRPCTrigger.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermRPCTrigger.m; sourceTree = "<group>"; };
 		530AB8C220B5284A00D2AA08 /* iTermFocusReportingTextField.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermFocusReportingTextField.h; sourceTree = "<group>"; };
 		530AB8C320B5284A00D2AA08 /* iTermFocusReportingTextField.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermFocusReportingTextField.m; sourceTree = "<group>"; };
-		530EEE3BD040B9AF8FBD0955 /* iTermCursorBlinkFadePreset.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = iTermCursorBlinkFadePreset.h; sourceTree = "<group>"; };
 		5312269820CB1D3A004831C6 /* iTermBuiltInFunctions.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermBuiltInFunctions.h; sourceTree = "<group>"; };
 		5312269920CB1D3A004831C6 /* iTermBuiltInFunctions.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermBuiltInFunctions.m; sourceTree = "<group>"; };
 		53197E7C220528E40000D95D /* iTermNotificationCenter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermNotificationCenter.h; sourceTree = "<group>"; };
@@ -6220,7 +6218,7 @@
 		68BF1DCEF74D6DEC0A2552F2 /* MonitorCommand.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MonitorCommand.swift; path = it2cli/Sources/it2core/Commands/MonitorCommand.swift; sourceTree = "<group>"; };
 		6939F904AA40A26F5FC90AB0 /* WorkgroupWatcher.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkgroupWatcher.swift; sourceTree = "<group>"; };
 		693EE5C4C127AC8FB85F37D9 /* PSMTabGroupChipView.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = PSMTabGroupChipView.m; sourceTree = "<group>"; };
-		698A89FD3A725D31E135A5A6 /* iTermCursorBlinkFadePreset.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = iTermCursorBlinkFadePreset.m; sourceTree = "<group>"; };
+		14E11629AA067A7132A31243 /* iTermCursorBlinkFadePreset.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermCursorBlinkFadePreset.swift; sourceTree = "<group>"; };
 		69D0C84B795B233D10C1FD5A /* AIPages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AIPages.swift; sourceTree = "<group>"; };
 		6A640911A8CEDD3C5C4B0D05 /* SettingsPageViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsPageViewController.swift; sourceTree = "<group>"; };
 		6ACC31B095944C8872BAF44F /* OllamaModelDiscovery.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OllamaModelDiscovery.swift; sourceTree = "<group>"; };
@@ -13490,8 +13488,7 @@
 				1DCA5ECD13EE507800B7725E /* WindowArrangements.h */,
 				1DCA5ECE13EE507800B7725E /* WindowArrangements.m */,
 				26B9980F125055880C6825B3 /* iTermCursorBlinkFadeCurveIcon.swift */,
-				698A89FD3A725D31E135A5A6 /* iTermCursorBlinkFadePreset.m */,
-				530EEE3BD040B9AF8FBD0955 /* iTermCursorBlinkFadePreset.h */,
+				14E11629AA067A7132A31243 /* iTermCursorBlinkFadePreset.swift */,
 				4ACD26966C02B9319DD9A9EF /* iTermRemoteDataFileSync.swift */,
 				C5E1A0E13FB6B39D3EE2F02D /* iTermCorruptApplicationAlert.m */,
 				139B0F2464646FD17DF58221 /* iTermCorruptApplicationAlert.h */,
@@ -20683,8 +20680,7 @@
 				1881D17778BB7FDB35B6E26A /* iTermCursorBlinkFadeAnimator.m in Sources */,
 				CB10EBA37793C92210F9AF8C /* iTermCursorBlinkFadeAnimator.h in Sources */,
 				CB4ECA759648395E9CDA7008 /* iTermCursorBlinkFadeCurveIcon.swift in Sources */,
-				73696CD1DE6460A41D2A67E0 /* iTermCursorBlinkFadePreset.m in Sources */,
-				9C7078E2AF6B527E9E15B01E /* iTermCursorBlinkFadePreset.h in Sources */,
+				CB86F87CB159BE5A69532D1F /* iTermCursorBlinkFadePreset.swift in Sources */,
 				FD34D15329745082B47FF48A /* InlineChatToolbarView.swift in Sources */,
 				5DAE3C891517F3EA4E28183E /* ChatTitleStyling.swift in Sources */,
 				1025FC686CC215C5276A1630 /* CompanionAlert+Database.swift in Sources */,
