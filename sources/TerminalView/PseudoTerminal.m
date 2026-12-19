@@ -3694,6 +3694,24 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
 - (IBAction)duplicateSession:(id)sender {
     RLog(@"duplicateSession");
     PTYSession *session = self.currentSession;
+    if (!session) {
+        return;
+    }
+    [self duplicateSession:session offeringHints:YES];
+}
+
+// The duplicate goes in a new tab, which a locked layout refuses.
+- (BOOL)canDuplicateSession:(PTYSession *)session {
+    PTYTab *tab = [self tabForSession:session];
+    return session.tmuxMode == TMUX_NONE && !_layoutLocked && tab != nil && [self.tabs containsObject:tab];
+}
+
+- (void)duplicateSession:(PTYSession *)session offeringHints:(BOOL)offeringHints {
+    if (![self canDuplicateSession:session]) {
+        DLog(@"Can't duplicate %@ in %@", session, self);
+        return;
+    }
+    PTYTab *sourceTab = [self tabForSession:session];
     MutableProfile *profile = [[session.profile mutableCopy] autorelease];
     NSArray<iTermSSHReconnectionInfo *> *pendingJumps = nil;
     Profile *original = [[profile copy] autorelease];
@@ -3748,7 +3766,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
         [[[iTermMutableDictionaryEncoderAdapter alloc] initWithMutableDictionary:dict] autorelease];
     [session encodeArrangementWithContents:YES encoder:encoder];
 
-    NSDictionary *tabArrangement = [self.currentTab arrangementWithOnlySession:session
+    NSDictionary *tabArrangement = [sourceTab arrangementWithOnlySession:session
                                                                        profile:profile
                                                                    saveProgram:NO
                                                                   pendingJumps:pendingJumps];
@@ -3762,7 +3780,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
                             partialAttachments:nil
                                        options:options];
     PTYSession *duplicate = tab.activeSession;
-    if (duplicate) {
+    if (duplicate && offeringHints) {
         [[iTermCloneHint shared] sessionWasDuplicatedFrom:session to:duplicate];
     }
 }
@@ -14700,17 +14718,24 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
 }
 
 - (BOOL)canCreateFloatingPane {
-    PTYTab *tab = [self currentTab];
+    return self.currentSession != nil && [self canCreateFloatingPaneInTab:self.currentTab];
+}
+
+- (BOOL)canCreateFloatingPaneInTab:(PTYTab *)tab {
     return (tab != nil &&
             !_layoutLocked &&
             (![tab isTmuxTab] || tab.tmuxController.supportsFloatingPanes) &&
-            ![self inInstantReplay] &&
-            self.currentSession != nil);
+            ![self inInstantReplay]);
 }
 
 - (BOOL)canInstallNativeFloatingPane {
     return [PseudoTerminal canInstallNativeFloatingPaneWhenFloatsAllowed:[self canCreateFloatingPane]
                                                         currentTabIsTmux:self.currentTab.isTmuxTab];
+}
+
+- (BOOL)canInstallNativeFloatingPaneInTab:(PTYTab *)tab {
+    return [PseudoTerminal canInstallNativeFloatingPaneWhenFloatsAllowed:[self canCreateFloatingPaneInTab:tab]
+                                                        currentTabIsTmux:tab.isTmuxTab];
 }
 
 // A tmux tab's layout is rebuilt from tmux's pane ids, so a session tmux doesn't know about can't
@@ -14966,6 +14991,41 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                        parentSession:(PTYSession *)parentSession
                               oldCWD:(NSString *)oldCWD
                           completion:(void (^)(PTYSession *, BOOL))completion {
+    return [self addFloatingPaneToTab:tab
+                              profile:profile
+                        parentSession:parentSession
+                               oldCWD:oldCWD
+                       forceUseOldCWD:NO
+                              command:nil
+                          environment:@{}
+                           completion:completion];
+}
+
+- (PTYSession *)addFloatingPaneToTab:(PTYTab *)tab
+                             profile:(Profile *)profile
+                       parentSession:(PTYSession *)parentSession
+                             command:(NSString *)command
+                         environment:(NSDictionary<NSString *, NSString *> *)environment
+                           directory:(NSString *)directory
+                          completion:(void (^)(PTYSession *, BOOL))completion {
+    return [self addFloatingPaneToTab:tab
+                              profile:profile
+                        parentSession:parentSession
+                               oldCWD:directory
+                       forceUseOldCWD:directory != nil
+                              command:command
+                          environment:environment ?: @{}
+                           completion:completion];
+}
+
+- (PTYSession *)addFloatingPaneToTab:(PTYTab *)tab
+                             profile:(Profile *)profile
+                       parentSession:(PTYSession *)parentSession
+                              oldCWD:(NSString *)oldCWD
+                      forceUseOldCWD:(BOOL)forceUseOldCWD
+                             command:(NSString *)command
+                         environment:(NSDictionary<NSString *, NSString *> *)environment
+                          completion:(void (^)(PTYSession *, BOOL))completion {
     if (![self.tabs containsObject:tab]) {
         RLog(@"Tab %@ is gone; not adding a floating pane", tab);
         return nil;
@@ -14991,11 +15051,11 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
                                                serverConnection:(iTermGeneralServerConnection){}
                                                       urlString:nil
                                                    allowURLSubs:NO
-                                                    environment:@{}
+                                                    environment:environment
                                                     customShell:[ITAddressBookMgr customShellForProfile:profile]
                                                          oldCWD:oldCWD
-                                                 forceUseOldCWD:NO
-                                                        command:nil
+                                                 forceUseOldCWD:forceUseOldCWD
+                                                        command:command
                                                          isUTF8:nil
                                                   substitutions:nil
                                                windowController:self
@@ -17971,7 +18031,24 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     } else if ([item action] == @selector(restartSession:)) {
         return [[self currentSession] isRestartable];
     } else if ([item action] == @selector(duplicateSession:)) {
-        return [[self currentSession] tmuxMode] == TMUX_NONE;
+        return self.currentSession != nil && [self canDuplicateSession:self.currentSession];
+    } else if ([item action] == @selector(cloneSessionInNewWindow:)) {
+        // The Clone Session items are enabled even when the session can't be cloned: choosing one
+        // asks for consent or says why. They're disabled only where the new session can't go.
+        return self.currentSession != nil && !self.currentSession.isBrowserSession;
+    } else if ([item action] == @selector(cloneSessionInNewTab:)) {
+        return (self.currentSession != nil &&
+                !self.currentSession.isBrowserSession &&
+                !_layoutLocked);
+    } else if ([item action] == @selector(cloneSessionSplitVertically:) ||
+               [item action] == @selector(cloneSessionSplitHorizontally:)) {
+        // Like Split Vertically and Split Horizontally, not from a floating pane.
+        return (self.currentSession != nil &&
+                !self.currentSession.isBrowserSession &&
+                !_layoutLocked &&
+                ![self.currentTab sessionIsFloating:self.currentSession]);
+    } else if ([item action] == @selector(cloneSessionInFloatingPane:)) {
+        return !self.currentSession.isBrowserSession && [self canCreateFloatingPane];
     } else if ([item action] == @selector(resetCharset:)) {
         result = ![[[self currentSession] screen] allCharacterSetPropertiesHaveDefaultValues];
     } else if ([item action] == @selector(openCommandHistory:)) {

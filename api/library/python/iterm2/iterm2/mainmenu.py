@@ -576,6 +576,24 @@ class MainMenu:
         STOP_COPROCESS = MenuItemIdentifier("Stop Coprocess", "Stop Coprocess")
         RESTART_SESSION = MenuItemIdentifier("Restart Session", "Restart Session")
         DUPLICATE_SESSION = MenuItemIdentifier("Duplicate Session", "Duplicate Session")
+
+        @_nonmember
+        class CloneSession(enum.Enum):
+            _value_: MenuItemIdentifier
+            IN_NEW_TAB = MenuItemIdentifier("In New Tab", "Clone Session In New Tab")
+            IN_NEW_WINDOW = MenuItemIdentifier(
+                "In New Window", "Clone Session In New Window"
+            )
+            SPLIT_VERTICALLY = MenuItemIdentifier(
+                "Split Vertically", "Clone Session Split Vertically"
+            )
+            SPLIT_HORIZONTALLY = MenuItemIdentifier(
+                "Split Horizontally", "Clone Session Split Horizontally"
+            )
+            IN_FLOATING_PANE = MenuItemIdentifier(
+                "In Floating Pane", "Clone Session In Floating Pane"
+            )
+
         OPEN_AUTOCOMPLETE = MenuItemIdentifier(
             "Open Autocomplete…", "Open Autocomplete…"
         )
@@ -803,6 +821,10 @@ class MainMenu:
                 _value_: MenuItemIdentifier
                 MOVE_TAB_TO_NEW_WINDOW = MenuItemIdentifier(
                     "Move Tab to New Window", "Move Tab to New Window"
+                )
+                MOVE_SELECTED_TABS_TO_NEW_WINDOW = MenuItemIdentifier(
+                    "Move Selected Tabs to New Window",
+                    "Move Selected Tabs to New Window",
                 )
                 MOVE_TAB_LEFT = MenuItemIdentifier("Move Tab Left", "Move Tab Left")
                 MOVE_TAB_RIGHT = MenuItemIdentifier("Move Tab Right", "Move Tab Right")

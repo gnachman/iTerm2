@@ -438885,12 +438885,6 @@
       "comment" : "Hint shown after Session > Duplicate Session in a session connected to another computer with the ssh command. it2ssh, ssh and it2 clone are commands, not translated. Markdown: the backticks mark code.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Duplicate Session can’t reconnect to a host you reached with plain ssh. Connect with SSH Integration by running `it2ssh` in place of `ssh`, and it can. Then `it2 clone` can bring the shell’s directory, exported variables, and Python virtual environment too."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -438919,6 +438913,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Η «Δημιουργία διπλότυπου συνεδρίας» δεν μπορεί να συνδεθεί ξανά σε κεντρικό υπολογιστή στον οποίο φτάσατε με απλό ssh. Συνδεθείτε με την ενσωμάτωση SSH εκτελώντας `it2ssh` αντί για `ssh`, και θα μπορεί. Τότε το `it2 clone` μπορεί να μεταφέρει επίσης τον κατάλογο, τις εξαγόμενες μεταβλητές και το εικονικό περιβάλλον Python του κελύφους."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Duplicate Session can’t reconnect to a host you reached with plain ssh. Connect with SSH Integration by running `it2ssh` in place of `ssh`, and it can. Then `it2 clone` can bring the shell’s directory, exported variables, and Python virtual environment too."
           }
         },
         "en-AU" : {
@@ -439149,12 +439149,6 @@
       "comment" : "Hint shown when someone runs it2 clone on a computer they reached with the ssh command. it2 clone, it2, it2ssh and ssh are commands, not translated. Markdown: the backticks mark code.",
       "extractionState" : "extracted_with_value",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "`it2 clone` works on another host only when you connect with SSH Integration, which also lets you download files, run `it2` there, and more. Connect by running `it2ssh` in place of `ssh`."
-          }
-        },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
@@ -439183,6 +439177,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Το `it2 clone` λειτουργεί σε άλλο κεντρικό υπολογιστή μόνο όταν συνδέεστε με την ενσωμάτωση SSH, η οποία σας επιτρέπει επίσης να κατεβάζετε αρχεία, να εκτελείτε εκεί το `it2` και άλλα. Συνδεθείτε εκτελώντας `it2ssh` αντί για `ssh`."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "`it2 clone` works on another host only when you connect with SSH Integration, which also lets you download files, run `it2` there, and more. Connect by running `it2ssh` in place of `ssh`."
           }
         },
         "en-AU" : {
@@ -439405,6 +439405,3174 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "`it2 clone` 只有在你以 SSH 整合連線時才能在其他主機上使用，SSH 整合還能讓你下載檔案、在該主機執行 `it2` 等等。請執行 `it2ssh` 而非 `ssh` 來連線。"
+          }
+        }
+      }
+    },
+    "CloneSession.CantClone" : {
+      "comment" : "Heading shown when Session › Clone Session can’t clone the session",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es pot clonar la sessió"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relaci nelze klonovat"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessionen kan ikke klones"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung kann nicht geklont werden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν είναι δυνατή η κλωνοποίηση της συνεδρίας"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Can’t Clone Session"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Clone Session"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Clone Session"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Clone Session"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Clone Session"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Clone Session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede clonar la sesión"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede clonar la sesión"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede clonar la sesión"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istuntoa ei voi kloonata"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de cloner la session"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de cloner la session"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सत्र क्लोन नहीं किया जा सकता"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesiju nije moguće klonirati"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A munkamenet nem klónozható"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak Dapat Mengklon Sesi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile clonare la sessione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションをクローンできません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션을 클론할 수 없음"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak Dapat Mengklon Sesi"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan ikke klone økten"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan sessie niet klonen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można sklonować sesji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível clonar a sessão"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível clonar a sessão"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesiunea nu poate fi clonată"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось клонировать сеанс"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reláciu nemožno klonovať"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seje ni mogoče klonirati"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan inte klona sessionen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถโคลนเซสชั่นได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum Klonlanamıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдалося клонувати сеанс"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể nhân bản phiên"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆唔到会话"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法克隆工作階段"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法克隆会话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法克隆工作階段"
+          }
+        }
+      }
+    },
+    "CloneSession.Consent" : {
+      "comment" : "Body of the question asked the first time Session › Clone Session is chosen",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per poder clonar una sessió en qualsevol moment, fins i tot mentre s’executa una ordre, cada intèrpret d’ordres comunica a iTerm2 el seu directori i les variables exportades que has canviat des que es va iniciar, incloent-hi els secrets que hagis exportat a mà. iTerm2 només els conserva a la memòria i mai no els escriu al disc. Amb la integració SSH viatgen dins de la connexió SSH. A tmux no es comunica res. Això s’aplica als intèrprets d’ordres que s’iniciïn a partir d’ara, i ho pots desactivar a Configuració."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby bylo možné relaci kdykoli klonovat, i když běží příkaz, každý shell sděluje iTerm2 svůj adresář a exportované proměnné, které jste od jeho spuštění změnili, včetně tajných údajů, které jste exportovali ručně. iTerm2 je uchovává pouze v paměti a nikdy je nezapisuje na disk. Při integraci SSH se přenášejí uvnitř spojení SSH. V tmux se nic nesděluje. Platí to pro shelly spuštěné od této chvíle a v Nastavení to můžete vypnout."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For at du kan klone en session når som helst, også mens en kommando kører, fortæller hver shell iTerm2 sin mappe og de eksporterede variabler, du har ændret, siden den startede, herunder eventuelle hemmeligheder, du har eksporteret manuelt. iTerm2 gemmer dem kun i hukommelsen og skriver dem aldrig til disken. Med SSH-integration sendes de inde i SSH-forbindelsen. I tmux rapporteres intet. Dette gælder for shells, der startes fra nu af, og du kan slå det fra i Indstillinger."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit Sie eine Sitzung jederzeit klonen können, auch während ein Befehl läuft, teilt jede Shell iTerm2 ihr Verzeichnis und die exportierten Variablen mit, die Sie seit ihrem Start geändert haben, einschließlich aller Geheimnisse, die Sie von Hand exportiert haben. iTerm2 hält sie nur im Arbeitsspeicher und schreibt sie nie auf die Festplatte. Mit der SSH-Integration werden sie innerhalb der SSH-Verbindung übertragen. In tmux wird nichts gemeldet. Dies gilt für Shells, die ab jetzt gestartet werden, und Sie können es in den Einstellungen ausschalten."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Για να μπορείτε να κλωνοποιείτε μια συνεδρία οποιαδήποτε στιγμή, ακόμη και ενώ εκτελείται μια εντολή, κάθε κέλυφος ενημερώνει το iTerm2 για τον κατάλογό του και τις εξαγόμενες μεταβλητές που έχετε αλλάξει από την εκκίνησή του, συμπεριλαμβανομένων τυχόν μυστικών που έχετε εξαγάγει χειροκίνητα. Το iTerm2 τα διατηρεί μόνο στη μνήμη και δεν τα γράφει ποτέ στον δίσκο. Με την ενσωμάτωση SSH μεταφέρονται μέσα στη σύνδεση SSH. Στο tmux δεν αναφέρεται τίποτα. Αυτό ισχύει για κελύφη που ξεκινούν από εδώ και πέρα, και μπορείτε να το απενεργοποιήσετε στις Ρυθμίσεις."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para poder clonar una sesión en cualquier momento, incluso mientras se ejecuta un comando, cada shell le comunica a iTerm2 su directorio y las variables exportadas que has cambiado desde que se inició, incluidos los secretos que hayas exportado a mano. iTerm2 solo los guarda en memoria y nunca los escribe en el disco. Con la integración SSH viajan dentro de la conexión SSH. En tmux no se comunica nada. Esto se aplica a los shells que se inicien a partir de ahora, y puedes desactivarlo en Ajustes."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para poder clonar una sesión en cualquier momento, incluso mientras se ejecuta un comando, cada shell le comunica a iTerm2 su directorio y las variables exportadas que has cambiado desde que se inició, incluidos los secretos que hayas exportado a mano. iTerm2 solo los guarda en memoria y nunca los escribe en el disco. Con la integración SSH viajan dentro de la conexión SSH. En tmux no se comunica nada. Esto se aplica a los shells que se inicien a partir de ahora, y puedes desactivarlo en Configuración."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para poder clonar una sesión en cualquier momento, incluso mientras se ejecuta un comando, cada shell le comunica a iTerm2 su directorio y las variables exportadas que has cambiado desde que se inició, incluidos los secretos que hayas exportado a mano. iTerm2 solo los guarda en memoria y nunca los escribe en el disco. Con la integración SSH viajan dentro de la conexión SSH. En tmux no se comunica nada. Esto se aplica a los shells que se inicien a partir de ahora, y puedes desactivarlo en Configuración."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jotta voit kloonata istunnon milloin tahansa, myös komennon ollessa käynnissä, jokainen komentotulkki kertoo iTerm2:lle hakemistonsa ja ne viedyt muuttujat, joita olet muuttanut sen käynnistymisen jälkeen, mukaan lukien käsin viemäsi salaisuudet. iTerm2 säilyttää ne vain muistissa eikä koskaan kirjoita niitä levylle. SSH-integraatiota käytettäessä ne kulkevat SSH-yhteyden sisällä. tmuxissa mitään ei raportoida. Tämä koskee tästä lähtien käynnistettäviä komentotulkkeja, ja voit laittaa sen pois päältä Asetuksista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour que vous puissiez cloner une session à tout moment, même pendant l’exécution d’une commande, chaque shell indique à iTerm2 son répertoire et les variables exportées que vous avez modifiées depuis son démarrage, y compris les secrets que vous avez exportés à la main. iTerm2 les conserve uniquement en mémoire et ne les écrit jamais sur le disque. Avec l’intégration SSH, ils transitent à l’intérieur de la connexion SSH. Rien n’est transmis dans tmux. Cela s’applique aux shells démarrés à partir de maintenant, et vous pouvez le désactiver dans les Réglages."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour que vous puissiez cloner une session à tout moment, même pendant l’exécution d’une commande, chaque shell indique à iTerm2 son répertoire et les variables exportées que vous avez modifiées depuis son démarrage, y compris les secrets que vous avez exportés à la main. iTerm2 les conserve uniquement en mémoire et ne les écrit jamais sur le disque. Avec l’intégration SSH, ils transitent à l’intérieur de la connexion SSH. Rien n’est transmis dans tmux. Cela s’applique aux shells démarrés à partir de maintenant, et vous pouvez le désactiver dans les Réglages."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी भी समय, यहाँ तक कि कमांड चलते समय भी, सत्र क्लोन कर पाने के लिए, हर शेल iTerm2 को अपनी डायरेक्टरी और वे एक्सपोर्ट किए गए वेरिएबल बताता है जिन्हें आपने उसके शुरू होने के बाद बदला है, जिनमें आपके द्वारा हाथ से एक्सपोर्ट किए गए कोई भी सीक्रेट शामिल हैं। iTerm2 इन्हें केवल मेमोरी में रखता है और कभी डिस्क पर नहीं लिखता। SSH इंटीग्रेशन पर ये SSH कनेक्शन के अंदर ही भेजे जाते हैं। tmux में कुछ भी रिपोर्ट नहीं किया जाता। यह अब से शुरू होने वाले शेल पर लागू होता है, और आप इसे सेटिंग में बंद कर सकते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kako biste sesiju mogli klonirati u bilo kojem trenutku, čak i dok se izvodi naredba, svaka ljuska javlja iTerm2 svoj direktorij i izvezene varijable koje ste promijenili otkako je pokrenuta, uključujući sve tajne koje ste ručno izvezli. iTerm2 ih čuva samo u memoriji i nikada ih ne zapisuje na disk. Uz SSH integraciju prenose se unutar SSH veze. U tmuxu se ništa ne javlja. To vrijedi za ljuske pokrenute od sada, a možete to isključiti u Postavkama."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hogy bármikor klónozhasson egy munkamenetet, akár egy parancs futása közben is, minden shell közli az iTerm2-vel a könyvtárát és azokat az exportált változókat, amelyeket az indítása óta módosított, beleértve a kézzel exportált titkokat is. Az iTerm2 ezeket csak a memóriában tárolja, és soha nem írja lemezre. SSH-integráció esetén az SSH-kapcsolaton belül utaznak. A tmuxban semmi sem kerül jelentésre. Ez a mostantól indított shellekre vonatkozik, és a Beállításokban kikapcsolhatja."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agar Anda dapat mengklon sesi kapan saja, bahkan saat perintah sedang berjalan, setiap shell memberi tahu iTerm2 direktorinya dan variabel yang diekspor yang telah Anda ubah sejak shell dimulai, termasuk rahasia apa pun yang Anda ekspor secara manual. iTerm2 hanya menyimpannya di memori dan tidak pernah menulisnya ke disk. Melalui Integrasi SSH, data tersebut dikirim di dalam koneksi SSH. Tidak ada yang dilaporkan di tmux. Ini berlaku untuk shell yang dimulai mulai sekarang, dan Anda dapat menonaktifkannya di Pengaturan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per poter clonare una sessione in qualsiasi momento, anche mentre è in esecuzione un comando, ogni shell comunica a iTerm2 la propria directory e le variabili esportate che hai modificato dal suo avvio, inclusi eventuali segreti che hai esportato a mano. iTerm2 li conserva solo in memoria e non li scrive mai su disco. Con l’integrazione SSH viaggiano all’interno della connessione SSH. In tmux non viene comunicato nulla. Questo vale per le shell avviate da ora in poi e puoi disattivarlo in Impostazioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コマンドの実行中でもいつでもセッションをクローンできるように、各シェルは自身のディレクトリと、起動後に変更したエクスポート済みの変数（手動でエクスポートしたシークレットを含む）をiTerm2に知らせます。iTerm2はこれらをメモリ内にのみ保持し、ディスクに書き込むことはありません。SSH統合では、これらはSSH接続の内部で送られます。tmuxでは何も報告されません。これは今後起動するシェルに適用され、「設定」でオフにできます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "명령이 실행 중일 때도 언제든지 세션을 클론할 수 있도록, 각 셸은 자신의 디렉토리와 셸이 시작된 후 변경한 내보낸 변수(직접 내보낸 비밀 정보 포함)를 iTerm2에 알립니다. iTerm2는 이를 메모리에만 보관하며 디스크에 절대 기록하지 않습니다. SSH 통합을 사용하면 이 정보는 SSH 연결 안에서 전송됩니다. tmux에서는 아무것도 보고되지 않습니다. 이는 지금부터 시작되는 셸에 적용되며, 설정에서 끌 수 있습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supaya anda boleh mengklon sesi pada bila-bila masa, walaupun semasa arahan sedang berjalan, setiap cangkerang memberitahu iTerm2 direktorinya dan pemboleh ubah dieksport yang telah anda ubah sejak ia bermula, termasuk sebarang rahsia yang anda eksport secara manual. iTerm2 hanya menyimpannya dalam memori dan tidak pernah menulisnya ke cakera. Melalui Integrasi SSH, maklumat ini dihantar di dalam sambungan SSH. Tiada apa-apa dilaporkan dalam tmux. Ini terpakai pada cangkerang yang dimulakan mulai sekarang, dan anda boleh mematikannya dalam Seting."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For at du skal kunne klone en økt når som helst, også mens en kommando kjører, forteller hvert skall iTerm2 mappen sin og de eksporterte variablene du har endret siden det startet, inkludert eventuelle hemmeligheter du har eksportert for hånd. iTerm2 holder dem bare i minnet og skriver dem aldri til disk. Med SSH-integrering sendes de inne i SSH-tilkoblingen. Ingenting rapporteres i tmux. Dette gjelder skall som startes fra nå av, og du kan slå det av i Innstillinger."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om een sessie op elk moment te kunnen klonen, zelfs terwijl er een commando wordt uitgevoerd, geeft elke shell aan iTerm2 zijn map door en de geëxporteerde variabelen die je sinds de start hebt gewijzigd, inclusief eventuele geheimen die je met de hand hebt geëxporteerd. iTerm2 bewaart ze alleen in het geheugen en schrijft ze nooit naar schijf. Met SSH-integratie worden ze binnen de SSH-verbinding verzonden. In tmux wordt niets doorgegeven. Dit geldt voor shells die vanaf nu worden gestart, en je kunt het uitschakelen in Instellingen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby można było sklonować sesję w dowolnej chwili, nawet gdy działa polecenie, każda powłoka przekazuje iTerm2 swój katalog i wyeksportowane zmienne, które zmieniłeś od jej uruchomienia, w tym wszelkie sekrety wyeksportowane przez Ciebie ręcznie. iTerm2 przechowuje je tylko w pamięci i nigdy nie zapisuje ich na dysku. Przy integracji SSH są przesyłane wewnątrz połączenia SSH. W tmux nic nie jest przekazywane. Dotyczy to powłok uruchomionych od teraz, a wyłączyć to możesz w Ustawieniach."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para que você possa clonar uma sessão a qualquer momento, mesmo enquanto um comando está em execução, cada shell informa ao iTerm2 seu diretório e as variáveis exportadas que você alterou desde que ele foi iniciado, incluindo quaisquer segredos que você tenha exportado manualmente. O iTerm2 os mantém apenas na memória e nunca os grava em disco. Com a Integração SSH, eles trafegam dentro da conexão SSH. Nada é informado no tmux. Isso se aplica a shells iniciados a partir de agora, e você pode desativar isso em Ajustes."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para poder clonar uma sessão a qualquer momento, mesmo enquanto um comando está em execução, cada shell comunica ao iTerm2 o seu diretório e as variáveis exportadas que alterou desde que foi iniciado, incluindo quaisquer segredos que tenha exportado manualmente. O iTerm2 mantém-nos apenas em memória e nunca os grava no disco. Com a Integração SSH, viajam dentro da ligação SSH. Nada é comunicado no tmux. Isto aplica-se aos shells iniciados a partir de agora, e pode desativá-lo nas Definições."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pentru a putea clona o sesiune oricând, chiar și în timp ce rulează o comandă, fiecare shell îi comunică lui iTerm2 directorul său și variabilele exportate pe care le-ați modificat de la pornirea lui, inclusiv orice secrete pe care le-ați exportat manual. iTerm2 le păstrează doar în memorie și nu le scrie niciodată pe disc. Prin integrarea SSH, acestea circulă în interiorul conexiunii SSH. În tmux nu se raportează nimic. Acest lucru se aplică shellurilor pornite de acum înainte și îl puteți dezactiva în Configurări."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чтобы сеанс можно было клонировать в любой момент, даже во время выполнения команды, каждая оболочка сообщает iTerm2 свой каталог и экспортированные переменные, которые вы изменили с момента её запуска, включая любые секреты, экспортированные вами вручную. iTerm2 хранит их только в памяти и никогда не записывает на диск. При интеграции с SSH они передаются внутри SSH-соединения. В tmux ничего не сообщается. Это относится к оболочкам, запущенным с этого момента, и вы можете отключить это в Настройках."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aby bolo možné reláciu kedykoľvek klonovať, aj keď beží príkaz, každý shell oznamuje iTerm2 svoj adresár a exportované premenné, ktoré ste od jeho spustenia zmenili, vrátane tajných údajov, ktoré ste exportovali ručne. iTerm2 ich uchováva iba v pamäti a nikdy ich nezapisuje na disk. Pri integrácii SSH sa prenášajú vnútri spojenia SSH. V tmux sa nič neoznamuje. Platí to pre shelly spustené od tejto chvíle a v Nastaveniach to môžete vypnúť."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da lahko sejo klonirate kadar koli, tudi med izvajanjem ukaza, vsaka lupina sporoči iTerm2 svojo mapo in izvožene spremenljivke, ki ste jih spremenili od njenega zagona, vključno z vsemi skrivnostmi, ki ste jih izvozili ročno. iTerm2 jih hrani samo v pomnilniku in jih nikoli ne zapiše na disk. Pri integraciji SSH potujejo znotraj povezave SSH. V tmuxu se ne sporoča nič. To velja za lupine, zagnane od zdaj naprej, in to lahko izklopite v Nastavitvah."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "För att du ska kunna klona en session när som helst, även medan ett kommando körs, berättar varje skal för iTerm2 vilken katalog det är i och vilka exporterade variabler du har ändrat sedan det startade, inklusive eventuella hemligheter du har exporterat för hand. iTerm2 håller dem bara i minnet och skriver dem aldrig till disk. Med SSH-integrering skickas de inuti SSH-anslutningen. Inget rapporteras i tmux. Detta gäller skal som startas från och med nu, och du kan stänga av det i Inställningar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพื่อให้คุณโคลนเซสชั่นได้ทุกเมื่อ แม้ขณะที่คำสั่งกำลังทำงานอยู่ เชลล์แต่ละตัวจะแจ้ง iTerm2 ถึงไดเรกทอรีของตนและตัวแปรที่ export ไว้ซึ่งคุณเปลี่ยนแปลงตั้งแต่เชลล์เริ่มทำงาน รวมถึงข้อมูลลับใดๆ ที่คุณ export ด้วยตนเอง iTerm2 จะเก็บข้อมูลเหล่านี้ไว้ในหน่วยความจำเท่านั้น และจะไม่เขียนลงดิสก์เลย เมื่อใช้การผสานรวม SSH ข้อมูลจะถูกส่งภายในการเชื่อมต่อ SSH ไม่มีการรายงานใดๆ ใน tmux การตั้งค่านี้มีผลกับเชลล์ที่เริ่มทำงานนับจากนี้ และคุณปิดได้ในการตั้งค่า"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir komut çalışırken bile oturumu istediğiniz zaman klonlayabilmeniz için her kabuk, iTerm2’ye dizinini ve başladığından beri değiştirdiğiniz dışa aktarılan değişkenleri, elle dışa aktardığınız gizli bilgiler de dahil olmak üzere bildirir. iTerm2 bunları yalnızca bellekte tutar ve asla diske yazmaz. SSH Entegrasyonu ile bunlar SSH bağlantısının içinde iletilir. tmux’ta hiçbir şey bildirilmez. Bu, şu andan itibaren başlatılan kabuklar için geçerlidir ve Ayarlar’dan kapatabilirsiniz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щоб сеанс можна було клонувати будь-коли, навіть під час виконання команди, кожен командний процесор повідомляє iTerm2 свій каталог і експортовані змінні, які ви змінили після його запуску, зокрема будь-які секрети, експортовані вами вручну. iTerm2 зберігає їх лише в пам’яті й ніколи не записує на диск. З інтеграцією з SSH вони передаються всередині SSH-з’єднання. У tmux нічого не повідомляється. Це стосується командних процесорів, запущених відтепер, і ви можете вимкнути це в Параметрах."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để bạn có thể nhân bản một phiên bất cứ lúc nào, kể cả khi một lệnh đang chạy, mỗi shell sẽ cho iTerm2 biết thư mục của nó và các biến đã export mà bạn đã thay đổi kể từ khi shell khởi động, bao gồm mọi bí mật bạn đã export thủ công. iTerm2 chỉ giữ chúng trong bộ nhớ và không bao giờ ghi chúng xuống ổ đĩa. Qua Tích hợp SSH, chúng được truyền bên trong kết nối SSH. Không có gì được báo cáo trong tmux. Điều này áp dụng cho các shell khởi động từ bây giờ, và bạn có thể tắt nó trong Cài đặt."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为咗可以随时克隆会话（就算有命令运行紧都得），每个 shell 都会话俾 iTerm2 知佢嘅目录，同埋自佢启动之后你改过嘅导出变量，包括你手动导出嘅任何机密资料。iTerm2 只会将佢哋保存喺内存入面，永远唔会写入磁盘。用 SSH 集成嘅时候，佢哋喺 SSH 连接入面传送。喺 tmux 入面乜都唔会报告。呢个设定适用于由而家开始启动嘅 shell，你可以喺“设置”入面关闭佢。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為了能隨時克隆工作階段（即使指令正在執行），每個 shell 都會告訴 iTerm2 它的目錄，以及自它啟動以來你更改過的匯出變數，包括你手動匯出的任何機密資訊。iTerm2 只會將它們保存在記憶體中，絕不會寫入磁碟。透過 SSH 整合時，它們會在 SSH 連線內部傳送。在 tmux 中不會回報任何內容。這適用於從現在起啟動的 shell，你可以在「設定」中關閉它。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为了能随时克隆会话（即使命令正在运行），每个 shell 都会告诉 iTerm2 它的目录以及自它启动以来你更改过的导出变量，包括你手动导出的任何机密信息。iTerm2 只将它们保存在内存中，绝不会写入磁盘。通过 SSH 集成时，它们在 SSH 连接内部传输。在 tmux 中不会报告任何内容。这适用于从现在起启动的 shell，你可以在“设置”中关闭它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為了能隨時克隆工作階段（即使指令正在執行），每個 shell 都會告訴 iTerm2 它的目錄，以及自它啟動以來你更改過的匯出變數，包括你手動匯出的任何機密資訊。iTerm2 只會將它們保存在記憶體中，絕不會寫入磁碟。透過 SSH 整合時，它們會在 SSH 連線內部傳送。在 tmux 中不會回報任何內容。這適用於從現在起啟動的 shell，你可以在「設定」中關閉它。"
+          }
+        }
+      }
+    },
+    "CloneSession.ConsentHeading" : {
+      "comment" : "Heading of the question asked the first time Session › Clone Session is chosen",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vols permetre que iTerm2 faci el seguiment dels entorns dels teus intèrprets d’ordres?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povolit iTerm2 sledovat prostředí vašich shellů?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vil du lade iTerm2 holde styr på dine shells’ miljøer?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 die Umgebungen Ihrer Shells verfolgen lassen?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Να επιτρέπεται στο iTerm2 να παρακολουθεί τα περιβάλλοντα των κελυφών σας;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Let iTerm2 keep track of your shells’ environments?"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let iTerm2 keep track of your shells’ environments?"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let iTerm2 keep track of your shells’ environments?"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let iTerm2 keep track of your shells’ environments?"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let iTerm2 keep track of your shells’ environments?"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let iTerm2 keep track of your shells’ environments?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Permitir que iTerm2 lleve un registro de los entornos de tus shells?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Permitir que iTerm2 lleve un registro de los entornos de tus shells?"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Permitir que iTerm2 lleve un registro de los entornos de tus shells?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sallitaanko iTerm2:n seurata komentotulkkiesi ympäristöjä?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser iTerm2 à suivre les environnements de vos shells ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser iTerm2 à suivre les environnements de vos shells?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 को अपने शेल के एनवायरनमेंट पर नज़र रखने दें?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopustiti iTerm2 da prati okruženja vaših ljuski?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Engedélyezi, hogy az iTerm2 nyomon kövesse a shelljei környezetét?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan iTerm2 melacak lingkungan shell Anda?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentire a iTerm2 di tenere traccia degli ambienti delle tue shell?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2にシェルの環境を追跡させますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2가 셸의 환경을 추적하도록 허용하겠습니까?"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benarkan iTerm2 menjejak persekitaran cangkerang anda?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vil du la iTerm2 holde oversikt over skallenes miljøer?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 de omgevingen van je shells laten bijhouden?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozwolić iTerm2 śledzić środowiska Twoich powłok?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que o iTerm2 acompanhe os ambientes dos seus shells?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que o iTerm2 acompanhe os ambientes dos seus shells?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permiteți iTerm2 să urmărească mediile shellurilor dvs.?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить iTerm2 отслеживать окружение ваших оболочек?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povoliť iTerm2 sledovať prostredia vašich shellov?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ali želite iTerm2 dovoliti, da spremlja okolja vaših lupin?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vill du låta iTerm2 hålla reda på dina skals miljöer?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตให้ iTerm2 ติดตามสภาพแวดล้อมของเชลล์ของคุณหรือไม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2’nin kabuklarınızın ortamlarını izlemesine izin verilsin mi?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволити iTerm2 відстежувати середовища ваших командних процесорів?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cho phép iTerm2 theo dõi môi trường của các shell của bạn?"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "俾 iTerm2 追踪你啲 shell 嘅环境？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 iTerm2 追蹤你的 shell 環境嗎？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 iTerm2 跟踪你的 shell 的环境吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 iTerm2 追蹤你的 shell 環境嗎？"
+          }
+        }
+      }
+    },
+    "CloneSession.DuplicateInstead" : {
+      "comment" : "Button that runs Session › Duplicate Session when Clone Session can’t clone",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplica la sessió"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplikovat relaci"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dubler session"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung duplizieren"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δημιουργία διπλότυπου συνεδρίας"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Duplicate Session"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate Session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicar sesión"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicar sesión"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicar sesión"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monista istunto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliquer la session"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliquer la session"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सत्र की नक़ल बनाएँ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliciraj sesiju"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Munkamenet megkettőzése"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplikatkan Sesi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplica sessione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションを複製"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션 복제"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplikasi Sesi"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliser økt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliceer sessie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplikuj sesję"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicar sessão"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicar sessão"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicați sesiunea"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дублировать сеанс"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplikovať reláciu"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podvoji sejo"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicera session"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำสำเนาเซสชั่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturumu Çoğalt"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дублювати сеанс"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo bản sao phiên"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制会话"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "製作工作階段副本"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝会话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製工作階段"
+          }
+        }
+      }
+    },
+    "CloneSession.Failed" : {
+      "comment" : "Shown when Session › Clone Session fails for an unexpected reason",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 no ha pogut clonar aquesta sessió."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 nemohl tuto relaci klonovat."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kunne ikke klone denne session."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 konnte diese Sitzung nicht klonen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το iTerm2 δεν μπόρεσε να κλωνοποιήσει αυτήν τη συνεδρία."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "iTerm2 couldn’t clone this session."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 couldn’t clone this session."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 couldn’t clone this session."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 couldn’t clone this session."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 couldn’t clone this session."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 couldn’t clone this session."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 no pudo clonar esta sesión."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 no pudo clonar esta sesión."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 no pudo clonar esta sesión."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ei voinut kloonata tätä istuntoa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 n’a pas pu cloner cette session."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 n’a pas pu cloner cette session."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 इस सत्र को क्लोन नहीं कर सका।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 nije mogao klonirati ovu sesiju."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az iTerm2 nem tudta klónozni ezt a munkamenetet."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 tidak dapat mengklon sesi ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 non è riuscito a clonare questa sessione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2はこのセッションをクローンできませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2가 이 세션을 클론하지 못했습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 tidak dapat mengklon sesi ini."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kunne ikke klone denne økten."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kon deze sessie niet klonen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 nie mógł sklonować tej sesji."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iTerm2 não conseguiu clonar esta sessão."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iTerm2 não conseguiu clonar esta sessão."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 nu a putut clona această sesiune."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 не удалось клонировать этот сеанс."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 nemohol klonovať túto reláciu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 te seje ni mogel klonirati."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kunde inte klona den här sessionen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ไม่สามารถโคลนเซสชั่นนี้ได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 bu oturumu klonlayamadı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 не вдалося клонувати цей сеанс."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 không thể nhân bản phiên này."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 克隆唔到呢个会话。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 無法克隆此工作階段。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 无法克隆此会话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 無法克隆此工作階段。"
+          }
+        }
+      }
+    },
+    "CloneSession.NoSecondConnection" : {
+      "comment" : "Explanation shown when Session › Clone Session is chosen in a session whose SSH Integration connection can’t open a second connection",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 no pot obrir una altra connexió d’integració SSH a l’amfitrió d’aquesta sessió, així que no la hi pot clonar."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 nemůže otevřít další spojení integrace SSH k hostiteli této relace, takže ji tam nemůže klonovat."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kan ikke åbne endnu en SSH-integrationsforbindelse til denne sessions vært, så den kan ikke klone den der."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kann keine weitere Verbindung mit SSH-Integration zum Host dieser Sitzung öffnen und sie dort daher nicht klonen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το iTerm2 δεν μπορεί να ανοίξει άλλη σύνδεση ενσωμάτωσης SSH με τον κεντρικό υπολογιστή αυτής της συνεδρίας, οπότε δεν μπορεί να την κλωνοποιήσει εκεί."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "iTerm2 can’t open another SSH Integration connection to this session’s host, so it can’t clone it there."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 can’t open another SSH Integration connection to this session’s host, so it can’t clone it there."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 can’t open another SSH Integration connection to this session’s host, so it can’t clone it there."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 can’t open another SSH Integration connection to this session’s host, so it can’t clone it there."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 can’t open another SSH Integration connection to this session’s host, so it can’t clone it there."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 can’t open another SSH Integration connection to this session’s host, so it can’t clone it there."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 no puede abrir otra conexión de integración SSH al host de esta sesión, así que no puede clonarla allí."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 no puede abrir otra conexión de integración SSH al host de esta sesión, así que no puede clonarla allí."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 no puede abrir otra conexión de integración SSH al host de esta sesión, así que no puede clonarla allí."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ei voi avata toista SSH-integraatioyhteyttä tämän istunnon palvelimelle, joten se ei voi kloonata istuntoa sinne."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ne peut pas ouvrir d’autre connexion d’intégration SSH vers l’hôte de cette session, il ne peut donc pas la cloner là-bas."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ne peut pas ouvrir d’autre connexion d’intégration SSH vers l’hôte de cette session, il ne peut donc pas la cloner là-bas."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 इस सत्र के होस्ट से एक और SSH इंटीग्रेशन कनेक्शन नहीं खोल सकता, इसलिए वह इसे वहाँ क्लोन नहीं कर सकता।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ne može otvoriti još jednu vezu SSH integracije prema računalu ove sesije, pa je ondje ne može klonirati."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az iTerm2 nem tud újabb SSH-integrációs kapcsolatot nyitni ennek a munkamenetnek a gépéhez, ezért ott nem tudja klónozni."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 tidak dapat membuka koneksi Integrasi SSH lain ke host sesi ini, sehingga tidak dapat mengklonnya di sana."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 non può aprire un’altra connessione con l’integrazione SSH all’host di questa sessione, quindi non può clonarla lì."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2はこのセッションのホストへ別のSSH統合接続を開けないため、そこでクローンできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2가 이 세션의 호스트에 SSH 통합 연결을 하나 더 열 수 없으므로 그곳에서 클론할 수 없습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 tidak dapat membuka satu lagi sambungan Integrasi SSH ke hos sesi ini, jadi ia tidak dapat mengklonnya di sana."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kan ikke åpne enda en SSH-integreringstilkobling til denne øktens vert, så den kan ikke klone den der."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kan geen extra SSH-integratieverbinding openen naar de host van deze sessie en kan de sessie daar dus niet klonen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 nie może otworzyć kolejnego połączenia integracji SSH z hostem tej sesji, więc nie może jej tam sklonować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iTerm2 não consegue abrir outra conexão de Integração SSH com o host desta sessão, então não consegue clonar a sessão lá."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O iTerm2 não consegue abrir outra ligação de Integração SSH ao anfitrião desta sessão, por isso não a consegue clonar aí."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 nu poate deschide încă o conexiune cu integrare SSH către gazda acestei sesiuni, așa că nu o poate clona acolo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 не может открыть ещё одно соединение с интеграцией с SSH к хосту этого сеанса, поэтому не может клонировать его там."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 nemôže otvoriť ďalšie spojenie integrácie SSH k hostiteľovi tejto relácie, takže ju tam nemôže klonovať."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ne more odpreti še ene povezave integracije SSH z gostiteljem te seje, zato je tam ne more klonirati."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 kan inte öppna ytterligare en SSH-integreringsanslutning till den här sessionens värd, så den kan inte klona den där."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 ไม่สามารถเปิดการเชื่อมต่อการผสานรวม SSH อีกรายการไปยังโฮสต์ของเซสชั่นนี้ได้ จึงไม่สามารถโคลนเซสชั่นที่นั่นได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 bu oturumun ana bilgisayarına başka bir SSH Entegrasyonu bağlantısı açamadığından oturumu orada klonlayamaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 не може відкрити ще одне з’єднання з інтеграцією з SSH до хоста цього сеансу, тому не може клонувати його там."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 không thể mở thêm một kết nối Tích hợp SSH tới máy chủ của phiên này, nên không thể nhân bản phiên ở đó."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 冇办法再开一个去呢个会话主机嘅 SSH 集成连接，所以喺嗰度克隆唔到佢。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 無法再開啟一個到此工作階段主機的 SSH 整合連線，因此無法在那裡克隆它。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 无法再打开一个到此会话主机的 SSH 集成连接，因此无法在那里克隆它。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 無法再開啟一個到此工作階段主機的 SSH 整合連線，因此無法在那裡克隆它。"
+          }
+        }
+      }
+    },
+    "CloneSession.NoState" : {
+      "comment" : "Explanation shown when Session › Clone Session is chosen but the shell has not reported its state",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’intèrpret d’ordres d’aquesta sessió no ha comunicat el seu entorn a iTerm2. Un intèrpret d’ordres ho pot fer si es va iniciar després d’activar “Clona la sessió” i té la integració amb l’intèrpret d’ordres actualitzada. Per SSH, ha d’estar connectat amb la integració SSH."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell této relace nesdělil iTerm2 své prostředí. Shell to umí, pokud byl spuštěn po zapnutí funkce „Klonovat relaci“ a má aktuální integraci shellu. Přes SSH musí být připojen pomocí integrace SSH."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne sessions shell har ikke fortalt iTerm2 sit miljø. En shell kan gøre det, hvis den blev startet, efter at “Klon session” blev slået til, og har opdateret shell-integration. Over SSH skal den være forbundet med SSH-integration."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Shell dieser Sitzung hat iTerm2 ihre Umgebung nicht mitgeteilt. Eine Shell kann das, wenn sie gestartet wurde, nachdem „Sitzung klonen“ eingeschaltet wurde, und eine aktuelle Shell-Integration hat. Über SSH muss sie mit der SSH-Integration verbunden sein."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το κέλυφος αυτής της συνεδρίας δεν έχει ενημερώσει το iTerm2 για το περιβάλλον του. Ένα κέλυφος μπορεί να το κάνει αν ξεκίνησε αφού ενεργοποιήθηκε η «Κλωνοποίηση συνεδρίας» και διαθέτει ενημερωμένη ενσωμάτωση κελύφους. Μέσω SSH, πρέπει να είναι συνδεδεμένο με την ενσωμάτωση SSH."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This session’s shell hasn’t told iTerm2 its environment. A shell can if it started after Clone Session was turned on and has up-to-date Shell Integration. Over SSH, it must be connected with SSH Integration."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s shell hasn’t told iTerm2 its environment. A shell can if it started after Clone Session was turned on and has up-to-date Shell Integration. Over SSH, it must be connected with SSH Integration."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s shell hasn’t told iTerm2 its environment. A shell can if it started after Clone Session was turned on and has up-to-date Shell Integration. Over SSH, it must be connected with SSH Integration."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s shell hasn’t told iTerm2 its environment. A shell can if it started after Clone Session was turned on and has up-to-date Shell Integration. Over SSH, it must be connected with SSH Integration."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s shell hasn’t told iTerm2 its environment. A shell can if it started after Clone Session was turned on and has up-to-date Shell Integration. Over SSH, it must be connected with SSH Integration."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s shell hasn’t told iTerm2 its environment. A shell can if it started after Clone Session was turned on and has up-to-date Shell Integration. Over SSH, it must be connected with SSH Integration."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El shell de esta sesión no le ha comunicado su entorno a iTerm2. Un shell puede hacerlo si se inició después de activar “Clonar sesión” y tiene la integración con el shell actualizada. Por SSH, debe estar conectado con la integración SSH."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El shell de esta sesión no le ha comunicado su entorno a iTerm2. Un shell puede hacerlo si se inició después de activar “Clonar sesión” y tiene la integración con el shell actualizada. Por SSH, debe estar conectado con la integración SSH."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El shell de esta sesión no le ha comunicado su entorno a iTerm2. Un shell puede hacerlo si se inició después de activar “Clonar sesión” y tiene la integración con el shell actualizada. Por SSH, debe estar conectado con la integración SSH."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämän istunnon komentotulkki ei ole kertonut iTerm2:lle ympäristöään. Komentotulkki voi tehdä sen, jos se käynnistettiin sen jälkeen, kun ”Kloonaa istunto” otettiin käyttöön, ja sillä on ajan tasalla oleva komentotulkki-integraatio. SSH:n kautta sen on oltava yhdistetty SSH-integraatiolla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le shell de cette session n’a pas indiqué son environnement à iTerm2. Un shell peut le faire s’il a démarré après l’activation de « Cloner la session » et dispose d’une intégration du shell à jour. Via SSH, il doit être connecté avec l’intégration SSH."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le shell de cette session n’a pas indiqué son environnement à iTerm2. Un shell peut le faire s’il a démarré après l’activation de « Cloner la session » et dispose d’une intégration du shell à jour. Via SSH, il doit être connecté avec l’intégration SSH."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सत्र के शेल ने iTerm2 को अपना एनवायरनमेंट नहीं बताया है। कोई शेल ऐसा तभी कर सकता है जब वह “सत्र क्लोन करें” चालू होने के बाद शुरू हुआ हो और उसमें अप-टू-डेट शेल इंटीग्रेशन हो। SSH पर, उसे SSH इंटीग्रेशन से जुड़ा होना चाहिए।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ljuska ove sesije nije javila iTerm2 svoje okruženje. Ljuska to može ako je pokrenuta nakon što je uključeno „Kloniraj sesiju” i ima ažurnu integraciju ljuske. Preko SSH-a mora biti povezana SSH integracijom."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ennek a munkamenetnek a shellje nem közölte az iTerm2-vel a környezetét. Egy shell akkor képes erre, ha a „Munkamenet klónozása” bekapcsolása után indult, és naprakész shellintegrációval rendelkezik. SSH-n keresztül SSH-integrációval kell csatlakoznia."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell sesi ini belum memberi tahu iTerm2 lingkungannya. Shell dapat melakukannya jika dimulai setelah “Klon Sesi” diaktifkan dan memiliki Integrasi Shell terbaru. Melalui SSH, shell harus tersambung dengan Integrasi SSH."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La shell di questa sessione non ha comunicato il proprio ambiente a iTerm2. Una shell può farlo se è stata avviata dopo l’attivazione di “Clona sessione” e ha l’integrazione shell aggiornata. Tramite SSH, deve essere collegata con l’integrazione SSH."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションのシェルは、まだiTerm2に環境を知らせていません。シェルが環境を知らせることができるのは、「セッションをクローン」をオンにした後に起動し、最新のシェル統合を備えている場合です。SSH経由の場合は、SSH統合で接続している必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 세션의 셸이 iTerm2에 환경을 알리지 않았습니다. 셸은 ‘세션 클론’을 켠 후에 시작되었고 최신 셸 통합이 있으면 환경을 알릴 수 있습니다. SSH를 통해서는 SSH 통합으로 연결되어 있어야 합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cangkerang sesi ini belum memberitahu iTerm2 persekitarannya. Cangkerang boleh berbuat demikian jika ia dimulakan selepas “Klon Sesi” dihidupkan dan mempunyai Integrasi Cangkerang terkini. Melalui SSH, ia mesti disambungkan dengan Integrasi SSH."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skallet i denne økten har ikke fortalt iTerm2 miljøet sitt. Et skall kan gjøre det hvis det startet etter at «Klon økt» ble slått på, og har oppdatert skallintegrering. Over SSH må det være koblet til med SSH-integrering."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De shell van deze sessie heeft zijn omgeving niet aan iTerm2 doorgegeven. Een shell kan dat als hij is gestart nadat ‘Kloon sessie’ is ingeschakeld en actuele shell-integratie heeft. Via SSH moet hij verbonden zijn met SSH-integratie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powłoka tej sesji nie przekazała iTerm2 swojego środowiska. Powłoka może to zrobić, jeśli została uruchomiona po włączeniu funkcji „Klonuj sesję” i ma aktualną integrację z powłoką. Przez SSH musi być połączona z użyciem integracji SSH."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O shell desta sessão não informou seu ambiente ao iTerm2. Um shell pode fazer isso se tiver sido iniciado depois que “Clonar sessão” foi ativado e tiver o Shell Integration atualizado. Via SSH, ele precisa estar conectado com a Integração SSH."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O shell desta sessão não comunicou o seu ambiente ao iTerm2. Um shell pode fazê-lo se tiver sido iniciado depois de “Clonar sessão” ter sido ativado e tiver o Shell Integration atualizado. Através de SSH, tem de estar ligado com a Integração SSH."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shellul acestei sesiuni nu i-a comunicat lui iTerm2 mediul său. Un shell poate face acest lucru dacă a pornit după activarea funcției „Clonați sesiunea” și are integrarea shell actualizată. Prin SSH, trebuie să fie conectat cu integrarea SSH."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оболочка этого сеанса не сообщила iTerm2 своё окружение. Оболочка может это сделать, если она запущена после включения «Клонировать сеанс» и у неё актуальная интеграция с оболочкой. По SSH она должна быть подключена с интеграцией с SSH."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell tejto relácie neoznámil iTerm2 svoje prostredie. Shell to dokáže, ak bol spustený po zapnutí funkcie „Klonovať reláciu“ a má aktuálnu integráciu shellu. Cez SSH musí byť pripojený pomocou integrácie SSH."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lupina te seje iTerm2 ni sporočila svojega okolja. Lupina to lahko stori, če je bila zagnana po vklopu funkcije »Kloniraj sejo« in ima posodobljeno integracijo lupine. Prek SSH mora biti povezana z integracijo SSH."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skalet i den här sessionen har inte berättat sin miljö för iTerm2. Ett skal kan göra det om det startades efter att ”Klona session” slogs på och har uppdaterad skalintegrering. Över SSH måste det vara anslutet med SSH-integrering."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชลล์ของเซสชั่นนี้ยังไม่ได้แจ้งสภาพแวดล้อมของตนให้ iTerm2 ทราบ เชลล์จะแจ้งได้หากเริ่มทำงานหลังจากเปิด “โคลนเซสชั่น” แล้ว และมีการผสานรวมเชลล์เวอร์ชันล่าสุด หากผ่าน SSH เชลล์ต้องเชื่อมต่อด้วยการผสานรวม SSH"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oturumun kabuğu ortamını iTerm2’ye bildirmedi. Bir kabuk, “Oturumu Klonla” açıldıktan sonra başlatıldıysa ve güncel kabuk entegrasyonuna sahipse bunu yapabilir. SSH üzerinden, SSH Entegrasyonu ile bağlanmış olmalıdır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Командний процесор цього сеансу не повідомив iTerm2 своє середовище. Командний процесор може це зробити, якщо його запущено після ввімкнення «Клонувати сеанс» і він має актуальну інтеграцію з командним процесором. Через SSH він має бути під’єднаний з інтеграцією з SSH."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell của phiên này chưa cho iTerm2 biết môi trường của nó. Một shell có thể làm vậy nếu nó khởi động sau khi “Nhân bản phiên” được bật và có Tích hợp shell mới nhất. Qua SSH, nó phải được kết nối bằng Tích hợp SSH."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "呢个会话嘅 shell 未话俾 iTerm2 知佢嘅环境。如果 shell 系喺开启“克隆会话”之后先启动，而且有最新嘅 Shell 集成，就做得到。经 SSH 嘅话，佢一定要用 SSH 集成连接。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段的 shell 尚未告訴 iTerm2 它的環境。如果 shell 是在開啟「克隆工作階段」之後啟動，且具有最新的 Shell 整合，就能做到。透過 SSH 時，它必須以 SSH 整合連線。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话的 shell 尚未告诉 iTerm2 它的环境。如果 shell 是在开启“克隆会话”之后启动的，并且具有最新的 Shell 集成，就可以做到。通过 SSH 时，它必须使用 SSH 集成连接。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段的 shell 尚未告訴 iTerm2 它的環境。如果 shell 是在開啟「克隆工作階段」之後啟動，且具有最新的 Shell 整合，就能做到。透過 SSH 時，它必須以 SSH 整合連線。"
+          }
+        }
+      }
+    },
+    "CloneSession.NotNow" : {
+      "comment" : "Button that declines to let shells report their state for Clone Session",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ara no"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teď ne"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke nu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht jetzt"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Όχι τώρα"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Not Now"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Now"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahora no"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ei nyt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas maintenant"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pas maintenant"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी नहीं"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne sad"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most nem"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nanti"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ora"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "後で"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나중에"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bukan Sekarang"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke nå"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet nu"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie teraz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora não"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora não"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu acum"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не сейчас"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teraz nie"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne zdaj"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inte nu"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ใช่ตอนนี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdi Değil"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не зараз"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không phải bây giờ"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在不要"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂不"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在不要"
+          }
+        }
+      }
+    },
+    "CloneSession.PlainSSH" : {
+      "comment" : "Explanation shown when Session › Clone Session is chosen in a session connected to another computer with the ssh command. it2ssh and ssh are commands, not translated.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’intèrpret d’ordres d’aquesta sessió és en un amfitrió al qual has arribat amb ssh normal, de manera que iTerm2 no hi pot connectar un clon. Connecta’t amb la integració SSH executant “it2ssh” en lloc de “ssh”, i “Clona la sessió” també funcionarà allà."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell této relace běží na hostiteli, ke kterému jste se dostali obyčejným ssh, takže k němu iTerm2 nemůže připojit klon. Připojte se přes integraci SSH spuštěním „it2ssh“ místo „ssh“ a „Klonovat relaci“ bude fungovat i tam."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne sessions shell er på en vært, du har nået med almindelig ssh, så iTerm2 kan ikke forbinde en klon til den. Opret forbindelse med SSH-integration ved at køre “it2ssh” i stedet for “ssh”, så virker “Klon session” også der."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Shell dieser Sitzung läuft auf einem Host, den Sie mit einfachem ssh erreicht haben, daher kann iTerm2 keinen Klon damit verbinden. Verbinden Sie sich mit der SSH-Integration, indem Sie „it2ssh“ statt „ssh“ ausführen, dann funktioniert „Sitzung klonen“ auch dort."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το κέλυφος αυτής της συνεδρίας βρίσκεται σε κεντρικό υπολογιστή στον οποίο φτάσατε με απλό ssh, οπότε το iTerm2 δεν μπορεί να συνδέσει έναν κλώνο σε αυτόν. Συνδεθείτε με την ενσωμάτωση SSH εκτελώντας «it2ssh» αντί για «ssh», και η «Κλωνοποίηση συνεδρίας» θα λειτουργεί κι εκεί."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This session’s shell is on a host you reached with plain ssh, so iTerm2 can’t connect a clone to it. Connect with SSH Integration by running “it2ssh” in place of “ssh”, and Clone Session works there too."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s shell is on a host you reached with plain ssh, so iTerm2 can’t connect a clone to it. Connect with SSH Integration by running “it2ssh” in place of “ssh”, and Clone Session works there too."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s shell is on a host you reached with plain ssh, so iTerm2 can’t connect a clone to it. Connect with SSH Integration by running “it2ssh” in place of “ssh”, and Clone Session works there too."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s shell is on a host you reached with plain ssh, so iTerm2 can’t connect a clone to it. Connect with SSH Integration by running “it2ssh” in place of “ssh”, and Clone Session works there too."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s shell is on a host you reached with plain ssh, so iTerm2 can’t connect a clone to it. Connect with SSH Integration by running “it2ssh” in place of “ssh”, and Clone Session works there too."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s shell is on a host you reached with plain ssh, so iTerm2 can’t connect a clone to it. Connect with SSH Integration by running “it2ssh” in place of “ssh”, and Clone Session works there too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El shell de esta sesión está en un host al que llegaste con ssh normal, así que iTerm2 no puede conectarle un clon. Conéctate con la integración SSH ejecutando “it2ssh” en lugar de “ssh”, y “Clonar sesión” también funcionará allí."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El shell de esta sesión está en un host al que llegaste con ssh normal, así que iTerm2 no puede conectarle un clon. Conéctate con la integración SSH ejecutando “it2ssh” en lugar de “ssh”, y “Clonar sesión” también funcionará allí."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El shell de esta sesión está en un host al que llegaste con ssh normal, así que iTerm2 no puede conectarle un clon. Conéctate con la integración SSH ejecutando “it2ssh” en lugar de “ssh”, y “Clonar sesión” también funcionará allí."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämän istunnon komentotulkki on palvelimella, jolle pääsit tavallisella ssh:lla, joten iTerm2 ei voi yhdistää kloonia siihen. Yhdistä SSH-integraatiolla suorittamalla ”it2ssh” komennon ”ssh” sijaan, niin ”Kloonaa istunto” toimii myös siellä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le shell de cette session se trouve sur un hôte atteint avec ssh simple, donc iTerm2 ne peut pas y connecter de clone. Connectez-vous avec l’intégration SSH en exécutant « it2ssh » au lieu de « ssh », et « Cloner la session » fonctionnera aussi là-bas."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le shell de cette session se trouve sur un hôte atteint avec ssh simple, donc iTerm2 ne peut pas y connecter de clone. Connectez-vous avec l’intégration SSH en exécutant « it2ssh » au lieu de « ssh », et « Cloner la session » fonctionnera aussi là-bas."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सत्र का शेल ऐसे होस्ट पर है जिस तक आप सामान्य ssh से पहुँचे हैं, इसलिए iTerm2 उससे कोई क्लोन नहीं जोड़ सकता। “ssh” की जगह “it2ssh” चलाकर SSH इंटीग्रेशन से जुड़ें, तब “सत्र क्लोन करें” वहाँ भी काम करेगा।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ljuska ove sesije nalazi se na računalu do kojeg ste došli običnim ssh-om, pa iTerm2 ne može s njom povezati klon. Povežite se SSH integracijom pokretanjem „it2ssh” umjesto „ssh” i „Kloniraj sesiju” radit će i ondje."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ennek a munkamenetnek a shellje olyan gépen fut, amelyet sima ssh-val ért el, ezért az iTerm2 nem tud klónt csatlakoztatni hozzá. Csatlakozzon SSH-integrációval úgy, hogy az „ssh” helyett az „it2ssh” parancsot futtatja, és akkor a „Munkamenet klónozása” ott is működik."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell sesi ini berada di host yang Anda jangkau dengan ssh biasa, sehingga iTerm2 tidak dapat menyambungkan klon ke sana. Sambungkan dengan Integrasi SSH dengan menjalankan “it2ssh” sebagai ganti “ssh”, dan “Klon Sesi” juga akan berfungsi di sana."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La shell di questa sessione si trova su un host raggiunto con un semplice ssh, quindi iTerm2 non può collegarvi un clone. Collegati con l’integrazione SSH eseguendo “it2ssh” al posto di “ssh” e “Clona sessione” funzionerà anche lì."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションのシェルは通常のsshで接続したホスト上にあるため、iTerm2はクローンを接続できません。「ssh」の代わりに「it2ssh」を実行してSSH統合で接続すれば、そこでも「セッションをクローン」が使えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 세션의 셸은 일반 ssh로 접속한 호스트에 있으므로 iTerm2가 클론을 연결할 수 없습니다. ‘ssh’ 대신 ‘it2ssh’를 실행하여 SSH 통합으로 연결하면 그곳에서도 ‘세션 클론’이 작동합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cangkerang sesi ini berada pada hos yang anda capai dengan ssh biasa, jadi iTerm2 tidak dapat menyambungkan klon kepadanya. Sambung dengan Integrasi SSH dengan menjalankan “it2ssh” dan bukannya “ssh”, dan “Klon Sesi” akan berfungsi di sana juga."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skallet i denne økten er på en vert du nådde med vanlig ssh, så iTerm2 kan ikke koble en klon til det. Koble til med SSH-integrering ved å kjøre «it2ssh» i stedet for «ssh», så fungerer «Klon økt» der også."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De shell van deze sessie draait op een host die je met gewone ssh hebt bereikt, dus iTerm2 kan er geen kloon mee verbinden. Maak verbinding met SSH-integratie door ‘it2ssh’ uit te voeren in plaats van ‘ssh’, dan werkt ‘Kloon sessie’ daar ook."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powłoka tej sesji działa na hoście, do którego dotarłeś zwykłym ssh, więc iTerm2 nie może podłączyć do niej klonu. Połącz się przez integrację SSH, uruchamiając „it2ssh” zamiast „ssh”, a „Klonuj sesję” zadziała również tam."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O shell desta sessão está em um host que você acessou com ssh comum, então o iTerm2 não consegue conectar um clone a ele. Conecte-se com a Integração SSH executando “it2ssh” em vez de “ssh”, e “Clonar sessão” também funcionará lá."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O shell desta sessão está num anfitrião a que chegou com ssh simples, por isso o iTerm2 não lhe consegue ligar um clone. Ligue-se com a Integração SSH executando “it2ssh” em vez de “ssh”, e “Clonar sessão” também funcionará aí."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shellul acestei sesiuni se află pe o gazdă la care ați ajuns cu ssh simplu, așa că iTerm2 nu poate conecta o clonă la el. Conectați-vă cu integrarea SSH rulând „it2ssh” în loc de „ssh”, iar „Clonați sesiunea” va funcționa și acolo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оболочка этого сеанса находится на хосте, на который вы зашли обычным ssh, поэтому iTerm2 не может подключить к ней клон. Подключитесь с интеграцией с SSH, выполнив «it2ssh» вместо «ssh», и «Клонировать сеанс» заработает и там."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell tejto relácie beží na hostiteľovi, ku ktorému ste sa dostali obyčajným ssh, takže iTerm2 k nemu nemôže pripojiť klon. Pripojte sa cez integráciu SSH spustením „it2ssh“ namiesto „ssh“ a „Klonovať reláciu“ bude fungovať aj tam."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lupina te seje je na gostitelju, do katerega ste prišli z navadnim ssh, zato iTerm2 nanjo ne more povezati klona. Povežite se z integracijo SSH tako, da namesto »ssh« zaženete »it2ssh«, in »Kloniraj sejo« bo delovalo tudi tam."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skalet i den här sessionen finns på en värd du nått med vanlig ssh, så iTerm2 kan inte ansluta en klon till det. Anslut med SSH-integrering genom att köra ”it2ssh” i stället för ”ssh”, så fungerar ”Klona session” där också."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชลล์ของเซสชั่นนี้อยู่บนโฮสต์ที่คุณเข้าถึงด้วย ssh ธรรมดา iTerm2 จึงไม่สามารถเชื่อมต่อโคลนไปยังเชลล์นั้นได้ ให้เชื่อมต่อด้วยการผสานรวม SSH โดยเรียกใช้ “it2ssh” แทน “ssh” แล้ว “โคลนเซสชั่น” จะใช้งานได้ที่นั่นด้วย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oturumun kabuğu, düz ssh ile ulaştığınız bir ana bilgisayarda olduğundan iTerm2 ona bir klon bağlayamaz. “ssh” yerine “it2ssh” çalıştırarak SSH Entegrasyonu ile bağlanın; böylece “Oturumu Klonla” orada da çalışır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Командний процесор цього сеансу працює на хості, на який ви зайшли звичайним ssh, тому iTerm2 не може під’єднати до нього клон. Під’єднайтеся з інтеграцією з SSH, виконавши «it2ssh» замість «ssh», і «Клонувати сеанс» працюватиме й там."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shell của phiên này nằm trên máy chủ bạn đã truy cập bằng ssh thông thường, nên iTerm2 không thể kết nối bản nhân bản tới nó. Hãy kết nối bằng Tích hợp SSH bằng cách chạy “it2ssh” thay cho “ssh”, khi đó “Nhân bản phiên” cũng hoạt động ở đó."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "呢个会话嘅 shell 喺你用普通 ssh 登入嘅主机上面，所以 iTerm2 冇办法将克隆连接到佢。用“it2ssh”代替“ssh”，以 SSH 集成连接，咁“克隆会话”喺嗰度都用得。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段的 shell 位於你以一般 ssh 連上的主機上，因此 iTerm2 無法將克隆連線到它。請改為執行「it2ssh」而非「ssh」，以 SSH 整合連線，「克隆工作階段」在那裡也能使用。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话的 shell 位于你通过普通 ssh 登录的主机上，因此 iTerm2 无法将克隆连接到它。改为运行“it2ssh”而不是“ssh”，以 SSH 集成连接，“克隆会话”在那里也能使用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段的 shell 位於你以一般 ssh 連上的主機上，因此 iTerm2 無法將克隆連線到它。請改為執行「it2ssh」而非「ssh」，以 SSH 整合連線，「克隆工作階段」在那裡也能使用。"
+          }
+        }
+      }
+    },
+    "CloneSession.StartedBefore" : {
+      "comment" : "Explanation shown right after turning on Clone Session, for the session it was chosen in",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clona la sessió” funciona en els intèrprets d’ordres que s’iniciïn a partir d’ara. L’intèrpret d’ordres d’aquesta sessió es va iniciar abans, així que no es pot clonar."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Klonovat relaci“ funguje v shellech spuštěných od této chvíle. Shell této relace byl spuštěn dříve, takže ho nelze klonovat."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Klon session” virker i shells, der startes fra nu af. Denne sessions shell blev startet før, så den kan ikke klones."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Sitzung klonen“ funktioniert in Shells, die ab jetzt gestartet werden. Die Shell dieser Sitzung wurde vorher gestartet und kann daher nicht geklont werden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η «Κλωνοποίηση συνεδρίας» λειτουργεί σε κελύφη που ξεκινούν από εδώ και πέρα. Το κέλυφος αυτής της συνεδρίας ξεκίνησε πριν, οπότε δεν μπορεί να κλωνοποιηθεί."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clone Session works in shells started from now on. This session’s shell started before, so it can’t be cloned."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session works in shells started from now on. This session’s shell started before, so it can’t be cloned."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session works in shells started from now on. This session’s shell started before, so it can’t be cloned."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session works in shells started from now on. This session’s shell started before, so it can’t be cloned."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session works in shells started from now on. This session’s shell started before, so it can’t be cloned."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session works in shells started from now on. This session’s shell started before, so it can’t be cloned."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clonar sesión” funciona en los shells que se inicien a partir de ahora. El shell de esta sesión se inició antes, así que no se puede clonar."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clonar sesión” funciona en los shells que se inicien a partir de ahora. El shell de esta sesión se inició antes, así que no se puede clonar."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clonar sesión” funciona en los shells que se inicien a partir de ahora. El shell de esta sesión se inició antes, así que no se puede clonar."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Kloonaa istunto” toimii tästä lähtien käynnistettävissä komentotulkeissa. Tämän istunnon komentotulkki käynnistettiin aiemmin, joten sitä ei voi kloonata."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Cloner la session » fonctionne dans les shells démarrés à partir de maintenant. Le shell de cette session a démarré avant, il ne peut donc pas être cloné."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Cloner la session » fonctionne dans les shells démarrés à partir de maintenant. Le shell de cette session a démarré avant, il ne peut donc pas être cloné."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“सत्र क्लोन करें” अब से शुरू होने वाले शेल में काम करता है। इस सत्र का शेल पहले शुरू हुआ था, इसलिए इसे क्लोन नहीं किया जा सकता।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Kloniraj sesiju” radi u ljuskama pokrenutim od sada. Ljuska ove sesije pokrenuta je prije, pa se ne može klonirati."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A „Munkamenet klónozása” a mostantól indított shellekben működik. Ennek a munkamenetnek a shellje korábban indult, ezért nem klónozható."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Klon Sesi” berfungsi di shell yang dimulai mulai sekarang. Shell sesi ini dimulai sebelumnya, sehingga tidak dapat diklon."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clona sessione” funziona nelle shell avviate da ora in poi. La shell di questa sessione è stata avviata prima, quindi non può essere clonata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「セッションをクローン」は今後起動するシェルで機能します。このセッションのシェルはそれより前に起動したため、クローンできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘세션 클론’은 지금부터 시작되는 셸에서 작동합니다. 이 세션의 셸은 그 전에 시작되었으므로 클론할 수 없습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Klon Sesi” berfungsi dalam cangkerang yang dimulakan mulai sekarang. Cangkerang sesi ini dimulakan sebelum itu, jadi ia tidak boleh diklon."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Klon økt» fungerer i skall som startes fra nå av. Skallet i denne økten startet før, så det kan ikke klones."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘Kloon sessie’ werkt in shells die vanaf nu worden gestart. De shell van deze sessie is eerder gestart, dus die kan niet worden gekloond."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Klonuj sesję” działa w powłokach uruchomionych od teraz. Powłoka tej sesji została uruchomiona wcześniej, więc nie można jej sklonować."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clonar sessão” funciona em shells iniciados a partir de agora. O shell desta sessão foi iniciado antes, então não pode ser clonado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clonar sessão” funciona nos shells iniciados a partir de agora. O shell desta sessão foi iniciado antes, por isso não pode ser clonado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Clonați sesiunea” funcționează în shellurile pornite de acum înainte. Shellul acestei sesiuni a pornit înainte, așa că nu poate fi clonat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Клонировать сеанс» работает в оболочках, запущенных с этого момента. Оболочка этого сеанса запущена раньше, поэтому её нельзя клонировать."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Klonovať reláciu“ funguje v shelloch spustených od tejto chvíle. Shell tejto relácie bol spustený skôr, takže ho nemožno klonovať."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "»Kloniraj sejo« deluje v lupinah, zagnanih od zdaj naprej. Lupina te seje je bila zagnana prej, zato je ni mogoče klonirati."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Klona session” fungerar i skal som startas från och med nu. Skalet i den här sessionen startades tidigare, så det kan inte klonas."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“โคลนเซสชั่น” ใช้งานได้ในเชลล์ที่เริ่มทำงานนับจากนี้ เชลล์ของเซสชั่นนี้เริ่มทำงานก่อนหน้านั้น จึงไม่สามารถโคลนได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Oturumu Klonla”, şu andan itibaren başlatılan kabuklarda çalışır. Bu oturumun kabuğu daha önce başlatıldığından klonlanamaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Клонувати сеанс» працює в командних процесорах, запущених відтепер. Командний процесор цього сеансу запущено раніше, тому його не можна клонувати."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Nhân bản phiên” hoạt động trong các shell khởi động từ bây giờ. Shell của phiên này đã khởi động trước đó, nên không thể nhân bản."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“克隆会话”适用于由而家开始启动嘅 shell。呢个会话嘅 shell 喺之前已经启动，所以克隆唔到。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「克隆工作階段」適用於從現在起啟動的 shell。此工作階段的 shell 在此之前已啟動，因此無法克隆。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“克隆会话”适用于从现在起启动的 shell。此会话的 shell 在此之前已启动，因此无法克隆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「克隆工作階段」適用於從現在起啟動的 shell。此工作階段的 shell 在此之前已啟動，因此無法克隆。"
+          }
+        }
+      }
+    },
+    "CloneSession.Tmux" : {
+      "comment" : "Explanation shown when Session › Clone Session is chosen in a tmux integration session",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clona la sessió” no funciona en sessions d’integració amb tmux."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Klonovat relaci“ nefunguje v relacích integrace tmux."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Klon session” virker ikke i tmux-integrationssessioner."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Sitzung klonen“ funktioniert nicht in Sitzungen mit tmux-Integration."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η «Κλωνοποίηση συνεδρίας» δεν λειτουργεί σε συνεδρίες ενσωμάτωσης tmux."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clone Session doesn’t work in tmux integration sessions."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session doesn’t work in tmux integration sessions."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session doesn’t work in tmux integration sessions."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session doesn’t work in tmux integration sessions."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session doesn’t work in tmux integration sessions."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session doesn’t work in tmux integration sessions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clonar sesión” no funciona en sesiones de integración con tmux."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clonar sesión” no funciona en sesiones de integración con tmux."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clonar sesión” no funciona en sesiones de integración con tmux."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Kloonaa istunto” ei toimi tmux-integraation istunnoissa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Cloner la session » ne fonctionne pas dans les sessions d’intégration tmux."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Cloner la session » ne fonctionne pas dans les sessions d’intégration tmux."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“सत्र क्लोन करें” tmux इंटीग्रेशन सत्रों में काम नहीं करता।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Kloniraj sesiju” ne radi u sesijama integracije za tmux."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A „Munkamenet klónozása” nem működik tmux-integrációs munkamenetekben."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Klon Sesi” tidak berfungsi di sesi integrasi tmux."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clona sessione” non funziona nelle sessioni di integrazione tmux."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「セッションをクローン」はtmux統合セッションでは機能しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘세션 클론’은 tmux 통합 세션에서 작동하지 않습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Klon Sesi” tidak berfungsi dalam sesi integrasi tmux."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Klon økt» fungerer ikke i økter med tmux-integrering."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘Kloon sessie’ werkt niet in tmux-integratiesessies."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Klonuj sesję” nie działa w sesjach integracji z tmux."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clonar sessão” não funciona em sessões de integração com tmux."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Clonar sessão” não funciona em sessões de integração com tmux."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Clonați sesiunea” nu funcționează în sesiunile de integrare tmux."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Клонировать сеанс» не работает в сеансах интеграции с tmux."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Klonovať reláciu“ nefunguje v reláciách integrácie tmux."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "»Kloniraj sejo« ne deluje v sejah integracije tmux."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”Klona session” fungerar inte i sessioner med tmux-integrering."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“โคลนเซสชั่น” ใช้งานไม่ได้ในเซสชั่นการผสานรวม tmux"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Oturumu Klonla”, tmux entegrasyonu oturumlarında çalışmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Клонувати сеанс» не працює в сеансах інтеграції з tmux."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Nhân bản phiên” không hoạt động trong các phiên tích hợp tmux."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“克隆会话”喺 tmux 集成会话入面用唔到。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「克隆工作階段」不適用於 tmux 整合工作階段。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“克隆会话”不适用于 tmux 集成会话。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「克隆工作階段」不適用於 tmux 整合工作階段。"
+          }
+        }
+      }
+    },
+    "CloneSession.TurnOn" : {
+      "comment" : "Button that agrees to let shells report their state for Clone Session",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activa"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapnout"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå til"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einschalten"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ενεργοποίηση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Turn On"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laita päälle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चालू करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uključi"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bekapcsolás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nyalakan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attiva"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "켜기"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktifkan"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå på"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schakel in"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Włącz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activați"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zapnúť"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vklopi"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slå på"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เปิดใช้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Увімкнути"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟"
           }
         }
       }
@@ -1324633,6 +1327801,798 @@
         }
       }
     },
+    "Settings.General.CloneSession" : {
+      "comment" : "Header of the setting for Session › Clone Session",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clona la sessió"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klonovat relaci"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klon session"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung klonen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κλωνοποίηση συνεδρίας"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clone Session"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone Session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar sesión"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar sesión"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar sesión"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kloonaa istunto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloner la session"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloner la session"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सत्र क्लोन करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kloniraj sesiju"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Munkamenet klónozása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klon Sesi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clona sessione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションをクローン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션 클론"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klon Sesi"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klon økt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kloon sessie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klonuj sesję"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar sessão"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar sessão"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonați sesiunea"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клонировать сеанс"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klonovať reláciu"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kloniraj sejo"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klona session"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โคลนเซสชั่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturumu Klonla"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клонувати сеанс"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhân bản phiên"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆会话"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆工作階段"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆会话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆工作階段"
+          }
+        }
+      }
+    },
+    "Settings.General.CloneSession.Track" : {
+      "comment" : "Checkbox: shells report their directory and changed exported variables so Session › Clone Session can copy them",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet que els intèrprets d’ordres comuniquin els seus entorns a iTerm2, per a “Clona la sessió”"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povolit shellům sdělovat iTerm2 svá prostředí pro „Klonovat relaci“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lad shells fortælle iTerm2 deres miljøer til “Klon session”"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shells dürfen iTerm2 ihre Umgebungen mitteilen, für „Sitzung klonen“"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Να επιτρέπεται στα κελύφη να ενημερώνουν το iTerm2 για τα περιβάλλοντά τους, για την «Κλωνοποίηση συνεδρίας»"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Let shells tell iTerm2 their environments, for Clone Session"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let shells tell iTerm2 their environments, for Clone Session"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let shells tell iTerm2 their environments, for Clone Session"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let shells tell iTerm2 their environments, for Clone Session"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let shells tell iTerm2 their environments, for Clone Session"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let shells tell iTerm2 their environments, for Clone Session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que los shells comuniquen sus entornos a iTerm2, para “Clonar sesión”"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que los shells comuniquen sus entornos a iTerm2, para “Clonar sesión”"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que los shells comuniquen sus entornos a iTerm2, para “Clonar sesión”"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anna komentotulkkien kertoa ympäristönsä iTerm2:lle ”Kloonaa istunto” -toimintoa varten"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser les shells à indiquer leur environnement à iTerm2, pour « Cloner la session »"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser les shells à indiquer leur environnement à iTerm2, pour « Cloner la session »"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“सत्र क्लोन करें” के लिए शेल को iTerm2 को अपने एनवायरनमेंट बताने दें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dopusti ljuskama da iTerm2 javljaju svoja okruženja, za „Kloniraj sesiju”"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A shellek közölhetik a környezetüket az iTerm2-vel a „Munkamenet klónozása” számára"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izinkan shell memberi tahu iTerm2 lingkungannya, untuk “Klon Sesi”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti alle shell di comunicare i propri ambienti a iTerm2, per “Clona sessione”"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「セッションをクローン」のために、シェルが環境をiTerm2に知らせることを許可"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‘세션 클론’을 위해 셸이 iTerm2에 환경을 알리도록 허용"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benarkan cangkerang memberitahu iTerm2 persekitarannya, untuk “Klon Sesi”"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La skall fortelle iTerm2 miljøene sine, for «Klon økt»"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laat shells hun omgeving aan iTerm2 doorgeven, voor ‘Kloon sessie’"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pozwól powłokom przekazywać iTerm2 swoje środowiska na potrzeby funkcji „Klonuj sesję”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que os shells informem seus ambientes ao iTerm2, para “Clonar sessão”"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir que os shells comuniquem os seus ambientes ao iTerm2, para “Clonar sessão”"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permiteți shellurilor să îi comunice lui iTerm2 mediile lor, pentru „Clonați sesiunea”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить оболочкам сообщать iTerm2 своё окружение для «Клонировать сеанс»"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povoliť shellom oznamovať iTerm2 svoje prostredia pre „Klonovať reláciu“"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dovoli lupinam, da iTerm2 sporočajo svoja okolja, za »Kloniraj sejo«"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Låt skal berätta sina miljöer för iTerm2, för ”Klona session”"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "อนุญาตให้เชลล์แจ้งสภาพแวดล้อมของตนให้ iTerm2 ทราบ สำหรับ “โคลนเซสชั่น”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Oturumu Klonla” için kabukların ortamlarını iTerm2’ye bildirmesine izin ver"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволити командним процесорам повідомляти iTerm2 свої середовища для «Клонувати сеанс»"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cho phép các shell cho iTerm2 biết môi trường của chúng, dành cho “Nhân bản phiên”"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "俾 shell 话俾 iTerm2 知佢哋嘅环境，供“克隆会话”使用"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 shell 告訴 iTerm2 它們的環境，以供「克隆工作階段」使用"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 shell 告诉 iTerm2 它们的环境，以供“克隆会话”使用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 shell 告訴 iTerm2 它們的環境，以供「克隆工作階段」使用"
+          }
+        }
+      }
+    },
+    "Settings.General.CloneSession.TrackHelp" : {
+      "comment" : "Help for the Clone Session setting",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada intèrpret d’ordres amb integració amb l’intèrpret d’ordres comunica a iTerm2 el seu directori i les variables exportades que has canviat des que es va iniciar, incloent-hi els secrets que hagis exportat a mà. iTerm2 només els conserva a la memòria. Si ho desactives, els oblida immediatament. S’aplica als intèrprets d’ordres iniciats després d’activar-ho."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Každý shell s integrací shellu sděluje iTerm2 svůj adresář a exportované proměnné, které jste od jeho spuštění změnili, včetně tajných údajů, které jste exportovali ručně. iTerm2 je uchovává pouze v paměti. Vypnutím této volby je okamžitě zapomene. Platí pro shelly spuštěné po jejím zapnutí."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver shell med shell-integration fortæller iTerm2 sin mappe og de eksporterede variabler, du har ændret, siden den startede, herunder eventuelle hemmeligheder, du har eksporteret manuelt. iTerm2 gemmer dem kun i hukommelsen. Hvis du slår dette fra, glemmes de med det samme. Det gælder for shells, der startes, efter at det er slået til."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Shell mit Shell-Integration teilt iTerm2 ihr Verzeichnis und die exportierten Variablen mit, die Sie seit ihrem Start geändert haben, einschließlich aller Geheimnisse, die Sie von Hand exportiert haben. iTerm2 hält sie nur im Arbeitsspeicher. Wenn Sie dies ausschalten, werden sie sofort verworfen. Es gilt für Shells, die nach dem Einschalten gestartet werden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κάθε κέλυφος με ενσωμάτωση κελύφους ενημερώνει το iTerm2 για τον κατάλογό του και τις εξαγόμενες μεταβλητές που έχετε αλλάξει από την εκκίνησή του, συμπεριλαμβανομένων τυχόν μυστικών που έχετε εξαγάγει χειροκίνητα. Το iTerm2 τα διατηρεί μόνο στη μνήμη. Αν το απενεργοποιήσετε, τα ξεχνά αμέσως. Ισχύει για κελύφη που ξεκινούν μετά την ενεργοποίησή του."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada shell con integración con el shell le comunica a iTerm2 su directorio y las variables exportadas que has cambiado desde que se inició, incluidos los secretos que hayas exportado a mano. iTerm2 solo los guarda en memoria. Al desactivar esta opción, los olvida de inmediato. Se aplica a los shells iniciados después de activarla."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada shell con integración con el shell le comunica a iTerm2 su directorio y las variables exportadas que has cambiado desde que se inició, incluidos los secretos que hayas exportado a mano. iTerm2 solo los guarda en memoria. Al desactivar esta opción, los olvida de inmediato. Se aplica a los shells iniciados después de activarla."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada shell con integración con el shell le comunica a iTerm2 su directorio y las variables exportadas que has cambiado desde que se inició, incluidos los secretos que hayas exportado a mano. iTerm2 solo los guarda en memoria. Al desactivar esta opción, los olvida de inmediato. Se aplica a los shells iniciados después de activarla."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jokainen komentotulkki-integraatiolla varustettu komentotulkki kertoo iTerm2:lle hakemistonsa ja ne viedyt muuttujat, joita olet muuttanut sen käynnistymisen jälkeen, mukaan lukien käsin viemäsi salaisuudet. iTerm2 säilyttää ne vain muistissa. Kun laitat tämän pois päältä, ne unohdetaan heti. Asetus koskee komentotulkkeja, jotka käynnistetään sen jälkeen, kun se on otettu käyttöön."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque shell doté de l’intégration du shell indique à iTerm2 son répertoire et les variables exportées que vous avez modifiées depuis son démarrage, y compris les secrets que vous avez exportés à la main. iTerm2 les conserve uniquement en mémoire. Si vous désactivez cette option, iTerm2 les oublie aussitôt. Cela s’applique aux shells démarrés après son activation."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque shell doté de l’intégration du shell indique à iTerm2 son répertoire et les variables exportées que vous avez modifiées depuis son démarrage, y compris les secrets que vous avez exportés à la main. iTerm2 les conserve uniquement en mémoire. Si vous désactivez cette option, iTerm2 les oublie aussitôt. Cela s’applique aux shells démarrés après son activation."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शेल इंटीग्रेशन वाला हर शेल iTerm2 को अपनी डायरेक्टरी और वे एक्सपोर्ट किए गए वेरिएबल बताता है जिन्हें आपने उसके शुरू होने के बाद बदला है, जिनमें आपके द्वारा हाथ से एक्सपोर्ट किए गए कोई भी सीक्रेट शामिल हैं। iTerm2 इन्हें केवल मेमोरी में रखता है। इसे बंद करने पर iTerm2 इन्हें तुरंत भूल जाता है। यह इसके चालू होने के बाद शुरू हुए शेल पर लागू होता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Svaka ljuska s integracijom ljuske javlja iTerm2 svoj direktorij i izvezene varijable koje ste promijenili otkako je pokrenuta, uključujući sve tajne koje ste ručno izvezli. iTerm2 ih čuva samo u memoriji. Isključivanjem ove opcije odmah ih zaboravlja. Vrijedi za ljuske pokrenute nakon što je uključena."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minden shellintegrációval rendelkező shell közli az iTerm2-vel a könyvtárát és azokat az exportált változókat, amelyeket az indítása óta módosított, beleértve a kézzel exportált titkokat is. Az iTerm2 ezeket csak a memóriában tárolja. Ha ezt kikapcsolja, azonnal elfelejti őket. A bekapcsolás után indított shellekre vonatkozik."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setiap shell dengan Integrasi Shell memberi tahu iTerm2 direktorinya dan variabel yang diekspor yang telah Anda ubah sejak shell dimulai, termasuk rahasia apa pun yang Anda ekspor secara manual. iTerm2 hanya menyimpannya di memori. Jika opsi ini dinonaktifkan, iTerm2 langsung melupakannya. Ini berlaku untuk shell yang dimulai setelah opsi ini diaktifkan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni shell con l’integrazione shell comunica a iTerm2 la propria directory e le variabili esportate che hai modificato dal suo avvio, inclusi eventuali segreti che hai esportato a mano. iTerm2 li conserva solo in memoria. Disattivando questa opzione, li dimentica subito. Vale per le shell avviate dopo la sua attivazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シェル統合を備えた各シェルは、自身のディレクトリと、起動後に変更したエクスポート済みの変数（手動でエクスポートしたシークレットを含む）をiTerm2に知らせます。iTerm2はこれらをメモリ内にのみ保持します。これをオフにすると、ただちに破棄されます。オンにした後に起動したシェルに適用されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "셸 통합이 있는 각 셸은 자신의 디렉토리와 셸이 시작된 후 변경한 내보낸 변수(직접 내보낸 비밀 정보 포함)를 iTerm2에 알립니다. iTerm2는 이를 메모리에만 보관합니다. 이 설정을 끄면 즉시 잊어버립니다. 이 설정을 켠 후에 시작된 셸에 적용됩니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setiap cangkerang dengan Integrasi Cangkerang memberitahu iTerm2 direktorinya dan pemboleh ubah dieksport yang telah anda ubah sejak ia bermula, termasuk sebarang rahsia yang anda eksport secara manual. iTerm2 hanya menyimpannya dalam memori. Jika pilihan ini dimatikan, iTerm2 melupakannya serta-merta. Ini terpakai pada cangkerang yang dimulakan selepas pilihan ini dihidupkan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hvert skall med skallintegrering forteller iTerm2 mappen sin og de eksporterte variablene du har endret siden det startet, inkludert eventuelle hemmeligheter du har eksportert for hånd. iTerm2 holder dem bare i minnet. Hvis du slår dette av, glemmes de med en gang. Det gjelder skall som startes etter at det er slått på."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke shell met shell-integratie geeft aan iTerm2 zijn map door en de geëxporteerde variabelen die je sinds de start hebt gewijzigd, inclusief eventuele geheimen die je met de hand hebt geëxporteerd. iTerm2 bewaart ze alleen in het geheugen. Als je dit uitschakelt, worden ze meteen vergeten. Het geldt voor shells die worden gestart nadat het is ingeschakeld."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Każda powłoka z integracją z powłoką przekazuje iTerm2 swój katalog i wyeksportowane zmienne, które zmieniłeś od jej uruchomienia, w tym wszelkie sekrety wyeksportowane przez Ciebie ręcznie. iTerm2 przechowuje je tylko w pamięci. Po wyłączeniu tej opcji iTerm2 natychmiast o nich zapomina. Dotyczy powłok uruchomionych po jej włączeniu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada shell com o Shell Integration informa ao iTerm2 seu diretório e as variáveis exportadas que você alterou desde que ele foi iniciado, incluindo quaisquer segredos que você tenha exportado manualmente. O iTerm2 os mantém apenas na memória. Ao desativar esta opção, ele os esquece imediatamente. Aplica-se a shells iniciados depois que ela é ativada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada shell com o Shell Integration comunica ao iTerm2 o seu diretório e as variáveis exportadas que alterou desde que foi iniciado, incluindo quaisquer segredos que tenha exportado manualmente. O iTerm2 mantém-nos apenas em memória. Ao desativar esta opção, esquece-os de imediato. Aplica-se aos shells iniciados depois de ser ativada."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fiecare shell cu integrare shell îi comunică lui iTerm2 directorul său și variabilele exportate pe care le-ați modificat de la pornirea lui, inclusiv orice secrete pe care le-ați exportat manual. iTerm2 le păstrează doar în memorie. Dacă dezactivați această opțiune, iTerm2 le uită imediat. Se aplică shellurilor pornite după activarea ei."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Каждая оболочка с интеграцией с оболочкой сообщает iTerm2 свой каталог и экспортированные переменные, которые вы изменили с момента её запуска, включая любые секреты, экспортированные вами вручную. iTerm2 хранит их только в памяти. При отключении этого параметра iTerm2 сразу же их забывает. Это относится к оболочкам, запущенным после его включения."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Každý shell s integráciou shellu oznamuje iTerm2 svoj adresár a exportované premenné, ktoré ste od jeho spustenia zmenili, vrátane tajných údajov, ktoré ste exportovali ručne. iTerm2 ich uchováva iba v pamäti. Vypnutím tejto voľby ich okamžite zabudne. Platí pre shelly spustené po jej zapnutí."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vsaka lupina z integracijo lupine sporoči iTerm2 svojo mapo in izvožene spremenljivke, ki ste jih spremenili od njenega zagona, vključno z vsemi skrivnostmi, ki ste jih izvozili ročno. iTerm2 jih hrani samo v pomnilniku. Če to izklopite, jih takoj pozabi. Velja za lupine, zagnane po vklopu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varje skal med skalintegrering berättar för iTerm2 vilken katalog det är i och vilka exporterade variabler du har ändrat sedan det startade, inklusive eventuella hemligheter du har exporterat för hand. iTerm2 håller dem bara i minnet. Om du stänger av detta glöms de bort direkt. Det gäller skal som startas efter att det slagits på."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชลล์แต่ละตัวที่มีการผสานรวมเชลล์จะแจ้ง iTerm2 ถึงไดเรกทอรีของตนและตัวแปรที่ export ไว้ซึ่งคุณเปลี่ยนแปลงตั้งแต่เชลล์เริ่มทำงาน รวมถึงข้อมูลลับใดๆ ที่คุณ export ด้วยตนเอง iTerm2 จะเก็บข้อมูลเหล่านี้ไว้ในหน่วยความจำเท่านั้น เมื่อปิดตัวเลือกนี้ iTerm2 จะลืมข้อมูลเหล่านั้นทันที ตัวเลือกนี้มีผลกับเชลล์ที่เริ่มทำงานหลังจากเปิดใช้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kabuk entegrasyonuna sahip her kabuk, iTerm2’ye dizinini ve başladığından beri değiştirdiğiniz dışa aktarılan değişkenleri, elle dışa aktardığınız gizli bilgiler de dahil olmak üzere bildirir. iTerm2 bunları yalnızca bellekte tutar. Bunu kapattığınızda iTerm2 bunları hemen unutur. Açıldıktan sonra başlatılan kabuklar için geçerlidir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кожен командний процесор з інтеграцією з командним процесором повідомляє iTerm2 свій каталог і експортовані змінні, які ви змінили після його запуску, зокрема будь-які секрети, експортовані вами вручну. iTerm2 зберігає їх лише в пам’яті. Якщо вимкнути цей параметр, iTerm2 одразу їх забуває. Це стосується командних процесорів, запущених після його ввімкнення."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mỗi shell có Tích hợp shell sẽ cho iTerm2 biết thư mục của nó và các biến đã export mà bạn đã thay đổi kể từ khi shell khởi động, bao gồm mọi bí mật bạn đã export thủ công. iTerm2 chỉ giữ chúng trong bộ nhớ. Khi tắt tùy chọn này, iTerm2 sẽ quên chúng ngay lập tức. Tùy chọn áp dụng cho các shell khởi động sau khi nó được bật."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个有 Shell 集成嘅 shell 都会话俾 iTerm2 知佢嘅目录，同埋自佢启动之后你改过嘅导出变量，包括你手动导出嘅任何机密资料。iTerm2 只会将佢哋保存喺内存入面。关闭呢个选项会即刻忘记佢哋。呢个选项适用于开启之后先启动嘅 shell。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個具有 Shell 整合的 shell 都會告訴 iTerm2 它的目錄，以及自它啟動以來你更改過的匯出變數，包括你手動匯出的任何機密資訊。iTerm2 只會將它們保存在記憶體中。關閉此選項會立即忘掉它們。它適用於開啟此選項之後啟動的 shell。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个具有 Shell 集成的 shell 都会告诉 iTerm2 它的目录以及自它启动以来你更改过的导出变量，包括你手动导出的任何机密信息。iTerm2 只将它们保存在内存中。关闭此选项会立即忘掉它们。它适用于开启此选项之后启动的 shell。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個具有 Shell 整合的 shell 都會告訴 iTerm2 它的目錄，以及自它啟動以來你更改過的匯出變數，包括你手動匯出的任何機密資訊。iTerm2 只會將它們保存在記憶體中。關閉此選項會立即忘掉它們。它適用於開啟此選項之後啟動的 shell。"
+          }
+        }
+      }
+    },
     "Settings.General.Closing.ConfirmClosingMultipleSessions" : {
       "comment" : "Checkbox: closing a window or tab with more than one session asks first",
       "extractionState" : "extracted_with_value",
@@ -1773346,6 +1777306,534 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "複製 shell"
+          }
+        }
+      }
+    },
+    "Tip.0145.Body" : {
+      "comment" : "Tip of the day body, id 0145. Session › Clone Session is a menu path; translate it as the menu is translated.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessió › Clona la sessió obre una pestanya, una finestra, una divisió o una subfinestra flotant al mateix directori, amb les variables exportades que has canviat, fins i tot mentre s’executa una ordre. Et demana permís abans que els teus intèrprets d’ordres comencin a comunicar els seus entorns a iTerm2."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relace › Klonovat relaci otevře panel, okno, rozdělení nebo plovoucí podokno ve stejném adresáři s exportovanými proměnnými, které jste změnili, i když běží příkaz. Než vaše shelly začnou iTerm2 sdělovat svá prostředí, zeptá se vás."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session › Klon session åbner en fane, et vindue, en opdeling eller en flydende rude i samme mappe med de eksporterede variabler, du har ændret, også mens en kommando kører. Den spørger, før dine shells begynder at fortælle iTerm2 deres miljøer."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sitzung › Sitzung klonen öffnet einen Tab, ein Fenster, eine Teilung oder einen schwebenden Bereich im selben Verzeichnis, mit den exportierten Variablen, die Sie geändert haben, auch während ein Befehl läuft. Es fragt nach, bevor Ihre Shells beginnen, iTerm2 ihre Umgebungen mitzuteilen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η εντολή Συνεδρία › Κλωνοποίηση συνεδρίας ανοίγει μια καρτέλα, ένα παράθυρο, μια διαίρεση ή ένα αιωρούμενο πλαίσιο στον ίδιο κατάλογο, με τις εξαγόμενες μεταβλητές που έχετε αλλάξει, ακόμη και ενώ εκτελείται μια εντολή. Ρωτά πριν αρχίσουν τα κελύφη σας να ενημερώνουν το iTerm2 για τα περιβάλλοντά τους."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Session › Clone Session opens a tab, window, split, or floating pane in the same directory, with the exported variables you’ve changed, even while a command is running. It asks before your shells start telling iTerm2 their environments."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session › Clone Session opens a tab, window, split, or floating pane in the same directory, with the exported variables you’ve changed, even while a command is running. It asks before your shells start telling iTerm2 their environments."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session › Clone Session opens a tab, window, split, or floating pane in the same directory, with the exported variables you’ve changed, even while a command is running. It asks before your shells start telling iTerm2 their environments."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session › Clone Session opens a tab, window, split, or floating pane in the same directory, with the exported variables you’ve changed, even while a command is running. It asks before your shells start telling iTerm2 their environments."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session › Clone Session opens a tab, window, split, or floating pane in the same directory, with the exported variables you’ve changed, even while a command is running. It asks before your shells start telling iTerm2 their environments."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session › Clone Session opens a tab, window, split, or floating pane in the same directory, with the exported variables you’ve changed, even while a command is running. It asks before your shells start telling iTerm2 their environments."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión › Clonar sesión abre una pestaña, una ventana, una división o un panel flotante en el mismo directorio, con las variables exportadas que has cambiado, incluso mientras se ejecuta un comando. Te pregunta antes de que tus shells empiecen a comunicarle sus entornos a iTerm2."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión › Clonar sesión abre una pestaña, una ventana, una división o un panel flotante en el mismo directorio, con las variables exportadas que has cambiado, incluso mientras se ejecuta un comando. Te pregunta antes de que tus shells empiecen a comunicarle sus entornos a iTerm2."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión › Clonar sesión abre una pestaña, una ventana, una división o un panel flotante en el mismo directorio, con las variables exportadas que has cambiado, incluso mientras se ejecuta un comando. Te pregunta antes de que tus shells empiecen a comunicarle sus entornos a iTerm2."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Istunto › Kloonaa istunto avaa välilehden, ikkunan, jaetun paneelin tai kelluvan paneelin samaan hakemistoon niillä viedyillä muuttujilla, joita olet muuttanut, myös komennon ollessa käynnissä. Se kysyy ennen kuin komentotulkkisi alkavat kertoa ympäristönsä iTerm2:lle."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session › Cloner la session ouvre un onglet, une fenêtre, une division ou un volet flottant dans le même répertoire, avec les variables exportées que vous avez modifiées, même pendant l’exécution d’une commande. Une confirmation vous est demandée avant que vos shells commencent à indiquer leur environnement à iTerm2."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session › Cloner la session ouvre un onglet, une fenêtre, une division ou un volet flottant dans le même répertoire, avec les variables exportées que vous avez modifiées, même pendant l’exécution d’une commande. Une confirmation vous est demandée avant que vos shells commencent à indiquer leur environnement à iTerm2."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सत्र › सत्र क्लोन करें उसी डायरेक्टरी में, आपके बदले हुए एक्सपोर्ट किए गए वेरिएबल के साथ, एक टैब, विंडो, स्प्लिट या फ़्लोटिंग पेन खोलता है, कमांड चलते समय भी। आपके शेल iTerm2 को अपने एनवायरनमेंट बताना शुरू करें, उससे पहले यह आपसे पूछता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesija › Kloniraj sesiju otvara karticu, prozor, podijeljeno okno ili plutajuće okno u istom direktoriju, s izvezenim varijablama koje ste promijenili, čak i dok se izvodi naredba. Pita vas prije nego što vaše ljuske počnu javljati iTerm2 svoja okruženja."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Munkamenet › Munkamenet klónozása ugyanabban a könyvtárban nyit lapot, ablakot, felosztást vagy lebegő panelt az Ön által módosított exportált változókkal, akár egy parancs futása közben is. Megkérdezi Önt, mielőtt a shelljei elkezdenék közölni a környezetüket az iTerm2-vel."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi › Klon Sesi membuka tab, jendela, panel terbagi, atau panel mengambang di direktori yang sama, dengan variabel yang diekspor yang telah Anda ubah, bahkan saat perintah sedang berjalan. iTerm2 akan bertanya dulu sebelum shell Anda mulai memberi tahu iTerm2 lingkungannya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessione › Clona sessione apre un pannello, una finestra, una divisione o un riquadro mobile nella stessa directory, con le variabili esportate che hai modificato, anche mentre è in esecuzione un comando. Ti chiede conferma prima che le tue shell inizino a comunicare i propri ambienti a iTerm2."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「セッション › セッションをクローン」は、変更したエクスポート済みの変数を引き継いで、同じディレクトリでタブ、ウインドウ、分割ペイン、またはフローティングペインを開きます。コマンドの実行中でも使えます。シェルが環境をiTerm2に知らせ始める前に、確認を求めます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션 › 세션 클론은 명령이 실행 중일 때도 같은 디렉토리에서 변경한 내보낸 변수와 함께 탭, 윈도우, 분할 패널 또는 플로팅 패널을 엽니다. 셸이 iTerm2에 환경을 알리기 시작하기 전에 먼저 묻습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi › Klon Sesi membuka tab, tetingkap, pisahan atau anak tetingkap terapung dalam direktori yang sama, dengan pemboleh ubah dieksport yang telah anda ubah, walaupun semasa arahan sedang berjalan. Ia bertanya dahulu sebelum cangkerang anda mula memberitahu iTerm2 persekitarannya."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Økt › Klon økt åpner en fane, et vindu, en deling eller en flytende rute i samme mappe, med de eksporterte variablene du har endret, også mens en kommando kjører. Den spør før skallene dine begynner å fortelle iTerm2 miljøene sine."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessie › Kloon sessie opent een tabblad, venster, gesplitst paneel of zwevend paneel in dezelfde map, met de geëxporteerde variabelen die je hebt gewijzigd, zelfs terwijl er een commando wordt uitgevoerd. Het vraagt het je eerst, voordat je shells hun omgeving aan iTerm2 gaan doorgeven."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesja › Klonuj sesję otwiera kartę, okno, podział lub panel pływający w tym samym katalogu, z wyeksportowanymi zmiennymi, które zmieniłeś, nawet gdy działa polecenie. Pyta o zgodę, zanim Twoje powłoki zaczną przekazywać iTerm2 swoje środowiska."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão › Clonar sessão abre uma aba, janela, divisão ou painel flutuante no mesmo diretório, com as variáveis exportadas que você alterou, mesmo enquanto um comando está em execução. Ele pergunta antes que seus shells comecem a informar seus ambientes ao iTerm2."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão › Clonar sessão abre um separador, uma janela, uma divisão ou um painel flutuante no mesmo diretório, com as variáveis exportadas que alterou, mesmo enquanto um comando está em execução. Pergunta-lhe antes de os seus shells começarem a comunicar os seus ambientes ao iTerm2."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesiune › Clonați sesiunea deschide o filă, o fereastră, o divizare sau un panou flotant în același director, cu variabilele exportate pe care le-ați modificat, chiar și în timp ce rulează o comandă. Vă întreabă înainte ca shellurile dvs. să înceapă să îi comunice lui iTerm2 mediile lor."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеанс › Клонировать сеанс открывает вкладку, окно, разделённую панель или плавающую панель в том же каталоге, с экспортированными переменными, которые вы изменили, даже во время выполнения команды. Прежде чем ваши оболочки начнут сообщать iTerm2 своё окружение, iTerm2 спросит вас."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relácia › Klonovať reláciu otvorí tab, okno, rozdelenie alebo plávajúci panel v rovnakom adresári s exportovanými premennými, ktoré ste zmenili, aj keď beží príkaz. Skôr než vaše shelly začnú oznamovať iTerm2 svoje prostredia, opýta sa vás."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seja › Kloniraj sejo odpre zavihek, okno, razdelitev ali plavajoče podokno v isti mapi, z izvoženimi spremenljivkami, ki ste jih spremenili, tudi med izvajanjem ukaza. Preden vaše lupine začnejo iTerm2 sporočati svoja okolja, vas vpraša."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session › Klona session öppnar en flik, ett fönster, en delning eller en flytande panel i samma katalog, med de exporterade variabler du har ändrat, även medan ett kommando körs. Den frågar innan dina skal börjar berätta sina miljöer för iTerm2."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชั่น › โคลนเซสชั่น จะเปิดแถบ หน้าต่าง บานหน้าต่างแยก หรือบานหน้าต่างลอยในไดเรกทอรีเดียวกัน พร้อมตัวแปรที่ export ไว้ซึ่งคุณเปลี่ยนแปลง แม้ขณะที่คำสั่งกำลังทำงานอยู่ โดยจะถามคุณก่อนที่เชลล์ของคุณจะเริ่มแจ้งสภาพแวดล้อมของตนให้ iTerm2 ทราบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oturum › Oturumu Klonla, bir komut çalışırken bile aynı dizinde, değiştirdiğiniz dışa aktarılan değişkenlerle bir sekme, pencere, bölme veya yüzen bölme açar. Kabuklarınız ortamlarını iTerm2’ye bildirmeye başlamadan önce size sorar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сеанс › Клонувати сеанс відкриває вкладку, вікно, розділену панель або плавучу панель у тому самому каталозі, з експортованими змінними, які ви змінили, навіть під час виконання команди. Перш ніж ваші командні процесори почнуть повідомляти iTerm2 свої середовища, iTerm2 запитає вас."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên › Nhân bản phiên mở một tab, cửa sổ, khung chia hoặc khung nổi trong cùng thư mục, với các biến đã export mà bạn đã thay đổi, kể cả khi một lệnh đang chạy. Nó sẽ hỏi trước khi các shell của bạn bắt đầu cho iTerm2 biết môi trường của chúng."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“会话 › 克隆会话”会喺同一个目录开一个标签页、窗口、拆分窗格或者浮动窗格，并带埋你改过嘅导出变量，就算有命令运行紧都得。喺你啲 shell 开始话俾 iTerm2 知佢哋嘅环境之前，佢会先问你。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「工作階段 › 克隆工作階段」會在同一個目錄中開啟分頁、視窗、分割窗格或浮動窗格，並帶上你更改過的匯出變數，即使指令正在執行也可以。在你的 shell 開始告訴 iTerm2 它們的環境之前，它會先詢問你。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“会话 › 克隆会话”会在同一目录中打开标签页、窗口、拆分窗格或浮动窗格，并带上你更改过的导出变量，即使命令正在运行也可以。在你的 shell 开始告诉 iTerm2 它们的环境之前，它会先征求你的同意。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「工作階段 › 克隆工作階段」會在同一個目錄中開啟標籤頁、視窗、分割窗格或浮動窗格，並帶上你更改過的匯出變數，即使指令正在執行也可以。在你的 shell 開始告訴 iTerm2 它們的環境之前，它會先詢問你。"
+          }
+        }
+      }
+    },
+    "Tip.0145.Title" : {
+      "comment" : "Tip of the day title, id 0145",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clona una sessió"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klonování relace"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klon en session"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Sitzung klonen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κλωνοποίηση συνεδρίας"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Clone a Session"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone a Session"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone a Session"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone a Session"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone a Session"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clone a Session"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar una sesión"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar una sesión"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar una sesión"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kloonaa istunto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloner une session"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloner une session"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी सत्र को क्लोन करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kloniranje sesije"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Munkamenet klónozása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengklon Sesi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonare una sessione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セッションをクローンする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "세션 클론하기"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengklon Sesi"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klon en økt"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een sessie klonen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klonowanie sesji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar uma sessão"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonar uma sessão"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clonarea unei sesiuni"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клонирование сеанса"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klonovanie relácie"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kloniranje seje"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klona en session"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โคลนเซสชั่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir Oturumu Klonlayın"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клонування сеансу"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhân bản một phiên"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆会话"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆工作階段"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆会话"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "克隆工作階段"
           }
         }
       }

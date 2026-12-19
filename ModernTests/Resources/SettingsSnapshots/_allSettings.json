@@ -617,6 +617,11 @@
     },
     {
       "isProfile" : false,
+      "key" : "TrackShellStateForCloning",
+      "path" : "General > Magic"
+    },
+    {
+      "isProfile" : false,
       "key" : "TripleClickSelectsFullWrappedLines",
       "path" : "General > Selection"
     },

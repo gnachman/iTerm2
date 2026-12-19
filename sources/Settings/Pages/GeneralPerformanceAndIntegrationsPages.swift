@@ -226,6 +226,17 @@ final class GeneralScriptingPage: SettingsPage {
                         },
                     ]),
             ]),
+            .section(LocalizedStringResource("Settings.General.CloneSession",
+                                             defaultValue: "Clone Session",
+                                             comment: "Header of the setting for Session › Clone Session"), [
+                .checkbox(LocalizedStringResource("Settings.General.CloneSession.Track",
+                                                  defaultValue: "Let shells tell iTerm2 their environments, for Clone Session",
+                                                  comment: "Checkbox: shells report their directory and changed exported variables so Session › Clone Session can copy them"),
+                          .trackShellStateForCloning)
+                    .help(LocalizedStringResource("Settings.General.CloneSession.TrackHelp",
+                                                  defaultValue: "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on.",
+                                                  comment: "Help for the Clone Session setting")),
+            ]),
             .section(LocalizedStringResource("Settings.General.Magic.PythonAPI",
                                              defaultValue: "Python API",
                                              comment: "Header of the Python API settings"), [

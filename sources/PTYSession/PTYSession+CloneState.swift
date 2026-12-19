@@ -108,6 +108,19 @@ extension PTYSession {
         cloneStateRegistry.discardConnections(atOrDeeperThan: depth)
     }
 
+    /// What Clone Session from the menu gives a clone: the state the shell in front last reported,
+    /// and whether that shell is over SSH Integration. Nil if it hasn't reported.
+    func cloneSourceForMenu() -> (state: String, remote: Bool)? {
+        return cloneSource(innermostConnectionDepth: conductor?.depth)
+    }
+
+    /// The state to clone when the innermost SSH Integration connection is at `depth`, or nil
+    /// for none. Over a connection it's only that connection's login shell's: the local shell's
+    /// describes another host.
+    func cloneSource(innermostConnectionDepth depth: Int32?) -> (state: String, remote: Bool)? {
+        return reportedCloneState(connectionDepth: depth).map { ($0, depth != nil) }
+    }
+
     /// The latest state the shell now in front reported, encoded for ITERM2_CLONE_STATE: the
     /// login shell of the innermost SSH Integration connection, or else the session's own.
     func reportedCloneState(connectionDepth depth: Int32?) -> String? {

@@ -1418,6 +1418,49 @@ DQ
                                     <action selector="duplicateSession:" target="-1" id="nzu-Ed-FXh"/>
                                 </connections>
                             </menuItem>
+                            <menuItem title="Clone Session" identifier="Clone Session" id="cln-ss-itm">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <accessibility identifier="Clone Session"/>
+                                <menu key="submenu" title="Clone Session" id="cln-ss-mnu">
+                                    <items>
+                                        <menuItem title="In New Tab" identifier="Clone Session In New Tab" id="cln-tb-itm">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Clone Session In New Tab"/>
+                                            <connections>
+                                                <action selector="cloneSessionInNewTab:" target="-1" id="cln-tb-act"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="In New Window" identifier="Clone Session In New Window" id="cln-wn-itm">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Clone Session In New Window"/>
+                                            <connections>
+                                                <action selector="cloneSessionInNewWindow:" target="-1" id="cln-wn-act"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Split Vertically" identifier="Clone Session Split Vertically" id="cln-sv-itm">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Clone Session Split Vertically"/>
+                                            <connections>
+                                                <action selector="cloneSessionSplitVertically:" target="-1" id="cln-sv-act"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="Split Horizontally" identifier="Clone Session Split Horizontally" id="cln-sh-itm">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Clone Session Split Horizontally"/>
+                                            <connections>
+                                                <action selector="cloneSessionSplitHorizontally:" target="-1" id="cln-sh-act"/>
+                                            </connections>
+                                        </menuItem>
+                                        <menuItem title="In Floating Pane" identifier="Clone Session In Floating Pane" id="cln-fp-itm">
+                                            <modifierMask key="keyEquivalentModifierMask"/>
+                                            <accessibility identifier="Clone Session In Floating Pane"/>
+                                            <connections>
+                                                <action selector="cloneSessionInFloatingPane:" target="-1" id="cln-fp-act"/>
+                                            </connections>
+                                        </menuItem>
+                                    </items>
+                                </menu>
+                            </menuItem>
                             <menuItem isSeparatorItem="YES" id="ibp-nX-yTw">
                                 <modifierMask key="keyEquivalentModifierMask" command="YES"/>
                             </menuItem>

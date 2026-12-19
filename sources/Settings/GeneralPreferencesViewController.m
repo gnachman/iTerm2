@@ -98,6 +98,7 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 
     // Enable bonjour
     IBOutlet NSButton *_enableBonjour;
+    IBOutlet NSButton *_trackShellStateForCloning;
 
     IBOutlet NSButton *_notifyOnlyCriticalShellIntegrationUpdates;
 
@@ -524,6 +525,12 @@ static NSString *const kAIDefaultModelManualPrefix = @"manual:";
 
     [self defineControl:_enableBonjour
                     key:kPreferenceKeyAddBonjourHostsToProfiles
+            relatedView:nil
+                   type:kPreferenceInfoTypeCheckbox];
+
+    // Session > Clone Session asks before turning this on; checking it here is the same consent.
+    [self defineControl:_trackShellStateForCloning
+                    key:kPreferenceKeyTrackShellStateForCloning
             relatedView:nil
                    type:kPreferenceInfoTypeCheckbox];
 

@@ -523,6 +523,10 @@ NSString *const kTipSettingsPathReferenceKey = @"settingsPathReference";
                         kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0144.Body", nil, [NSBundle mainBundle], @"Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else.", @"Tip of the day body, id 0144. it2 clone and the options starting with -- are commands, not translated."),
                         kTipUrlKey: @"https://iterm2.com/documentation-utilities.html#it2-clone" },
 
+            @"0145": @{ kTipTitleKey: NSLocalizedStringWithDefaultValue(@"Tip.0145.Title", nil, [NSBundle mainBundle], @"Clone a Session", @"Tip of the day title, id 0145"),
+                        kTipBodyKey: NSLocalizedStringWithDefaultValue(@"Tip.0145.Body", nil, [NSBundle mainBundle], @"Session › Clone Session opens a tab, window, split, or floating pane in the same directory, with the exported variables you’ve changed, even while a command is running. It asks before your shells start telling iTerm2 their environments.", @"Tip of the day body, id 0145. Session › Clone Session is a menu path; translate it as the menu is translated."),
+                        kTipUrlKey: @"https://iterm2.com/documentation-session-menu.html" },
+
 // IMPORTANT: When updating this, also update it2tip
             };
 }

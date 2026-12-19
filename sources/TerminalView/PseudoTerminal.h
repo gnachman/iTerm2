@@ -531,6 +531,8 @@ deferringExpansion:(BOOL)deferExpansion;
 // Whether a session iTerm2 runs itself (a shell, a command, a web page) may go into the current
 // tab as a float. A tmux tab's panes belong to tmux, so it can't take one.
 - (BOOL)canInstallNativeFloatingPane;
+// Likewise for `tab`, which needn't be the current tab.
+- (BOOL)canInstallNativeFloatingPaneInTab:(PTYTab *)tab;
 + (BOOL)canInstallNativeFloatingPaneWhenFloatsAllowed:(BOOL)canCreateFloatingPane
                                      currentTabIsTmux:(BOOL)currentTabIsTmux;
 // Whether a session iTerm2 runs itself may go into the current tab as a split pane. A tmux tab's
@@ -563,7 +565,21 @@ deferringExpansion:(BOOL)deferExpansion;
                        parentSession:(PTYSession *)parentSession
                               oldCWD:(NSString *)oldCWD
                           completion:(void (^)(PTYSession *, BOOL))completion;
+// As above, running `command` (nil for the profile's) with `environment` added, and starting in
+// `directory` if it isn't nil.
+- (PTYSession *)addFloatingPaneToTab:(PTYTab *)tab
+                             profile:(Profile *)profile
+                       parentSession:(PTYSession *)parentSession
+                             command:(NSString *)command
+                         environment:(NSDictionary<NSString *, NSString *> *)environment
+                           directory:(NSString *)directory
+                          completion:(void (^)(PTYSession *, BOOL))completion;
 
+- (IBAction)duplicateSession:(id)sender;
+// Duplicate Session for `session`, which is in this window. offeringHints NO skips the suggestions
+// CloneHint may show after it, for a caller that has just made one itself.
+- (void)duplicateSession:(PTYSession *)session offeringHints:(BOOL)offeringHints NS_SWIFT_NAME(duplicate(_:offeringHints:));
+- (BOOL)canDuplicateSession:(PTYSession *)session;
 - (IBAction)newTmuxWindow:(id)sender;
 - (IBAction)newTmuxTab:(id)sender;
 - (void)newTmuxTabAtIndex:(NSNumber *)index;

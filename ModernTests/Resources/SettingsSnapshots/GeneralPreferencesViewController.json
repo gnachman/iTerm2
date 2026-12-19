@@ -269,6 +269,10 @@
     },
     {
       "class" : "NSTextField",
+      "label" : "Clone Session:"
+    },
+    {
+      "class" : "NSTextField",
       "label" : "Command selection:"
     },
     {
@@ -794,6 +798,15 @@
       "identifier" : "IRMemory",
       "keywordPhrases" : [
 
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Let shells tell iTerm2 their environments, for Clone Session",
+      "identifier" : "TrackShellStateForCloning",
+      "keywordPhrases" : [
+        "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on.",
+        "Let shells tell iTerm2 their environments, for Clone Session"
       ],
       "profileTypes" : 3
     },
@@ -1426,9 +1439,9 @@
         "action" : "settingChanged:",
         "class" : "NSButton",
         "nextKeyView" : "key:SUEnableAutomaticChecks",
-        "title" : "Add Bonjour hosts to Profiles"
+        "title" : "Ignore non-critical shell integration updates"
       },
-      "key" : "EnableRendezvous",
+      "key" : "NotifyOnlyForCriticalShellIntegrationUpdates",
       "range" : [
         0,
         2147483647
@@ -1440,9 +1453,24 @@
         "action" : "settingChanged:",
         "class" : "NSButton",
         "nextKeyView" : "key:SUEnableAutomaticChecks",
-        "title" : "Ignore non-critical shell integration updates"
+        "title" : "Let shells tell iTerm2 their environments, for Clone Session",
+        "toolTip" : "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on."
       },
-      "key" : "NotifyOnlyForCriticalShellIntegrationUpdates",
+      "key" : "TrackShellStateForCloning",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSButton",
+        "nextKeyView" : "key:TrackShellStateForCloning",
+        "title" : "Add Bonjour hosts to Profiles"
+      },
+      "key" : "EnableRendezvous",
       "range" : [
         0,
         2147483647

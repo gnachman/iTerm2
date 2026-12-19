@@ -41,6 +41,7 @@ class CloneSessionBuiltInFunction: NSObject {
         case window
         case vertical
         case horizontal
+        case floating
     }
 
     private static func error(_ message: String) -> NSError {
@@ -107,26 +108,55 @@ class CloneSessionBuiltInFunction: NSObject {
                               directory: String,
                               remote: Bool,
                               completion: @escaping (Any?, Error?) -> Void) {
+        let value = environmentValue(for: state)
+        guard value.utf8.count <= maximumEncodedLength else {
+            completion(nil, error("This shell’s environment is too big to clone."))
+            return
+        }
+        clone(session,
+              placement: placement,
+              environmentValue: value,
+              directory: directory,
+              remote: remote,
+              completion: completion)
+    }
+
+    /// The SSH Integration connection a clone of `session` would reconnect through, or nil if
+    /// it's local or the connection can't make another (as when it has no framer).
+    @MainActor
+    static func remoteHost(of session: PTYSession) -> WorkgroupRemoteHost? {
+        return WorkgroupRemoteHost.forLeader(session) ?? session.workgroupRemoteHost
+    }
+
+    /// Opens the clone, given the value for ITERM2_CLONE_STATE, for `it2 clone` and the Clone
+    /// Session menu items. `remote` says whether the state came from a shell over SSH Integration,
+    /// which must agree with the session.
+    @MainActor
+    /// `anchor` is the session in the window that the clone goes beside, when that's a stand-in
+    /// for `session` (as under Find › Filter, which takes `session` out of its tab).
+    static func clone(_ session: PTYSession,
+                      beside anchor: PTYSession? = nil,
+                      placement: Placement,
+                      environmentValue value: String,
+                      directory: String,
+                      remote: Bool,
+                      completion: @escaping (Any?, Error?) -> Void) {
+        let anchor = anchor ?? session
         if session.isTmuxClient || session.isTmuxGateway {
             completion(nil, error("it2 clone doesn’t work in a tmux integration window."))
             return
         }
-        guard let windowController = iTermController.sharedInstance().terminal(with: session),
+        guard let windowController = iTermController.sharedInstance().terminal(with: anchor),
               let guid = session.profile?[KEY_GUID] as? String,
               let launch = SameProfileLaunch(guid: guid) else {
             completion(nil, error("This session’s window or profile is gone."))
-            return
-        }
-        let value = environmentValue(for: state)
-        guard value.utf8.count <= maximumEncodedLength else {
-            completion(nil, error("This shell’s environment is too big to clone."))
             return
         }
         // Where `it2 clone` ran and where the session is must agree, or the state would go to a
         // shell on a different host from the one it describes. A workgroup peer running as a pane of its
         // leader's connection has no connection of its own, but is on its leader's host.
         let ownHost = WorkgroupRemoteHost.forLeader(session)
-        let host = ownHost ?? session.workgroupRemoteHost
+        let host = remoteHost(of: session)
         if remote != (host != nil) {
             completion(nil, error(remote
                                   ? "This session’s SSH connection isn’t ready, so it2 clone can’t reach its host."
@@ -179,11 +209,33 @@ class CloneSessionBuiltInFunction: NSObject {
                                           isDirectory.boolValue) ? directory : nil
         let profile = launch.profile
         switch placement {
+        case .floating:
+            guard let tab = windowController.tab(for: anchor),
+                  windowController.canInstallNativeFloatingPane(in: tab) else {
+                completion(nil, error("A floating pane can’t be added to this tab now."))
+                return
+            }
+            // The session is set up here, as for the other placements, so its pending jumps are in
+            // place before its connection's hook can arrive. The completion comes after it
+            // launches.
+            let newSession = windowController.addFloatingPane(to: tab,
+                                                              profile: profile,
+                                                              parentSession: session,
+                                                              command: command,
+                                                              environment: environment,
+                                                              directory: startingDirectory,
+                                                              completion: { _, ok in
+                if !ok {
+                    // The pane closes itself.
+                    RLog("Clone into a floating pane failed to launch")
+                }
+            })
+            didMakeSession(newSession)
         case .vertical, .horizontal:
             windowController.asyncSplitVertically(placement == .vertical,
                                                   before: false,
                                                   profile: profile,
-                                                  targetSession: session,
+                                                  targetSession: anchor,
                                                   command: command,
                                                   environment: environment,
                                                   directory: startingDirectory,

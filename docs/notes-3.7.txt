@@ -63,6 +63,14 @@ New Features:
   iTerm2 suggests it once after Duplicate
   Session, or after a split when you then go to
   the other pane’s directory or venv by hand.
+- Session > Clone Session opens a tab, window,
+  split, or floating pane like it2 clone does,
+  even while a command is running. It asks the
+  first time, since your shells then tell
+  iTerm2 the variables you’ve exported. Turn it
+  on or off in Settings > General > Scripting,
+  or General > Magic in the classic Settings
+  window.
 
 Improvements:
 - A workgroup’s “Auto-request review when

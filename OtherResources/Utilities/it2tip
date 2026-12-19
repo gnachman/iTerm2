@@ -612,6 +612,11 @@ tips = [
       "body": "Run “it2 clone” to open a new tab in the same directory, with the same exported variables and Python virtual environment, even on a host reached through SSH Integration. Add --window, --split-vertical, or --split-horizontal to put it somewhere else.",
       "url": "https://iterm2.com/documentation-utilities.html#it2-clone"
       },
+    {
+      "title": "Clone a Session",
+      "body": "Session › Clone Session opens a tab, window, split, or floating pane in the same directory, with the exported variables you’ve changed, even while a command is running. It asks before your shells start telling iTerm2 their environments.",
+      "url": "https://iterm2.com/documentation-session-menu.html"
+      },
   ]
 
 

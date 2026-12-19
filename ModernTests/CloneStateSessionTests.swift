@@ -157,6 +157,16 @@ final class CloneStateSessionTests: XCTestCase {
         }
     }
 
+    /// Clone Session from the menu uses the local shell's state when there's no connection.
+    func testMenuUsesTheLocalShellsState() throws {
+        XCTAssertNil(session.cloneSourceForMenu())
+        let token = try XCTUnwrap(session.cloneTokenForNewLocalShell())
+        feed(report(token, "LOCAL"))
+        let source = try XCTUnwrap(session.cloneSourceForMenu())
+        XCTAssertEqual(source.state, "LOCAL")
+        XCTAssertFalse(source.remote)
+    }
+
     /// Over SSH Integration only the connection's login shell reports, with its own token.
     func testSSHIntegrationLoginShellReports() throws {
         let local = try XCTUnwrap(session.cloneTokenForNewLocalShell())
@@ -170,5 +180,66 @@ final class CloneStateSessionTests: XCTestCase {
         XCTAssertNil(session.reportedCloneState(connectionDepth: nil))
         session.cloneStateConnectionDidEnd(depth: 0)
         XCTAssertNil(session.reportedCloneState(connectionDepth: 0))
+    }
+
+    /// Over SSH Integration the menu clones the connection's login shell, never the local
+    /// shell's state, which describes another host.
+    func testMenuUsesTheConnectionsState() throws {
+        let local = try XCTUnwrap(session.cloneTokenForNewLocalShell())
+        feed(report(local, "LOCAL"))
+        let remote = try XCTUnwrap(session.cloneTokenForConnection(depth: 0))
+        XCTAssertNil(session.cloneSource(innermostConnectionDepth: 0), "It doesn't fall back to the local state")
+        feed(hook + frame(channel: -1, report(remote, "REMOTE")))
+        let source = try XCTUnwrap(session.cloneSource(innermostConnectionDepth: 0))
+        XCTAssertEqual(source.state, "REMOTE")
+        XCTAssertTrue(source.remote)
+    }
+
+    /// A connection without a framer can't open another, so the menu says so before trying.
+    @MainActor
+    func testMenuExplainsAConnectionThatCantOpenAnother() throws {
+        let remote = try XCTUnwrap(session.cloneTokenForConnection(depth: 0))
+        feed(hook + frame(channel: -1, report(remote, "REMOTE")))
+        XCTAssertNil(CloneSessionBuiltInFunction.remoteHost(of: session))
+        let recorder = WarningRecorder()
+        iTermWarning.setWarningHandler(recorder)
+        defer {
+            iTermWarning.setWarningHandler(nil)
+        }
+        var duplicated = false
+        // As the menu reads it when the session's innermost connection is at depth 0.
+        CloneSessionMenu.clone(session,
+                               source: { self.session.cloneSource(innermostConnectionDepth: 0) },
+                               placement: .tab,
+                               window: nil) { _ in
+            duplicated = true
+        }
+        XCTAssertEqual(recorder.warnings.count, 1)
+        XCTAssertTrue(recorder.warnings.first?.contains("another SSH Integration connection") ?? false)
+        XCTAssertFalse(duplicated, "Cancel was chosen")
+    }
+}
+
+/// Records warnings and answers each with its second button.
+private final class WarningRecorder: NSObject, iTermWarningHandler {
+    var warnings = [String]()
+
+    func warningWouldShow(_ alert: NSAlert, identifier: String?) -> NSApplication.ModalResponse {
+        warnings.append(alert.informativeText)
+        return .alertSecondButtonReturn
+    }
+}
+
+/// Reading the directory out of the state a shell reports.
+final class CloneStateWordsTests: XCTestCase {
+    /// The directory is the first word of the state, quoted as the shells quote it.
+    func testDirectoryOfAState() {
+        let value = CloneSessionBuiltInFunction.environmentValue(for: #"'/tmp/it'\''s dir' 'A=1 2' B"#)
+        XCTAssertEqual(CloneStateWords.directory(inEnvironmentValue: value), "/tmp/it's dir")
+        XCTAssertEqual(CloneStateWords.firstWord("'/home/me'"), "/home/me")
+        XCTAssertEqual(CloneStateWords.firstWord(#"a\ b c"#), "a b")
+        XCTAssertNil(CloneStateWords.firstWord("'unterminated"))
+        XCTAssertNil(CloneStateWords.firstWord(""))
+        XCTAssertNil(CloneStateWords.directory(inEnvironmentValue: "!!!"))
     }
 }

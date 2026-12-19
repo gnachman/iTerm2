@@ -100,7 +100,7 @@ final class CloneHint: NSObject {
     /// The plain ssh that took `session` to the host its shell is on, or nil if the shell isn't
     /// on another host, the connection is SSH Integration's, or no ssh runs in the session (as
     /// for a container's shell, or after the ssh ended while the host is still remembered).
-    private static func plainSSHClient(for session: PTYSession) -> SSHClientProcessLocator.PlainSSHClient? {
+    static func plainSSHClient(for session: PTYSession) -> SSHClientProcessLocator.PlainSSHClient? {
         guard hasShellIntegration(session), isOnHostWithoutSSHIntegration(session) else {
             return nil
         }
