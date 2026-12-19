@@ -13,7 +13,6 @@
 #import "NSColor+iTerm.h"
 #import "NSImage+iTerm.h"
 #import "PasteContext.h"
-#import "PasteView.h"
 #import "PseudoTerminal.h"
 #import "PreferencePanel.h"
 #import "SFSymbolEnum/SFSymbolEnum.h"

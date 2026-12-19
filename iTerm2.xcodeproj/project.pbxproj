@@ -157,7 +157,6 @@
 		1D06E7DB14BC05DB0097C0ED /* ProfileTableView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D06E7D914BC05DB0097C0ED /* ProfileTableView.h */; };
 		1D085F8616F02E7400B7FCE9 /* PasteContext.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085F8416F02E7400B7FCE9 /* PasteContext.h */; };
 		1D085F8D16F0328B00B7FCE9 /* PasteViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085F8A16F0328B00B7FCE9 /* PasteViewController.h */; };
-		1D085F9216F03E5400B7FCE9 /* PasteView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085F9016F03E5400B7FCE9 /* PasteView.h */; };
 		1D085F9616F04D0900B7FCE9 /* NSBezierPath+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085F9416F04D0900B7FCE9 /* NSBezierPath+iTerm.h */; };
 		1D085F9A16F1135F00B7FCE9 /* PasteEvent.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085F9816F1135F00B7FCE9 /* PasteEvent.h */; };
 		1D085FA216F138A100B7FCE9 /* ToastWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085FA016F138A000B7FCE9 /* ToastWindowController.h */; };
@@ -487,7 +486,6 @@
 		1D6ED96619AEA20D005A7799 /* ThreeFingerTapGestureRecognizer.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D6944D5169E96AC00C7048A /* ThreeFingerTapGestureRecognizer.h */; };
 		1D6ED96719AEA20D005A7799 /* PasteContext.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085F8416F02E7400B7FCE9 /* PasteContext.h */; };
 		1D6ED96819AEA20D005A7799 /* PasteViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085F8A16F0328B00B7FCE9 /* PasteViewController.h */; };
-		1D6ED96919AEA20D005A7799 /* PasteView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085F9016F03E5400B7FCE9 /* PasteView.h */; };
 		1D6ED96A19AEA20D005A7799 /* NSMutableData+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = A680AA1618CEBF5C0034D4F8 /* NSMutableData+iTerm.h */; };
 		1D6ED96B19AEA20D005A7799 /* iTermNewWindowCommand.h in Headers */ = {isa = PBXBuildFile; fileRef = A6C7DE5319A4591E001E5C75 /* iTermNewWindowCommand.h */; };
 		1D6ED96D19AEA20D005A7799 /* NSBezierPath+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085F9416F04D0900B7FCE9 /* NSBezierPath+iTerm.h */; };
@@ -4638,7 +4636,7 @@
 		A6FEA28B1CF4DD2900376F28 /* iTermHotkeyPreferencesWindowController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 2346AE6F3B0A47A6BEFA6C8A /* iTermHotkeyPreferencesWindowController.xib */; };
 		A6FEFC7B2B1FA23400D98EB9 /* ToolCodecierge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6FEFC7A2B1FA23400D98EB9 /* ToolCodecierge.swift */; };
 		A6FF3F2D242C6D3B003CCB03 /* ColorsMenuItemView.m in Sources */ = {isa = PBXBuildFile; fileRef = A073973F14C7694600786414 /* ColorsMenuItemView.m */; };
-		A6FF3F2E2435BA35003CCB03 /* PasteView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D085F9116F03E5400B7FCE9 /* PasteView.m */; };
+		6FBB44AD05D84CDB4DC1F0FB /* PasteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F327ABEA37F25230BA78D358 /* PasteView.swift */; };
 		A6FF3F2F2435BA3C003CCB03 /* FindView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D237D27131D8741004DD60C /* FindView.m */; };
 		C2F768B08F03681968C84FF3 /* iTermSplitViewAnimation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64615F48D9F4B1773E3A09AA /* iTermSplitViewAnimation.swift */; };
 		A6FF4AEE246BBFDB00410BA2 /* iTermTmuxWindowCache.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FF4AEC246BBFDB00410BA2 /* iTermTmuxWindowCache.h */; };
@@ -5429,8 +5427,7 @@
 		1D085F8516F02E7400B7FCE9 /* PasteContext.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = PasteContext.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D085F8A16F0328B00B7FCE9 /* PasteViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = PasteViewController.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D085F8B16F0328B00B7FCE9 /* PasteViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = PasteViewController.m; sourceTree = "<group>"; tabWidth = 4; };
-		1D085F9016F03E5400B7FCE9 /* PasteView.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = PasteView.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D085F9116F03E5400B7FCE9 /* PasteView.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = PasteView.m; sourceTree = "<group>"; tabWidth = 4; };
+		F327ABEA37F25230BA78D358 /* PasteView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PasteView.swift; sourceTree = "<group>"; };
 		1D085F9416F04D0900B7FCE9 /* NSBezierPath+iTerm.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = "NSBezierPath+iTerm.h"; sourceTree = "<group>"; tabWidth = 4; };
 		1D085F9516F04D0900B7FCE9 /* NSBezierPath+iTerm.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = "NSBezierPath+iTerm.m"; sourceTree = "<group>"; tabWidth = 4; };
 		1D085F9816F1135F00B7FCE9 /* PasteEvent.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = PasteEvent.h; sourceTree = "<group>"; tabWidth = 4; };
@@ -13296,8 +13293,7 @@
 				1D085F8516F02E7400B7FCE9 /* PasteContext.m */,
 				1D085F9816F1135F00B7FCE9 /* PasteEvent.h */,
 				1D085F9916F1135F00B7FCE9 /* PasteEvent.m */,
-				1D085F9016F03E5400B7FCE9 /* PasteView.h */,
-				1D085F9116F03E5400B7FCE9 /* PasteView.m */,
+				F327ABEA37F25230BA78D358 /* PasteView.swift */,
 				E7A43D4E43194C86ACD9E802 /* PasteView.xib */,
 				1D085F8A16F0328B00B7FCE9 /* PasteViewController.h */,
 				1D085F8B16F0328B00B7FCE9 /* PasteViewController.m */,
@@ -16089,7 +16085,6 @@
 				1D6ED96619AEA20D005A7799 /* ThreeFingerTapGestureRecognizer.h in Headers */,
 				1D6ED96719AEA20D005A7799 /* PasteContext.h in Headers */,
 				1D6ED96819AEA20D005A7799 /* PasteViewController.h in Headers */,
-				1D6ED96919AEA20D005A7799 /* PasteView.h in Headers */,
 				1D6ED96A19AEA20D005A7799 /* NSMutableData+iTerm.h in Headers */,
 				1D6ED96B19AEA20D005A7799 /* iTermNewWindowCommand.h in Headers */,
 				1D6ED96D19AEA20D005A7799 /* NSBezierPath+iTerm.h in Headers */,
@@ -16405,7 +16400,6 @@
 				1D085F8616F02E7400B7FCE9 /* PasteContext.h in Headers */,
 				1D085F8D16F0328B00B7FCE9 /* PasteViewController.h in Headers */,
 				53E282D622EAAD36007CBA30 /* iTermPosixTTYReplacements.h in Headers */,
-				1D085F9216F03E5400B7FCE9 /* PasteView.h in Headers */,
 				A680AA1818CEBF5C0034D4F8 /* NSMutableData+iTerm.h in Headers */,
 				A6C7DE5519A4591E001E5C75 /* iTermNewWindowCommand.h in Headers */,
 				1D085F9616F04D0900B7FCE9 /* NSBezierPath+iTerm.h in Headers */,
@@ -20030,7 +20024,7 @@
 				A603EA01283EEAE60028B648 /* ObjCExceptions.swift in Sources */,
 				A6BC8ACC21C6EC5000796BF3 /* iTermBoxDrawingBezierCurveFactory.m in Sources */,
 				A65618582D659F090059CD35 /* ChatCellView.swift in Sources */,
-				A6FF3F2E2435BA35003CCB03 /* PasteView.m in Sources */,
+				6FBB44AD05D84CDB4DC1F0FB /* PasteView.swift in Sources */,
 				A68BE92A2DE38B41002DD513 /* ICURegexToRailroadConverter.swift in Sources */,
 				9726236E1E61F7C5F60FCEFA /* RailroadCore.swift in Sources */,
 				8B03A488C649FDED65C34DD6 /* RailroadText.swift in Sources */,
