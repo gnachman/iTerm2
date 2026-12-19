@@ -1681,8 +1681,7 @@
 		A629F59E23AFF4F200C2F16B /* iTermShellIntegrationInstaller.h in Sources */ = {isa = PBXBuildFile; fileRef = A629F59D23AFF4F200C2F16B /* iTermShellIntegrationInstaller.h */; };
 		A629F5A123AFF53F00C2F16B /* iTermShellIntegrationFirstPageViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A629F59F23AFF53F00C2F16B /* iTermShellIntegrationFirstPageViewController.h */; };
 		A629F5A223AFF53F00C2F16B /* iTermShellIntegrationFirstPageViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A629F5A023AFF53F00C2F16B /* iTermShellIntegrationFirstPageViewController.m */; };
-		A629F5A523AFF5BA00C2F16B /* iTermShellIntegrationSecondPageViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A629F5A323AFF5BA00C2F16B /* iTermShellIntegrationSecondPageViewController.h */; };
-		A629F5A623AFF5BA00C2F16B /* iTermShellIntegrationSecondPageViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A629F5A423AFF5BA00C2F16B /* iTermShellIntegrationSecondPageViewController.m */; };
+		C0B87D3060CD63B40DBB7BA9 /* iTermShellIntegrationSecondPageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EAC31E6AB196D794878C42B /* iTermShellIntegrationSecondPageViewController.swift */; };
 		A629F5AA23AFF5EC00C2F16B /* iTermShellIntegrationDownloadAndRunViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A629F5A723AFF5EC00C2F16B /* iTermShellIntegrationDownloadAndRunViewController.h */; };
 		A629F5AB23AFF5EC00C2F16B /* iTermShellIntegrationDownloadAndRunViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A629F5A823AFF5EC00C2F16B /* iTermShellIntegrationDownloadAndRunViewController.m */; };
 		A629F5AE23AFF65600C2F16B /* iTermShellIntegrationPasteShellCommandsViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A629F5AC23AFF65600C2F16B /* iTermShellIntegrationPasteShellCommandsViewController.h */; };
@@ -6732,8 +6731,7 @@
 		A629F59D23AFF4F200C2F16B /* iTermShellIntegrationInstaller.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermShellIntegrationInstaller.h; sourceTree = "<group>"; };
 		A629F59F23AFF53F00C2F16B /* iTermShellIntegrationFirstPageViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermShellIntegrationFirstPageViewController.h; sourceTree = "<group>"; };
 		A629F5A023AFF53F00C2F16B /* iTermShellIntegrationFirstPageViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermShellIntegrationFirstPageViewController.m; sourceTree = "<group>"; };
-		A629F5A323AFF5BA00C2F16B /* iTermShellIntegrationSecondPageViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermShellIntegrationSecondPageViewController.h; sourceTree = "<group>"; };
-		A629F5A423AFF5BA00C2F16B /* iTermShellIntegrationSecondPageViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermShellIntegrationSecondPageViewController.m; sourceTree = "<group>"; };
+		6EAC31E6AB196D794878C42B /* iTermShellIntegrationSecondPageViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermShellIntegrationSecondPageViewController.swift; sourceTree = "<group>"; };
 		A629F5A723AFF5EC00C2F16B /* iTermShellIntegrationDownloadAndRunViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermShellIntegrationDownloadAndRunViewController.h; sourceTree = "<group>"; };
 		A629F5A823AFF5EC00C2F16B /* iTermShellIntegrationDownloadAndRunViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermShellIntegrationDownloadAndRunViewController.m; sourceTree = "<group>"; };
 		A629F5AC23AFF65600C2F16B /* iTermShellIntegrationPasteShellCommandsViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermShellIntegrationPasteShellCommandsViewController.h; sourceTree = "<group>"; };
@@ -12217,8 +12215,7 @@
 				A629F5AD23AFF65600C2F16B /* iTermShellIntegrationPasteShellCommandsViewController.m */,
 				A629F59523AFF49D00C2F16B /* iTermShellIntegrationRootView.h */,
 				A629F59623AFF49E00C2F16B /* iTermShellIntegrationRootView.m */,
-				A629F5A323AFF5BA00C2F16B /* iTermShellIntegrationSecondPageViewController.h */,
-				A629F5A423AFF5BA00C2F16B /* iTermShellIntegrationSecondPageViewController.m */,
+				6EAC31E6AB196D794878C42B /* iTermShellIntegrationSecondPageViewController.swift */,
 				A653F02E23AB32F800D7979A /* iTermShellIntegrationWindowController.h */,
 				A653F02F23AB32F800D7979A /* iTermShellIntegrationWindowController.m */,
 			);
@@ -16754,7 +16751,6 @@
 				A62A77C22F987ABD007CAA0B /* SplitPanel.h in Headers */,
 				A61A85B924FC260700B03880 /* iTermTextViewContextMenuHelper.h in Headers */,
 				A6A39EBB24B99AC000A64433 /* iTermGraphicsUtilities.h in Headers */,
-				A629F5A523AFF5BA00C2F16B /* iTermShellIntegrationSecondPageViewController.h in Headers */,
 				A66719481DCE36C3000CE608 /* iTermAdditionalHotKeyTableCellView.h in Headers */,
 				A6758564245AA23400827C25 /* iTermSwipeState.h in Headers */,
 				A66719491DCE36C3000CE608 /* iTermHotkeyPreferencesWindowController.h in Headers */,
@@ -20107,7 +20103,7 @@
 				A65C242727DD244A00EBF6A2 /* Coprocess.m in Sources */,
 				A666D5E52219323D00D6184A /* iTermEventTap.m in Sources */,
 				A6CC498E2C08E567003484B2 /* CommandShareMenuProvider.swift in Sources */,
-				A629F5A623AFF5BA00C2F16B /* iTermShellIntegrationSecondPageViewController.m in Sources */,
+				C0B87D3060CD63B40DBB7BA9 /* iTermShellIntegrationSecondPageViewController.swift in Sources */,
 				A616D78B2EA7F167000C0C18 /* CyclicLog.swift in Sources */,
 				A6CC2D202E4BA17700F8D620 /* iTermBrowserGraphDiscoveryHandler.swift in Sources */,
 				A6405C0B2D7F64D0007A6A39 /* JSONPrettyPrinter.swift in Sources */,

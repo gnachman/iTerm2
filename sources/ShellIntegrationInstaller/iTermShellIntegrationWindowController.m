@@ -12,7 +12,6 @@
 #import "iTermExpect.h"
 #import "NSArray+iTerm.h"
 #import "iTermShellIntegrationFirstPageViewController.h"
-#import "iTermShellIntegrationSecondPageViewController.h"
 #import "iTermShellIntegrationDownloadAndRunViewController.h"
 #import "iTermShellIntegrationPasteShellCommandsViewController.h"
 
