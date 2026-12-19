@@ -19,6 +19,9 @@
 #import "iTermPasteSpecialViewController.h"
 #import "iTermUserDefaults.h"
 
+NSString *const kPointerPrefsChangedNotification = @"kPointerPrefsChangedNotification";
+NSString *const kPointerPrefsSemanticHistoryEnabledChangedNotification = @"kPointerPrefsSemanticHistoryEnabledChangedNotification";
+
 static NSString *kPointerActionsKey = @"PointerActions";  // Used in NSUserDefaults
 static NSString *kActionKey = @"Action";  // Used within values
 static NSString *kArgumentKey = @"Argument";  // Used within values

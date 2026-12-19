@@ -12,7 +12,11 @@
 
 #import "iTermPreferences.h"
 #import "iTermUserDefaults.h"
-#import "PointerPreferencesViewController.h"
+#import "iTermPreferencesBaseViewController.h"
+
+// The Pointer pane of the classic Settings window, implemented in Swift.
+@interface PointerPreferencesViewController : iTermPreferencesBaseViewController
+@end
 
 @interface PointerPreferencesEnabledStateTests : XCTestCase
 @end

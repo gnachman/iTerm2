@@ -7,7 +7,10 @@
 //
 
 #import <Cocoa/Cocoa.h>
-#import "PointerPreferencesViewController.h"
+#import "iTermPreferencesBaseViewController.h"
+
+extern NSString *const kPointerPrefsChangedNotification;
+extern NSString *const kPointerPrefsSemanticHistoryEnabledChangedNotification;
 
 extern NSString *kPasteFromClipboardPointerAction;
 extern NSString *kPasteFromSelectionPointerAction;

@@ -415,7 +415,6 @@
 		1D6ED91019AEA20D005A7799 /* NSMutableAttributedString+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = A60014F418550F3900CE38D8 /* NSMutableAttributedString+iTerm.h */; };
 		1D6ED91219AEA20D005A7799 /* iTermSemanticHistoryPrefsController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D4AE8FC14343A760092EB49 /* iTermSemanticHistoryPrefsController.h */; };
 		1D6ED91319AEA20D005A7799 /* SessionTitleView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DEDC8FB1451F67D004F1615 /* SessionTitleView.h */; };
-		1D6ED91419AEA20D005A7799 /* PointerPreferencesViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DFA9D6E18F3A30F008ADC98 /* PointerPreferencesViewController.h */; };
 		1D6ED91519AEA20D005A7799 /* PseudoTerminalRestorer.h in Headers */ = {isa = PBXBuildFile; fileRef = 5ECE005D1454E59B004861E9 /* PseudoTerminalRestorer.h */; };
 		1D6ED91619AEA20D005A7799 /* PointerPrefsController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8255FA14687EE8007CAE78 /* PointerPrefsController.h */; };
 		1D6ED91719AEA20D005A7799 /* PreferenceInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E7138218F263BC008D94DD /* PreferenceInfo.h */; };
@@ -687,7 +686,6 @@
 		1DFA7C9F1923F77C00DF1410 /* Security.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1DFA7C9D1923F77100DF1410 /* Security.framework */; };
 		1DFA9D5E18F36DC3008ADC98 /* iTermKeyMappingViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DFA9D5C18F36DC3008ADC98 /* iTermKeyMappingViewController.h */; };
 		1DFA9D6418F37160008ADC98 /* iTermEditKeyActionWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DFA9D6118F37160008ADC98 /* iTermEditKeyActionWindowController.h */; };
-		1DFA9D7018F3A30F008ADC98 /* PointerPreferencesViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DFA9D6E18F3A30F008ADC98 /* PointerPreferencesViewController.h */; };
 		1E1783B5BFB844849D5E1A63 /* AILiveAttachmentMatrix.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEDD42E885AF53FA8193D2E7 /* AILiveAttachmentMatrix.swift */; };
 		1E265CD912240170BC5474F1 /* TabSelectionTargets.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF8640B50CE8710D2843674E /* TabSelectionTargets.swift */; };
 		1E2A745E203A038C4BB0370C /* CompanionPluginInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16DB465E7EEA10EF77E809D5 /* CompanionPluginInstaller.swift */; };
@@ -3171,7 +3169,7 @@
 		A6A4866F20B67A1600493302 /* iTermSemanticHistoryPrefsController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D4AE8FD14343A760092EB49 /* iTermSemanticHistoryPrefsController.m */; };
 		888B1AC88224518036280544 /* iTermSizeRememberingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8EBA2C5CE1181F8F8CE551EE /* iTermSizeRememberingView.swift */; };
 		A6A4867120B67A6D00493302 /* KeysPreferencesViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DF8FEF218F3217100722B35 /* KeysPreferencesViewController.m */; };
-		A6A4867220B67AB800493302 /* PointerPreferencesViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DFA9D6F18F3A30F008ADC98 /* PointerPreferencesViewController.m */; };
+		F70EE770F4E7E0DE3EEFC3E5 /* PointerPreferencesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6774C1E43017B7D6EB412339 /* PointerPreferencesViewController.swift */; };
 		A6A4867320B67ADB00493302 /* PointerPrefsController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D8255FB14687EE8007CAE78 /* PointerPrefsController.m */; };
 		A6A4867420B67B2400493302 /* PreferenceInfo.m in Sources */ = {isa = PBXBuildFile; fileRef = A6E7138318F263BC008D94DD /* PreferenceInfo.m */; };
 		A6A4867520B67B8500493302 /* PreferencePanel.m in Sources */ = {isa = PBXBuildFile; fileRef = FB019DE103670C6501F955DB /* PreferencePanel.m */; };
@@ -5759,8 +5757,7 @@
 		1DFA9D5D18F36DC3008ADC98 /* iTermKeyMappingViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermKeyMappingViewController.m; sourceTree = "<group>"; tabWidth = 4; };
 		1DFA9D6118F37160008ADC98 /* iTermEditKeyActionWindowController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = iTermEditKeyActionWindowController.h; sourceTree = "<group>"; tabWidth = 4; };
 		1DFA9D6218F37160008ADC98 /* iTermEditKeyActionWindowController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermEditKeyActionWindowController.m; sourceTree = "<group>"; tabWidth = 4; };
-		1DFA9D6E18F3A30F008ADC98 /* PointerPreferencesViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = PointerPreferencesViewController.h; sourceTree = "<group>"; tabWidth = 4; };
-		1DFA9D6F18F3A30F008ADC98 /* PointerPreferencesViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = PointerPreferencesViewController.m; sourceTree = "<group>"; tabWidth = 4; };
+		6774C1E43017B7D6EB412339 /* PointerPreferencesViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PointerPreferencesViewController.swift; sourceTree = "<group>"; };
 		1E1B6BE78A6A0C18980A2A46 /* Helpers.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = Helpers.swift; path = it2cli/Sources/it2core/Helpers.swift; sourceTree = "<group>"; };
 		1E4A5029F2B6F18783F937E4 /* PTYTab+PeerStandIn.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "PTYTab+PeerStandIn.swift"; sourceTree = "<group>"; };
 		1E7BADF8FB7DD7E1B851F797 /* RemoteCommandToolProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RemoteCommandToolProvider.swift; sourceTree = "<group>"; };
@@ -13425,8 +13422,7 @@
 				A6B836122D38802000B5993C /* NonDefaultIndicator.swift */,
 				A6AF79D72E072187008D77BA /* OptionalEnclosure.swift */,
 				A68BE9252DE27DA3002DD513 /* PlaygroundTextView.swift */,
-				1DFA9D6E18F3A30F008ADC98 /* PointerPreferencesViewController.h */,
-				1DFA9D6F18F3A30F008ADC98 /* PointerPreferencesViewController.m */,
+				6774C1E43017B7D6EB412339 /* PointerPreferencesViewController.swift */,
 				1D8255FA14687EE8007CAE78 /* PointerPrefsController.h */,
 				1D8255FB14687EE8007CAE78 /* PointerPrefsController.m */,
 				A6E7138218F263BC008D94DD /* PreferenceInfo.h */,
@@ -16013,7 +16009,6 @@
 				1D6ED91019AEA20D005A7799 /* NSMutableAttributedString+iTerm.h in Headers */,
 				1D6ED91219AEA20D005A7799 /* iTermSemanticHistoryPrefsController.h in Headers */,
 				1D6ED91319AEA20D005A7799 /* SessionTitleView.h in Headers */,
-				1D6ED91419AEA20D005A7799 /* PointerPreferencesViewController.h in Headers */,
 				1D6ED91519AEA20D005A7799 /* PseudoTerminalRestorer.h in Headers */,
 				1D6ED91619AEA20D005A7799 /* PointerPrefsController.h in Headers */,
 				1D6ED91719AEA20D005A7799 /* PreferenceInfo.h in Headers */,
@@ -16325,7 +16320,6 @@
 				A6BCAAD721F6F53E0000CD29 /* iTermTextPopoverViewController.h in Headers */,
 				1D4AE8FE14343A760092EB49 /* iTermSemanticHistoryPrefsController.h in Headers */,
 				1DEDC8FD1451F67D004F1615 /* SessionTitleView.h in Headers */,
-				1DFA9D7018F3A30F008ADC98 /* PointerPreferencesViewController.h in Headers */,
 				A6FCB60A1C6714230019184E /* iTermFullScreenWindowManager.h in Headers */,
 				5ECE005F1454E59B004861E9 /* PseudoTerminalRestorer.h in Headers */,
 				1D8255FC14687EE8007CAE78 /* PointerPrefsController.h in Headers */,
@@ -19524,7 +19518,7 @@
 				A600A93E2E3FBFD100D05EAD /* BrowserTrigger.swift in Sources */,
 				A6069EBC2DEFC3B400EE6CC7 /* NSImage+iTerm.swift in Sources */,
 				A6A3CE172E3844CC00710B09 /* TerminalWindowSizeHelper.swift in Sources */,
-				A6A4867220B67AB800493302 /* PointerPreferencesViewController.m in Sources */,
+				F70EE770F4E7E0DE3EEFC3E5 /* PointerPreferencesViewController.swift in Sources */,
 				A67C44E8211E24F6004EDB1C /* PSMMinimalTabStyle.m in Sources */,
 				A6E2CC0C24E0950600CBD957 /* iTermStatusBarSparklinesComponent.m in Sources */,
 				A6F1B3B52690DC3600546767 /* SetUserVariableTrigger.swift in Sources */,

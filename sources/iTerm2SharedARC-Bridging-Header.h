@@ -144,7 +144,6 @@
 #import "iTermCancelable.h"
 #import "iTermPreferencesBaseViewController.h"
 #import "iTermSearchableViewController.h"
-#import "PointerPreferencesViewController.h"
 #import "AppearancePreferencesViewController.h"
 #import "iTermSavePanel.h"
 #import "iTermProfilePreferences.h"

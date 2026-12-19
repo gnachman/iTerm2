@@ -18,7 +18,7 @@
 #import "iTermWarning.h"
 #import "NSTextField+iTerm.h"
 #import "NSWorkspace+iTerm.h"
-#import "PointerPreferencesViewController.h"
+#import "PointerPrefsController.h"
 #import "PreferencePanel.h"
 #import "SmartSelectionController.h"
 #import "TriggerController.h"
