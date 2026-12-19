@@ -18,7 +18,6 @@
 #import "iTermGitState.h"
 #import "iTermGitStringMaker.h"
 #import "iTermSlowOperationGateway.h"
-#import "iTermTextPopoverViewController.h"
 #import "iTermVariableReference.h"
 #import "iTermVariableScope.h"
 #import "iTermVariableScope+Session.h"
@@ -33,6 +32,7 @@
 #import "PTYSession.h"
 #import "PseudoTerminal.h"
 #import "RegexKitLite.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @interface NSObject(BogusSelector)
 - (void)bogusSelector;
@@ -42,6 +42,8 @@ NS_ASSUME_NONNULL_BEGIN
 
 static NSString *const iTermStatusBarGitComponentPollingIntervalKey = @"iTermStatusBarGitComponentPollingIntervalKey";
 static const NSTimeInterval iTermStatusBarGitComponentDefaultCadence = 2;
+// The horizontal margin between the edge of iTermTextPopoverViewController.xib's view and its scroll view.
+static const CGFloat iTermTextPopoverViewControllerHorizontalMarginWidth = 4;
 
 @interface iTermGitMenuItemContext : NSObject
 @property (nonatomic, copy) iTermGitState *state;

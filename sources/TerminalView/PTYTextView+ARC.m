@@ -28,7 +28,6 @@
 #import "iTermSnippetsMenuController.h"
 #import "iTermSnippetsModel.h"
 #import "iTermTextExtractor.h"
-#import "iTermTextPopoverViewController.h"
 #import "iTermURLActionFactory.h"
 #import "iTermURLStore.h"
 #import "iTermWarning.h"

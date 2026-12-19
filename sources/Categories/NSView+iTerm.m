@@ -10,7 +10,6 @@
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermApplication.h"
-#import "iTermTextPopoverViewController.h"
 #import "NSArray+iTerm.h"
 #import "NSObject+iTerm.h"
 #import "NSWindow+iTerm.h"

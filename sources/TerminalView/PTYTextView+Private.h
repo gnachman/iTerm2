@@ -21,12 +21,12 @@
 #import "iTermKeyboardHandler.h"
 #import "iTermSelection.h"
 #import "iTermSelectionScrollHelper.h"
-#import "iTermTextPopoverViewController.h"
 
 @protocol iTermCancelable;
 @class iTermColumnGeometry;
 @class iTermContentNavigationShortcut;
 @class iTermIdempotentOperationJoiner;
+@class iTermTextPopoverViewController;
 @class iTermWebQuickLookCoordinator;
 @class iTermShellIntegrationWindowController;
 @class iTermURLActionHelper;

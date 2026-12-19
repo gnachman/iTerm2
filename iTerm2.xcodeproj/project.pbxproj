@@ -3416,9 +3416,7 @@
 		A6BC8AD021C7608B00796BF3 /* iTermImageCache.m in Sources */ = {isa = PBXBuildFile; fileRef = A6BC8ACE21C7608B00796BF3 /* iTermImageCache.m */; };
 		A6BC9B1E214A2AE900F50C09 /* iTermVariableReference.h in Headers */ = {isa = PBXBuildFile; fileRef = A6BC9B1C214A2AE900F50C09 /* iTermVariableReference.h */; };
 		A6BC9B1F214A2AE900F50C09 /* iTermVariableReference.m in Sources */ = {isa = PBXBuildFile; fileRef = A6BC9B1D214A2AE900F50C09 /* iTermVariableReference.m */; };
-		A6BCAAD721F6F53E0000CD29 /* iTermTextPopoverViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6BCAAD421F6F53E0000CD29 /* iTermTextPopoverViewController.h */; };
-		A6BCAAD821F6F53E0000CD29 /* iTermTextPopoverViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6BCAAD421F6F53E0000CD29 /* iTermTextPopoverViewController.h */; };
-		A6BCAADA21F6F53E0000CD29 /* iTermTextPopoverViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A6BCAAD521F6F53E0000CD29 /* iTermTextPopoverViewController.m */; };
+		DE0F58F4313154D8E28A35A5 /* iTermTextPopoverViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C27DB53EE47A6E58329F9B /* iTermTextPopoverViewController.swift */; };
 		A6BD5A722745D5710098594E /* NSTextView+iTerm.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6BD5A712745D5710098594E /* NSTextView+iTerm.swift */; };
 		A6BDB0BB1B470CBE00F511E6 /* iTermRootTerminalView.h in Headers */ = {isa = PBXBuildFile; fileRef = A6BDB0B91B470CBE00F511E6 /* iTermRootTerminalView.h */; };
 		A6BE4FF92CDADF5E005D3DDA /* iTermMutableAttributedStringBuilder.m in Sources */ = {isa = PBXBuildFile; fileRef = A6E761631D39D216005C0E5C /* iTermMutableAttributedStringBuilder.m */; };
@@ -8081,8 +8079,7 @@
 		A6BC8ACE21C7608B00796BF3 /* iTermImageCache.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermImageCache.m; sourceTree = "<group>"; };
 		A6BC9B1C214A2AE900F50C09 /* iTermVariableReference.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermVariableReference.h; sourceTree = "<group>"; };
 		A6BC9B1D214A2AE900F50C09 /* iTermVariableReference.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermVariableReference.m; sourceTree = "<group>"; };
-		A6BCAAD421F6F53E0000CD29 /* iTermTextPopoverViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermTextPopoverViewController.h; sourceTree = "<group>"; };
-		A6BCAAD521F6F53E0000CD29 /* iTermTextPopoverViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermTextPopoverViewController.m; sourceTree = "<group>"; };
+		D0C27DB53EE47A6E58329F9B /* iTermTextPopoverViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermTextPopoverViewController.swift; sourceTree = "<group>"; };
 		A6BD5A712745D5710098594E /* NSTextView+iTerm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NSTextView+iTerm.swift"; sourceTree = "<group>"; };
 		A6BDB0B91B470CBE00F511E6 /* iTermRootTerminalView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermRootTerminalView.h; sourceTree = "<group>"; };
 		A6BDB0BA1B470CBE00F511E6 /* iTermRootTerminalView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermRootTerminalView.m; sourceTree = "<group>"; };
@@ -12405,7 +12402,6 @@
 				A61F457422FA8C9B00E2054A /* iTermStatusBarUnreadCountController.h */,
 				A630116F20E60DBF008114B7 /* iTermStatusBarView.h */,
 				A630116320E606F9008114B7 /* iTermStatusBarViewController.h */,
-				A6BCAAD421F6F53E0000CD29 /* iTermTextPopoverViewController.h */,
 				A6CBB8372E0A647000B2CCCB /* iTermSessionRestorationStatusProtocol.m */,
 				8DA8A1CD97DF86720FA0702B /* iTermStatusBarBaseLayoutAlgorithm.swift */,
 				A630116C20E60C8E008114B7 /* iTermStatusBarContainerView.m */,
@@ -12417,7 +12413,7 @@
 				A61F457522FA8C9B00E2054A /* iTermStatusBarUnreadCountController.m */,
 				A630117020E60DBF008114B7 /* iTermStatusBarView.m */,
 				A630116420E606F9008114B7 /* iTermStatusBarViewController.m */,
-				A6BCAAD521F6F53E0000CD29 /* iTermTextPopoverViewController.m */,
+				D0C27DB53EE47A6E58329F9B /* iTermTextPopoverViewController.swift */,
 				CE0F86111CEDA7608509580D /* iTermUnreadCountView.swift */,
 				5192F2D65DCCD7256632E6C0 /* iTermStatusBarProxyIconImageView.swift */,
 				17F2984CF1A873CF6555C269 /* iTermStatusBarViewController+Emptiness.swift */,
@@ -16275,7 +16271,6 @@
 				A67F57D01B0930CA00B4F135 /* iTermFileDescriptorServer.h in Headers */,
 				A6E525E11A9C5730007B898E /* VT100State.h in Headers */,
 				A60014F618550F3900CE38D8 /* NSMutableAttributedString+iTerm.h in Headers */,
-				A6BCAAD721F6F53E0000CD29 /* iTermTextPopoverViewController.h in Headers */,
 				1D4AE8FE14343A760092EB49 /* iTermSemanticHistoryPrefsController.h in Headers */,
 				1DEDC8FD1451F67D004F1615 /* SessionTitleView.h in Headers */,
 				A6FCB60A1C6714230019184E /* iTermFullScreenWindowManager.h in Headers */,
@@ -16450,7 +16445,6 @@
 				A6B14FF22F985268006C7417 /* iTermPresentationController.h in Headers */,
 				A605A2032EB2DB2A0072ED7E /* VT100ScreenProgress.h in Headers */,
 				A66719171DCE36C3000CE608 /* NSDate+iTerm.h in Headers */,
-				A6BCAAD821F6F53E0000CD29 /* iTermTextPopoverViewController.h in Headers */,
 				A66719181DCE36C3000CE608 /* iTermBaseHotKey.h in Headers */,
 				A6587A4721D82B4200794775 /* iTermStandardKeyMapper.h in Headers */,
 				A6180D7821A883860073F219 /* iTermBroadcastPasswordHelper.h in Headers */,
@@ -19735,7 +19729,7 @@
 				A61E0C502D5ACD4F00D4633A /* PTYSession.swift in Sources */,
 				04B0E3E8B43FEE49B8105CB7 /* iTermSubSelection+ExcludedSubranges.swift in Sources */,
 				A6A802E1226AD0D200BC70DC /* iTermSearchHistory.m in Sources */,
-				A6BCAADA21F6F53E0000CD29 /* iTermTextPopoverViewController.m in Sources */,
+				DE0F58F4313154D8E28A35A5 /* iTermTextPopoverViewController.swift in Sources */,
 				A677EC6E2A787A94000D7B5A /* TmuxGateway.m in Sources */,
 				A68769502C0BE8CC00F7FFEC /* JSFetch.swift in Sources */,
 				A6BBBFCB2CC87203000A697C /* ConditionVariable.swift in Sources */,

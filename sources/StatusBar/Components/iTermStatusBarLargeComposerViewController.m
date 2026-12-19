@@ -22,7 +22,6 @@
 #import "iTermPopupWindowController.h"
 #import "iTermShellHistoryController.h"
 #import "iTermSlowOperationGateway.h"
-#import "iTermTextPopoverViewController.h"
 #import "iTermWarning.h"
 
 @interface iTermComposerView : NSView<NSMenuItemValidation>

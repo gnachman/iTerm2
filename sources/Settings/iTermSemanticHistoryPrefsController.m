@@ -11,7 +11,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermFunctionCallTextFieldDelegate.h"
 #import "iTermSemanticHistoryController.h"
-#import "iTermTextPopoverViewController.h"
 #import "iTermVariableHistory.h"
 #import "NSArray+iTerm.h"
 #import "NSMutableAttributedString+iTerm.h"
