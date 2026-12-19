@@ -124,7 +124,7 @@ enum CloneSessionMenu {
     private static func askForConsent(window: NSWindow?) -> Bool {
         let selection = iTermWarning.show(
             withTitle: String(localized: "CloneSession.Consent",
-                              defaultValue: "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings.",
+                              defaultValue: "When enabled, your shells will tell iTerm2 their current directory and any changes to environment variables. iTerm2 keeps them only in memory.",
                               comment: "Body of the question asked the first time Session › Clone Session is chosen"),
             actions: [String(localized: "CloneSession.TurnOn",
                              defaultValue: "Turn On",
@@ -136,7 +136,7 @@ enum CloneSessionMenu {
             identifier: nil,
             silenceable: .kiTermWarningTypePersistent,
             heading: String(localized: "CloneSession.ConsentHeading",
-                            defaultValue: "Let iTerm2 keep track of your shells’ environments?",
+                            defaultValue: "Turn on Clone Session?",
                             comment: "Heading of the question asked the first time Session › Clone Session is chosen"),
             window: window)
         return selection == .kiTermWarningSelection0

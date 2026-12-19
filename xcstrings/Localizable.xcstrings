@@ -439680,259 +439680,259 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per poder clonar una sessió en qualsevol moment, fins i tot mentre s’executa una ordre, cada intèrpret d’ordres comunica a iTerm2 el seu directori i les variables exportades que has canviat des que es va iniciar, incloent-hi els secrets que hagis exportat a mà. iTerm2 només els conserva a la memòria i mai no els escriu al disc. Amb la integració SSH viatgen dins de la connexió SSH. A tmux no es comunica res. Això s’aplica als intèrprets d’ordres que s’iniciïn a partir d’ara, i ho pots desactivar a Configuració."
+            "value" : "Quan estigui activat, els teus intèrprets d’ordres comunicaran a iTerm2 el seu directori actual i qualsevol canvi en les variables d’entorn. iTerm2 només ho conserva a la memòria."
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aby bylo možné relaci kdykoli klonovat, i když běží příkaz, každý shell sděluje iTerm2 svůj adresář a exportované proměnné, které jste od jeho spuštění změnili, včetně tajných údajů, které jste exportovali ručně. iTerm2 je uchovává pouze v paměti a nikdy je nezapisuje na disk. Při integraci SSH se přenášejí uvnitř spojení SSH. V tmux se nic nesděluje. Platí to pro shelly spuštěné od této chvíle a v Nastavení to můžete vypnout."
+            "value" : "Po zapnutí budou vaše shelly sdělovat iTerm2 svůj aktuální adresář a veškeré změny proměnných prostředí. iTerm2 tyto údaje uchovává pouze v paměti."
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For at du kan klone en session når som helst, også mens en kommando kører, fortæller hver shell iTerm2 sin mappe og de eksporterede variabler, du har ændret, siden den startede, herunder eventuelle hemmeligheder, du har eksporteret manuelt. iTerm2 gemmer dem kun i hukommelsen og skriver dem aldrig til disken. Med SSH-integration sendes de inde i SSH-forbindelsen. I tmux rapporteres intet. Dette gælder for shells, der startes fra nu af, og du kan slå det fra i Indstillinger."
+            "value" : "Når det er slået til, fortæller dine shells iTerm2 deres aktuelle mappe og alle ændringer af miljøvariabler. iTerm2 gemmer dem kun i hukommelsen."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Damit Sie eine Sitzung jederzeit klonen können, auch während ein Befehl läuft, teilt jede Shell iTerm2 ihr Verzeichnis und die exportierten Variablen mit, die Sie seit ihrem Start geändert haben, einschließlich aller Geheimnisse, die Sie von Hand exportiert haben. iTerm2 hält sie nur im Arbeitsspeicher und schreibt sie nie auf die Festplatte. Mit der SSH-Integration werden sie innerhalb der SSH-Verbindung übertragen. In tmux wird nichts gemeldet. Dies gilt für Shells, die ab jetzt gestartet werden, und Sie können es in den Einstellungen ausschalten."
+            "value" : "Wenn die Funktion eingeschaltet ist, teilen Ihre Shells iTerm2 ihr aktuelles Verzeichnis und alle Änderungen an Umgebungsvariablen mit. iTerm2 hält diese Daten nur im Arbeitsspeicher."
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Για να μπορείτε να κλωνοποιείτε μια συνεδρία οποιαδήποτε στιγμή, ακόμη και ενώ εκτελείται μια εντολή, κάθε κέλυφος ενημερώνει το iTerm2 για τον κατάλογό του και τις εξαγόμενες μεταβλητές που έχετε αλλάξει από την εκκίνησή του, συμπεριλαμβανομένων τυχόν μυστικών που έχετε εξαγάγει χειροκίνητα. Το iTerm2 τα διατηρεί μόνο στη μνήμη και δεν τα γράφει ποτέ στον δίσκο. Με την ενσωμάτωση SSH μεταφέρονται μέσα στη σύνδεση SSH. Στο tmux δεν αναφέρεται τίποτα. Αυτό ισχύει για κελύφη που ξεκινούν από εδώ και πέρα, και μπορείτε να το απενεργοποιήσετε στις Ρυθμίσεις."
+            "value" : "Όταν είναι ενεργοποιημένη, τα κελύφη σας θα ενημερώνουν το iTerm2 για τον τρέχοντα κατάλογό τους και για κάθε αλλαγή στις μεταβλητές περιβάλλοντος. Το iTerm2 τα διατηρεί μόνο στη μνήμη."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+            "value" : "When enabled, your shells will tell iTerm2 their current directory and any changes to environment variables. iTerm2 keeps them only in memory."
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+            "value" : "When enabled, your shells will tell iTerm2 their current directory and any changes to environment variables. iTerm2 keeps them only in memory."
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+            "value" : "When enabled, your shells will tell iTerm2 their current directory and any changes to environment variables. iTerm2 keeps them only in memory."
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+            "value" : "When enabled, your shells will tell iTerm2 their current directory and any changes to environment variables. iTerm2 keeps them only in memory."
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+            "value" : "When enabled, your shells will tell iTerm2 their current directory and any changes to environment variables. iTerm2 keeps them only in memory."
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To clone a session at any time, even while a command is running, each shell tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory and never writes them to disk. Over SSH Integration they travel inside the SSH connection. Nothing is reported in tmux. This applies to shells started from now on, and you can turn it off in Settings."
+            "value" : "When enabled, your shells will tell iTerm2 their current directory and any changes to environment variables. iTerm2 keeps them only in memory."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para poder clonar una sesión en cualquier momento, incluso mientras se ejecuta un comando, cada shell le comunica a iTerm2 su directorio y las variables exportadas que has cambiado desde que se inició, incluidos los secretos que hayas exportado a mano. iTerm2 solo los guarda en memoria y nunca los escribe en el disco. Con la integración SSH viajan dentro de la conexión SSH. En tmux no se comunica nada. Esto se aplica a los shells que se inicien a partir de ahora, y puedes desactivarlo en Ajustes."
+            "value" : "Cuando esté activado, tus shells le comunicarán a iTerm2 su directorio actual y cualquier cambio en las variables de entorno. iTerm2 solo los conserva en la memoria."
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para poder clonar una sesión en cualquier momento, incluso mientras se ejecuta un comando, cada shell le comunica a iTerm2 su directorio y las variables exportadas que has cambiado desde que se inició, incluidos los secretos que hayas exportado a mano. iTerm2 solo los guarda en memoria y nunca los escribe en el disco. Con la integración SSH viajan dentro de la conexión SSH. En tmux no se comunica nada. Esto se aplica a los shells que se inicien a partir de ahora, y puedes desactivarlo en Configuración."
+            "value" : "Cuando esté activado, tus shells le comunicarán a iTerm2 su directorio actual y cualquier cambio en las variables de entorno. iTerm2 solo los conserva en la memoria."
           }
         },
         "es-US" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para poder clonar una sesión en cualquier momento, incluso mientras se ejecuta un comando, cada shell le comunica a iTerm2 su directorio y las variables exportadas que has cambiado desde que se inició, incluidos los secretos que hayas exportado a mano. iTerm2 solo los guarda en memoria y nunca los escribe en el disco. Con la integración SSH viajan dentro de la conexión SSH. En tmux no se comunica nada. Esto se aplica a los shells que se inicien a partir de ahora, y puedes desactivarlo en Configuración."
+            "value" : "Cuando esté activado, tus shells le comunicarán a iTerm2 su directorio actual y cualquier cambio en las variables de entorno. iTerm2 solo los conserva en la memoria."
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jotta voit kloonata istunnon milloin tahansa, myös komennon ollessa käynnissä, jokainen komentotulkki kertoo iTerm2:lle hakemistonsa ja ne viedyt muuttujat, joita olet muuttanut sen käynnistymisen jälkeen, mukaan lukien käsin viemäsi salaisuudet. iTerm2 säilyttää ne vain muistissa eikä koskaan kirjoita niitä levylle. SSH-integraatiota käytettäessä ne kulkevat SSH-yhteyden sisällä. tmuxissa mitään ei raportoida. Tämä koskee tästä lähtien käynnistettäviä komentotulkkeja, ja voit laittaa sen pois päältä Asetuksista."
+            "value" : "Kun toiminto on päällä, komentotulkkisi kertovat iTerm2:lle nykyisen hakemistonsa ja kaikki ympäristömuuttujiin tehdyt muutokset. iTerm2 säilyttää ne vain muistissa."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour que vous puissiez cloner une session à tout moment, même pendant l’exécution d’une commande, chaque shell indique à iTerm2 son répertoire et les variables exportées que vous avez modifiées depuis son démarrage, y compris les secrets que vous avez exportés à la main. iTerm2 les conserve uniquement en mémoire et ne les écrit jamais sur le disque. Avec l’intégration SSH, ils transitent à l’intérieur de la connexion SSH. Rien n’est transmis dans tmux. Cela s’applique aux shells démarrés à partir de maintenant, et vous pouvez le désactiver dans les Réglages."
+            "value" : "Une fois la fonction activée, vos shells indiqueront à iTerm2 leur répertoire actuel et toute modification des variables d’environnement. iTerm2 conserve ces informations uniquement en mémoire."
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour que vous puissiez cloner une session à tout moment, même pendant l’exécution d’une commande, chaque shell indique à iTerm2 son répertoire et les variables exportées que vous avez modifiées depuis son démarrage, y compris les secrets que vous avez exportés à la main. iTerm2 les conserve uniquement en mémoire et ne les écrit jamais sur le disque. Avec l’intégration SSH, ils transitent à l’intérieur de la connexion SSH. Rien n’est transmis dans tmux. Cela s’applique aux shells démarrés à partir de maintenant, et vous pouvez le désactiver dans les Réglages."
+            "value" : "Une fois la fonction activée, vos shells indiqueront à iTerm2 leur répertoire actuel et toute modification des variables d’environnement. iTerm2 conserve ces informations uniquement en mémoire."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "किसी भी समय, यहाँ तक कि कमांड चलते समय भी, सत्र क्लोन कर पाने के लिए, हर शेल iTerm2 को अपनी डायरेक्टरी और वे एक्सपोर्ट किए गए वेरिएबल बताता है जिन्हें आपने उसके शुरू होने के बाद बदला है, जिनमें आपके द्वारा हाथ से एक्सपोर्ट किए गए कोई भी सीक्रेट शामिल हैं। iTerm2 इन्हें केवल मेमोरी में रखता है और कभी डिस्क पर नहीं लिखता। SSH इंटीग्रेशन पर ये SSH कनेक्शन के अंदर ही भेजे जाते हैं। tmux में कुछ भी रिपोर्ट नहीं किया जाता। यह अब से शुरू होने वाले शेल पर लागू होता है, और आप इसे सेटिंग में बंद कर सकते हैं।"
+            "value" : "चालू होने पर, आपके शेल iTerm2 को अपनी वर्तमान डायरेक्टरी और एनवायरनमेंट वेरिएबल में होने वाले सभी बदलाव बताएँगे। iTerm2 इन्हें केवल मेमोरी में रखता है।"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kako biste sesiju mogli klonirati u bilo kojem trenutku, čak i dok se izvodi naredba, svaka ljuska javlja iTerm2 svoj direktorij i izvezene varijable koje ste promijenili otkako je pokrenuta, uključujući sve tajne koje ste ručno izvezli. iTerm2 ih čuva samo u memoriji i nikada ih ne zapisuje na disk. Uz SSH integraciju prenose se unutar SSH veze. U tmuxu se ništa ne javlja. To vrijedi za ljuske pokrenute od sada, a možete to isključiti u Postavkama."
+            "value" : "Kada je uključeno, vaše ljuske javljat će iTerm2 svoj trenutačni direktorij i sve promjene varijabli okruženja. iTerm2 te podatke čuva samo u memoriji."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hogy bármikor klónozhasson egy munkamenetet, akár egy parancs futása közben is, minden shell közli az iTerm2-vel a könyvtárát és azokat az exportált változókat, amelyeket az indítása óta módosított, beleértve a kézzel exportált titkokat is. Az iTerm2 ezeket csak a memóriában tárolja, és soha nem írja lemezre. SSH-integráció esetén az SSH-kapcsolaton belül utaznak. A tmuxban semmi sem kerül jelentésre. Ez a mostantól indított shellekre vonatkozik, és a Beállításokban kikapcsolhatja."
+            "value" : "Bekapcsolás után a shelljei közlik az iTerm2-vel az aktuális könyvtárukat és a környezeti változók minden módosítását. Az iTerm2 ezeket csak a memóriában tárolja."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agar Anda dapat mengklon sesi kapan saja, bahkan saat perintah sedang berjalan, setiap shell memberi tahu iTerm2 direktorinya dan variabel yang diekspor yang telah Anda ubah sejak shell dimulai, termasuk rahasia apa pun yang Anda ekspor secara manual. iTerm2 hanya menyimpannya di memori dan tidak pernah menulisnya ke disk. Melalui Integrasi SSH, data tersebut dikirim di dalam koneksi SSH. Tidak ada yang dilaporkan di tmux. Ini berlaku untuk shell yang dimulai mulai sekarang, dan Anda dapat menonaktifkannya di Pengaturan."
+            "value" : "Jika dinyalakan, shell Anda akan memberi tahu iTerm2 direktori saat ini dan setiap perubahan pada variabel lingkungan. iTerm2 hanya menyimpannya di memori."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per poter clonare una sessione in qualsiasi momento, anche mentre è in esecuzione un comando, ogni shell comunica a iTerm2 la propria directory e le variabili esportate che hai modificato dal suo avvio, inclusi eventuali segreti che hai esportato a mano. iTerm2 li conserva solo in memoria e non li scrive mai su disco. Con l’integrazione SSH viaggiano all’interno della connessione SSH. In tmux non viene comunicato nulla. Questo vale per le shell avviate da ora in poi e puoi disattivarlo in Impostazioni."
+            "value" : "Quando è attivo, le tue shell comunicheranno a iTerm2 la loro directory corrente e qualsiasi modifica alle variabili d’ambiente. iTerm2 conserva queste informazioni solo in memoria."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コマンドの実行中でもいつでもセッションをクローンできるように、各シェルは自身のディレクトリと、起動後に変更したエクスポート済みの変数（手動でエクスポートしたシークレットを含む）をiTerm2に知らせます。iTerm2はこれらをメモリ内にのみ保持し、ディスクに書き込むことはありません。SSH統合では、これらはSSH接続の内部で送られます。tmuxでは何も報告されません。これは今後起動するシェルに適用され、「設定」でオフにできます。"
+            "value" : "オンにすると、シェルは現在のディレクトリと環境変数の変更をiTerm2に知らせます。iTerm2はこれらをメモリ内にのみ保持します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "명령이 실행 중일 때도 언제든지 세션을 클론할 수 있도록, 각 셸은 자신의 디렉토리와 셸이 시작된 후 변경한 내보낸 변수(직접 내보낸 비밀 정보 포함)를 iTerm2에 알립니다. iTerm2는 이를 메모리에만 보관하며 디스크에 절대 기록하지 않습니다. SSH 통합을 사용하면 이 정보는 SSH 연결 안에서 전송됩니다. tmux에서는 아무것도 보고되지 않습니다. 이는 지금부터 시작되는 셸에 적용되며, 설정에서 끌 수 있습니다."
+            "value" : "켜면 셸이 현재 디렉토리와 환경 변수의 모든 변경 사항을 iTerm2에 알립니다. iTerm2는 이를 메모리에만 보관합니다."
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supaya anda boleh mengklon sesi pada bila-bila masa, walaupun semasa arahan sedang berjalan, setiap cangkerang memberitahu iTerm2 direktorinya dan pemboleh ubah dieksport yang telah anda ubah sejak ia bermula, termasuk sebarang rahsia yang anda eksport secara manual. iTerm2 hanya menyimpannya dalam memori dan tidak pernah menulisnya ke cakera. Melalui Integrasi SSH, maklumat ini dihantar di dalam sambungan SSH. Tiada apa-apa dilaporkan dalam tmux. Ini terpakai pada cangkerang yang dimulakan mulai sekarang, dan anda boleh mematikannya dalam Seting."
+            "value" : "Apabila diaktifkan, cangkerang anda akan memberitahu iTerm2 direktori semasanya dan sebarang perubahan pada pemboleh ubah persekitaran. iTerm2 hanya menyimpannya dalam memori."
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For at du skal kunne klone en økt når som helst, også mens en kommando kjører, forteller hvert skall iTerm2 mappen sin og de eksporterte variablene du har endret siden det startet, inkludert eventuelle hemmeligheter du har eksportert for hånd. iTerm2 holder dem bare i minnet og skriver dem aldri til disk. Med SSH-integrering sendes de inne i SSH-tilkoblingen. Ingenting rapporteres i tmux. Dette gjelder skall som startes fra nå av, og du kan slå det av i Innstillinger."
+            "value" : "Når det er slått på, forteller skallene dine iTerm2 hvilken mappe de er i, og alle endringer i miljøvariabler. iTerm2 holder dem bare i minnet."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Om een sessie op elk moment te kunnen klonen, zelfs terwijl er een commando wordt uitgevoerd, geeft elke shell aan iTerm2 zijn map door en de geëxporteerde variabelen die je sinds de start hebt gewijzigd, inclusief eventuele geheimen die je met de hand hebt geëxporteerd. iTerm2 bewaart ze alleen in het geheugen en schrijft ze nooit naar schijf. Met SSH-integratie worden ze binnen de SSH-verbinding verzonden. In tmux wordt niets doorgegeven. Dit geldt voor shells die vanaf nu worden gestart, en je kunt het uitschakelen in Instellingen."
+            "value" : "Als dit is ingeschakeld, geven je shells hun huidige map en alle wijzigingen in omgevingsvariabelen door aan iTerm2. iTerm2 bewaart ze alleen in het geheugen."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aby można było sklonować sesję w dowolnej chwili, nawet gdy działa polecenie, każda powłoka przekazuje iTerm2 swój katalog i wyeksportowane zmienne, które zmieniłeś od jej uruchomienia, w tym wszelkie sekrety wyeksportowane przez Ciebie ręcznie. iTerm2 przechowuje je tylko w pamięci i nigdy nie zapisuje ich na dysku. Przy integracji SSH są przesyłane wewnątrz połączenia SSH. W tmux nic nie jest przekazywane. Dotyczy to powłok uruchomionych od teraz, a wyłączyć to możesz w Ustawieniach."
+            "value" : "Po włączeniu twoje powłoki będą przekazywać iTerm2 swój bieżący katalog i wszelkie zmiany zmiennych środowiskowych. iTerm2 przechowuje te dane tylko w pamięci."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para que você possa clonar uma sessão a qualquer momento, mesmo enquanto um comando está em execução, cada shell informa ao iTerm2 seu diretório e as variáveis exportadas que você alterou desde que ele foi iniciado, incluindo quaisquer segredos que você tenha exportado manualmente. O iTerm2 os mantém apenas na memória e nunca os grava em disco. Com a Integração SSH, eles trafegam dentro da conexão SSH. Nada é informado no tmux. Isso se aplica a shells iniciados a partir de agora, e você pode desativar isso em Ajustes."
+            "value" : "Quando ativado, seus shells informarão ao iTerm2 o diretório atual deles e quaisquer alterações nas variáveis de ambiente. O iTerm2 mantém essas informações apenas na memória."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para poder clonar uma sessão a qualquer momento, mesmo enquanto um comando está em execução, cada shell comunica ao iTerm2 o seu diretório e as variáveis exportadas que alterou desde que foi iniciado, incluindo quaisquer segredos que tenha exportado manualmente. O iTerm2 mantém-nos apenas em memória e nunca os grava no disco. Com a Integração SSH, viajam dentro da ligação SSH. Nada é comunicado no tmux. Isto aplica-se aos shells iniciados a partir de agora, e pode desativá-lo nas Definições."
+            "value" : "Quando ativado, os seus shells comunicarão ao iTerm2 o respetivo diretório atual e quaisquer alterações às variáveis de ambiente. O iTerm2 mantém estas informações apenas na memória."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pentru a putea clona o sesiune oricând, chiar și în timp ce rulează o comandă, fiecare shell îi comunică lui iTerm2 directorul său și variabilele exportate pe care le-ați modificat de la pornirea lui, inclusiv orice secrete pe care le-ați exportat manual. iTerm2 le păstrează doar în memorie și nu le scrie niciodată pe disc. Prin integrarea SSH, acestea circulă în interiorul conexiunii SSH. În tmux nu se raportează nimic. Acest lucru se aplică shellurilor pornite de acum înainte și îl puteți dezactiva în Configurări."
+            "value" : "Când este activată, shellurile dvs. îi vor comunica lui iTerm2 directorul lor curent și orice modificare a variabilelor de mediu. iTerm2 le păstrează doar în memorie."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Чтобы сеанс можно было клонировать в любой момент, даже во время выполнения команды, каждая оболочка сообщает iTerm2 свой каталог и экспортированные переменные, которые вы изменили с момента её запуска, включая любые секреты, экспортированные вами вручную. iTerm2 хранит их только в памяти и никогда не записывает на диск. При интеграции с SSH они передаются внутри SSH-соединения. В tmux ничего не сообщается. Это относится к оболочкам, запущенным с этого момента, и вы можете отключить это в Настройках."
+            "value" : "Когда функция включена, ваши оболочки будут сообщать iTerm2 свой текущий каталог и любые изменения переменных окружения. iTerm2 хранит эти данные только в памяти."
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aby bolo možné reláciu kedykoľvek klonovať, aj keď beží príkaz, každý shell oznamuje iTerm2 svoj adresár a exportované premenné, ktoré ste od jeho spustenia zmenili, vrátane tajných údajov, ktoré ste exportovali ručne. iTerm2 ich uchováva iba v pamäti a nikdy ich nezapisuje na disk. Pri integrácii SSH sa prenášajú vnútri spojenia SSH. V tmux sa nič neoznamuje. Platí to pre shelly spustené od tejto chvíle a v Nastaveniach to môžete vypnúť."
+            "value" : "Po zapnutí budú vaše shelly oznamovať iTerm2 svoj aktuálny adresár a všetky zmeny premenných prostredia. iTerm2 tieto údaje uchováva iba v pamäti."
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Da lahko sejo klonirate kadar koli, tudi med izvajanjem ukaza, vsaka lupina sporoči iTerm2 svojo mapo in izvožene spremenljivke, ki ste jih spremenili od njenega zagona, vključno z vsemi skrivnostmi, ki ste jih izvozili ročno. iTerm2 jih hrani samo v pomnilniku in jih nikoli ne zapiše na disk. Pri integraciji SSH potujejo znotraj povezave SSH. V tmuxu se ne sporoča nič. To velja za lupine, zagnane od zdaj naprej, in to lahko izklopite v Nastavitvah."
+            "value" : "Ko je funkcija vklopljena, bodo vaše lupine iTerm2 sporočale svojo trenutno mapo in vse spremembe spremenljivk okolja. iTerm2 te podatke hrani samo v pomnilniku."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "För att du ska kunna klona en session när som helst, även medan ett kommando körs, berättar varje skal för iTerm2 vilken katalog det är i och vilka exporterade variabler du har ändrat sedan det startade, inklusive eventuella hemligheter du har exporterat för hand. iTerm2 håller dem bara i minnet och skriver dem aldrig till disk. Med SSH-integrering skickas de inuti SSH-anslutningen. Inget rapporteras i tmux. Detta gäller skal som startas från och med nu, och du kan stänga av det i Inställningar."
+            "value" : "När det är påslaget berättar dina skal för iTerm2 vilken katalog de är i och alla ändringar av miljövariabler. iTerm2 håller dem bara i minnet."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เพื่อให้คุณโคลนเซสชั่นได้ทุกเมื่อ แม้ขณะที่คำสั่งกำลังทำงานอยู่ เชลล์แต่ละตัวจะแจ้ง iTerm2 ถึงไดเรกทอรีของตนและตัวแปรที่ export ไว้ซึ่งคุณเปลี่ยนแปลงตั้งแต่เชลล์เริ่มทำงาน รวมถึงข้อมูลลับใดๆ ที่คุณ export ด้วยตนเอง iTerm2 จะเก็บข้อมูลเหล่านี้ไว้ในหน่วยความจำเท่านั้น และจะไม่เขียนลงดิสก์เลย เมื่อใช้การผสานรวม SSH ข้อมูลจะถูกส่งภายในการเชื่อมต่อ SSH ไม่มีการรายงานใดๆ ใน tmux การตั้งค่านี้มีผลกับเชลล์ที่เริ่มทำงานนับจากนี้ และคุณปิดได้ในการตั้งค่า"
+            "value" : "เมื่อเปิดใช้ เชลล์ของคุณจะแจ้ง iTerm2 ถึงไดเรกทอรีปัจจุบันของตนและการเปลี่ยนแปลงใดๆ ของตัวแปรสภาพแวดล้อม iTerm2 จะเก็บข้อมูลเหล่านี้ไว้ในหน่วยความจำเท่านั้น"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bir komut çalışırken bile oturumu istediğiniz zaman klonlayabilmeniz için her kabuk, iTerm2’ye dizinini ve başladığından beri değiştirdiğiniz dışa aktarılan değişkenleri, elle dışa aktardığınız gizli bilgiler de dahil olmak üzere bildirir. iTerm2 bunları yalnızca bellekte tutar ve asla diske yazmaz. SSH Entegrasyonu ile bunlar SSH bağlantısının içinde iletilir. tmux’ta hiçbir şey bildirilmez. Bu, şu andan itibaren başlatılan kabuklar için geçerlidir ve Ayarlar’dan kapatabilirsiniz."
+            "value" : "Açıldığında, kabuklarınız iTerm2’ye geçerli dizinlerini ve ortam değişkenlerindeki tüm değişiklikleri bildirir. iTerm2 bunları yalnızca bellekte tutar."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Щоб сеанс можна було клонувати будь-коли, навіть під час виконання команди, кожен командний процесор повідомляє iTerm2 свій каталог і експортовані змінні, які ви змінили після його запуску, зокрема будь-які секрети, експортовані вами вручну. iTerm2 зберігає їх лише в пам’яті й ніколи не записує на диск. З інтеграцією з SSH вони передаються всередині SSH-з’єднання. У tmux нічого не повідомляється. Це стосується командних процесорів, запущених відтепер, і ви можете вимкнути це в Параметрах."
+            "value" : "Коли функцію ввімкнено, ваші командні процесори повідомлятимуть iTerm2 свій поточний каталог і будь-які зміни змінних середовища. iTerm2 зберігає ці дані лише в пам’яті."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Để bạn có thể nhân bản một phiên bất cứ lúc nào, kể cả khi một lệnh đang chạy, mỗi shell sẽ cho iTerm2 biết thư mục của nó và các biến đã export mà bạn đã thay đổi kể từ khi shell khởi động, bao gồm mọi bí mật bạn đã export thủ công. iTerm2 chỉ giữ chúng trong bộ nhớ và không bao giờ ghi chúng xuống ổ đĩa. Qua Tích hợp SSH, chúng được truyền bên trong kết nối SSH. Không có gì được báo cáo trong tmux. Điều này áp dụng cho các shell khởi động từ bây giờ, và bạn có thể tắt nó trong Cài đặt."
+            "value" : "Khi được bật, các shell của bạn sẽ cho iTerm2 biết thư mục hiện tại của chúng và mọi thay đổi đối với biến môi trường. iTerm2 chỉ giữ các thông tin này trong bộ nhớ."
           }
         },
         "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为咗可以随时克隆会话（就算有命令运行紧都得），每个 shell 都会话俾 iTerm2 知佢嘅目录，同埋自佢启动之后你改过嘅导出变量，包括你手动导出嘅任何机密资料。iTerm2 只会将佢哋保存喺内存入面，永远唔会写入磁盘。用 SSH 集成嘅时候，佢哋喺 SSH 连接入面传送。喺 tmux 入面乜都唔会报告。呢个设定适用于由而家开始启动嘅 shell，你可以喺“设置”入面关闭佢。"
+            "value" : "打开之后，你嘅 shell 会话俾 iTerm2 知佢哋而家嘅目录，同埋环境变量嘅任何改动。iTerm2 只会将佢哋保存喺内存入面。"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "為了能隨時克隆工作階段（即使指令正在執行），每個 shell 都會告訴 iTerm2 它的目錄，以及自它啟動以來你更改過的匯出變數，包括你手動匯出的任何機密資訊。iTerm2 只會將它們保存在記憶體中，絕不會寫入磁碟。透過 SSH 整合時，它們會在 SSH 連線內部傳送。在 tmux 中不會回報任何內容。這適用於從現在起啟動的 shell，你可以在「設定」中關閉它。"
+            "value" : "開啟後，你的 shell 會告訴 iTerm2 它們目前的目錄，以及環境變數的任何變更。iTerm2 只會將這些資訊保存在記憶體中。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "为了能随时克隆会话（即使命令正在运行），每个 shell 都会告诉 iTerm2 它的目录以及自它启动以来你更改过的导出变量，包括你手动导出的任何机密信息。iTerm2 只将它们保存在内存中，绝不会写入磁盘。通过 SSH 集成时，它们在 SSH 连接内部传输。在 tmux 中不会报告任何内容。这适用于从现在起启动的 shell，你可以在“设置”中关闭它。"
+            "value" : "开启后，你的 shell 会告诉 iTerm2 它们当前的目录以及环境变量的任何更改。iTerm2 只将这些信息保存在内存中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "為了能隨時克隆工作階段（即使指令正在執行），每個 shell 都會告訴 iTerm2 它的目錄，以及自它啟動以來你更改過的匯出變數，包括你手動匯出的任何機密資訊。iTerm2 只會將它們保存在記憶體中，絕不會寫入磁碟。透過 SSH 整合時，它們會在 SSH 連線內部傳送。在 tmux 中不會回報任何內容。這適用於從現在起啟動的 shell，你可以在「設定」中關閉它。"
+            "value" : "開啟後，你的 shell 會告訴 iTerm2 它們目前的目錄，以及環境變數的任何變更。iTerm2 只會將這些資訊保存在記憶體中。"
           }
         }
       }
@@ -439944,259 +439944,259 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vols permetre que iTerm2 faci el seguiment dels entorns dels teus intèrprets d’ordres?"
+            "value" : "Vols activar “Clona la sessió”?"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Povolit iTerm2 sledovat prostředí vašich shellů?"
+            "value" : "Zapnout „Klonovat relaci“?"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vil du lade iTerm2 holde styr på dine shells’ miljøer?"
+            "value" : "Vil du slå “Klon session” til?"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iTerm2 die Umgebungen Ihrer Shells verfolgen lassen?"
+            "value" : "„Sitzung klonen“ einschalten?"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Να επιτρέπεται στο iTerm2 να παρακολουθεί τα περιβάλλοντα των κελυφών σας;"
+            "value" : "Ενεργοποίηση της «Κλωνοποίησης συνεδρίας»;"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Let iTerm2 keep track of your shells’ environments?"
+            "value" : "Turn on Clone Session?"
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Let iTerm2 keep track of your shells’ environments?"
+            "value" : "Turn on Clone Session?"
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Let iTerm2 keep track of your shells’ environments?"
+            "value" : "Turn on Clone Session?"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Let iTerm2 keep track of your shells’ environments?"
+            "value" : "Turn on Clone Session?"
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Let iTerm2 keep track of your shells’ environments?"
+            "value" : "Turn on Clone Session?"
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Let iTerm2 keep track of your shells’ environments?"
+            "value" : "Turn on Clone Session?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Permitir que iTerm2 lleve un registro de los entornos de tus shells?"
+            "value" : "¿Activar “Clonar sesión”?"
           }
         },
         "es-419" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Permitir que iTerm2 lleve un registro de los entornos de tus shells?"
+            "value" : "¿Activar “Clonar sesión”?"
           }
         },
         "es-US" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Permitir que iTerm2 lleve un registro de los entornos de tus shells?"
+            "value" : "¿Activar “Clonar sesión”?"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sallitaanko iTerm2:n seurata komentotulkkiesi ympäristöjä?"
+            "value" : "Laitetaanko ”Kloonaa istunto” päälle?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser iTerm2 à suivre les environnements de vos shells ?"
+            "value" : "Activer « Cloner la session » ?"
           }
         },
         "fr-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser iTerm2 à suivre les environnements de vos shells?"
+            "value" : "Activer « Cloner la session »?"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iTerm2 को अपने शेल के एनवायरनमेंट पर नज़र रखने दें?"
+            "value" : "“सत्र क्लोन करें” चालू करें?"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dopustiti iTerm2 da prati okruženja vaših ljuski?"
+            "value" : "Uključiti „Kloniraj sesiju”?"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Engedélyezi, hogy az iTerm2 nyomon kövesse a shelljei környezetét?"
+            "value" : "Bekapcsolja a „Munkamenet klónozása” funkciót?"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Izinkan iTerm2 melacak lingkungan shell Anda?"
+            "value" : "Nyalakan “Klon Sesi”?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consentire a iTerm2 di tenere traccia degli ambienti delle tue shell?"
+            "value" : "Attivare “Clona sessione”?"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iTerm2にシェルの環境を追跡させますか？"
+            "value" : "「セッションをクローン」をオンにしますか？"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iTerm2가 셸의 환경을 추적하도록 허용하겠습니까?"
+            "value" : "‘세션 클론’을 켜겠습니까?"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Benarkan iTerm2 menjejak persekitaran cangkerang anda?"
+            "value" : "Aktifkan “Klon Sesi”?"
           }
         },
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vil du la iTerm2 holde oversikt over skallenes miljøer?"
+            "value" : "Vil du slå på «Klon økt»?"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iTerm2 de omgevingen van je shells laten bijhouden?"
+            "value" : "‘Kloon sessie’ inschakelen?"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pozwolić iTerm2 śledzić środowiska Twoich powłok?"
+            "value" : "Włączyć funkcję „Klonuj sesję”?"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permitir que o iTerm2 acompanhe os ambientes dos seus shells?"
+            "value" : "Ativar “Clonar sessão”?"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permitir que o iTerm2 acompanhe os ambientes dos seus shells?"
+            "value" : "Ativar “Clonar sessão”?"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permiteți iTerm2 să urmărească mediile shellurilor dvs.?"
+            "value" : "Activați funcția „Clonați sesiunea”?"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Разрешить iTerm2 отслеживать окружение ваших оболочек?"
+            "value" : "Включить «Клонировать сеанс»?"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Povoliť iTerm2 sledovať prostredia vašich shellov?"
+            "value" : "Zapnúť funkciu „Klonovať reláciu“?"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ali želite iTerm2 dovoliti, da spremlja okolja vaših lupin?"
+            "value" : "Vklopim funkcijo »Kloniraj sejo«?"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vill du låta iTerm2 hålla reda på dina skals miljöer?"
+            "value" : "Vill du slå på ”Klona session”?"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "อนุญาตให้ iTerm2 ติดตามสภาพแวดล้อมของเชลล์ของคุณหรือไม่"
+            "value" : "เปิดใช้ “โคลนเซสชั่น” หรือไม่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "iTerm2’nin kabuklarınızın ortamlarını izlemesine izin verilsin mi?"
+            "value" : "“Oturumu Klonla” açılsın mı?"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дозволити iTerm2 відстежувати середовища ваших командних процесорів?"
+            "value" : "Увімкнути «Клонувати сеанс»?"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cho phép iTerm2 theo dõi môi trường của các shell của bạn?"
+            "value" : "Bật “Nhân bản phiên”?"
           }
         },
         "yue-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "俾 iTerm2 追踪你啲 shell 嘅环境？"
+            "value" : "打开“克隆会话”？"
           }
         },
         "zh-HK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允許 iTerm2 追蹤你的 shell 環境嗎？"
+            "value" : "要開啟「克隆工作階段」嗎？"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允许 iTerm2 跟踪你的 shell 的环境吗？"
+            "value" : "要开启“克隆会话”吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "允許 iTerm2 追蹤你的 shell 環境嗎？"
+            "value" : "要開啟「克隆工作階段」嗎？"
           }
         }
       }

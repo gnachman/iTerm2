@@ -62,7 +62,7 @@ final class CloneSessionMenuTests: XCTestCase, iTermWarningHandler {
         answers = [.alertSecondButtonReturn]
         choose()
         XCTAssertEqual(warnings.count, 1)
-        XCTAssertTrue(warnings[0].contains("secrets"), "It says what it would collect")
+        XCTAssertTrue(warnings[0].contains("environment variables"), "It says what it would collect")
         XCTAssertFalse(iTermPreferences.bool(forKey: kPreferenceKeyTrackShellStateForCloning))
         XCTAssertEqual(duplicates, 0)
     }
