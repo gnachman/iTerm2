@@ -15,12 +15,17 @@ final class PreferencesSearchTests: XCTestCase {
     override func setUp() {
         super.setUp()
         // Fixed, so the tests don’t depend on the language of the machine running them.
-        engine = iTermPreferencesSearchEngine(stemming: true)
+        engine = Self.makeEngine("en")
     }
 
     override func tearDown() {
         engine = nil
         super.tearDown()
+    }
+
+    /// An engine that stems as for `localization`, or doesn't stem when it's nil.
+    private static func makeEngine(_ localization: String?) -> iTermPreferencesSearchEngine {
+        return iTermPreferencesSearchEngine(stemmer: localization.flatMap { PreferencesSearchStemmer(localization: $0) })
     }
 
     private func document(_ displayName: String,
@@ -374,7 +379,7 @@ final class PreferencesSearchTests: XCTestCase {
             for _ in 0..<offset {
                 _ = document("unused", identifier: "unused")
             }
-            engine = iTermPreferencesSearchEngine(stemming: true)
+            engine = Self.makeEngine("en")
             let shared = (0..<5).map { _ in document("Zebra", identifier: "shared") }
             let other = document("Zebra crossing", identifier: "other")
             let indexed = shared + [other]
@@ -399,7 +404,7 @@ final class PreferencesSearchTests: XCTestCase {
             for _ in 0..<offset {
                 _ = document("unused", identifier: "unused")
             }
-            engine = iTermPreferencesSearchEngine(stemming: true)
+            engine = Self.makeEngine("en")
             let indexed = (0..<5).map { _ in document("Zebra", identifier: "shared") }
                 + [document("Zebra crossing", identifier: "other")]
             let reference = NSMutableDictionary()
@@ -429,7 +434,7 @@ final class PreferencesSearchTests: XCTestCase {
         let precomposed = "\u{304C}"
         let decomposed = "\u{304B}\u{3099}"
         for precomposedFirst in [true, false] {
-            engine = iTermPreferencesSearchEngine(stemming: true)
+            engine = Self.makeEngine("en")
             let pre = document(precomposed, identifier: "pre")
             let dec = document(decomposed, identifier: "dec")
             if precomposedFirst {
@@ -463,14 +468,14 @@ final class PreferencesSearchTests: XCTestCase {
 
     // “running” isn’t a prefix of “run”; only its stem finds the document.
     func testStemmingFindsInflectedWords() {
-        engine = iTermPreferencesSearchEngine(stemming: true)
+        engine = Self.makeEngine("en")
         index(document("run", identifier: "id1"))
 
         XCTAssertEqual(identifiersMatching("running"), ["id1"])
     }
 
     func testWithoutStemmingOnlyPrefixesMatch() {
-        engine = iTermPreferencesSearchEngine(stemming: false)
+        engine = Self.makeEngine(nil)
         index(document("run", identifier: "id1"),
               document("running", identifier: "id2"))
 
@@ -478,27 +483,45 @@ final class PreferencesSearchTests: XCTestCase {
         XCTAssertEqual(identifiersMatching("run"), ["id1", "id2"])
     }
 
-    // Porter cuts the Italian “parte” to “part”, which as a prefix finds “partizione”.
-    func testTurningOffStemmingDropsMatchesFromOverStemming() {
-        engine = iTermPreferencesSearchEngine(stemming: true)
-        index(document("Parte superiore", identifier: "id1"),
-              document("Partizione", identifier: "id2"))
-        XCTAssertEqual(identifiersMatching("parte"), ["id1", "id2"])
-
-        engine = iTermPreferencesSearchEngine(stemming: false)
-        index(document("Parte superiore", identifier: "id1"),
-              document("Partizione", identifier: "id2"))
-        XCTAssertEqual(identifiersMatching("parte"), ["id1"])
+    // Each language is stemmed with its own rules: “Farben” isn’t a prefix of “Farbe”.
+    func testStemsTheLanguageOfTheLocalization() {
+        engine = Self.makeEngine("de")
+        index(document("Farbe", identifier: "id1"))
+        XCTAssertEqual(identifiersMatching("Farben"), ["id1"])
     }
 
-    func testStemmingOnlyForEnglishLocalizations() {
-        for localization in ["en", "en-GB", "en-AU", "en_US"] {
-            XCTAssertTrue(PreferencesSearchStemming.usesStemming(forLocalization: localization), localization)
-        }
-        for localization in ["de", "fr-CA", "es-419", "pt-BR", "ja", "zh-Hans", "yue-Hans"] {
-            XCTAssertFalse(PreferencesSearchStemming.usesStemming(forLocalization: localization), localization)
-        }
-        XCTAssertFalse(PreferencesSearchStemming.usesStemming(forLocalization: nil))
+    // A suffix the stemmer knows only with its accents: stemmed without them, “алгеброй” keeps
+    // “ои” and misses “алгебра”.
+    func testStemsAccentedQueriesBeforeRemovingAccents() {
+        engine = Self.makeEngine("ru")
+        index(document("Алгебра", identifier: "id1"))
+        XCTAssertEqual(identifiersMatching("алгеброй"), ["id1"])
+    }
+
+    // Another form of the word, typed without accents (“беднейшее” as “беднеишее”), finds the
+    // document only by the stem of its unaccented words: the accented word stems to “бедн”.
+    func testStemsUnaccentedQueries() {
+        engine = Self.makeEngine("ru")
+        index(document("беднейшей", identifier: "id1"))
+        XCTAssertEqual(identifiersMatching("беднеишее"), ["id1"])
+    }
+
+    // A word beside unspaced text is stemmed as written too. Stemmed without its accents,
+    // “алгеброй” would become “алгебро”, which doesn’t find “алгебра”.
+    func testStemsWordsBesideUnspacedTextAsWritten() {
+        engine = Self.makeEngine("ru")
+        index(document("Алгебра 背景色を変更", identifier: "id1"),
+              document("Алгебра", identifier: "id2"))
+        XCTAssertEqual(identifiersMatching("алгеброй 背景色"), ["id1"])
+    }
+
+    // Quoted phrases are compared word for word, not by stem.
+    func testQuotedPhrasesAreNotStemmed() {
+        engine = Self.makeEngine("fr")
+        index(document("Fenêtres", identifier: "id1"),
+              document("Fenêtre", identifier: "id2"))
+        XCTAssertEqual(identifiersMatching("\"fenêtres\""), ["id1"])
+        XCTAssertEqual(identifiersMatching("fenêtres"), ["id1", "id2"])
     }
 
     // MARK: - Normalization
@@ -623,7 +646,7 @@ final class PreferencesSearchTests: XCTestCase {
     // When documents share an identifier, the one kept must be one that passed every filter.
     func testDuplicateIdentifierKeepsADocumentThatPassesTheLiteralFilter() {
         for _ in 0..<20 {
-            engine = iTermPreferencesSearchEngine(stemming: true)
+            engine = Self.makeEngine("en")
             index(document("foo bar", identifier: "id1"),
                   document("foo baz", identifier: "id1"))
             XCTAssertEqual(identifiersMatching("foo \"baz\""), ["id1"])

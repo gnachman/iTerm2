@@ -37,7 +37,6 @@
 #import "iTermTuple.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermVariableScope.h"
-#import "PorterStemmer/objc/PorterStemmer.h"
 #import "NSArray+iTerm.h"
 #import "NSAttributedString+PSM.h"
 #import "NSData+iTerm.h"
@@ -2694,13 +2693,9 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
 }
 
 - (NSArray<NSString *> *)it_normalizedTokens {
-    NSMutableArray<NSString *> *tokens = [NSMutableArray array];
-    [self enumerateSubstringsInRange:NSMakeRange(0, self.length)
-                             options:NSStringEnumerationByWords
-                          usingBlock:^(NSString * _Nullable substring, NSRange substringRange, NSRange enclosingRange, BOOL * _Nonnull stop) {
-        [tokens addObject:[substring it_normalized]];
+    return [[iTermPreferencesSearchNormalization wordsInString:self] mapWithBlock:^id _Nullable(NSString *word) {
+        return [word it_normalized];
     }];
-    return tokens;
 }
 
 - (iTermTuple<NSArray<NSString *> *, NSString *> *)queryBySplittingLiteralPhrases {
@@ -3236,14 +3231,6 @@ static int iTermKittyDiacriticIndex(UTF32Char c) {
     // SwiftyMarkdown doesn't support escaped backslashes.
     NSString *escaped = [self stringByReplacingOccurrencesOfString:@"`" withString:@"\\`"];
     return [NSString stringWithFormat:@"`%@`", escaped];
-}
-
-- (NSString *)it_stem {
-    if (self.length == 0) {
-        return @"";
-    }
-    NSString *normalized = [self it_normalized];
-    return [PorterStemmer stemFromString:normalized];
 }
 
 - (ScreenCharArray *)asScreenCharArray {

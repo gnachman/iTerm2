@@ -7,6 +7,31 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		73BCA89C0F5E2D3D81AECFBE /* libstemmer_utf8.c in Sources */ = {isa = PBXBuildFile; fileRef = 842EFF38677F123FDC770F3C /* libstemmer_utf8.c */; };
+		FAB200D8C660F34DEA509074 /* api.c in Sources */ = {isa = PBXBuildFile; fileRef = 3434FAD4A95718E67B80A6DE /* api.c */; };
+		9A18F74BC426A386AB04B2E8 /* snowball_runtime.c in Sources */ = {isa = PBXBuildFile; fileRef = 730EAD7B11DB24B282444BA8 /* snowball_runtime.c */; };
+		52C1825090310EBDB8DB95ED /* stem_UTF_8_catalan.c in Sources */ = {isa = PBXBuildFile; fileRef = 9BDD22154FBB1FA988A634C7 /* stem_UTF_8_catalan.c */; };
+		09C521E99953463345A2B587 /* stem_UTF_8_czech.c in Sources */ = {isa = PBXBuildFile; fileRef = BED123050615968F2C6F6666 /* stem_UTF_8_czech.c */; };
+		66F2156FE0D68B020B04D0E2 /* stem_UTF_8_danish.c in Sources */ = {isa = PBXBuildFile; fileRef = 8A15BE8F32BEC1DFA72D1295 /* stem_UTF_8_danish.c */; };
+		0B257EBB24E5A5EAE1BAD7E5 /* stem_UTF_8_dutch.c in Sources */ = {isa = PBXBuildFile; fileRef = 3CFA1B44515C8D34693781F5 /* stem_UTF_8_dutch.c */; };
+		BD995B289C539A1BC7DF7E84 /* stem_UTF_8_english.c in Sources */ = {isa = PBXBuildFile; fileRef = EAA41ED737AA654BF39C3D0D /* stem_UTF_8_english.c */; };
+		325BCCE8D0F85D67876FE89E /* stem_UTF_8_finnish.c in Sources */ = {isa = PBXBuildFile; fileRef = 9F9A8A4B23239A004C52DCCC /* stem_UTF_8_finnish.c */; };
+		3E8E67D703229D6D11AF9798 /* stem_UTF_8_french.c in Sources */ = {isa = PBXBuildFile; fileRef = A881907072495D0F91E52EC9 /* stem_UTF_8_french.c */; };
+		0D3BD2F782D1AB00E4CE66B2 /* stem_UTF_8_german.c in Sources */ = {isa = PBXBuildFile; fileRef = FB9BDBC46EA11976B528FBA8 /* stem_UTF_8_german.c */; };
+		9B2FA2077F0DBB1EB3C844F7 /* stem_UTF_8_greek.c in Sources */ = {isa = PBXBuildFile; fileRef = CB4472BF9D4EEE350BF5882D /* stem_UTF_8_greek.c */; };
+		54094FEC3590F65DE4473D5E /* stem_UTF_8_hindi.c in Sources */ = {isa = PBXBuildFile; fileRef = E3E47B219D179D1DBF896540 /* stem_UTF_8_hindi.c */; };
+		BB1B3478CEB0779C8761F637 /* stem_UTF_8_hungarian.c in Sources */ = {isa = PBXBuildFile; fileRef = 3BAB00FC67695ACE28DC8E73 /* stem_UTF_8_hungarian.c */; };
+		9CD8466DF4444F7207D7279E /* stem_UTF_8_indonesian.c in Sources */ = {isa = PBXBuildFile; fileRef = 43BA2E6B8AD616817FB909EB /* stem_UTF_8_indonesian.c */; };
+		FA270CEFDE82DCA25811B5C0 /* stem_UTF_8_italian.c in Sources */ = {isa = PBXBuildFile; fileRef = 48BAC19B229A89A3A1A0C9B2 /* stem_UTF_8_italian.c */; };
+		7C9120D175CB4FD9E8EA53B2 /* stem_UTF_8_norwegian.c in Sources */ = {isa = PBXBuildFile; fileRef = 0397B334FAA4369E096AA36E /* stem_UTF_8_norwegian.c */; };
+		8C16B54C7A6D04B5AAA83B6B /* stem_UTF_8_polish.c in Sources */ = {isa = PBXBuildFile; fileRef = 306373964B28985E107254CB /* stem_UTF_8_polish.c */; };
+		3192D2D802877FF0C7266A85 /* stem_UTF_8_portuguese.c in Sources */ = {isa = PBXBuildFile; fileRef = EEB0D3024E5D85D69272B345 /* stem_UTF_8_portuguese.c */; };
+		8A34614504E0CB8A4E426676 /* stem_UTF_8_romanian.c in Sources */ = {isa = PBXBuildFile; fileRef = 8B088D872D6D8546282A3ECA /* stem_UTF_8_romanian.c */; };
+		417EC589B9924D1474E03DAB /* stem_UTF_8_russian.c in Sources */ = {isa = PBXBuildFile; fileRef = 7A50A8885DD8B193CA9C565F /* stem_UTF_8_russian.c */; };
+		81839985F6F2A959CF52C206 /* stem_UTF_8_spanish.c in Sources */ = {isa = PBXBuildFile; fileRef = 8C02D999AC95F47F3B2CF490 /* stem_UTF_8_spanish.c */; };
+		B188CE827DBE78137DC83C52 /* stem_UTF_8_swedish.c in Sources */ = {isa = PBXBuildFile; fileRef = ACA7EBBBFD89350109CFDF54 /* stem_UTF_8_swedish.c */; };
+		17C9014FDD9BDC72A269021E /* stem_UTF_8_turkish.c in Sources */ = {isa = PBXBuildFile; fileRef = 9F6EDD263F4DD3C8259E3437 /* stem_UTF_8_turkish.c */; };
+		2E0670A1CEE1B5E91396AC03 /* stem_UTF_8_ukrainian.c in Sources */ = {isa = PBXBuildFile; fileRef = 2BFBE189DFA7197C6BDD0122 /* stem_UTF_8_ukrainian.c */; };
 		01358172D1BFF648647AE1F4 /* iTermMetalCommandQueueProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CF2A51782A3F1BA990E9B33 /* iTermMetalCommandQueueProvider.swift */; };
 		5EFFE2E1AC0C0B3E8B718739 /* SettingsLegacyPageHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E294F1D5A49E8DD55D07A7B /* SettingsLegacyPageHost.swift */; };
 		EE9EB8817A946E589A149F48 /* SettingsPageCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26814156453C8685E20E090A /* SettingsPageCatalog.swift */; };
@@ -1026,7 +1051,7 @@
 		53FF9822209283BE008688D7 /* template_basic_daemon.py in Resources */ = {isa = PBXBuildFile; fileRef = 53FF981F209283BE008688D7 /* template_basic_daemon.py */; };
 		53FF9824209283D2008688D7 /* template_pyenv_daemon.py in Resources */ = {isa = PBXBuildFile; fileRef = 53FF9823209283D2008688D7 /* template_pyenv_daemon.py */; };
 		53FF9826209283D2008688D7 /* template_pyenv_daemon.py in Resources */ = {isa = PBXBuildFile; fileRef = 53FF9823209283D2008688D7 /* template_pyenv_daemon.py */; };
-		54E70F8A269C7951FF1F195C /* PreferencesSearchStemming.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2911399FFD39F260E2A9439D /* PreferencesSearchStemming.swift */; };
+		54E70F8A269C7951FF1F195C /* PreferencesSearchStemmer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2911399FFD39F260E2A9439D /* PreferencesSearchStemmer.swift */; };
 		552A7C6A82E7B335CC24714E /* TabCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = C435AB84B6BB5B7B2072B05F /* TabCommand.swift */; };
 		55C9E0DE76591DE74F41C987 /* iTermUpgradeSafeKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38540557B3E77547B71ED212 /* iTermUpgradeSafeKeychain.swift */; };
 		55CEF9E67A9361F664A9C1FB /* SwiftMigrationHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C8968B2628ED6A65F8E550C /* SwiftMigrationHelpers.swift */; };
@@ -2911,9 +2936,6 @@
 		A68BADFB1E0DD52F00E4BB7B /* Touch Bar Function Keys.png in Resources */ = {isa = PBXBuildFile; fileRef = A68BADF91E0DD52F00E4BB7B /* Touch Bar Function Keys.png */; };
 		A68BADFC1E0DD52F00E4BB7B /* Touch Bar Function Keys@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A68BADFA1E0DD52F00E4BB7B /* Touch Bar Function Keys@2x.png */; };
 		F0BEAE437BE0592FEB425515 /* iTermIntegerNumberFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82E0EDBD7D70FE999994E2BD /* iTermIntegerNumberFormatter.swift */; };
-		A68BE8B22DE1430F002DD513 /* PorterStemmer.m in Sources */ = {isa = PBXBuildFile; fileRef = A68BE8AB2DE1430F002DD513 /* PorterStemmer.m */; };
-		A68BE8B32DE1430F002DD513 /* porter.c in Sources */ = {isa = PBXBuildFile; fileRef = A68BE8A92DE1430F002DD513 /* porter.c */; };
-		A68BE8B42DE1430F002DD513 /* PorterStemmer.h in Headers */ = {isa = PBXBuildFile; fileRef = A68BE8AA2DE1430F002DD513 /* PorterStemmer.h */; };
 		A68BE9262DE27DB3002DD513 /* PlaygroundTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68BE9252DE27DA3002DD513 /* PlaygroundTextView.swift */; };
 		A68BE9282DE38802002DD513 /* LinkButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68BE9272DE387FE002DD513 /* LinkButton.swift */; };
 		A68BE92A2DE38B41002DD513 /* ICURegexToRailroadConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68BE9292DE38B3E002DD513 /* ICURegexToRailroadConverter.swift */; };
@@ -5241,6 +5263,57 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		812F23845C80977973BB834F /* libstemmer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = libstemmer.h; sourceTree = "<group>"; };
+		842EFF38677F123FDC770F3C /* libstemmer_utf8.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = libstemmer_utf8.c; sourceTree = "<group>"; };
+		38E46540A00EBE52CEFCD9F8 /* modules_utf8.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = modules_utf8.h; sourceTree = "<group>"; };
+		3434FAD4A95718E67B80A6DE /* api.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = api.c; sourceTree = "<group>"; };
+		4ACADBFB009FBBA14D383BE8 /* api.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = api.h; sourceTree = "<group>"; };
+		730EAD7B11DB24B282444BA8 /* snowball_runtime.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = snowball_runtime.c; sourceTree = "<group>"; };
+		E7757BE7CC743D7DDFA54F74 /* snowball_runtime.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = snowball_runtime.h; sourceTree = "<group>"; };
+		9BDD22154FBB1FA988A634C7 /* stem_UTF_8_catalan.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_catalan.c; sourceTree = "<group>"; };
+		B8D2DF58887F0BBDC470128A /* stem_UTF_8_catalan.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_catalan.h; sourceTree = "<group>"; };
+		BED123050615968F2C6F6666 /* stem_UTF_8_czech.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_czech.c; sourceTree = "<group>"; };
+		9E5D34674BC77A2D43948294 /* stem_UTF_8_czech.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_czech.h; sourceTree = "<group>"; };
+		8A15BE8F32BEC1DFA72D1295 /* stem_UTF_8_danish.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_danish.c; sourceTree = "<group>"; };
+		BC15925E9EED9D03BA188B61 /* stem_UTF_8_danish.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_danish.h; sourceTree = "<group>"; };
+		3CFA1B44515C8D34693781F5 /* stem_UTF_8_dutch.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_dutch.c; sourceTree = "<group>"; };
+		232FB024A03DFAB18C920D1B /* stem_UTF_8_dutch.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_dutch.h; sourceTree = "<group>"; };
+		EAA41ED737AA654BF39C3D0D /* stem_UTF_8_english.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_english.c; sourceTree = "<group>"; };
+		1412EEB44C555E1C2747B05A /* stem_UTF_8_english.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_english.h; sourceTree = "<group>"; };
+		9F9A8A4B23239A004C52DCCC /* stem_UTF_8_finnish.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_finnish.c; sourceTree = "<group>"; };
+		A37DB47173B60EE7286AAC12 /* stem_UTF_8_finnish.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_finnish.h; sourceTree = "<group>"; };
+		A881907072495D0F91E52EC9 /* stem_UTF_8_french.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_french.c; sourceTree = "<group>"; };
+		810D6ABCDA323C0E9AB87018 /* stem_UTF_8_french.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_french.h; sourceTree = "<group>"; };
+		FB9BDBC46EA11976B528FBA8 /* stem_UTF_8_german.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_german.c; sourceTree = "<group>"; };
+		305A08B5D44BC6D51F7A1008 /* stem_UTF_8_german.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_german.h; sourceTree = "<group>"; };
+		CB4472BF9D4EEE350BF5882D /* stem_UTF_8_greek.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_greek.c; sourceTree = "<group>"; };
+		5EC5AF73F2BAADC0B775FD86 /* stem_UTF_8_greek.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_greek.h; sourceTree = "<group>"; };
+		E3E47B219D179D1DBF896540 /* stem_UTF_8_hindi.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_hindi.c; sourceTree = "<group>"; };
+		9B7210EBD619587CE25E36BD /* stem_UTF_8_hindi.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_hindi.h; sourceTree = "<group>"; };
+		3BAB00FC67695ACE28DC8E73 /* stem_UTF_8_hungarian.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_hungarian.c; sourceTree = "<group>"; };
+		B2C34922F1E5DEC22C6B9EB7 /* stem_UTF_8_hungarian.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_hungarian.h; sourceTree = "<group>"; };
+		43BA2E6B8AD616817FB909EB /* stem_UTF_8_indonesian.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_indonesian.c; sourceTree = "<group>"; };
+		B3D9F71D3D5B5F03F0D2462E /* stem_UTF_8_indonesian.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_indonesian.h; sourceTree = "<group>"; };
+		48BAC19B229A89A3A1A0C9B2 /* stem_UTF_8_italian.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_italian.c; sourceTree = "<group>"; };
+		6CF6C3A3D352E27D6C0DA865 /* stem_UTF_8_italian.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_italian.h; sourceTree = "<group>"; };
+		0397B334FAA4369E096AA36E /* stem_UTF_8_norwegian.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_norwegian.c; sourceTree = "<group>"; };
+		914C036BBB6FD3086186FDD3 /* stem_UTF_8_norwegian.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_norwegian.h; sourceTree = "<group>"; };
+		306373964B28985E107254CB /* stem_UTF_8_polish.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_polish.c; sourceTree = "<group>"; };
+		920B969E414FFC9DBB67BF35 /* stem_UTF_8_polish.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_polish.h; sourceTree = "<group>"; };
+		EEB0D3024E5D85D69272B345 /* stem_UTF_8_portuguese.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_portuguese.c; sourceTree = "<group>"; };
+		1A9F9D6A1288B9AA922C2F2B /* stem_UTF_8_portuguese.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_portuguese.h; sourceTree = "<group>"; };
+		8B088D872D6D8546282A3ECA /* stem_UTF_8_romanian.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_romanian.c; sourceTree = "<group>"; };
+		ADB064B021B763586F8DF3E7 /* stem_UTF_8_romanian.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_romanian.h; sourceTree = "<group>"; };
+		7A50A8885DD8B193CA9C565F /* stem_UTF_8_russian.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_russian.c; sourceTree = "<group>"; };
+		2A5478034D2993DED4EA59FF /* stem_UTF_8_russian.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_russian.h; sourceTree = "<group>"; };
+		8C02D999AC95F47F3B2CF490 /* stem_UTF_8_spanish.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_spanish.c; sourceTree = "<group>"; };
+		A4EDCF2C66C6035EF74C7315 /* stem_UTF_8_spanish.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_spanish.h; sourceTree = "<group>"; };
+		ACA7EBBBFD89350109CFDF54 /* stem_UTF_8_swedish.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_swedish.c; sourceTree = "<group>"; };
+		050FCFD5E698A9CAE4373D9F /* stem_UTF_8_swedish.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_swedish.h; sourceTree = "<group>"; };
+		9F6EDD263F4DD3C8259E3437 /* stem_UTF_8_turkish.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_turkish.c; sourceTree = "<group>"; };
+		D1A67751F8E0BD635878AABF /* stem_UTF_8_turkish.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_turkish.h; sourceTree = "<group>"; };
+		2BFBE189DFA7197C6BDD0122 /* stem_UTF_8_ukrainian.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_ukrainian.c; sourceTree = "<group>"; };
+		5620C74F3D168C1EA9FF59DF /* stem_UTF_8_ukrainian.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_ukrainian.h; sourceTree = "<group>"; };
 		6E294F1D5A49E8DD55D07A7B /* SettingsLegacyPageHost.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsLegacyPageHost.swift; sourceTree = "<group>"; };
 		26814156453C8685E20E090A /* SettingsPageCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsPageCatalog.swift; sourceTree = "<group>"; };
 		B6BBC52560A054743E2F434D /* PointerGeneralPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PointerGeneralPage.swift; sourceTree = "<group>"; };
@@ -5744,7 +5817,7 @@
 		288808F99DB33274E4751B98 /* CompanionPluginClient.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionPluginClient.swift; sourceTree = "<group>"; };
 		28AF992AB875E6786421227B /* iTermScreenshotOnDemandPreview.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermScreenshotOnDemandPreview.swift; sourceTree = "<group>"; };
 		28D5075BE24C51CC802DB7EC /* iTermBrowserPageColorTracker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermBrowserPageColorTracker.swift; sourceTree = "<group>"; };
-		2911399FFD39F260E2A9439D /* PreferencesSearchStemming.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PreferencesSearchStemming.swift; sourceTree = "<group>"; };
+		2911399FFD39F260E2A9439D /* PreferencesSearchStemmer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PreferencesSearchStemmer.swift; sourceTree = "<group>"; };
 		29DFDFBDE88E6EBA2F7859D4 /* iTermOpenQuicklyWindowController+ChangeProfile.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "iTermOpenQuicklyWindowController+ChangeProfile.swift"; sourceTree = "<group>"; };
 		2A08915C92A37F857E391027 /* iTermEventTapBookkeeping.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermEventTapBookkeeping.swift; sourceTree = "<group>"; };
 		2A2A4F72E8C0C105D051F037 /* CompanionAgentActivityNotifier.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionAgentActivityNotifier.swift; sourceTree = "<group>"; };
@@ -7642,12 +7715,6 @@
 		A68ADA0A29D397400008E092 /* Progress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Progress.swift; sourceTree = "<group>"; };
 		A68BADF91E0DD52F00E4BB7B /* Touch Bar Function Keys.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "Touch Bar Function Keys.png"; path = "images/Touch Bar Function Keys.png"; sourceTree = "<group>"; };
 		A68BADFA1E0DD52F00E4BB7B /* Touch Bar Function Keys@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "Touch Bar Function Keys@2x.png"; path = "images/Touch Bar Function Keys@2x.png"; sourceTree = "<group>"; };
-		A68BE8A92DE1430F002DD513 /* porter.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = porter.c; sourceTree = "<group>"; };
-		A68BE8AA2DE1430F002DD513 /* PorterStemmer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PorterStemmer.h; sourceTree = "<group>"; };
-		A68BE8AB2DE1430F002DD513 /* PorterStemmer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PorterStemmer.m; sourceTree = "<group>"; };
-		A68BE8AE2DE1430F002DD513 /* COPYING */ = {isa = PBXFileReference; lastKnownFileType = text; path = COPYING; sourceTree = "<group>"; };
-		A68BE8AF2DE1430F002DD513 /* Nukefile */ = {isa = PBXFileReference; lastKnownFileType = text; path = Nukefile; sourceTree = "<group>"; };
-		A68BE8B02DE1430F002DD513 /* README */ = {isa = PBXFileReference; lastKnownFileType = text; path = README; sourceTree = "<group>"; };
 		A68BE9252DE27DA3002DD513 /* PlaygroundTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaygroundTextView.swift; sourceTree = "<group>"; };
 		A68BE9272DE387FE002DD513 /* LinkButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkButton.swift; sourceTree = "<group>"; };
 		A68BE9292DE38B3E002DD513 /* ICURegexToRailroadConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ICURegexToRailroadConverter.swift; sourceTree = "<group>"; };
@@ -9564,6 +9631,96 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		38EFA09FEAE4AE270FA70F01 /* libstemmer_c */ = {
+			isa = PBXGroup;
+			children = (
+				993A66FBCB713C071EF6118C /* include */,
+				33A6FA3F4FFDE7C0427AA868 /* libstemmer */,
+				C4D70F257519DCB390C9195C /* runtime */,
+				3A5DAF33B8AA260320678803 /* src_c */,
+			);
+			path = libstemmer_c;
+			sourceTree = "<group>";
+		};
+		993A66FBCB713C071EF6118C /* include */ = {
+			isa = PBXGroup;
+			children = (
+				812F23845C80977973BB834F /* libstemmer.h */,
+			);
+			path = include;
+			sourceTree = "<group>";
+		};
+		33A6FA3F4FFDE7C0427AA868 /* libstemmer */ = {
+			isa = PBXGroup;
+			children = (
+				842EFF38677F123FDC770F3C /* libstemmer_utf8.c */,
+				38E46540A00EBE52CEFCD9F8 /* modules_utf8.h */,
+			);
+			path = libstemmer;
+			sourceTree = "<group>";
+		};
+		C4D70F257519DCB390C9195C /* runtime */ = {
+			isa = PBXGroup;
+			children = (
+				3434FAD4A95718E67B80A6DE /* api.c */,
+				4ACADBFB009FBBA14D383BE8 /* api.h */,
+				730EAD7B11DB24B282444BA8 /* snowball_runtime.c */,
+				E7757BE7CC743D7DDFA54F74 /* snowball_runtime.h */,
+			);
+			path = runtime;
+			sourceTree = "<group>";
+		};
+		3A5DAF33B8AA260320678803 /* src_c */ = {
+			isa = PBXGroup;
+			children = (
+				9BDD22154FBB1FA988A634C7 /* stem_UTF_8_catalan.c */,
+				B8D2DF58887F0BBDC470128A /* stem_UTF_8_catalan.h */,
+				BED123050615968F2C6F6666 /* stem_UTF_8_czech.c */,
+				9E5D34674BC77A2D43948294 /* stem_UTF_8_czech.h */,
+				8A15BE8F32BEC1DFA72D1295 /* stem_UTF_8_danish.c */,
+				BC15925E9EED9D03BA188B61 /* stem_UTF_8_danish.h */,
+				3CFA1B44515C8D34693781F5 /* stem_UTF_8_dutch.c */,
+				232FB024A03DFAB18C920D1B /* stem_UTF_8_dutch.h */,
+				EAA41ED737AA654BF39C3D0D /* stem_UTF_8_english.c */,
+				1412EEB44C555E1C2747B05A /* stem_UTF_8_english.h */,
+				9F9A8A4B23239A004C52DCCC /* stem_UTF_8_finnish.c */,
+				A37DB47173B60EE7286AAC12 /* stem_UTF_8_finnish.h */,
+				A881907072495D0F91E52EC9 /* stem_UTF_8_french.c */,
+				810D6ABCDA323C0E9AB87018 /* stem_UTF_8_french.h */,
+				FB9BDBC46EA11976B528FBA8 /* stem_UTF_8_german.c */,
+				305A08B5D44BC6D51F7A1008 /* stem_UTF_8_german.h */,
+				CB4472BF9D4EEE350BF5882D /* stem_UTF_8_greek.c */,
+				5EC5AF73F2BAADC0B775FD86 /* stem_UTF_8_greek.h */,
+				E3E47B219D179D1DBF896540 /* stem_UTF_8_hindi.c */,
+				9B7210EBD619587CE25E36BD /* stem_UTF_8_hindi.h */,
+				3BAB00FC67695ACE28DC8E73 /* stem_UTF_8_hungarian.c */,
+				B2C34922F1E5DEC22C6B9EB7 /* stem_UTF_8_hungarian.h */,
+				43BA2E6B8AD616817FB909EB /* stem_UTF_8_indonesian.c */,
+				B3D9F71D3D5B5F03F0D2462E /* stem_UTF_8_indonesian.h */,
+				48BAC19B229A89A3A1A0C9B2 /* stem_UTF_8_italian.c */,
+				6CF6C3A3D352E27D6C0DA865 /* stem_UTF_8_italian.h */,
+				0397B334FAA4369E096AA36E /* stem_UTF_8_norwegian.c */,
+				914C036BBB6FD3086186FDD3 /* stem_UTF_8_norwegian.h */,
+				306373964B28985E107254CB /* stem_UTF_8_polish.c */,
+				920B969E414FFC9DBB67BF35 /* stem_UTF_8_polish.h */,
+				EEB0D3024E5D85D69272B345 /* stem_UTF_8_portuguese.c */,
+				1A9F9D6A1288B9AA922C2F2B /* stem_UTF_8_portuguese.h */,
+				8B088D872D6D8546282A3ECA /* stem_UTF_8_romanian.c */,
+				ADB064B021B763586F8DF3E7 /* stem_UTF_8_romanian.h */,
+				7A50A8885DD8B193CA9C565F /* stem_UTF_8_russian.c */,
+				2A5478034D2993DED4EA59FF /* stem_UTF_8_russian.h */,
+				8C02D999AC95F47F3B2CF490 /* stem_UTF_8_spanish.c */,
+				A4EDCF2C66C6035EF74C7315 /* stem_UTF_8_spanish.h */,
+				ACA7EBBBFD89350109CFDF54 /* stem_UTF_8_swedish.c */,
+				050FCFD5E698A9CAE4373D9F /* stem_UTF_8_swedish.h */,
+				9F6EDD263F4DD3C8259E3437 /* stem_UTF_8_turkish.c */,
+				D1A67751F8E0BD635878AABF /* stem_UTF_8_turkish.h */,
+				2BFBE189DFA7197C6BDD0122 /* stem_UTF_8_ukrainian.c */,
+				5620C74F3D168C1EA9FF59DF /* stem_UTF_8_ukrainian.h */,
+			);
+			path = src_c;
+			sourceTree = "<group>";
+		};
 		47A4F47ED9D99CF499DDA1A6 /* Railroad */ = {
 			isa = PBXGroup;
 			children = (
@@ -9903,8 +10060,8 @@
 		1D03D42519144B8E0049EB8F /* ThirdParty */ = {
 			isa = PBXGroup;
 			children = (
+				38EFA09FEAE4AE270FA70F01 /* libstemmer_c */,
 				A6D693FC2E41B9AF005E9AFE /* SFSymbolEnum */,
-				A68BE8B12DE1430F002DD513 /* PorterStemmer */,
 				A6E8EA1D2DD2DDC1001143CF /* unordered_dense */,
 				A6F66B6E2C2E2B6200DC3569 /* BTree */,
 				A6EA071B24EA440600DD6E17 /* NSURL-IDN */,
@@ -12836,27 +12993,6 @@
 			path = Screenshots;
 			sourceTree = "<group>";
 		};
-		A68BE8AC2DE1430F002DD513 /* objc */ = {
-			isa = PBXGroup;
-			children = (
-				A68BE8A92DE1430F002DD513 /* porter.c */,
-				A68BE8AA2DE1430F002DD513 /* PorterStemmer.h */,
-				A68BE8AB2DE1430F002DD513 /* PorterStemmer.m */,
-			);
-			path = objc;
-			sourceTree = "<group>";
-		};
-		A68BE8B12DE1430F002DD513 /* PorterStemmer */ = {
-			isa = PBXGroup;
-			children = (
-				A68BE8AC2DE1430F002DD513 /* objc */,
-				A68BE8AE2DE1430F002DD513 /* COPYING */,
-				A68BE8AF2DE1430F002DD513 /* Nukefile */,
-				A68BE8B02DE1430F002DD513 /* README */,
-			);
-			path = PorterStemmer;
-			sourceTree = "<group>";
-		};
 		A68CB85A2E3FCC14002531F5 /* FindOnPage */ = {
 			isa = PBXGroup;
 			children = (
@@ -13394,7 +13530,7 @@
 				B7072D78FEFB8207A7AC8879 /* ManualAIModelsCoordinator.swift */,
 				C8112C8659E1D4E9BA7956B6 /* AISettingsActions.swift */,
 				C1185DCF80F02340BB8F0E61 /* ArrangementPreviewView+Placeholder.swift */,
-				2911399FFD39F260E2A9439D /* PreferencesSearchStemming.swift */,
+				2911399FFD39F260E2A9439D /* PreferencesSearchStemmer.swift */,
 				420CBDBBD322E032FB9FE514 /* PreferencesSearchNormalization.swift */,
 			);
 			path = Settings;
@@ -16529,7 +16665,6 @@
 				563CB536C18391E72D2FD180 /* iTermParsedExpressionType.h in Headers */,
 				A629F5AA23AFF5EC00C2F16B /* iTermShellIntegrationDownloadAndRunViewController.h in Headers */,
 				A6E2CC0B24E0950600CBD957 /* iTermStatusBarSparklinesComponent.h in Headers */,
-				A68BE8B42DE1430F002DD513 /* PorterStemmer.h in Headers */,
 				53FF84E2217A3F790064FE54 /* iTermSessionTitleBuiltInFunction.h in Headers */,
 				A62CD06A27E93F5B00215E92 /* iTermSwiftHelpers.h in Headers */,
 				A653F68224CF4EC70062377E /* FMDB.h in Headers */,
@@ -19087,6 +19222,31 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				73BCA89C0F5E2D3D81AECFBE /* libstemmer_utf8.c in Sources */,
+				FAB200D8C660F34DEA509074 /* api.c in Sources */,
+				9A18F74BC426A386AB04B2E8 /* snowball_runtime.c in Sources */,
+				52C1825090310EBDB8DB95ED /* stem_UTF_8_catalan.c in Sources */,
+				09C521E99953463345A2B587 /* stem_UTF_8_czech.c in Sources */,
+				66F2156FE0D68B020B04D0E2 /* stem_UTF_8_danish.c in Sources */,
+				0B257EBB24E5A5EAE1BAD7E5 /* stem_UTF_8_dutch.c in Sources */,
+				BD995B289C539A1BC7DF7E84 /* stem_UTF_8_english.c in Sources */,
+				325BCCE8D0F85D67876FE89E /* stem_UTF_8_finnish.c in Sources */,
+				3E8E67D703229D6D11AF9798 /* stem_UTF_8_french.c in Sources */,
+				0D3BD2F782D1AB00E4CE66B2 /* stem_UTF_8_german.c in Sources */,
+				9B2FA2077F0DBB1EB3C844F7 /* stem_UTF_8_greek.c in Sources */,
+				54094FEC3590F65DE4473D5E /* stem_UTF_8_hindi.c in Sources */,
+				BB1B3478CEB0779C8761F637 /* stem_UTF_8_hungarian.c in Sources */,
+				9CD8466DF4444F7207D7279E /* stem_UTF_8_indonesian.c in Sources */,
+				FA270CEFDE82DCA25811B5C0 /* stem_UTF_8_italian.c in Sources */,
+				7C9120D175CB4FD9E8EA53B2 /* stem_UTF_8_norwegian.c in Sources */,
+				8C16B54C7A6D04B5AAA83B6B /* stem_UTF_8_polish.c in Sources */,
+				3192D2D802877FF0C7266A85 /* stem_UTF_8_portuguese.c in Sources */,
+				8A34614504E0CB8A4E426676 /* stem_UTF_8_romanian.c in Sources */,
+				417EC589B9924D1474E03DAB /* stem_UTF_8_russian.c in Sources */,
+				81839985F6F2A959CF52C206 /* stem_UTF_8_spanish.c in Sources */,
+				B188CE827DBE78137DC83C52 /* stem_UTF_8_swedish.c in Sources */,
+				17C9014FDD9BDC72A269021E /* stem_UTF_8_turkish.c in Sources */,
+				2E0670A1CEE1B5E91396AC03 /* stem_UTF_8_ukrainian.c in Sources */,
 				C7D353B754D8B784AA580E5C /* IT2HostGrants.swift in Sources */,
 				E7C62A122214F1586F8C2EED /* iTermRemoteIt2.swift in Sources */,
 				AA98CC958BF6A53E358DCDA3 /* iTermBundledIt2.swift in Sources */,
@@ -19710,8 +19870,6 @@
 				A665388B2D10AB10004B723B /* CursorSmearView.swift in Sources */,
 				A6866B7E23CAA31900ACD94C /* iTermPidInfoClient.m in Sources */,
 				A6E716D529FDBF540018738D /* NSSet+iTerm.swift in Sources */,
-				A68BE8B22DE1430F002DD513 /* PorterStemmer.m in Sources */,
-				A68BE8B32DE1430F002DD513 /* porter.c in Sources */,
 				A6D1C41E2861430D00B68526 /* FindIndicatorWindow.swift in Sources */,
 				A68CB8632E4006A8002531F5 /* HighlightBrowserTrigger.swift in Sources */,
 				A6AD64422F984E0900A216BA /* iTermLoggingHelper.m in Sources */,
@@ -21048,7 +21206,7 @@
 				CC24FA8C3BAAC35AAD831262 /* CommandHistoryPopup.swift in Sources */,
 				5E248B6F266931638234B06E /* iTermOpenQuicklyCommands.swift in Sources */,
 				16125DFA22A15EF8098FDE0B /* DirectoriesPopup.swift in Sources */,
-				54E70F8A269C7951FF1F195C /* PreferencesSearchStemming.swift in Sources */,
+				54E70F8A269C7951FF1F195C /* PreferencesSearchStemmer.swift in Sources */,
 				F78000635F0F403D1D5ECEA3 /* PreferencesSearchNormalization.swift in Sources */,
 				0E3D716028C1B0823B76FE52 /* iTermPrintAccessoryViewController.swift in Sources */,
 			);

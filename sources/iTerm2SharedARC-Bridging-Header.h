@@ -395,3 +395,4 @@
 #import "iTermPopupWindowController.h"
 #import "PopupEntry.h"
 #import "PopupModel.h"
+#import "libstemmer_c/include/libstemmer.h"

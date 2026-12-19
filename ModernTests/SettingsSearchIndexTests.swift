@@ -21,7 +21,8 @@ final class SettingsSearchIndexTests: XCTestCase {
     /// Advanced's hundreds of documents are each compared with hundreds).
     private final class Words {
         private var new = [ObjectIdentifier: (words: Set<String>, stems: Set<String>)]()
-        private var classic = [ObjectIdentifier: [(word: String, stem: String)]]()
+        private var classic = [ObjectIdentifier: [(word: String, stems: [String])]]()
+        private let stemmer = PreferencesSearchStemmer.forCurrentLocalization()
 
         /// The words a query can find a new document by (it matches a word, or its stem when
         /// search stems the app’s language).
@@ -30,7 +31,9 @@ final class SettingsSearchIndexTests: XCTestCase {
                 return cached
             }
             let words = Set(document.allKeywords)
-            let stems = PreferencesSearchStemming.usesStemmingForCurrentLocalization ? Set(words.map { ($0 as NSString).it_stem }) : []
+            let stems = stemmer.map { stemmer in
+                Set(document.indexableWords().flatMap { stemmer.stems(ofWord: $0) })
+            } ?? []
             let result = (words, stems)
             new[ObjectIdentifier(document)] = result
             return result
@@ -38,7 +41,7 @@ final class SettingsSearchIndexTests: XCTestCase {
 
         /// The words that find a classic document, less those of phrases the new window rightly
         /// lacks.
-        private func classicWords(of document: iTermPreferencesSearchDocument) -> [(word: String, stem: String)] {
+        private func classicWords(of document: iTermPreferencesSearchDocument) -> [(word: String, stems: [String])] {
             if let cached = classic[ObjectIdentifier(document)] {
                 return cached
             }
@@ -46,8 +49,12 @@ final class SettingsSearchIndexTests: XCTestCase {
             let phrases = (document.keywordPhrases + [document.displayName]).filter { phrase in
                 !ignored.contains { phrase.contains($0.fragment) }
             }
-            let words = Set(phrases.flatMap { ($0 as NSString).it_normalizedTokens() })
-            let result = words.sorted().map { ($0, ($0 as NSString).it_stem) }
+            // Each word as written, so it's stemmed as search stems it.
+            var stemsByWord = [String: [String]]()
+            for word in phrases.flatMap({ PreferencesSearchNormalization.words(in: $0) }) {
+                stemsByWord[PreferencesSearchNormalization.normalized(word), default: []] += stemmer?.stems(ofWord: word) ?? []
+            }
+            let result = stemsByWord.keys.sorted().map { ($0, stemsByWord[$0] ?? []) }
             classic[ObjectIdentifier(document)] = result
             return result
         }
@@ -59,7 +66,7 @@ final class SettingsSearchIndexTests: XCTestCase {
             let have = words(of: candidate)
             return classicWords(of: document).filter {
                 !SettingsSearchIndexTests.isUnneeded($0.word, classic: document) &&
-                    !have.words.contains($0.word) && !have.stems.contains($0.stem)
+                    !have.words.contains($0.word) && have.stems.isDisjoint(with: $0.stems)
             }.map(\.word)
         }
     }
@@ -74,7 +81,8 @@ final class SettingsSearchIndexTests: XCTestCase {
     ]
 
     /// Classic words a new document rightly lacks, by classic identifier (or name, for a
-    /// document with no setting), and why: the classic name said its new name in more words.
+    /// document with no setting), and why: usually the classic name said its new name in more
+    /// words.
     private static let unneededClassicWords: [String: [String: String]] = [
         "API Authentication Method": ["method": "“Authentication” says it"],
         "NoUserDefaultAIAPIKey": ["set": "“Manage AI API Keys” says it"],
@@ -84,6 +92,7 @@ final class SettingsSearchIndexTests: XCTestCase {
         "Bell Sound": ["other": "The menu item “Other…”, not a word anyone searches for"],
         "Background Image Source Mode": ["mode": "“Background Image” › “Source” says it"],
         "Background image source mode": ["mode": "“Background Image” › “Source” says it"],
+        "URL schemes handled by profile": ["http": "“https” starts with it, so searching for it finds the setting"],
     ]
 
     private static func isUnneeded(_ word: String, classic document: iTermPreferencesSearchDocument) -> Bool {

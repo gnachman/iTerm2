@@ -19,13 +19,9 @@ final class PreferencesSearchNormalization: NSObject {
         if string.utf8.allSatisfy({ $0 < 0x80 }) {
             return string.lowercased()
         }
-        // Compatibility mapping turns full-width Latin, half-width katakana and ligatures into
-        // their usual forms. It leaves a half-width voiced mark as a combining mark after its kana
-        // (“ｽﾞ” becomes ス + U+3099), so composing again makes “ズ”, as typed with a full-width
-        // keyboard. Case folding (unlike lowercasing) turns “ß” into “ss”.
-        let folded = string.precomposedStringWithCompatibilityMapping.precomposedStringWithCanonicalMapping.folding(
-            options: [.caseInsensitive, .diacriticInsensitive],
-            locale: locale)
+        // Case folding (unlike lowercasing) turns “ß” into “ss”.
+        let folded = composed(string).folding(options: [.caseInsensitive, .diacriticInsensitive],
+                                              locale: locale)
         if folded.utf8.allSatisfy({ $0 < 0x80 }) {
             return folded
         }
@@ -33,6 +29,30 @@ final class PreferencesSearchNormalization: NSObject {
         // It leaves other scripts alone. Skipped for ASCII, where it does nothing, because it is
         // slower than folding.
         return folded.applyingTransform(latinToASCII, reverse: false) ?? folded
+    }
+
+    /// `string` with full-width Latin, half-width katakana and ligatures in their usual forms,
+    /// but its case and accents kept, as stemmers need them.
+    static func composed(_ string: String) -> String {
+        if string.utf8.allSatisfy({ $0 < 0x80 }) {
+            return string
+        }
+        // Compatibility mapping leaves a half-width voiced mark as a combining mark after its
+        // kana (“ｽﾞ” becomes ス + U+3099), so composing again makes “ズ”, as typed with a
+        // full-width keyboard.
+        return string.precomposedStringWithCompatibilityMapping.precomposedStringWithCanonicalMapping
+    }
+
+    /// The words of `string` as written, split where settings search splits text into words.
+    @objc(wordsInString:)
+    static func words(in string: String) -> [String] {
+        var words = [String]()
+        string.enumerateSubstrings(in: string.startIndex..., options: .byWords) { word, _, _, _ in
+            if let word {
+                words.append(word)
+            }
+        }
+        return words
     }
 }
 
@@ -66,14 +86,16 @@ final class PreferencesSearchUnspacedText: NSObject {
         }
     }
 
-    /// The normalized text between the runs of unspaced text in `string`: the parts that split
-    /// into words at spaces. Empty parts are left out.
+    /// The text between the runs of unspaced text in `string`: the parts that split into words
+    /// at spaces. Empty parts are left out. It is composed but not normalized (see
+    /// PreferencesSearchNormalization.composed), so its words can be stemmed as written. Runs
+    /// are found as in the normalized text: normalizing changes no letter’s script.
     @objc(textBetweenRunsInString:)
     static func textBetweenRuns(in string: String) -> [String] {
-        let normalized = PreferencesSearchNormalization.normalized(string)
+        let composed = PreferencesSearchNormalization.composed(string)
         let separator = "\n"
-        return runRegex.stringByReplacingMatches(in: normalized,
-                                                 range: NSRange(location: 0, length: (normalized as NSString).length),
+        return runRegex.stringByReplacingMatches(in: composed,
+                                                 range: NSRange(location: 0, length: (composed as NSString).length),
                                                  withTemplate: separator)
             .components(separatedBy: separator)
             .filter { !$0.isEmpty }

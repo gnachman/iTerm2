@@ -67,15 +67,14 @@ class iTermPreferencesSearchDocument: NSObject, NSCopying {
         keywordPhrases + [displayName]
     }
 
-    /// The normalized words of every indexable phrase, in order, with repeats kept.
-    @objc var allKeywords: [String] {
-        indexablePhrases().flatMap { ($0 as NSString).it_normalizedTokens() }
+    /// The words of every indexable phrase as written, in order, with repeats kept.
+    func indexableWords() -> [String] {
+        indexablePhrases().flatMap { PreferencesSearchNormalization.words(in: $0) }
     }
 
-    /// The stem of each keyword, in the order of `allKeywords`.
-    @objc(allStems)
-    fileprivate func allStems() -> [String] {
-        allKeywords.map { ($0 as NSString).it_stem }
+    /// The normalized words of every indexable phrase, in order, with repeats kept.
+    @objc var allKeywords: [String] {
+        indexableWords().map { PreferencesSearchNormalization.normalized($0) }
     }
 
     /// Documents are equal only when they have the same docid, whatever their text.
@@ -252,19 +251,18 @@ class iTermPreferencesSearchEngine: NSObject {
     // every launch.
     private let unspacedRuns = NSMutableDictionary()
 
-    /// Whether to index stems and stem queries. The stemmer knows only English (see
-    /// PreferencesSearchStemming).
-    private let stemming: Bool
+    /// Stems the index and queries. Nil when the language has no stemmer.
+    private let stemmer: PreferencesSearchStemmer?
 
-    /// Stems only when the app's strings are in English.
+    /// Stems words in the language the app's strings are shown in.
     @objc override convenience init() {
-        self.init(stemming: PreferencesSearchStemming.usesStemmingForCurrentLocalization)
+        self.init(stemmer: PreferencesSearchStemmer.forCurrentLocalization())
     }
 
-    /// With stemming off, query words match only the prefixes of indexed words.
-    @objc(initWithStemming:)
-    init(stemming: Bool) {
-        self.stemming = stemming
+    /// Without a stemmer, query words match only the prefixes of indexed words.
+    @objc(initWithStemmer:)
+    init(stemmer: PreferencesSearchStemmer?) {
+        self.stemmer = stemmer
         super.init()
     }
 
@@ -294,13 +292,17 @@ class iTermPreferencesSearchEngine: NSObject {
         if document.profileTypes == .browser && !iTermBrowserGateway.browserAllowed(checkIfNo: false) {
             return
         }
+        // Splitting text into words is the slow part, so it's done once for keywords and stems.
+        let words = document.indexableWords()
         // Each distinct word is indexed once per document. The NSSet compares words literally,
         // so two words that are canonically equivalent but not identical are both indexed.
-        for case let keyword as String in NSSet(array: document.allKeywords) {
+        let keywords = words.map { PreferencesSearchNormalization.normalized($0) }
+        for case let keyword as String in NSSet(array: keywords) {
             addToken(keyword, inDocument: document, toIndex: keywordIndex)
         }
-        if stemming {
-            for case let stem as String in NSSet(array: document.allStems()) {
+        if let stemmer {
+            let stems: [String] = words.flatMap { stemmer.stems(ofWord: $0) }
+            for case let stem as String in NSSet(array: stems) {
                 addToken(stem, inDocument: document, toIndex: stemIndex)
             }
         }
@@ -355,8 +357,8 @@ class iTermPreferencesSearchEngine: NSObject {
         // Unspaced text is matched run by run (see PreferencesSearchUnspacedText), the rest word
         // by word.
         let runs = PreferencesSearchUnspacedText.runs(in: trimmedQuery)
-        let words = (PreferencesSearchUnspacedText.textBetweenRuns(in: trimmedQuery)
-            .joined(separator: " ") as NSString).it_normalizedTokens()
+        let words = PreferencesSearchUnspacedText.textBetweenRuns(in: trimmedQuery)
+            .flatMap { PreferencesSearchNormalization.words(in: $0) }
 
         // The documents each word or run of the query finds. A document must be found by all.
         let matchesPerTerm = cursors(forWords: words).map(\.docIDs) + runs.map { docIDs(matchingRun: $0) }
@@ -385,21 +387,24 @@ class iTermPreferencesSearchEngine: NSObject {
         return documentsSortedByDisplayName(withDocIDs: oneDocIDPerIdentifier(docIDs))
     }
 
-    /// One cursor per word, holding the documents with a word, or a stem, that starts with it.
+    /// One cursor per word, holding the documents with a word that starts with it, or a stem
+    /// that starts with one of its stems. The words are as the user wrote them, so they can be
+    /// stemmed before they're normalized.
     private func cursors(forWords words: [String]) -> [iTermPreferencesSearchCursor] {
-        // Without stemming the stem index is empty, so there is no need to stem the words.
-        let stems = stemming ? words.map { ($0 as NSString).it_stem } : words
-        let keywordCursors = cursors(forQueryTokens: words, searchIndex: keywordIndex, prefixMatch: true)
-        let stemCursors = cursors(forQueryTokens: stems, searchIndex: stemIndex, prefixMatch: true)
-        return zip(keywordCursors, stemCursors).map { keywordCursor, stemCursor in
-            iTermPreferencesSearchCursor(cursors: [keywordCursor, stemCursor])
+        let keywords = words.map { PreferencesSearchNormalization.normalized($0) }
+        let keywordCursors = cursors(forQueryTokens: keywords, searchIndex: keywordIndex, prefixMatch: true)
+        return zip(words, keywordCursors).map { word, keywordCursor in
+            let stemCursors = stemmer.map {
+                cursors(forQueryTokens: $0.stems(ofWord: word), searchIndex: stemIndex, prefixMatch: true)
+            } ?? []
+            return iTermPreferencesSearchCursor(cursors: [keywordCursor] + stemCursors)
         }
     }
 
     /// Documents whose runs contain `run` unbroken, plus those that have each of its words, as
     /// when the user leaves out a particle (“カーソル色” for “カーソルの色”).
     private func docIDs(matchingRun run: String) -> NSSet {
-        let wordCursors = cursors(forWords: (run as NSString).it_normalizedTokens())
+        let wordCursors = cursors(forWords: PreferencesSearchNormalization.words(in: run))
         let result = commonDocIDs(amongCursors: wordCursors)?.mutableCopy() as? NSMutableSet ?? NSMutableSet()
         for (docID, documentRuns) in unspacedRuns where Self.runs(documentRuns, contain: run) {
             result.add(docID)

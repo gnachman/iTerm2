@@ -143,6 +143,11 @@ Improvements:
   “Größe”, “wlacz” finds “Włącz”, and “don't”
   finds “Don’t”. Full-width and half-width
   letters match too.
+- Searching Settings finds other forms of a
+  word in most languages iTerm2 is translated
+  into, such as “Farben” for “Farbe” in German.
+  Before, it knew only English word endings and
+  applied them to every language.
 
 Bug Fixes:
 - A key binding on a dead key (such as ⌘` on a
@@ -694,10 +699,6 @@ Bug Fixes:
   Python script registered with HTML format now
   runs the script’s click handler, or shows the
   component’s error if it has one.
-- When iTerm2 was in a language other than
-  English, searching Settings could find
-  unrelated settings, because it shortened
-  words as though they were English. Fixed.
 - Searching Settings in Chinese, Japanese or Thai
   could miss a setting even when you typed text
   that appears in it, such as “背景色” for
