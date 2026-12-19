@@ -524,4 +524,45 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         XCTAssertNil(trackedCount(try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))))
         XCTAssertEqual(warnings, [])
     }
+
+    // Detached while the alternate screen shows, as with a full screen program. After reattaching,
+    // leaving the alternate screen must restore tmux's main screen and its cursor.
+    func testLeavingTheAlternateScreenAfterReattaching() throws {
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        let panes = [0]
+        try settle(gateway, panes: panes)
+        let initial = try tmuxState(0)
+        // Brace expansion rather than seq, which can print malloc warnings under the test runner.
+        try sendKeys(0, "printf '%s\\n' {1..\(initial.height + 5)}")
+        try waitUntil("the lines") {
+            try server.lines(["capture-pane", "-p", "-t", "%0"]).contains("\(initial.height + 5)")
+        }
+        try sendKeys(0, "printf '\\033[?1049h\\033[HALT'")
+        try waitUntil("the alternate screen") {
+            try server.lines(["display", "-p", "-t", "%0", "#{alternate_on}"]).first == "1"
+        }
+        try settle(gateway, panes: panes)
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        try settle(again, panes: panes)
+        XCTAssertEqual(try report(again, panes: panes), [], "after reattaching")
+        let session = try XCTUnwrap(again.tmuxController?.session(forWindowPane: 0))
+        XCTAssertEqual(rows(session), try tmuxRows(0, height: initial.height), "after reattaching")
+
+        try sendKeys(0, "printf '\\033[?1049l'")
+        try waitUntil("the main screen") {
+            try server.lines(["display", "-p", "-t", "%0", "#{alternate_on}"]).first == "0"
+        }
+        try settle(again, panes: panes)
+        XCTAssertEqual(try report(again, panes: panes), [], "after leaving the alternate screen")
+        XCTAssertEqual(rows(session), try tmuxRows(0, height: initial.height), "after leaving the alternate screen")
+        XCTAssertEqual(warnings, [])
+    }
 }

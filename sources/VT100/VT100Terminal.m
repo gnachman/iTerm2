@@ -1792,6 +1792,14 @@ static int VT100TerminalSaturatingAdd(int a, int b) {
     savedCursor->position = position;
 }
 
+// tmux has one saved cursor, which -savedCursor uses in tmux mode. Restoring a tmux pane's state
+// can happen before the terminal is in tmux mode, while the alternate screen shows, so this sets
+// that one directly.
+- (void)setTmuxSavedCursorPosition:(VT100GridCoord)position {
+    self.dirty = YES;
+    mainSavedCursor_.position = position;
+}
+
 - (void)restoreCursor {
     self.dirty = YES;
     VT100SavedCursor *savedCursor = [self savedCursor];

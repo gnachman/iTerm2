@@ -8741,7 +8741,7 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     if (altSavedX && altSavedY && inAltScreen) {
         self.primaryGrid.cursor = VT100GridCoordMake(altSavedX.intValue,
                                                      altSavedY.intValue);
-        [self.terminal setSavedCursorPosition:self.primaryGrid.cursor];
+        [self.terminal setTmuxSavedCursorPosition:self.primaryGrid.cursor];
     }
 
     self.currentGrid.cursorX = [state[kStateDictCursorX] intValue];

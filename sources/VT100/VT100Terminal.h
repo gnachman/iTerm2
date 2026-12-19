@@ -213,6 +213,7 @@ typedef NS_ENUM(NSUInteger, VT100TerminalResetReason) {
 
 // Set the saved cursor position.
 - (void)setSavedCursorPosition:(VT100GridCoord)position;
+- (void)setTmuxSavedCursorPosition:(VT100GridCoord)position;
 
 // Returns the saved cursor position.
 - (VT100GridCoord)savedCursorPosition;

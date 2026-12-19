@@ -766,3 +766,8 @@ Bug Fixes:
   tmux 3.4 through 3.7 no longer shrinks each
   window to the profile’s size and grows it
   back. Issue 13300.
+- After reattaching to tmux with “tmux -CC”
+  while a program such as less or vim was
+  showing, quitting it put the cursor at the
+  top of the pane, so typing overwrote the top
+  lines. Issue 13300.
