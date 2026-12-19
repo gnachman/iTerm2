@@ -101,7 +101,16 @@ static NSString *const stateKey = @"session guids with changed screens";
             sessionGuidsWithChangedScreens = [NSMutableDictionary dictionary];
             state[stateKey] = sessionGuidsWithChangedScreens;
         }
-        sessionGuidsWithChangedScreens[self.session.guid] = @(self.session.screen.showingAlternateScreen);
+        NSNumber *recordedScreen = sessionGuidsWithChangedScreens[self.session.guid];
+        if (recordedScreen != nil && recordedScreen.boolValue == shouldShowAlternateScreen) {
+            // Revealing this result returns the session to the screen it was showing before the
+            // first result was revealed, so closing the window has nothing to undo. If the record
+            // were kept and a full-screen program then exited, closing the window would wrongly
+            // switch the session to the alternate screen.
+            [sessionGuidsWithChangedScreens removeObjectForKey:self.session.guid];
+        } else {
+            sessionGuidsWithChangedScreens[self.session.guid] = @(self.session.screen.showingAlternateScreen);
+        }
         [self.session setShowAlternateScreen:shouldShowAlternateScreen
                                     announce:YES];
     }
