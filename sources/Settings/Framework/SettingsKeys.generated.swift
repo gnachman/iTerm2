@@ -124,6 +124,7 @@ extension GlobalKey where Value == Bool {
     static var tmuxUnpauseAutomatically: Self { Self("TmuxUnpauseAutomatically") }
     static var tmuxUsesDedicatedProfile: Self { Self("TmuxUsesDedicatedProfile") }
     static var tmuxWarnBeforePausing: Self { Self("TmuxWarnBeforePausing") }
+    static var trackShellStateForCloning: Self { Self("TrackShellStateForCloning") }
     static var tripleClickSelectsFullWrappedLines: Self { Self("TripleClickSelectsFullWrappedLines") }
     static var uiElementRequiresHotkeys: Self { Self("UIElementRequiresHotkeys") }
     static var useBorder: Self { Self("UseBorder") }
