@@ -9,7 +9,6 @@
 
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermStatusBarKnobCheckboxViewController.h"
-#import "iTermStatusBarKnobNumericViewController.h"
 #import "iTermStatusBarKnobTextViewController.h"
 #import "NSArray+iTerm.h"
 
