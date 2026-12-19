@@ -3454,8 +3454,7 @@
 		A6BF035121E176C30097DA86 /* iTermVariableScope.m in Sources */ = {isa = PBXBuildFile; fileRef = A6BF034F21E176C30097DA86 /* iTermVariableScope.m */; };
 		A6BF035421E179380097DA86 /* iTermVariableHistory.h in Headers */ = {isa = PBXBuildFile; fileRef = A6BF035221E179380097DA86 /* iTermVariableHistory.h */; };
 		A6BF035521E179380097DA86 /* iTermVariableHistory.m in Sources */ = {isa = PBXBuildFile; fileRef = A6BF035321E179380097DA86 /* iTermVariableHistory.m */; };
-		A6BF035821E179680097DA86 /* iTermRecordedVariable.h in Headers */ = {isa = PBXBuildFile; fileRef = A6BF035621E179680097DA86 /* iTermRecordedVariable.h */; };
-		A6BF035921E179680097DA86 /* iTermRecordedVariable.m in Sources */ = {isa = PBXBuildFile; fileRef = A6BF035721E179680097DA86 /* iTermRecordedVariable.m */; };
+		3B7E4851BF83C3CDBD0482DE /* iTermRecordedVariable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7432B3FB6EB51CA3A2C9067E /* iTermRecordedVariable.swift */; };
 		A6BF035C21E179BD0097DA86 /* iTermWeakVariables.h in Headers */ = {isa = PBXBuildFile; fileRef = A6BF035A21E179BD0097DA86 /* iTermWeakVariables.h */; };
 		A6BF035D21E179BD0097DA86 /* iTermWeakVariables.m in Sources */ = {isa = PBXBuildFile; fileRef = A6BF035B21E179BD0097DA86 /* iTermWeakVariables.m */; };
 		A6C1207A1E39C3A4004021BB /* iTermBuriedSessions.h in Headers */ = {isa = PBXBuildFile; fileRef = A6C120781E39C3A4004021BB /* iTermBuriedSessions.h */; };
@@ -8138,8 +8137,7 @@
 		A6BF034F21E176C30097DA86 /* iTermVariableScope.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermVariableScope.m; sourceTree = "<group>"; };
 		A6BF035221E179380097DA86 /* iTermVariableHistory.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermVariableHistory.h; sourceTree = "<group>"; };
 		A6BF035321E179380097DA86 /* iTermVariableHistory.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermVariableHistory.m; sourceTree = "<group>"; };
-		A6BF035621E179680097DA86 /* iTermRecordedVariable.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermRecordedVariable.h; sourceTree = "<group>"; };
-		A6BF035721E179680097DA86 /* iTermRecordedVariable.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermRecordedVariable.m; sourceTree = "<group>"; };
+		7432B3FB6EB51CA3A2C9067E /* iTermRecordedVariable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermRecordedVariable.swift; sourceTree = "<group>"; };
 		A6BF035A21E179BD0097DA86 /* iTermWeakVariables.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermWeakVariables.h; sourceTree = "<group>"; };
 		A6BF035B21E179BD0097DA86 /* iTermWeakVariables.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermWeakVariables.m; sourceTree = "<group>"; };
 		A6C0DE0000000000000B0001 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/UKCrashReporter.xib; sourceTree = "<group>"; };
@@ -11600,8 +11598,7 @@
 				F6DC12F8ABC2E997E68903A2 /* iTermParsedExpressionType.h */,
 				27B01EEEAAEE81D2082B547C /* iTermParsedExpression.swift */,
 				7A1E980767B2EC76603C04F1 /* iTermQuotedRecognizer.swift */,
-				A6BF035621E179680097DA86 /* iTermRecordedVariable.h */,
-				A6BF035721E179680097DA86 /* iTermRecordedVariable.m */,
+				7432B3FB6EB51CA3A2C9067E /* iTermRecordedVariable.swift */,
 				A648165D2290773A008E7E0C /* iTermReflection.h */,
 				A648165E2290773A008E7E0C /* iTermReflection.m */,
 				530AB89420AFDF5000D2AA08 /* iTermScriptFunctionCall.h */,
@@ -16850,7 +16847,6 @@
 				A6E8EA1E2DD2DDC1001143CF /* unordered_dense.h in Headers */,
 				5370679B21C9D2780088D0F3 /* SIGVerificationAlgorithm.h in Headers */,
 				A667194E1DCE36C3000CE608 /* iTermInitialDirectory.h in Headers */,
-				A6BF035821E179680097DA86 /* iTermRecordedVariable.h in Headers */,
 				A6866B7D23CAA31900ACD94C /* iTermPidInfoClient.h in Headers */,
 				A61ED2A520E99DCD0035BECD /* iTermStatusBarClockComponent.h in Headers */,
 				A6D694012E41C094005E9AFE /* SFSymbolEnum.h in Headers */,
@@ -19727,7 +19723,7 @@
 				A6AE588D2E7E667E00762C1D /* InjectJavascriptTrigger.swift in Sources */,
 				A629F5AF23AFF65600C2F16B /* iTermShellIntegrationPasteShellCommandsViewController.m in Sources */,
 				A629F58B23AF38CA00C2F16B /* iTermClickableTextField.m in Sources */,
-				A6BF035921E179680097DA86 /* iTermRecordedVariable.m in Sources */,
+				3B7E4851BF83C3CDBD0482DE /* iTermRecordedVariable.swift in Sources */,
 				A61A85B224F23CDE00B03880 /* iTermGlobalSearchEngineCursor.m in Sources */,
 				A688AA5C298C389B007F4603 /* ConductorFileTransfer.swift in Sources */,
 				A6FE7A852E0E24AC00BEBCE4 /* iTermBrowserHoverLinkHandler.swift in Sources */,

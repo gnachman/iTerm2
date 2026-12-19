@@ -12,7 +12,7 @@
 #import "NSDictionary+iTerm.h"
 #import "NSObject+iTerm.h"
 #import "NSStringITerm.h"
-#import "iTermRecordedVariable.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermUserDefaults.h"
 #import "iTermVariables.h"
 
