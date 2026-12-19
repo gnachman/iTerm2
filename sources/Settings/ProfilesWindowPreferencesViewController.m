@@ -13,7 +13,6 @@
 #import "iTermFunctionCallTextFieldDelegate.h"
 #import "iTermImageWell.h"
 #import "iTermPreferences.h"
-#import "iTermSizeRememberingView.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermSystemVersion.h"
 #import "iTermVariableScope.h"

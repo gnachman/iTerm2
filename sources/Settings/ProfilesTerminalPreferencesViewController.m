@@ -13,7 +13,6 @@
 #import "NSStringITerm.h"
 #import "iTermController.h"
 #import "iTermShellHistoryController.h"
-#import "iTermSizeRememberingView.h"
 #import "iTerm2SharedARC-Swift.h"
 
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>

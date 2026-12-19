@@ -13,7 +13,6 @@
 #import "ITAddressBookMgr.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermFontPanel.h"
-#import "iTermSizeRememberingView.h"
 #import "iTermWarning.h"
 #import "NSDictionary+iTerm.h"
 #import "NSFont+iTerm.h"

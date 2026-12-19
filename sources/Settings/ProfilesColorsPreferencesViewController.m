@@ -13,7 +13,6 @@
 #import "iTermColorPresets.h"
 #import "iTermDynamicProfileManager.h"
 #import "iTermProfilePreferences.h"
-#import "iTermSizeRememberingView.h"
 #import "iTermTextPopoverViewController.h"
 #import "iTermWarning.h"
 #import "NSAppearance+iTerm.h"

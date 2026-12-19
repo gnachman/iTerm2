@@ -37,7 +37,6 @@
 #import "iTermFlippedView.h"
 #import "iTermProfilePreferences.h"
 #import "iTermSavePanel.h"
-#import "iTermSizeRememberingView.h"
 #import "iTermUserDefaults.h"
 #import "iTermVariableScope.h"
 #import "iTermWarning.h"
