@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		73BCA89C0F5E2D3D81AECFBE /* libstemmer_utf8.c in Sources */ = {isa = PBXBuildFile; fileRef = 842EFF38677F123FDC770F3C /* libstemmer_utf8.c */; };
+		73EF82A99B29E83F3A52869B /* JobsPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53B83512DF1308C20ECB48CC /* JobsPanelController.swift */; };
 		FAB200D8C660F34DEA509074 /* api.c in Sources */ = {isa = PBXBuildFile; fileRef = 3434FAD4A95718E67B80A6DE /* api.c */; };
 		9A18F74BC426A386AB04B2E8 /* snowball_runtime.c in Sources */ = {isa = PBXBuildFile; fileRef = 730EAD7B11DB24B282444BA8 /* snowball_runtime.c */; };
 		52C1825090310EBDB8DB95ED /* stem_UTF_8_catalan.c in Sources */ = {isa = PBXBuildFile; fileRef = 9BDD22154FBB1FA988A634C7 /* stem_UTF_8_catalan.c */; };
@@ -6087,6 +6088,7 @@
 		53AFFC8B1DD2A03800E6CEC6 /* iTermLSOF.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermLSOF.m; sourceTree = "<group>"; };
 		53AFFC901DD38F1500E6CEC6 /* ToolWebView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ToolWebView.h; sourceTree = "<group>"; };
 		53AFFC911DD38F1500E6CEC6 /* ToolWebView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ToolWebView.m; sourceTree = "<group>"; };
+		53B83512DF1308C20ECB48CC /* JobsPanelController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JobsPanelController.swift; sourceTree = "<group>"; };
 		53B93DE021F25E79001EC59C /* iterm2_git_wrapper.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = iterm2_git_wrapper.sh; path = sources/iterm2_git_wrapper.sh; sourceTree = "<group>"; };
 		53B93DFA21F640B0001EC59C /* iTermBadgeConfigurationWindowController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermBadgeConfigurationWindowController.h; sourceTree = "<group>"; };
 		53B93DFB21F640B0001EC59C /* iTermBadgeConfigurationWindowController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermBadgeConfigurationWindowController.m; sourceTree = "<group>"; };
@@ -12590,6 +12592,7 @@
 				A6AFCDD42D91F468002F36AE /* TwoTextFieldCell.swift */,
 				02EEF778A1A9E643B0E71F13 /* iTermToolSnippetsDisplayOptions.swift */,
 				45AAA4E5F3E48D9E6FC77CA8 /* ToolWebViewLoadRetrier.swift */,
+				53B83512DF1308C20ECB48CC /* JobsPanelController.swift */,
 			);
 			path = Toolbelt;
 			sourceTree = "<group>";
@@ -21120,6 +21123,7 @@
 				5E359067F67E26DEEBC54FEF /* VT100Screen+CommandTranscript.swift in Sources */,
 				25F4FE757E9AF723C484BE45 /* PTYTextView+AdvancedCopy.swift in Sources */,
 				D7E965D5561D2A4E3F7C5C36 /* VT100ScreenMutableState+Composer.swift in Sources */,
+				73EF82A99B29E83F3A52869B /* JobsPanelController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

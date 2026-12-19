@@ -24,6 +24,10 @@ NS_ASSUME_NONNULL_BEGIN
 // nothing.
 @property (nonatomic, copy, nullable) void (^willRefresh)(iTermJobTreeViewController *controller);
 
+// When set, a button in the bottom-left corner calls this so a cramped host (e.g. the toolbelt)
+// can show the tree in a larger window.
+@property (nonatomic, copy, nullable) void (^popOut)(iTermJobTreeViewController *controller);
+
 // Height of the bottom strip that holds the signal picker and kill button. The
 // outline scroll view occupies everything above it. Space-constrained hosts
 // (e.g. the toolbelt) may reduce this. Defaults to 38.

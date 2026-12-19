@@ -18,6 +18,8 @@ class ToolJobs: NSView, ToolbeltTool, NSComboBoxDelegate, NSTableViewDelegate, N
     // Nothing assigns this list, so it is always nil.
     private var processInfos: [iTermProcessInfo]?
     private var hasShutDown = false
+    private var panelController: JobsPanelController?
+    private var hostWindowObserver: NSObjectProtocol?
     @objc private var killable = false
 
     override init(frame: NSRect) {
@@ -36,8 +38,11 @@ class ToolJobs: NSView, ToolbeltTool, NSComboBoxDelegate, NSTableViewDelegate, N
         // The session's root pid and provider can change without the toolbelt hearing of it, as
         // a tmux pane on an SSH Integration host's do when its connection starts framing or
         // recovers. Follow them. QA finding F-612.
-        jobTreeViewController.willRefresh = { [weak self] _ in
-            self?.updateJobs()
+        jobTreeViewController.willRefresh = { [weak self] treeController in
+            self?.update(treeController)
+        }
+        jobTreeViewController.popOut = { [weak self] _ in
+            self?.showPanel()
         }
         addSubview(jobTreeViewController.view)
         relayout()
@@ -73,6 +78,61 @@ class ToolJobs: NSView, ToolbeltTool, NSComboBoxDelegate, NSTableViewDelegate, N
 
     @objc func shutdown() {
         hasShutDown = true
+        closePanel()
+    }
+
+    deinit {
+        if let hostWindowObserver {
+            NotificationCenter.default.removeObserver(hostWindowObserver)
+        }
+        closePanel()
+    }
+
+    // The panel follows this window's session, so it goes away with the window.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let hostWindowObserver {
+            NotificationCenter.default.removeObserver(hostWindowObserver)
+            self.hostWindowObserver = nil
+        }
+        guard let window else {
+            return
+        }
+        hostWindowObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification,
+                                                                    object: window,
+                                                                    queue: nil) { [weak self] _ in
+            self?.closePanel()
+        }
+    }
+
+    private func closePanel() {
+        let controller = panelController
+        panelController = nil
+        controller?.didClose = nil
+        controller?.close()
+    }
+
+    /// Shows the job tree in a resizable floating panel that follows this
+    /// tool's session.
+    private func showPanel() {
+        if let panelController {
+            panelController.show(over: window)
+            return
+        }
+        let provider: ProcessInfoProvider = jobTreeViewController.processInfoProvider ?? iTermProcessCacheSharedProvider()
+        let controller = JobsPanelController(pid: jobTreeViewController.pid,
+                                             processInfoProvider: provider,
+                                             font: NSFont.it_toolbelt(),
+                                             willRefresh: { [weak self] treeController in
+            self?.update(treeController)
+        })
+        controller.didClose = { [weak self, weak controller] in
+            if let self, self.panelController === controller {
+                self.panelController = nil
+            }
+        }
+        panelController = controller
+        controller.show(over: window)
     }
 
     @objc private func fixCursor() {
@@ -97,16 +157,23 @@ class ToolJobs: NSView, ToolbeltTool, NSComboBoxDelegate, NSTableViewDelegate, N
     }
 
     @objc func updateJobs() {
+        update(jobTreeViewController)
+        if let panelController {
+            update(panelController.jobTreeViewController)
+        }
+    }
+
+    private func update(_ controller: iTermJobTreeViewController) {
         guard let delegate = toolWrapper()?.delegate?.delegate else {
             return
         }
         // Each setter refreshes the tree only when its value changed.
         let pid = delegate.toolbeltCurrentShellProcessId()
         let provider: ProcessInfoProvider? = delegate.toolbeltCurrentShellProcessInfoProvider()
-        if pid != jobTreeViewController.pid || provider !== jobTreeViewController.processInfoProvider {
+        if pid != controller.pid || provider !== controller.processInfoProvider {
             DLog("Jobs tool: pid \(pid) from provider \(provider.map { "\($0)" } ?? "(null)") (has it: \(provider?.processInfo(for: pid) != nil ? 1 : 0))")
         }
-        jobTreeViewController.pid = pid
-        jobTreeViewController.processInfoProvider = provider
+        controller.pid = pid
+        controller.processInfoProvider = provider
     }
 }

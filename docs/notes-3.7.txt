@@ -162,6 +162,11 @@ Improvements:
   into, such as “Farben” for “Farbe” in German.
   Before, it knew only English word endings and
   applied them to every language.
+- The Jobs tool in the toolbelt has a button
+  that opens its job list in a window you can
+  resize, for when the toolbelt is too narrow
+  to read it. The window stays above its
+  terminal window and moves and hides with it.
 
 Bug Fixes:
 - it2 session set-var --peer-name reported

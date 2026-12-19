@@ -289,6 +289,7 @@ static int gSignalsToList[] = {
     iTermGraphicSource *_graphicSource;
     NSPopover *_infoPopover;
     NSButton *_inspectButton;
+    NSButton *_popOutButton;
 }
 
 - (instancetype)initWithProcessID:(pid_t)pid
@@ -312,6 +313,7 @@ static int gSignalsToList[] = {
 }
 
 - (void)dealloc {
+    [_timer invalidate];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
@@ -355,38 +357,70 @@ static int gSignalsToList[] = {
     _inspectButton.toolTip = NSLocalizedStringWithDefaultValue(@"JobTree.InspectTooltip", nil, [NSBundle mainBundle], @"Inspect the selected process", @"Tooltip for the inspect button");
     _inspectButton.refusesFirstResponder = YES;
     [self.view addSubview:_inspectButton];
+
+    NSImage *popOutImage = [NSImage it_imageForSymbolName:SFSymbolGetString(SFSymbolMacwindowOnRectangle)
+                                 accessibilityDescription:NSLocalizedStringWithDefaultValue(@"JobTree.OpenInWindow", nil, [NSBundle mainBundle], @"Open in Window", @"Accessibility description for the button that shows the job tree in a separate floating window")];
+    _popOutButton = [NSButton buttonWithImage:popOutImage target:self action:@selector(popOutButtonPressed:)];
+    _popOutButton.bordered = NO;
+    _popOutButton.imageScaling = NSImageScaleProportionallyDown;
+    _popOutButton.toolTip = NSLocalizedStringWithDefaultValue(@"JobTree.OpenInWindowTooltip", nil, [NSBundle mainBundle], @"Show jobs in a resizable floating window", @"Tooltip for the button that shows the job tree in a separate floating window");
+    _popOutButton.refusesFirstResponder = YES;
+    _popOutButton.hidden = YES;
+    [self.view addSubview:_popOutButton];
     [self updateKillButtonEnabled];
+}
+
+- (void)setPopOut:(void (^)(iTermJobTreeViewController *))popOut {
+    _popOut = [popOut copy];
+    if (self.isViewLoaded) {
+        self.view.needsLayout = YES;
+    }
+}
+
+- (IBAction)popOutButtonPressed:(id)sender {
+    if (_popOut) {
+        _popOut(self);
+    }
 }
 
 - (void)viewDidLayout {
     [super viewDidLayout];
     // The signal picker and send button are centered at the bottom with the
-    // inspect button in the bottom-right corner. When narrow, the signal
-    // controls slide left and then the picker shrinks to a minimum width.
-    // If that still overlaps the inspect button, hide the inspect button.
+    // inspect button in the bottom-right corner and the pop-out button (if
+    // any) in the bottom-left corner. When narrow, the signal controls slide
+    // aside and then the picker shrinks to a minimum width. If that still
+    // overlaps a corner button, hide the inspect button and then the pop-out
+    // button.
     const CGFloat width = NSWidth(self.view.bounds);
     const CGFloat margin = 8;
     const CGFloat inspectSide = 22;
     const CGFloat inspectSpacing = 4;
+    const CGFloat cornerButtonWidth = inspectSide + inspectSpacing;
     const CGFloat preferredPickerWidth = 129;
     const CGFloat minimumPickerWidth = 72;
     const CGFloat killSpacing = NSMinX(kill_.frame) - NSMaxX(signal_.frame);
     const CGFloat killWidth = NSWidth(kill_.frame);
     const CGFloat fixedWidth = killSpacing + killWidth;
 
-    CGFloat rightLimit = width - margin - inspectSide - inspectSpacing;
-    const BOOL showInspect = (rightLimit - margin - fixedWidth >= minimumPickerWidth);
+    CGFloat leftLimit = margin + (_popOut ? cornerButtonWidth : 0);
+    CGFloat rightLimit = width - margin - cornerButtonWidth;
+    const BOOL showInspect = (rightLimit - leftLimit - fixedWidth >= minimumPickerWidth);
     if (!showInspect) {
         rightLimit = width - margin;
     }
+    const BOOL showPopOut = (_popOut != nil &&
+                             rightLimit - leftLimit - fixedWidth >= minimumPickerWidth);
+    if (!showPopOut) {
+        leftLimit = margin;
+    }
     const CGFloat pickerWidth = MAX(minimumPickerWidth,
-                                    MIN(preferredPickerWidth, rightLimit - margin - fixedWidth));
+                                    MIN(preferredPickerWidth, rightLimit - leftLimit - fixedWidth));
     const CGFloat containerWidth = pickerWidth + fixedWidth;
 
     NSRect frame = _signalContainer.frame;
     frame.size.width = containerWidth;
     frame.origin.x = round((width - containerWidth) / 2.0);
-    frame.origin.x = MAX(margin, MIN(frame.origin.x, rightLimit - containerWidth));
+    frame.origin.x = MAX(leftLimit, MIN(frame.origin.x, rightLimit - containerWidth));
     frame.origin.y = self.controlsBottomMargin;
     _signalContainer.frame = frame;
 
@@ -403,6 +437,11 @@ static int gSignalsToList[] = {
     _inspectButton.frame = NSMakeRect(width - margin - inspectSide,
                                       round(NSMidY(frame) - inspectSide / 2.0),
                                       inspectSide, inspectSide);
+
+    _popOutButton.hidden = !showPopOut;
+    _popOutButton.frame = NSMakeRect(margin,
+                                     round(NSMidY(frame) - inspectSide / 2.0),
+                                     inspectSide, inspectSide);
 }
 
 - (void)viewDidAppear {
