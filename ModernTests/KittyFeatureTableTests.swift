@@ -301,9 +301,10 @@ final class KittyFeatureTableTests: XCTestCase {
             "t=d": Transmission(keys: "f=32,s=2,v=2,t=d", payload: { _ in Self.blue },
                                 size: NSSize(width: 2, height: 2), color: [0, 0, 255, 255],
                                 contrastKeys: "f=32,s=2,v=2,t=f", contrastPayload: { _ in Self.blue }),
-            "t=f": Transmission(keys: "f=32,s=8,v=8,t=f", payload: { $0.file(white8x8) },
-                                size: NSSize(width: 8, height: 8), color: [255, 255, 255, 255],
-                                contrastKeys: "f=32,s=8,v=8,t=d", contrastPayload: { $0.file(white8x8) }),
+            // t=f reads only a whole PNG file.
+            "t=f": Transmission(keys: "f=100,t=f", payload: { $0.file(Self.redPNG) },
+                                size: NSSize(width: 64, height: 64), color: nil,
+                                contrastKeys: "f=100,t=d", contrastPayload: { $0.file(Self.redPNG) }),
             "t=t": Transmission(keys: "f=32,s=8,v=8,t=t", payload: { $0.file(white8x8) },
                                 size: NSSize(width: 8, height: 8), color: [255, 255, 255, 255],
                                 contrastKeys: "f=32,s=8,v=8,t=d", contrastPayload: { $0.file(white8x8) }),
@@ -336,12 +337,13 @@ final class KittyFeatureTableTests: XCTestCase {
             "v": Transmission(keys: "f=32,s=2,v=2", payload: { _ in Self.blue },
                               size: NSSize(width: 2, height: 2), color: [0, 0, 255, 255],
                               contrastKeys: "f=32,s=2", contrastPayload: { _ in Self.blue }),
-            "S": Transmission(keys: "f=32,s=2,v=2,t=f,S=16", payload: { $0.file(both) },
+            // S and O are shown with a temporary file: t=f refuses them.
+            "S": Transmission(keys: "f=32,s=2,v=2,t=t,S=16", payload: { $0.file(both) },
                               size: NSSize(width: 2, height: 2), color: [0, 0, 255, 255],
-                              contrastKeys: "f=32,s=2,v=2,t=f,S=15", contrastPayload: { $0.file(both) }),
-            "O": Transmission(keys: "f=32,s=2,v=2,t=f,O=16", payload: { $0.file(both) },
+                              contrastKeys: "f=32,s=2,v=2,t=t,S=15", contrastPayload: { $0.file(both) }),
+            "O": Transmission(keys: "f=32,s=2,v=2,t=t,O=16", payload: { $0.file(both) },
                               size: NSSize(width: 2, height: 2), color: [255, 0, 0, 255],
-                              contrastKeys: "f=32,s=2,v=2,t=f,O=17", contrastPayload: { $0.file(both) }),
+                              contrastKeys: "f=32,s=2,v=2,t=t,O=17", contrastPayload: { $0.file(both) }),
         ]
     }
 

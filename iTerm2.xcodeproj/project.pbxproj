@@ -4869,6 +4869,7 @@
 		2709598E813EB80C3CEC3773 /* SettingsSignposts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CCDAF05EB6F635D7CF13169 /* SettingsSignposts.swift */; };
 		27D56933175061C6D20E498D /* ProfilesSessionViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9E2FEBE565F1A1C144E7E31 /* ProfilesSessionViews.swift */; };
 		47DEA58F5990DE9B839AEC53 /* SettingsRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ABE3CF8BB4D2CC6A82DC5AF /* SettingsRouter.swift */; };
+		47F45E2142074E7EE2F003EA /* VT100ScreenMutableState+KittyImages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75DB28C40C6DB8DEE748359B /* VT100ScreenMutableState+KittyImages.swift */; };
 		D52DA7A75005457424B6ECB8 /* CompanionTransport in Frameworks */ = {isa = PBXBuildFile; productRef = B64D2673BB7E3F17D208CC22 /* CompanionTransport */; };
 		D5A1B154ADC8F0C185E74D06 /* iTermBrowserBasicAuthStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B5F7D21158AA94C2F192559 /* iTermBrowserBasicAuthStore.swift */; };
 		D730EE99C79E77BDAFA30E2C /* ApplyLayoutBuiltInFunction.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9801DA0646B0541548CD6B0E /* ApplyLayoutBuiltInFunction.swift */; };
@@ -6267,6 +6268,7 @@
 		7596379E2593AE0700E278CC /* iTerm2SandboxedWorker.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTerm2SandboxedWorker.m; sourceTree = "<group>"; };
 		759637A02593AE0700E278CC /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		759637A22593AE0700E278CC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		75DB28C40C6DB8DEE748359B /* VT100ScreenMutableState+KittyImages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "VT100ScreenMutableState+KittyImages.swift"; sourceTree = "<group>"; };
 		75E5DD79B80BDFFB71AA74E7 /* iTermTitleBatch.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermTitleBatch.swift; sourceTree = "<group>"; };
 		75ED4B591154D28968CACE9B /* mul */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = mul; path = mul.lproj/PreferencePanel.xcstrings; sourceTree = "<group>"; };
 		7610B8C3A8D6D9D1ABD521E5 /* ProfilesTriggersPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProfilesTriggersPage.swift; sourceTree = "<group>"; };
@@ -11036,6 +11038,7 @@
 				72F60B4A74B9C7D9E7600C9C /* CommandOutput.swift */,
 				9C5A83BBED54189EC93DAE45 /* VT100ScreenMutableState+CommandCoordinates.swift */,
 				FF3EE5A220B8DDF023D149BC /* VT100ScreenMutableState+StallDiagnostics.swift */,
+				75DB28C40C6DB8DEE748359B /* VT100ScreenMutableState+KittyImages.swift */,
 			);
 			path = VT100Screen;
 			sourceTree = "<group>";
@@ -21224,6 +21227,7 @@
 				86CE165FDB9257901353A08E /* WindowSizeLimit.swift in Sources */,
 				3D04BA57C01333DEEC49698F /* ITAddressBookMgr+Diagnostics.swift in Sources */,
 				FD9C589AE256B8D117BBAFE7 /* iTermGraphDatabase+Migrations.swift in Sources */,
+				47F45E2142074E7EE2F003EA /* VT100ScreenMutableState+KittyImages.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

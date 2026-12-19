@@ -23,6 +23,13 @@ New Features:
   bar, another window’s tab bar, or a new window.
 
 Improvements:
+- To protect your files, a program can only have
+  the kitty graphics protocol load an image from
+  a file on your Mac when the file is a PNG. In
+  a session that shell integration or SSH
+  integration shows is on another computer, it
+  can’t load images from your Mac’s files at
+  all. Images it sends directly still work.
 - A workgroup’s “Auto-request review when
   idle” and “Auto-send clippings when idle”
   buttons no longer act when a turn ends in an
