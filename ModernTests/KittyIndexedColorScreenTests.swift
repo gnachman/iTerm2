@@ -16,8 +16,7 @@ import AppKit
 @testable import iTerm2SharedARC
 
 final class KittyIndexedColorScreenTests: XCTestCase {
-    // Applies the dynamic colors that OSC 10, 11 and 12 set to the screen's color map, as
-    // PTYSession does by way of the profile.
+    // Records reports and redraw requests.
     private final class ColorSession: FakeSession {
         var reports = [String]()
         var redrawSoonRequests = 0
@@ -26,17 +25,6 @@ final class KittyIndexedColorScreenTests: XCTestCase {
         }
         override func screenSendReport(_ data: Data) {
             reports.append(String(decoding: data, as: UTF8.self))
-        }
-        override func screenSetColor(_ color: NSColor?, profileKey: String?) -> Bool {
-            guard let color, let profileKey, let screen = self.screen else {
-                return true
-            }
-            let keys = [kColorMapForeground, kColorMapBackground, kColorMapCursor, kColorMapSelection,
-                        kColorMapSelectedText, kColorMapCursorText]
-            if let key = keys.first(where: { screen.colorMap.profileKey(forColorMapKey: $0) == profileKey }) {
-                screen.setColor(color, forKey: key)
-            }
-            return true
         }
     }
 

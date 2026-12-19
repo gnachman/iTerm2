@@ -225,6 +225,7 @@ static BOOL sOSC7DisabledWarningShown;
         _tokenExecutor.delegate = self;
         _echoProbe = [[iTermEchoProbe alloc] initWithQueue:_queue];
         _echoProbe.delegate = self;
+        _escapeSequenceColorState = [[iTermEscapeSequenceColorState alloc] init];
         self.unconditionalTemporaryDoubleBuffer.delegate = self;
         _sanitizingAdapter = (VT100ScreenState *)[[VT100ScreenStateSanitizingAdapter alloc] initWithSource:self];
         self.linebuffer.delegate = self;
@@ -7478,10 +7479,8 @@ lengthExcludingInBandSignaling:data.length
     [self setColorsFromDictionary:dict harmonize:self.colorMap.harmonize];
     // Pause so that HTML logging gets an up-to-date colormap before the next token.
     // Unmanaged because it will set the profile and this avoids reentrant syncs/joined side effects.
-    [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
-                                         iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+    [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
         [delegate screenRestoreColorsFromSlot:slot];
-        [unpauser unpause];
     } name:@"restore colors from slot"];
 }
 

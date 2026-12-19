@@ -2372,36 +2372,102 @@ typedef struct {
             return;
         }
     }
-    iTermColorMap *colorMap = self.colorMap;
     NSString *profileKey = [self.colorMap profileKeyForColorMapKey:key];
-    const BOOL darkMode = colorMap.darkMode;
-    __weak __typeof(self) weakSelf = self;
-    dispatch_queue_t queue = _queue;
-    [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate, iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+    if ([self resetColorWithoutPausing:key profileKey:profileKey]) {
+        return;
+    }
+    const BOOL darkMode = self.colorMap.darkMode;
+    [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
         DLog(@"side effect running");
-        // If we're lucky we get back a dictionary and it's fast. Otherwise the delegate will
-        // need to change the profile and it's slow. In that case, it has to be unmanaged.
-        NSDictionary<NSNumber *, id> *mutations = [delegate screenResetColorWithColorMapKey:key
-                                                                                 profileKey:profileKey
-                                                                                       dark:darkMode];
-        if (mutations.count) {
-            DLog(@"have mutations");
-            // I think this is unreachable. You're only called with inputs in [-5,255].
-            // The negatives and 0-15 map to profile keys.
-            // 16-255 cause an early return.
-            dispatch_async(queue, ^{
-                DLog(@"finishing");
-                [weakSelf setColorsFromDictionary:mutations harmonize:weakSelf.colorMap.harmonize];
-                [unpauser unpause];
-            });
-        } else {
-            [unpauser unpause];
-        }
+        [delegate screenResetColorWithColorMapKey:key profileKey:profileKey dark:darkMode];
     } name:@"reset color"];
 }
 
-// These calls to `screenSetColor:` will modify the profile and will themselves join the mutation
-// thread so don't bother trying to make them regular side-effects.
+#pragma mark - Color escape sequences
+
+// Changes a color for an escape sequence without pausing token execution, if
+// EscapeSequenceColorState can. Returns NO if the caller has to use
+// -addPausedEscapeSequenceColorSideEffect:name: instead.
+- (BOOL)setColorWithoutPausing:(NSColor *)color forKey:(int)key {
+    NSString *baseKey = [iTermColorMap colormapKeyToProfileKeyDictionary][@(key)];
+    if (!color || !baseKey) {
+        return NO;
+    }
+    iTermEscapeSequenceColorOperation *operation =
+        [self.escapeSequenceColorState operationSettingColor:color baseKey:baseKey];
+    return [self applyEscapeSequenceColorOperation:operation baseKey:baseKey colorMapKey:key];
+}
+
+- (BOOL)resetColorWithoutPausing:(int)key profileKey:(NSString *)profileKey {
+    NSString *baseKey = [iTermColorMap colormapKeyToProfileKeyDictionary][@(key)];
+    if (!baseKey || !profileKey) {
+        return NO;
+    }
+    iTermEscapeSequenceColorOperation *operation =
+        [self.escapeSequenceColorState operationResettingColorWithBaseKey:baseKey
+                                                               profileKey:profileKey
+                                                                     dark:self.colorMap.darkMode];
+    return [self applyEscapeSequenceColorOperation:operation baseKey:baseKey colorMapKey:key];
+}
+
+// Puts the color the operation leaves into this thread's color map at once, so later escape
+// sequences (a color query, for example) see it, and has the main thread make the same change to
+// the profile in an ordinary side effect.
+- (BOOL)applyEscapeSequenceColorOperation:(iTermEscapeSequenceColorOperation *)operation
+                                  baseKey:(NSString *)baseKey
+                              colorMapKey:(int)key {
+    if (!operation) {
+        return NO;
+    }
+    DLog(@"%@", operation);
+    if (operation.isEmpty) {
+        return YES;
+    }
+    NSColor *color = [self.escapeSequenceColorState colorForBaseKey:baseKey dark:self.colorMap.darkMode];
+    [self mutateColorMap:^(iTermColorMap *colorMap) {
+        [colorMap setColor:color forKey:key];
+    }];
+    iTermEscapeSequenceColorState *state = self.escapeSequenceColorState;
+    [state operationWasQueuedForBaseKey:baseKey colorMapKey:key];
+    __weak __typeof(self) weakSelf = self;
+    // A side effect that runs without a delegate too, so the pending operations stay right while
+    // a closed session waits to be revived.
+    [self addNoDelegateSideEffect:^{
+        id<VT100ScreenDelegate> delegate = weakSelf.sideEffectPerformer.sideEffectPerformingScreenDelegate;
+        [state operationDidRunForColorMapKey:key applied:delegate != nil];
+        [delegate screenApplyEscapeSequenceColorOperation:operation];
+    } name:@"escape sequence color"];
+    return YES;
+}
+
+- (void)restorePendingEscapeSequenceColors {
+    [self.escapeSequenceColorState enumeratePendingColorsDark:self.colorMap.darkMode
+                                                         block:^(int32_t key, NSColor *color) {
+        DLog(@"Restore pending color %@ for %@", color, @(key));
+        [self mutateColorMap:^(iTermColorMap *colorMap) {
+            [colorMap setColor:color forKey:key];
+        }];
+    }];
+}
+
+// For a color escape sequence that only the main thread can handle. `block` may change the profile
+// and join threads, so this pauses token execution. Before execution resumes, it gives
+// EscapeSequenceColorState a new snapshot, so later color escape sequences don't need to pause.
+- (void)addPausedEscapeSequenceColorSideEffect:(void (^)(id<VT100ScreenDelegate> delegate))block
+                                          name:(NSString *)name {
+    __weak __typeof(self) weakSelf = self;
+    dispatch_queue_t queue = _queue;
+    [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate> delegate,
+                                         iTermTokenExecutorUnpauser *unpauser) {
+        block(delegate);
+        iTermEscapeSequenceColorSnapshot *snapshot = [delegate screenEscapeSequenceColorSnapshot];
+        dispatch_async(queue, ^{
+            [weakSelf.escapeSequenceColorState installSnapshot:snapshot];
+            [unpauser unpause];
+        });
+    } name:name];
+}
+
 - (void)terminalSetForegroundColor:(NSColor *)color {
     DLog(@"begin %@", color);
     [self makeDelegateSetColor:color forKey:kColorMapForeground];
@@ -2439,11 +2505,13 @@ typedef struct {
 
 - (void)makeDelegateSetColor:(NSColor *)color forKey:(int)key {
     DLog(@"begin %@ key=%@", color, @(key));
+    if ([self setColorWithoutPausing:color forKey:key]) {
+        return;
+    }
     VT100ScreenState *state = self.mainThreadCopy;
-    [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate, iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+    [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
         NSString *profileKey = [state.colorMap profileKeyForColorMapKey:key];
         [delegate screenSetColor:color profileKey:profileKey];
-        [unpauser unpause];
     } name:@"set color for key"];
 }
 
@@ -2455,52 +2523,48 @@ typedef struct {
         return;
     }
 
-    VT100ScreenState *state = self.mainThreadCopy;
-    __weak __typeof(self) weakSelf = self;
-    [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
-                                         iTermTokenExecutorUnpauser * _Nonnull unpauser) {
-        NSString *profileKey = [state.colorMap profileKeyForColorMapKey:key];
-        const BOOL assign = [delegate screenSetColor:color profileKey:profileKey];
-        if (assign) {
-            [weakSelf setColor:color forKey:key];
+    if (![self.colorMap profileKeyForColorMapKey:key]) {
+        // Colors 16 through 255 aren't in the profile.
+        if (color) {
+            [self setColor:color forKey:key];
         }
-        [unpauser unpause];
+        return;
+    }
+    if ([self setColorWithoutPausing:color forKey:key]) {
+        return;
+    }
+    VT100ScreenState *state = self.mainThreadCopy;
+    [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
+        NSString *profileKey = [state.colorMap profileKeyForColorMapKey:key];
+        [delegate screenSetColor:color profileKey:profileKey];
     } name:@"set color table entry"];
 }
 
 - (void)terminalSetCurrentTabColor:(NSColor *)color {
     DLog(@"begin %@", color);
-    [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
-                                         iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+    [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
         [delegate screenSetCurrentTabColor:color];
-        [unpauser unpause];
     } name:@"set current tab color"];
 }
 
 - (void)terminalSetTabColorRedComponentTo:(CGFloat)color {
     DLog(@"begin %f", color);
-    [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
-                                         iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+    [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
         [delegate screenSetTabColorRedComponentTo:color];
-        [unpauser unpause];
     } name:@"set tab color red"];
 }
 
 - (void)terminalSetTabColorGreenComponentTo:(CGFloat)color {
     DLog(@"begin %f", color);
-    [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
-                                         iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+    [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
         [delegate screenSetTabColorGreenComponentTo:color];
-        [unpauser unpause];
     } name:@"set tab color green"];
 }
 
 - (void)terminalSetTabColorBlueComponentTo:(CGFloat)color {
     DLog(@"begin %f", color);
-    [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
-                                         iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+    [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
         [delegate screenSetTabColorBlueComponentTo:color];
-        [unpauser unpause];
     } name:@"set tab color blue"];
 }
 
@@ -3514,20 +3578,16 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
 - (void)terminalSetColorNamed:(NSString *)name to:(NSString *)colorString {
     DLog(@"begin name=%@ colorString=%@", name, colorString);
     if ([name isEqualToString:@"preset"]) {
-        [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
-                                             iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+        [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
             DLog(@"handle preset");
             [delegate screenSelectColorPresetNamed:colorString];
-            [unpauser unpause];
         } name:@"set color 1"];
         return;
     }
     if ([colorString isEqualToString:@"default"] && [name isEqualToString:@"tab"]) {
-        [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
-                                             iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+        [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
             DLog(@"handle default");
             [delegate screenSetCurrentTabColor:nil];
-            [unpauser unpause];
         } name:@"set color 2"];
         return;
     }
@@ -3666,8 +3726,7 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
     }
 
     if ([name isEqualToString:@"tab"]) {
-        [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
-                                             iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+        [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
             if (bindingExpression) {
                 DLog(@"tab binding %@", bindingExpression);
                 [delegate screenSetColorBinding:bindingExpression forProfileKey:KEY_TAB_COLOR];
@@ -3675,7 +3734,6 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
                 DLog(@"tab");
                 [delegate screenSetCurrentTabColor:color];
             }
-            [unpauser unpause];
         } name:@"set color 3"];
         return;
     }
@@ -3716,9 +3774,11 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
         return;
     }
     DLog(@"key=%@", keyNumber);
+    if (!bindingExpression && keyNumber && [self setColorWithoutPausing:color forKey:keyNumber.intValue]) {
+        return;
+    }
     __weak __typeof(self) weakSelf = self;
-    [self addUnmanagedPausedSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate,
-                                         iTermTokenExecutorUnpauser * _Nonnull unpauser) {
+    [self addPausedEscapeSequenceColorSideEffect:^(id<VT100ScreenDelegate> delegate) {
         __strong __typeof(self) strongSelf = weakSelf;
         if (!strongSelf) {
             DLog(@"dealloced");
@@ -3738,7 +3798,6 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
             [delegate screenSetColor:color
                           profileKey:profileKey];
         }
-        [unpauser unpause];
     } name:@"set color 4"];
 }
 

@@ -13,6 +13,7 @@
 @protocol VT100ScreenConfiguration;
 @class iTermByteBudget;
 @class iTermEchoProbe;
+@class iTermEscapeSequenceColorState;
 @class iTermFramerFlowLedger;
 @class iTermExecutorUpdateTickerClient;
 @class iTermKittyImageController;
@@ -70,6 +71,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readwrite) iTermOrderEnforcer *setWorkingDirectoryOrderEnforcer;
 @property (atomic, weak, nullable) id<VT100ScreenSideEffectPerforming> sideEffectPerformer;
 @property (nonatomic, readonly) iTermTokenExecutor *tokenExecutor;
+// Lets color escape sequences change the profile without pausing. See EscapeSequenceColorState.swift.
+@property (nonatomic, readonly) iTermEscapeSequenceColorState *escapeSequenceColorState;
 // Any thread. Set once this session becomes a tmux gateway with task I/O monitors, and kept after
 // that (a reattach reuses it). Tmux lines count against it, by their approximate length, from when
 // they are handed to the main queue until main has handled them.

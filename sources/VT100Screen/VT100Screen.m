@@ -306,12 +306,14 @@ static void VT100ScreenAuditIntervalTreeSave(id<IntervalTreeReading> tree,
     // performingSideEffect is YES, where a plain join would assert.
     [self performBlockWithJoinedThreadsReentrantSafe:^(VT100Terminal *terminal, VT100ScreenMutableState *mutableState, id<VT100ScreenDelegate> delegate) {
         [mutableState setColorsFromDictionary:dict harmonize:harmonize];
+        [mutableState restorePendingEscapeSequenceColors];
     }];
 }
 
 - (void)setColor:(NSColor *)color forKey:(int)key {
     [self performBlockWithJoinedThreadsReentrantSafe:^(VT100Terminal *terminal, VT100ScreenMutableState *mutableState, id<VT100ScreenDelegate> delegate) {
         [mutableState setColor:color forKey:key];
+        [mutableState restorePendingEscapeSequenceColors];
     }];
 }
 
@@ -1810,13 +1812,33 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
                                                                          VT100ScreenMutableState *mutableState,
                                                                          id<VT100ScreenDelegate> delegate))block {
     DLog(@"%@", [NSThread callStackSymbols]);
-    if (_mutableState.performingSideEffect && !_mutableState.performingPausedSideEffect) {
+    if (self.performingUnpausedSideEffect) {
         DLog(@"Joining from inside an unpaused side effect");
     }
     // The join can drop the last owner of this screen's session.
     [[self retain] autorelease];
     [_mutableState performBlockWithJoinedThreads:block];
     [self assertStateRestoredAfterJoin];
+}
+
+- (BOOL)performingUnpausedSideEffect {
+    return _mutableState.performingSideEffect && !_mutableState.performingPausedSideEffect;
+}
+
+- (NSInteger)escapeSequenceColorGeneration {
+    return _mutableState.escapeSequenceColorState.generation;
+}
+
+- (BOOL)hasPendingEscapeSequenceColorOperations {
+    return _mutableState.escapeSequenceColorState.hasPendingOperations;
+}
+
+- (BOOL)takeDroppedEscapeSequenceColorOperations {
+    return [_mutableState.escapeSequenceColorState takeDroppedOperations];
+}
+
+- (void)invalidateEscapeSequenceColorSnapshot {
+    [_mutableState.escapeSequenceColorState invalidate];
 }
 
 // Once this screen's outermost join ends, the delegate must have switched the main-thread copy back
@@ -1834,8 +1856,7 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     // We don't want to allow joining inside a side-effect because the block would run ahead of
     // side-effects that were queued earlier and haven't run yet. See
     // performBlockWithJoinedThreadsReentrantSafe: for details.
-    assert(!_mutableState.performingSideEffect ||
-           _mutableState.performingPausedSideEffect);
+    assert(!self.performingUnpausedSideEffect);
     // The join can drop the last owner of this screen's session.
     [[self retain] autorelease];
     [_mutableState performBlockWithJoinedThreads:block];

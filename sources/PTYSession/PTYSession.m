@@ -577,6 +577,9 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     // remembered (a tab color, for example) stay in _preEscapeSequenceColors for their own resets.
     NSMutableSet<NSString *> *_colorKeysToRestoreWithSeparateColorsSetting;
 
+    // YES during -screenApplyEscapeSequenceColorOperation:, which must not sync.
+    BOOL _applyingEscapeSequenceColorOperation;
+
     // A digital video recorder for this session that implements the instant replay feature. These
     // are non-null while showing instant replay.
     DVR *_dvr;
@@ -4641,6 +4644,13 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         _textview.delegate = self;
         _screen.terminalEnabled = YES;
         _screen.delegate = self;
+        if ([_screen takeDroppedEscapeSequenceColorOperations]) {
+            // The color map has colors from escape sequences that didn't reach the profile while
+            // the session had no delegate. Make it match the profile again.
+            [self performProfileChange:^{
+                [self reloadColorsFromProfile:self.profile];
+            }];
+        }
         [_eventTriggerEvaluator resumeFiring];
         if ([iTermAdvancedSettingsModel showLocationsInScrollbar] && [iTermAdvancedSettingsModel showMarksInScrollbar]) {
             _screen.intervalTreeObserver = self;
@@ -6241,8 +6251,20 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     [self setSessionSpecificProfileValues:@{ KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE: @(presetUsesModes) }];
 }
 
-- (void)sharedProfileDidChange
-{
+// These read the profile and then apply a profile computed from it. See -performProfileChange:.
+- (void)sharedProfileDidChange {
+    [self performProfileChange:^{
+        [self handleSharedProfileChange];
+    }];
+}
+
+- (void)sessionProfileDidChange {
+    [self performProfileChange:^{
+        [self handleSessionProfileChange];
+    }];
+}
+
+- (void)handleSharedProfileChange {
     NSDictionary *updatedProfile = [[ProfileModel sharedInstance] bookmarkWithGuid:_originalProfile[KEY_GUID]];
     if (!updatedProfile) {
         return;
@@ -6359,7 +6381,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         if (modeBaseline.boolValue == oldSharedMode && oldSharedMode != newSharedMode) {
             DLog(@"Shared profile changed %@; update its baseline from %@ to %@",
                  KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE, @(oldSharedMode), @(newSharedMode));
-            _preEscapeSequenceColors[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] = @(newSharedMode);
+            self.mutablePreEscapeSequenceColors[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] = @(newSharedMode);
         }
     }
     for (NSString *key in [_preEscapeSequenceColors allKeys]) {
@@ -6373,11 +6395,11 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         id newSharedValue = newSharedProfile[key] ?: [NSNull null];
         DLog(@"Shared profile changed %@; update its color baseline from %@ to %@",
              key, oldSharedValue, newSharedValue);
-        _preEscapeSequenceColors[key] = newSharedValue;
+        self.mutablePreEscapeSequenceColors[key] = newSharedValue;
     }
 }
 
-- (void)sessionProfileDidChange {
+- (void)handleSessionProfileChange {
     if (!self.isDivorced) {
         return;
     }
@@ -6390,6 +6412,15 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 
     NSMutableSet *keys = [NSMutableSet setWithArray:[updatedProfile allKeys]];
     [keys addObjectsFromArray:[_profile allKeys]];
+    [self updateOverriddenFieldsForKeys:keys inProfile:updatedProfile];
+    DLog(@"After session profile change overridden keys are: %@", _overriddenFields);
+    [self applyUpdatedProfile:updatedProfile];
+    [[NSNotificationCenter defaultCenter] postNotificationName:kSessionProfileDidChange
+                                                        object:_profile[KEY_GUID]];
+}
+
+// A key is overridden when the session's profile differs from the shared profile for it.
+- (void)updateOverriddenFieldsForKeys:(id<NSFastEnumeration>)keys inProfile:(Profile *)updatedProfile {
     for (NSString *aKey in keys) {
         NSObject *sharedValue = _originalProfile[aKey];
         NSObject *newSessionValue = updatedProfile[aKey];
@@ -6408,14 +6439,11 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
             [_overriddenFields removeObject:aKey];
         }
     }
-    DLog(@"After session profile change overridden keys are: %@", _overriddenFields);
-    [self applyUpdatedProfile:updatedProfile];
-    [[NSNotificationCenter defaultCenter] postNotificationName:kSessionProfileDidChange
-                                                        object:_profile[KEY_GUID]];
 }
 
 // Reloads this session from a changed version of its profile, doing only as much work as the
 // difference between the current profile and the new one calls for. See ProfileReloadScope.swift.
+// Callers compute updatedProfile from the current one, so they call this in -performProfileChange:.
 - (void)applyUpdatedProfile:(Profile *)updatedProfile {
     iTermProfileReloadPlan *plan = [iTermProfileReloadPlan planFromProfile:_profile
                                                                  toProfile:updatedProfile];
@@ -6423,7 +6451,69 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     [self setProfile:updatedProfile plan:plan];
 }
 
+// Runs a block that reads the session's profile, joins threads (to load colors, for example), and
+// then stores a profile computed from what it read, all in one join. Joining runs the side effects
+// that are pending, among them the replays of color escape sequences that the mutation thread
+// handled (-screenApplyEscapeSequenceColorOperation:), which write the profile. Joining first runs
+// them before the block reads anything, and keeps the mutation thread from adding more until the
+// block is done, so none is lost and they stay in order with the other side effects.
+//
+// In a side effect that doesn't pause token execution, this runs the block without joining, because
+// it couldn't join there, and the block's own joins behave as they did. A join made there doesn't
+// run the pending side effects, so replays queued after this side effect still wait, which keeps
+// them in order. If the block loads colors into the color map from a profile that lacks their
+// colors, -[VT100Screen setColorsFromDictionary:harmonize:] puts them back.
+//
+// Sync doesn't work during a join (-[VT100Screen synchronizeWithConfig:...] returns early), so do
+// anything that needs it, such as checking triggers, before calling this.
+- (void)performProfileChange:(void (^ NS_NOESCAPE)(void))block {
+    if (_screen.performingUnpausedSideEffect) {
+        block();
+        return;
+    }
+    [_screen performBlockWithJoinedThreads:^(VT100Terminal *terminal,
+                                             VT100ScreenMutableState *mutableState,
+                                             id<VT100ScreenDelegate> delegate) {
+        block();
+    }];
+}
+
 - (BOOL)reloadProfile {
+    if (![self profileNeedsReload]) {
+        DLog(@"reloadProfile: nothing changed for %@", self);
+        [self profileNameDidChangeTo:self.profile[KEY_NAME]];
+        return NO;
+    }
+    __block BOOL result = NO;
+    [self performProfileChange:^{
+        result = [self reallyReloadProfile];
+    }];
+    return result;
+}
+
+// Whether -reallyReloadProfile would change anything. Checked before joining threads, because most
+// calls change nothing and needn't join.
+- (BOOL)profileNeedsReload {
+    return [self sharedProfileChanged:[self sharedProfileForReload]] || [self sessionProfileChanged];
+}
+
+- (NSDictionary *)sharedProfileForReload {
+    return [[ProfileModel sharedInstance] bookmarkWithGuid:_originalProfile[KEY_GUID]];
+}
+
+- (BOOL)sharedProfileChanged:(NSDictionary *)sharedProfile {
+    return sharedProfile && ![sharedProfile isEqual:_originalProfile];
+}
+
+- (BOOL)sessionProfileChanged {
+    if (!self.isDivorced) {
+        return NO;
+    }
+    NSDictionary *sessionProfile = [[ProfileModel sessionsInstance] bookmarkWithGuid:_profile[KEY_GUID]];
+    return ![sessionProfile isEqual:_profile];
+}
+
+- (BOOL)reallyReloadProfile {
     DLog(@"Reload profile for %@", self);
 
     [ProfileModel log:[NSString stringWithFormat:@"DIVORCE_RELOAD: session=%p isDivorced=%d currentGUID=%@ originalProfileGUID=%@ overriddenFields=%@",
@@ -6434,15 +6524,16 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
                        _overriddenFields]];
 
     BOOL didChange = NO;
-    NSDictionary *sharedProfile = [[ProfileModel sharedInstance] bookmarkWithGuid:_originalProfile[KEY_GUID]];
+    NSDictionary *sharedProfile = [self sharedProfileForReload];
     DLog(@"reloadProfile: lookup originalGUID=%@ -> sharedProfile=%@",
          _originalProfile[KEY_GUID], sharedProfile ? @"found" : @"NIL");
-    if (sharedProfile && ![sharedProfile isEqual:_originalProfile]) {
+    if ([self sharedProfileChanged:sharedProfile]) {
         DLog(@"Shared profile changed");
         [self sharedProfileDidChange];
         didChange = YES;
         [_originalProfile autorelease];
         _originalProfile = [sharedProfile copy];
+        [_screen invalidateEscapeSequenceColorSnapshot];
     } else if (!sharedProfile) {
         DLog(@"reloadProfile: shared profile not found for originalGUID=%@; isDivorced=%d sessionProfileGUID=%@. Triggers and other shared-profile updates will be ignored for this session.",
              _originalProfile[KEY_GUID], self.isDivorced, _profile[KEY_GUID]);
@@ -6450,15 +6541,12 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         DLog(@"reloadProfile: shared profile unchanged for originalGUID=%@", _originalProfile[KEY_GUID]);
     }
 
-    if (self.isDivorced) {
-        NSDictionary *sessionProfile = [[ProfileModel sessionsInstance] bookmarkWithGuid:_profile[KEY_GUID]];
-        if (![sessionProfile isEqual:_profile]) {
-            DLog(@"Session profile changed");
-            [self sessionProfileDidChange];
-            didChange = YES;
-        } else {
-            DLog(@"reloadProfile: divorced session profile unchanged for guid=%@", _profile[KEY_GUID]);
-        }
+    if ([self sessionProfileChanged]) {
+        DLog(@"Session profile changed");
+        [self sessionProfileDidChange];
+        didChange = YES;
+    } else {
+        DLog(@"reloadProfile: session profile unchanged for guid=%@", _profile[KEY_GUID]);
     }
 
     [self profileNameDidChangeTo:self.profile[KEY_NAME]];
@@ -6717,28 +6805,24 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     return keyMap;
 }
 
-// Restore a color to the value in `profile`.
-- (NSDictionary<NSNumber *, id> *)resetColorWithKey:(int)colorKey
-                                        fromProfile:(Profile *)profile
-                                         profileKey:(NSString *)profileKey
-                                               dark:(BOOL)dark {
-    DLog(@"resetColorWithKey:%d fromProfile:%@", colorKey, profile[KEY_GUID]);
+// Restore a color to the value in `profile`. -[EscapeSequenceColorState
+// operationResettingColorWithBaseKey:profileKey:] does the same without pausing.
+- (void)resetColorWithProfileKey:(NSString *)profileKey
+                     fromProfile:(Profile *)profile
+                            dark:(BOOL)dark {
+    DLog(@"resetColorWithProfileKey:%@ fromProfile:%@", profileKey, profile[KEY_GUID]);
     if (!profile) {
         DLog(@"No original profile");
-        return @{};
+        return;
     }
 
     NSColor *color = [iTermProfilePreferences colorForKey:profileKey
                                                      dark:dark
                                                   profile:profile];
     if (!color) {
-        return @{};
+        return;
     }
-    if (profileKey) {
-        [self setSessionSpecificProfileValues:@{ profileKey: [color dictionaryValue] }];
-        return @{};
-    }
-    return @{ @(colorKey): color };
+    [self setSessionSpecificProfileValues:@{ profileKey: [color dictionaryValue] }];
 }
 
 - (void)load16ANSIColorsFromProfile:(Profile *)aDict darkMode:(BOOL)dark into:(NSMutableDictionary<NSNumber *, id> *)dict {
@@ -6935,11 +7019,7 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 
     [self loadColorsFromProfile:aDict];
 
-    // ansiColorsMatchingForeground:andBackground:inBookmark does an equality comparison, so
-    // iTermProfilePreferences is not used here.
-    [self setColorFgBgVariable:[self ansiColorsMatchingForeground:aDict[[self amendedColorKey:KEY_FOREGROUND_COLOR]]
-                                                    andBackground:aDict[[self amendedColorKey:KEY_BACKGROUND_COLOR]]
-                                                       inBookmark:aDict]];
+    [self updateColorFgBgVariableFromProfile:aDict];
 
     if (self.isTmuxClient) {
         // loadColorsFromProfile: just resolved the tab color from aDict.
@@ -6959,6 +7039,15 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     [self updateAutoComposerSeparatorVisibility];
 
     recorder.inColorsSection = NO;
+}
+
+// Sets COLORFGBG, which depends on the foreground, background and ANSI colors.
+- (void)updateColorFgBgVariableFromProfile:(Profile *)aDict {
+    // ansiColorsMatchingForeground:andBackground:inBookmark does an equality comparison, so
+    // iTermProfilePreferences is not used here.
+    [self setColorFgBgVariable:[self ansiColorsMatchingForeground:aDict[[self amendedColorKey:KEY_FOREGROUND_COLOR]]
+                                                    andBackground:aDict[[self amendedColorKey:KEY_BACKGROUND_COLOR]]
+                                                       inBookmark:aDict]];
 }
 
 - (void)reallySetPreferencesFromAddressBookEntry:(NSDictionary *)aePrefs
@@ -8140,6 +8229,15 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
 // where the observers of the session's profile, such as a browser session's, are told that it may
 // have changed.
 - (void)storeProfile:(Profile *)newProfile {
+    [self storeProfile:newProfile invalidatingEscapeSequenceColors:YES];
+}
+
+// Pass NO only from -screenApplyEscapeSequenceColorOperation:, whose change the mutation thread's
+// snapshot already has.
+- (void)storeProfile:(Profile *)newProfile invalidatingEscapeSequenceColors:(BOOL)invalidate {
+    if (invalidate) {
+        [_screen invalidateEscapeSequenceColorSnapshot];
+    }
     NSMutableDictionary *mutableProfile = [newProfile mutableCopy];
     // This is the most practical way to migrate the copy of a
     // profile that's stored in a saved window arrangement. It doesn't get
@@ -8169,12 +8267,14 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         if (possibleOriginalProfile) {
             [_originalProfile autorelease];
             _originalProfile = [possibleOriginalProfile copy];
+            [_screen invalidateEscapeSequenceColorSnapshot];
         }
     }
     if (!_originalProfile) {
         // This is normally taken when a new session is being created.
         _originalProfile = [NSDictionary dictionaryWithDictionary:_profile];
         [_originalProfile retain];
+        [_screen invalidateEscapeSequenceColorSnapshot];
     }
 
     if (previousRightExtra != self.desiredRightExtra) {
@@ -9511,6 +9611,32 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
 - (void)setSessionSpecificProfileValues:(NSDictionary *)newValues
                                  reload:(BOOL)reload
                   preserveColorBaselines:(BOOL)preserveColorBaselines {
+    // A pending escape sequence color operation will change the profile, so values equal to the
+    // current ones may not be a no-op. Join to apply it first. See -performProfileChange:.
+    if (!reload ||
+        (![self profileValuesDifferFromCurrentProfile:newValues] && !_screen.hasPendingEscapeSequenceColorOperations)) {
+        [self reallySetSessionSpecificProfileValues:newValues
+                                             reload:reload
+                             preserveColorBaselines:preserveColorBaselines];
+        return;
+    }
+    NSString *const newGuid = newValues[KEY_GUID];
+    if (newGuid && [[ProfileModel sharedInstance] bookmarkWithGuid:newGuid]) {
+        // This switches to that profile. -setProfile:preservingName:adjustWindow: checks triggers
+        // before it changes the profile, which can't be done in the join below.
+        [self syncCheckingTriggers:VT100ScreenTriggerCheckTypeFullLines];
+    }
+    // This reads the profile and then reloads it, which joins threads. See -performProfileChange:.
+    [self performProfileChange:^{
+        [self reallySetSessionSpecificProfileValues:newValues
+                                             reload:reload
+                             preserveColorBaselines:preserveColorBaselines];
+    }];
+}
+
+- (void)reallySetSessionSpecificProfileValues:(NSDictionary *)newValues
+                                       reload:(BOOL)reload
+                       preserveColorBaselines:(BOOL)preserveColorBaselines {
     DLog(@"%@: setSessionSpecificProfilevalues:%@", self, newValues);
     newValues = [self profileValuesPreservingSessionType:newValues];
 
@@ -9589,7 +9715,7 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
     // would fall back to the original profile instead of the Edit-Session value.
     if (!preserveColorBaselines) {
         for (NSString *key in newValues) {
-            [_preEscapeSequenceColors removeObjectForKey:key];
+            [self removePreEscapeSequenceColorsForKeys:@[ key ]];
         }
     }
 
@@ -12851,8 +12977,16 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     }
 }
 
+// -screenApplyEscapeSequenceColorOperation: runs in a side effect that doesn't pause token
+// execution and must not sync. See the comment there.
+- (void)assertSyncAllowed {
+    ITAssertWithMessage(!_applyingEscapeSequenceColorOperation,
+                        @"Sync while applying an escape sequence color operation");
+}
+
 - (void)sync {
     DLog(@"sync\n%@", [NSThread callStackSymbols]);
+    [self assertSyncAllowed];
     const VT100SyncResult result = [self syncCheckingTriggers:VT100ScreenTriggerCheckTypeNone
                                                 resetOverflow:NO];
     DLog(@"Sync done");
@@ -12861,6 +12995,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 
 - (void)syncCheckingTriggers:(VT100ScreenTriggerCheckType)checkTriggers {
     DLog(@"syncCheckingTriggers:%@", @(checkTriggers));
+    [self assertSyncAllowed];
     const VT100SyncResult result = [self syncCheckingTriggers:checkTriggers resetOverflow:NO];
     DLog(@"Sync done");
     [self refreshAfterSync:result];
@@ -19062,7 +19197,9 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 // callers leave set to the new profile, and clearing the tab color keeps the new profile's tab
 // color settings.
 - (void)forgetPreEscapeSequenceColors {
-    [_preEscapeSequenceColors removeAllObjects];
+    if (_preEscapeSequenceColors.count > 0) {
+        [self.mutablePreEscapeSequenceColors removeAllObjects];
+    }
     [_colorKeysToRestoreWithSeparateColorsSetting removeAllObjects];
 }
 
@@ -19076,9 +19213,18 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     DLog(@"Set profile to\n%@", newProfile);
     // Force triggers to be checked. We may be switching to a profile without triggers
     // and we don't want them to run on the lines of text above _triggerLine later on
-    // when switching to a profile that does have triggers. See issue 7832.
+    // when switching to a profile that does have triggers. See issue 7832. This syncs, so it
+    // comes before the join.
     [self syncCheckingTriggers:VT100ScreenTriggerCheckTypeFullLines];
+    [self performProfileChange:^{
+        [self reallySetProfile:newProfile preservingName:preserveName adjustWindow:adjustWindow];
+    }];
+    return YES;
+}
 
+- (void)reallySetProfile:(NSDictionary *)newProfile
+          preservingName:(BOOL)preserveName
+            adjustWindow:(BOOL)adjustWindow {
     NSMutableDictionary *dict = [NSMutableDictionary dictionaryWithDictionary:newProfile];
     if (preserveName) {
         [dict it_mergeFrom:[iTermSubstitutedProfileName nameValuesInProfile:self.profile]];
@@ -19091,17 +19237,17 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
     _windowAdjustmentDisabled = NO;
     [_originalProfile autorelease];
     _originalProfile = [newProfile copy];
+    [_screen invalidateEscapeSequenceColorSnapshot];
     [self remarry];
     // Reassigning the profile (Automatic Profile Switching, Open Quickly's Change Profile) can turn
     // KEY_PREVENT_SLEEP on or off for this session, but posts nothing else the coordinator observes.
     [[iTermSleepPreventionCoordinator instance] recompute];
     if (preserveName) {
         [self.variablesScope setValuesFromDictionary:@{ iTermVariableKeySessionProfileName: newProfile[KEY_NAME] ?: [NSNull null] }];
-        return YES;
+        return;
     }
     [self profileDidChangeToProfileWithName:newProfile[KEY_NAME]];
     DLog(@"Done setting profile of %@", self);
-    return YES;
 }
 
 - (void)screenSetPasteboard:(NSString *)value {
@@ -19644,7 +19790,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         id baseline = _preEscapeSequenceColors[key];
         if (baseline) {
             values[key] = baseline;
-            [_preEscapeSequenceColors removeObjectForKey:key];
+            [self removePreEscapeSequenceColorsForKeys:@[ key ]];
             // The key has its remembered value back, so the final restore
             // below has nothing left to do for it. Left in the set with no
             // remembered value, it would be taken for a color the user set
@@ -19679,10 +19825,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
     DLog(@"Reset %@ with the separate colors setting changed from %@: writing %@",
          baseKey, @(baselineUsesSeparateColors), values);
     [self setSessionSpecificProfileValues:values];
-    if (!_preEscapeSequenceColors) {
-        _preEscapeSequenceColors = [[NSMutableDictionary alloc] init];
-    }
-    [_preEscapeSequenceColors addEntriesFromDictionary:baselinesToKeep];
+    [self.mutablePreEscapeSequenceColors addEntriesFromDictionary:baselinesToKeep];
 
     if (![self hasResettableColorBaselineReadWithSeparateColors:baselineUsesSeparateColors]) {
         // Put back the setting and the colors the presets wrote. Values that other escape
@@ -19715,16 +19858,16 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         restored[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] =
             _preEscapeSequenceColors[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] ?: @(baselineUsesSeparateColors);
         DLog(@"Every resettable color has been reset. Restore the setting and the presets' colors: %@", restored);
-        [_preEscapeSequenceColors removeObjectsForKeys:restored.allKeys];
+        [self removePreEscapeSequenceColorsForKeys:restored.allKeys];
         [_colorKeysToRestoreWithSeparateColorsSetting removeAllObjects];
         [self setSessionSpecificProfileValues:restored];
     }
     return YES;
 }
 
-- (NSDictionary<NSNumber *, id> *)screenResetColorWithColorMapKey:(int)key
-                                                       profileKey:(NSString *)profileKey
-                                                             dark:(BOOL)dark {
+- (void)screenResetColorWithColorMapKey:(int)key
+                            profileKey:(NSString *)profileKey
+                                  dark:(BOOL)dark {
     DLog(@"screenResetColor: key=%d profileKey=%@ dark=%d", key, profileKey, dark);
     DLog(@"screenResetColor: _preEscapeSequenceColors=%@", _preEscapeSequenceColors);
 
@@ -19763,7 +19906,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
             // the session draws now come from other variants than the ones
             // the profile shows.
             if ([self resetColorWithBaseKey:baseKey separateColorsBaseline:baselineUsedModes dark:dark]) {
-                return @{};
+                return;
             }
         } else {
             // Walk the three variants and restore every baseline found.
@@ -19784,7 +19927,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
 
             // Remove the baseline key(s) we're consuming
             for (NSString *keyToRemove in valuesToRestore) {
-                [_preEscapeSequenceColors removeObjectForKey:keyToRemove];
+                [self removePreEscapeSequenceColorsForKeys:@[ keyToRemove ]];
             }
 
             [self setSessionSpecificProfileValues:valuesToRestore];
@@ -19797,19 +19940,18 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
             // If this was the last color baseline, also restore the mode setting.
             if (baselineModeSetting && ![self hasRemainingColorBaselines]) {
                 DLog(@"Last color baseline consumed, restoring mode setting to %@", baselineModeSetting);
-                [_preEscapeSequenceColors removeObjectForKey:KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE];
+                [self removePreEscapeSequenceColorsForKeys:@[ KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE ]];
                 [self setSessionSpecificProfileValues:@{ KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE: baselineModeSetting }];
             }
 
-            return @{};
+            return;
         }
     }
 
     DLog(@"screenResetColor: no baseline found, falling back to original profile");
     // Fall back to original profile
-    return [self resetColorWithKey:key
+    [self resetColorWithProfileKey:profileKey
                        fromProfile:_originalProfile
-                        profileKey:profileKey
                               dark:dark];
 }
 
@@ -19821,31 +19963,135 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
 // NSNull so reset can un-invent what we wrote.
 - (void)setEscapeSequenceProfileValues:(NSDictionary *)newValues
                           baselineKeys:(NSArray<NSString *> *)baselineKeys {
-    NSMutableDictionary *baselinesToPreserve = [NSMutableDictionary dictionary];
-    for (NSString *key in baselineKeys) {
-        id existing = _preEscapeSequenceColors[key];
-        baselinesToPreserve[key] = existing ?: (_profile[key] ?: [NSNull null]);
-    }
-    const BOOL currentlyUsesModes =
-        [iTermProfilePreferences boolForKey:KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE
-                                  inProfile:_profile];
-    baselinesToPreserve[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] =
-        _preEscapeSequenceColors[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] ?: @(currentlyUsesModes);
+    NSDictionary *baselinesToPreserve =
+        [self baselinesRememberingKeys:[baselineKeys arrayByAddingObject:KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE]];
 
     [self setSessionSpecificProfileValues:newValues];
 
+    [self.mutablePreEscapeSequenceColors addEntriesFromDictionary:baselinesToPreserve];
+}
+
+// For each key, the color a later reset should restore: the one already remembered, or else the
+// profile's current value (NSNull if the profile lacks it; the effective setting for the separate
+// light and dark colors setting).
+- (NSDictionary *)baselinesRememberingKeys:(NSArray<NSString *> *)keys {
+    NSMutableDictionary *result = [NSMutableDictionary dictionary];
+    for (NSString *key in keys) {
+        id value = _preEscapeSequenceColors[key];
+        if (!value && [key isEqualToString:KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE]) {
+            value = @([iTermProfilePreferences boolForKey:key inProfile:_profile]);
+        }
+        result[key] = value ?: (_profile[key] ?: [NSNull null]);
+    }
+    return result;
+}
+
+// The colors remembered for resets, for changing them. Changing them makes the mutation thread's
+// snapshot out of date (see EscapeSequenceColorState.swift), so this invalidates it. Only
+// -screenApplyEscapeSequenceColorOperation: changes them without this, because the snapshot already
+// has its change.
+- (NSMutableDictionary *)mutablePreEscapeSequenceColors {
+    [_screen invalidateEscapeSequenceColorSnapshot];
+    return [self preEscapeSequenceColorsCreatingIfNeeded];
+}
+
+// Removes the remembered colors for the keys. Invalidates the snapshot only if one was remembered,
+// so that writes of other keys, such as the tmux pane title several times a second, keep the
+// mutation thread's snapshot.
+- (void)removePreEscapeSequenceColorsForKeys:(NSArray<NSString *> *)keys {
+    for (NSString *key in keys) {
+        if (_preEscapeSequenceColors[key]) {
+            [self.mutablePreEscapeSequenceColors removeObjectsForKeys:keys];
+            return;
+        }
+    }
+}
+
+- (NSMutableDictionary *)preEscapeSequenceColorsCreatingIfNeeded {
     if (!_preEscapeSequenceColors) {
         _preEscapeSequenceColors = [[NSMutableDictionary alloc] init];
     }
-    [_preEscapeSequenceColors addEntriesFromDictionary:baselinesToPreserve];
+    return _preEscapeSequenceColors;
 }
 
-- (BOOL)screenSetColor:(NSColor *)color profileKey:(NSString *)profileKey {
-    if (!color) {
-        return NO;
+- (iTermEscapeSequenceColorSnapshot *)screenEscapeSequenceColorSnapshot {
+    if (!_profile) {
+        return nil;
     }
-    if (!profileKey) {
-        return YES;
+    return [[[iTermEscapeSequenceColorSnapshot alloc] initWithGeneration:_screen.escapeSequenceColorGeneration
+                                                                divorced:self.isDivorced
+                                                                 profile:_profile
+                                                         originalProfile:_originalProfile
+                                                               baselines:_preEscapeSequenceColors ?: @{}
+                                                        ansiDefaultColor:^NSColor *(NSInteger i) {
+        return [self defaultANSIColor:(int)i darkMode:NO];
+    }] autorelease];
+}
+
+// The mutation thread handled a color escape sequence without pausing: it changed its color map and
+// its copy of the profile and remembered colors (see EscapeSequenceColorState.swift). Make the same
+// change here.
+//
+// This is the one place that changes the profile from a side effect that doesn't pause token
+// execution, so it must not join threads or sync. It is safe because it does much less than
+// -setSessionSpecificProfileValues: does:
+// - The session is already divorced (the mutation thread checked), so the write doesn't divorce
+//   it, which would reload the whole profile.
+// - It writes only the given keys, to both the sessions model and _profile. It doesn't reload the
+//   profile from the model, which could take up an unrelated pending change (a tmux pane title is
+//   written without a reload, for example) and reload everything.
+// - It doesn't push colors to the color map, which joins. The mutation thread's color map has them.
+// - Nothing else that a profile reload updates depends on the colors the mutation thread handles,
+//   so it skips -setProfile:plan:, whose window and tab updates can resize sessions.
+// -[VT100Screen performBlockWithJoinedThreads:] and -[PTYSession sync] assert if that changes.
+- (void)screenApplyEscapeSequenceColorOperation:(iTermEscapeSequenceColorOperation *)operation {
+    DLog(@"%@", operation);
+    NSString *guid = _profile[KEY_GUID];
+    Profile *modelProfile = guid ? [[ProfileModel sessionsInstance] bookmarkWithGuid:guid] : nil;
+    if (!self.isDivorced || !modelProfile) {
+        // The profile was replaced after the escape sequence. The replacement wins.
+        DLog(@"Not divorced (%@) or no session profile (%@). Skip it.", @(self.isDivorced), modelProfile);
+        return;
+    }
+    // Remember values from this thread's profile rather than the mutation thread's snapshot. They
+    // are the same unless something changed the profile here after the snapshot was made, and
+    // then this thread's values are the ones the old paused path would have remembered.
+    NSMutableDictionary *baselines = [self preEscapeSequenceColorsCreatingIfNeeded];
+    [baselines removeObjectsForKeys:operation.baselineKeysToRemove];
+    [baselines addEntriesFromDictionary:[self baselinesRememberingKeys:operation.baselineKeysToAdd]];
+
+    NSDictionary *values = operation.profileValues;
+    if (![self profileValuesDifferFromCurrentProfile:values]) {
+        return;
+    }
+    _applyingEscapeSequenceColorOperation = YES;
+    Profile *(^applying)(Profile *) = ^Profile *(Profile *profile) {
+        NSMutableDictionary *result = [[profile mutableCopy] autorelease];
+        [values enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
+            if ([value isKindOfClass:[NSNull class]]) {
+                [result removeObjectForKey:key];
+            } else {
+                result[key] = value;
+            }
+        }];
+        return result;
+    };
+    [ProfileModel performWithLessLogging:(self.tmuxMode != TMUX_NONE) block:^{
+        [[ProfileModel sessionsInstance] setBookmark:applying(modelProfile) withGuid:guid];
+    }];
+    Profile *updatedProfile = applying(_profile);
+    [self updateOverriddenFieldsForKeys:values.allKeys inProfile:updatedProfile];
+    [self storeProfile:updatedProfile invalidatingEscapeSequenceColors:NO];
+    [self updateColorFgBgVariableFromProfile:updatedProfile];
+    [_textview requestDelegateRedraw];
+    [[_delegate realParentWindow] invalidateRestorableState];
+    [[NSNotificationCenter defaultCenter] postNotificationName:kSessionProfileDidChange object:guid];
+    _applyingEscapeSequenceColorOperation = NO;
+}
+
+- (void)screenSetColor:(NSColor *)color profileKey:(NSString *)profileKey {
+    if (!color || !profileKey) {
+        return;
     }
 
     // Write the base, Light, and Dark variants of the profile key. With separate
@@ -19873,7 +20119,6 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         newValues[KEY_BINDINGS] = clearedBindings;
     }
     [self setEscapeSequenceProfileValues:newValues baselineKeys:targetKeys];
-    return NO;
 }
 
 - (void)screenSetColorBinding:(NSString *)expression forProfileKey:(NSString *)profileKey {
@@ -19981,9 +20226,6 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         return;
     }
 
-    if (!_preEscapeSequenceColors) {
-        _preEscapeSequenceColors = [[NSMutableDictionary alloc] init];
-    }
 
     // Save baseline for KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE if not already saved.
     // This is needed to correctly transform color keys during reset operations.
@@ -19991,7 +20233,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
     const BOOL currentlyUsesModes = [iTermProfilePreferences boolForKey:KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE
                                                               inProfile:_profile];
     if (!_preEscapeSequenceColors[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE]) {
-        _preEscapeSequenceColors[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] = @(currentlyUsesModes);
+        self.mutablePreEscapeSequenceColors[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] = @(currentlyUsesModes);
     }
 
     // Build a dictionary of baselines to preserve. For each color the preset will change,
@@ -20046,7 +20288,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
     [self setColorsFromPresetNamed:name];
 
     // Restore baselines after setColorsFromPresetNamed cleared them.
-    [_preEscapeSequenceColors addEntriesFromDictionary:baselinesToPreserve];
+    [self.mutablePreEscapeSequenceColors addEntriesFromDictionary:baselinesToPreserve];
 }
 
 - (void)screenSetCurrentTabColor:(NSColor *)color {
@@ -20137,7 +20379,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
     // restored or removed.
     for (NSString *key in [useTabColorKeys arrayByAddingObjectsFromArray:tabColorKeys]) {
         valuesToRestore[key] = savedBaselines[key];
-        [_preEscapeSequenceColors removeObjectForKey:key];
+        [self removePreEscapeSequenceColorsForKeys:@[ key ]];
     }
     // Drop any i:N tab-color binding explicitly, even when no concrete Tab Color
     // value is being restored (e.g. the binding never resolved to a color), since
@@ -20166,10 +20408,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
     [self setSessionSpecificProfileValues:dict];
 
     // Restore baselines after setSessionSpecificProfileValues clears them.
-    if (!_preEscapeSequenceColors) {
-        _preEscapeSequenceColors = [[NSMutableDictionary alloc] init];
-    }
-    [_preEscapeSequenceColors addEntriesFromDictionary:savedBaselines];
+    [self.mutablePreEscapeSequenceColors addEntriesFromDictionary:savedBaselines];
 }
 
 - (void)setTabColor:(NSColor *)color fromEscapeSequence:(BOOL)fromEscapeSequence {
@@ -20217,7 +20456,7 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         // later reset can still restore them.
         for (NSString *key in tabColorKeys) {
             if ([_preEscapeSequenceColors[key] isKindOfClass:[NSNull class]]) {
-                [_preEscapeSequenceColors removeObjectForKey:key];
+                [self removePreEscapeSequenceColorsForKeys:@[ key ]];
             }
         }
     }
@@ -22474,10 +22713,7 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 
     [self setSessionSpecificProfileValues:dict];
 
-    if (!_preEscapeSequenceColors) {
-        _preEscapeSequenceColors = [[NSMutableDictionary alloc] init];
-    }
-    [_preEscapeSequenceColors addEntriesFromDictionary:baselinesToPreserve];
+    [self.mutablePreEscapeSequenceColors addEntriesFromDictionary:baselinesToPreserve];
 }
 
 - (BOOL)supportsOSC52 {
@@ -24960,7 +25196,9 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
     if ([iTermProfilePreferences boolForKey:KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE inProfile:self.profile]) {
         // The other appearance's colors apply now. Go through the same entry point as a profile
         // change so the derived state (colorFgBg, the tmux tab color, colors.* variables) follows.
-        [self reloadColorsFromProfile:self.profile];
+        [self performProfileChange:^{
+            [self reloadColorsFromProfile:self.profile];
+        }];
     }
 }
 
