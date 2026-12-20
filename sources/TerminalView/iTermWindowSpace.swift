@@ -365,11 +365,20 @@ class iTermWindowSpace: NSObject {
             DLog("Window \(window) is on \(ids.count) Spaces; not saving one")
             return nil
         }
-        guard let desktop = desktops()?.first(where: { $0.spaceID == id }) else {
+        guard let desktop = desktopsThisTurn()?.first(where: { $0.spaceID == id }) else {
             DLog("Space \(id) of window \(window) is not an ordinary desktop")
             return nil
         }
         return arrangementValue(for: desktop)
+    }
+
+    private static let desktopsCache = MainQueueTurnCache<[Desktop]?>()
+
+    /// desktops(), asked of the window server at most once per turn of the main queue. Saving
+    /// restorable state records the Space of every window in one turn, so this makes it one
+    /// CGSCopyManagedDisplaySpaces call per save rather than one per window.
+    private static func desktopsThisTurn() -> [Desktop]? {
+        return desktopsCache.value { desktops() }
     }
 
     /// Moves the window to the Space described by a value from
