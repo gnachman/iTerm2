@@ -13,7 +13,7 @@ if [ ! -f "$SCRIPT" ]; then
 fi
 
 # Find all project.pbxproj files with DEVELOPMENT_TEAM
-# Exclude: build dirs, Examples, Tests, Demos
+# Exclude: build dirs (including Android's native .cxx), Examples, Tests, Demos
 projects_with_team=()
 while IFS= read -r -d '' proj; do
     # Skip example/test/demo projects in submodules
@@ -25,7 +25,7 @@ while IFS= read -r -d '' proj; do
         rel_path="${proj#$REPO_ROOT/}"
         projects_with_team+=("$rel_path")
     fi
-done < <(find "$REPO_ROOT" -name "project.pbxproj" -print0 2>/dev/null | grep -z -v "\.build/\|DerivedData\|xcuserdata")
+done < <(find "$REPO_ROOT" -name "project.pbxproj" -print0 2>/dev/null | grep -z -v "\.build/\|/\.cxx/\|DerivedData\|xcuserdata")
 
 # Get projects listed in set_team_id.sh
 projects_in_script=()
