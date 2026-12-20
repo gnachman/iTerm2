@@ -805,7 +805,7 @@
       "displayName" : "Let shells tell iTerm2 their environments, for Clone Session",
       "identifier" : "TrackShellStateForCloning",
       "keywordPhrases" : [
-        "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on.",
+        "Session › Clone Session opens a new session in the same directory, with the same variables, Python virtual environment and so on, even while a command is running. To do that, each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started. That includes any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on.",
         "Let shells tell iTerm2 their environments, for Clone Session"
       ],
       "profileTypes" : 3
@@ -1022,10 +1022,10 @@
       "profileTypes" : 3
     },
     {
-      "displayName" : "Use SSH integration for ssh: URLs",
+      "displayName" : "Use SSH Integration for ssh: URLs",
       "identifier" : "SshIntegrationForURLs",
       "keywordPhrases" : [
-        "Use SSH integration for ssh: URLs"
+        "Use SSH Integration for ssh: URLs"
       ],
       "profileTypes" : 3
     },
@@ -1454,7 +1454,7 @@
         "class" : "NSButton",
         "nextKeyView" : "key:SUEnableAutomaticChecks",
         "title" : "Let shells tell iTerm2 their environments, for Clone Session",
-        "toolTip" : "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on."
+        "toolTip" : "Session › Clone Session opens a new session in the same directory, with the same variables, Python virtual environment and so on, even while a command is running. To do that, each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started. That includes any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on."
       },
       "key" : "TrackShellStateForCloning",
       "range" : [
@@ -1791,7 +1791,7 @@
       "control" : {
         "action" : "settingChanged:",
         "class" : "NSButton",
-        "title" : "Use SSH integration for ssh: URLs"
+        "title" : "Use SSH Integration for ssh: URLs"
       },
       "key" : "SshIntegrationForURLs",
       "range" : [

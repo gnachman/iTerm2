@@ -41,7 +41,7 @@ final class IntegrationsShellPage: SettingsPage {
                                                   comment: "Checkbox: shells report their directory and changed exported variables so Session › Clone Session can copy them"),
                           .trackShellStateForCloning)
                     .help(LocalizedStringResource("Settings.General.CloneSession.TrackHelp",
-                                                  defaultValue: "Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on.",
+                                                  defaultValue: "Session › Clone Session opens a new session in the same directory, with the same variables, Python virtual environment and so on, even while a command is running. To do that, each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started. That includes any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on.",
                                                   comment: "Help for the Clone Session setting")),
             ]),
         ]
@@ -57,12 +57,27 @@ final class IntegrationsSSHPage: SettingsPage {
 
     init() {}
 
+    private static let documentation = URL(string: "https://iterm2.com/ssh-integration")!
+
     func define() -> [SettingsNode] {
         [
             .section([
+                .label(LocalizedStringResource("Settings.Integrations.SSH.About",
+                                               defaultValue: "Run “it2ssh” in place of “ssh” and iTerm2 keeps a channel open to the remote host. Shell Integration comes along, with nothing to install on the host. Drag a file onto the window to upload it, right-click a file name to download it, clone the session to open another on the same host, and run “it2” there to control iTerm2.",
+                                               comment: "Explanation at the top of Settings › Integrations › SSH Integration")),
+                .custom(id: "integrations.ssh.documentation") { context in
+                    SettingsLink(title: String(localized: "Settings.Integrations.SSH.Documentation",
+                                               defaultValue: "SSH Integration Documentation",
+                                               comment: "Link on Settings › Integrations › SSH Integration that opens its documentation on the web")) { [weak context] in
+                        (context as? PageContext)?.open(Self.documentation)
+                    }
+                }
+                .attachedToPreviousRow(),
+            ]),
+            .section([
                 .checkbox(LocalizedStringResource("Settings.General.Experimental.SSHURLs",
-                                                  defaultValue: "Use SSH integration for ssh: URLs",
-                                                  comment: "Checkbox: opening an ssh: link uses iTerm2's SSH integration"),
+                                                  defaultValue: "Use SSH Integration for ssh: URLs",
+                                                  comment: "Checkbox: opening an ssh: link uses iTerm2’s SSH Integration"),
                           .sshIntegrationForURLs),
             ]),
         ]

@@ -6203,7 +6203,7 @@ See the [documentation](https://iterm2.com/automatic-profile-switching.html) for
                                                     <color key="backgroundColor" name="textBackgroundColor" catalog="System" colorSpace="catalog"/>
                                                 </textFieldCell>
                                             </textField>
-                                            <button toolTip="Each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started, including any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on." fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="cln-cb-btn">
+                                            <button toolTip="Session › Clone Session opens a new session in the same directory, with the same variables, Python virtual environment and so on, even while a command is running. To do that, each shell with Shell Integration tells iTerm2 its directory and the exported variables you’ve changed since it started. That includes any secrets you’ve exported by hand. iTerm2 keeps them only in memory. Turning this off forgets them at once. It applies to shells started after it’s turned on." fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="cln-cb-btn">
                                                 <rect key="frame" x="240" y="29" width="534" height="18"/>
                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                                 <buttonCell key="cell" type="check" title="Let shells tell iTerm2 their environments, for Clone Session" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="cln-cb-cel">
@@ -8010,7 +8010,7 @@ You can choose to define the characters considered part of a word with a regular
                                             <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="vhC-hG-8ds">
                                                 <rect key="frame" x="153" y="19" width="419" height="18"/>
                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                <buttonCell key="cell" type="check" title="Use SSH integration for ssh: URLs" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="UfK-dm-ngW">
+                                                <buttonCell key="cell" type="check" title="Use SSH Integration for ssh: URLs" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="UfK-dm-ngW">
                                                     <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
                                                     <font key="font" metaFont="system"/>
                                                 </buttonCell>

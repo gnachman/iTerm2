@@ -2252,7 +2252,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この機能を使用するにはShell Integrationをインストールする必要があります。"
+            "value" : "この機能を使用するにはシェル統合をインストールする必要があります。"
           }
         },
         "ko" : {
@@ -2288,13 +2288,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Shell Integration deve estar instalado para usar este recurso."
+            "value" : "A Shell Integration deve estar instalada para usar este recurso."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Shell Integration tem de estar instalado para utilizar esta funcionalidade."
+            "value" : "A Shell Integration tem de estar instalada para utilizar esta funcionalidade."
           }
         },
         "ro" : {
@@ -2306,7 +2306,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для использования этой функции необходимо установить Shell Integration."
+            "value" : "Для использования этой функции необходимо установить интеграцию с оболочкой."
           }
         },
         "sk" : {
@@ -7232,7 +7232,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "これを有効にすると、コマンドまたはその出力をクリックして、検索とフィルタをその出力に限定できます。選択したコマンドはハイライト表示され、他のコマンドは薄暗く表示されます。この機能を使用するにはShell Integrationのインストールが必要です。"
+            "value" : "これを有効にすると、コマンドまたはその出力をクリックして、検索とフィルタをその出力に限定できます。選択したコマンドはハイライト表示され、他のコマンドは薄暗く表示されます。この機能を使用するにはシェル統合のインストールが必要です。"
           }
         },
         "ko" : {
@@ -27074,7 +27074,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "tmux連携:"
+            "value" : "tmux統合:"
           }
         },
         "ko" : {
@@ -29450,7 +29450,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integrationの更新:"
+            "value" : "シェル統合の更新:"
           }
         },
         "ko" : {
@@ -29486,13 +29486,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualizações da integração de Shell:"
+            "value" : "Atualizações da Shell Integration:"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualizações da integração de Shell:"
+            "value" : "Atualizações da Shell Integration:"
           }
         },
         "ro" : {
@@ -29504,7 +29504,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Обновления Shell Integration:"
+            "value" : "Обновления интеграции с оболочкой:"
           }
         },
         "sk" : {
@@ -107258,7 +107258,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn aktiviert, sendet ein Option-Klick Pfeiltasten, um die Cursorposition zu verschieben. Wenn Shell Integration installiert ist, wirkt sich dies nicht auf die Befehlszeile aus."
+            "value" : "Wenn aktiviert, sendet ein Option-Klick Pfeiltasten, um die Cursorposition zu verschieben. Wenn Shell-Integration installiert ist, wirkt sich dies nicht auf die Befehlszeile aus."
           }
         },
         "el" : {
@@ -107426,7 +107426,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Если включено, option-клик отправляет клавиши со стрелками для перемещения курсора. Если установлена Интеграция с оболочкой, это не действует в командной строке."
+            "value" : "Если включено, option-клик отправляет клавиши со стрелками для перемещения курсора. Если установлена интеграция с оболочкой, это не действует в командной строке."
           }
         },
         "sk" : {
@@ -173864,7 +173864,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "bash、fish、nu、tcsh、xonsh、zshで利用できます。これは、シェル統合を他の方法(iTerm2 > Install Shell Integrationメニュー項目など)でインストールする場合の代替手段です。"
+            "value" : "bash、fish、nu、tcsh、xonsh、zshで利用できます。これは、シェル統合を他の方法(「iTerm2 > シェル統合をインストール」メニュー項目など)でインストールする場合の代替手段です。"
           }
         },
         "ko" : {
@@ -246518,7 +246518,7 @@
       }
     },
     "UfK-dm-ngW.title" : {
-      "comment" : "Class = \"NSButtonCell\"; title = \"Use SSH integration for ssh: URLs\"; ObjectID = \"UfK-dm-ngW\";",
+      "comment" : "Class = \"NSButtonCell\"; title = \"Use SSH Integration for ssh: URLs\"; ObjectID = \"UfK-dm-ngW\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -246554,37 +246554,37 @@
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Use SSH integration for ssh: URLs"
+            "value" : "Use SSH Integration for ssh: URLs"
           }
         },
         "en-AU" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use SSH integration for ssh: URLs"
+            "value" : "Use SSH Integration for ssh: URLs"
           }
         },
         "en-CA" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use SSH integration for ssh: URLs"
+            "value" : "Use SSH Integration for ssh: URLs"
           }
         },
         "en-GB" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use SSH integration for ssh: URLs"
+            "value" : "Use SSH Integration for ssh: URLs"
           }
         },
         "en-IN" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use SSH integration for ssh: URLs"
+            "value" : "Use SSH Integration for ssh: URLs"
           }
         },
         "en-PH" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use SSH integration for ssh: URLs"
+            "value" : "Use SSH Integration for ssh: URLs"
           }
         },
         "es" : {
@@ -246692,13 +246692,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar integração SSH para URLs ssh:"
+            "value" : "Usar integração com SSH para URLs ssh:"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar integração SSH para URLs ssh:"
+            "value" : "Usar integração com SSH para URLs ssh:"
           }
         },
         "ro" : {
@@ -246710,7 +246710,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Использовать интеграцию SSH для ссылок ssh:"
+            "value" : "Использовать интеграцию с SSH для ссылок ssh:"
           }
         },
         "sk" : {
