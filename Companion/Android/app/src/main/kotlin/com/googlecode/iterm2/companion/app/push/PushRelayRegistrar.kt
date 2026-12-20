@@ -2,6 +2,7 @@ package com.googlecode.iterm2.companion.app.push
 
 import com.googlecode.iterm2.companion.relay.CompanionUserAgent
 import com.googlecode.iterm2.companion.core.toHex
+import com.googlecode.iterm2.companion.app.BuildConfig
 import com.googlecode.iterm2.companion.app.identity.BuddyLog
 import com.googlecode.iterm2.companion.core.Crypto
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +58,9 @@ class PushRelayRegistrar(
     }
 
     companion object {
-        val BASE_URLS = listOf("https://push.iterm2.com", "https://push2.iterm2.com")
+        /** In the order they're tried. A debug build may be pointed elsewhere; see build.gradle.kts. */
+        val BASE_URLS: List<String> = BuildConfig.PUSH_RELAY_URL.takeIf { it.startsWith("https://") }?.let { listOf(it) }
+            ?: listOf("https://push.iterm2.com", "https://push2.iterm2.com")
 
         private val json = Json { encodeDefaults = true }
 

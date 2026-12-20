@@ -319,8 +319,11 @@ Nightly: force
 	xcodebuild -scheme iTerm2 -configuration Nightly -destination 'platform=macOS' -skipPackagePluginValidation $(SIGNING_FLAGS) $(ARCH_FLAGS) SYMROOT="$(BUILD_DIR)" OBJROOT="$(call intermediates,Nightly)" ENABLE_ADDRESS_SANITIZER=NO
 	chmod -R go+rX $(BUILD_DIR)/Nightly
 
+# Set PUSH_RELAY_URL to test a push relay that isn't deployed yet, e.g.
+# `make companion-iphone PUSH_RELAY_URL=https://host:port`. It applies only while
+# this launch runs; the app uses the production relays when launched any other way.
 companion-iphone: force
-	Companion/tools/run_on_iphone.sh $(COMPANION_DEVICE)
+	ITERM2_PUSH_RELAY_URL="$(PUSH_RELAY_URL)" Companion/tools/run_on_iphone.sh $(COMPANION_DEVICE)
 
 open: Development
 	open -W -n "$(BUILD_DIR)/Development/iTerm2.app" --args -suite $(SUITE)

@@ -20,11 +20,22 @@
 import Foundation
 
 enum CompanionPushRelay {
-    /// In the order the phone and the Mac try them.
-    static let baseURLs = [
-        URL(string: "https://push.iterm2.com")!,
-        URL(string: "https://push2.iterm2.com")!,
-    ]
+    /// In the order the phone and the Mac try them. For testing a relay that
+    /// isn't deployed yet, ITERM2_PUSH_RELAY_URL in the environment replaces them
+    /// in a debug build (the Mac's Development or the iPhone app's Debug).
+    static let baseURLs: [URL] = {
+        #if DEBUG || ITERM_DEBUG
+        if let override = ProcessInfo.processInfo.environment["ITERM2_PUSH_RELAY_URL"],
+           let url = URL(string: override),
+           url.scheme == "https" {
+            return [url]
+        }
+        #endif
+        return [
+            URL(string: "https://push.iterm2.com")!,
+            URL(string: "https://push2.iterm2.com")!,
+        ]
+    }()
 
     static var registerURLs: [URL] { baseURLs.map { $0.appendingPathComponent("register") } }
     static var pushURLs: [URL] { baseURLs.map { $0.appendingPathComponent("push") } }

@@ -24,8 +24,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            // For testing a push relay that isn't deployed yet:
+            // ./gradlew -PpushRelayUrl=https://host:port installDebug
+            val pushRelay = (project.findProperty("pushRelayUrl") as String?).orEmpty()
+            buildConfigField("String", "PUSH_RELAY_URL", "\"$pushRelay\"")
+        }
         release {
             isMinifyEnabled = false
+            buildConfigField("String", "PUSH_RELAY_URL", "\"\"")
         }
     }
 
@@ -42,6 +49,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     testOptions {
