@@ -115,3 +115,56 @@ Setup for every case
      and back doesn't drag them along), since the old collection behavior is
      put back.
    - Remove the temporary change.
+
+12. macOS kept no saved state, iTerm2 did: windows still go back
+   (sources/TerminalView/SessionRestorationSpaces.swift)
+   - macOS loses its saved windows for iTerm2 when, for example, you switch
+     to a copy of iTerm2 signed by someone else. Imitate that by launching
+     with -ApplePersistenceIgnoreState YES, which makes AppKit skip its saved
+     state while iTerm2 still restores from its own.
+   - Check “Restore windows to same Spaces”. Put one window on Desktop 2 and
+     one on Desktop 3. Switch to Desktop 1 and quit with ⌘Q.
+   - Relaunch from Desktop 1 with
+       open -a <the build> --args -suite <suite> -ApplePersistenceIgnoreState YES
+   - Expect: the windows return to Desktops 2 and 3, without first showing
+     on Desktop 1, and you stay on Desktop 1 with iTerm2 active, as when
+     AppKit restores them. The window restored last is the current one, on
+     its desktop. The AppKit log shows hasPersistentStateToRestore=0, and
+     the debug log shows “Will move” for each window and
+     “relaunchedByLoginWindow=false appKitRestoredWindows=false”.
+   - Repeat with 8 windows of 4 tabs each, half on Desktop 2 and half on
+     Desktop 3, launched with open as above and again with open -g. Expect:
+     each returns to its Desktop without first showing on Desktop 1, and
+     the current desktop doesn't change.
+   - Untested: a window saved on a second display with “Displays have
+     separate Spaces” on. Ordering it in may put it on the display with the
+     active Space; then it is moved once its restoration has finished.
+     Also untested: relaunching from a full screen app's Space.
+   - If iTerm2 becomes active only after it has started to restore its
+     windows (open -g, then activate it), the current desktop does change,
+     as with AppKit's restoration.
+   - The one-time notice counts these moves like AppKit's: after the reset in
+     “Setup for every case”, with the setting at its default (on, never
+     changed), it appears on the first such relaunch. Once you have checked
+     the setting yourself it does not appear.
+   - Repeat with the setting unchecked. Expect: both windows open on Desktop 1.
+   - Repeat with the advanced setting restoreSpacesWithoutSystemState off
+     (quit once with it off, so no Space is saved). Expect: both windows open
+     on Desktop 1.
+   - Repeat without -ApplePersistenceIgnoreState. Expect: the windows return
+     to their Spaces as before, by AppKit; the debug log shows
+     “appKitRestoredWindows=true” and no “Move window”.
+   - Minimize the window on Desktop 2 before quitting. Relaunch as above.
+     Expect: when you restore it from the Dock it is on Desktop 2. The debug
+     log shows “is off screen; moving it now and again when it comes back”.
+     Watch whether it first appears on Desktop 1 and then jumps.
+   - Minimize it again, relaunch as above and quit before restoring it.
+     Relaunch once more and restore it. Expect: it is on Desktop 2 (its
+     Space was kept while it waited).
+   - Quit, then relaunch hidden with
+       open -j -a <the build> --args -suite <suite> -ApplePersistenceIgnoreState YES
+     and unhide iTerm2. Expect: the windows are on Desktops 2 and 3.
+   - Log out and back in with “Reopen windows when logging back in” checked,
+     with iTerm2 running. Expect: AppKit puts the windows back, and the debug
+     log shows “relaunchedByLoginWindow=true” and no “Move window”. (If macOS
+     lost its saved state, nothing moves the windows on such a relaunch.)

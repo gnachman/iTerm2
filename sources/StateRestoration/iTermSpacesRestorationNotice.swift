@@ -80,14 +80,17 @@ final class SpacesRestorationNotice: NSObject {
         }
         // When restoration reports that it's done, AppKit may not have put the windows on their
         // Spaces yet. Until it does, the window server reports no Space for a window and
-        // isOnActiveSpace is true, so wait until every candidate has a Space.
+        // isOnActiveSpace is true, so wait until every candidate has a Space. A window that
+        // iTerm2 puts on its Space itself (see SessionRestorationSpaces) counts like one AppKit
+        // placed, so also wait until none is still waiting to be moved.
         let weakCandidates = candidates.map { WeakBox($0) }
         let weakRestored = windows.map { WeakBox($0) }
         WindowConditionWaiter.wait(timeout: placementTimeout,
                                    condition: {
             weakCandidates.compactMap(\.value).allSatisfy {
                 // Nil means the private functions are missing; then there's nothing to wait for.
-                iTermWindowSpace.isOnAnySpace($0) != false
+                iTermWindowSpace.isOnAnySpace($0) != false &&
+                    !SessionRestorationSpaces.shared.isWaitingToMove($0)
             }
         }, completion: { placed in
             if !placed {
@@ -131,6 +134,8 @@ final class SpacesRestorationNotice: NSObject {
     private static func revert(offSpaceWindows: [WeakBox<NSWindow>]) {
         DLog("User turned off restoring windows to same Spaces")
         iTermPreferences.setBool(false, forKey: kPreferenceKeyRestoreWindowsToSameSpaces)
+        // A minimized window would otherwise go back to its Space when it is deminiaturized.
+        SessionRestorationSpaces.shared.cancelMoves()
         for window in offSpaceWindows.compactMap(\.value) where couldBeOffSpace(window) && !window.isOnActiveSpace {
             switch iTermWindowSpace.moveToCurrentSpace(window) {
             case .moved:
