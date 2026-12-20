@@ -263,6 +263,7 @@ typedef struct {
         self.autoresizesSubviews = YES;
         _leftTabBarPreferredWidth = round([iTermPreferences doubleForKey:kPreferenceKeyLeftTabBarWidth]);
         [self setLeftTabBarWidthFromPreferredWidth];
+        [self observeLeftTabBarWidthSetting];
 
         _backgroundImage = [[iTermImageView alloc] init];
         _backgroundImage.frame = self.bounds;
@@ -2465,6 +2466,12 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
     _leftTabBarWidth = [self leftTabBarWidthForPreferredWidth:_leftTabBarPreferredWidth];
 }
 
+- (void)setLeftTabBarPreferredWidthWithoutLayout:(CGFloat)preferredWidth {
+    // Like the width read in init, this isn't limited to what fits now.
+    // Layout limits the width that is drawn.
+    _leftTabBarPreferredWidth = round(preferredWidth);
+}
+
 - (void)willShowTabBar {
     _leftTabBarWidth = [self leftTabBarWidthForPreferredWidth:_leftTabBarPreferredWidth
                                                  contentWidth:self.bounds.size.width];
@@ -2684,10 +2691,14 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
 
 // For the left-side or right-side tab bar.
 - (CGFloat)dragHandleView:(iTermDragHandleView *)dragHandle didMoveBy:(CGFloat)delta {
-    CGFloat originalValue = _leftTabBarPreferredWidth;
+    // Start from the width that is drawn. The preferred width can be wider
+    // than the window allows, as when the setting changed while the window
+    // was narrow, and starting from it would make the edge jump away from the
+    // mouse.
+    const CGFloat originalValue = _leftTabBarWidth;
     const BOOL isRight = ([iTermPreferences intForKey:kPreferenceKeyTabPosition] == PSMTab_RightTab);
     const CGFloat signedDelta = isRight ? -delta : delta;
-    _leftTabBarPreferredWidth = round([self leftTabBarWidthForPreferredWidth:_leftTabBarPreferredWidth + signedDelta]);
+    _leftTabBarPreferredWidth = round([self leftTabBarWidthForPreferredWidth:originalValue + signedDelta]);
     [self layoutSubviews];  // This may modify _leftTabBarWidth if it's too big or too small.
     [[iTermUserDefaults userDefaults] setDouble:_leftTabBarPreferredWidth
                                               forKey:kPreferenceKeyLeftTabBarWidth];

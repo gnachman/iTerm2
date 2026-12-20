@@ -220,7 +220,7 @@ class PreferenceKey(enum.Enum):
     PASTE_TAB_TO_STRING_TAB_STOP_SIZE = "PasteTabToStringTabStopSize"  #: When converting tabs to spaces, how many spaces to use?  Takes a nonnegative integer.
 
     # Layout
-    #: Width of left-side tab bar.  Takes a floating point value.
+    #: Width of the tab bar when tabs are on the left or right, in points. Setting it resizes open windows' tab bars too. Windows too narrow for it draw a narrower tab bar, and each tab style has a minimum width.  Takes a floating point value.
     LEFT_TAB_BAR_WIDTH = "LeftTabBarWidth"
     #: Show tab bar in full screen?  Takes a boolean.
     SHOW_FULL_SCREEN_TAB_BAR = "ShowFullScreenTabBar"

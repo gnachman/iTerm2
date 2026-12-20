@@ -30,6 +30,10 @@ New Features:
   General > Experimental.
 
 Improvements:
+- When a Python script sets the width of tab
+  bars on the left or right side
+  (LEFT_TAB_BAR_WIDTH), windows that are already
+  open now use it too.
 - To protect your files, a program can only have
   the kitty graphics protocol load an image from
   a file on your Mac when the file is a PNG. In
@@ -107,6 +111,10 @@ Improvements:
   all. Images it sends directly still work.
 
 Bug Fixes:
+- Dragging the edge of a tab bar on the left or
+  right of a window that had been made narrower
+  than the tab bar didn’t move the edge with the
+  pointer. Fixed.
 - A key binding on a dead key (such as ⌘` on a
   French keyboard) did nothing. Fixed.
 - All sessions could end at once after iTerm2
