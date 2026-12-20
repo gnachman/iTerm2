@@ -74512,13 +74512,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aceitar OSC 7 para definir nome de usuário, nome do host e caminho. A Shell Integration do iTerm2 agora relata essas informações usando OSC 7, portanto desativar isto também desativa o rastreamento de nome de usuário, nome do host e diretório pela Shell Integration."
+            "value" : "Aceitar OSC 7 para definir nome de usuário, nome do host e caminho. A integração com o shell do iTerm2 agora relata essas informações usando OSC 7, portanto desativar isto também desativa o rastreamento de nome de usuário, nome do host e diretório pela integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aceitar OSC 7 para definir o nome de utilizador, o nome do host e o caminho. A Shell Integration do iTerm2 comunica agora estas informações através de OSC 7, pelo que desativar isto também desativa o rastreamento do nome de utilizador, do nome do host e do diretório pela Shell Integration."
+            "value" : "Aceitar OSC 7 para definir o nome de utilizador, o nome do host e o caminho. A integração com a shell do iTerm2 comunica agora estas informações através de OSC 7, pelo que desativar isto também desativa o rastreamento do nome de utilizador, do nome do host e do diretório pela integração com a shell."
           }
         },
         "ro" : {
@@ -76360,13 +76360,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Colagem avançada deve ativar automaticamente “Aguardar o prompt do shell antes de colar cada linha” por padrão quando a Shell Integration é detectada?"
+            "value" : "A Colagem avançada deve ativar automaticamente “Aguardar o prompt do shell antes de colar cada linha” por padrão quando a integração com o shell é detectada?"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Colagem avançada deve ativar automaticamente “Aguardar o prompt do shell antes de colar cada linha” por predefinição quando a Shell Integration é detetada?"
+            "value" : "A Colagem avançada deve ativar automaticamente “Aguardar o prompt do shell antes de colar cada linha” por predefinição quando a integração com a shell é detetada?"
           }
         },
         "ro" : {
@@ -99592,13 +99592,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Converter itálicos em vídeo reverso na integração do tmux?\nIsto tem efeito quando o TERM padrão relatado pelo tmux corresponde a *screen*."
+            "value" : "Converter itálicos em vídeo reverso na integração com o tmux?\nIsto tem efeito quando o TERM padrão relatado pelo tmux corresponde a *screen*."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Converter itálicos em vídeo inverso na integração do tmux?\nIsto tem efeito quando o TERM predefinido comunicado pelo tmux corresponde a *screen*."
+            "value" : "Converter itálicos em vídeo inverso na integração com o tmux?\nIsto tem efeito quando o TERM predefinido comunicado pelo tmux corresponde a *screen*."
           }
         },
         "ro" : {
@@ -99856,13 +99856,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Converter itálicos em vídeo reverso na integração do tmux, mesmo quando o TERM corresponde a *tmux*?\nEste foi o comportamento padrão por muito tempo, mas estava incorreto. A conversão só deve ser feita quando o TERM corresponde a *screen*."
+            "value" : "Converter itálicos em vídeo reverso na integração com o tmux, mesmo quando o TERM corresponde a *tmux*?\nEste foi o comportamento padrão por muito tempo, mas estava incorreto. A conversão só deve ser feita quando o TERM corresponde a *screen*."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Converter itálicos em vídeo inverso na integração do tmux, mesmo quando o TERM corresponde a *tmux*?\nEste foi o comportamento predefinido durante muito tempo, mas estava incorreto. A conversão só deve ser feita quando o TERM corresponde a *screen*."
+            "value" : "Converter itálicos em vídeo inverso na integração com o tmux, mesmo quando o TERM corresponde a *tmux*?\nEste foi o comportamento predefinido durante muito tempo, mas estava incorreto. A conversão só deve ser feita quando o TERM corresponde a *screen*."
           }
         },
         "ro" : {
@@ -107511,13 +107511,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desativar sequências de escape potencialmente inseguras.\nAlguns recursos do iTerm2 ampliam a superfície de ataque para problemas de segurança. Considere ativar isto ao visualizar conteúdo não confiável. As seguintes sequências de escape personalizadas serão desativadas: RemoteHost, StealFocus, CurrentDir, SetProfile, CopyToClipboard, EndCopy, File, SetBackgroundImageFile, o recurso de troca de ícone do OSC 6. As seguintes sequências DEC são desativadas: DECRQCRA. As seguintes extensões do xterm são desativadas: Relatório de título de janela, Relatório de título de ícone. Isto quebrará a exibição de imagens em linha, download de arquivos, alguns recursos de Shell Integration e outros recursos."
+            "value" : "Desativar sequências de escape potencialmente inseguras.\nAlguns recursos do iTerm2 ampliam a superfície de ataque para problemas de segurança. Considere ativar isto ao visualizar conteúdo não confiável. As seguintes sequências de escape personalizadas serão desativadas: RemoteHost, StealFocus, CurrentDir, SetProfile, CopyToClipboard, EndCopy, File, SetBackgroundImageFile, o recurso de troca de ícone do OSC 6. As seguintes sequências DEC são desativadas: DECRQCRA. As seguintes extensões do xterm são desativadas: Relatório de título de janela, Relatório de título de ícone. Isto quebrará a exibição de imagens em linha, download de arquivos, alguns recursos da integração com o shell e outros recursos."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desativar sequências de escape potencialmente inseguras.\nAlgumas funcionalidades do iTerm2 ampliam a superfície de ataque para problemas de segurança. Considere ativar isto ao ver conteúdo não fiável. As seguintes sequências de escape personalizadas serão desativadas: RemoteHost, StealFocus, CurrentDir, SetProfile, CopyToClipboard, EndCopy, File, SetBackgroundImageFile, a funcionalidade de troca de ícone do OSC 6. As seguintes sequências DEC são desativadas: DECRQCRA. As seguintes extensões do xterm são desativadas: Comunicação do título da janela, Comunicação do título do ícone. Isto quebrará a apresentação de imagens em linha, a descarga de ficheiros, algumas funcionalidades da Shell Integration e outras funcionalidades."
+            "value" : "Desativar sequências de escape potencialmente inseguras.\nAlgumas funcionalidades do iTerm2 ampliam a superfície de ataque para problemas de segurança. Considere ativar isto ao ver conteúdo não fiável. As seguintes sequências de escape personalizadas serão desativadas: RemoteHost, StealFocus, CurrentDir, SetProfile, CopyToClipboard, EndCopy, File, SetBackgroundImageFile, a funcionalidade de troca de ícone do OSC 6. As seguintes sequências DEC são desativadas: DECRQCRA. As seguintes extensões do xterm são desativadas: Comunicação do título da janela, Comunicação do título do ícone. Isto quebrará a apresentação de imagens em linha, a descarga de ficheiros, algumas funcionalidades da integração com a shell e outras funcionalidades."
           }
         },
         "ro" : {
@@ -108303,13 +108303,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desativar a restauração da posição da janela na integração do tmux."
+            "value" : "Desativar a restauração da posição da janela na integração com o tmux."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desativar a restauração da posição da janela na integração do tmux."
+            "value" : "Desativar a restauração da posição da janela na integração com o tmux."
           }
         },
         "ro" : {
@@ -146361,13 +146361,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o aviso sobre colar uma única linha que termina em quebra de linha quando no prompt do shell.\nIsto requer que a Shell Integration esteja instalada."
+            "value" : "Suprimir o aviso sobre colar uma única linha que termina em quebra de linha quando no prompt do shell.\nIsto requer que a integração com o shell esteja instalada."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o aviso sobre colar uma única linha que termina em quebra de linha quando no prompt do shell.\nIsto requer que a Shell Integration esteja instalada."
+            "value" : "Suprimir o aviso sobre colar uma única linha que termina em quebra de linha quando no prompt da shell.\nIsto requer que a integração com a shell esteja instalada."
           }
         },
         "ro" : {
@@ -148473,13 +148473,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o alerta que pergunta que tipo de aba abrir na integração do tmux.\nNOTA: Isto só tem efeito se o ajuste agora obsoleto “Suprimir o alerta que pergunta que tipo de aba/janela abrir na integração do tmux” estiver desativado."
+            "value" : "Suprimir o alerta que pergunta que tipo de aba abrir na integração com o tmux.\nNOTA: Isto só tem efeito se o ajuste agora obsoleto “Suprimir o alerta que pergunta que tipo de aba/janela abrir na integração com o tmux” estiver desativado."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o alerta que pergunta que tipo de separador abrir na integração do tmux.\nNOTA: Isto só tem efeito se a definição agora obsoleta “Suprimir o alerta que pergunta que tipo de separador/janela abrir na integração do tmux” estiver desativada."
+            "value" : "Suprimir o alerta que pergunta que tipo de separador abrir na integração com o tmux.\nNOTA: Isto só tem efeito se a definição agora obsoleta “Suprimir o alerta que pergunta que tipo de separador/janela abrir na integração com o tmux” estiver desativada."
           }
         },
         "ro" : {
@@ -148737,13 +148737,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o alerta que pergunta que tipo de janela abrir na integração do tmux.\nNOTA: Isto só tem efeito se o ajuste agora obsoleto “Suprimir o alerta que pergunta que tipo de aba/janela abrir na integração do tmux” estiver desativado."
+            "value" : "Suprimir o alerta que pergunta que tipo de janela abrir na integração com o tmux.\nNOTA: Isto só tem efeito se o ajuste agora obsoleto “Suprimir o alerta que pergunta que tipo de aba/janela abrir na integração com o tmux” estiver desativado."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o alerta que pergunta que tipo de janela abrir na integração do tmux.\nNOTA: Isto só tem efeito se a definição agora obsoleta “Suprimir o alerta que pergunta que tipo de separador/janela abrir na integração do tmux” estiver desativada."
+            "value" : "Suprimir o alerta que pergunta que tipo de janela abrir na integração com o tmux.\nNOTA: Isto só tem efeito se a definição agora obsoleta “Suprimir o alerta que pergunta que tipo de separador/janela abrir na integração com o tmux” estiver desativada."
           }
         },
         "ro" : {
@@ -149001,13 +149001,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o alerta que pergunta que tipo de aba/janela abrir na integração do tmux. Afeta tanto janelas quanto abas.\nEste ajuste é anterior à existência de ajustes separados para janelas e abas. Se estiver desativado, os dois novos ajustes terão efeito."
+            "value" : "Suprimir o alerta que pergunta que tipo de aba/janela abrir na integração com o tmux. Afeta tanto janelas quanto abas.\nEste ajuste é anterior à existência de ajustes separados para janelas e abas. Se estiver desativado, os dois novos ajustes terão efeito."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o alerta que pergunta que tipo de separador/janela abrir na integração do tmux. Afeta tanto janelas quanto separadores.\nEsta definição é anterior à existência de definições separadas para janelas e separadores. Se estiver desativada, as duas novas definições terão efeito."
+            "value" : "Suprimir o alerta que pergunta que tipo de separador/janela abrir na integração com o tmux. Afeta tanto janelas quanto separadores.\nEsta definição é anterior à existência de definições separadas para janelas e separadores. Se estiver desativada, as duas novas definições terão efeito."
           }
         },
         "ro" : {
@@ -150849,13 +150849,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o aviso “A Shell Integration é necessária para Capturar saída.”"
+            "value" : "Suprimir o aviso “A integração com o shell é necessária para Capturar saída.”"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o aviso “A Shell Integration é necessária para Capturar saída.”"
+            "value" : "Suprimir o aviso “A integração com a shell é necessária para Capturar saída.”"
           }
         },
         "ro" : {
@@ -161409,13 +161409,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consultar periodicamente o nome do processo em primeiro plano na integração do tmux com tmux < 3.2?\nIsto ativa os ícones das abas, mas pode causar muito tráfego em segundo plano. Isto não tem efeito no tmux 3.2 e posterior, onde a consulta periódica é desnecessária."
+            "value" : "Consultar periodicamente o nome do processo em primeiro plano na integração com o tmux com tmux < 3.2?\nIsto ativa os ícones das abas, mas pode causar muito tráfego em segundo plano. Isto não tem efeito no tmux 3.2 e posterior, onde a consulta periódica é desnecessária."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Consultar periodicamente o nome do processo em primeiro plano na integração do tmux com tmux < 3.2?\nIsto ativa os ícones dos separadores, mas pode causar muito tráfego em segundo plano. Isto não tem efeito no tmux 3.2 e posterior, onde a consulta periódica é desnecessária."
+            "value" : "Consultar periodicamente o nome do processo em primeiro plano na integração com o tmux com tmux < 3.2?\nIsto ativa os ícones dos separadores, mas pode causar muito tráfego em segundo plano. Isto não tem efeito no tmux 3.2 e posterior, onde a consulta periódica é desnecessária."
           }
         },
         "ro" : {
@@ -166689,13 +166689,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lembrar os tamanhos das janelas na integração do tmux?\nRequer tmux 2.9 ou posterior. O ajuste avançado “tamanho de janela variável” deve estar ativado."
+            "value" : "Lembrar os tamanhos das janelas na integração com o tmux?\nRequer tmux 2.9 ou posterior. O ajuste avançado “tamanho de janela variável” deve estar ativado."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lembrar os tamanhos das janelas na integração do tmux?\nRequer tmux 2.9 ou posterior. A definição avançada “tamanho de janela variável” deve estar ativada."
+            "value" : "Lembrar os tamanhos das janelas na integração com o tmux?\nRequer tmux 2.9 ou posterior. A definição avançada “tamanho de janela variável” deve estar ativada."
           }
         },
         "ro" : {
@@ -168273,13 +168273,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Redefinir as cores no prompt do shell?\nUsa a Shell Integration para detectar um prompt do shell e, se ativado, redefine as cores para os padrões."
+            "value" : "Redefinir as cores no prompt do shell?\nUsa a integração com o shell para detectar um prompt do shell e, se ativado, redefine as cores para os padrões."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Repor as cores no prompt do shell?\nUsa a Shell Integration para detetar um prompt do shell e, se ativado, repõe as cores para as predefinições."
+            "value" : "Repor as cores no prompt da shell?\nUsa a integração com a shell para detetar um prompt da shell e, se ativado, repõe as cores para as predefinições."
           }
         },
         "ro" : {
@@ -171177,13 +171177,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salvar a tela no histórico de rolagem quando um app move o cursor acima do prompt.\nAlguns programas de tela cheia que não usam o buffer de tela alternativo redesenham movendo o cursor para o topo da tela e sobrescrevendo o que já estava lá, destruindo conteúdo que você ainda pode ver. Quando ativado, o iTerm2 primeiro rola a tela visível para o histórico para que o conteúdo não seja perdido. Requer a Shell Integration."
+            "value" : "Salvar a tela no histórico de rolagem quando um app move o cursor acima do prompt.\nAlguns programas de tela cheia que não usam o buffer de tela alternativo redesenham movendo o cursor para o topo da tela e sobrescrevendo o que já estava lá, destruindo conteúdo que você ainda pode ver. Quando ativado, o iTerm2 primeiro rola a tela visível para o histórico para que o conteúdo não seja perdido. Requer a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guardar o ecrã no histórico de deslocação quando uma aplicação move o cursor acima do prompt.\nAlguns programas de ecrã completo que não usam o buffer de ecrã alternativo redesenham ao mover o cursor para o topo do ecrã e ao sobrescrever o que já estava lá, destruindo conteúdo que ainda pode ver. Quando ativado, o iTerm2 primeiro desloca o ecrã visível para o histórico para que o conteúdo não seja perdido. Requer a Shell Integration."
+            "value" : "Guardar o ecrã no histórico de deslocação quando uma aplicação move o cursor acima do prompt.\nAlguns programas de ecrã completo que não usam o buffer de ecrã alternativo redesenham ao mover o cursor para o topo do ecrã e ao sobrescrever o que já estava lá, destruindo conteúdo que ainda pode ver. Quando ativado, o iTerm2 primeiro desloca o ecrã visível para o histórico para que o conteúdo não seja perdido. Requer a integração com a shell."
           }
         },
         "ro" : {
@@ -178832,13 +178832,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar uma janela com o estado do controle de fluxo da Integração com SSH.\nPara a conexão da sessão atual e cada conexão aninhada nela: o crédito pendente, os atrasos e taxas medidos e gráficos do último minuto. Fechar a janela desativa este ajuste."
+            "value" : "Mostrar uma janela com o estado do controle de fluxo da integração com SSH.\nPara a conexão da sessão atual e cada conexão aninhada nela: o crédito pendente, os atrasos e taxas medidos e gráficos do último minuto. Fechar a janela desativa este ajuste."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar uma janela com o estado do controlo de fluxo da Integração com SSH.\nPara a ligação da sessão atual e cada ligação aninhada nela: o crédito pendente, os atrasos e taxas medidos e gráficos do último minuto. Fechar a janela desativa esta definição."
+            "value" : "Mostrar uma janela com o estado do controlo de fluxo da integração com SSH.\nPara a ligação da sessão atual e cada ligação aninhada nela: o crédito pendente, os atrasos e taxas medidos e gráficos do último minuto. Fechar a janela desativa esta definição."
           }
         },
         "ro" : {
@@ -181472,13 +181472,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar amarelo para a marca de prompt da Shell Integration quando o processo for parado por um sinal."
+            "value" : "Usar amarelo para a marca de prompt da integração com o shell quando o processo for parado por um sinal."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar amarelo para a marca de prompt da Shell Integration quando o processo for parado por um sinal."
+            "value" : "Usar amarelo para a marca de prompt da integração com a shell quando o processo for parado por um sinal."
           }
         },
         "ro" : {
@@ -186752,13 +186752,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controlar o ritmo da saída de hosts remotos.\nCom a Integração com SSH, o iTerm2 informa ao host remoto quanta saída enviar, para que um programa que imprime muito não possa encher os buffers da conexão, e Control-C tenha efeito imediatamente em vez de depois da saída em buffer. Tem efeito para novas conexões."
+            "value" : "Controlar o ritmo da saída de hosts remotos.\nAo usar a integração com SSH, o iTerm2 informa ao host remoto quanta saída enviar, para que um programa que imprime muito não possa encher os buffers da conexão, e Control-C tenha efeito imediatamente em vez de depois da saída em buffer. Tem efeito para novas conexões."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Controlar o ritmo da saída de hosts remotos.\nCom a Integração com SSH, o iTerm2 informa o host remoto quanta saída enviar, para que um programa que imprime muito não possa encher os buffers da ligação, e Control-C tenha efeito imediatamente em vez de depois da saída em buffer. Tem efeito para novas ligações."
+            "value" : "Controlar o ritmo da saída de hosts remotos.\nAo usar a integração com SSH, o iTerm2 informa o host remoto quanta saída enviar, para que um programa que imprime muito não possa encher os buffers da ligação, e Control-C tenha efeito imediatamente em vez de depois da saída em buffer. Tem efeito para novas ligações."
           }
         },
         "ro" : {
@@ -190184,13 +190184,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o aviso sobre colagem de várias linhas quando não estiver no prompt.\nRequer que a Shell Integration esteja instalada."
+            "value" : "Suprimir o aviso sobre colagem de várias linhas quando não estiver no prompt.\nRequer que a integração com o shell esteja instalada."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o aviso sobre colagem de várias linhas quando não estiver no prompt.\nRequer que a Shell Integration esteja instalada."
+            "value" : "Suprimir o aviso sobre colagem de várias linhas quando não estiver no prompt.\nRequer que a integração com a shell esteja instalada."
           }
         },
         "ro" : {
@@ -194936,13 +194936,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ao usar a integração do tmux, o nome do cliente tmux (normalmente o nome da sessão que se conecta ou o nome do host) deve aparecer entre colchetes no título da janela?"
+            "value" : "Ao usar a integração com o tmux, o nome do cliente tmux (normalmente o nome da sessão que se conecta ou o nome do host) deve aparecer entre colchetes no título da janela?"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ao usar a integração do tmux, o nome do cliente tmux (normalmente o nome da sessão que se liga ou o nome do host) deve aparecer entre parênteses retos no título da janela?"
+            "value" : "Ao usar a integração com o tmux, o nome do cliente tmux (normalmente o nome da sessão que se liga ou o nome do host) deve aparecer entre parênteses retos no título da janela?"
           }
         },
         "ro" : {
@@ -195200,13 +195200,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inserir esta string no início dos títulos de abas e janelas para indicar a integração do tmux."
+            "value" : "Inserir esta string no início dos títulos de abas e janelas para indicar a integração com o tmux."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inserir esta string no início dos títulos de separadores e janelas para indicar a integração do tmux."
+            "value" : "Inserir esta string no início dos títulos de separadores e janelas para indicar a integração com o tmux."
           }
         },
         "ro" : {
@@ -195464,13 +195464,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permitir tamanhos de janela variáveis na integração do tmux.\nRequer o tmux versão 2.9 ou posterior."
+            "value" : "Permitir tamanhos de janela variáveis na integração com o tmux.\nRequer o tmux versão 2.9 ou posterior."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permitir tamanhos de janela variáveis na integração do tmux.\nRequer o tmux versão 2.9 ou posterior."
+            "value" : "Permitir tamanhos de janela variáveis na integração com o tmux.\nRequer o tmux versão 2.9 ou posterior."
           }
         },
         "ro" : {
@@ -217112,13 +217112,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux"
+            "value" : "Integração com o tmux"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux"
+            "value" : "Integração com o tmux"
           }
         },
         "ro" : {
@@ -226313,13 +226313,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A aba %@ é uma aba de integração do tmux; a aplicação de layout não é suportada em abas do tmux"
+            "value" : "A aba %@ é uma aba de integração com o tmux; a aplicação de layout não é suportada em abas do tmux"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O separador %@ é um separador de integração do tmux; não é possível aplicar uma disposição a separadores do tmux"
+            "value" : "O separador %@ é um separador de integração com o tmux; não é possível aplicar uma disposição a separadores do tmux"
           }
         },
         "ro" : {
@@ -405896,13 +405896,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hosts que não estão conectados mantêm o hook. Conecte-se a um deles com a Integração com SSH e desinstale novamente para removê-lo lá."
+            "value" : "Hosts que não estão conectados mantêm o hook. Conecte-se a um deles usando a integração com SSH e desinstale novamente para removê-lo lá."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os hosts que não estão ligados mantêm o hook. Ligue-se a um deles com a Integração com SSH e desinstale novamente para o remover aí."
+            "value" : "Os hosts que não estão ligados mantêm o hook. Ligue-se a um deles através da integração com SSH e desinstale novamente para o remover aí."
           }
         },
         "ro" : {
@@ -410120,13 +410120,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Integração com SSH não conseguiu configurar o comando it2 em %@, então o Claude não teria nada para executar. Isso acontece quando o shell de login lá não é um dos compatíveis com a Integração com SSH: zsh, bash, fish ou xonsh."
+            "value" : "A integração com SSH não conseguiu configurar o comando it2 em %@, então o Claude não teria nada para executar. Isso acontece quando o shell de login lá não é um dos que a integração com SSH suporta: zsh, bash, fish ou xonsh."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Integração com SSH não conseguiu configurar o comando it2 em %@, pelo que o Claude não teria nada para executar. Isto acontece quando a shell de início de sessão lá não é uma das suportadas pela Integração com SSH: zsh, bash, fish ou xonsh."
+            "value" : "A integração com SSH não conseguiu configurar o comando it2 em %@, pelo que o Claude não teria nada para executar. Isto acontece quando a shell de início de sessão lá não é uma das suportadas pela integração com SSH: zsh, bash, fish ou xonsh."
           }
         },
         "ro" : {
@@ -418891,13 +418891,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instale o hook do Claude Code em %1$@, para que o Claude Code executado lá também mostre seu estado (trabalhando, aguardando, ocioso) na ferramenta Status da sessão.\n\nIsso adiciona um hook aos ajustes do Claude Code em %2$@. Ele executa o comando it2 que a Integração com SSH mantém atualizado nesse host."
+            "value" : "Instale o hook do Claude Code em %1$@, para que o Claude Code executado lá também mostre seu estado (trabalhando, aguardando, ocioso) na ferramenta Status da sessão.\n\nIsso adiciona um hook aos ajustes do Claude Code em %2$@. Ele executa o comando it2 que a integração com SSH mantém atualizado nesse host."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instale o hook do Claude Code em %1$@, para que o Claude Code ali executado também mostre o seu estado (a trabalhar, à espera, inativo) na ferramenta Estado da sessão.\n\nIsto adiciona um hook às definições do Claude Code em %2$@. Executa o comando it2 que a Integração com SSH mantém atualizado nesse host."
+            "value" : "Instale o hook do Claude Code em %1$@, para que o Claude Code ali executado também mostre o seu estado (a trabalhar, à espera, inativo) na ferramenta Estado da sessão.\n\nIsto adiciona um hook às definições do Claude Code em %2$@. Executa o comando it2 que a integração com SSH mantém atualizado nesse host."
           }
         },
         "ro" : {
@@ -423643,13 +423643,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Integração com SSH não conseguiu configurar o comando it2 em %@, então o hook não teria nada para executar. Isso acontece quando o shell de login lá não é um dos compatíveis com a Integração com SSH: zsh, bash, fish ou xonsh."
+            "value" : "A integração com SSH não conseguiu configurar o comando it2 em %@, então o hook não teria nada para executar. Isso acontece quando o shell de login lá não é um dos que a integração com SSH suporta: zsh, bash, fish ou xonsh."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Integração com SSH não conseguiu configurar o comando it2 em %@, por isso o hook não teria nada para executar. Isto acontece quando o shell de início de sessão ali não é um dos suportados pela Integração com SSH: zsh, bash, fish ou xonsh."
+            "value" : "A integração com SSH não conseguiu configurar o comando it2 em %@, por isso o hook não teria nada para executar. Isto acontece quando o shell de início de sessão ali não é um dos suportados pela integração com SSH: zsh, bash, fish ou xonsh."
           }
         },
         "ro" : {
@@ -431869,13 +431869,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualizar a Shell Integration em %@?"
+            "value" : "Atualizar a integração com o shell em %@?"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualizar a Shell Integration em %@?"
+            "value" : "Atualizar a integração com a shell em %@?"
           }
         },
         "ro" : {
@@ -432133,13 +432133,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Claude Code em %1$@ não encontra o comando it2, que recursos como a revisão de código pedem que ele execute. A Shell Integration instalada em %2$@ é antiga demais para disponibilizá-lo. Para atualizá-la, saia do Claude Code e escolha iTerm2 > Instalar Shell Integration nessa sessão."
+            "value" : "O Claude Code em %1$@ não encontra o comando it2, que recursos como a revisão de código pedem que ele execute. A integração com o shell instalada em %2$@ é antiga demais para disponibilizá-lo. Para atualizá-la, saia do Claude Code e escolha iTerm2 > Instalar integração com o shell nessa sessão."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Claude Code em %1$@ não encontra o comando it2, que funcionalidades como a revisão de código lhe pedem para executar. A Shell Integration instalada em %2$@ é demasiado antiga para o disponibilizar. Para a atualizar, saia do Claude Code e escolha iTerm2 > Instalar Shell Integration nessa sessão."
+            "value" : "O Claude Code em %1$@ não encontra o comando it2, que funcionalidades como a revisão de código lhe pedem para executar. A integração com a shell instalada em %2$@ é demasiado antiga para o disponibilizar. Para a atualizar, saia do Claude Code e escolha iTerm2 > Instalar integração com a shell nessa sessão."
           }
         },
         "ro" : {
@@ -439056,13 +439056,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Duplicar sessão” não consegue se reconectar a um host que você acessou com ssh comum. Conecte-se com a Integração com SSH executando `it2ssh` em vez de `ssh`, e ele conseguirá. Então `it2 clone` também poderá trazer o diretório, as variáveis exportadas e o ambiente virtual Python do shell."
+            "value" : "“Duplicar sessão” não consegue se reconectar a um host que você acessou com ssh comum. Conecte-se pela integração com SSH executando `it2ssh` em vez de `ssh`, e ele conseguirá. Então `it2 clone` também poderá trazer o diretório, as variáveis exportadas e o ambiente virtual Python do shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Duplicar sessão” não consegue voltar a ligar-se a um anfitrião a que chegou com ssh simples. Ligue-se com a Integração com SSH executando `it2ssh` em vez de `ssh`, e já consegue. Depois, `it2 clone` também pode trazer o diretório, as variáveis exportadas e o ambiente virtual Python do shell."
+            "value" : "“Duplicar sessão” não consegue voltar a ligar-se a um anfitrião a que chegou com ssh simples. Ligue-se através da integração com SSH executando `it2ssh` em vez de `ssh`, e já consegue. Depois, `it2 clone` também pode trazer o diretório, as variáveis exportadas e o ambiente virtual Python do shell."
           }
         },
         "ro" : {
@@ -439320,13 +439320,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "`it2 clone` só funciona em outro host quando você se conecta com a Integração com SSH, que também permite baixar arquivos, executar `it2` lá e muito mais. Conecte-se executando `it2ssh` em vez de `ssh`."
+            "value" : "`it2 clone` só funciona em outro host quando você se conecta pela integração com SSH, que também permite baixar arquivos, executar `it2` lá e muito mais. Conecte-se executando `it2ssh` em vez de `ssh`."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "`it2 clone` só funciona noutro anfitrião quando se liga com a Integração com SSH, que também permite transferir ficheiros, executar `it2` lá e muito mais. Ligue-se executando `it2ssh` em vez de `ssh`."
+            "value" : "`it2 clone` só funciona noutro anfitrião quando se liga através da integração com SSH, que também permite transferir ficheiros, executar `it2` lá e muito mais. Ligue-se executando `it2ssh` em vez de `ssh`."
           }
         },
         "ro" : {
@@ -440904,13 +440904,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O iTerm2 não consegue abrir outra conexão de Integração com SSH com o host desta sessão, então não consegue clonar a sessão lá."
+            "value" : "O iTerm2 não consegue abrir outra conexão com o host desta sessão pela integração com SSH, então não consegue clonar a sessão lá."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O iTerm2 não consegue abrir outra ligação de Integração com SSH ao anfitrião desta sessão, por isso não a consegue clonar aí."
+            "value" : "O iTerm2 não consegue abrir outra ligação ao anfitrião desta sessão através da integração com SSH, por isso não a consegue clonar aí."
           }
         },
         "ro" : {
@@ -441168,13 +441168,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O shell desta sessão não informou seu ambiente ao iTerm2. Um shell pode fazer isso se tiver sido iniciado depois que “Clonar sessão” foi ativado e tiver a Shell Integration atualizada. Via SSH, ele precisa estar conectado com a Integração com SSH."
+            "value" : "O shell desta sessão não informou seu ambiente ao iTerm2. Um shell pode fazer isso se tiver sido iniciado depois que “Clonar sessão” foi ativado e tiver a integração com o shell atualizada. Via SSH, ele precisa estar conectado pela integração com SSH."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O shell desta sessão não comunicou o seu ambiente ao iTerm2. Um shell pode fazê-lo se tiver sido iniciado depois de “Clonar sessão” ter sido ativado e tiver a Shell Integration atualizada. Através de SSH, tem de estar ligado com a Integração com SSH."
+            "value" : "A shell desta sessão não comunicou o seu ambiente ao iTerm2. Uma shell pode fazê-lo se tiver sido iniciada depois de “Clonar sessão” ter sido ativado e tiver a integração com a shell atualizada. Por SSH, tem de estar ligada através da integração com SSH."
           }
         },
         "ro" : {
@@ -441696,13 +441696,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O shell desta sessão está em um host que você acessou com ssh comum, então o iTerm2 não consegue conectar um clone a ele. Conecte-se com a Integração com SSH executando “it2ssh” em vez de “ssh”, e “Clonar sessão” também funcionará lá."
+            "value" : "O shell desta sessão está em um host que você acessou com ssh comum, então o iTerm2 não consegue conectar um clone a ele. Conecte-se pela integração com SSH executando “it2ssh” em vez de “ssh”, e “Clonar sessão” também funcionará lá."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O shell desta sessão está num anfitrião a que chegou com ssh simples, por isso o iTerm2 não lhe consegue ligar um clone. Ligue-se com a Integração com SSH executando “it2ssh” em vez de “ssh”, e “Clonar sessão” também funcionará aí."
+            "value" : "O shell desta sessão está num anfitrião a que chegou com ssh simples, por isso o iTerm2 não lhe consegue ligar um clone. Ligue-se através da integração com SSH executando “it2ssh” em vez de “ssh”, e “Clonar sessão” também funcionará aí."
           }
         },
         "ro" : {
@@ -442224,13 +442224,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Clonar sessão” não funciona em sessões de integração do tmux."
+            "value" : "“Clonar sessão” não funciona em sessões de integração com o tmux."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Clonar sessão” não funciona em sessões de integração do tmux."
+            "value" : "“Clonar sessão” não funciona em sessões de integração com o tmux."
           }
         },
         "ro" : {
@@ -454694,13 +454694,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O prompt padrão mudou desde então: ele executa o próprio comando it2 do iTerm2, para que as revisões funcionem em hosts remotos sem uma instalação atualizada da Shell Integration, e informa ao it2 em qual painel do tmux a revisão é executada, para que as revisões funcionem no tmux."
+            "value" : "O prompt padrão mudou desde então: ele executa o próprio comando it2 do iTerm2, para que as revisões funcionem em hosts remotos sem uma instalação atualizada da integração com o shell, e informa ao it2 em qual painel do tmux a revisão é executada, para que as revisões funcionem no tmux."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O prompt predefinido mudou desde então: executa o próprio comando it2 do iTerm2, para que as revisões funcionem em hosts remotos sem uma instalação atualizada da Shell Integration, e indica ao it2 em que painel do tmux a revisão é executada, para que as revisões funcionem no tmux."
+            "value" : "O prompt predefinido mudou desde então: executa o próprio comando it2 do iTerm2, para que as revisões funcionem em hosts remotos sem uma instalação atualizada da integração com a shell, e indica ao it2 em que painel do tmux a revisão é executada, para que as revisões funcionem no tmux."
           }
         },
         "ro" : {
@@ -524325,13 +524325,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Protocolo de Integração com SSH do iTerm2\nNome de usuário: %1$@\nHost: %2$@\nArquivo: %3$@"
+            "value" : "Protocolo de integração com SSH do iTerm2\nNome de usuário: %1$@\nHost: %2$@\nArquivo: %3$@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Protocolo de Integração com SSH do iTerm2\nNome de utilizador: %1$@\nHost: %2$@\nFicheiro: %3$@"
+            "value" : "Protocolo de integração com SSH do iTerm2\nNome de utilizador: %1$@\nHost: %2$@\nFicheiro: %3$@"
           }
         },
         "ro" : {
@@ -527229,13 +527229,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ via Integração com SSH"
+            "value" : "%@ via integração com SSH"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ via Integração com SSH"
+            "value" : "%@ via integração com SSH"
           }
         },
         "ro" : {
@@ -536205,13 +536205,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Baixar usando a Integração com SSH de %@"
+            "value" : "Baixar usando a integração com SSH de %@"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Descarregar através da Integração com SSH de %@"
+            "value" : "Descarregar através da integração com SSH de %@"
           }
         },
         "ro" : {
@@ -536469,13 +536469,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Baixar usando a Integração com SSH"
+            "value" : "Baixar usando a integração com SSH"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Descarregar através da Integração com SSH"
+            "value" : "Descarregar através da integração com SSH"
           }
         },
         "ro" : {
@@ -625348,13 +625348,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dispara quando um comando é encerrado. Requer Shell Integration."
+            "value" : "Dispara quando um comando é encerrado. Requer a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dispara quando um comando termina. Requer Shell Integration."
+            "value" : "Dispara quando um comando termina. Requer a integração com a shell."
           }
         },
         "ro" : {
@@ -629308,13 +629308,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dispara quando a Shell Integration detecta um novo prompt."
+            "value" : "Dispara quando a integração com o shell detecta um novo prompt."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dispara quando a Shell Integration deteta um novo prompt."
+            "value" : "Dispara quando a integração com a shell deteta um novo prompt."
           }
         },
         "ro" : {
@@ -638812,13 +638812,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "### Contexto\nVincular um ajuste a uma expressão permite alterar ajustes de forma programática.\n\nO iTerm2 rastreia um conjunto de “Variáveis” para cada sessão. Você pode saber mais sobre elas em [Fundamentos de scripting](https://iterm2.com/documentation-scripting-fundamentals.html).\n\nNormalmente este recurso é usado vinculando um ajuste a uma variável definida pelo usuário.\n\n### Exemplo\nA maneira mais fácil de definir uma variável definida pelo usuário é instalar a Shell Integration e depois definir uma função `iterm2_print_user_vars`. Aqui está um exemplo usando bash:\n\n```\niterm2_print_user_vars() {\n  iterm2_set_user_var %1$@ $(echo $%2$@)\n}\n```\n\nIsto é executado cada vez que o prompt do shell é impresso. O exemplo define uma variável definida pelo usuário com o valor da variável de ambiente `%3$@`.\n\nA expressão apropriada para vincular este exemplo seria `user.%4$@`. Todas as variáveis definidas pelo usuário ficam no escopo `user`.\n\n### Depuração\nVocê pode ver as variáveis no Inspetor (**Scripts > Manage > Console** e depois clique em **Inspector**)."
+            "value" : "### Contexto\nVincular um ajuste a uma expressão permite alterar ajustes de forma programática.\n\nO iTerm2 rastreia um conjunto de “Variáveis” para cada sessão. Você pode saber mais sobre elas em [Fundamentos de scripting](https://iterm2.com/documentation-scripting-fundamentals.html).\n\nNormalmente este recurso é usado vinculando um ajuste a uma variável definida pelo usuário.\n\n### Exemplo\nA maneira mais fácil de definir uma variável definida pelo usuário é instalar a integração com o shell e depois definir uma função `iterm2_print_user_vars`. Aqui está um exemplo usando bash:\n\n```\niterm2_print_user_vars() {\n  iterm2_set_user_var %1$@ $(echo $%2$@)\n}\n```\n\nIsto é executado cada vez que o prompt do shell é impresso. O exemplo define uma variável definida pelo usuário com o valor da variável de ambiente `%3$@`.\n\nA expressão apropriada para vincular este exemplo seria `user.%4$@`. Todas as variáveis definidas pelo usuário ficam no escopo `user`.\n\n### Depuração\nVocê pode ver as variáveis no Inspetor (**Scripts > Manage > Console** e depois clique em **Inspector**)."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "### Contexto\nAssociar uma definição a uma expressão permite alterar definições de forma programática.\n\nO iTerm2 regista um conjunto de “Variáveis” para cada sessão. Pode saber mais sobre elas em [Fundamentos de scripting](https://iterm2.com/documentation-scripting-fundamentals.html).\n\nNormalmente este recurso é usado associando uma definição a uma variável definida pelo utilizador.\n\n### Exemplo\nA maneira mais fácil de definir uma variável definida pelo utilizador é instalar a Shell Integration e depois definir uma função `iterm2_print_user_vars`. Aqui está um exemplo com bash:\n\n```\niterm2_print_user_vars() {\n  iterm2_set_user_var %1$@ $(echo $%2$@)\n}\n```\n\nIsto é executado cada vez que o prompt do shell é impresso. O exemplo define uma variável definida pelo utilizador com o valor da variável de ambiente `%3$@`.\n\nA expressão apropriada para associar este exemplo seria `user.%4$@`. Todas as variáveis definidas pelo utilizador ficam no âmbito `user`.\n\n### Depuração\nPode ver as variáveis no Inspetor (**Scripts > Manage > Console** e depois clique em **Inspector**)."
+            "value" : "### Contexto\nAssociar uma definição a uma expressão permite alterar definições de forma programática.\n\nO iTerm2 regista um conjunto de “Variáveis” para cada sessão. Pode saber mais sobre elas em [Fundamentos de scripting](https://iterm2.com/documentation-scripting-fundamentals.html).\n\nNormalmente este recurso é usado associando uma definição a uma variável definida pelo utilizador.\n\n### Exemplo\nA maneira mais fácil de definir uma variável definida pelo utilizador é instalar a integração com a shell e depois definir uma função `iterm2_print_user_vars`. Aqui está um exemplo com bash:\n\n```\niterm2_print_user_vars() {\n  iterm2_set_user_var %1$@ $(echo $%2$@)\n}\n```\n\nIsto é executado cada vez que o prompt da shell é impresso. O exemplo define uma variável definida pelo utilizador com o valor da variável de ambiente `%3$@`.\n\nA expressão apropriada para associar este exemplo seria `user.%4$@`. Todas as variáveis definidas pelo utilizador ficam no âmbito `user`.\n\n### Depuração\nPode ver as variáveis no Inspetor (**Scripts > Manage > Console** e depois clique em **Inspector**)."
           }
         },
         "ro" : {
@@ -779056,13 +779056,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O **Auto Compositor** substitui o prompt do seu shell por um campo de texto nativo do macOS. Ele faz realce de sintaxe e completação de comandos e nomes de arquivos. Você também pode ativar sugestões com tecnologia de IA. É necessária a Shell Integration."
+            "value" : "O **Auto Compositor** substitui o prompt do seu shell por um campo de texto nativo do macOS. Ele faz realce de sintaxe e completação de comandos e nomes de arquivos. Você também pode ativar sugestões com tecnologia de IA. É necessária a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O **Auto Compositor** substitui o prompt do shell por um campo de texto nativo do macOS. Faz realce de sintaxe e conclusão de comandos e de nomes de ficheiros. Também pode ativar sugestões com tecnologia de IA. É necessária a Shell Integration."
+            "value" : "O **Auto Compositor** substitui o prompt da shell por um campo de texto nativo do macOS. Faz realce de sintaxe e conclusão de comandos e de nomes de ficheiros. Também pode ativar sugestões com tecnologia de IA. É necessária a integração com a shell."
           }
         },
         "ro" : {
@@ -780640,13 +780640,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessões enterradas ficam ocultas no menu **Sessões enterradas** abaixo e não aparecem em nenhuma janela. São especialmente úteis para a sessão em que você inicia a integração do tmux executando `tmux -CC`."
+            "value" : "Sessões enterradas ficam ocultas no menu **Sessões enterradas** abaixo e não aparecem em nenhuma janela. São especialmente úteis para a sessão em que você inicia a integração com o tmux executando `tmux -CC`."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As sessões enterradas ficam ocultas no menu **Sessões enterradas** abaixo e não aparecem em nenhuma janela. São especialmente úteis para a sessão em que inicia a integração do tmux executando `tmux -CC`."
+            "value" : "As sessões enterradas ficam ocultas no menu **Sessões enterradas** abaixo e não aparecem em nenhuma janela. São especialmente úteis para a sessão em que inicia a integração com o tmux executando `tmux -CC`."
           }
         },
         "ro" : {
@@ -780904,13 +780904,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Compositor é uma janela dentro do terminal onde você pode editar texto usando controles nativos do macOS. Ele faz realce de sintaxe e completação de comandos e nomes de arquivos, mesmo por SSH (desde que você use a Integração com SSH). Se os recursos de IA estiverem ativados, você também pode obter sugestões com tecnologia de IA. Você pode até ter vários cursores! Quando estiver pronto, você pode enviar o buffer inteiro ou apenas uma linha por vez ao seu shell."
+            "value" : "O Compositor é uma janela dentro do terminal onde você pode editar texto usando controles nativos do macOS. Ele faz realce de sintaxe e completação de comandos e nomes de arquivos, mesmo por SSH (desde que você use a integração com SSH). Se os recursos de IA estiverem ativados, você também pode obter sugestões com tecnologia de IA. Você pode até ter vários cursores! Quando estiver pronto, você pode enviar o buffer inteiro ou apenas uma linha por vez ao seu shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Compositor é uma janela dentro do terminal onde pode editar texto com controlos nativos do macOS. Faz realce de sintaxe e conclusão de comandos e de nomes de ficheiros, mesmo por SSH (desde que utilize a Integração com SSH). Se as funcionalidades de IA estiverem ativadas, também pode obter sugestões com tecnologia de IA. Pode até ter vários cursores! Quando estiver pronto, pode enviar o buffer inteiro ou apenas uma linha de cada vez para o shell."
+            "value" : "O Compositor é uma janela dentro do terminal onde pode editar texto com controlos nativos do macOS. Faz realce de sintaxe e conclusão de comandos e de nomes de ficheiros, mesmo por SSH (desde que utilize a integração com SSH). Se as funcionalidades de IA estiverem ativadas, também pode obter sugestões com tecnologia de IA. Pode até ter vários cursores! Quando estiver pronto, pode enviar o buffer inteiro ou apenas uma linha de cada vez para o shell."
           }
         },
         "ro" : {
@@ -781696,13 +781696,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando selecionado em um prompt do shell (desde que a Shell Integration esteja instalada) ou no Compositor, envia o comando atual ao sistema de IA configurado junto com uma instrução para que ele gere um comando. Se nenhuma entrada for fornecida, será solicitado que você forneça instruções. O comando gerado vai para o Compositor."
+            "value" : "Quando selecionado em um prompt do shell (desde que a integração com o shell esteja instalada) ou no Compositor, envia o comando atual ao sistema de IA configurado junto com uma instrução para que ele gere um comando. Se nenhuma entrada for fornecida, será solicitado que você forneça instruções. O comando gerado vai para o Compositor."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando selecionado num prompt do shell (desde que a Shell Integration esteja instalada) ou no Compositor, envia o comando atual ao sistema de IA configurado, juntamente com uma instrução para que gere um comando. Se não for fornecida nenhuma entrada, ser-lhe-á pedido que indique instruções. O comando gerado vai para o Compositor."
+            "value" : "Quando selecionado num prompt da shell (desde que a integração com a shell esteja instalada) ou no Compositor, envia o comando atual ao sistema de IA configurado, juntamente com uma instrução para que gere um comando. Se não for fornecida nenhuma entrada, ser-lhe-á pedido que indique instruções. O comando gerado vai para o Compositor."
           }
         },
         "ro" : {
@@ -781960,13 +781960,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isto deve ser usado no prompt do shell após executar um comando. Requer a Shell Integration. A saída do comando anterior (ou selecionado) é enviada à IA, que anota a saída e abre uma janela de bate-papo para discussão adicional."
+            "value" : "Isto deve ser usado no prompt do shell após executar um comando. Requer a integração com o shell. A saída do comando anterior (ou selecionado) é enviada à IA, que anota a saída e abre uma janela de bate-papo para discussão adicional."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Destina-se a ser usado no prompt do shell após executar um comando. Requer a Shell Integration. A saída do comando anterior (ou selecionado) é enviada à IA, que a anota e abre uma janela de conversa para discussão adicional."
+            "value" : "Destina-se a ser usado no prompt da shell após executar um comando. Requer a integração com a shell. A saída do comando anterior (ou selecionado) é enviada à IA, que a anota e abre uma janela de conversa para discussão adicional."
           }
         },
         "ro" : {
@@ -784072,13 +784072,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A **Shell Integration** consiste em scripts de shell que são executados quando você faz login. Eles informam ao iTerm2 onde está o prompt do seu shell. Isto ativa dezenas de recursos úteis, como histórico de comandos, histórico de diretórios, recursos de IA e muito mais."
+            "value" : "A **integração com o shell** consiste em scripts de shell que são executados quando você faz login. Eles informam ao iTerm2 onde está o prompt do seu shell. Isto ativa dezenas de recursos úteis, como histórico de comandos, histórico de diretórios, recursos de IA e muito mais."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A **Shell Integration** consiste em scripts de shell que são executados quando inicia sessão. Informam o iTerm2 sobre onde está o prompt do shell. Isto ativa dezenas de funcionalidades úteis, como histórico de comandos, histórico de diretórios, funcionalidades de IA e muito mais."
+            "value" : "A **integração com a shell** consiste em scripts de shell que são executados quando inicia sessão. Informam o iTerm2 sobre onde está o prompt da shell. Isto ativa dezenas de funcionalidades úteis, como histórico de comandos, histórico de diretórios, funcionalidades de IA e muito mais."
           }
         },
         "ro" : {
@@ -785392,13 +785392,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma **Marca** aparece como um triângulo azul na margem esquerda. Você pode navegar facilmente entre as marcas usando **Ir para marca**, **Próxima marca** e **Marca anterior**. Se a Shell Integration estiver ativada, uma marca é adicionada automaticamente em cada prompt do shell."
+            "value" : "Uma **Marca** aparece como um triângulo azul na margem esquerda. Você pode navegar facilmente entre as marcas usando **Ir para marca**, **Próxima marca** e **Marca anterior**. Se a integração com o shell estiver ativada, uma marca é adicionada automaticamente em cada prompt do shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma **Marca** aparece como um triângulo azul na margem esquerda. Pode navegar facilmente entre as marcas com **Ir para marca**, **Próxima marca** e **Marca anterior**. Se a Shell Integration estiver ativada, é adicionada automaticamente uma marca em cada prompt do shell."
+            "value" : "Uma **Marca** aparece como um triângulo azul na margem esquerda. Pode navegar facilmente entre as marcas com **Ir para marca**, **Próxima marca** e **Marca anterior**. Se a integração com a shell estiver ativada, é adicionada automaticamente uma marca em cada prompt da shell."
           }
         },
         "ro" : {
@@ -786976,13 +786976,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isto só tem efeito quando **Avisar antes de colar múltiplas linhas** está ativado. Também requer a Shell Integration. Quando ativado, suprime a confirmação ao colar texto que contém uma quebra de linha se você não estiver em um prompt do shell."
+            "value" : "Isto só tem efeito quando **Avisar antes de colar múltiplas linhas** está ativado. Também requer a integração com o shell. Quando ativado, suprime a confirmação ao colar texto que contém uma quebra de linha se você não estiver em um prompt do shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isto só tem efeito quando **Avisar antes de colar múltiplas linhas** está ativado. Requer também a Shell Integration. Quando ativado, suprime a confirmação ao colar texto que contém uma quebra de linha se não estiver num prompt do shell."
+            "value" : "Isto só tem efeito quando **Avisar antes de colar múltiplas linhas** está ativado. Requer também a integração com a shell. Quando ativado, suprime a confirmação ao colar texto que contém uma quebra de linha se não estiver num prompt da shell."
           }
         },
         "ro" : {
@@ -787504,13 +787504,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ativado, será solicitado que você confirme que deseja enviar uma quebra de linha ao colar uma única linha de texto terminada em quebra de linha. É necessária a Shell Integration."
+            "value" : "Se ativado, será solicitado que você confirme que deseja enviar uma quebra de linha ao colar uma única linha de texto terminada em quebra de linha. É necessária a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ativado, ser-lhe-á pedido que confirme que pretende enviar uma quebra de linha ao colar uma única linha de texto terminada em quebra de linha. É necessária a Shell Integration."
+            "value" : "Se ativado, ser-lhe-á pedido que confirme que pretende enviar uma quebra de linha ao colar uma única linha de texto terminada em quebra de linha. É necessária a integração com a shell."
           }
         },
         "ro" : {
@@ -793312,13 +793312,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A **Saída capturada** funciona em conjunto com um gatilho para detectar texto interessante no terminal e facilitar sua localização. A ferramenta da caixa de ferramentas mostra uma lista de texto capturado. Você pode clicar para navegar até ele ou clicar duas vezes para executar um comando programável. Isto é útil para encontrar erros na saída de um comando de compilação, por exemplo. Requer a Shell Integration."
+            "value" : "A **Saída capturada** funciona em conjunto com um gatilho para detectar texto interessante no terminal e facilitar sua localização. A ferramenta da caixa de ferramentas mostra uma lista de texto capturado. Você pode clicar para navegar até ele ou clicar duas vezes para executar um comando programável. Isto é útil para encontrar erros na saída de um comando de compilação, por exemplo. Requer a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A **Saída capturada** funciona em conjunto com um gatilho para detetar texto interessante no terminal e facilitar a sua localização. A ferramenta da caixa de ferramentas mostra uma lista de texto capturado. Pode clicar para navegar até ele ou fazer duplo clique para executar um comando programável. Isto é útil para encontrar erros na saída de um comando de compilação, por exemplo. Requer a Shell Integration."
+            "value" : "A **Saída capturada** funciona em conjunto com um gatilho para detetar texto interessante no terminal e facilitar a sua localização. A ferramenta da caixa de ferramentas mostra uma lista de texto capturado. Pode clicar para navegar até ele ou fazer duplo clique para executar um comando programável. Isto é útil para encontrar erros na saída de um comando de compilação, por exemplo. Requer a integração com a shell."
           }
         },
         "ro" : {
@@ -793576,13 +793576,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O **Concierge de código** usa IA para ajudar você a atingir um objetivo. Diga a ele o que você quer fazer, e ele pode observar seu terminal para interpretar a saída e sugerir comandos. É necessária a Shell Integration."
+            "value" : "O **Concierge de código** usa IA para ajudar você a atingir um objetivo. Diga a ele o que você quer fazer, e ele pode observar seu terminal para interpretar a saída e sugerir comandos. É necessária a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O **Concierge de código** usa IA para o ajudar a atingir um objetivo. Diga-lhe o que pretende fazer e ele pode observar o terminal para interpretar a saída e sugerir comandos. É necessária a Shell Integration."
+            "value" : "O **Concierge de código** usa IA para o ajudar a atingir um objetivo. Diga-lhe o que pretende fazer e ele pode observar o terminal para interpretar a saída e sugerir comandos. É necessária a integração com a shell."
           }
         },
         "ro" : {
@@ -793840,13 +793840,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se a Shell Integration estiver instalada, o **Histórico de comandos** mostra uma lista pesquisável de comandos executados recentemente no host atual."
+            "value" : "Se a integração com o shell estiver instalada, o **Histórico de comandos** mostra uma lista pesquisável de comandos executados recentemente no host atual."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se a Shell Integration estiver instalada, o **Histórico de comandos** mostra uma lista pesquisável de comandos executados recentemente no host atual."
+            "value" : "Se a integração com a shell estiver instalada, o **Histórico de comandos** mostra uma lista pesquisável de comandos executados recentemente no host atual."
           }
         },
         "ro" : {
@@ -795160,13 +795160,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra seus diretórios mais usados, ordenados por uma combinação de frequência e recência de uso. Requer a Shell Integration."
+            "value" : "Mostra seus diretórios mais usados, ordenados por uma combinação de frequência e recência de uso. Requer a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra os diretórios mais usados, ordenados por uma combinação de frequência e recência de utilização. Requer a Shell Integration."
+            "value" : "Mostra os diretórios mais usados, ordenados por uma combinação de frequência e recência de utilização. Requer a integração com a shell."
           }
         },
         "ro" : {
@@ -900119,13 +900119,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um gatilho de Captura de saída foi disparado, mas a Shell Integration não está instalada."
+            "value" : "Um gatilho de Captura de saída foi disparado, mas a integração com o shell não está instalada."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um gatilho de Captura de saída foi disparado, mas a Shell Integration não está instalada."
+            "value" : "Um gatilho de Captura de saída foi disparado, mas a integração com a shell não está instalada."
           }
         },
         "ro" : {
@@ -915226,13 +915226,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conflito de configuração da Shell Integration"
+            "value" : "Conflito de configuração da integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conflito de definições da Shell Integration"
+            "value" : "Conflito de definições da integração com a shell"
           }
         },
         "ro" : {
@@ -915490,13 +915490,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Shell Integration do iTerm2 agora relata seu nome de usuário, nome do host e diretório atual usando OSC 7, mas a configuração avançada “Accept OSC 7” está desativada. A Shell Integration não funcionará corretamente até ser reativada."
+            "value" : "A integração com o shell do iTerm2 agora relata seu nome de usuário, nome do host e diretório atual usando OSC 7, mas a configuração avançada “Accept OSC 7” está desativada. A integração com o shell não funcionará corretamente até ser reativada."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Shell Integration do iTerm2 comunica agora o seu nome de utilizador, nome do host e diretório atual através de OSC 7, mas a definição avançada “Accept OSC 7” está desativada. A Shell Integration não funcionará corretamente até ser reativada."
+            "value" : "A integração com a shell do iTerm2 comunica agora o seu nome de utilizador, nome do host e diretório atual através de OSC 7, mas a definição avançada “Accept OSC 7” está desativada. A integração com a shell não funcionará corretamente até ser reativada."
           }
         },
         "ro" : {
@@ -927429,13 +927429,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os scripts de Shell Integration desta conta estão desatualizados."
+            "value" : "Os scripts da integração com o shell desta conta estão desatualizados."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os scripts de Shell Integration desta conta estão desatualizados."
+            "value" : "Os scripts da integração com a shell desta conta estão desatualizados."
           }
         },
         "ro" : {
@@ -927693,13 +927693,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os scripts de Shell Integration de %@ estão desatualizados."
+            "value" : "Os scripts da integração com o shell para %@ estão desatualizados."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os scripts de Shell Integration de %@ estão desatualizados."
+            "value" : "Os scripts da integração com a shell para %@ estão desatualizados."
           }
         },
         "ro" : {
@@ -929805,13 +929805,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O tmux está demorando muito para responder. Se este for um sistema antigo ou peculiar, ele pode esperar um caractere de nova linha em vez de retorno de carro para encerrar comandos. Você pode ajustar o terminador de linha usado pela integração do tmux nos Ajustes."
+            "value" : "O tmux está demorando muito para responder. Se este for um sistema antigo ou peculiar, ele pode esperar um caractere de nova linha em vez de retorno de carro para encerrar comandos. Você pode ajustar o terminador de linha usado pela integração com o tmux nos Ajustes."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O tmux está a demorar muito a responder. Se este for um sistema antigo ou peculiar, pode esperar um caráter de nova linha em vez de retorno de carro para terminar comandos. Pode ajustar o terminador de linha utilizado pela integração do tmux nas Definições."
+            "value" : "O tmux está a demorar muito a responder. Se este for um sistema antigo ou peculiar, pode esperar um caráter de nova linha em vez de retorno de carro para terminar comandos. Pode ajustar o terminador de linha utilizado pela integração com o tmux nas Definições."
           }
         },
         "ro" : {
@@ -934821,13 +934821,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A integração do tmux não pode iniciar em uma sessão que já faz parte de uma integração do tmux. O novo cliente tmux está aguardando no modo de controle; pressione Return nesta sessão para encerrá-lo."
+            "value" : "A integração com o tmux não pode iniciar em uma sessão que já faz parte de uma integração com o tmux. O novo cliente tmux está aguardando no modo de controle; pressione Return nesta sessão para encerrá-lo."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A integração do tmux não pode iniciar numa sessão que já faz parte de uma integração do tmux. O novo cliente tmux está à espera no modo de controlo; prima Return nesta sessão para o terminar."
+            "value" : "A integração com o tmux não pode iniciar numa sessão que já faz parte de uma integração com o tmux. O novo cliente tmux está à espera no modo de controlo; prima Return nesta sessão para o terminar."
           }
         },
         "ro" : {
@@ -1057517,13 +1057517,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Shell Integration requer uma versão mais recente do bash."
+            "value" : "A integração com o shell requer uma versão mais recente do bash."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Shell Integration requer uma versão mais recente do bash."
+            "value" : "A integração com a shell requer uma versão mais recente do bash."
           }
         },
         "ro" : {
@@ -1075851,13 +1075851,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este recurso requer a instalação da Shell Integration. <a href=\"https://iterm2.com/documentation-shell-integration.html\">Saiba mais.</a>"
+            "value" : "Este recurso requer a instalação da integração com o shell. <a href=\"https://iterm2.com/documentation-shell-integration.html\">Saiba mais.</a>"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta funcionalidade requer a instalação da Shell Integration. <a href=\"https://iterm2.com/documentation-shell-integration.html\">Saiba mais.</a>"
+            "value" : "Esta funcionalidade requer a instalação da integração com a shell. <a href=\"https://iterm2.com/documentation-shell-integration.html\">Saiba mais.</a>"
           }
         },
         "ro" : {
@@ -1328504,13 +1328504,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão › Clonar sessão abre uma nova sessão no mesmo diretório, com as mesmas variáveis, o mesmo ambiente virtual Python e assim por diante, mesmo enquanto um comando está em execução. Para isso, cada shell com a Shell Integration informa ao iTerm2 seu diretório e as variáveis exportadas que você alterou desde que ele foi iniciado, incluindo quaisquer segredos que você tenha exportado manualmente. O iTerm2 os mantém apenas na memória. Ao desativar esta opção, ele os esquece imediatamente. Aplica-se a shells iniciados depois que ela é ativada."
+            "value" : "Sessão › Clonar sessão abre uma nova sessão no mesmo diretório, com as mesmas variáveis, o mesmo ambiente virtual Python e assim por diante, mesmo enquanto um comando está em execução. Para isso, cada shell que tem a integração com o shell informa ao iTerm2 seu diretório e as variáveis exportadas que você alterou desde que ele foi iniciado, incluindo quaisquer segredos que você tenha exportado manualmente. O iTerm2 os mantém apenas na memória. Ao desativar esta opção, ele os esquece imediatamente. Aplica-se a shells iniciados depois que ela é ativada."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão › Clonar sessão abre uma nova sessão no mesmo diretório, com as mesmas variáveis, o mesmo ambiente virtual Python e assim por diante, mesmo enquanto está a ser executado um comando. Para isso, cada shell com a Shell Integration comunica ao iTerm2 o seu diretório e as variáveis exportadas que alterou desde que foi iniciado, incluindo quaisquer segredos que tenha exportado manualmente. O iTerm2 mantém-nos apenas em memória. Ao desativar esta opção, esquece-os de imediato. Aplica-se aos shells iniciados depois de ser ativada."
+            "value" : "Sessão › Clonar sessão abre uma nova sessão no mesmo diretório, com as mesmas variáveis, o mesmo ambiente virtual Python e assim por diante, mesmo enquanto está a ser executado um comando. Para isso, cada shell que tem a integração com a shell comunica ao iTerm2 o seu diretório e as variáveis exportadas que alterou desde que foi iniciada, incluindo quaisquer segredos que tenha exportado manualmente. O iTerm2 mantém-nos apenas em memória. Ao desativar esta opção, esquece-os de imediato. Aplica-se às shells iniciadas depois de ser ativada."
           }
         },
         "ro" : {
@@ -1330352,13 +1330352,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada palavra é desenhada como a fonte a dispõe, em vez de um grupo de letras por célula, de modo que não tem lacunas e suas letras não colidem. Os sinais vocálicos ficam na célula da sua letra, como os programas do macOS esperam, exceto com a integração SSH com um host que não é um Mac, cujos programas lhes dão uma célula própria. O texto que não está nessas escritas fica em suas células."
+            "value" : "Cada palavra é desenhada como a fonte a dispõe, em vez de um grupo de letras por célula, de modo que não tem lacunas e suas letras não colidem. Os sinais vocálicos ficam na célula da sua letra, como os programas do macOS esperam, exceto ao usar a integração com SSH em um host que não é um Mac, cujos programas lhes dão uma célula própria. O texto que não está nessas escritas fica em suas células."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada palavra é desenhada tal como o tipo de letra a dispõe, em vez de um grupo de letras por célula, pelo que não tem espaços e as suas letras não se sobrepõem. Os sinais vocálicos ficam na célula da sua letra, como os programas do macOS esperam, exceto com a integração SSH com um anfitrião que não é um Mac, cujos programas lhes dão uma célula própria. O texto que não está nestas escritas fica nas suas células."
+            "value" : "Cada palavra é desenhada tal como o tipo de letra a dispõe, em vez de um grupo de letras por célula, pelo que não tem espaços e as suas letras não se sobrepõem. Os sinais vocálicos ficam na célula da sua letra, como os programas do macOS esperam, exceto ao usar a integração com SSH num anfitrião que não é um Mac, cujos programas lhes dão uma célula própria. O texto que não está nestas escritas fica nas suas células."
           }
         },
         "ro" : {
@@ -1341701,13 +1341701,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando ativado, você pode clicar em um comando ou em sua saída para restringir Buscar e Filtrar à sua saída. O comando selecionado fica destacado e os outros comandos ficam esmaecidos. Isto requer que a Shell Integration esteja instalada."
+            "value" : "Quando ativado, você pode clicar em um comando ou em sua saída para restringir Buscar e Filtrar à sua saída. O comando selecionado fica destacado e os outros comandos ficam esmaecidos. Isto requer que a integração com o shell esteja instalada."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando ativado, pode clicar num comando ou na sua saída para restringir Procurar e Filtrar à respetiva saída. O comando selecionado fica destacado e os outros comandos ficam esbatidos. Isto requer que a Shell Integration esteja instalada."
+            "value" : "Quando ativado, pode clicar num comando ou na sua saída para restringir Procurar e Filtrar à respetiva saída. O comando selecionado fica destacado e os outros comandos ficam esbatidos. Isto requer que a integração com a shell esteja instalada."
           }
         },
         "ro" : {
@@ -1355428,13 +1355428,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignorar atualizações não críticas da Shell Integration"
+            "value" : "Ignorar atualizações não críticas da integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignorar atualizações não críticas da Shell Integration"
+            "value" : "Ignorar atualizações não críticas da integração com a shell"
           }
         },
         "ro" : {
@@ -1355956,13 +1355956,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualizações da Shell Integration"
+            "value" : "Atualizações da integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualizações da Shell Integration"
+            "value" : "Atualizações da integração com a shell"
           }
         },
         "ro" : {
@@ -1371532,13 +1371532,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Execute “it2ssh” em vez de “ssh” e o iTerm2 mantém um canal aberto com o host remoto. A Shell Integration vem junto, sem nada para instalar no host. Arraste um arquivo para a janela para enviá-lo, clique com o botão direito em um nome de arquivo para baixá-lo, clone a sessão para abrir outra no mesmo host e execute “it2” lá para controlar o iTerm2."
+            "value" : "Execute “it2ssh” em vez de “ssh” e o iTerm2 mantém um canal aberto com o host remoto. A integração com o shell vem junto, sem nada para instalar no host. Arraste um arquivo para a janela para enviá-lo, clique com o botão direito em um nome de arquivo para baixá-lo, clone a sessão para abrir outra no mesmo host e execute “it2” lá para controlar o iTerm2."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Execute “it2ssh” em vez de “ssh” e o iTerm2 mantém um canal aberto com o anfitrião remoto. A Shell Integration vem incluída, sem nada para instalar no anfitrião. Arraste um ficheiro para a janela para o carregar, clique com o botão direito num nome de ficheiro para o transferir, clone a sessão para abrir outra no mesmo anfitrião e execute aí “it2” para controlar o iTerm2."
+            "value" : "Execute “it2ssh” em vez de “ssh” e o iTerm2 mantém um canal aberto com o anfitrião remoto. A integração com a shell vem incluída, sem nada para instalar no anfitrião. Arraste um ficheiro para a janela para o carregar, clique com o botão direito num nome de ficheiro para o transferir, clone a sessão para abrir outra no mesmo anfitrião e execute aí “it2” para controlar o iTerm2."
           }
         },
         "ro" : {
@@ -1371796,13 +1371796,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Documentação da Integração com SSH"
+            "value" : "Documentação da integração com SSH"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Documentação da Integração com SSH"
+            "value" : "Documentação da integração com SSH"
           }
         },
         "ro" : {
@@ -1392650,13 +1392650,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration"
+            "value" : "Integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration"
+            "value" : "Integração com a shell"
           }
         },
         "ro" : {
@@ -1392914,13 +1392914,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux"
+            "value" : "Integração com o tmux"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux"
+            "value" : "Integração com o tmux"
           }
         },
         "ro" : {
@@ -1405859,13 +1405859,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ativado, o Option-clique envia as teclas de seta para mover a posição do cursor. Se a Shell Integration estiver instalada, isto não terá efeito na linha de comando."
+            "value" : "Se ativado, o Option-clique envia as teclas de seta para mover a posição do cursor. Se a integração com o shell estiver instalada, isto não terá efeito na linha de comando."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ativado, o Option-clique envia as teclas de seta para mover a posição do cursor. Se a Shell Integration estiver instalada, isto não terá efeito na linha de comandos."
+            "value" : "Se ativado, o Option-clique envia as teclas de seta para mover a posição do cursor. Se a integração com a shell estiver instalada, isto não terá efeito na linha de comandos."
           }
         },
         "ro" : {
@@ -1414041,13 +1414041,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Shell Integration deve estar instalada para usar este recurso."
+            "value" : "A integração com o shell deve estar instalada para usar este recurso."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Shell Integration tem de estar instalada para utilizar esta funcionalidade."
+            "value" : "A integração com a shell tem de estar instalada para utilizar esta funcionalidade."
           }
         },
         "ro" : {
@@ -1446513,13 +1446513,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carregar Shell Integration automaticamente"
+            "value" : "Carregar automaticamente a integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carregar Shell Integration automaticamente"
+            "value" : "Carregar automaticamente a integração com a shell"
           }
         },
         "ro" : {
@@ -1446777,13 +1446777,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disponível para bash, fish, nu, tcsh, xonsh e zsh. Esta é uma alternativa à instalação da Shell Integration por outros métodos (como o item de menu iTerm2 > Instalar Shell Integration)."
+            "value" : "Disponível para bash, fish, nu, tcsh, xonsh e zsh. Esta é uma alternativa à instalação da integração com o shell por outros métodos (como o item de menu iTerm2 > Instalar integração com o shell)."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disponível para bash, fish, nu, tcsh, xonsh e zsh. Esta é uma alternativa à instalação da Shell Integration por outros métodos (como o item de menu iTerm2 > Instalar Shell Integration)."
+            "value" : "Disponível para bash, fish, nu, tcsh, xonsh e zsh. Esta é uma alternativa à instalação da integração com a shell por outros métodos (como o item de menu iTerm2 > Instalar integração com a shell)."
           }
         },
         "ro" : {
@@ -1512413,13 +1512413,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se a Shell Integration estiver ativada, isto evita que os prompts de comando comecem no meio de uma linha quando o comando anterior não terminou com uma quebra de linha."
+            "value" : "Se a integração com o shell estiver ativada, isto evita que os prompts de comando comecem no meio de uma linha quando o comando anterior não terminou com uma quebra de linha."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se a Shell Integration estiver ativada, isto evita que os prompts de comando comecem a meio de uma linha quando o comando anterior não terminou com uma mudança de linha."
+            "value" : "Se a integração com a shell estiver ativada, isto evita que os prompts de comando comecem a meio de uma linha quando o comando anterior não terminou com uma mudança de linha."
           }
         },
         "ro" : {
@@ -1513469,13 +1513469,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exigem a Shell Integration. Saiba Mais…"
+            "value" : "Exigem a integração com o shell. Saiba Mais…"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requerem a Shell Integration. Saber mais…"
+            "value" : "Requerem a integração com a shell. Saber mais…"
           }
         },
         "ro" : {
@@ -1516637,13 +1516637,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration"
+            "value" : "Integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration"
+            "value" : "Integração com a shell"
           }
         },
         "ro" : {
@@ -1516901,13 +1516901,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para usar recursos da Shell Integration, como Histórico de comandos, Diretórios recentes, Selecionar a saída do último comando e Troca automática de perfil, seu shell precisa estar configurado corretamente."
+            "value" : "Para usar recursos da integração com o shell, como Histórico de comandos, Diretórios recentes, Selecionar a saída do último comando e Troca automática de perfil, seu shell precisa estar configurado corretamente."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para usar funcionalidades da Shell Integration, como Histórico de comandos, Diretórios recentes, Selecionar a saída do último comando e Troca automática de perfil, o seu shell tem de estar configurado corretamente."
+            "value" : "Para usar funcionalidades da integração com a shell, como Histórico de comandos, Diretórios recentes, Selecionar a saída do último comando e Troca automática de perfil, a sua shell tem de estar configurada corretamente."
           }
         },
         "ro" : {
@@ -1518749,13 +1518749,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux"
+            "value" : "Integração com o tmux"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux"
+            "value" : "Integração com o tmux"
           }
         },
         "ro" : {
@@ -1539077,13 +1539077,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recursos da Shell Integration"
+            "value" : "Recursos da integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Funcionalidades da Shell Integration"
+            "value" : "Funcionalidades da integração com a shell"
           }
         },
         "ro" : {
@@ -1539341,13 +1539341,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requer a Shell Integration"
+            "value" : "Requer a integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requer a Shell Integration"
+            "value" : "Requer a integração com a shell"
           }
         },
         "ro" : {
@@ -1581838,13 +1581838,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para usar recursos da Shell Integration, como Histórico de comandos, Diretórios recentes, Selecionar a saída do último comando e Troca automática de perfil, seu shell precisa estar configurado corretamente."
+            "value" : "Para usar recursos da integração com o shell, como Histórico de comandos, Diretórios recentes, Selecionar a saída do último comando e Troca automática de perfil, seu shell precisa estar configurado corretamente."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para usar funcionalidades da Shell Integration, como Histórico de comandos, Diretórios recentes, Selecionar a saída do último comando e Troca automática de perfil, o seu shell tem de estar configurado corretamente."
+            "value" : "Para usar funcionalidades da integração com a shell, como Histórico de comandos, Diretórios recentes, Selecionar a saída do último comando e Troca automática de perfil, a sua shell tem de estar configurada corretamente."
           }
         },
         "ro" : {
@@ -1582102,13 +1582102,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sobre a Shell Integration"
+            "value" : "Sobre a integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sobre a Shell Integration"
+            "value" : "Sobre a integração com a shell"
           }
         },
         "ro" : {
@@ -1583686,13 +1583686,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "➡ Selecione “Continuar” para gravar o script da Shell Integration."
+            "value" : "➡ Selecione “Continuar” para gravar o script da integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "➡ Selecione “Continuar” para gravar o script da Shell Integration."
+            "value" : "➡ Selecione “Continuar” para gravar o script da integração com a shell."
           }
         },
         "ro" : {
@@ -1586854,13 +1586854,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "🛑 Seu shell não é compatível.\n\nApenas bash, fish, nu, tcsh, xonsh e zsh funcionam com a Shell Integration"
+            "value" : "🛑 Seu shell não é compatível.\n\nA integração com o shell só oferece suporte a bash, fish, nu, tcsh, xonsh e zsh"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "🛑 O seu shell não é compatível.\n\nApenas bash, fish, nu, tcsh, xonsh e zsh funcionam com a Shell Integration"
+            "value" : "🛑 A sua shell não é compatível.\n\nA integração com a shell só suporta bash, fish, nu, tcsh, xonsh e zsh"
           }
         },
         "ro" : {
@@ -1587646,13 +1587646,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Etapa 2. Gravar o script da Shell Integration."
+            "value" : "Etapa 2. Gravar o script da integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passo 2. Gravar o script da Shell Integration."
+            "value" : "Passo 2. Gravar o script da integração com a shell."
           }
         },
         "ro" : {
@@ -1589230,13 +1589230,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "🛑 O script da Shell Integration não foi gravado. Verifique se há erros no terminal e selecione “Continuar” para tentar novamente."
+            "value" : "🛑 O script da integração com o shell não foi gravado. Verifique se há erros no terminal e selecione “Continuar” para tentar novamente."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "🛑 O script da Shell Integration não foi gravado. Verifique se existem erros no terminal e selecione “Continuar” para voltar a tentar."
+            "value" : "🛑 O script da integração com a shell não foi gravado. Verifique se existem erros no terminal e selecione “Continuar” para voltar a tentar."
           }
         },
         "ro" : {
@@ -1589494,13 +1589494,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "✅ Script da Shell Integration gravado."
+            "value" : "✅ Script da integração com o shell gravado."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "✅ Script da Shell Integration gravado."
+            "value" : "✅ Script da integração com a shell gravado."
           }
         },
         "ro" : {
@@ -1641064,13 +1641064,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome do host atual. Requer Shell Integration."
+            "value" : "Nome do host atual. Requer a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome do host atual. Requer Shell Integration."
+            "value" : "Nome do host atual. Requer a integração com a shell."
           }
         },
         "ro" : {
@@ -1656640,13 +1656640,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome de usuário atual. Requer Shell Integration."
+            "value" : "Nome de usuário atual. Requer a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nome de utilizador atual. Requer Shell Integration."
+            "value" : "Nome de utilizador atual. Requer a integração com a shell."
           }
         },
         "ro" : {
@@ -1657696,13 +1657696,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diretório atual. Melhor com Shell Integration."
+            "value" : "Diretório atual. Melhor se a integração com o shell estiver instalada."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diretório atual. Melhor com Shell Integration."
+            "value" : "Diretório atual. Melhor se a integração com a shell estiver instalada."
           }
         },
         "ro" : {
@@ -1703037,13 +1703037,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O grande novo recurso da versão 3 do iTerm2 é a Shell Integration. Clique em “Saiba mais” para todos os detalhes."
+            "value" : "O grande novo recurso da versão 3 do iTerm2 é a integração com o shell. Clique em “Saiba mais” para todos os detalhes."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A grande novidade da versão 3 do iTerm2 é a Shell Integration. Clique em “Saiba mais” para ver todos os detalhes."
+            "value" : "A grande novidade da versão 3 do iTerm2 é a integração com a shell. Clique em “Saiba mais” para ver todos os detalhes."
           }
         },
         "ro" : {
@@ -1703301,13 +1703301,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration"
+            "value" : "Integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration"
+            "value" : "Integração com a shell"
           }
         },
         "ro" : {
@@ -1704621,13 +1704621,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você pode buscar rapidamente entre suas sessões com “Visualizar > Abrir rapidamente” (⇧⌘O). Você pode digitar uma consulta e as sessões cujo nome, selo, nome de host atual, nome de usuário atual, comandos recentes e diretórios de trabalho recentes correspondam serão exibidas. Funciona melhor com a Shell Integration, para que o nome de usuário, o nome de host, o comando e os diretórios possam ser conhecidos mesmo durante uma conexão ssh."
+            "value" : "Você pode buscar rapidamente entre suas sessões com “Visualizar > Abrir rapidamente” (⇧⌘O). Você pode digitar uma consulta e as sessões cujo nome, selo, nome de host atual, nome de usuário atual, comandos recentes e diretórios de trabalho recentes correspondam serão exibidas. Funciona melhor quando a integração com o shell está instalada, para que o nome de usuário, o nome de host, o comando e os diretórios possam ser conhecidos mesmo durante uma conexão ssh."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pode pesquisar rapidamente entre as suas sessões com “Visualização > Abrir rapidamente” (⇧⌘O). Pode introduzir uma consulta e serão apresentadas as sessões cujo nome, selo, nome de host atual, nome de utilizador atual, comandos recentes e diretórios de trabalho recentes correspondam. Funciona melhor com a Shell Integration, para que o nome de utilizador, o nome de host, o comando e os diretórios possam ser conhecidos mesmo durante uma ligação ssh."
+            "value" : "Pode pesquisar rapidamente entre as suas sessões com “Visualização > Abrir rapidamente” (⇧⌘O). Pode introduzir uma consulta e serão apresentadas as sessões cujo nome, selo, nome de host atual, nome de utilizador atual, comandos recentes e diretórios de trabalho recentes correspondam. Funciona melhor quando a integração com a shell está instalada, para que o nome de utilizador, o nome de host, o comando e os diretórios possam ser conhecidos mesmo durante uma ligação ssh."
           }
         },
         "ro" : {
@@ -1707261,13 +1707261,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Troca automática de perfil altera o perfil atual quando o nome de usuário, o nome de host ou o diretório mudam. Configure em “%@”. Requer a instalação da Shell Integration."
+            "value" : "A Troca automática de perfil altera o perfil atual quando o nome de usuário, o nome de host ou o diretório mudam. Configure em “%@”. Requer a instalação da integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Troca automática de perfil altera o perfil atual quando o nome de utilizador, o nome de host ou o diretório mudam. Configure em “%@”. Requer a instalação da Shell Integration."
+            "value" : "A Troca automática de perfil altera o perfil atual quando o nome de utilizador, o nome de host ou o diretório mudam. Configure em “%@”. Requer a instalação da integração com a shell."
           }
         },
         "ro" : {
@@ -1708317,13 +1708317,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você pode exibir uma mensagem de status no canto superior direito da sua sessão, ao fundo. Ela é chamada de “selo”. Se você instalar a Shell Integration, poderá incluir informações como nome de usuário, nome de host, diretório atual e muito mais."
+            "value" : "Você pode exibir uma mensagem de status no canto superior direito da sua sessão, ao fundo. Ela é chamada de “selo”. Se você instalar a integração com o shell, poderá incluir informações como nome de usuário, nome de host, diretório atual e muito mais."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pode apresentar uma mensagem de estado no canto superior direito da sua sessão, ao fundo. Chama-se “selo”. Se instalar a Shell Integration, poderá incluir informações como nome de utilizador, nome de host, diretório atual e muito mais."
+            "value" : "Pode apresentar uma mensagem de estado no canto superior direito da sua sessão, ao fundo. Chama-se “selo”. Se instalar a integração com a shell, poderá incluir informações como nome de utilizador, nome de host, diretório atual e muito mais."
           }
         },
         "ro" : {
@@ -1710957,13 +1710957,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se você usa o tmux, tente executar “tmux -CC” para obter o modo de integração do tmux no iTerm2. As janelas do tmux aparecem como janelas nativas do iTerm2, e você pode usar os atalhos de teclado do iTerm2. Funciona até por ssh!"
+            "value" : "Se você usa o tmux, tente executar “tmux -CC” para obter o modo de integração com o tmux no iTerm2. As janelas do tmux aparecem como janelas nativas do iTerm2, e você pode usar os atalhos de teclado do iTerm2. Funciona até por ssh!"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se usa o tmux, experimente executar “tmux -CC” para obter o modo de integração do tmux no iTerm2. As janelas do tmux aparecem como janelas nativas do iTerm2, e pode usar os atalhos de teclado do iTerm2. Funciona até por ssh!"
+            "value" : "Se usa o tmux, experimente executar “tmux -CC” para obter o modo de integração com o tmux no iTerm2. As janelas do tmux aparecem como janelas nativas do iTerm2, e pode usar os atalhos de teclado do iTerm2. Funciona até por ssh!"
           }
         },
         "ro" : {
@@ -1711221,13 +1711221,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux"
+            "value" : "Integração com o tmux"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux"
+            "value" : "Integração com o tmux"
           }
         },
         "ro" : {
@@ -1714653,13 +1714653,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O recurso Shell Integration permite pedir para ser alertado (⌥⌘A) quando um comando demorado termina."
+            "value" : "O recurso de integração com o shell permite pedir para ser alertado (⌥⌘A) quando um comando demorado termina."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A funcionalidade Shell Integration permite pedir para ser alertado (⌥⌘A) quando um comando demorado termina."
+            "value" : "A funcionalidade de integração com a shell permite pedir para ser alertado (⌥⌘A) quando um comando demorado termina."
           }
         },
         "ro" : {
@@ -1714917,13 +1714917,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: alertas"
+            "value" : "Integração com o shell: alertas"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: alertas"
+            "value" : "Integração com a shell: alertas"
           }
         },
         "ro" : {
@@ -1715709,13 +1715709,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O recurso Shell Integration permite navegar entre os prompts do shell com ⇧⌘↑ e ⇧⌘↓."
+            "value" : "O recurso de integração com o shell permite navegar entre os prompts do shell com ⇧⌘↑ e ⇧⌘↓."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A funcionalidade Shell Integration permite navegar entre os prompts do shell com ⇧⌘↑ e ⇧⌘↓."
+            "value" : "A funcionalidade de integração com a shell permite navegar entre os prompts da shell com ⇧⌘↑ e ⇧⌘↓."
           }
         },
         "ro" : {
@@ -1715973,13 +1715973,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: navegação"
+            "value" : "Integração com o shell: navegação"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: navegação"
+            "value" : "Integração com a shell: navegação"
           }
         },
         "ro" : {
@@ -1716237,13 +1716237,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O recurso Shell Integration coloca uma seta azul ao lado do seu prompt do shell. Se você executar um comando que falha, ela fica vermelha. Clique nela com o botão direito para ver o tempo de execução e o status."
+            "value" : "O recurso de integração com o shell coloca uma seta azul ao lado do seu prompt do shell. Se você executar um comando que falha, ela fica vermelha. Clique nela com o botão direito para ver o tempo de execução e o status."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A funcionalidade Shell Integration coloca uma seta azul ao lado do prompt do shell. Se executar um comando que falha, fica vermelha. Clique nela com o botão direito do rato para ver o tempo de execução e o estado."
+            "value" : "A funcionalidade de integração com a shell coloca uma seta azul ao lado do prompt da shell. Se executar um comando que falha, fica vermelha. Clique nela com o botão direito do rato para ver o tempo de execução e o estado."
           }
         },
         "ro" : {
@@ -1716501,13 +1716501,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: status"
+            "value" : "Integração com o shell: status"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: estado"
+            "value" : "Integração com a shell: estado"
           }
         },
         "ro" : {
@@ -1716765,13 +1716765,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com a Shell Integration instalada, você pode selecionar a saída do último comando com ⇧⌘A."
+            "value" : "Se a integração com o shell estiver instalada, você pode selecionar a saída do último comando com ⇧⌘A."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Com a Shell Integration instalada, pode selecionar a saída do último comando com ⇧⌘A."
+            "value" : "Se a integração com a shell estiver instalada, pode selecionar a saída do último comando com ⇧⌘A."
           }
         },
         "ro" : {
@@ -1717029,13 +1717029,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: seleção"
+            "value" : "Integração com o shell: seleção"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: seleção"
+            "value" : "Integração com a shell: seleção"
           }
         },
         "ro" : {
@@ -1717821,13 +1717821,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se você instalar a Shell Integration em uma máquina à qual se conecta por ssh, poderá clicar com o botão direito em um nome de arquivo (por exemplo, na saída do “ls”) e escolher “Transferir com scp” para transferir o arquivo."
+            "value" : "Se você instalar a integração com o shell em uma máquina à qual se conecta por ssh, poderá clicar com o botão direito em um nome de arquivo (por exemplo, na saída do “ls”) e escolher “Transferir com scp” para transferir o arquivo."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se instalar a Shell Integration numa máquina à qual se liga por ssh, pode clicar com o botão direito do rato num nome de ficheiro (por exemplo, na saída do “ls”) e escolher “Descarregar com scp” para descarregar o ficheiro."
+            "value" : "Se instalar a integração com a shell numa máquina à qual se liga por ssh, pode clicar com o botão direito do rato num nome de ficheiro (por exemplo, na saída do “ls”) e escolher “Descarregar com scp” para descarregar o ficheiro."
           }
         },
         "ro" : {
@@ -1718085,13 +1718085,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: transferências"
+            "value" : "Integração com o shell: transferências"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: descargas"
+            "value" : "Integração com a shell: descargas"
           }
         },
         "ro" : {
@@ -1722573,13 +1722573,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se você instalar a Shell Integration, ⇧⌘; ajuda a completar comandos. Ela lembra os comandos que você executou em cada host que tem a Shell Integration instalada. Ela sabe com que frequência e há quanto tempo o comando foi executado para ajudar a fazer as melhores sugestões."
+            "value" : "Se você instalar a integração com o shell, ⇧⌘; ajuda a completar comandos. Ela lembra os comandos que você executou em cada host que tem a integração com o shell instalada. Ela sabe com que frequência e há quanto tempo o comando foi executado para ajudar a fazer as melhores sugestões."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se instalar a Shell Integration, ⇧⌘; ajuda a completar comandos. Lembra os comandos que executou em cada host que tem a Shell Integration instalada. Sabe com que frequência e há quanto tempo o comando foi executado para ajudar a fazer as melhores sugestões."
+            "value" : "Se instalar a integração com a shell, ⇧⌘; ajuda a completar comandos. Lembra os comandos que executou em cada host que tem a integração com a shell instalada. Sabe com que frequência e há quanto tempo o comando foi executado para ajudar a fazer as melhores sugestões."
           }
         },
         "ro" : {
@@ -1723101,13 +1723101,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O iTerm2 lembra quais diretórios você mais usa em cada host que tem a Shell Integration instalada. Há uma ferramenta na Caixa de ferramentas para navegar por eles, e ⌥⌘/ abre um pop-up ordenado por frequência e recência de uso."
+            "value" : "O iTerm2 lembra quais diretórios você mais usa em cada host que tem a integração com o shell instalada. Há uma ferramenta na Caixa de ferramentas para navegar por eles, e ⌥⌘/ abre um pop-up ordenado por frequência e recência de uso."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O iTerm2 lembra-se dos diretórios que mais usa em cada host que tem a Shell Integration instalada. Há uma ferramenta na Caixa de ferramentas para navegar por eles, e ⌥⌘/ abre um pop-up ordenado por frequência e recência de utilização."
+            "value" : "O iTerm2 lembra-se dos diretórios que mais usa em cada host que tem a integração com a shell instalada. Há uma ferramenta na Caixa de ferramentas para navegar por eles, e ⌥⌘/ abre um pop-up ordenado por frequência e recência de utilização."
           }
         },
         "ro" : {
@@ -1723629,13 +1723629,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se você tem a Shell Integration instalada, pode marcar um diretório com uma estrela para mantê-lo sempre na parte inferior da ferramenta Diretórios recentes na Caixa de ferramentas. Clique com o botão direito e escolha “Alternar estrela”."
+            "value" : "Se você tem a integração com o shell instalada, pode marcar um diretório com uma estrela para mantê-lo sempre na parte inferior da ferramenta Diretórios recentes na Caixa de ferramentas. Clique com o botão direito e escolha “Alternar estrela”."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se tem a Shell Integration instalada, pode marcar um diretório com uma estrela para o manter sempre na parte inferior da ferramenta Diretórios recentes na Caixa de ferramentas. Clique com o botão direito do rato e escolha “Alternar estrela”."
+            "value" : "Se tem a integração com a shell instalada, pode marcar um diretório com uma estrela para o manter sempre na parte inferior da ferramenta Diretórios recentes na Caixa de ferramentas. Clique com o botão direito do rato e escolha “Alternar estrela”."
           }
         },
         "ro" : {
@@ -1724157,13 +1724157,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instale a Shell Integration e ative “%@” para lembrar o histórico de comandos por host entre reinicializações do iTerm2."
+            "value" : "Instale a integração com o shell e ative “%@” para lembrar o histórico de comandos por host entre reinicializações do iTerm2."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instale a Shell Integration e ative “%@” para memorizar o histórico de comandos por host entre reinícios do iTerm2."
+            "value" : "Instale a integração com a shell e ative “%@” para memorizar o histórico de comandos por host entre reinícios do iTerm2."
           }
         },
         "ro" : {
@@ -1724421,13 +1724421,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Histórico da Shell Integration"
+            "value" : "Histórico da integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Histórico da Shell Integration"
+            "value" : "Histórico da integração com a shell"
           }
         },
         "ro" : {
@@ -1726269,13 +1726269,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantenha ⌥ pressionado e clique para mover o cursor. Funciona melhor com a Shell Integration instalada (para evitar o envio das teclas de seta para cima/baixo ao shell)."
+            "value" : "Mantenha ⌥ pressionado e clique para mover o cursor. Funciona melhor quando a integração com o shell está instalada (para evitar o envio das teclas de seta para cima/baixo ao shell)."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantenha ⌥ premida e clique para mover o cursor. Funciona melhor com a Shell Integration instalada (para evitar o envio das teclas de seta para cima/baixo ao shell)."
+            "value" : "Mantenha ⌥ premida e clique para mover o cursor. Funciona melhor quando a integração com a shell está instalada (para evitar o envio das teclas de seta para cima/baixo à shell)."
           }
         },
         "ro" : {
@@ -1737885,13 +1737885,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Você pode personalizar a Touch Bar selecionando “Visualizar > Personalizar Touch Bar”. Você pode adicionar uma barra de abas para o modo de tela cheia, um botão de status personalizável pelo usuário e até definir seus próprios botões da Touch Bar em “%@”. Há também uma nova ferramenta de Shell Integration para personalizar os rótulos das teclas de função da Touch Bar."
+            "value" : "Você pode personalizar a Touch Bar selecionando “Visualizar > Personalizar Touch Bar”. Você pode adicionar uma barra de abas para o modo de tela cheia, um botão de status personalizável pelo usuário e até definir seus próprios botões da Touch Bar em “%@”. Há também uma nova ferramenta da integração com o shell para personalizar os rótulos das teclas de função da Touch Bar."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pode personalizar a Touch Bar selecionando “Visualização > Personalizar Touch Bar”. Pode adicionar uma barra de separadores para o modo de ecrã completo, um botão de estado personalizável pelo utilizador e até definir os seus próprios botões da Touch Bar em “%@”. Existe também uma nova ferramenta de Shell Integration para personalizar as etiquetas das teclas de função da Touch Bar."
+            "value" : "Pode personalizar a Touch Bar selecionando “Visualização > Personalizar Touch Bar”. Pode adicionar uma barra de separadores para o modo de ecrã completo, um botão de estado personalizável pelo utilizador e até definir os seus próprios botões da Touch Bar em “%@”. Existe também uma nova ferramenta da integração com a shell para personalizar as etiquetas das teclas de função da Touch Bar."
           }
         },
         "ro" : {
@@ -1744749,13 +1744749,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se você instalar a Shell Integration em uma máquina à qual se conecta via ssh, poderá arrastar e soltar do Finder para o host remoto mantendo ⌥ pressionado ao arrastar. O diretório de destino é determinado por onde você solta o arquivo na janela do terminal: execute cd foo, solte o arquivo abaixo do comando cd, e o arquivo irá para o diretório foo."
+            "value" : "Se você instalar a integração com o shell em uma máquina à qual se conecta via ssh, poderá arrastar e soltar do Finder para o host remoto mantendo ⌥ pressionado ao arrastar. O diretório de destino é determinado por onde você solta o arquivo na janela do terminal: execute cd foo, solte o arquivo abaixo do comando cd, e o arquivo irá para o diretório foo."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se instalar a Shell Integration numa máquina à qual se liga via ssh, pode arrastar e largar do Finder para o host remoto mantendo ⌥ premida ao arrastar. O diretório de destino é determinado pelo local onde larga o ficheiro na janela do terminal: execute cd foo, largue o ficheiro abaixo do comando cd, e o ficheiro irá para o diretório foo."
+            "value" : "Se instalar a integração com a shell numa máquina à qual se liga via ssh, pode arrastar e largar do Finder para o host remoto mantendo ⌥ premida ao arrastar. O diretório de destino é determinado pelo local onde larga o ficheiro na janela do terminal: execute cd foo, largue o ficheiro abaixo do comando cd, e o ficheiro irá para o diretório foo."
           }
         },
         "ro" : {
@@ -1745013,13 +1745013,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: envios"
+            "value" : "Integração com o shell: envios"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration: envios"
+            "value" : "Integração com a shell: envios"
           }
         },
         "ro" : {
@@ -1746333,13 +1746333,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exporte variáveis de ambiente e copie arquivos para hosts remotos de forma integrada com a Integração com SSH. Configure um perfil para usar ssh ou use it2ssh no lugar de ssh."
+            "value" : "Exporte variáveis de ambiente e copie arquivos para hosts remotos de forma integrada usando a integração com SSH. Configure um perfil para usar ssh ou use it2ssh no lugar de ssh."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Exporte variáveis de ambiente e copie ficheiros para hosts remotos de forma integrada com a Integração com SSH. Configure um perfil para usar ssh ou use it2ssh em vez de ssh."
+            "value" : "Exporte variáveis de ambiente e copie ficheiros para hosts remotos de forma integrada através da integração com SSH. Configure um perfil para usar ssh ou use it2ssh em vez de ssh."
           }
         },
         "ro" : {
@@ -1746861,13 +1746861,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aprimore sua linha de comando com o “auto compositor”, que substitui a linha de comando por um controle nativo para facilitar o uso. Requer a Shell Integration."
+            "value" : "Aprimore sua linha de comando com o “auto compositor”, que substitui a linha de comando por um controle nativo para facilitar o uso. Requer a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Melhore a sua linha de comando com o “auto compositor”, que substitui a linha de comando por um controlo nativo para facilitar a utilização. Requer a Shell Integration."
+            "value" : "Melhore a sua linha de comando com o “auto compositor”, que substitui a linha de comando por um controlo nativo para facilitar a utilização. Requer a integração com a shell."
           }
         },
         "ro" : {
@@ -1757421,13 +1757421,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acesse as dicas do dia com o utilitário it2tip, um app de linha de comando. Ative-o instalando a Shell Integration e os utilitários."
+            "value" : "Acesse as dicas do dia com o utilitário it2tip, um app de linha de comando. Ative-o instalando a integração com o shell e os utilitários."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aceda às dicas do dia com o utilitário it2tip, uma aplicação de linha de comando. Ative-o instalando a Shell Integration e os utilitários."
+            "value" : "Aceda às dicas do dia com o utilitário it2tip, uma aplicação de linha de comando. Ative-o instalando a integração com a shell e os utilitários."
           }
         },
         "ro" : {
@@ -1757949,13 +1757949,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tenha a Shell Integration automática ao criar um login shell, eliminando a necessidade de configuração explícita no seu Mac."
+            "value" : "Tenha a integração automática com o shell ao criar um login shell, eliminando a necessidade de configuração explícita no seu Mac."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tenha a Shell Integration automática ao criar um login shell, eliminando a necessidade de configuração explícita no seu Mac."
+            "value" : "Tenha a integração automática com a shell ao criar uma login shell, eliminando a necessidade de configuração explícita no seu Mac."
           }
         },
         "ro" : {
@@ -1758213,13 +1758213,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration automática"
+            "value" : "Integração automática com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration automática"
+            "value" : "Integração automática com a shell"
           }
         },
         "ro" : {
@@ -1759005,13 +1759005,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use a integração do tmux para atalhos de teclado automáticos que emulam os atalhos do tmux, configuráveis pelos ajustes de Líder."
+            "value" : "Use a integração com o tmux para atalhos de teclado automáticos que emulam os atalhos do tmux, configuráveis pelos ajustes de Líder."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use a integração do tmux para atalhos de teclado automáticos que emulam os atalhos do tmux, configuráveis pelas definições de Líder."
+            "value" : "Use a integração com o tmux para atalhos de teclado automáticos que emulam os atalhos do tmux, configuráveis pelas definições de Líder."
           }
         },
         "ro" : {
@@ -1759269,13 +1759269,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux"
+            "value" : "Integração com o tmux"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux"
+            "value" : "Integração com o tmux"
           }
         },
         "ro" : {
@@ -1766925,13 +1766925,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ative “%@” para navegar pelo seu sistema de arquivos clicando em caminhos no seu prompt. Requer a Shell Integration."
+            "value" : "Ative “%@” para navegar pelo seu sistema de arquivos clicando em caminhos no seu prompt. Requer a integração com o shell."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ative “%@” para navegar pelo seu sistema de ficheiros clicando em caminhos no seu prompt. Requer a Shell Integration."
+            "value" : "Ative “%@” para navegar pelo seu sistema de ficheiros clicando em caminhos no seu prompt. Requer a integração com a shell."
           }
         },
         "ro" : {
@@ -1767453,13 +1767453,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando conectado via Integração com SSH, use “Shell > ssh > Download Files” para navegar e transferir arquivos do host remoto sem abrir uma nova conexão. Arquivos em hosts SSH também aparecem nas caixas de diálogo de abrir/salvar arquivos!"
+            "value" : "Quando conectado pela integração com SSH, use “Shell > ssh > Download Files” para navegar e transferir arquivos do host remoto sem abrir uma nova conexão. Arquivos em hosts SSH também aparecem nas caixas de diálogo de abrir/salvar arquivos!"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando ligado via Integração com SSH, use “Shell > ssh > Download Files” para navegar e descarregar ficheiros do host remoto sem abrir uma nova ligação. Os ficheiros em hosts SSH também aparecem nas caixas de diálogo de abrir/guardar ficheiros!"
+            "value" : "Quando ligado através da integração com SSH, use “Shell > ssh > Download Files” para navegar e descarregar ficheiros do host remoto sem abrir uma nova ligação. Os ficheiros em hosts SSH também aparecem nas caixas de diálogo de abrir/guardar ficheiros!"
           }
         },
         "ro" : {
@@ -1775901,13 +1775901,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O comando it2 permite controlar o iTerm2 a partir do shell: criar janelas e abas, definir o status de uma sessão, ler e definir variáveis, enviar uma notificação para o seu telefone e muito mais. Ele está disponível onde quer que a Shell Integration esteja instalada, inclusive em hosts acessados pela Integração com SSH. Execute “it2 --help” para começar."
+            "value" : "O comando it2 permite controlar o iTerm2 a partir do shell: criar janelas e abas, definir o status de uma sessão, ler e definir variáveis, enviar uma notificação para o seu telefone e muito mais. Ele está disponível onde quer que a integração com o shell esteja instalada, inclusive em hosts acessados pela integração com SSH. Execute “it2 --help” para começar."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O comando it2 permite-lhe controlar o iTerm2 a partir do shell: criar janelas e separadores, definir o estado de uma sessão, ler e definir variáveis, enviar uma notificação para o seu telefone e muito mais. Está disponível onde quer que a Shell Integration esteja instalada, incluindo hosts acedidos através da Integração com SSH. Execute “it2 --help” para começar."
+            "value" : "O comando it2 permite-lhe controlar o iTerm2 a partir da shell: criar janelas e separadores, definir o estado de uma sessão, ler e definir variáveis, enviar uma notificação para o seu telefone e muito mais. Está disponível onde quer que a integração com a shell esteja instalada, incluindo hosts acedidos através da integração com SSH. Execute “it2 --help” para começar."
           }
         },
         "ro" : {
@@ -1778541,13 +1778541,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Execute “it2 clone” para abrir uma nova aba no mesmo diretório, com as mesmas variáveis exportadas e o mesmo ambiente virtual Python, mesmo em um host acessado pela Integração com SSH. Adicione --window, --split-vertical ou --split-horizontal para colocá-la em outro lugar."
+            "value" : "Execute “it2 clone” para abrir uma nova aba no mesmo diretório, com as mesmas variáveis exportadas e o mesmo ambiente virtual Python, mesmo em um host acessado pela integração com SSH. Adicione --window, --split-vertical ou --split-horizontal para colocá-la em outro lugar."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Execute “it2 clone” para abrir um novo separador no mesmo diretório, com as mesmas variáveis exportadas e o mesmo ambiente virtual Python, mesmo num anfitrião acedido através da Integração com SSH. Adicione --window, --split-vertical ou --split-horizontal para o colocar noutro local."
+            "value" : "Execute “it2 clone” para abrir um novo separador no mesmo diretório, com as mesmas variáveis exportadas e o mesmo ambiente virtual Python, mesmo num anfitrião acedido através da integração com SSH. Adicione --window, --split-vertical ou --split-horizontal para o colocar noutro local."
           }
         },
         "ro" : {
@@ -1789629,13 +1789629,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A opção “%@” está ativada no tmux. Ela não é compatível com a integração iTerm2-tmux. Desative-a e tente novamente."
+            "value" : "A opção “%@” está ativada no tmux. Ela não é compatível com a integração do iTerm2 com o tmux. Desative-a e tente novamente."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A opção “%@” está ativada no tmux. Não é compatível com a integração iTerm2-tmux. Desative-a e volte a tentar."
+            "value" : "A opção “%@” está ativada no tmux. Não é compatível com a integração do iTerm2 com o tmux. Desative-a e volte a tentar."
           }
         },
         "ro" : {
@@ -1928194,13 +1928194,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grupos de trabalho em uma sessão de Integração do tmux exigem o tmux 3.2 ou posterior. Atualize o tmux ou entre no grupo de trabalho em uma sessão que não use a Integração do tmux."
+            "value" : "Grupos de trabalho em uma sessão de integração com o tmux exigem o tmux 3.2 ou posterior. Atualize o tmux ou entre no grupo de trabalho em uma sessão que não use a integração com o tmux."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grupos de trabalho numa sessão de Integração do tmux exigem o tmux 3.2 ou posterior. Atualize o tmux ou entre no grupo de trabalho numa sessão que não use a Integração do tmux."
+            "value" : "Grupos de trabalho numa sessão de integração com o tmux exigem o tmux 3.2 ou posterior. Atualize o tmux ou entre no grupo de trabalho numa sessão que não use a integração com o tmux."
           }
         },
         "ro" : {

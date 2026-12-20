@@ -87560,13 +87560,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalar Shell Integration"
+            "value" : "Instalar integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalar Shell Integration"
+            "value" : "Instalar integração com a shell"
           }
         },
         "ro" : {

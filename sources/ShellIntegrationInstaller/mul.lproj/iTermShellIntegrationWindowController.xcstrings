@@ -5984,13 +5984,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Como você gostaria de instalar a Shell Integration?\n\nNesse processo, os scripts de inicialização do seu shell serão modificados. Este instalador digitará os comandos na janela do terminal para você."
+            "value" : "Como você gostaria de instalar a integração com o shell?\n\nNesse processo, os scripts de inicialização do seu shell serão modificados. Este instalador digitará os comandos na janela do terminal para você."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Como gostaria de instalar a Shell Integration?\n\nNeste processo, os scripts de inicialização da sua shell serão modificados. Este instalador introduzirá os comandos na janela do terminal por si."
+            "value" : "Como gostaria de instalar a integração com a shell?\n\nNeste processo, os scripts de inicialização da sua shell serão modificados. Este instalador introduzirá os comandos na janela do terminal por si."
           }
         },
         "ro" : {
@@ -7040,13 +7040,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie uma nova aba para testar.\n\nPara obter os melhores resultados, instale a Shell Integration em todos os hosts nos quais você entra via ssh."
+            "value" : "Crie uma nova aba para testar.\n\nPara obter os melhores resultados, instale a integração com o shell em todos os hosts nos quais você entra via ssh."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crie um novo separador para experimentar.\n\nPara obter os melhores resultados, instale a Shell Integration em todos os hosts aos quais se liga via ssh."
+            "value" : "Crie um novo separador para experimentar.\n\nPara obter os melhores resultados, instale a integração com a shell em todos os hosts aos quais se liga via ssh."
           }
         },
         "ro" : {
@@ -7304,13 +7304,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Shell Integration consiste em scripts que ajudam o seu shell a se comunicar com o iTerm2 para que ele possa rastrear os comandos que você está executando, o seu diretório atual e outros estados. "
+            "value" : "A integração com o shell consiste em scripts que ajudam o seu shell a se comunicar com o iTerm2 para que ele possa rastrear os comandos que você está executando, o seu diretório atual e outros estados. "
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Shell Integration consiste em scripts que ajudam a sua shell a comunicar com o iTerm2 para que este possa acompanhar os comandos que está a executar, o seu diretório atual e outros estados. "
+            "value" : "A integração com a shell consiste em scripts que ajudam a sua shell a comunicar com o iTerm2 para que este possa acompanhar os comandos que está a executar, o seu diretório atual e outros estados. "
           }
         },
         "ro" : {
@@ -7568,13 +7568,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalar Shell Integration"
+            "value" : "Instalar integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalar Shell Integration"
+            "value" : "Instalar integração com a shell"
           }
         },
         "ro" : {

@@ -176,13 +176,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requer Shell Integration para detecção de prompt"
+            "value" : "Requer a integração com o shell para detecção de prompt"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Requer Shell Integration para deteção de prompt"
+            "value" : "Requer a integração com a shell para deteção de prompt"
           }
         },
         "ro" : {

@@ -2288,13 +2288,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Shell Integration deve estar instalada para usar este recurso."
+            "value" : "A integração com o shell deve estar instalada para usar este recurso."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Shell Integration tem de estar instalada para utilizar esta funcionalidade."
+            "value" : "A integração com a shell tem de estar instalada para utilizar esta funcionalidade."
           }
         },
         "ro" : {
@@ -7268,13 +7268,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando ativado, você pode clicar em um comando ou em sua saída para restringir Buscar e Filtrar à sua saída. O comando selecionado fica destacado e os outros comandos ficam esmaecidos. Isto requer que a Shell Integration esteja instalada."
+            "value" : "Quando ativado, você pode clicar em um comando ou em sua saída para restringir Buscar e Filtrar à sua saída. O comando selecionado fica destacado e os outros comandos ficam esmaecidos. Isto requer que a integração com o shell esteja instalada."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando ativado, pode clicar num comando ou na sua saída para restringir Procurar e Filtrar à respetiva saída. O comando selecionado fica destacado e os outros comandos ficam esbatidos. Isto requer que a Shell Integration esteja instalada."
+            "value" : "Quando ativado, pode clicar num comando ou na sua saída para restringir Procurar e Filtrar à respetiva saída. O comando selecionado fica destacado e os outros comandos ficam esbatidos. Isto requer que a integração com a shell esteja instalada."
           }
         },
         "ro" : {
@@ -27110,13 +27110,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux:"
+            "value" : "Integração com o tmux:"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Integração do tmux:"
+            "value" : "Integração com o tmux:"
           }
         },
         "ro" : {
@@ -29486,13 +29486,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualizações da Shell Integration:"
+            "value" : "Atualizações da integração com o shell:"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atualizações da Shell Integration:"
+            "value" : "Atualizações da integração com a shell:"
           }
         },
         "ro" : {
@@ -107408,13 +107408,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ativado, o Option-clique envia as teclas de seta para mover a posição do cursor. Se a Shell Integration estiver instalada, isto não terá efeito na linha de comando."
+            "value" : "Se ativado, o Option-clique envia as teclas de seta para mover a posição do cursor. Se a integração com o shell estiver instalada, isto não terá efeito na linha de comando."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se ativado, o Option-clique envia as teclas de seta para mover a posição do cursor. Se a Shell Integration estiver instalada, isto não terá efeito na linha de comandos."
+            "value" : "Se ativado, o Option-clique envia as teclas de seta para mover a posição do cursor. Se a integração com a shell estiver instalada, isto não terá efeito na linha de comandos."
           }
         },
         "ro" : {
@@ -173900,13 +173900,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disponível para bash, fish, nu, tcsh, xonsh e zsh. Esta é uma alternativa à instalação da Shell Integration por outros métodos (como o item de menu iTerm2 > Instalar Shell Integration)."
+            "value" : "Disponível para bash, fish, nu, tcsh, xonsh e zsh. Esta é uma alternativa à instalação da integração com o shell por outros métodos (como o item de menu iTerm2 > Instalar integração com o shell)."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disponível para bash, fish, nu, tcsh, xonsh e zsh. Esta é uma alternativa à instalação da Shell Integration por outros métodos (como o item de menu iTerm2 > Instalar Shell Integration)."
+            "value" : "Disponível para bash, fish, nu, tcsh, xonsh e zsh. Esta é uma alternativa à instalação da integração com a shell por outros métodos (como o item de menu iTerm2 > Instalar integração com a shell)."
           }
         },
         "ro" : {
@@ -176276,13 +176276,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carregar Shell Integration automaticamente"
+            "value" : "Carregar automaticamente a integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carregar Shell Integration automaticamente"
+            "value" : "Carregar automaticamente a integração com a shell"
           }
         },
         "ro" : {
@@ -181028,13 +181028,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignorar atualizações não críticas da Shell Integration"
+            "value" : "Ignorar atualizações não críticas da integração com o shell"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignorar atualizações não críticas da Shell Integration"
+            "value" : "Ignorar atualizações não críticas da integração com a shell"
           }
         },
         "ro" : {
@@ -222968,13 +222968,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se a Shell Integration estiver ativada, isto evita que os prompts de comando comecem no meio de uma linha quando o comando anterior não terminou com uma quebra de linha."
+            "value" : "Se a integração com o shell estiver ativada, isto evita que os prompts de comando comecem no meio de uma linha quando o comando anterior não terminou com uma quebra de linha."
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se a Shell Integration estiver ativada, isto evita que os prompts de comando comecem a meio de uma linha quando o comando anterior não terminou com uma mudança de linha."
+            "value" : "Se a integração com a shell estiver ativada, isto evita que os prompts de comando comecem a meio de uma linha quando o comando anterior não terminou com uma mudança de linha."
           }
         },
         "ro" : {
@@ -248540,13 +248540,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration:"
+            "value" : "Integração com o shell:"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell Integration:"
+            "value" : "Integração com a shell:"
           }
         },
         "ro" : {
