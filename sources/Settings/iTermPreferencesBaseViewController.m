@@ -118,7 +118,7 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
-- (PreferenceInfo *)infoForKey:(NSString *)key {
+- (nullable PreferenceInfo *)infoForKey:(NSString *)key {
     for (NSView *control in _keyMap) {
         PreferenceInfo *info = [self infoForControl:control];
         if ([info.key isEqualToString:key]) {
@@ -726,7 +726,14 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
 }
 
 - (void)updateControlForKey:(NSString *)key {
-    [self updateValueForInfo:[self infoForKey:key]];
+    PreferenceInfo *info = [self infoForKey:key];
+    if (!info) {
+        // Controls are unregistered when the settings window closes, but this view controller
+        // lives on and may still be told that a setting changed.
+        DLog(@"No control for %@", key);
+        return;
+    }
+    [self updateValueForInfo:info];
 }
 
 - (void)updateValueForInfo:(PreferenceInfo *)info {
