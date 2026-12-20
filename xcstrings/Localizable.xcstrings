@@ -76366,7 +76366,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Colagem avançada deve ativar automaticamente “Aguardar o prompt do shell antes de colar cada linha” por predefinição quando a integração com a shell é detetada?"
+            "value" : "A Colagem avançada deve ativar automaticamente “Aguardar o prompt da shell antes de colar cada linha” por predefinição quando a integração com a shell é detetada?"
           }
         },
         "ro" : {
@@ -124455,7 +124455,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Continuar a mostrar o ecrã como estava enquanto o shell redesenha o prompt?\nAlguns editores de linha, como o do nushell, redesenham o prompt e a linha de comandos a cada tecla. Quando ativado, o iTerm2 continua a mostrar o ecrã como estava até o redesenho terminar, para que o comando não pisque."
+            "value" : "Continuar a mostrar o ecrã como estava enquanto a shell redesenha o prompt?\nAlguns editores de linha, como o do nushell, redesenham o prompt e a linha de comandos a cada tecla. Quando ativado, o iTerm2 continua a mostrar o ecrã como estava até o redesenho terminar, para que o comando não pisque."
           }
         },
         "ro" : {
@@ -128415,7 +128415,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Redesenhar o ecrã após o item de menu Limpar buffer ser selecionado.\nQuando ativado, o tamanho do TTY é alterado brevemente após limpar o buffer para fazer o shell ou a aplicação atual redesenhar."
+            "value" : "Redesenhar o ecrã após o item de menu Limpar buffer ser selecionado.\nQuando ativado, o tamanho do TTY é alterado brevemente após limpar o buffer para fazer a shell ou a aplicação atual redesenhar."
           }
         },
         "ro" : {
@@ -146103,7 +146103,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suprimir o aviso sobre colagens de várias linhas (ou de uma única linha que termina em quebra de linha).\nIsto aplica-se quer esteja ou não no prompt do shell, desde que duas ou mais linhas estejam a ser coladas."
+            "value" : "Suprimir o aviso sobre colagens de várias linhas (ou de uma única linha que termina em quebra de linha).\nIsto aplica-se quer esteja ou não no prompt da shell, desde que duas ou mais linhas estejam a ser coladas."
           }
         },
         "ro" : {
@@ -164583,7 +164583,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avisar antes de colar quando não estiver no prompt do shell?"
+            "value" : "Avisar antes de colar quando não estiver no prompt da shell?"
           }
         },
         "ro" : {
@@ -204446,7 +204446,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar o Open Directory para determinar o shell do utilizador"
+            "value" : "Usar o Open Directory para determinar a shell do utilizador"
           }
         },
         "ro" : {
@@ -414673,7 +414673,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ é o que o seu shell de início de sessão, %2$@, comunica."
+            "value" : "%1$@ é o que a sua shell de início de sessão, %2$@, comunica."
           }
         },
         "ro" : {
@@ -414937,7 +414937,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ é o que o shell desta sessão, %2$@, comunica."
+            "value" : "%1$@ é o que a shell desta sessão, %2$@, comunica."
           }
         },
         "ro" : {
@@ -415465,7 +415465,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O iTerm2 não conseguiu ler CLAUDE_CONFIG_DIR a partir do seu shell, por isso não sabe onde o Claude Code guarda as definições. Voltar a tentar?"
+            "value" : "O iTerm2 não conseguiu ler CLAUDE_CONFIG_DIR a partir da sua shell, por isso não sabe onde o Claude Code guarda as definições. Voltar a tentar?"
           }
         },
         "ro" : {
@@ -422329,7 +422329,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O iTerm2 não conseguiu ler CLAUDE_CONFIG_DIR a partir do seu shell de início de sessão em %@, por isso não sabe onde o Claude Code guarda ali as definições. Voltar a tentar?"
+            "value" : "O iTerm2 não conseguiu ler CLAUDE_CONFIG_DIR a partir da sua shell de início de sessão em %@, por isso não sabe onde o Claude Code guarda ali as definições. Voltar a tentar?"
           }
         },
         "ro" : {
@@ -423649,7 +423649,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A integração com SSH não conseguiu configurar o comando it2 em %@, por isso o hook não teria nada para executar. Isto acontece quando o shell de início de sessão ali não é um dos suportados pela integração com SSH: zsh, bash, fish ou xonsh."
+            "value" : "A integração com SSH não conseguiu configurar o comando it2 em %@, por isso o hook não teria nada para executar. Isto acontece quando a shell de início de sessão ali não é uma das suportadas pela integração com SSH: zsh, bash, fish ou xonsh."
           }
         },
         "ro" : {
@@ -437742,7 +437742,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Duplicar sessão” não traz as variáveis exportadas nem o ambiente virtual Python do shell. Para os copiar também, execute `it2 clone` na sessão que pretende copiar."
+            "value" : "“Duplicar sessão” não traz as variáveis exportadas nem o ambiente virtual Python da shell. Para os copiar também, execute `it2 clone` na sessão que pretende copiar."
           }
         },
         "ro" : {
@@ -439062,7 +439062,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Duplicar sessão” não consegue voltar a ligar-se a um anfitrião a que chegou com ssh simples. Ligue-se através da integração com SSH executando `it2ssh` em vez de `ssh`, e já consegue. Depois, `it2 clone` também pode trazer o diretório, as variáveis exportadas e o ambiente virtual Python do shell."
+            "value" : "“Duplicar sessão” não consegue voltar a ligar-se a um anfitrião a que chegou com ssh simples. Ligue-se através da integração com SSH executando `it2ssh` em vez de `ssh`, e já consegue. Depois, `it2 clone` também pode trazer o diretório, as variáveis exportadas e o ambiente virtual Python da shell."
           }
         },
         "ro" : {
@@ -439854,7 +439854,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quando ativado, os seus shells comunicarão ao iTerm2 o respetivo diretório atual e quaisquer alterações às variáveis de ambiente. O iTerm2 mantém estas informações apenas na memória."
+            "value" : "Quando ativado, as suas shells comunicarão ao iTerm2 o respetivo diretório atual e quaisquer alterações às variáveis de ambiente. O iTerm2 mantém estas informações apenas na memória."
           }
         },
         "ro" : {
@@ -441702,7 +441702,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O shell desta sessão está num anfitrião a que chegou com ssh simples, por isso o iTerm2 não lhe consegue ligar um clone. Ligue-se através da integração com SSH executando “it2ssh” em vez de “ssh”, e “Clonar sessão” também funcionará aí."
+            "value" : "A shell desta sessão está num anfitrião a que chegou com ssh simples, por isso o iTerm2 não lhe consegue ligar um clone. Ligue-se através da integração com SSH executando “it2ssh” em vez de “ssh”, e “Clonar sessão” também funcionará aí."
           }
         },
         "ro" : {
@@ -441966,7 +441966,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“Clonar sessão” funciona nos shells iniciados a partir de agora. O shell desta sessão foi iniciado antes, por isso não pode ser clonado."
+            "value" : "“Clonar sessão” funciona nas shells iniciadas a partir de agora. A shell desta sessão foi iniciada antes, por isso não pode ser clonada."
           }
         },
         "ro" : {
@@ -771406,7 +771406,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O iTerm2 já não avisa antes de uma colagem de várias linhas, a menos que esteja no prompt do shell."
+            "value" : "O iTerm2 já não avisa antes de uma colagem de várias linhas, a menos que esteja no prompt da shell."
           }
         },
         "ro" : {
@@ -780910,7 +780910,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Compositor é uma janela dentro do terminal onde pode editar texto com controlos nativos do macOS. Faz realce de sintaxe e conclusão de comandos e de nomes de ficheiros, mesmo por SSH (desde que utilize a integração com SSH). Se as funcionalidades de IA estiverem ativadas, também pode obter sugestões com tecnologia de IA. Pode até ter vários cursores! Quando estiver pronto, pode enviar o buffer inteiro ou apenas uma linha de cada vez para o shell."
+            "value" : "O Compositor é uma janela dentro do terminal onde pode editar texto com controlos nativos do macOS. Faz realce de sintaxe e conclusão de comandos e de nomes de ficheiros, mesmo por SSH (desde que utilize a integração com SSH). Se as funcionalidades de IA estiverem ativadas, também pode obter sugestões com tecnologia de IA. Pode até ter vários cursores! Quando estiver pronto, pode enviar o buffer inteiro ou apenas uma linha de cada vez para a shell."
           }
         },
         "ro" : {
@@ -787246,7 +787246,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Será avisado sempre que colar texto que contenha uma quebra de linha. Consulte também **Limitar aviso de colagem de múltiplas linhas ao prompt do shell**."
+            "value" : "Será avisado sempre que colar texto que contenha uma quebra de linha. Consulte também **Limitar aviso de colagem de várias linhas ao prompt da shell**."
           }
         },
         "ro" : {
@@ -927171,7 +927171,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O shell desta conta, “%@”, não existe. Alterar o perfil para utilizar /bin/zsh?"
+            "value" : "A shell desta conta, “%@”, não existe. Alterar o perfil para utilizar /bin/zsh?"
           }
         },
         "ro" : {
@@ -981984,19 +981984,19 @@
               "many" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Pretende colar %ld de linhas no prompt do shell?"
+                  "value" : "Pretende colar %ld de linhas no prompt da shell?"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Pretende colar %ld linha no prompt do shell?"
+                  "value" : "Pretende colar %ld linha no prompt da shell?"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Pretende colar %ld linhas no prompt do shell?"
+                  "value" : "Pretende colar %ld linhas no prompt da shell?"
                 }
               }
             }
@@ -983229,7 +983229,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Confirma que pretende colar uma linha terminada em nova linha no prompt do shell?"
+            "value" : "Confirma que pretende colar uma linha terminada em nova linha no prompt da shell?"
           }
         },
         "ro" : {
@@ -1051979,7 +1051979,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comando não encontrado. Poderá ter de especificar o caminho completo, pois o seu shell não é utilizado ao executar este comando. O caminho de pesquisa contém as seguintes pastas: %@."
+            "value" : "Comando não encontrado. Poderá ter de especificar o caminho completo, pois a sua shell não é utilizada ao executar este comando. O caminho de pesquisa contém as seguintes pastas: %@."
           }
         },
         "ro" : {
@@ -1053035,7 +1053035,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Introduza o caminho completo do shell"
+            "value" : "Introduza o caminho completo da shell"
           }
         },
         "ro" : {
@@ -1054091,7 +1054091,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O perfil usa shell de login, shell personalizado ou comando personalizado"
+            "value" : "O perfil usa shell de login, shell personalizada ou comando personalizado"
           }
         },
         "ro" : {
@@ -1150856,7 +1150856,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ao definir esta permissão como “Sempre permitir”, o estado do terminal será enviado automaticamente em cada mensagem que enviar neste chat.\nIsto inclui:\n • O comando atual ou o último e o respetivo estado de saída\n • O tamanho da janela\n • O seu shell\n • O diretório de trabalho atual, o nome de utilizador e o nome do host."
+            "value" : "Ao definir esta permissão como “Sempre permitir”, o estado do terminal será enviado automaticamente em cada mensagem que enviar neste chat.\nIsto inclui:\n • O comando atual ou o último e o respetivo estado de saída\n • O tamanho da janela\n • A sua shell\n • O diretório de trabalho atual, o nome de utilizador e o nome do host."
           }
         },
         "ro" : {
@@ -1154816,7 +1154816,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A determinar qual o shell que utiliza"
+            "value" : "A determinar qual a shell que utiliza"
           }
         },
         "ro" : {
@@ -1161680,7 +1161680,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O agente de IA gostaria de determinar qual o shell que utiliza"
+            "value" : "O agente de IA gostaria de determinar qual a shell que utiliza"
           }
         },
         "ro" : {
@@ -1328246,7 +1328246,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permitir que os shells comuniquem os seus ambientes ao iTerm2, para “Clonar sessão”"
+            "value" : "Permitir que as shells comuniquem os seus ambientes ao iTerm2, para “Clonar sessão”"
           }
         },
         "ro" : {
@@ -1441239,7 +1441239,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O perfil usa shell de login, shell personalizado ou comando personalizado"
+            "value" : "O perfil usa shell de login, shell personalizada ou comando personalizado"
           }
         },
         "ro" : {
@@ -1442295,7 +1442295,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell personalizado"
+            "value" : "Shell personalizada"
           }
         },
         "ro" : {
@@ -1442559,7 +1442559,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Introduza o caminho completo do shell"
+            "value" : "Introduza o caminho completo da shell"
           }
         },
         "ro" : {
@@ -1583428,7 +1583428,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "➡ Selecione “Continuar” para atualizar o dotfile do seu shell."
+            "value" : "➡ Selecione “Continuar” para atualizar o dotfile da sua shell."
           }
         },
         "ro" : {
@@ -1583956,7 +1583956,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "✅ Shell descoberto: está a usar “%@”."
+            "value" : "✅ Shell descoberta: está a usar “%@”."
           }
         },
         "ro" : {
@@ -1584220,7 +1584220,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "🛑 O terminal está num shell auxiliar que uma instalação anterior deixou em execução, e não no seu próprio shell. Digite “exit” até que o prompt do seu shell volte e selecione “Continuar” para voltar a tentar."
+            "value" : "🛑 O terminal está numa shell auxiliar que uma instalação anterior deixou em execução, e não na sua própria shell. Digite “exit” até que o prompt da sua shell volte e selecione “Continuar” para voltar a tentar."
           }
         },
         "ro" : {
@@ -1587124,7 +1587124,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "😞 O seu shell não é compatível, ou talvez a variável de ambiente $SHELL não esteja configurada corretamente. Prima “Continuar” para voltar a tentar."
+            "value" : "😞 A sua shell não é compatível, ou talvez a variável de ambiente $SHELL não esteja configurada corretamente. Prima “Continuar” para voltar a tentar."
           }
         },
         "ro" : {
@@ -1588180,7 +1588180,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Passo %d. Atualizar o dotfile do seu shell."
+            "value" : "Passo %d. Atualizar o dotfile da sua shell."
           }
         },
         "ro" : {
@@ -1588444,7 +1588444,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "✅ Dotfile do seu shell atualizado."
+            "value" : "✅ Dotfile da sua shell atualizado."
           }
         },
         "ro" : {
@@ -1734723,7 +1734723,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se colar texto com tabulações, será perguntado se pretende convertê-las em espaços. Isto é útil no prompt do shell para evitar acionar o preenchimento automático de nomes de ficheiro."
+            "value" : "Se colar texto com tabulações, será perguntado se pretende convertê-las em espaços. Isto é útil no prompt da shell para evitar acionar o preenchimento automático de nomes de ficheiro."
           }
         },
         "ro" : {
@@ -1744227,7 +1744227,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prima ⇧⌘. para abrir o Compositor. Oferece um rascunho para editar um comando antes de o enviar ao shell."
+            "value" : "Prima ⇧⌘. para abrir o Compositor. Oferece um rascunho para editar um comando antes de o enviar à shell."
           }
         },
         "ro" : {
@@ -1778811,7 +1778811,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clonar um shell"
+            "value" : "Clonar uma shell"
           }
         },
         "ro" : {
@@ -1779075,7 +1779075,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sessão › Clonar sessão abre um separador, uma janela, uma divisão ou um painel flutuante no mesmo diretório, com as variáveis exportadas que alterou, mesmo enquanto um comando está em execução. Pergunta-lhe antes de os seus shells começarem a comunicar os seus ambientes ao iTerm2."
+            "value" : "Sessão › Clonar sessão abre um separador, uma janela, uma divisão ou um painel flutuante no mesmo diretório, com as variáveis exportadas que alterou, mesmo enquanto um comando está em execução. Pergunta-lhe antes de as suas shells começarem a comunicar os seus ambientes ao iTerm2."
           }
         },
         "ro" : {

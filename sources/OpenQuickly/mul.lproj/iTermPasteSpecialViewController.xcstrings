@@ -3086,7 +3086,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escapar caracteres do shell com \\"
+            "value" : "Escapar caracteres da shell com \\"
           }
         },
         "ro" : {
@@ -6254,7 +6254,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aguardar o prompt do shell antes de colar cada linha"
+            "value" : "Aguardar o prompt da shell antes de colar cada linha"
           }
         },
         "ro" : {

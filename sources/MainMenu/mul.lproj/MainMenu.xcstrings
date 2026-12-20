@@ -71726,7 +71726,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Limitar aviso de colagem de várias linhas ao prompt do shell"
+            "value" : "Limitar aviso de colagem de várias linhas ao prompt da shell"
           }
         },
         "ro" : {
@@ -105518,7 +105518,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avisar antes de colar uma linha que termina com nova linha no prompt do shell"
+            "value" : "Avisar antes de colar uma linha que termina com nova linha no prompt da shell"
           }
         },
         "ro" : {

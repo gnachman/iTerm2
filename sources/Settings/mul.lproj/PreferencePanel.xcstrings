@@ -126422,7 +126422,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permitir que os shells comuniquem os seus ambientes ao iTerm2, para “Clonar sessão”"
+            "value" : "Permitir que as shells comuniquem os seus ambientes ao iTerm2, para “Clonar sessão”"
           }
         },
         "ro" : {
@@ -141998,7 +141998,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shell personalizado"
+            "value" : "Shell personalizada"
           }
         },
         "ro" : {
