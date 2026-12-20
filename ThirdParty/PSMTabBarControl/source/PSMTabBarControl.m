@@ -1784,20 +1784,12 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
     const CGFloat height = self.bounds.size.height;
     const CGFloat fullLength = vertical ? height : width;
     const CGFloat leadingMargin = scrollable ? [self scrollLeadingMargin] : 0;
-    const CGFloat maximumOffset = scrollable ? [self maximumScrollOffset] : 0;
-    // Drag auto-scroll (revealing a drop slot past the viewport) shifts cells
-    // left without touching _scrollOffset, so include it in the clip logic or
-    // the shifted leading cells draw under the window decorations.
-    const CGFloat dragNudge = scrollable ? [[PSMTabDragAssistant sharedDragAssistant] dragScrollNudgeForTabBar:self] : 0;
+    const CGFloat dragNudge = [self scrollDragNudge];
     const CGFloat effectiveOffset = _scrollOffset + dragNudge;
     const BOOL cutOffDecorationBand = (scrollable && effectiveOffset > 0 && leadingMargin > 0);
-    // Only clip when tabs actually overflow the bar; with everything visible there is nothing to clip.
-    const BOOL needClip = (scrollable && (maximumOffset > 0 || dragNudge > 0));
+    const BOOL needClip = [self tabDrawingIsClipped];
     const CGFloat leadingClip = cutOffDecorationBand ? leadingMargin : 0;
-    // The viewport clip stops at the last tab. A group's enclosing pill extends a
-    // little past its tabs, so widen the trailing edge by that outset (into the
-    // add-button margin, which has room) or the last group's outline is clipped.
-    const CGFloat trailingClip = scrollable ? ([self scrollViewportLength] + [self effectiveTabGroupRunOutset]) : fullLength;
+    const CGFloat trailingClip = [self tabDrawingTrailingClip];
 
     // Paint the bar background in the leading decoration band and the trailing add-button margin, and
     // the tabs in the region between. Each strip goes through the style's own tab-bar drawing (clipped
@@ -2305,6 +2297,31 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
 // shorter (see -heightOfTabGroupChipCell:). (Horizontal cells have variable widths, so there is no equivalent.)
 - (CGFloat)verticalCellHeight {
     return [self genericCellRectWithOverflow:_showAddTabButton].size.height;
+}
+
+// Drag auto-scroll (revealing a drop slot past the viewport) shifts cells
+// left without touching _scrollOffset, so the clip logic includes it or
+// the shifted leading cells draw under the window decorations.
+- (CGFloat)scrollDragNudge {
+    if (![self tabBarIsScrollable]) {
+        return 0;
+    }
+    return [[PSMTabDragAssistant sharedDragAssistant] dragScrollNudgeForTabBar:self];
+}
+
+// Only clip when tabs actually overflow the bar; with everything visible there is nothing to clip.
+- (BOOL)tabDrawingIsClipped {
+    return ([self tabBarIsScrollable] && ([self maximumScrollOffset] > 0 || [self scrollDragNudge] > 0));
+}
+
+- (CGFloat)tabDrawingTrailingClip {
+    if (![self tabDrawingIsClipped]) {
+        return [self isVerticalOrientation] ? self.bounds.size.height : self.bounds.size.width;
+    }
+    // The viewport clip stops at the last tab. A group's enclosing pill extends a
+    // little past its tabs, so widen the trailing edge by that outset (into the
+    // add-button margin, which has room) or the last group's outline is clipped.
+    return [self scrollViewportLength] + [self effectiveTabGroupRunOutset];
 }
 
 // How far you can scroll before the last tab reaches the trailing edge; 0 when everything fits.

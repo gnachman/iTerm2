@@ -202,6 +202,12 @@ Improvements:
   them too.
 
 Bug Fixes:
+- In the Minimal theme, the selected tab’s right
+  edge was drawn as a double-thick line when it
+  was the last tab and every tab fit. Fixed.
+- In the Minimal theme with tabs on the right,
+  the line between the tab bar and the terminal
+  was drawn on the tab bar’s far side. Fixed.
 - it2 session set-var --peer-name reported
   success when it set a workgroup browser’s URL
   to something the browser can’t show, such as

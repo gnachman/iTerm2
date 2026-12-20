@@ -214,6 +214,8 @@ final class AppearanceThemePreview: NSView, SettingsFormCustomView, SettingsForm
         bar.delegate = delegate
         // This also decides whether there's a button to add a tab.
         bar.orientation = configuration.tabBarIsVertical ? .verticalOrientation : .horizontalOrientation
+        // Which side the content is on, for styles that outline the tabs on that side.
+        bar.tabLocation = Int32(configuration.tabPosition.rawValue)
         bar.hideForSingleTab = false
         // It shows a window being used, not the background window it is to Settings.
         bar.drawsAsIfInActiveWindow = true

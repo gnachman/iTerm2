@@ -1097,6 +1097,12 @@ static CGFloat PSMWeightedAverage(CGFloat l, CGFloat u, CGFloat w) {
     if (NSMinX(cell.frame) >= viewport || NSMaxX(cell.frame) <= viewport - 0.5) {
         return;
     }
+    // The notch's own border, a 1pt stroke centered at NSMaxX + 0.5, shows unless the tab region's
+    // clip cuts it off. Only a clip cuts it off: when every tab fits nothing is clipped, and a stand-in
+    // would sit beside it as a second line.
+    if (NSMaxX(cell.frame) + 1 <= bar.tabDrawingTrailingClip) {
+        return;
+    }
     const CGFloat x = viewport - 0.5;
     // Extend half a point past the bar-edge line (the bottom for a top bar, the top for a bottom bar)
     // so the cap reaches the line's outer edge and forms a clean corner instead of stopping at its
@@ -1294,6 +1300,27 @@ static CGFloat PSMWeightedAverage(CGFloat l, CGFloat u, CGFloat w) {
     [self drawOutlineUnderSelectedTabInVerticalTabBar:bar];
 }
 
+// Where a vertical bar's outline runs along the side facing the content, which
+// it leaves open beside the selected tab: the bar's right side when it's on the
+// left of the window, its left side when it's on the right.
+- (CGFloat)verticalOutlineEdgeForBar:(PSMTabBarControl *)bar {
+    if (bar.tabLocation == PSMTab_RightTab) {
+        return 0.5;
+    }
+    return bar.frame.size.width - 0.5;
+}
+
+// Where the outline above or below the selected tab, running from the content
+// side, stops: the tab's far edge. On the left of the window that is the tab's
+// leading edge, which is in from the bar's when the tab is indented under a
+// section heading.
+- (CGFloat)verticalOutlineFarEndForFrame:(NSRect)frame bar:(PSMTabBarControl *)bar {
+    if (bar.tabLocation == PSMTab_RightTab) {
+        return NSMaxX(frame);
+    }
+    return NSMinX(frame);
+}
+
 - (void)drawOutlineAboveSelectedTabInVerticalTabBar:(PSMTabBarControl *)bar {
     NSBezierPath *path = [NSBezierPath bezierPath];
 
@@ -1306,15 +1333,13 @@ static CGFloat PSMWeightedAverage(CGFloat l, CGFloat u, CGFloat w) {
                            bar.height);
     }
     const CGFloat top = 0.5;
-    const CGFloat right = bar.frame.size.width - 0.5;
+    const CGFloat edge = [self verticalOutlineEdgeForBar:bar];
     const CGFloat bottom = NSMinY(frame) + 0.5;
-    // From the tab's leading edge, which is in from the bar's when the tab
-    // is indented under a section heading.
-    const CGFloat left = NSMinX(frame);
+    const CGFloat across = [self verticalOutlineFarEndForFrame:frame bar:bar];
 
-    [path moveToPoint:NSMakePoint(right, top)];
-    [path lineToPoint:NSMakePoint(right, bottom)];
-    [path lineToPoint:NSMakePoint(left, bottom)];
+    [path moveToPoint:NSMakePoint(edge, top)];
+    [path lineToPoint:NSMakePoint(edge, bottom)];
+    [path lineToPoint:NSMakePoint(across, bottom)];
 
     [[self outlineColor] set];
     [path stroke];
@@ -1328,14 +1353,13 @@ static CGFloat PSMWeightedAverage(CGFloat l, CGFloat u, CGFloat w) {
         return;
     }
     const CGFloat top = NSMaxY(cell.frame) - 0.5;
-    const CGFloat right = bar.frame.size.width - 0.5;
+    const CGFloat edge = [self verticalOutlineEdgeForBar:bar];
     const CGFloat bottom = NSMaxY(bar.frame) - 0.5;
-    // See -drawOutlineAboveSelectedTabInVerticalTabBar:.
-    const CGFloat left = NSMinX(cell.frame);
+    const CGFloat across = [self verticalOutlineFarEndForFrame:cell.frame bar:bar];
 
-    [path moveToPoint:NSMakePoint(left, top)];
-    [path lineToPoint:NSMakePoint(right, top)];
-    [path lineToPoint:NSMakePoint(right, bottom)];
+    [path moveToPoint:NSMakePoint(across, top)];
+    [path lineToPoint:NSMakePoint(edge, top)];
+    [path lineToPoint:NSMakePoint(edge, bottom)];
 
     [[self outlineColor] set];
     [path stroke];

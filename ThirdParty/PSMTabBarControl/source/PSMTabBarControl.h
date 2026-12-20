@@ -406,6 +406,10 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // button margin. Styles read it to decide how to draw a tab that straddles that edge.
 @property(nonatomic, readonly) CGFloat scrollViewportLength;
 
+// Where drawing tabs is clipped along the scroll axis, on the trailing side: past it, nothing a style
+// draws for the tabs shows. The bar's full length when tabs aren't clipped, as when they all fit.
+@property(nonatomic, readonly) CGFloat tabDrawingTrailingClip;
+
 #pragma mark - iTerm add-ons
 
 // Internal inset. Ensures nothing but background is drawn in this are.
