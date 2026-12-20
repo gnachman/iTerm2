@@ -70,22 +70,26 @@ final class AppearanceGeneralPage: SettingsPage {
                      ])),
                 .row(LocalizedStringResource("Settings.Appearance.General.TabBarLocation",
                                              defaultValue: "Tab bar location:",
-                                             comment: "Label of the menu of where the tab bar goes"),
+                                             comment: "Label of the choices of where the tab bar goes"),
                      .popup(.tabViewType, [
                         .item(LocalizedStringResource("Settings.Appearance.General.TabBarTop", defaultValue: "Top", comment: "Tab bar location: top of the window"), tag: 0),
                         .item(LocalizedStringResource("Settings.Appearance.General.TabBarBottom", defaultValue: "Bottom", comment: "Tab bar location: bottom of the window"), tag: 1),
                         .item(LocalizedStringResource("Settings.Appearance.General.TabBarLeft", defaultValue: "Left", comment: "Tab bar location: left side of the window"), tag: 2),
                         .item(LocalizedStringResource("Settings.Appearance.General.TabBarRight", defaultValue: "Right", comment: "Tab bar location: right side of the window"), tag: 3),
-                     ])
+                     ], style: .segmented)
                         .onChange(AppearanceChange.refresh)),
                 .row(LocalizedStringResource("Settings.Appearance.General.StatusBarLocation",
                                              defaultValue: "Status bar location:",
-                                             comment: "Label of the menu of where the status bar goes"),
+                                             comment: "Label of the choices of where the status bar goes"),
                      .popup(.statusBarPosition, [
                         .item(LocalizedStringResource("Settings.Appearance.General.StatusBarTop", defaultValue: "Top", comment: "Status bar location: top of the session"), tag: 0),
                         .item(LocalizedStringResource("Settings.Appearance.General.StatusBarBottom", defaultValue: "Bottom", comment: "Status bar location: bottom of the session"), tag: 1),
-                     ])
+                     ], style: .segmented)
                         .onChange(AppearanceChange.refresh)),
+                // How a window looks with the settings above, in the default profile's colors.
+                .custom(id: "appearance.themePreview") { _ in AppearanceThemePreview() }
+                    .reads(AppearanceThemePreview.reads, changes: AppearanceThemePreview.changes)
+                    .unsearchable(),
             ]),
             .section([
                 .checkbox(LocalizedStringResource("Settings.Appearance.General.AutoHideMenuBar",

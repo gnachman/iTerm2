@@ -1302489,7 +1302489,7 @@
       }
     },
     "Settings.Appearance.General.StatusBarLocation" : {
-      "comment" : "Label of the menu of where the status bar goes",
+      "comment" : "Label of the choices of where the status bar goes",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
@@ -1303545,7 +1303545,7 @@
       }
     },
     "Settings.Appearance.General.TabBarLocation" : {
-      "comment" : "Label of the menu of where the tab bar goes",
+      "comment" : "Label of the choices of where the tab bar goes",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {

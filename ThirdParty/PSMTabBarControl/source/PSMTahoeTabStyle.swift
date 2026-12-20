@@ -46,8 +46,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     }
     
     @objc var windowIsMainAndAppIsActive: Bool {
-        guard let window = tabBar?.window else { return false }
-        return window.isMainWindow && NSApp.isActive
+        return tabBar?.windowIsMainAndAppIsActive ?? false
     }
     
     @objc var accessoryAppearance: NSAppearance? {
@@ -751,7 +750,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         let isFirst = (cell == tabBar?.cells().firstObject as? PSMTabBarCell)
         let isLast = (cell == tabBar?.cells().lastObject as? PSMTabBarCell)
         
-        if tabBar?.window?.isKeyWindow == true && Self.drawsDropShadow {
+        if tabBar?.windowIsKeyForDrawing == true && Self.drawsDropShadow {
             if cell.state == .on {
                 drawDropShadow(cell: cell)
             }
@@ -3276,7 +3275,7 @@ class PSMTahoeDarkTabStyle: PSMTahoeTabStyle {
                 let level: CGFloat = windowIsMainAndAppIsActive ? 50 : 45
                 return NSColor(displayP3Red: level / 255.0, green: level / 255.0, blue: level / 255.0, alpha: 1.0)
             }
-            if tabBar?.window?.isMainWindow == true && NSApp.isActive {
+            if windowIsMainAndAppIsActive {
                 return NSColor(displayP3Red:  98.0 / 255.0,
                                green:        100.0 / 255.0,
                                blue:         102.0 / 255.0,
@@ -3524,7 +3523,7 @@ class PSMTahoeDarkHighContrastTabStyle: PSMTahoeDarkTabStyle {
                 }
                 return NSColor.black
             }
-            if tabBar?.window?.isMainWindow == true && NSApp.isActive {
+            if windowIsMainAndAppIsActive {
                 return NSColor(displayP3Red: 198.0 / 255.0,
                                green:        200.0 / 255.0,
                                blue:         202.0 / 255.0,

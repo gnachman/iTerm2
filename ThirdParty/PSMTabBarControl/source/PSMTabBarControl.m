@@ -1951,7 +1951,7 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
     if (!_hasSectionHeadings || self.suppressTabGroupRunDecoration || self.onlyTabGroupRunDecorationIdentifier) {
         return;
     }
-    const BOOL mainAndActive = (self.window.isMainWindow && NSApp.isActive);
+    const BOOL mainAndActive = self.windowIsMainAndAppIsActive;
     NSColor *textColor = [_style textColorDefaultSelected:NO
                                           backgroundColor:nil
                                 windowIsMainAndAppIsActive:mainAndActive];
@@ -5285,6 +5285,14 @@ static CFAbsoluteTime gDragMoveFirstTime = 0;
     return ((flags & NSEventModifierFlagCommand) != 0 &&
             (flags & NSEventModifierFlagShift) == 0 &&
             [self windowIsKey]);
+}
+
+- (BOOL)windowIsMainAndAppIsActive {
+    return _drawsAsIfInActiveWindow || (self.window.isMainWindow && NSApp.isActive);
+}
+
+- (BOOL)windowIsKeyForDrawing {
+    return _drawsAsIfInActiveWindow || self.window.isKeyWindow;
 }
 
 // Whether the window the tabs belong to is the one the user is working in. Ask

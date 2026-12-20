@@ -453,6 +453,14 @@ extern const CGFloat PSMTabBarProgressBarHeight;
 // selection, when not nil. A test host that isn't the active app has no key
 // window.
 @property(nonatomic, retain, nullable) NSNumber *windowIsKeyForTesting;
+// Draw as in the active window whatever window the bar is in. For a picture of
+// a tab bar, such as the theme preview in Settings.
+@property(nonatomic) BOOL drawsAsIfInActiveWindow;
+// Whether to draw as in the active window: the bar's window is main in the
+// active app, or drawsAsIfInActiveWindow is set.
+@property(nonatomic, readonly) BOOL windowIsMainAndAppIsActive;
+// Like windowIsMainAndAppIsActive, but for what only the key window gets.
+@property(nonatomic, readonly) BOOL windowIsKeyForDrawing;
 // The pointer entered, moved, clicked, dragged, or scrolled over the bar.
 - (void)pointerDidMove;
 // The idle check. Public for tests.

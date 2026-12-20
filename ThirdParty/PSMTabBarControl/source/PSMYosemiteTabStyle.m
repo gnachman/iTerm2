@@ -113,8 +113,7 @@
 #pragma mark - Utility
 
 - (BOOL)windowIsMainAndAppIsActive {
-    return (self.tabBar.window.isMainWindow &&
-            [NSApp isActive]);
+    return self.tabBar.windowIsMainAndAppIsActive;
 }
 
 - (NSAppearance *)accessoryAppearance {

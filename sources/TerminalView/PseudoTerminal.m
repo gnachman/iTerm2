@@ -12994,16 +12994,9 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
 }
 
 - (id)tabView:(PSMTabBarControl *)tabView valueOfOption:(PSMTabBarControlOptionKey)option {
-    if ([option isEqualToString:PSMTabBarControlOptionColoredSelectedTabOutlineStrength]) {
-        return @([iTermAdvancedSettingsModel coloredSelectedTabOutlineStrength]);
-    } else if ([option isEqualToString:PSMTabBarControlOptionMinimalStyleBackgroundColorDifference]) {
-        return @([iTermAdvancedSettingsModel minimalTabStyleBackgroundColorDifference]);
-    } else if ([option isEqualToString:PSMTabBarControlOptionMinimalBackgroundAlphaValue]) {
+    // Options that depend on this window. The rest come from settings alone.
+    if ([option isEqualToString:PSMTabBarControlOptionMinimalBackgroundAlphaValue]) {
         return @(self.currentSession.textview.transparencyAlpha);
-    } else if ([option isEqualToString:PSMTabBarControlOptionMinimalTextLegibilityAdjustment]) {
-        return @([iTermAdvancedSettingsModel minimalTextLegibilityAdjustment]);
-    } else if ([option isEqualToString:PSMTabBarControlOptionColoredUnselectedTabTextProminence]) {
-        return @([iTermAdvancedSettingsModel coloredUnselectedTabTextProminence]);
     } else if ([option isEqualToString:PSMTabBarControlOptionColoredMinimalOutlineStrength]) {
         const CGFloat alpha = [iTermAdvancedSettingsModel minimalTabStyleOutlineStrength];
         if ([self shouldTweakMinimalTabOutlineAlpha]) {
@@ -13014,21 +13007,6 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
         }
     } else if ([option isEqualToString:PSMTabBarControlOptionDimmingAmount]) {
         return @(iTermDimmingAmount(tabView));
-    } else if ([option isEqualToString:PSMTabBarControlOptionMinimalStyleTreatLeftInsetAsPartOfFirstTab]) {
-        return @([iTermAdvancedSettingsModel minimalTabStyleTreatLeftInsetAsPartOfFirstTab]);
-    } else if ([option isEqualToString:PSMTabBarControlOptionMinimumSpaceForLabel]) {
-        return @([iTermAdvancedSettingsModel minimumTabLabelWidth]);
-    } else if ([option isEqualToString:PSMTabBarControlOptionHighVisibility]) {
-        return @([iTermAdvancedSettingsModel highVisibility]);
-    } else if ([option isEqualToString:PSMTabBarControlOptionColoredDrawBottomLineForHorizontalTabBar]) {
-        return @([iTermAdvancedSettingsModel drawBottomLineForHorizontalTabBar]);
-    } else if ([option isEqualToString:PSMTabBarControlOptionMinimalSelectedTabUnderlineProminence]) {
-        return @([iTermAdvancedSettingsModel minimalSelectedTabUnderlineProminence]);
-    } else if ([option isEqualToString:PSMTabBarControlOptionFontSizeOverride]) {
-        if (![iTermAdvancedSettingsModel useCustomTabBarFontSize]) {
-            return nil;
-        }
-        return @([iTermAdvancedSettingsModel customTabBarFontSize]);
     } else if ([option isEqualToString:PSMTabBarControlOptionDragEdgeHeight]) {
         iTermPreferencesTabStyle preferredStyle = [iTermPreferences intForKey:kPreferenceKeyTabStyle];
         if (![self ptyWindowIsDraggable:self.ptyWindow]) {
@@ -13046,53 +13024,14 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
             case TAB_STYLE_AUTOMATIC:
                 return @0;
         }
-    } else if ([option isEqualToString:PSMTabBarControlOptionAttachedToTitleBar]) {
-        iTermPreferencesTabStyle preferredStyle = [iTermPreferences intForKey:kPreferenceKeyTabStyle];
-        switch (preferredStyle) {
-            case TAB_STYLE_COMPACT:
-                switch ([iTermPreferences intForKey:kPreferenceKeyTabPosition]) {
-                    case PSMTab_TopTab:
-                        return @NO;
-                    case PSMTab_LeftTab:
-                    case PSMTab_RightTab:
-                    case PSMTab_BottomTab:
-                        return @YES;
-                }
-                assert(NO);
-                break;
-
-            case TAB_STYLE_MINIMAL:
-                return @YES;
-
-            case TAB_STYLE_LIGHT:
-            case TAB_STYLE_DARK:
-            case TAB_STYLE_LIGHT_HIGH_CONTRAST:
-            case TAB_STYLE_DARK_HIGH_CONTRAST:
-            case TAB_STYLE_AUTOMATIC:
-                return @YES;
-        }
-    } else if ([option isEqualToString:PSMTabBarControlOptionHTMLTabTitles]) {
-        return @([iTermPreferences boolForKey:kPreferenceKeyHTMLTabTitles]);
-    } else if ([option isEqualToString:PSMTabBarControlOptionMinimalNonSelectedColoredTabAlpha]) {
-        return @([iTermAdvancedSettingsModel minimalDeslectedColoredTabAlpha]);
     } else if ([option isEqualToString:PSMTabBarControlOptionTextColor]) {
         return self.currentSession.minimalThemeTextColor;
-    } else if ([option isEqualToString:PSMTabBarControlOptionLightModeInactiveTabDarkness]) {
-        return @([iTermAdvancedSettingsModel lightModeInactiveTabDarkness]);
-    } else if ([option isEqualToString:PSMTabBarControlOptionDarkModeInactiveTabDarkness]) {
-        return @([iTermAdvancedSettingsModel darkModeInactiveTabDarkness]);
     } else if ([option isEqualToString:PSMTabBarControlOptionPUAFontProvider]) {
         // Return self as the PUA font provider. PseudoTerminal delegates to the current
         // session's font table, so font table changes are automatically picked up.
         return self;
-    } else if ([option isEqualToString:PSMTabBarControlOptionFoldsSubtitleIntoTitle]) {
-        // A Compact tab bar too short for a subtitle line shows none, as the
-        // Settings window says. The tab's status dot is its icon, which stays
-        // on the title line.
-        const iTermPreferencesTabStyle preferredStyle = [iTermPreferences intForKey:kPreferenceKeyTabStyle];
-        return @(preferredStyle != TAB_STYLE_COMPACT);
     }
-    return nil;
+    return [iTermTabBarSettingsOptions valueOfOption:option];
 }
 
 - (void)tabViewDidClickAddTabButton:(PSMTabBarControl *)tabView {
