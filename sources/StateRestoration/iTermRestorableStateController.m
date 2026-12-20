@@ -10,6 +10,7 @@
 #import "DebugLogging.h"
 #import "NSFileManager+iTerm.h"
 #import "iTermAdvancedSettingsModel.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermRestorableStateDriver.h"
 #import "iTermRestorableStateSQLite.h"
 #import "iTermUserDefaults.h"
@@ -200,6 +201,7 @@ static BOOL gForceDiscardState;
 
 - (void)setSystemRestorationCallback:(void (^)(NSWindow *, NSError *))callback
                     windowIdentifier:(NSString *)windowIdentifier {
+    [iTermLaunchRestorationFacts.shared appKitWillRestoreWindowWithIdentifier:windowIdentifier];
     if (_ready) {
         RLog(@"Unexpected window restoration call with id %@", windowIdentifier);
         callback(nil, nil);
