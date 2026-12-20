@@ -28,6 +28,7 @@ private final class SnapshotSpy: SpyingScreenDelegate {
     var onUpdateBlock: ((String, iTermUpdateBlockAction) -> Void)?
     var onSetLabel: ((String, String, Int64) -> Void)?
     var onAppendString: ((String, UInt) -> Void)?
+    var appendStringColorMaps: [(any iTermColorMapReading)?] = []
     var onPromptDidEnd: ((any VT100ScreenMarkReading, String?, VT100GridAbsCoord, String?, UInt) -> Void)?
     var onEnsureDefaultMode: (() -> Void)?
     /// The screen to sync when the token executor asks for one, as PTYSession
@@ -86,7 +87,9 @@ private final class SnapshotSpy: SpyingScreenDelegate {
                                         foreground fg: screen_char_t,
                                         background bg: screen_char_t,
                                         atPrompt: Bool,
-                                        encoding: UInt) {
+                                        encoding: UInt,
+                                        colorMap: (any iTermColorMapReading)?) {
+        appendStringColorMaps.append(colorMap)
         onAppendString?(string, encoding)
     }
 
@@ -1161,6 +1164,25 @@ final class SideEffectSnapshotTests: XCTestCase {
         }
         XCTAssertEqual(expectedEncoding, String.Encoding.isoLatin1.rawValue)
         XCTAssertEqual(seenEncoding, expectedEncoding)
+    }
+
+    /// Only HTML logs use colors, so text is logged with a copy of the color map only then.
+    func testLoggedTextGetsColorsOnlyForHTML() {
+        for html in [false, true] {
+            harness.screen.performBlock(joinedThreads: { _, mutableState, _ in
+                let config = VT100MutableScreenConfiguration()
+                config.loggingEnabled = true
+                config.loggingHTML = html
+                mutableState.setConfig(config)
+            })
+            harness.sync()
+            spy.appendStringColorMaps = []
+            mutateThenDrainBeforeSync { mutableState in
+                execute("é", in: mutableState)
+            }
+            XCTAssertEqual(spy.appendStringColorMaps.count, 1)
+            XCTAssertEqual(spy.appendStringColorMaps.first.map { $0 != nil }, html, "HTML: \(html)")
+        }
     }
 
     // MARK: - Prompt notifications

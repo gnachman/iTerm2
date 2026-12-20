@@ -61,6 +61,7 @@ static const int kMinimumVisibleProgressPercentage = 10;
         const screen_char_t backgroundColorCode = self.terminal.backgroundColorCode;
         const BOOL atPrompt = _promptStateMachine.isAtPrompt;
         const NSStringEncoding encoding = self.terminal.encoding;
+        id<iTermColorMapReading> colorMap = self.colorMapForLogging;
         [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
             DLog(@"begin side-effect");
             [delegate screenDidAppendStringToCurrentLine:string
@@ -68,7 +69,8 @@ static const int kMinimumVisibleProgressPercentage = 10;
                                               foreground:foregroundColorCode
                                               background:backgroundColorCode
                                                 atPrompt:atPrompt
-                                                encoding:encoding];
+                                                encoding:encoding
+                                                colorMap:colorMap];
         } name:@"append string"];
     }
 }
@@ -90,12 +92,14 @@ static const int kMinimumVisibleProgressPercentage = 10;
         NSData *data = [NSData dataWithBytes:asciiData->buffer
                                       length:asciiData->length];
         const BOOL atPrompt = _promptStateMachine.isAtPrompt;
+        id<iTermColorMapReading> colorMap = self.colorMapForLogging;
         [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
             DLog(@"begin side-effect");
             [delegate screenDidAppendAsciiDataToCurrentLine:data
                                                  foreground:foregroundColorCode
                                                  background:backgroundColorCode
-                                                   atPrompt:atPrompt];
+                                                   atPrompt:atPrompt
+                                                   colorMap:colorMap];
         } name:@"append ascii data"];
     }
 }
@@ -407,6 +411,7 @@ typedef struct {
         const screen_char_t backgroundColorCode = self.terminal.backgroundColorCode;
         const BOOL atPrompt = _promptStateMachine.isAtPrompt;
         const NSStringEncoding encoding = self.terminal.encoding;
+        id<iTermColorMapReading> colorMap = self.colorMapForLogging;
         [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
             DLog(@"begin side-effect");
             [delegate screenDidAppendStringToCurrentLine:@"\a"
@@ -414,7 +419,8 @@ typedef struct {
                                               foreground:foregroundColorCode
                                               background:backgroundColorCode
                                                 atPrompt:atPrompt
-                                                encoding:encoding];
+                                                encoding:encoding
+                                                colorMap:colorMap];
         } name:@"ring bell"];
     }
 }
@@ -3867,6 +3873,7 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
             [self appendStringToTriggerLine:string];
             if (self.config.loggingEnabled) {
                 const BOOL atPrompt = _promptStateMachine.isAtPrompt;
+                id<iTermColorMapReading> colorMap = self.colorMapForLogging;
                 [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
                     DLog(@"begin side-effect");
                     [delegate screenDidAppendStringToCurrentLine:string
@@ -3874,7 +3881,8 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
                                                       foreground:foregroundColorCode
                                                       background:backgroundColorCode
                                                         atPrompt:atPrompt
-                                                        encoding:encoding];
+                                                        encoding:encoding
+                                                        colorMap:colorMap];
                 } name:@"repeat previous char"];
             }
         }

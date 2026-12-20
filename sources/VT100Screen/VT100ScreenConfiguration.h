@@ -70,6 +70,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) BOOL reduceFlicker;
 @property (nonatomic, readonly) int maxScrollbackLines;
 @property (nonatomic, readonly) BOOL loggingEnabled;
+// Logging in HTML, which needs the colors of the logged text.
+@property (nonatomic, readonly) BOOL loggingHTML;
 @property (nonatomic, copy, readonly) NSDictionary<NSString *, id> *terminfoValues;
 @property (nonatomic, readonly) BOOL alertOnNextMark;
 @property (nonatomic, readonly) double dimmingAmount;
@@ -153,6 +155,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readwrite) BOOL reduceFlicker;
 @property (nonatomic, readwrite) int maxScrollbackLines;
 @property (nonatomic, readwrite) BOOL loggingEnabled;
+@property (nonatomic, readwrite) BOOL loggingHTML;
 @property (nonatomic, copy, readwrite) NSDictionary<NSString *, id> *terminfoValues;
 @property (nonatomic, copy) NSDictionary *terminalValuesDigest;  // Used to tell if terminfoValues needs to be updated.
 @property (nonatomic, readwrite) BOOL alertOnNextMark;

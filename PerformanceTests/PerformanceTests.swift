@@ -872,11 +872,11 @@ class FakeSession: NSObject {
         false
     }
     
-    func screenDidAppendString(toCurrentLine string: String, isPlainText plainText: Bool, foreground fg: screen_char_t, background bg: screen_char_t, atPrompt: Bool, encoding: UInt) {
+    func screenDidAppendString(toCurrentLine string: String, isPlainText plainText: Bool, foreground fg: screen_char_t, background bg: screen_char_t, atPrompt: Bool, encoding: UInt, colorMap: (any iTermColorMapReading)?) {
 
     }
     
-    func screenDidAppendAsciiData(toCurrentLine asciiData: Data, foreground fg: screen_char_t, background bg: screen_char_t, atPrompt: Bool) {
+    func screenDidAppendAsciiData(toCurrentLine asciiData: Data, foreground fg: screen_char_t, background bg: screen_char_t, atPrompt: Bool, colorMap: (any iTermColorMapReading)?) {
 
     }
     

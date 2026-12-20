@@ -440,6 +440,39 @@ final class EscapeSequenceColorFastPathTests: XCTestCase {
         assertCursorColor("1.000,0.000,0.000", in: fast)
     }
 
+    // An HTML log gives text the colors it had when it arrived. A join runs pending side effects
+    // while the main thread reads the mutation thread's state, so a log side effect that read the
+    // color map then would get colors that later output set.
+    func testHTMLLogUsesColorsInEffectWhenTextArrived() {
+        send("\u{1b}]4;1;#ff0000\u{07}", to: fast)
+        let path = (NSTemporaryDirectory() as NSString).appendingPathComponent(UUID().uuidString + ".html")
+        defer {
+            try? FileManager.default.removeItem(atPath: path)
+        }
+        fast.startLogging(at: path, append: false, style: .HTML)
+        var loggingHTML = false
+        fast.screen.performBlock(joinedThreads: { _, mutableState, _ in
+            loggingHTML = mutableState.config?.loggingHTML ?? false
+        })
+        XCTAssertTrue(loggingHTML)
+
+        executeLeavingSideEffectsPending("\u{1b}[31mXYZ\u{1b}]4;1;#00ff00\u{07}", in: fast)
+        let ansiRed = kColorMap8bitBase + 1
+        XCTAssertEqual(describe(fast.screen.mutableState.colorMap.color(forKey: ansiRed)), "0.000,1.000,0.000")
+        fast.screen.performBlock(joinedThreads: { _, _, _ in })
+        fast.logStop()
+
+        let deadline = Date(timeIntervalSinceNow: 30)
+        var html = ""
+        while !html.contains("XYZ") && Date() < deadline {
+            RunLoop.current.run(mode: .default, before: Date(timeIntervalSinceNow: 0.01))
+            html = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+        }
+        XCTAssertTrue(html.contains("XYZ"), html)
+        XCTAssertTrue(html.contains("color:#FF0000FF"), html)
+        XCTAssertFalse(html.contains("#00FF00"), html)
+    }
+
     // A snapshot made while operations are pending lacks their changes, so it isn't installed.
     func testNoSnapshotIsInstalledWhileOperationsArePending() {
         let state = EscapeSequenceColorState()

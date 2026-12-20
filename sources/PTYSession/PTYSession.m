@@ -17833,19 +17833,24 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
                                 foreground:(screen_char_t)fg
                                 background:(screen_char_t)bg
                                   atPrompt:(BOOL)atPrompt
-                                  encoding:(NSStringEncoding)encoding {
+                                  encoding:(NSStringEncoding)encoding
+                                  colorMap:(id<iTermColorMapReading>)colorMap {
     if (plainText) {
         [self logCooked:[string dataUsingEncoding:encoding]
              foreground:fg
              background:bg
-               atPrompt:atPrompt];
+               atPrompt:atPrompt
+               colorMap:colorMap];
     }
 }
 
+// colorMap gives the colors of fg and bg. For output, pass the colors in effect when the mutation
+// thread handled it, which later output may have changed. If it is nil, the current colors are used.
 - (void)logCooked:(NSData *)data
        foreground:(screen_char_t)fg
        background:(screen_char_t)bg
-         atPrompt:(BOOL)atPrompt {
+         atPrompt:(BOOL)atPrompt
+         colorMap:(nullable id<iTermColorMapReading>)colorMap {
     if (!_logging.enabled) {
         return;
     }
@@ -17865,35 +17870,39 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
                 [_logging logData:data];
             }
             break;
-        case iTermLoggingStyleHTML:
+        case iTermLoggingStyleHTML: {
+            id<iTermColorMapReading> htmlColorMap = colorMap ?: _screen.colorMap;
             if ([iTermAdvancedSettingsModel smartLoggingWithAutoComposer]) {
                 if (!atPrompt || ![iTermPreferences boolForKey:kPreferenceAutoComposer]) {
                     [_logging logData:[data htmlDataWithForeground:fg
                                                         background:bg
-                                                          colorMap:_screen.colorMap
+                                                          colorMap:htmlColorMap
                                                 useCustomBoldColor:_textview.useCustomBoldColor
                                                       brightenBold:_textview.brightenBold]];
                 }
             } else {
                 [_logging logData:[data htmlDataWithForeground:fg
                                                     background:bg
-                                                      colorMap:_screen.colorMap
+                                                      colorMap:htmlColorMap
                                             useCustomBoldColor:_textview.useCustomBoldColor
                                                   brightenBold:_textview.brightenBold]];
             }
             break;
+        }
     }
 }
 
 - (void)screenDidAppendAsciiDataToCurrentLine:(NSData *)asciiData
                                    foreground:(screen_char_t)fg
                                    background:(screen_char_t)bg
-                                     atPrompt:(BOOL)atPrompt {
+                                     atPrompt:(BOOL)atPrompt
+                                     colorMap:(id<iTermColorMapReading>)colorMap {
     if (_logging.enabled) {
         [self logCooked:asciiData
              foreground:fg
              background:bg
-               atPrompt:atPrompt];
+               atPrompt:atPrompt
+               colorMap:colorMap];
     }
 }
 
@@ -19145,7 +19154,8 @@ typedef struct {
                 [self logCooked:[string dataUsingEncoding:encoding]
                      foreground:(screen_char_t){0}
                      background:(screen_char_t){0}
-                       atPrompt:NO];
+                       atPrompt:NO
+                       colorMap:nil];
             }
         }
     }
@@ -21640,6 +21650,11 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
     const BOOL loggingEnabled = _logging.enabled;
     if (_config.loggingEnabled != loggingEnabled) {
         _config.loggingEnabled = loggingEnabled;
+        dirty = YES;
+    }
+    const BOOL loggingHTML = loggingEnabled && _logging.style == iTermLoggingStyleHTML;
+    if (_config.loggingHTML != loggingHTML) {
+        _config.loggingHTML = loggingHTML;
         dirty = YES;
     }
     NSDictionary *terminalValuesDigest = [self terminalValuesDigest];
@@ -28104,7 +28119,9 @@ preferredOffsetFromTopDidChange:(CGFloat)offset {
             NSString *trimmedCommand = [command stringByTrimmingTrailingCharactersFromCharacterSet:[NSCharacterSet newlineCharacterSet]];
             [self logCooked:[trimmedCommand dataUsingEncoding:_screen.terminalEncoding]
                  foreground:(screen_char_t){0}
-                 background:(screen_char_t){0} atPrompt:NO];
+                 background:(screen_char_t){0}
+                   atPrompt:NO
+                   colorMap:nil];
         }
 
         const BOOL detectedByTrigger = [_composerManager.prefixUserData[PTYSessionComposerPrefixUserDataKeyDetectedByTrigger] boolValue];
