@@ -72,7 +72,10 @@ static NSViewController<iTermStatusBarKnobViewController> *iTermNewViewControlle
                 [vc setHelpURL:knob.helpURL];
             }
             [vc view];
-            [vc setDescription:knob.labelText placeholder:knob.placeholder];
+            // The placeholder parameter does not take nil. A knob without a
+            // placeholder passes an empty string, which is also what a knob
+            // view controller written in Swift receives for a nil string.
+            [vc setDescription:knob.labelText placeholder:knob.placeholder ?: @""];
             vc.value = knob.value;
             const CGFloat controlWidth = vc.view.frame.size.width - vc.controlOffset;
             maxControlWidth = MAX(controlWidth, maxControlWidth);
@@ -112,10 +115,6 @@ static NSViewController<iTermStatusBarKnobViewController> *iTermNewViewControlle
         vc.view.frame = NSMakeRect(x, y, vc.view.frame.size.width, vc.view.frame.size.height);
         y += vc.view.frame.size.height + 5;
     }
-}
-
-- (void)viewWillDisappear {
-    [self commit];
 }
 
 - (void)commit {

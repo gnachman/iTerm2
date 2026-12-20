@@ -309,3 +309,190 @@ final class iTermStatusBarSetupConfigureComponentWindowControllerTests: XCTestCa
         XCTAssertTrue(controller.becomeFirstResponder())
     }
 }
+
+// A window that keeps the sheet it is asked to begin, and the sheet's
+// completion handler, instead of showing the sheet. A test then ends the
+// sheet with the response a button would give, without waiting for an
+// animation or putting a window on the screen.
+private final class StatusBarSetupSheetCapturingWindow: NSWindow {
+    var capturedSheet: NSWindow?
+    var completionHandler: ((NSApplication.ModalResponse) -> Void)?
+
+    override func beginSheet(_ sheetWindow: NSWindow,
+                             completionHandler handler: ((NSApplication.ModalResponse) -> Void)? = nil) {
+        capturedSheet = sheetWindow
+        completionHandler = handler
+    }
+}
+
+// The status bar setup screen with an empty palette. The real screen fills
+// its palette with one component of every kind, made without a terminal
+// session, and several kinds then pass nil where their initializers require
+// an object, which the nullability checks of these tests report. The
+// destination's layout, its Configure Component button and the sheet are
+// the real ones.
+private final class StatusBarSetupWithEmptyPalette: iTermStatusBarSetupViewController {
+    // The setup screen loads its nib from the bundle of its own class, which
+    // for this subclass would be the test bundle, so the app's bundle is
+    // named here.
+    override var nibBundle: Bundle? {
+        return Bundle(for: iTermStatusBarSetupViewController.self)
+    }
+
+    // Replaces the setup screen's own -loadElements, which fills the
+    // palette, by sending the same selector.
+    @objc(loadElements)
+    func loadNoElements() {
+        setValue(NSArray(), forKey: "_elements")
+    }
+}
+
+// Tests of the Configure Component sheet as the status bar setup screen
+// shows it. Both settings windows show the same setup screen,
+// iTermStatusBarSetupViewController, for a profile's status bar. The screen
+// holds a layout with one fixed-size spacer. Selecting the spacer and
+// choosing Configure Component shows the sheet with the spacer's knobs; a
+// test changes the width knob, then closes the sheet as AppKit does: the
+// knobs' view controller is told its view will disappear, and then the
+// sheet's completion handler runs with the response of the button pressed.
+final class iTermStatusBarSetupConfigureComponentSheetTests: XCTestCase {
+    private let spacerClassName = "iTermStatusBarFixedSpacerComponent"
+    private let spacerIdentifier = "com.iterm2.iTermStatusBarFixedSpacerComponent"
+    private let widthKey = "iTermStatusBarFixedSpacerComponentWidthKnob"
+    private let originalWidth = 12
+    private let editedWidth = 30
+
+    // The setup screen, its window, the layouts it has passed to its apply
+    // block, and the knobs' view controller of the sheet it is showing.
+    private struct Fixture {
+        var setup: iTermStatusBarSetupViewController
+        var window: StatusBarSetupSheetCapturingWindow
+        var appliedLayouts: () -> [[AnyHashable: Any]]
+        var knobsViewController: NSViewController
+    }
+
+    // Shows the setup screen with one spacer whose width is
+    // `originalWidth`, chooses Configure Component for the spacer, and
+    // changes the width knob in the sheet to `editedWidth`. The layout sets
+    // every color and the font, because the setup screen passes each of
+    // them where an object is required.
+    private func showSheetAndEditWidth() throws -> Fixture {
+        let advanced = iTermStatusBarAdvancedConfiguration()
+        advanced.separatorColor = .gray
+        advanced.backgroundColor = .black
+        advanced.defaultTextColor = .white
+        advanced.font = iTermStatusBarAdvancedConfiguration.defaultFont()
+        let layout: [String: Any] = [
+            "components": [["class": spacerClassName,
+                            "configuration": ["knobs": [widthKey: originalWidth]]]],
+            "advanced configuration": advanced.dictionaryValue()
+        ]
+        let setup = try XCTUnwrap(StatusBarSetupWithEmptyPalette(layoutDictionary: layout,
+                                                                 darkBackground: false,
+                                                                 allowRainbow: false,
+                                                                 profileType: .terminal))
+        setup.defaultBackgroundColor = .black
+        setup.defaultTextColor = .white
+        var applied: [[AnyHashable: Any]] = []
+        setup.applyBlock = { dictionary in
+            applied.append(dictionary)
+        }
+        let window = StatusBarSetupSheetCapturingWindow(contentRect: setup.view.frame,
+                                                        styleMask: [.titled],
+                                                        backing: .buffered,
+                                                        defer: true)
+        window.isReleasedWhenClosed = false
+        window.contentView = setup.view
+
+        setup.configureStatusBarComponent(withIdentifier: spacerIdentifier)
+
+        let sheet = try XCTUnwrap(window.capturedSheet, "Configure Component did not begin a sheet")
+        let sheetController = try XCTUnwrap(sheet.windowController)
+        let container = try XCTUnwrap(sheetController.value(forKey: "_knobsView") as? NSView)
+        // A view controller's view passes events to its view controller
+        // first, so the knobs' view's next responder is its controller.
+        let knobsView = try XCTUnwrap(container.subviews.first)
+        let knobsViewController = try XCTUnwrap(knobsView.nextResponder as? NSViewController)
+        XCTAssertEqual(NSStringFromClass(type(of: knobsViewController)),
+                       "iTermStatusBarSetupKnobsViewController")
+
+        // The knobs' view controller has one child view controller for each
+        // knob, in the order of its knobs.
+        let knobs = try XCTUnwrap(knobsViewController.value(forKey: "knobs") as? [iTermStatusBarComponentKnob])
+        let index = try XCTUnwrap(knobs.firstIndex { $0.key == widthKey })
+        let widthControl = try XCTUnwrap(knobsViewController.children[index] as? iTermStatusBarKnobViewController)
+        XCTAssertEqual((widthControl.value() as? NSNumber)?.intValue, originalWidth)
+        widthControl.setValue(NSNumber(value: editedWidth))
+
+        return Fixture(setup: setup,
+                       window: window,
+                       appliedLayouts: { applied },
+                       knobsViewController: knobsViewController)
+    }
+
+    // Closes the sheet as AppKit does when one of its buttons is pressed.
+    private func closeSheet(_ fixture: Fixture, response: NSApplication.ModalResponse) throws {
+        let handler = try XCTUnwrap(fixture.window.completionHandler)
+        fixture.window.completionHandler = nil
+        fixture.knobsViewController.viewWillDisappear()
+        handler(response)
+    }
+
+    // The spacer's width in a layout dictionary, as the profile saves it.
+    private func width(in layout: [AnyHashable: Any]) -> Int? {
+        let components = layout["components"] as? [[String: Any]]
+        let configuration = components?.first?["configuration"] as? [String: Any]
+        let knobs = configuration?["knobs"] as? [String: Any]
+        return (knobs?[widthKey] as? NSNumber)?.intValue
+    }
+
+    private func destination(_ setup: iTermStatusBarSetupViewController) throws -> NSObject {
+        return try XCTUnwrap(setup.value(forKey: "_destinationViewController") as? NSObject)
+    }
+
+    private func configureButton(_ setup: iTermStatusBarSetupViewController) throws -> NSButton {
+        return try XCTUnwrap(destination(setup).value(forKey: "_configureButton") as? NSButton)
+    }
+
+    // The collection view that shows the layout's components.
+    private func layoutCollectionView(_ setup: iTermStatusBarSetupViewController) throws -> NSCollectionView {
+        return try XCTUnwrap(destination(setup).value(forKey: "collectionView") as? NSCollectionView)
+    }
+
+    // Pressing Cancel discards the change made in the sheet: the layout
+    // keeps the original width and nothing is passed to the apply block,
+    // which in the settings windows writes the layout to the profile.
+    func testCancelDiscardsTheEditedKnob() throws {
+        let fixture = try showSheetAndEditWidth()
+        try closeSheet(fixture, response: .cancel)
+        XCTAssertEqual(width(in: fixture.setup.layoutDictionary), originalWidth)
+        XCTAssertEqual(fixture.appliedLayouts().count, 0)
+    }
+
+    // After Cancel the spacer is still selected, so the Configure Component
+    // button can be pressed again.
+    func testCancelLeavesConfigureComponentEnabled() throws {
+        let fixture = try showSheetAndEditWidth()
+        XCTAssertTrue(try configureButton(fixture.setup).isEnabled)
+        try closeSheet(fixture, response: .cancel)
+        XCTAssertTrue(try configureButton(fixture.setup).isEnabled)
+    }
+
+    // Pressing OK keeps the change: the layout has the edited width, and
+    // the apply block receives it.
+    func testOKAppliesTheEditedKnob() throws {
+        let fixture = try showSheetAndEditWidth()
+        try closeSheet(fixture, response: .OK)
+        XCTAssertEqual(width(in: fixture.setup.layoutDictionary), editedWidth)
+        XCTAssertEqual(fixture.appliedLayouts().last.flatMap { width(in: $0) }, editedWidth)
+    }
+
+    // After OK the Configure Component button is enabled exactly when a
+    // component is still selected, as it is after selecting an item.
+    func testOKLeavesConfigureComponentEnabledOnlyWithASelection() throws {
+        let fixture = try showSheetAndEditWidth()
+        try closeSheet(fixture, response: .OK)
+        let hasSelection = try !layoutCollectionView(fixture.setup).selectionIndexPaths.isEmpty
+        XCTAssertEqual(try configureButton(fixture.setup).isEnabled, hasSelection)
+    }
+}

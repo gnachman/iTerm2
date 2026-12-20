@@ -471,14 +471,28 @@ draggingImageForItemsAtIndexPaths:(NSSet<NSIndexPath *> *)indexPaths
     [[iTermStatusBarSetupConfigureComponentWindowController alloc] initWithWindowNibName:@"iTermStatusBarSetupConfigureComponentWindowController"];
     [windowController window];
     [windowController setKnobsViewController:viewController];
+    // The knobs are written to the component only when the sheet ends with
+    // OK, so Cancel discards the edits made in the sheet.
     [self.view.window beginSheet:windowController.window completionHandler:^(NSModalResponse returnCode) {
-        self->_configureButton.enabled = NO;
         if (returnCode == NSModalResponseOK) {
             [viewController commit];
             [component statusBarComponentSetKnobValues:viewController.knobValues];
         }
+        [self updateConfigureButtonForSelection];
         [windowController description];  // Hold on to the window controller
     }];
+}
+
+// Enables the Configure Component button when the selected component has
+// knobs to configure, as selecting an item does, and disables it otherwise.
+- (void)updateConfigureButtonForSelection {
+    NSIndexPath *indexPath = self.collectionView.selectionIndexPaths.anyObject;
+    if (!indexPath) {
+        _configureButton.enabled = NO;
+        return;
+    }
+    id<iTermStatusBarComponent> component = _elements[indexPath.item].component;
+    _configureButton.enabled = ([[component statusBarComponentKnobs] count] > 0);
 }
 
 @end
