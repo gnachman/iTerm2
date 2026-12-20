@@ -68,9 +68,9 @@ New Features:
   even while a command is running. It asks the
   first time, since your shells then tell
   iTerm2 the variables you’ve exported. Turn it
-  on or off in Settings > General > Scripting,
-  or General > Magic in the classic Settings
-  window.
+  on or off in Settings > Integrations > Shell
+  Integration, or General > Magic in the
+  classic Settings window.
 
 Improvements:
 - A workgroup’s “Auto-request review when

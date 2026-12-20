@@ -17,7 +17,6 @@ enum SettingsNavigation {
             .page(GeneralClosingPage.self),
             .page(GeneralPerformancePage.self),
             .page(GeneralScriptingPage.self),
-            .page(GeneralTmuxPage.self),
             .page(GeneralSoftwareUpdatePage.self),
             .page(GeneralSettingsPage.self),
             .page(GeneralExperimentalPage.self),
@@ -69,6 +68,11 @@ enum SettingsNavigation {
         // The classic window's Shortcuts pane has these as tabs.
         .page(ActionsPage.self, icon: .playCircle),
         .page(SnippetsPage.self, icon: .textQuote),
+        .category("integrations", LocalizedStringResource("Settings.Navigation.Integrations", defaultValue: "Integrations", comment: "Title of the Integrations category (tmux, Shell and SSH Integration) in the Settings sidebar"), icon: .puzzlepieceExtension, [
+            .page(IntegrationsTmuxPage.self),
+            .page(IntegrationsShellPage.self),
+            .page(IntegrationsSSHPage.self),
+        ]),
         .category("ai", LocalizedStringResource("Settings.Navigation.AI", defaultValue: "AI", comment: "Title of the AI category in the Settings sidebar"), icon: .sparkles, [
             .page(AIGeneralPage.self),
             .page(AIPromptsPage.self),

@@ -11,7 +11,8 @@ import XCTest
 final class GeneralPagesTests: XCTestCase {
     func testPagesValidate() {
         for page in [GeneralClosingPage(), GeneralSoftwareUpdatePage(), GeneralExperimentalPage(),
-                     ClipboardPage(), GeneralTmuxPage(), GeneralScriptingPage(), AppearanceWindowsPage(),
+                     ClipboardPage(), IntegrationsTmuxPage(), IntegrationsShellPage(), IntegrationsSSHPage(),
+                     GeneralScriptingPage(), AppearanceWindowsPage(),
                      GeneralStartupPage(), GeneralPerformancePage(), GeneralSettingsPage()] as [SettingsPage] {
             XCTAssertEqual(page.define().validate(), [], "\(type(of: page))")
         }
@@ -63,7 +64,7 @@ final class GeneralPagesTests: XCTestCase {
         let context = FakeSettingsConditionContext()
         let openIn = SettingReference(GlobalKey<Int>.openTmuxWindowsIn)
         context.values[openIn] = 0
-        let form = SettingsFormRenderer(context: context).render(GeneralTmuxPage().define())
+        let form = SettingsFormRenderer(context: context).render(IntegrationsTmuxPage().define())
         form.refresh(in: context)
         let checkbox = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.tabsInAttachingWindow") as? NSButton)
         let popup = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.unrecognizedWindows") as? NSPopUpButton)
@@ -83,7 +84,7 @@ final class GeneralPagesTests: XCTestCase {
         let context = FakeSettingsConditionContext()
         let openIn = SettingReference(GlobalKey<Int>.openTmuxWindowsIn)
         context.values[openIn] = 0
-        let form = SettingsFormRenderer(context: context).render(GeneralTmuxPage().define())
+        let form = SettingsFormRenderer(context: context).render(IntegrationsTmuxPage().define())
         form.refresh(in: context)
         let checkbox = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.tabsInAttachingWindow") as? NSButton)
         let popup = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.unrecognizedWindows") as? NSPopUpButton)
@@ -103,7 +104,7 @@ final class GeneralPagesTests: XCTestCase {
         let context = FakeSettingsConditionContext()
         let openIn = SettingReference(GlobalKey<Int>.openTmuxWindowsIn)
         context.values[openIn] = 1
-        let form = SettingsFormRenderer(context: context).render(GeneralTmuxPage().define())
+        let form = SettingsFormRenderer(context: context).render(IntegrationsTmuxPage().define())
         form.refresh(in: context)
         let popup = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.unrecognizedWindows") as? NSPopUpButton)
         XCTAssertEqual(form.nonDefaultIndicator(for: popup)?.isHidden, false)
@@ -122,7 +123,7 @@ final class GeneralPagesTests: XCTestCase {
         let context = FakeSettingsConditionContext()
         let openIn = SettingReference(GlobalKey<Int>.openTmuxWindowsIn)
         context.values[openIn] = 1
-        let form = SettingsFormRenderer(context: context).render(GeneralTmuxPage().define())
+        let form = SettingsFormRenderer(context: context).render(IntegrationsTmuxPage().define())
         form.refresh(in: context)
         let checkbox = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.tabsInAttachingWindow") as? NSButton)
         let popup = try XCTUnwrap(form.control(forNodeIdentifier: "general.tmux.unrecognizedWindows") as? NSPopUpButton)
