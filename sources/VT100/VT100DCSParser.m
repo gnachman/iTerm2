@@ -21,6 +21,7 @@
 
 #import "iTerm2SharedARC-Swift.h"
 #import "DebugLogging.h"
+#import "NSData+iTerm.h"
 #import "NSStringITerm.h"
 #import "VT100SixelParser.h"
 #import "VT100StateMachine.h"
@@ -61,8 +62,9 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
     VT100StateMachine *_stateMachineWithout8BitControlCharacters;
     VT100StateMachine *_stateMachineWith8BitControlCharacters;
 
-    // Concatenation of passthrough characters. Not added to when a hook is present.
-    NSMutableString *_data;
+    // Concatenation of passthrough bytes, as received (before decoding). Not added to when a hook
+    // is present.
+    NSMutableData *_data;
 
     // See the description of DCS at the top of this file for what these are.
     // Only the first character of privateMarkers and intermediateString is used.
@@ -79,14 +81,14 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
     BOOL _support8BitControlCharacters;
 
     // We periodically check if _data looks like binary garbage. To avoid quadratic runtime we
-    // remember the number of UTF-16 codepoints that have been checked already.
+    // remember the number of bytes that have been checked already.
     NSInteger _checkedCount;
 }
 
 - (instancetype)init {
     self = [super init];
     if (self) {
-        _data = [[NSMutableString alloc] init];
+        _data = [[NSMutableData alloc] init];
         _parameterString = [[NSMutableString alloc] init];
         _intermediateString = [[NSMutableString alloc] init];
         _privateMarkers = [[NSMutableString alloc] init];
@@ -106,7 +108,7 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
     }
 
     if (!_stateMachineWithout8BitControlCharacters) {
-        _stateMachineWithout8BitControlCharacters = [self newStateMachineWith8BitControlCharacters:YES];
+        _stateMachineWithout8BitControlCharacters = [self newStateMachineWith8BitControlCharacters:NO];
         _stateMachineWith8BitControlCharacters = nil;
     }
     return _stateMachineWithout8BitControlCharacters;
@@ -206,7 +208,7 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
         if (strongSelf) {
             strongSelf->_malformed = NO;
             strongSelf->_executed = NO;
-            [strongSelf->_data setString:@""];
+            strongSelf->_data.length = 0;
             strongSelf->_checkedCount = 0;
             [strongSelf->_parameterString setString:@""];
             [strongSelf->_intermediateString setString:@""];
@@ -359,7 +361,7 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
     dcsPassthroughState.entryAction = ^(unsigned char c) {
         __strong __typeof(self) strongSelf = weakSelf;
         if (strongSelf) {
-            [strongSelf->_data appendCharacter:c];
+            [strongSelf->_data appendBytes:&c length:1];
             if (!strongSelf->_hook) {
                 [strongSelf hook];
             }
@@ -387,6 +389,14 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
                                                   withAction:^(unsigned char c) {
                                                       [weakSelf put:c];
                                                   }];
+    // Bytes from 0x80 up are part of the payload, such as UTF-8 text in a tmux-wrapped OSC, except
+    // for C1 controls when they are recognized.
+    const unsigned char firstHighByte = support8BitControlCharacters ? 0xa0 : 0x80;
+    [dcsPassthroughState addStateTransitionForCharacterRange:MakeCharacterRange(firstHighByte, 0xff)
+                                                          to:dcsPassthroughState
+                                                  withAction:^(unsigned char c) {
+                                                      [weakSelf put:c];
+                                                  }];
     if (support8BitControlCharacters) {
         [dcsPassthroughState addStateTransitionForCharacter:VT100CC_C1_ST
                                                          to:groundState
@@ -407,7 +417,22 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
 // Save a passthrough character. If the tmux hack weren't here, it would direct to the hook if one
 // were present.
 - (void)put:(unsigned char)c {
-    [_data appendCharacter:c];
+    [_data appendBytes:&c length:1];
+}
+
+- (BOOL)dataHasPrefix:(const char *)prefix {
+    return [_data hasPrefixOfBytes:(char *)prefix length:(int)strlen(prefix)];
+}
+
+// The payload after its first `index` bytes, for sequences whose payload is ASCII. Latin-1 maps
+// each byte to one character, so this never fails, and a non-ASCII byte just won't match anything.
+- (NSString *)dataStringFromIndex:(NSUInteger)index {
+    if (index >= _data.length) {
+        return @"";
+    }
+    return [[NSString alloc] initWithBytes:(const char *)_data.bytes + index
+                                    length:_data.length - index
+                                  encoding:NSISOLatin1StringEncoding];
 }
 
 - (BOOL)isHooked {
@@ -419,19 +444,6 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
 }
 
 - (BOOL)dataLooksLikeBinaryGarbage {
-    static NSCharacterSet *garbageCharacterSet;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        // This causes us to stop parsing DCS at a newline, which I hope is mostly harmless. But if
-        // it's not, add 10 and 13 to this character set.
-        NSMutableCharacterSet *characterSet = [NSMutableCharacterSet characterSetWithRange:NSMakeRange(32, 127 - 32)];
-        [characterSet addCharactersInRange:NSMakeRange(VT100CC_ESC, 1)];
-        // Keep going at BEL because the tmux OSC wrapper DCS tmux; OSC with double-escapes ST
-        // could end in a BEL.
-        [characterSet addCharactersInRange:NSMakeRange(VT100CC_BEL, 1)];
-        [characterSet invert];
-        garbageCharacterSet = characterSet;
-    });
     NSInteger offset = MAX(0, _checkedCount);
     const NSInteger limit = _data.length;
     if (offset > limit) {
@@ -439,14 +451,29 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
     }
     _checkedCount = limit;
     NSInteger maxLength = kMaxDataLength;
-    if ([_data hasPrefix:@"tmux;\e]1337;File="]) {
+    if ([self dataHasPrefix:"tmux;\e]1337;File="]) {
         // Allow file downloads to get really big.
         maxLength = NSIntegerMax;
     }
-    return (_data.length > maxLength ||
-            [_data rangeOfCharacterFromSet:garbageCharacterSet
-                                   options:0
-                                     range:NSMakeRange(offset, limit - offset)].location != NSNotFound);
+    if (_data.length > maxLength) {
+        return YES;
+    }
+    const unsigned char *bytes = _data.bytes;
+    for (NSInteger i = offset; i < limit; i++) {
+        const unsigned char c = bytes[i];
+        // Printable ASCII and bytes from 0x80 up (such as UTF-8) are fine. So are ESC and BEL,
+        // because the tmux OSC wrapper DCS tmux; OSC with double-escapes ST could end in a BEL.
+        // Any other control, including newline, is garbage. This stops parsing DCS at a newline,
+        // which I hope is mostly harmless.
+        if (c >= ' ' && c != VT100CC_DEL) {
+            continue;
+        }
+        if (c == VT100CC_ESC || c == VT100CC_BEL) {
+            continue;
+        }
+        return YES;
+    }
+    return NO;
 }
 
 - (void)decodeFromContext:(iTermParserContext *)context
@@ -594,7 +621,7 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
         intermediate = [_intermediateString characterAtIndex:0];
     }
     if (_data.length) {
-        initialPassthrough = [_data characterAtIndex:0];
+        initialPassthrough = ((const char *)_data.bytes)[0];
     }
     return MAKE_COMPACT_SEQUENCE(private, intermediate, initialPassthrough);
 }
@@ -623,7 +650,7 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
 
         case MAKE_COMPACT_SEQUENCE(0, '+', 'Q'):  // ESC P + Q Param ST (XTGETXRES)
             token->type = DCS_XTGETXRES;
-            token.string = [_data substringFromIndex:1];
+            token.string = [self dataStringFromIndex:1];
             return;
 
         case MAKE_COMPACT_SEQUENCE(0, 0, 'p'):  // ESC P 1000 p
@@ -640,9 +667,10 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
             break;
 
         case MAKE_COMPACT_SEQUENCE(0, 0, 't'):
-            if ([_data hasPrefix:@"tmux;"]) {
+            if ([self dataHasPrefix:"tmux;"]) {
+                // The wrapped sequence is still undecoded bytes. VT100Parser parses it again.
                 token->type = DCS_TMUX_CODE_WRAP;
-                token.string = [_data substringFromIndex:5];
+                token.savedData = [_data subdataWithRange:NSMakeRange(5, _data.length - 5)];
             }
             break;
 
@@ -655,7 +683,7 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
             break;
         case MAKE_COMPACT_SEQUENCE(0, '$', 'q'):
             token->type = DCS_DECRQSS;
-            token.string = [_data substringFromIndex:1];
+            token.string = [self dataStringFromIndex:1];
             break;
 
         case MAKE_COMPACT_SEQUENCE(0, '$', 't'):  // ESC P Param $ t
@@ -667,12 +695,12 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
                 token->type = VT100_SKIP;
             }
             if (token->type != VT100_SKIP) {
-                token.string = [_data substringFromIndex:1];
+                token.string = [self dataStringFromIndex:1];
             }
             break;
 
         case MAKE_COMPACT_SEQUENCE(0, '+', 'p'): {
-            NSString *term = [_data substringFromIndex:1];
+            NSString *term = [self dataStringFromIndex:1];
             if (term.length == 0) {
                 token->type = VT100_SKIP;
                 break;
@@ -693,7 +721,7 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
 }
 
 - (void)parseTermcapTerminfoToken:(VT100Token *)token {
-    NSString *semicolonDelimitedHexEncodedNames = [_data substringFromIndex:1];
+    NSString *semicolonDelimitedHexEncodedNames = [self dataStringFromIndex:1];
     token->type = DCS_REQUEST_TERMCAP_TERMINFO;
     token.string = semicolonDelimitedHexEncodedNames;
 }
@@ -757,7 +785,7 @@ static NSRange MakeCharacterRange(unsigned char first, unsigned char lastInclusi
 }
 
 - (NSString *)data {
-    return _data;
+    return [self dataStringFromIndex:0];
 }
 
 - (NSString *)intermediateString {

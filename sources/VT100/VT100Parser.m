@@ -339,7 +339,9 @@ static _Atomic int64_t sOutstandingPreconvertBytes = 0;
                         VT100Parser *tempParser = [[[VT100Parser alloc] init] autorelease];
                         tempParser.encoding = encoding;
                         tempParser.depth = self.depth;
-                        NSData *data = [token.string dataUsingEncoding:encoding];
+                        // The wrapped sequence as received. tempParser decodes it with the
+                        // session's encoding.
+                        NSData *data = token.savedData;
                         [tempParser putStreamData:data.bytes
                                            length:data.length];
                         [tempParser addParsedTokensToVector:vector];

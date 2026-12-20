@@ -840,3 +840,9 @@ Bug Fixes:
   discards the changes made in it, and the
   Configure Component button stays usable
   afterward.
+- A program that sends a control sequence
+  through tmux’s passthrough (DCS tmux;) with
+  non-ASCII text, such as a window title in
+  Japanese or a link with an accented letter,
+  had the text dropped, or the sequence cut
+  short and the rest shown as garbage. Fixed.

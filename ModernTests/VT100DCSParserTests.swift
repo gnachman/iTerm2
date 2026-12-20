@@ -30,13 +30,17 @@ final class VT100DCSParserTests: XCTestCase {
     // MARK: - Helpers
 
     private func decode(_ string: String) -> VT100Token {
-        var bytes = Array(string.utf8)
+        return decode(bytes: Array(string.utf8), encoding: .utf8)
+    }
+
+    private func decode(bytes input: [UInt8], encoding: String.Encoding) -> VT100Token {
+        var bytes = input
         let token = VT100Token()
         bytes.withUnsafeMutableBufferPointer { buf in
             var context = iTermParserContextMake(buf.baseAddress, Int32(buf.count))
             parser.decode(from: &context,
                           token: token,
-                          encoding: String.Encoding.utf8.rawValue,
+                          encoding: encoding.rawValue,
                           savedState: savedState)
             lastContext = context
         }
@@ -72,9 +76,9 @@ final class VT100DCSParserTests: XCTestCase {
         return tokens
     }
 
-    private func makeFullParser() -> VT100Parser {
+    private func makeFullParser(encoding: String.Encoding = .utf8) -> VT100Parser {
         let p = VT100Parser()
-        p.encoding = String.Encoding.utf8.rawValue
+        p.encoding = encoding.rawValue
         return p
     }
 
@@ -373,7 +377,7 @@ final class VT100DCSParserTests: XCTestCase {
     func testDCSTmuxWrap() {
         let token = dcs("tmux;" + esc + esc + "[1m" + st)
         XCTAssertEqual(token.type, DCS_TMUX_CODE_WRAP)
-        XCTAssertEqual(token.string, esc + "[1m")
+        XCTAssertEqual(token.savedData, Data((esc + "[1m").utf8))
     }
 
     // MARK: - SSH conductor hook
@@ -459,5 +463,154 @@ final class VT100DCSParserTests: XCTestCase {
         XCTAssertEqual(tokens.count, 2, "got \(tokens.map { $0.type })")
         XCTAssertEqual(tokens.first?.type, VT100_SKIP)
         XCTAssertEqual(tokens.last?.type, DCS_SIXEL)
+    }
+
+    // MARK: - UTF-8 inside a DCS
+
+    // With UTF-8 input, bytes 0x80-0x9F are UTF-8 continuation bytes, not C1 controls. 日 is
+    // E6 97 A5, and the 0x97 used to end the DCS early because the state machine for input
+    // without 8-bit controls was built with them.
+    func testUTF8ContinuationByteDoesNotEndPassthrough() {
+        let token = dcs(" x日")
+        XCTAssertEqual(token.type, VT100_WAIT)
+        XCTAssertEqual(parser.state, .passthrough)
+    }
+
+    func testUTF8ContinuationByteDoesNotEndIgnoredDCS() {
+        let token = dcs(":日")
+        XCTAssertEqual(token.type, VT100_WAIT)
+        XCTAssertEqual(parser.state, .ignore)
+    }
+
+    // A raw 0x9C is not ST in UTF-8 input. Ĝ is C4 9C.
+    func testUTF8ContinuationByte9CIsNotST() {
+        let token = dcs(" xĜ")
+        XCTAssertEqual(token.type, VT100_WAIT)
+        XCTAssertEqual(parser.state, .passthrough)
+    }
+
+    // A tmux-wrapped OSC with a non-ASCII title must be one complete token that consumes all input.
+    func testDCSTmuxWrapWithUTF8IsNotTruncated() {
+        let token = dcs("tmux;" + esc + esc + "]2;日本\u{07}" + st)
+        XCTAssertEqual(token.type, DCS_TMUX_CODE_WRAP)
+        XCTAssertEqual(lastContext.datalen, 0)
+    }
+
+    // The wrapped sequence keeps its non-ASCII text. Passthrough used to drop every byte from
+    // 0x80 up, and the payload is stored one character per byte and re-encoded before it is
+    // parsed again, so this checks the title that comes out rather than the stored payload.
+    func testDCSTmuxWrapPreservesUTF8() {
+        let tokens = parse(Array((esc + "Ptmux;" + esc + esc + "]2;日本\u{07}" + st).utf8),
+                           parser: makeFullParser())
+        XCTAssertEqual(tokens.map { $0.type }, [XTERMCC_WIN_TITLE])
+        XCTAssertEqual(tokens.first?.string, "日本")
+    }
+
+    // MARK: - 8-bit controls (ASCII and Latin-1 sessions)
+
+    // In these encodings 0x80-0x9F are C1 controls, so the state machine for 8-bit controls is used.
+
+    private let c1DCS: UInt8 = 0x90
+    private let c1ST: UInt8 = 0x9c
+    private let c1IND: UInt8 = 0x84
+
+    func testLatin1C1STEndsPassthrough() {
+        let token = decode(bytes: [0x1b, UInt8(ascii: "P"), UInt8(ascii: " "), UInt8(ascii: "x"), c1ST],
+                           encoding: .isoLatin1)
+        XCTAssertEqual(token.type, VT100_NOTSUPPORT)
+        XCTAssertEqual(parser.state, .ground)
+    }
+
+    func testASCIIC1STEndsPassthrough() {
+        let token = decode(bytes: [0x1b, UInt8(ascii: "P"), UInt8(ascii: " "), UInt8(ascii: "x"), c1ST],
+                           encoding: .ascii)
+        XCTAssertEqual(token.type, VT100_NOTSUPPORT)
+        XCTAssertEqual(parser.state, .ground)
+    }
+
+    func testLatin1C1DCSStartsDCS() {
+        let token = decode(bytes: [c1DCS, UInt8(ascii: " "), UInt8(ascii: "x")], encoding: .isoLatin1)
+        XCTAssertEqual(token.type, VT100_WAIT)
+        XCTAssertEqual(parser.state, .passthrough)
+    }
+
+    func testLatin1C1ControlEndsPassthrough() {
+        let token = decode(bytes: [0x1b, UInt8(ascii: "P"), UInt8(ascii: " "), UInt8(ascii: "x"), c1IND],
+                           encoding: .isoLatin1)
+        XCTAssertNotEqual(token.type, VT100_WAIT)
+        XCTAssertEqual(parser.state, .ground)
+    }
+
+    func testLatin1HighBytesAreCollected() {
+        let token = decode(bytes: [0x1b, UInt8(ascii: "P"), UInt8(ascii: " "), UInt8(ascii: "x"), 0xa0, 0xe9, 0xff],
+                           encoding: .isoLatin1)
+        XCTAssertEqual(token.type, VT100_WAIT)
+        XCTAssertEqual(parser.state, .passthrough)
+        XCTAssertEqual(parser.data, "x\u{a0}\u{e9}\u{ff}")
+    }
+
+    // MARK: - Payload size limit
+
+    private let maxPayloadLength = 1024 * 1024
+
+    // A payload that grows past the limit is treated as garbage, so a stray ESC P can't swallow
+    // output forever.
+    func testPayloadOverLimitIsGarbage() {
+        let token = dcs(" x" + String(repeating: "A", count: maxPayloadLength))
+        XCTAssertEqual(token.type, VT100_BINARY_GARBAGE)
+    }
+
+    // A file download wrapped in DCS tmux; may be larger than the limit.
+    func testTmuxWrappedFileDownloadMayExceedLimit() {
+        let token = dcs("tmux;" + esc + esc + "]1337;File=inline=1:" +
+                        String(repeating: "A", count: maxPayloadLength + 16))
+        XCTAssertEqual(token.type, VT100_WAIT)
+        XCTAssertEqual(parser.state, .passthrough)
+    }
+
+    // MARK: - XTSETTCAP
+
+    func testXTSETTCAP() {
+        let token = dcs("+p" + "736d" + st)
+        XCTAssertEqual(token.type, DCS_XTSETTCAP)
+        XCTAssertEqual(token.string, "736d")
+    }
+
+    func testEmptyXTSETTCAPIsSkipped() {
+        let token = dcs("+p" + st)
+        XCTAssertEqual(token.type, VT100_SKIP)
+    }
+
+    // MARK: - tmux-wrapped sequences in other encodings
+
+    // The wrapped bytes are decoded with the session's encoding. 日本 in Shift-JIS is 93 FA 96 7B;
+    // 0x93 and 0x96 would be C1 controls in an 8-bit-control encoding, but Shift-JIS isn't one.
+    func testDCSTmuxWrapDecodesWithShiftJIS() {
+        var bytes = Array((esc + "Ptmux;" + esc + esc + "]2;").utf8)
+        bytes += [0x93, 0xfa, 0x96, 0x7b]
+        bytes += Array(("\u{07}" + st).utf8)
+        let tokens = parse(bytes, parser: makeFullParser(encoding: .shiftJIS))
+        XCTAssertEqual(tokens.map { $0.type }, [XTERMCC_WIN_TITLE])
+        XCTAssertEqual(tokens.first?.string, "日本")
+    }
+
+    func testDCSTmuxWrapDecodesWithLatin1() {
+        var bytes = Array((esc + "Ptmux;" + esc + esc + "]2;caf").utf8)
+        bytes += [0xe9]
+        bytes += Array(("\u{07}" + st).utf8)
+        let tokens = parse(bytes, parser: makeFullParser(encoding: .isoLatin1))
+        XCTAssertEqual(tokens.map { $0.type }, [XTERMCC_WIN_TITLE])
+        XCTAssertEqual(tokens.first?.string, "café")
+    }
+
+    // MARK: - Non-ASCII in a request with an ASCII payload
+
+    // Non-ASCII bytes used to be dropped, so DECRQSS for "m日" was read as a valid request for "m".
+    // Now they stay in the payload, which matches no setting.
+    func testDECRQSSKeepsNonASCIIBytes() {
+        let token = dcs("$qm日" + st)
+        XCTAssertEqual(token.type, DCS_DECRQSS)
+        XCTAssertNotEqual(token.string, "m")
+        XCTAssertEqual(token.string?.count, 4)
     }
 }
