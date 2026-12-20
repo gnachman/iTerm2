@@ -56,4 +56,20 @@ final class WindowVisibilityTests: XCTestCase {
     func testNoWindowDoesNotShowContent() {
         XCTAssertFalse(WindowVisibility.windowShowsContent(nil))
     }
+
+    func testRedrawsAreCappedOnlyInAWindowThatDoesNotShowItsContent() {
+        let window = makeWindow()
+        XCTAssertFalse(WindowVisibility.shouldCapRedraws(in: window))
+        window.stubOcclusionState = []
+        XCTAssertTrue(WindowVisibility.shouldCapRedraws(in: window))
+        window.stubOcclusionState = .visible
+        window.stubIsMiniaturized = true
+        XCTAssertTrue(WindowVisibility.shouldCapRedraws(in: window))
+    }
+
+    // A view in no window (a session in a background tab, or one not shown yet) draws nothing
+    // anyway, so its requests are not capped.
+    func testRedrawsAreNotCappedWithoutAWindow() {
+        XCTAssertFalse(WindowVisibility.shouldCapRedraws(in: nil))
+    }
 }

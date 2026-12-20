@@ -24,4 +24,15 @@ final class WindowVisibility: NSObject {
             !window.isMiniaturized &&
             window.occlusionState.contains(.visible)
     }
+
+    /// Whether a session's redraws should be capped (see iTermHiddenRedrawLimiter): its view is in
+    /// a window that doesn't show its content. A view in no window (a session in a background
+    /// tab, or one not shown yet) draws nothing anyway, so its requests are left alone.
+    @objc(shouldCapRedrawsInWindow:)
+    static func shouldCapRedraws(in window: NSWindow?) -> Bool {
+        guard let window else {
+            return false
+        }
+        return !windowShowsContent(window)
+    }
 }

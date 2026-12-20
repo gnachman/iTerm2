@@ -724,6 +724,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     long long _stopScrollingAbsLine;
 
     iTermUpdateCadenceController *_cadenceController;
+    // Caps redraws while the window is hidden; see -textViewNeedsDisplayInRect:.
+    iTermHiddenRedrawLimiter *_hiddenRedrawLimiter;
 
     iTermMetalGlue *_metalGlue;
 
@@ -1145,6 +1147,10 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         _kittyAnimationRefreshScheduler.refresh = ^{
             [weakCadenceController maybeUpdateDisplay];
         };
+        _hiddenRedrawLimiter = [[iTermHiddenRedrawLimiter alloc] init];
+        _hiddenRedrawLimiter.draw = ^(NSRect rect) {
+            [weakSelf redrawNowInRect:rect];
+        };
 
         _keystrokeSubscriptions = [[NSMutableDictionary alloc] init];
         _keyboardFilterSubscriptions = [[NSMutableDictionary alloc] init];
@@ -1452,6 +1458,7 @@ ITERM_WEAKLY_REFERENCEABLE
     _passwordInputDebouncer.onRecheck = nil;
     [_passwordInputDebouncer release];
     [_kittyAnimationRefreshScheduler release];
+    [_hiddenRedrawLimiter release];
     [_metalDisabledTokens release];
     [_badgeSwiftyString release];
     [_backgroundImageSwiftyString release];
@@ -16621,6 +16628,24 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 
 - (void)textViewNeedsDisplayInRect:(NSRect)rect {
     DLog(@"text view needs display in rect %@", NSStringFromRect(rect));
+    // A hidden window (see iTermWindowVisibility) gets requests regardless of the update cadence
+    // (every cursor move from -screenCursorDidMoveToLine: lands here), and each one costs a legacy
+    // draw or a whole Metal frame. It can still be on screen in Mission Control, Dock thumbnails
+    // or a Space-switch slide, so its draws are capped at one a second rather than dropped.
+    if ([iTermWindowVisibility shouldCapRedrawsInWindow:self.view.window]) {
+        DLog(@"Capping redraw in hidden window for %@", self);
+        // The Companion stream watches lastRedrawRequestedAt to know when to send a frame, so it
+        // is updated now even though the draw waits.
+        [_view noteRedrawRequested];
+        [_hiddenRedrawLimiter requestRedrawInRect:rect];
+        return;
+    }
+    // Draws now, with anything still waiting from when the window was hidden.
+    [_hiddenRedrawLimiter drawNowInRect:rect];
+}
+
+// An empty rect means the whole view.
+- (void)redrawNowInRect:(NSRect)rect {
     if (NSIsEmptyRect(rect)) {
         [self requestRedraw];
         return;

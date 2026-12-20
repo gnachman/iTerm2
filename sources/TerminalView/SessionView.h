@@ -325,6 +325,9 @@ typedef NS_ENUM(NSUInteger, iTermSessionViewFindDriver) {
 // Partial redraw for the legacy renderer. `rect` is in the legacy view's coordinate space.
 // The Metal path always redraws its full drawable; the rect is only honored for the legacy view.
 - (void)requestRedrawInRect:(NSRect)rect;
+// Updates lastRedrawRequestedAt for a redraw that is requested now but drawn later, as when a
+// hidden window's redraws are capped.
+- (void)noteRedrawRequested;
 
 - (void)setDimmed:(BOOL)isDimmed;
 - (void)setBackgroundDimmed:(BOOL)backgroundDimmed;
