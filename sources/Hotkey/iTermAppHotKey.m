@@ -64,7 +64,7 @@
         iTermController *controller = [iTermController sharedInstance];
         int numberOfTerminals = [controller numberOfTerminals];
         RLog(@"Activate app");
-        [[NSRunningApplication currentApplication] activateWithOptions:NSApplicationActivateIgnoringOtherApps];
+        [[NSRunningApplication currentApplication] it_activateWithOptions:NSApplicationActivateIgnoringOtherApps];
         if (numberOfTerminals == 0) {
             RLog(@"Make new window");
             [controller newWindow:nil];

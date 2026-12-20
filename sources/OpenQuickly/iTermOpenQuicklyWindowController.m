@@ -408,7 +408,7 @@
             dispatch_async(dispatch_get_main_queue(), ^{
                 NSRunningApplication *current = NSRunningApplication.currentApplication;
                 if (![NSWorkspace.sharedWorkspace.frontmostApplication isEqual:current]) {
-                    [current activateWithOptions:NSApplicationActivateIgnoringOtherApps];
+                    [current it_activateWithOptions:NSApplicationActivateIgnoringOtherApps];
                 }
             });
         });
@@ -433,7 +433,7 @@
     // background".
     NSRunningApplication *frontmost = NSWorkspace.sharedWorkspace.frontmostApplication;
     if (!frontmost || ![frontmost isEqual:NSRunningApplication.currentApplication]) {
-        [[NSRunningApplication currentApplication] activateWithOptions:NSApplicationActivateIgnoringOtherApps];
+        [[NSRunningApplication currentApplication] it_activateWithOptions:NSApplicationActivateIgnoringOtherApps];
         // If selecting a session triggers a Space switch (e.g. the user is in
         // another app's fullscreen Space and the chosen session lives on a
         // different Space), macOS often activates some other app once the

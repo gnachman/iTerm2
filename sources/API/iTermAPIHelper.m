@@ -3263,7 +3263,7 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
             options |= NSApplicationActivateIgnoringOtherApps;
         }
         DLog(@"Activate with options %@", @(options));
-        [[NSRunningApplication currentApplication] activateWithOptions:options];
+        [[NSRunningApplication currentApplication] it_activateWithOptions:options];
     }
 
     if (request.orderWindowFront) {

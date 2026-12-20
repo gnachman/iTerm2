@@ -1027,11 +1027,17 @@ static void iTermInstallCrashOnExceptionHook(void) {
 
 - (void)activateIgnoringOtherApps:(BOOL)flag {
     RLog(@"activateIgnoringOtherApps flag=%@", @(flag));
+    if (iTermTestHostActivation.suppressed) {
+        return;
+    }
     [super activateIgnoringOtherApps:flag];
 }
 
 - (void)activate {
     RLog(@"activate");
+    if (iTermTestHostActivation.suppressed) {
+        return;
+    }
     [super activate];
 }
 
@@ -1040,6 +1046,14 @@ static void iTermInstallCrashOnExceptionHook(void) {
     if ([self isActive]) {
         RLog(@"Application already active. Run completion block synchronously");
         completion();
+        return;
+    }
+    if (iTermTestHostActivation.suppressed) {
+        // Run it the way it runs after a real activation: on a later spin, not before returning.
+        RLog(@"Test host does not activate. Run completion block asynchronously");
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion();
+        });
         return;
     }
     RLog(@"activateAppWithCompletion");
@@ -1096,7 +1110,7 @@ static void iTermInstallCrashOnExceptionHook(void) {
         return;
     }
     RLog(@"Call activateWithOptions:.ignoringOtherApps");
-    [[NSRunningApplication currentApplication] activateWithOptions:NSApplicationActivateIgnoringOtherApps];
+    [[NSRunningApplication currentApplication] it_activateWithOptions:NSApplicationActivateIgnoringOtherApps];
     const NSTimeInterval elapsed = [NSDate it_timeSinceBoot] - _activationStartTime;
     if (elapsed < 2.0) {
         RLog(@"rescheduling with interval 0");
