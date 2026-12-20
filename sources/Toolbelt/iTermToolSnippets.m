@@ -12,7 +12,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermActionsModel.h"
 #import "iTermApplication.h"
-#import "iTermEditSnippetWindowController.h"
 #import "iTermProfileSearchToken.h"
 #import "iTermSearchField.h"
 #import "iTermSnippetsModel.h"
