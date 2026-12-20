@@ -24,15 +24,4 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)stoplightHotboxCanDrag;
 @end
 
-@interface iTermStoplightHotbox : NSView
-@property (nonatomic, weak) id<iTermStoplightHotboxDelegate> delegate;
-// While revealed, the hotbox claims clicks in its bounds. The delegate may
-// change this while the mouse is inside, e.g., to collapse or expand it.
-@property (nonatomic) BOOL revealed;
-// How far the hotbox's contents are shifted left, past its leading edge. The
-// frame (and thus the tracking area) stays put so sliding the contents out
-// doesn't move the hotbox out from under the mouse.
-@property (nonatomic) CGFloat slideOffset;
-@end
-
 NS_ASSUME_NONNULL_END

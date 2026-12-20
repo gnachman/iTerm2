@@ -3380,7 +3380,7 @@
 		A6B3A7441AC89DED008E8D4E /* NSCharacterSet+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = A6B3A7411AC89DED008E8D4E /* NSCharacterSet+iTerm.h */; };
 		A6B3E85F2DA06F2C0027FC63 /* BounceTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DCC09142D7F300016228A /* BounceTrigger.m */; };
 		A6B41405211A579300D28207 /* iTermStoplightHotbox.h in Headers */ = {isa = PBXBuildFile; fileRef = A6B41403211A579300D28207 /* iTermStoplightHotbox.h */; };
-		A6B41406211A579300D28207 /* iTermStoplightHotbox.m in Sources */ = {isa = PBXBuildFile; fileRef = A6B41404211A579300D28207 /* iTermStoplightHotbox.m */; };
+		92737EFDD831BB024AD52FDE /* iTermStoplightHotbox.swift in Sources */ = {isa = PBXBuildFile; fileRef = A878DA99560CEC7DCC6F46CC /* iTermStoplightHotbox.swift */; };
 		A6B41409211A5AEA00D28207 /* iTermStandardWindowButtonsView.h in Headers */ = {isa = PBXBuildFile; fileRef = A6B41407211A5AEA00D28207 /* iTermStandardWindowButtonsView.h */; };
 		A6B4140A211A5AEA00D28207 /* iTermStandardWindowButtonsView.m in Sources */ = {isa = PBXBuildFile; fileRef = A6B41408211A5AEA00D28207 /* iTermStandardWindowButtonsView.m */; };
 		A6B4639E2C0EAF9A00B9352D /* SSHIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6EC8094282DE46700493544 /* SSHIdentity.swift */; };
@@ -8059,7 +8059,7 @@
 		A6B3A7421AC89DED008E8D4E /* NSCharacterSet+iTerm.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = "NSCharacterSet+iTerm.m"; sourceTree = "<group>"; };
 		A6B3A7481AC8A9A3008E8D4E /* TestBackground.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = TestBackground.png; path = images/TestBackground.png; sourceTree = "<group>"; };
 		A6B41403211A579300D28207 /* iTermStoplightHotbox.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStoplightHotbox.h; sourceTree = "<group>"; };
-		A6B41404211A579300D28207 /* iTermStoplightHotbox.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStoplightHotbox.m; sourceTree = "<group>"; };
+		A878DA99560CEC7DCC6F46CC /* iTermStoplightHotbox.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStoplightHotbox.swift; sourceTree = "<group>"; };
 		A6B41407211A5AEA00D28207 /* iTermStandardWindowButtonsView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStandardWindowButtonsView.h; sourceTree = "<group>"; };
 		A6B41408211A5AEA00D28207 /* iTermStandardWindowButtonsView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStandardWindowButtonsView.m; sourceTree = "<group>"; };
 		A6B4832529D73DA00055E24A /* placeholdertext.fill.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = placeholdertext.fill.png; path = images/placeholdertext.fill.png; sourceTree = "<group>"; };
@@ -13731,7 +13731,7 @@
 				A6B41407211A5AEA00D28207 /* iTermStandardWindowButtonsView.h */,
 				A6B41408211A5AEA00D28207 /* iTermStandardWindowButtonsView.m */,
 				A6B41403211A579300D28207 /* iTermStoplightHotbox.h */,
-				A6B41404211A579300D28207 /* iTermStoplightHotbox.m */,
+				A878DA99560CEC7DCC6F46CC /* iTermStoplightHotbox.swift */,
 				387F8919EABEAA3FD6BBE767 /* iTermTabBarAccessoryViewController.swift */,
 				A6C537BC1938374600A08C18 /* iTermTabBarControlView.h */,
 				A6C537BD1938374600A08C18 /* iTermTabBarControlView.m */,
@@ -19568,7 +19568,7 @@
 				A6A73D4327C7FBFD002E4CCA /* iTermAutoMasterParser.m in Sources */,
 				A6CBB9DF2E0B6E9300B2CCCB /* iTermBrowserWebView+Actions.swift in Sources */,
 				A6725AD723D63B7A001CA48A /* iTermProfileModelJournal.m in Sources */,
-				A6B41406211A579300D28207 /* iTermStoplightHotbox.m in Sources */,
+				92737EFDD831BB024AD52FDE /* iTermStoplightHotbox.swift in Sources */,
 				A691693B2813458F00083F99 /* PortholeFactory.swift in Sources */,
 				A62C8FC3248033C000E22E95 /* iTermTmuxJobManager.m in Sources */,
 				A65B1BD52D1E3CC800F5A740 /* iTermMTKView.swift in Sources */,
