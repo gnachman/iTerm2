@@ -73,13 +73,23 @@ final class ProfileCommandWrappingTests: XCTestCase {
         XCTAssertTrue(inner.hasSuffix(#" host grep 'a\|b'"#), "got \(inner)")
     }
 
+    /// it2ssh's path as the first word of the command the login shell runs: bare when nothing in
+    /// the path needs quoting, because nushell and xonsh take a quoted string there as a value
+    /// rather than a program, and single-quoted otherwise. LoginShellCommandTests covers both
+    /// forms of programWordForLoginShell(_:) directly.
+    private func it2sshProgramWord() throws -> String {
+        let it2ssh = try XCTUnwrap(iTermPathToSSH())
+        XCTAssertTrue(it2ssh.hasSuffix("/it2ssh"), "got \(it2ssh)")
+        return ITAddressBookMgr.programWordForLoginShell(it2ssh)
+    }
+
     // it2ssh loads shell integration on the host unless told not to; an SSH profile tells it when
     // its own "Load shell integration automatically" is off. The flag is it2ssh's first argument.
     func testSSHProfileWithShellIntegrationOffPassesTheFlag() throws {
         var profile = sshProfile("host")
         profile[KEY_LOAD_SHELL_INTEGRATION_AUTOMATICALLY] = false
         let inner = try XCTUnwrap(dashCArgument(computedCommand(profile)))
-        XCTAssertTrue(inner.hasSuffix("/it2ssh' --no-shell-integration host"), "got \(inner)")
+        XCTAssertEqual(inner, try it2sshProgramWord() + " --no-shell-integration host")
     }
 
     func testSSHProfileWithShellIntegrationOnDoesNot() throws {
@@ -87,7 +97,7 @@ final class ProfileCommandWrappingTests: XCTestCase {
         profile[KEY_LOAD_SHELL_INTEGRATION_AUTOMATICALLY] = true
         let inner = try XCTUnwrap(dashCArgument(computedCommand(profile)))
         XCTAssertFalse(inner.contains("--no-shell-integration"), "got \(inner)")
-        XCTAssertTrue(inner.hasSuffix("/it2ssh' host"), "got \(inner)")
+        XCTAssertEqual(inner, try it2sshProgramWord() + " host")
     }
 
     func testCustomCommandInLoginShellArrivesIntact() throws {
