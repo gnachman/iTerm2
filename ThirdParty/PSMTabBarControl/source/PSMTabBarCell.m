@@ -446,7 +446,7 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
         return;
     }
     _progress = progress;
-    [self updateIndicators];
+    [self updateIndicatorsAndRedraw];
 }
 
 - (void)setIsProcessing:(BOOL)isProcessing {
@@ -454,11 +454,25 @@ static NSRect PSMConvertAccessibilityFrameToScreen(NSView *view, NSRect frame) {
         return;
     }
     _isProcessing = isProcessing;
+    [self updateIndicatorsAndRedraw];
+}
+
+// The tab leaves room for a visible indicator when it draws, so showing or hiding the indicator must
+// redraw it. Nothing else does when the tab's size stays the same, as in a vertical bar.
+- (void)updateIndicatorsAndRedraw {
+    const BOOL wasHidden = self.indicator.isHidden;
     [self updateIndicators];
+    if (self.indicator.isHidden != wasHidden) {
+        [self contentsDidChange];
+    }
 }
 
 - (void)updateIndicators {
-    if (![[self psmTabControlView] shouldShowActivityIndicators]) {
+    NSView<PSMTabBarControlProtocol> *control = [self psmTabControlView];
+    // -syncTabProgressBars would hide the indicator of a cell with a custom progress bar anyway.
+    // Deciding here keeps a progress tick from showing it only to hide it again, which would lay out
+    // the whole bar each time (see -updateIndicatorsAndRedraw).
+    if (![control shouldShowActivityIndicators] || [control shouldShowCustomProgressBarForTabCell:self]) {
         self.indicator.hidden = YES;
         self.indicator.animate = NO;
         return;

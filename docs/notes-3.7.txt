@@ -670,6 +670,10 @@ Bug Fixes:
   than the title bar, unlike the toolbelt. It
   now matches the title bar, and its tabs sit
   in a rounded track as at the top of a window.
+- In a tab bar on the left side of the window, a
+  tab's shortcut stayed where the activity
+  indicator had pushed it after the indicator
+  went away.
 - A floating hotkey window attached to an edge
   of the screen no longer shrinks to leave room
   for the Dock after you open and close a tab.

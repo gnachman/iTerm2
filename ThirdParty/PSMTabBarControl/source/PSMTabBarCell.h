@@ -26,6 +26,8 @@
 - (NSTabView *)tabView;
 - (BOOL)supportsMultiLineLabels;
 - (BOOL)shouldShowActivityIndicators;
+// A cell with a progress bar of the control's own keeps its indicator hidden.
+- (BOOL)shouldShowCustomProgressBarForTabCell:(PSMTabBarCell *)cell;
 - (BOOL)layoutDependsOnContentsOfCell:(PSMTabBarCell *)cell;
 // Redraws whatever shows the cell's contents.
 - (void)redrawCell:(PSMTabBarCell *)cell;
