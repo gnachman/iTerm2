@@ -2851,3 +2851,61 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Meanwhile:** the port keeps the registration on the default center, with a comment, and a test posts it there.
 - **Possible fix:** register on the workspace's center, after showing a stale occlusion value after a Space change.
 - **Found:** 2026-12-19, by the iTermWindowOcclusionChangeMonitor author, reading the code.
+
+## Three tests fail on upstream's Clone Session commits, noted 2026-12-20
+
+- **Where:** `BindingTests.testFirstResponderActions` (`ModernTests/BindingFirstResponderTable.swift`) and
+  `ProfileCommandWrappingTests.testSSHProfileWithShellIntegrationOffPassesTheFlag` /
+  `testSSHProfileWithShellIntegrationOnDoesNot` (`ModernTests/ProfileCommandWrappingTests.swift`).
+- **What:** the night's starting baseline (whole suite with `-nullability` on 9061d1385a, lane 9,
+  `tmp/sanitizers/runs/nullability-20261220-000209` there) failed exactly these three, nothing else. The Clone Session
+  commits added First Responder actions (`cloneSessionInFloatingPane:`, `cloneSessionInNewTab:` and others, implemented by
+  `PseudoTerminal`) without adding them to the recorded table; and 6ced1cb28 deliberately made the it2ssh path bare
+  when it needs no quoting (nushell and xonsh took the quoted path as a string), while the two tests still expect
+  `/it2ssh'` with a closing quote. Both are stale tests, not app bugs.
+- **Meanwhile:** a gate's whole suite failing on exactly these three is judged inherited (lifecycle.md section 5),
+  said in each commit message, until the test-only fix lands.
+- **Fixed:** 2026-12-20, test-only (`inherited-test-failures-2026-12-20 kind=tool`): the table has the lines the test
+  printed (also six Copy Special actions from 496fc6db8, implemented by `PTYTextView` and `iTermComposerTextView`),
+  and the two tests expect `programWordForLoginShell(_:)` of the it2ssh path.
+- **Found:** 2026-12-20, by the night's starting baseline.
+
+## Every `-nullability` run rebuilds the whole app and its tests, noted 2026-12-20 (withdrawn the same night)
+
+- **Where:** `tools/swift_migration/sanitizer_tests.sh`, which exports `TEST_RUNNER_UBSAN_OPTIONS` with a `log_path`
+  under a run directory named after the run's start time.
+- **What was claimed:** that the per-run `TEST_RUNNER_UBSAN_OPTIONS` reaches every build task's environment and makes
+  every run rebuild about 2,750 Swift tasks on an unchanged tree.
+- **Not so:** two runs in a row of `tools/run_tests.expect -nullability
+  ModernTests/iTermWindowOcclusionChangeMonitorTests` on an unchanged lane-4 at 9061d1385 (one queued job): the
+  first, after the lane's reset, built 2,794 SwiftCompile and 311 CompileC tasks in 314 seconds
+  (lane-4 `tmp/sanitizers/runs/nullability-20261220-041426`); the second built no CompileC task and only the three
+  module-level SwiftCompile tasks of an up-to-date build, in 82 seconds, and its test step compiled nothing
+  (`nullability-20261220-042048`), although its `TEST_RUNNER_UBSAN_OPTIONS` named a different run directory. The
+  lane's older runs agree: on 2026-12-19 a dozen runs in a row (`nullability-20261219-030408` onwards) built 3 tasks
+  each while both `TEST_RUNNER_UBSAN_OPTIONS` and `TEST_RUNNER_MEMUTIL_MUTATION` changed from run to run. The 82
+  seconds of an up-to-date build are xcodebuild's fixed work (176 ExecuteExternalTool, 86 CopyStringsFile, 7
+  CodeSign tasks and the like), not compiles.
+- **What the iTermStoplightHotbox runs saw:** their consecutive runs (`nullability-20261220-020141` to `-025857`)
+  recompiled every Swift file of iTerm2SharedARC and ModernTests and no Objective-C file, while the exported
+  environment differed only in the log path. Something in the Swift modules' inputs changed between those runs (not
+  established; a rewritten header reached only through the bridging header, or a Swift edit per mutation, would do
+  it). A mutation driver that keeps every mutation behind a run-time switch and touches no file between runs builds
+  once.
+- **Found:** 2026-12-20, by the iTermStoplightHotbox author; withdrawn 2026-12-20 by the sanitizer-tests-rebuild
+  author, from the runs above.
+
+## Opening Configure Status Bar passes nil to four nonnull parameters, noted 2026-12-20
+
+- **Where:** the setup screen's palette (`-[iTermStatusBarSetupViewController loadElements]` makes one component of
+  every kind without a session) and its `-awakeFromNib`.
+- **What:** a `-nullability` run that opens the real screen stops at each of these in turn:
+  `-[iTermStatusBarActionComponent action]` passes a nil dictionary to `-[iTermAction initWithDictionary:]`;
+  `iTermStatusBarGitComponent` passes a nil scope in its initializer; `iTermStatusBarHostnameComponent` passes a nil
+  scope through `initWithPath:configuration:scope:`; and `-[iTermStatusBarSetupViewController awakeFromNib]` passes a nil
+  color to `initializeColorWell:` when the layout has no colors. Every user who opens Configure Status Bar reaches them;
+  no crash was seen (the receivers tolerate nil), so they are sanitizer findings, not known user-visible faults.
+- **Meanwhile:** the status bar Cancel fix's tests use a subclass with an empty palette to avoid them.
+- **Possible fix:** a nullability unit for the four sites (make the parameters nullable where nil is legitimate, or
+  stop the nil earlier).
+- **Found:** 2026-12-20, by the author of the status bar Cancel fix, one queued run at a time.
