@@ -479,6 +479,7 @@ extern NSString *const iTermAdvancedSettingsDidChange;
 + (BOOL)restoreKeyModeAutomaticallyOnHostChange;
 + (BOOL)restoreWindowContents;
 + (BOOL)restoreWindowsWithinScreens;
++ (BOOL)restoreSpacesWithoutSystemState;
 + (BOOL)retinaInlineImages;
 + (BOOL)revealExportedSettingsAndData;
 + (BOOL)rightJustifyRTLLines;

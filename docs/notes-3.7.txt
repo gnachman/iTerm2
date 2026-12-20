@@ -426,3 +426,6 @@ Bug Fixes:
   the new tabs opened in a random order. Each
   selected profile now opens once, in list order.
   Fixed.
+- With “Restore windows to same Spaces” on,
+  windows go back to their Spaces even when
+  macOS kept no saved state (betas for now).
