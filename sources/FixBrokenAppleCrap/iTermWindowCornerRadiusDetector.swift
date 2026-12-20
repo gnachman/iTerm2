@@ -31,9 +31,17 @@ class iTermWindowCornerRadiusDetector: NSObject {
     private struct InFlightDetection {
         var windows: [WindowInfo]
         var completions: [(CGFloat, Bool) -> Void]
+        // How many attempts have failed since a window last joined.
+        var failedAttempts = 0
     }
 
     private static var inFlightDetections = MutableAtomicObject([String: InFlightDetection]())
+
+    // Attempts come 50, 100, 200, 400, 800 and 1600 ms apart. A radius needs
+    // two attempts in a row, so a window that is at rest within 1.5 s is
+    // measured: long enough to outlast a window server animation, during
+    // which captures are rejected.
+    private static let maxAttempts = 7
 
     @objc static func windowWillTransitionFullScreen(_ window: NSWindow) {
         RLog("windowWillTransitionFullScreen windowNumber=\(window.windowNumber)")
@@ -134,8 +142,12 @@ class iTermWindowCornerRadiusDetector: NSObject {
             if var existing = newDict[cacheKeyValue] {
                 // Add this window and completion to existing detection
                 DLog("detectCornerRadius merging request for key \(cacheKeyValue)")
-                existing.windows.append(windowInfo)
                 existing.completions.append(completion)
+                if !existing.windows.contains(where: { $0.windowID == windowID }) {
+                    existing.windows.append(windowInfo)
+                    // The new window may be animating; give it the full backoff.
+                    existing.failedAttempts = 0
+                }
                 newDict[cacheKeyValue] = existing
                 shouldStartDetection = false
             } else {
@@ -148,130 +160,96 @@ class iTermWindowCornerRadiusDetector: NSObject {
         }
 
         if shouldStartDetection {
-            startDetectionForCacheKey(cacheKeyValue)
+            attemptDetection(cacheKey: cacheKeyValue)
         }
     }
 
-    private static func startDetectionForCacheKey(_ cacheKeyValue: String) {
-        // Get the first available window info
-        guard let windowInfo = inFlightDetections.access({ $0[cacheKeyValue]?.windows.first }) else {
-            DLog("startDetectionForCacheKey no windows available for key \(cacheKeyValue)")
+    // Must be called on the main thread. Each attempt goes through the windows
+    // waiting under the key until it can measure one, so a window that cannot
+    // be measured, such as one in the Stage Manager strip, does not hold up
+    // one that can.
+    //
+    // A radius is used once two attempts in a row measure it for the same
+    // window. A window that grows past its size and back as it opens has the
+    // right size for a moment on the way, with a smaller corner.
+    // `unconfirmed` holds what the attempt before this one measured.
+    private static func attemptDetection(cacheKey cacheKeyValue: String,
+                                          unconfirmed: [CGWindowID: CGFloat] = [:]) {
+        var candidates: [(windowInfo: WindowInfo, expectedPixelSize: CGSize)] = []
+        for windowInfo in inFlightDetections.access({ $0[cacheKeyValue]?.windows ?? [] }) {
+            guard let window = windowInfo.window else {
+                continue
+            }
+            // Read on every attempt so that a resize between retries is not
+            // mistaken for a transformed capture.
+            candidates.append((windowInfo,
+                               CGSize(width: window.frame.width * windowInfo.backingScaleFactor,
+                                      height: window.frame.height * windowInfo.backingScaleFactor)))
+        }
+        candidates.sort { unconfirmed[$0.windowInfo.windowID] != nil && unconfirmed[$1.windowInfo.windowID] == nil }
+        guard !candidates.isEmpty else {
+            DLog("detectCornerRadius no windows left for key \(cacheKeyValue)")
+            finishDetection(forCacheKey: cacheKeyValue, radius: nil)
             return
         }
 
-        attemptDetection(attempt: 0,
-                         maxAttempts: 3,
-                         windowInfo: windowInfo,
-                         cacheKey: cacheKeyValue)
-    }
-
-    private static func attemptDetection(attempt: Int,
-                                          maxAttempts: Int,
-                                          windowInfo: WindowInfo,
-                                          cacheKey cacheKeyValue: String) {
-        // If window was deallocated, try next window
-        guard windowInfo.window != nil else {
-            DLog("detectCornerRadius window deallocated, trying next window for key \(cacheKeyValue)")
-            DispatchQueue.main.async {
-                tryNextWindow(forCacheKey: cacheKeyValue)
-            }
-            return
-        }
-
-        detectionQueue.async { [weak window = windowInfo.window] in
-            if let radius = detectRadius(windowID: windowInfo.windowID,
-                                          backingScaleFactor: windowInfo.backingScaleFactor) {
-                DispatchQueue.main.async {
-                    RLog("detectCornerRadius completed for key \(cacheKeyValue) radius=\(radius)")
-                    // Cache the result
-                    var cache = iTermUserDefaults.windowCornerRadiusCache ?? [:]
-                    cache[cacheKeyValue] = NSNumber(value: radius)
-                    iTermUserDefaults.windowCornerRadiusCache = cache
-
-                    // Call all completions and remove from in-flight
-                    var completions: [(CGFloat, Bool) -> Void] = []
-                    inFlightDetections.mutate { dict in
-                        var newDict = dict
-                        completions = newDict[cacheKeyValue]?.completions ?? []
-                        newDict.removeValue(forKey: cacheKeyValue)
-                        return newDict
-                    }
-                    for completion in completions {
-                        completion(radius, true)
-                    }
+        detectionQueue.async {
+            var measured: [CGWindowID: CGFloat] = [:]
+            for candidate in candidates {
+                let windowID = candidate.windowInfo.windowID
+                guard let radius = detectRadius(windowID: windowID,
+                                                 backingScaleFactor: candidate.windowInfo.backingScaleFactor,
+                                                 expectedPixelSize: candidate.expectedPixelSize) else {
+                    continue
                 }
-                return
-            }
-
-            // Detection failed for this attempt
-            let nextAttempt = attempt + 1
-            if nextAttempt >= maxAttempts {
-                // Max retries reached for this window, try next window
-                DispatchQueue.main.async {
-                    DLog("detectCornerRadius max retries for windowID \(windowInfo.windowID), trying next window")
-                    tryNextWindow(forCacheKey: cacheKeyValue)
-                }
-                return
-            }
-
-            // Schedule retry with exponential backoff: 50ms, 100ms, 200ms, ...
-            let delayMs = 50 * (1 << attempt)
-            DLog("detectCornerRadius attempt \(attempt + 1) failed for windowID \(windowInfo.windowID), retrying in \(delayMs)ms")
-
-            detectionQueue.asyncAfter(deadline: .now() + .milliseconds(delayMs)) { [weak window] in
-                // Check if window still exists
-                guard window != nil else {
+                measured[windowID] = radius
+                if unconfirmed[windowID] == radius {
                     DispatchQueue.main.async {
-                        tryNextWindow(forCacheKey: cacheKeyValue)
+                        RLog("detectCornerRadius completed for key \(cacheKeyValue) radius=\(radius)")
+                        var cache = iTermUserDefaults.windowCornerRadiusCache ?? [:]
+                        cache[cacheKeyValue] = NSNumber(value: radius)
+                        iTermUserDefaults.windowCornerRadiusCache = cache
+                        finishDetection(forCacheKey: cacheKeyValue, radius: radius)
                     }
                     return
                 }
-                attemptDetection(attempt: nextAttempt,
-                                 maxAttempts: maxAttempts,
-                                 windowInfo: windowInfo,
-                                 cacheKey: cacheKeyValue)
+                break
+            }
+
+            DispatchQueue.main.async {
+                var failedAttempts: Int? = nil
+                inFlightDetections.mutate { dict in
+                    var newDict = dict
+                    newDict[cacheKeyValue]?.failedAttempts += 1
+                    failedAttempts = newDict[cacheKeyValue]?.failedAttempts
+                    return newDict
+                }
+                guard let failedAttempts, failedAttempts < maxAttempts else {
+                    DLog("detectCornerRadius max retries for key \(cacheKeyValue)")
+                    finishDetection(forCacheKey: cacheKeyValue, radius: nil)
+                    return
+                }
+
+                // Retry with exponential backoff: 50ms, 100ms, 200ms, ...
+                let delayMs = 50 * (1 << (failedAttempts - 1))
+                DLog("detectCornerRadius attempt \(failedAttempts) gave no confirmed radius for key \(cacheKeyValue), retrying in \(delayMs)ms")
+                DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(delayMs)) {
+                    attemptDetection(cacheKey: cacheKeyValue, unconfirmed: measured)
+                }
             }
         }
     }
 
-    private static func tryNextWindow(forCacheKey cacheKeyValue: String) {
-        // Remove the first window (the one that failed) and try the next
-        var nextWindowInfo: WindowInfo? = nil
-        var completionsToFail: [(CGFloat, Bool) -> Void] = []
-
+    private static func finishDetection(forCacheKey cacheKeyValue: String, radius: CGFloat?) {
+        var completions: [(CGFloat, Bool) -> Void] = []
         inFlightDetections.mutate { dict in
             var newDict = dict
-            guard var detection = newDict[cacheKeyValue] else { return newDict }
-            if !detection.windows.isEmpty {
-                detection.windows.removeFirst()
-            }
-            // Find first window that's still alive
-            while let first = detection.windows.first {
-                if first.window != nil {
-                    newDict[cacheKeyValue] = detection
-                    nextWindowInfo = first
-                    return newDict
-                }
-                detection.windows.removeFirst()
-            }
-            // No more windows - extract completions and remove entry
-            completionsToFail = detection.completions
+            completions = newDict[cacheKeyValue]?.completions ?? []
             newDict.removeValue(forKey: cacheKeyValue)
             return newDict
         }
-
-        if let windowInfo = nextWindowInfo {
-            DLog("tryNextWindow starting detection with windowID \(windowInfo.windowID) for key \(cacheKeyValue)")
-            attemptDetection(attempt: 0,
-                             maxAttempts: 10,
-                             windowInfo: windowInfo,
-                             cacheKey: cacheKeyValue)
-        } else if !completionsToFail.isEmpty {
-            // No more windows to try, fail all completions
-            DLog("tryNextWindow no more windows for key \(cacheKeyValue), failing all completions")
-            for completion in completionsToFail {
-                completion(0, false)
-            }
+        for completion in completions {
+            completion(radius ?? 0, radius != nil)
         }
     }
 
@@ -286,9 +264,16 @@ class iTermWindowCornerRadiusDetector: NSObject {
     // MARK: - Private
 
     private static func detectRadius(windowID: CGWindowID,
-                                     backingScaleFactor: CGFloat) -> CGFloat? {
+                                     backingScaleFactor: CGFloat,
+                                     expectedPixelSize: CGSize) -> CGFloat? {
         guard let image = captureWindow(windowID: windowID) else {
             RLog("detectRadius failed - captureWindow returned nil for windowID=\(windowID)")
+            return nil
+        }
+        guard captureHasWindowSize(imageWidth: image.width,
+                                   imageHeight: image.height,
+                                   expectedPixelSize: expectedPixelSize) else {
+            RLog("detectRadius failed - captured \(image.width)x\(image.height) but expected \(expectedPixelSize) for windowID=\(windowID)")
             return nil
         }
 
@@ -327,6 +312,20 @@ class iTermWindowCornerRadiusDetector: NSObject {
         return radius
     }
 
+    /// While the window server animates a window (Stage Manager moving it
+    /// between the strip and the stage, for example) the capture shows the
+    /// window as it is drawn at that moment, scaled, and its corner measures
+    /// larger or smaller than the real one.
+    static func captureHasWindowSize(imageWidth: Int,
+                                     imageHeight: Int,
+                                     expectedPixelSize: CGSize) -> Bool {
+        // A frame whose size in pixels is not a whole number is captured
+        // rounded, so the two can differ by up to a pixel.
+        let tolerance = 1.0
+        return (abs(CGFloat(imageWidth) - expectedPixelSize.width) <= tolerance &&
+                abs(CGFloat(imageHeight) - expectedPixelSize.height) <= tolerance)
+    }
+
     /// Measure the window corner radius (in points) from a premultiplied-RGBA
     /// crop whose origin (0, 0) is the window's top-left corner.
     ///
@@ -338,7 +337,11 @@ class iTermWindowCornerRadiusDetector: NSObject {
     /// window (a 10% window's interior alpha is only ~25) and made detection fail
     /// there entirely. Instead, threshold each row relative to that row's peak
     /// alpha: the 50%-of-peak crossing is the antialiased mask boundary at any
-    /// opacity. Returns nil if too few edge points are found to fit a circle.
+    /// opacity. Returns nil if too few edge points are found to fit a circle, or
+    /// if the mask boundary never meets the left edge of the crop: then the crop
+    /// does not start at the window's corner (an animating window can be drawn
+    /// inset from the capture's origin) or the corner is larger than the crop,
+    /// and the fit would not be a measurement of the corner.
     static func cornerRadiusInPoints(premultipliedRGBA rgba: [UInt8],
                                      cornerSize: Int,
                                      backingScaleFactor: CGFloat) -> CGFloat? {
@@ -352,6 +355,7 @@ class iTermWindowCornerRadiusDetector: NSObject {
         // window (nothing but transparent fringe) and skipped.
         let minimumPeakAlpha = 8
         var edgePoints: [(x: Double, y: Double)] = []
+        var reachedStraightEdge = false
 
         for y in 0..<cornerSize {
             var peak = 0
@@ -373,11 +377,12 @@ class iTermWindowCornerRadiusDetector: NSObject {
             }
             // Stop when we reach x=0 - we've passed the curved portion.
             if let lastPoint = edgePoints.last, lastPoint.x == 0 {
+                reachedStraightEdge = true
                 break
             }
         }
 
-        guard edgePoints.count >= 3 else {
+        guard reachedStraightEdge, edgePoints.count >= 3 else {
             return nil
         }
 

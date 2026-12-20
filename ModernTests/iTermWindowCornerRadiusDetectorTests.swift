@@ -19,14 +19,18 @@ final class iTermWindowCornerRadiusDetectorTests: XCTestCase {
     /// `interiorAlpha`; pixels in the cut corner (outside the quarter circle
     /// centered at (radius, radius)) are fully transparent. A one-pixel
     /// antialiased ramp is applied along the boundary to mimic a real capture.
+    /// With `inset` n the window's corner sits at (n, n) instead of (0, 0), and
+    /// the n rows above it and the n columns to its left are fully transparent.
+    /// A capture of a window that Stage Manager is animating looks like this.
     private func makeCornerBuffer(cornerSize: Int,
                                   radius: Double,
-                                  interiorAlpha: Int) -> [UInt8] {
+                                  interiorAlpha: Int,
+                                  inset: Int = 0) -> [UInt8] {
         var rgba = [UInt8](repeating: 0, count: cornerSize * cornerSize * 4)
-        for y in 0..<cornerSize {
-            for x in 0..<cornerSize {
-                let fx = Double(x)
-                let fy = Double(y)
+        for y in inset..<cornerSize {
+            for x in inset..<cornerSize {
+                let fx = Double(x - inset)
+                let fy = Double(y - inset)
                 // Coverage of the window mask at this pixel, in [0, 1].
                 let coverage: Double
                 if fx >= radius || fy >= radius {
@@ -56,10 +60,12 @@ final class iTermWindowCornerRadiusDetectorTests: XCTestCase {
     private func detect(radius: Double,
                         interiorAlpha: Int,
                         cornerSize: Int = 50,
-                        scale: CGFloat = 1.0) -> CGFloat? {
+                        scale: CGFloat = 1.0,
+                        inset: Int = 0) -> CGFloat? {
         let buffer = makeCornerBuffer(cornerSize: cornerSize,
                                       radius: radius,
-                                      interiorAlpha: interiorAlpha)
+                                      interiorAlpha: interiorAlpha,
+                                      inset: inset)
         return iTermWindowCornerRadiusDetector.cornerRadiusInPoints(
             premultipliedRGBA: buffer,
             cornerSize: cornerSize,
@@ -142,6 +148,40 @@ final class iTermWindowCornerRadiusDetectorTests: XCTestCase {
             cornerSize: 50,
             backingScaleFactor: 0.0)
         XCTAssertNil(detected)
+    }
+
+    func testWindowInsetFromCaptureOriginReturnsNil() {
+        // Stage Manager moving a window between the strip and the stage draws
+        // it a few pixels inside the capture.
+        XCTAssertNil(detect(radius: 32, interiorAlpha: 255, inset: 3))
+        XCTAssertNil(detect(radius: 32, interiorAlpha: 255, inset: 1))
+    }
+
+    func testCornerLargerThanCropReturnsNil() {
+        XCTAssertNil(detect(radius: 60, interiorAlpha: 255, cornerSize: 50))
+    }
+
+    // MARK: - Capture size
+
+    func testCaptureOfUntransformedWindowHasWindowSize() {
+        let size = CGSize(width: 2650, height: 1832)
+        XCTAssertTrue(iTermWindowCornerRadiusDetector.captureHasWindowSize(
+            imageWidth: 2650, imageHeight: 1832, expectedPixelSize: size))
+        let fractional = CGSize(width: 2650.5, height: 1832)
+        XCTAssertTrue(iTermWindowCornerRadiusDetector.captureHasWindowSize(
+            imageWidth: 2650, imageHeight: 1832, expectedPixelSize: fractional))
+        XCTAssertTrue(iTermWindowCornerRadiusDetector.captureHasWindowSize(
+            imageWidth: 2651, imageHeight: 1832, expectedPixelSize: fractional))
+    }
+
+    func testCaptureOfScaledWindowDoesNotHaveWindowSize() {
+        let size = CGSize(width: 2650, height: 1832)
+        // In the Stage Manager strip.
+        XCTAssertFalse(iTermWindowCornerRadiusDetector.captureHasWindowSize(
+            imageWidth: 286, imageHeight: 312, expectedPixelSize: size))
+        // Near the end of the animation back to the stage.
+        XCTAssertFalse(iTermWindowCornerRadiusDetector.captureHasWindowSize(
+            imageWidth: 2646, imageHeight: 1832, expectedPixelSize: size))
     }
 
     // MARK: - Fallback radius
