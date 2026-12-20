@@ -103,7 +103,6 @@
 #import "iTermKeyMappingViewController.h"
 #import "iTermLaunchServices.h"
 #import "iTermPreferences.h"
-#import "iTermPreferencesSearchEngineResultsWindowController.h"
 #import "iTermRemotePreferences.h"
 #import "iTermSearchableViewController.h"
 #import "iTermUserDefaults.h"
