@@ -77,6 +77,7 @@ final class AppearanceGeneralPage: SettingsPage {
                         .item(LocalizedStringResource("Settings.Appearance.General.TabBarLeft", defaultValue: "Left", comment: "Tab bar location: left side of the window"), tag: 2),
                         .item(LocalizedStringResource("Settings.Appearance.General.TabBarRight", defaultValue: "Right", comment: "Tab bar location: right side of the window"), tag: 3),
                      ], style: .segmented)
+                        .matchesPopupWidths()
                         .onChange(AppearanceChange.refresh)),
                 .row(LocalizedStringResource("Settings.Appearance.General.StatusBarLocation",
                                              defaultValue: "Status bar location:",
@@ -85,6 +86,7 @@ final class AppearanceGeneralPage: SettingsPage {
                         .item(LocalizedStringResource("Settings.Appearance.General.StatusBarTop", defaultValue: "Top", comment: "Status bar location: top of the session"), tag: 0),
                         .item(LocalizedStringResource("Settings.Appearance.General.StatusBarBottom", defaultValue: "Bottom", comment: "Status bar location: bottom of the session"), tag: 1),
                      ], style: .segmented)
+                        .matchesPopupWidths()
                         .onChange(AppearanceChange.refresh)),
                 // How a window looks with the settings above, in the default profile's colors.
                 .custom(id: "appearance.themePreview") { _ in AppearanceThemePreview() }

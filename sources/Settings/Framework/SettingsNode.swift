@@ -384,6 +384,9 @@ struct SettingsNode {
     /// The name search and the setting picker use, if not the control's title or row label.
     var displayName: SettingsText?
     var unsearchable = false
+    /// A segmented control on a titled row of its own that's as wide as the widest of its group's
+    /// pop-ups and others like it, its segments sharing the width evenly, so their edges line up.
+    var matchesPopupWidths = false
     /// More words that find this control's search document, as the classic window's tooltips and
     /// labels around a control did.
     var searchKeywords = [SettingsText]()
@@ -952,6 +955,9 @@ extension SettingsNode {
 
     /// Not found by searching Settings.
     func unsearchable(_ value: Bool = true) -> Self { with { $0.unsearchable = value } }
+
+    /// Makes a segmented control as wide as its group's pop-ups (see `matchesPopupWidths`).
+    func matchesPopupWidths(_ value: Bool = true) -> Self { with { $0.matchesPopupWidths = value } }
 
     /// More words that find this control in search.
     func searchKeywords(_ keywords: [LocalizedStringResource]) -> Self {

@@ -817,6 +817,12 @@ private struct Builder {
                 if built[0].control is SettingsFormPopUpButton {
                     group.widthMatched.append(built[0].control)
                     group.popupRows.append((control: built[0].control, title: title, rowView: row.view, indent: indent))
+                } else if let segmented = built[0].control as? SettingsFormSegmentedControl,
+                          built[0].visit.node.matchesPopupWidths {
+                    // Lined up as a pop-up is. Any room beyond its labels' goes to every segment alike.
+                    segmented.segmentDistribution = .fillEqually
+                    group.widthMatched.append(segmented)
+                    group.popupRows.append((control: segmented, title: title, rowView: row.view, indent: indent))
                 } else if let matching = built[0].control as? SettingsFormWidthMatchingView {
                     group.widthMatched += matching.widthMatchedControls
                 }

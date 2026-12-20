@@ -53,6 +53,29 @@ final class AppearanceThemePreviewTests: XCTestCase {
         XCTAssertEqual(preview.configuration?.theme, .TAB_STYLE_LIGHT)
     }
 
+    /// The theme pop-up and the two location controls are all as wide as the widest of them, so
+    /// their edges line up, and no wider.
+    func testThemeAndLocationControlsShareTheWidestWidth() throws {
+        let context = context()
+        let form = SettingsFormRenderer(context: context).render(AppearanceGeneralPage().define())
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 700, height: 900),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = form.view
+        form.refresh(in: context)
+        form.view.layoutSubtreeIfNeeded()
+        let controls = try [theme, tabPosition, statusBarPosition].map { try XCTUnwrap(form.control(for: $0), $0.name) }
+        let frames = controls.map { form.view.convert($0.frame, from: $0.superview) }
+        let widest = controls.map(\.intrinsicContentSize.width).max() ?? 0
+        for (control, frame) in zip(controls, frames) {
+            XCTAssertEqual(frame.width, widest, accuracy: 1, "\(control)")
+            XCTAssertEqual(frame.maxX, frames[0].maxX, accuracy: 0.5, "\(control)")
+        }
+        let tabs = try XCTUnwrap(controls[1] as? NSSegmentedControl)
+        XCTAssertEqual(tabs.segmentDistribution, .fillEqually, "The segments share the extra width")
+    }
+
     /// The page redraws the preview when a setting it shows changes, wherever it's changed.
     func testPageDependsOnWhatThePreviewShows() {
         let form = SettingsFormRenderer(context: FakeSettingsConditionContext()).render(AppearanceGeneralPage().define())
