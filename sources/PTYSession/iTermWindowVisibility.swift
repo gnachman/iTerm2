@@ -14,7 +14,8 @@ final class WindowVisibility: NSObject {
     /// cases, so busy sessions there used to draw at full rate. The occlusion state covers
     /// them; partial occlusion still counts as visible. Whoever uses this must redraw on
     /// NSWindowDidChangeOcclusionStateNotification, because a window can become visible again
-    /// without any other event.
+    /// without any other event, and check again on NSWindowDidDeminiaturizeNotification, because
+    /// isMiniaturized can still be YES when the occlusion notification comes.
     @objc(windowShowsContent:)
     static func windowShowsContent(_ window: NSWindow?) -> Bool {
         guard let window else {

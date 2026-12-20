@@ -1296,6 +1296,12 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
                                                  selector:@selector(windowOcclusionStateDidChange:)
                                                      name:NSWindowDidChangeOcclusionStateNotification
                                                    object:nil];
+        // The occlusion notification can come while isMiniaturized is still YES, which would
+        // leave a deminiaturized window at the background cadence.
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(windowOcclusionStateDidChange:)
+                                                     name:NSWindowDidDeminiaturizeNotification
+                                                   object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(autoComposerDidChange:)
                                                      name:iTermAutoComposerDidChangeNotification
@@ -9477,12 +9483,13 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
 }
 
 // Fires on orderOut/orderFront (e.g., a hotkey window being hidden or revealed), which do not go
-// through the miniaturize or tab-selection paths that normally poke the cadence controller.
+// through the miniaturize or tab-selection paths that normally poke the cadence controller. Also
+// called for NSWindowDidDeminiaturizeNotification.
 - (void)windowOcclusionStateDidChange:(NSNotification *)notification {
     if (notification.object != self.view.window) {
         return;
     }
-    DLog(@"windowOcclusionStateDidChange for %@", self);
+    DLog(@"%@ for %@", notification.name, self);
     [_cadenceController changeCadenceIfNeeded];
     if (self.view.window.occlusionState & NSWindowOcclusionStateVisible) {
         // Ensure the content is fresh the moment the window is revealed rather than waiting for
