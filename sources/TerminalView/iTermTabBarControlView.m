@@ -35,6 +35,7 @@ typedef NS_ENUM(NSInteger, iTermTabBarFlashState) {
 
 @implementation iTermTabBarControlView {
     iTermDelayedPerform *_flashDelayedPerform;  // weak
+    BOOL _useTahoeStyleTabs;
 }
 
 - (instancetype)initWithFrame:(NSRect)frameRect {
@@ -45,6 +46,7 @@ typedef NS_ENUM(NSInteger, iTermTabBarFlashState) {
         // This used to depend on job but it's too difficult to do now that different sessions might
         // have different title formats.
         self.ignoreTrailingParentheticalsForSmartTruncation = YES;
+        _useTahoeStyleTabs = [iTermAdvancedSettingsModel useTahoeStyleTabs];
         if (@available(macOS 26, *)) {
             if (![iTermAdvancedSettingsModel useSequoiaStyleTabs]) {
                 self.height =  PSMTahoeTabStyle.horizontalTabBarHeight;
@@ -383,6 +385,17 @@ typedef NS_ENUM(NSInteger, iTermTabBarFlashState) {
 }
 
 - (void)advancedSettingsDidChange:(NSNotification *)notification {
+    if (@available(macOS 27, *)) {
+        const BOOL useTahoeStyleTabs = [iTermAdvancedSettingsModel useTahoeStyleTabs];
+        if (_useTahoeStyleTabs != useTahoeStyleTabs) {
+            _useTahoeStyleTabs = useTahoeStyleTabs;
+            if ([self.style isKindOfClass:[PSMTahoeTabStyle class]]) {
+                // The style object stays the same, but the cell margins and the
+                // vertical search field’s alignment both need to be laid out again.
+                [self setStyle:self.style];
+            }
+        }
+    }
     [self syncTabProgressBars];
 }
 

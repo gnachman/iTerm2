@@ -205849,6 +205849,270 @@
         }
       }
     },
+    "AdvancedSetting.useTahoeStyleTabs" : {
+      "comment" : "Advanced setting to use the tab appearance from macOS 26 Tahoe",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vols utilitzar pestanyes d’estil Tahoe al macOS 27 i versions posteriors?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používat v macOS 27 a novějších panely ve stylu Tahoe?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brug faner i Tahoe-stil i macOS 27 og nyere?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabs im Tahoe-Stil unter macOS 27 und neuer verwenden?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χρήση καρτελών τύπου Tahoe στο macOS 27 και σε νεότερες εκδόσεις;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use Tahoe-style tabs on macOS 27 and later?"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Tahoe-style tabs on macOS 27 and later?"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Tahoe-style tabs on macOS 27 and later?"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Tahoe-style tabs on macOS 27 and later?"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Tahoe-style tabs on macOS 27 and later?"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use Tahoe-style tabs on macOS 27 and later?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Usar pestañas de estilo Tahoe en macOS 27 y versiones posteriores?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Usar pestañas de estilo Tahoe en macOS 27 y versiones posteriores?"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Usar pestañas de estilo Tahoe en macOS 27 y versiones posteriores?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Käytetäänkö Tahoe-tyylisiä välilehtiä macOS 27:ssä ja uudemmissa versioissa?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser les onglets de style Tahoe sous macOS 27 et versions ultérieures ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser les onglets de style Tahoe sous macOS 27 et versions ultérieures?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27 और बाद के संस्करणों में Tahoe शैली के टैब इस्तेमाल करें?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koristiti kartice u stilu sustava Tahoe u sustavu macOS 27 i novijim verzijama?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tahoe stílusú lapok használata a macOS 27-es és újabb verzióiban?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan tab bergaya Tahoe di macOS 27 dan versi lebih baru?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usare i pannelli in stile Tahoe su macOS 27 e versioni successive?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27以降でTahoeスタイルのタブを使用しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27 이상에서 Tahoe 스타일 탭을 사용하겠습니까?"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gunakan tab gaya Tahoe dalam macOS 27 dan versi lebih baharu?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruk faner i Tahoe-stil i macOS 27 og nyere?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabbladen in Tahoe-stijl gebruiken in macOS 27 en nieuwer?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Używać kart w stylu Tahoe w macOS 27 i nowszych wersjach?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar abas no estilo Tahoe no macOS 27 e posteriores?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar separadores no estilo Tahoe no macOS 27 e posteriores?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folosiți file în stil Tahoe în macOS 27 și versiunile ulterioare?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать вкладки в стиле Tahoe в macOS 27 и более поздних версиях?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Používať taby v štýle Tahoe v systéme macOS 27 a novších verziách?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ali naj se v sistemu macOS 27 in novejših različicah uporabijo zavihki v slogu Tahoe?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Använda flikar i Tahoe-stil i macOS 27 och senare?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้แถบสไตล์ Tahoe ใน macOS 27 ขึ้นไปหรือไม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27 ve sonrasında Tahoe tarzı sekmeler kullanılsın mı?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використовувати вкладки у стилі Tahoe в macOS 27 і новіших версіях?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dùng tab kiểu Tahoe trên macOS 27 trở lên?"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 macOS 27 及更高版本中使用 Tahoe 样式的标签页？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 macOS 27 及更新版本中使用 Tahoe 風格的分頁？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 macOS 27 及更高版本中使用 Tahoe 风格的标签页？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 macOS 27 及更新版本中使用 Tahoe 風格的標籤頁？"
+          }
+        }
+      }
+    },
     "AdvancedSetting.useTaskIOMonitors" : {
       "comment" : "Advanced setting: useTaskIOMonitors",
       "extractionState" : "extracted_with_value",

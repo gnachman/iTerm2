@@ -12,6 +12,15 @@ fileprivate let kPSMMetalObjectCounterRadius: CGFloat = 7.0
 fileprivate let kPSMMetalCounterMinWidth: CGFloat = 20
 fileprivate let PSMTahoeTabStyleDebuggingEnabled: Bool = false
 
+// Keep layout and drawing on the same version of the Tahoe style. The
+// Sequoia override is handled earlier, when iTermTheme chooses the style.
+private var usesMacOS27TabStyle: Bool {
+    if #available(macOS 27, *) {
+        return !iTermAdvancedSettingsModel.useTahoeStyleTabs()
+    }
+    return false
+}
+
 @objc
 @available(macOS 26, *)
 class PSMTahoeTabStyle: NSObject, PSMTabStyle {
@@ -284,7 +293,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     // container's ends don't move with the tab bar's insets (see
     // clippingPath(rect:)), so neither does this.
     private var marginInsideContainer: Float? {
-        if #available(macOS 27, *), _orientation == .horizontalOrientation {
+        if usesMacOS27TabStyle, _orientation == .horizontalOrientation {
             return Float(containerSideInset - 0.5 + 2)
         }
         return nil
@@ -808,10 +817,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     /// macOS 27 casts no shadow around the selected tab; its outline darkens
     /// along the bottom edge instead (see drawCellOutline).
     static var drawsDropShadow: Bool {
-        if #available(macOS 27, *) {
-            return false
-        }
-        return true
+        return !usesMacOS27TabStyle
     }
 
     func drawDropShadow(cell: PSMTabBarCell) {
@@ -896,10 +902,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     private static let verticalTrackPadding = CGFloat(2)
 
     private var verticalBarHasTrack: Bool {
-        if #available(macOS 27, *) {
-            return true
-        }
-        return false
+        return usesMacOS27TabStyle
     }
 
     private var verticalTabSideInset: CGFloat {
@@ -1020,7 +1023,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                                    width: rect.width - containerSideInset * 2 + 1,
                                    height: height).insetBy(dx: insetX, dy: insetY)
             let radius = max(0, min(container.height / 2.0, maximumCornerRadius))
-            if #available(macOS 27, *), radius >= container.height / 2 - 0.001 {
+            if usesMacOS27TabStyle, radius >= container.height / 2 - 0.001 {
                 return PSMTahoeStadiumEnd.bar.path(in: container)
             }
             return NSBezierPath(roundedRect: container, xRadius: radius, yRadius: radius)
@@ -1058,7 +1061,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             ring.windingRule = .evenOdd
             trackRimColor.set()
             ring.fill()
-        } else if #available(macOS 27, *), horizontal, let trackRimColor {
+        } else if usesMacOS27TabStyle, horizontal, let trackRimColor {
             // macOS 27 rims the bar with a 0.5pt line just inside its edge,
             // a little dimmer around the rounded ends.
             let outline = clippingPath(rect: rect)
@@ -1089,7 +1092,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     }
     
     class var backgroundColor: NSColor {
-        if #available(macOS 27, *) {
+        if usesMacOS27TabStyle {
             return NSColor(displayP3Red: 232.0 / 255.0, green: 232.0 / 255.0, blue: 232.0 / 255.0, alpha: 1.0)
         }
         return NSColor(white: 0.9, alpha: 1.0)
@@ -1774,7 +1777,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     }
 
     var dividerColor: NSColor {
-        if #available(macOS 27, *) {
+        if usesMacOS27TabStyle {
             return NSColor(displayP3Red: 204.0 / 255.0, green: 204.0 / 255.0, blue: 204.0 / 255.0, alpha: 1.0)
         }
         return NSColor(displayP3Red: 205.0 / 255.0, green: 205.0 / 255.0, blue: 205.0 / 255.0, alpha: 1.0)
@@ -1803,7 +1806,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         }
         dividerColor.set()
         let rect: NSRect
-        if #available(macOS 27, *) {
+        if usesMacOS27TabStyle {
             // Centered in the bar, 16pt tall in a standard one.
             rect = NSRect(x: leftCell.frame.maxX,
                           y: leftCell.frame.minY + 6,
@@ -1941,7 +1944,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         // On macOS 27 an unselected tab that isn't under the mouse is just the
         // bar, so leave the bar (and its rim) showing.
         let drawsFill: Bool
-        if #available(macOS 27, *) {
+        if usesMacOS27TabStyle {
             drawsFill = selected || isHighlighted
         } else {
             drawsFill = true
@@ -2000,7 +2003,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     }
     
     func drawCellOutline(path: NSBezierPath, rect: NSRect) {
-        if #available(macOS 27, *) {
+        if usesMacOS27TabStyle {
             if !usesSelectedTabEdgeImage(rect: rect) {
                 drawModernEdge(modernEdge, rect: rect)
             }
@@ -2020,7 +2023,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     // an image measured from the system's own tab bar (see
     // drawSelectedTabEdgeImage). Other shapes draw it in code.
     private func usesSelectedTabEdgeImage(rect: NSRect) -> Bool {
-        guard #available(macOS 27, *),
+        guard usesMacOS27TabStyle,
               selectedTabEdgeImageStrip != nil,
               Self.selectedTabEdgeImage != nil,
               abs(rect.height - PSMTahoeSelectedTabEdgeStrip.pillHeight) < 0.01,
@@ -2080,7 +2083,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     /// stadium gets the system's stadium ends, so shapes drawn around or
     /// inside a tab follow its curve.
     func roundedPath(_ rect: NSRect, radius: CGFloat) -> NSBezierPath {
-        guard #available(macOS 27, *),
+        guard usesMacOS27TabStyle,
               rect.width > 0,
               rect.height > 0,
               radius >= rect.height / 2 - 0.001 else {
@@ -2093,7 +2096,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     func pillEndLength(for rect: NSRect, inset: CGFloat = 0) -> CGFloat {
         let shrunk = rect.insetBy(dx: inset, dy: inset)
         let radius = max(0, pillCornerRadius(for: rect) - inset)
-        if #available(macOS 27, *), radius >= shrunk.height / 2 - 0.001 {
+        if usesMacOS27TabStyle, radius >= shrunk.height / 2 - 0.001 {
             return min(shrunk.height / 2 * PSMTahoeStadiumEnd.selectedTab.length, shrunk.width / 2)
         }
         return radius
@@ -2354,7 +2357,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     class func textColorDefaultSelected(_ selected: Bool,
                                         backgroundColor: NSColor?,
                                         windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
-        if #available(macOS 27, *) {
+        if usesMacOS27TabStyle {
             // Measured from macOS 27 system window tabs. In an active window,
             // the selected (39) and non-selected (117) titles match
             // Terminal.app, measured in P3.
@@ -2431,7 +2434,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
 
     @objc func backgroundColorSelected(_ selected: Bool, highlightAmount: CGFloat) -> NSColor {
         if selected {
-            if #available(macOS 27, *) {
+            if usesMacOS27TabStyle {
                 // Measured from macOS 27 system tab bars: nearly white when
                 // active and a touch darker when inactive. Hovering over the
                 // selected tab doesn't change it.
@@ -2440,7 +2443,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             }
             return NSColor(white: 0.97, alpha: 1.0)
         } else {
-            if #available(macOS 27, *), highlightAmount > 0 {
+            if usesMacOS27TabStyle, highlightAmount > 0 {
                 return NSColor(displayP3Red: 220.0 / 255.0, green: 220.0 / 255.0, blue: 220.0 / 255.0, alpha: 1.0)
             }
             if highlightAmount > 0 {
@@ -3249,7 +3252,7 @@ class PSMTahoeDarkTabStyle: PSMTahoeTabStyle {
     }
     
     override class var backgroundColor: NSColor {
-        if #available(macOS 27, *) {
+        if usesMacOS27TabStyle {
             return NSColor(displayP3Red: 64.0 / 255.0, green: 64.0 / 255.0, blue: 64.0 / 255.0, alpha: 1.0)
         }
         return NSColor(displayP3Red: 0.17,
@@ -3268,7 +3271,7 @@ class PSMTahoeDarkTabStyle: PSMTahoeTabStyle {
 
     override func backgroundColorSelected(_ selected: Bool, highlightAmount: CGFloat) -> NSColor {
         if selected {
-            if #available(macOS 27, *) {
+            if usesMacOS27TabStyle {
                 // Measured from macOS 27 system tab bars, where the selected
                 // tab is darker than the bar behind it and darker still when
                 // the window is inactive. Hovering over it doesn't change it.
@@ -3286,7 +3289,7 @@ class PSMTahoeDarkTabStyle: PSMTahoeTabStyle {
                            blue:         87.0 / 255.0,
                            alpha:        1.0)
         } else {
-            if #available(macOS 27, *), highlightAmount > 0 {
+            if usesMacOS27TabStyle, highlightAmount > 0 {
                 return NSColor(displayP3Red: 75.0 / 255.0, green: 75.0 / 255.0, blue: 75.0 / 255.0, alpha: 1.0)
             }
             if highlightAmount > 0 {
@@ -3303,7 +3306,7 @@ class PSMTahoeDarkTabStyle: PSMTahoeTabStyle {
     override class func textColorDefaultSelected(_ selected: Bool,
                                                  backgroundColor: NSColor?,
                                                  windowIsMainAndAppIsActive mainAndActive: Bool) -> NSColor {
-        if #available(macOS 27, *) {
+        if usesMacOS27TabStyle {
             // Measured from macOS 27 system window tabs. In an active window,
             // the non-selected title (176) matches Terminal.app, measured in
             // P3. Screenshots on an XDR display read darker unless converted.
@@ -3343,7 +3346,7 @@ class PSMTahoeDarkTabStyle: PSMTahoeTabStyle {
     }
     
     override func drawCellOutline(path: NSBezierPath, rect: NSRect) {
-        if #available(macOS 27, *) {
+        if usesMacOS27TabStyle {
             // These cap images are opaque and would hide the darker fill, so
             // macOS 27 uses the base class's edge instead: the measured image
             // for a standard-height tab, or modernEdge in code otherwise.
@@ -3431,7 +3434,7 @@ class PSMTahoeDarkTabStyle: PSMTahoeTabStyle {
     }()
     
     override var dividerColor: NSColor {
-        if #available(macOS 27, *) {
+        if usesMacOS27TabStyle {
             return NSColor(displayP3Red: 87.0 / 255.0, green: 87.0 / 255.0, blue: 87.0 / 255.0, alpha: 1.0)
         }
         return NSColor(displayP3Red: 38.0 / 255.0, green: 38.0 / 255.0, blue: 38.0 / 255.0, alpha: 1.0)
@@ -3511,7 +3514,7 @@ class PSMTahoeDarkHighContrastTabStyle: PSMTahoeDarkTabStyle {
     
     override func backgroundColorSelected(_ selected: Bool, highlightAmount: CGFloat) -> NSColor {
         if selected {
-            if #available(macOS 27, *) {
+            if usesMacOS27TabStyle {
                 // macOS 27 draws the selected tab darker than the bar behind
                 // it. This bar is nearly black already, so the tab is black
                 // and lightens a little on hover.
