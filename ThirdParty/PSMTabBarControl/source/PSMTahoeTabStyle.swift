@@ -642,7 +642,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             frame.origin.y = containerTopInset
             frame.size.height = generic.height - 1
         } else {
-            frame = frame.insetBy(dx: 4, dy: 0)
+            frame = frame.insetBy(dx: verticalTabSideInset, dy: 0)
             // A group header row can be shorter than tab rows made tall by
             // rich tab content, and a collapsed group's chip taller. Keep the
             // cell's own height so it doesn't overlap its neighbors.
@@ -887,6 +887,79 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         tabBar?.insets.top ?? 0.0
     }
     let containerBottomInset = CGFloat(0)
+
+    // On macOS 27 a vertical bar's tabs sit in a track, as a horizontal bar's
+    // do. The track is this far in from the bar's sides. Its top is at the
+    // bar's top inset, where the first tab begins, and it ends just below the
+    // last tab, or this far above the bar's bottom when the tabs fill the bar.
+    private static let verticalTrackInset = CGFloat(6)
+    // Between the track's edge and a tab's pill, as in a horizontal bar.
+    private static let verticalTrackPadding = CGFloat(2)
+
+    private var verticalBarHasTrack: Bool {
+        if #available(macOS 27, *) {
+            return true
+        }
+        return false
+    }
+
+    private var verticalTabSideInset: CGFloat {
+        return verticalBarHasTrack ? Self.verticalTrackInset + Self.verticalTrackPadding : 4
+    }
+
+    @objc func bottomMarginForVerticalTabBarControl() -> CGFloat {
+        return verticalBarHasTrack ? Self.verticalTrackInset : 0
+    }
+
+    @objc func topAccessoryViewSideMarginForVerticalTabBarControl() -> CGFloat {
+        // Line up with the track's sides. Without one, keep the default.
+        return verticalBarHasTrack ? Self.verticalTrackInset : -1
+    }
+
+    // Where the last visible tab ends, or nil when no tab shows.
+    private var verticalTabsMaxY: CGFloat? {
+        let cells = (tabBar?.cells() as? [PSMTabBarCell]) ?? []
+        return cells.filter { !$0.isInOverflowMenu && !$0.isHiddenByCollapse && $0.frame.height > 0 }
+            .map { $0.frame.maxY }
+            .max()
+    }
+
+    /// Where a vertical bar drawn in `rect` puts its track, given where its
+    /// last visible tab ends. Nil when no tab shows: then there is no track.
+    func verticalTrackRect(in rect: NSRect, tabsMaxY: CGFloat?) -> NSRect? {
+        guard let tabsMaxY else {
+            return nil
+        }
+        let inset = Self.verticalTrackInset
+        // A pill ends 1pt above its cell's bottom (see backgroundRect(for:)).
+        let bottom = min(rect.maxY - inset, tabsMaxY - 1 + Self.verticalTrackPadding)
+        let track = NSRect(x: rect.minX + inset,
+                           y: containerTopInset,
+                           width: rect.width - inset * 2,
+                           height: bottom - containerTopInset)
+        guard track.width > 0, track.height > 0 else {
+            return nil
+        }
+        return track
+    }
+
+    // The vertical bar's track, or nil when it has none. Empty when no tab shows.
+    private func verticalTrackPath(rect: NSRect, insetX: CGFloat, insetY: CGFloat) -> NSBezierPath? {
+        guard verticalBarHasTrack else {
+            return nil
+        }
+        guard let track = verticalTrackRect(in: rect, tabsMaxY: verticalTabsMaxY)?.insetBy(dx: insetX, dy: insetY),
+              track.width > 0, track.height > 0 else {
+            return NSBezierPath()
+        }
+        // Concentric with the tabs' pills (see backgroundRect(for:)), which
+        // are the cell less 4pt tall and verticalTrackPadding inside the track.
+        let pillRadius = pillCornerRadius(for: NSRect(x: 0, y: 0, width: track.width, height: tabBarHeight - 4))
+        let radius = max(0, min(pillRadius + Self.verticalTrackPadding - max(insetX, insetY),
+                                track.width / 2,
+                                track.height / 2))
+        return NSBezierPath(roundedRect: track, xRadius: radius, yRadius: radius)
+    }
     
     /// The bar's own shape, minus the add-tab button's margin when it is showing.
     private func backgroundRect(forBar bar: PSMTabBarControl, in rect: NSRect) -> NSRect {
@@ -918,7 +991,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         // out through -update before it assigns the style's orientation. Updating the cache here
         // would flip it partway through a pass whose earlier half already read the old value.
         guard bar.orientation == .horizontalOrientation else {
-            // The vertical clip is the bar's full rect, which no accessory can leave.
+            // An accessory in a vertical bar stays within the bar's sides on its own: the
+            // progress ring reaches only to the track's edge (see verticalTrackPadding).
             return nil
         }
         return clippingPath(rect: backgroundRect(forBar: bar, in: bar.bounds),
@@ -951,6 +1025,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                 return PSMTahoeStadiumEnd.bar.path(in: container)
             }
             return NSBezierPath(roundedRect: container, xRadius: radius, yRadius: radius)
+        } else if let track = verticalTrackPath(rect: rect, insetX: insetX, insetY: insetY) {
+            return track
         } else {
             return NSBezierPath(rect: rect.insetBy(dx: 0, dy: insetY))
         }
@@ -965,11 +1041,25 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         
         NSColor.clear.set()
         rect.fill(using: .sourceOver)
-        
+
+        if !horizontal && verticalBarHasTrack {
+            verticalBarBackgroundColor.set()
+            rect.fill()
+        }
+
         color?.set()
 
         clippingPath(rect: rect).fill()
-        if #available(macOS 27, *), horizontal, let trackRimColor {
+        if !horizontal, let trackRimColor, let track = verticalTrackPath(rect: rect, insetX: 0, insetY: 0) {
+            // Rim the track as a horizontal bar's is rimmed, just inside its edge.
+            let ring = track
+            if let inner = verticalTrackPath(rect: rect, insetX: 0.5, insetY: 0.5) {
+                ring.append(inner)
+            }
+            ring.windingRule = .evenOdd
+            trackRimColor.set()
+            ring.fill()
+        } else if #available(macOS 27, *), horizontal, let trackRimColor {
             // macOS 27 rims the bar with a 0.5pt line just inside its edge,
             // a little dimmer around the rounded ends.
             let outline = clippingPath(rect: rect)
@@ -1004,6 +1094,13 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             return NSColor(displayP3Red: 232.0 / 255.0, green: 232.0 / 255.0, blue: 232.0 / 255.0, alpha: 1.0)
         }
         return NSColor(white: 0.9, alpha: 1.0)
+    }
+
+    /// The color around a vertical bar's track on macOS 27: the window's
+    /// title bar color, which the toolbelt also shows. It resolves against the
+    /// bar's appearance when drawn.
+    var verticalBarBackgroundColor: NSColor {
+        return NSColor.windowBackgroundColor
     }
     
     @objc func drawTabBar(_ bar: PSMTabBarControl, in rect: NSRect, clipRect: NSRect, horizontal: Bool, withOverflow: Bool) {

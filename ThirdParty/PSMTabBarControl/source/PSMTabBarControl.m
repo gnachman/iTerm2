@@ -680,7 +680,9 @@ static const NSTimeInterval PSMTabBarSpringLoadingDelay = 0.6;
     [_style autorelease];
     _style = [newStyle retain];
     _style.tabBar = self;
-    
+    // The style can place the top accessory view.
+    [self layoutTopAccessoryView];
+
     // restyle add tab button
     if (_addTabButton) {
         [self setupButtons];
@@ -2226,13 +2228,30 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
     if (_topAccessoryView.hidden) {
         return;
     }
-    const CGFloat margin = 8;
+    CGFloat left = _insets.left + 8;
+    CGFloat right = _insets.right + 8;
+    // When the style lines the view up with something of its own, it is the
+    // view's alignment rect (what it looks like it spans) that lines up.
+    BOOL alignsToStyle = NO;
+    if ([_style respondsToSelector:@selector(topAccessoryViewSideMarginForVerticalTabBarControl)]) {
+        const CGFloat margin = [_style topAccessoryViewSideMarginForVerticalTabBarControl];
+        if (margin >= 0) {
+            left = right = margin;
+            alignsToStyle = YES;
+        }
+    }
     const CGFloat height = NSHeight(_topAccessoryView.frame);
     const CGFloat bandTop = _insets.top - _topAccessoryBandHeight;
-    _topAccessoryView.frame = NSMakeRect(_insets.left + margin,
-                                         bandTop + round((_topAccessoryBandHeight - height) / 2.0),
-                                         MAX(0, NSWidth(self.bounds) - _insets.left - _insets.right - 2 * margin),
-                                         height);
+    NSRect frame = NSMakeRect(left,
+                              bandTop + round((_topAccessoryBandHeight - height) / 2.0),
+                              MAX(0, NSWidth(self.bounds) - left - right),
+                              height);
+    if (alignsToStyle) {
+        const NSEdgeInsets alignmentInsets = _topAccessoryView.alignmentRectInsets;
+        frame.origin.x -= alignmentInsets.left;
+        frame.size.width = MAX(0, NSWidth(frame) + alignmentInsets.left + alignmentInsets.right);
+    }
+    _topAccessoryView.frame = frame;
 }
 
 #pragma mark - Scrollable tab bar
@@ -2266,11 +2285,20 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
 // its left rather than under the button.
 - (CGFloat)scrollViewportLength {
     if ([self isVerticalOrientation]) {
-        return [self frame].size.height;
+        return [self verticalTabAreaEnd];
     }
     const CGFloat rightMargin = [_style rightMarginForTabBarControlWithOverflow:NO
                                                                     addTabButton:self.showAddTabButton];
     return [self frame].size.width - rightMargin;
+}
+
+// Where a vertical bar's tabs must end: its height, less any bottom margin the style keeps clear.
+- (CGFloat)verticalTabAreaEnd {
+    CGFloat margin = 0;
+    if ([_style respondsToSelector:@selector(bottomMarginForVerticalTabBarControl)]) {
+        margin = [_style bottomMarginForVerticalTabBarControl];
+    }
+    return MAX(0, [self frame].size.height - margin);
 }
 
 // Height of one vertical tab cell. Every tab in a vertical bar is the same height; a group header can be
@@ -2635,7 +2663,7 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
                     continue;
                 }
                 const CGFloat h = _cells[i].isTabGroupChip ? [self heightOfTabGroupChipCellAtIndex:i] : tabHeight;
-                if (currentOrigin + h <= [self frame].size.height) {
+                if (currentOrigin + h <= [self verticalTabAreaEnd]) {
                     [newOrigins addObject:@(currentOrigin)];
                     currentOrigin += h;
                 } else {
@@ -2645,10 +2673,10 @@ static CAShapeLayer *PSMMaskShapeForPath(NSBezierPath *path, NSRect subviewFrame
                     // vertical space (the last visible cell would still end at
                     // currentOrigin and overlap the overflow control): pop past any
                     // trailing collapsed members to the last real origin.
-                    if ([newOrigins count] > 0 && [self frame].size.height - currentOrigin < h) {
+                    if ([newOrigins count] > 0 && [self verticalTabAreaEnd] - currentOrigin < h) {
                         [PSMTabBarControl reclaimRowForOverflowButtonInOrigins:newOrigins
                                                                            end:currentOrigin
-                                                                     available:[self frame].size.height
+                                                                     available:[self verticalTabAreaEnd]
                                                                      rowHeight:tabHeight];
                     }
                     break;

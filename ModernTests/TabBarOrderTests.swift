@@ -432,6 +432,26 @@ final class TabBarOrderTests: XCTestCase {
         XCTAssertGreaterThan(controller.searchField.frame.width, 130)
     }
 
+    // The ink of a 10pt-wide image that is painted only in its left 6pt
+    // ends 4pt from its right edge.
+    func testTrailingInkInsetFindsWhereTheInkEnds() {
+        let image = NSImage(size: NSSize(width: 10, height: 10), flipped: false) { _ in
+            NSColor.black.setFill()
+            NSRect(x: 0, y: 2, width: 6, height: 6).fill()
+            return true
+        }
+        XCTAssertEqual(TabBarSearchController.trailingInkInset(of: image), 4, accuracy: 0.25)
+    }
+
+    // A tab bar lines up the field's bezel and the sort glyph, which lie
+    // inside the buttons' frames, rather than the view's frame.
+    func testTheViewsAlignmentRectIsItsContent() {
+        let view = TabBarSearchController().accessoryView
+        XCTAssertEqual(view.alignmentRectInsets.left, -1)
+        XCTAssertGreaterThan(view.alignmentRectInsets.right, 0)
+        XCTAssertLessThan(view.alignmentRectInsets.right, 11, "inside the 22pt button")
+    }
+
     private func pick(_ sort: TabBarSortMode, in controller: TabBarSearchController) {
         let menu = controller.sortMenu
         menu.performActionForItem(at: menu.indexOfItem(withTag: sort.rawValue))

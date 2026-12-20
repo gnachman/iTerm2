@@ -17,7 +17,8 @@ final class PSMTabBarTopAccessoryTests: XCTestCase {
     override func setUp() {
         super.setUp()
         control = PSMTabBarControl(frame: NSRect(x: 0, y: 0, width: 200, height: 400))
-        control.style.tabBar = control
+        // A style that leaves the view where the bar puts it by default.
+        control.style = PSMYosemiteTabStyle()
         control.orientation = .verticalOrientation
         accessory = NSView(frame: NSRect(x: 0, y: 0, width: 50, height: 22))
     }
@@ -47,6 +48,61 @@ final class PSMTabBarTopAccessoryTests: XCTestCase {
         XCTAssertEqual(accessory.frame.width, 300 - 16)
     }
 
+    // On macOS 27 the Tahoe style puts a vertical bar's tabs in a track and
+    // lines the view up with the track's sides, whatever the insets.
+    func testLinesUpWithTheTahoeTrack() throws {
+        guard #available(macOS 27, *) else {
+            throw XCTSkip("The track is new in macOS 27")
+        }
+        control.style = PSMTahoeTabStyle()
+        control.insets = NSEdgeInsets(top: 40, left: 8, bottom: 0, right: 8)
+        control.topAccessoryBandHeight = 30
+        control.topAccessoryView = accessory
+        XCTAssertEqual(accessory.frame.minX, 6)
+        XCTAssertEqual(accessory.frame.width, 200 - 12)
+    }
+
+    // It is what the view looks like it spans, its alignment rect, that
+    // lines up with the track.
+    func testTheAlignmentRectLinesUpWithTheTahoeTrack() throws {
+        guard #available(macOS 27, *) else {
+            throw XCTSkip("The track is new in macOS 27")
+        }
+        let inset = InsetView(frame: NSRect(x: 0, y: 0, width: 50, height: 22))
+        inset.insets = NSEdgeInsets(top: 0, left: -1, bottom: 0, right: 4)
+        control.style = PSMTahoeTabStyle()
+        control.topAccessoryBandHeight = 30
+        control.topAccessoryView = inset
+        XCTAssertEqual(inset.frame.minX, 6 + 1)
+        XCTAssertEqual(inset.frame.maxX, 200 - 6 + 4)
+        XCTAssertEqual(inset.alignmentRect(forFrame: inset.frame).minX, 6)
+        XCTAssertEqual(inset.alignmentRect(forFrame: inset.frame).maxX, 200 - 6)
+    }
+
+    // Without a style's margin the frame, not the alignment rect, is placed.
+    func testTheDefaultPlacementIgnoresTheAlignmentRect() {
+        let inset = InsetView(frame: NSRect(x: 0, y: 0, width: 50, height: 22))
+        inset.insets = NSEdgeInsets(top: 0, left: -1, bottom: 0, right: 4)
+        control.topAccessoryBandHeight = 30
+        control.topAccessoryView = inset
+        XCTAssertEqual(inset.frame.minX, 8)
+        XCTAssertEqual(inset.frame.width, 200 - 16)
+    }
+
+    // Changing the style moves the view to where the new style puts it.
+    func testChangingTheStyleMovesTheView() throws {
+        guard #available(macOS 27, *) else {
+            throw XCTSkip("The track is new in macOS 27")
+        }
+        control.topAccessoryBandHeight = 30
+        control.topAccessoryView = accessory
+        XCTAssertEqual(accessory.frame.minX, 8)
+        control.style = PSMTahoeTabStyle()
+        XCTAssertEqual(accessory.frame.minX, 6)
+        control.style = PSMYosemiteTabStyle()
+        XCTAssertEqual(accessory.frame.minX, 8)
+    }
+
     // A horizontal bar has no room for it.
     func testHiddenOnAHorizontalBar() {
         control.topAccessoryBandHeight = 30
@@ -62,5 +118,14 @@ final class PSMTabBarTopAccessoryTests: XCTestCase {
         control.topAccessoryView = accessory
         control.topAccessoryView = nil
         XCTAssertNil(accessory.superview)
+    }
+}
+
+// A view whose content is inset from its frame.
+private final class InsetView: NSView {
+    var insets = NSEdgeInsetsZero
+
+    override var alignmentRectInsets: NSEdgeInsets {
+        return insets
     }
 }

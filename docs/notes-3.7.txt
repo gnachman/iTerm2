@@ -665,6 +665,11 @@ Bug Fixes:
   pale gray that was hard to read in the active
   window, and lighter than in inactive windows.
   They now match Terminal. Issue 13291.
+- On macOS 27, a tab bar on the left side of the
+  window was the color of the status bar rather
+  than the title bar, unlike the toolbelt. It
+  now matches the title bar, and its tabs sit
+  in a rounded track as at the top of a window.
 - A floating hotkey window attached to an edge
   of the screen no longer shrinks to leave room
   for the Dock after you open and close a tab.

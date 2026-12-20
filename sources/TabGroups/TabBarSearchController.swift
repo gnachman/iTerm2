@@ -14,6 +14,7 @@ import AppKit
 final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
     private static let spacing: CGFloat = 4
     private static let buttonWidth: CGFloat = 22
+    private static let sortSymbol = SFSymbol.arrowUpArrowDown
 
     /// Height of the band the field and buttons sit in. The window adds
     /// it to the tab bar's top inset.
@@ -176,7 +177,7 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
                        action: #selector(showOrderMenu(_:)),
                        target: self)
         Self.configure(sortButton,
-                       symbol: .arrowUpArrowDown,
+                       symbol: Self.sortSymbol,
                        accessibilityDescription: String(localized: "TabBarSort.ButtonAccessibility",
                                                         defaultValue: "Sort Tabs",
                                                         comment: "Accessibility description of the button beside a vertical tab bar's search field that opens a menu of ways to sort tabs within each group"),
@@ -202,6 +203,12 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
     /// item also has, so give separators one no item uses.
     private static let separatorTag = -1
 
+    private static func buttonImage(_ symbol: SFSymbol, accessibilityDescription: String?) -> NSImage? {
+        return NSImage(systemSymbolName: symbol.rawValue,
+                       accessibilityDescription: accessibilityDescription)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 11, weight: .medium))
+    }
+
     private static func configure(_ button: NSButton,
                                   symbol: SFSymbol,
                                   accessibilityDescription: String,
@@ -210,13 +217,64 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
         button.isBordered = false
         button.bezelStyle = .regularSquare
         button.imagePosition = .imageOnly
-        button.image = NSImage(systemSymbolName: symbol.rawValue,
-                               accessibilityDescription: accessibilityDescription)?
-            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 11, weight: .medium))
+        button.image = buttonImage(symbol, accessibilityDescription: accessibilityDescription)
         button.target = target
         button.action = action
         // As a menu button does, so press, drag, and release picks an item.
         button.sendAction(on: [.leftMouseDown])
+    }
+
+    // In a window the field's bezel reaches 1pt past its frame on the left
+    // (measured from a screenshot on macOS 27).
+    private static let fieldBezelOutset: CGFloat = 1
+
+    // How far the sort button's glyph is from the button's right edge. The
+    // button centers its image, and the image has room around the ink.
+    private static let sortGlyphTrailingInset: CGFloat = {
+        guard let image = buttonImage(sortSymbol, accessibilityDescription: nil) else {
+            return 0
+        }
+        return max(0, (buttonWidth - image.size.width) / 2 + trailingInkInset(of: image))
+    }()
+
+    /// Where the view's content looks like it begins and ends: the field's
+    /// bezel on the left and the sort glyph on the right. A tab bar that lines
+    /// the view up with its own shapes places this, not the frame.
+    static var contentAlignmentInsets: NSEdgeInsets {
+        return NSEdgeInsets(top: 0, left: -fieldBezelOutset, bottom: 0, right: sortGlyphTrailingInset)
+    }
+
+    // How far the ink of `image` is from its right edge, found by drawing it.
+    static func trailingInkInset(of image: NSImage) -> CGFloat {
+        let scale: CGFloat = 4
+        let width = Int(ceil(image.size.width * scale))
+        let height = Int(ceil(image.size.height * scale))
+        guard width > 0, height > 0,
+              let rep = NSBitmapImageRep(bitmapDataPlanes: nil,
+                                         pixelsWide: width,
+                                         pixelsHigh: height,
+                                         bitsPerSample: 8,
+                                         samplesPerPixel: 4,
+                                         hasAlpha: true,
+                                         isPlanar: false,
+                                         colorSpaceName: .deviceRGB,
+                                         bytesPerRow: 0,
+                                         bitsPerPixel: 0),
+              let context = NSGraphicsContext(bitmapImageRep: rep) else {
+            return 0
+        }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        image.draw(in: NSRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height)))
+        NSGraphicsContext.restoreGraphicsState()
+        for x in stride(from: width - 1, through: 0, by: -1) {
+            for y in 0..<height {
+                if (rep.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.5 {
+                    return CGFloat(width - 1 - x) / scale
+                }
+            }
+        }
+        return 0
     }
 
     private func layOut(in bounds: NSRect) {
@@ -358,6 +416,10 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
 /// drift the way autoresizing can after a very narrow size.
 private final class AccessoryView: NSView {
     var layoutSubviewsInBounds: ((NSRect) -> Void)?
+
+    override var alignmentRectInsets: NSEdgeInsets {
+        return TabBarSearchController.contentAlignmentInsets
+    }
 
     override func resizeSubviews(withOldSize oldSize: NSSize) {
         layoutSubviewsInBounds?(bounds)

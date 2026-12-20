@@ -148,6 +148,14 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) CGFloat tabBarHeight;
 
 @optional
+// Room to leave below the last tab of a vertical bar, which tabs neither fill
+// nor scroll into. 0 if unimplemented.
+- (CGFloat)bottomMarginForVerticalTabBarControl;
+// How far the sides of a vertical bar's top accessory view (such as a search
+// field) are from the bar's sides, ignoring its insets. The view's alignment
+// rect, not its frame, is placed there. Unimplemented or negative means its
+// frame is 8pt inside the insets.
+- (CGFloat)topAccessoryViewSideMarginForVerticalTabBarControl;
 // Fills part of a section heading or the strip beside its indented tabs, for
 // a style whose bar background doesn't match its unselected tabs. Leave it
 // unimplemented to show the bar's background.
