@@ -817,3 +817,9 @@ Bug Fixes:
   showing, quitting it put the cursor at the
   top of the pane, so typing overwrote the top
   lines. Issue 13300.
+- The border around the active pane and the
+  window border could keep the wrong corner
+  radius, leaving a gap or a clipped arc in the
+  window’s corners, if the radius was first
+  measured while Stage Manager was moving the
+  window. Fixed.
