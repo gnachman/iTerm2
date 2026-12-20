@@ -179,6 +179,9 @@ extern const NSInteger iTermRootTerminalViewWindowNumberLabelWidth;
 - (void)setShowsWindowSize:(BOOL)showsWindowSize;
 - (void)windowDidResize;
 - (CGFloat)leftTabBarWidthForPreferredWidth:(CGFloat)preferredWidth contentWidth:(CGFloat)contentWidth;
+// Sets the width a left or right tab bar should have when the window is wide
+// enough. Doesn't change the setting.
+- (void)setLeftTabBarPreferredWidthWithoutLayout:(CGFloat)preferredWidth;
 - (void)updateTitleAndBorderViews;
 - (void)setSubtitle:(NSString *)subtitle;
 - (void)setCurrentSessionAlpha:(CGFloat)alpha;

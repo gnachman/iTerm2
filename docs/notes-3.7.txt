@@ -73,6 +73,10 @@ New Features:
   classic Settings window.
 
 Improvements:
+- When a Python script sets the width of tab
+  bars on the left or right side
+  (LEFT_TAB_BAR_WIDTH), windows that are already
+  open now use it too.
 - A workgroup’s “Auto-request review when
   idle” and “Auto-send clippings when idle”
   buttons no longer act when a turn ends in an
@@ -218,6 +222,10 @@ Bug Fixes:
   Auto Composer, iTerm2 treated its second and
   later lines as output, for example when
   selecting the command. Fixed.
+- Dragging the edge of a tab bar on the left or
+  right of a window that had been made narrower
+  than the tab bar didn’t move the edge with the
+  pointer. Fixed.
 - A key binding on a dead key (such as ⌘` on a
   French keyboard) did nothing. Fixed.
 - Raw and asciicast session logs of SSH
