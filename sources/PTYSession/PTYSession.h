@@ -1249,6 +1249,8 @@ webViewConfiguration:(nullable WKWebViewConfiguration *)webViewConfiguration
 - (void)clearBuffer;
 - (void)clearScrollbackBuffer;
 - (void)logStart;
+// Starts logging to the file at path without asking where.
+- (void)startLoggingAt:(NSString *)path append:(BOOL)shouldAppend style:(iTermLoggingStyle)style;
 - (void)logStop;
 
 // Display timer stuff

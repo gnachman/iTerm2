@@ -275,4 +275,11 @@ iTermTriggerScopeProvider> {
 // saves the screen into the scrollback on its own, without the program asking for an erase.
 - (void)eraseScreenKeepingKittyImages;
 
+// A copy of the color map as it is now, for a side effect that logs text as HTML. The side effect
+// can run after later output changed the colors, and while threads are joined the main thread's
+// color map is this thread's, so reading it then would give the later colors. Copies only when the
+// colors have changed since the last call. Nil unless logging HTML, which is the only style that
+// uses colors.
+- (id<iTermColorMapReading> _Nullable)colorMapForLogging;
+
 @end

@@ -48,6 +48,7 @@
 @property (nonatomic, readwrite) BOOL reduceFlicker;
 @property (nonatomic, readwrite) int maxScrollbackLines;
 @property (nonatomic, readwrite) BOOL loggingEnabled;
+@property (nonatomic, readwrite) BOOL loggingHTML;
 @property (nonatomic, copy, readwrite) NSDictionary<NSString *, id> *terminfoValues;
 @property (nonatomic, readwrite) BOOL alertOnNextMark;
 @property (nonatomic, readwrite) double dimmingAmount;
@@ -111,6 +112,7 @@
 @synthesize reduceFlicker = _reduceFlicker;
 @synthesize maxScrollbackLines = _maxScrollbackLines;
 @synthesize loggingEnabled = _loggingEnabled;
+@synthesize loggingHTML = _loggingHTML;
 @synthesize alertOnNextMark = _alertOnNextMark;
 @synthesize dimmingAmount = _dimmingAmount;
 @synthesize publishing = _publishing;
@@ -176,6 +178,7 @@
         _reduceFlicker = other.reduceFlicker;
         _maxScrollbackLines = other.maxScrollbackLines;
         _loggingEnabled = other.loggingEnabled;
+        _loggingHTML = other.loggingHTML;
         _terminfoValues = other.terminfoValues;
         _alertOnNextMark = other.alertOnNextMark;
         _dimmingAmount = other.dimmingAmount;
@@ -250,6 +253,7 @@
                             @"reduceFlicker": @(_reduceFlicker),
                             @"maxScrollbackLines": @(_maxScrollbackLines),
                             @"loggingEnabled": @(_loggingEnabled),
+                            @"loggingHTML": @(_loggingHTML),
                             @"terminfoValues": _terminfoValues ?: @"",
                             @"alertOnNextMark": @(_alertOnNextMark),
                             @"dimmingAmount": @(_dimmingAmount),
@@ -327,6 +331,7 @@
 @dynamic reduceFlicker;
 @dynamic maxScrollbackLines;
 @dynamic loggingEnabled;
+@dynamic loggingHTML;
 @dynamic terminfoValues;
 @dynamic alertOnNextMark;
 @dynamic dimmingAmount;

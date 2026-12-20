@@ -141,12 +141,14 @@ typedef NS_ENUM(NSUInteger, VT100ScreenWorkingDirectoryLocality) {
                                 foreground:(screen_char_t)fg
                                 background:(screen_char_t)bg
                                   atPrompt:(BOOL)atPrompt
-                                  encoding:(NSStringEncoding)encoding;
+                                  encoding:(NSStringEncoding)encoding
+                                  colorMap:(id<iTermColorMapReading> _Nullable)colorMap;
 
 - (void)screenDidAppendAsciiDataToCurrentLine:(NSData * _Nonnull)asciiData
                                    foreground:(screen_char_t)fg
                                    background:(screen_char_t)bg
-                                     atPrompt:(BOOL)atPrompt;
+                                     atPrompt:(BOOL)atPrompt
+                                     colorMap:(id<iTermColorMapReading> _Nullable)colorMap;
 
 - (void)screenRevealComposerWithPrompt:(NSArray<ScreenCharArray *> * _Nonnull)prompt;
 // Like -screenRevealComposerWithPrompt: but for a prompt the shell redrew while the user was

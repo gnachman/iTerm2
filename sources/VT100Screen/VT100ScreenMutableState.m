@@ -80,6 +80,9 @@ static const int64_t VT100ScreenMutableStateSideEffectFlagLineBufferDidDropLines
 
 @implementation VT100ScreenMutableState {
     NSString *_uniqueIdentifier;
+    // See -colorMapForLogging.
+    iTermColorMap *_colorMapForLogging;
+    NSInteger _colorMapForLoggingGeneration;
     // See imageCodesInHistory.
     NSMutableIndexSet *_imageCodesInHistory;
     // While positive, lines appended to a line buffer aren't taken to have entered history.
@@ -657,6 +660,10 @@ static BOOL sOSC7DisabledWarningShown;
     }
     if ([dirty containsObject:@"triggerParametersUseInterpolatedStrings"]) {
         _triggerEvaluator.triggerParametersUseInterpolatedStrings = config.triggerParametersUseInterpolatedStrings;
+    }
+    if (!config.loggingHTML) {
+        // Free the copy made for logging.
+        _colorMapForLogging = nil;
     }
     static NSSet<NSString *> *colorMapKeyPaths;
     static dispatch_once_t onceToken;
@@ -3624,6 +3631,19 @@ static BOOL VT100ScreenCellIsUnoccupied(const screen_char_t *sct) {
 
 - (iTermColorMap *)mutableColorMap {
     return (iTermColorMap *)[super colorMap];
+}
+
+- (id<iTermColorMapReading>)colorMapForLogging {
+    if (!self.config.loggingHTML) {
+        return nil;
+    }
+    iTermColorMap *colorMap = self.mutableColorMap;
+    if (!_colorMapForLogging || _colorMapForLoggingGeneration != colorMap.generation) {
+        _colorMapForLogging = [colorMap copy];
+        _colorMapForLogging.delegate = nil;
+        _colorMapForLoggingGeneration = colorMap.generation;
+    }
+    return _colorMapForLogging;
 }
 
 - (void)setName:(NSString *)name forMark:(VT100ScreenMark *)mark {
@@ -7333,13 +7353,15 @@ lengthExcludingInBandSignaling:data.length
         const screen_char_t backgroundColorCode = self.terminal.backgroundColorCode;
         const BOOL atPrompt = _promptStateMachine.isAtPrompt;
         const NSStringEncoding encoding = self.terminal.encoding;
+        id<iTermColorMapReading> colorMap = self.colorMapForLogging;
         [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
             [delegate screenDidAppendStringToCurrentLine:string
                                              isPlainText:YES
                                               foreground:foregroundColorCode
                                               background:backgroundColorCode
                                                 atPrompt:atPrompt
-                                                encoding:encoding];
+                                                encoding:encoding
+                                                colorMap:colorMap];
         } name:@"really append ascii data to trigger line"];
     }
     return YES;
