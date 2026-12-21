@@ -26,10 +26,11 @@ class LegacyUnderlineTests: LegacyCursorDrawingTestCase {
         }
     }
 
-    private func cells(_ text: String, foreground: NSColor? = nil, blue: Bool = false, font: NSFont? = nil, scale: Int = scale) -> Cells {
+    private func cells(_ text: String, foreground: NSColor? = nil, boldForeground: NSColor? = nil, blue: Bool = false, font: NSFont? = nil, scale: Int = scale) -> Cells {
         var options = Options(cursorVisible: false, scale: scale)
         options.trueColorText = true
         options.font = font
+        options.boldForeground = boldForeground
         if let foreground {
             options.foreground = foreground
         }
@@ -69,6 +70,16 @@ class LegacyUnderlineTests: LegacyCursorDrawingTestCase {
             let expected: CGFloat = pattern(cells.firstX + i) ? 1 : 0
             XCTAssertEqual(value, expected, accuracy: 0.02, "row \(row) x \(cells.firstX + i)", file: file, line: line)
         }
+    }
+
+    // SGR 58 sets the underline color by itself; bold text doesn't brighten it, as in the GPU
+    // renderer. Bold colors here are green, which has no red, so a bold-colored underline would not
+    // show up in the red channel.
+    func testBoldDoesNotChangeUnderlineColor() throws {
+        let row = try straightRow()
+        let green = NSColor(srgbRed: 0, green: 1, blue: 0, alpha: 1)
+        XCTAssertEqual(cells("\u{1b}[4;58:5:7m    \u{1b}[m", boldForeground: green).inkedRows, [row])
+        XCTAssertEqual(cells("\u{1b}[1;4;58:5:7m    \u{1b}[m", boldForeground: green).inkedRows, [row])
     }
 
     func testDottedUnderlineIsCrisp() throws {

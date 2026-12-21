@@ -866,3 +866,7 @@ Bug Fixes:
   (also in the TERM_FEATURES variable) used F
   for both focus reporting and file transfer.
   File transfer is now Fi.
+- With the GPU renderer off, an underline color
+  set by a program (SGR 58) was drawn brighter
+  under bold text than with the GPU renderer.
+  Fixed.

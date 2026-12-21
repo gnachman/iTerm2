@@ -2900,7 +2900,7 @@ static NSArray<NSValue *> *iTermGroupsOfRunsShapedTogether(NSArray<iTermBoxedBac
                                                   green:components[1].intValue
                                                    blue:components[2].intValue
                                               colorMode:components[3].intValue
-                                                   bold:[attributes[iTermBoldAttribute] boolValue]
+                                                   bold:NO  // Bold doesn't brighten an underline color, as in the GPU renderer.
                                                   faint:[attributes[iTermFaintAttribute] boolValue]
                                            isBackground:NO];
     }
