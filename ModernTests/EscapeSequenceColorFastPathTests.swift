@@ -476,7 +476,7 @@ final class EscapeSequenceColorFastPathTests: XCTestCase {
     // A snapshot made while operations are pending lacks their changes, so it isn't installed.
     func testNoSnapshotIsInstalledWhileOperationsArePending() {
         let state = EscapeSequenceColorState()
-        let profile = ProfileModel.sharedInstance().defaultBookmark() as! [String: Any]
+        let profile = ProfileModel.sharedInstance().defaultBookmark()! as NSDictionary
         let makeSnapshot = {
             EscapeSequenceColorSnapshot(generation: state.generation,
                                         divorced: true,
@@ -493,6 +493,35 @@ final class EscapeSequenceColorFastPathTests: XCTestCase {
         state.operationDidRun(colorMapKey: kColorMapCursor, applied: true)
         state.install(makeSnapshot())
         XCTAssertNotNil(state.operationSetting(color: red, baseKey: KEY_CURSOR_COLOR))
+    }
+
+    // Snapshots cache the fallback colors of each original profile. Whether a snapshot repeats
+    // the last original profile or alternates with another, a reset with nothing remembered must
+    // get its own session's original color.
+    func testFallbackColorsFollowTheOriginalProfile() {
+        let base = ProfileModel.sharedInstance().defaultBookmark()!
+        let originals = [NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1),
+                         NSColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)].map { color -> NSDictionary in
+            var profile = base
+            profile[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE] = false
+            profile[KEY_CURSOR_COLOR] = ITAddressBookMgr.encode(color)
+            return profile as NSDictionary
+        }
+        for (i, which) in [0, 0, 1, 1, 0, 1].enumerated() {
+            let original = originals[which]
+            let state = EscapeSequenceColorState()
+            state.install(EscapeSequenceColorSnapshot(generation: state.generation,
+                                                      divorced: true,
+                                                      profile: base as NSDictionary,
+                                                      originalProfile: original,
+                                                      baselines: [:],
+                                                      ansiDefaultColor: { _ in NSColor.black }))
+            let operation = state.operationResetting(baseKey: KEY_CURSOR_COLOR, profileKey: KEY_CURSOR_COLOR, dark: false)
+            let value = operation?.profileValues[KEY_CURSOR_COLOR] as? [AnyHashable: Any]
+            XCTAssertEqual(describe(value.map { ITAddressBookMgr.decodeColor($0) }),
+                           describe(ITAddressBookMgr.decodeColor(original[KEY_CURSOR_COLOR] as? [AnyHashable: Any])),
+                           "snapshot \(i)")
+        }
     }
 
     // tmux pane titles are written to the session's profile without a reload, as often as a

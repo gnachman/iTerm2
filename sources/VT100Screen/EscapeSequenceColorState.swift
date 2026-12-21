@@ -43,6 +43,65 @@ private func variantKeys(forBaseKey baseKey: String) -> [String] {
     return iTermProfilePreferences.colorVariantKeys(forBaseKey: baseKey)
 }
 
+// Every variant key of every handled color.
+private let handledVariantKeys: [String] = handledBaseKeys.flatMap { variantKeys(forBaseKey: $0) }
+
+// The default value for each variant key of a handled color. Defaults don't change, so these are
+// looked up once.
+private let handledDefaultValues: [String: Any] = {
+    var result = [String: Any]()
+    for key in handledVariantKeys {
+        result[key] = iTermProfilePreferences.defaultObject(forKey: key)
+    }
+    return result
+}()
+
+// The separate light and dark colors setting when a profile lacks it.
+private let separateColorsDefault: Bool =
+    (iTermProfilePreferences.defaultObject(forKey: separateColorsKey) as? NSNumber)?.boolValue ?? false
+
+// The keys a snapshot copies from the session profile.
+private let snapshotProfileKeys: [String] = handledVariantKeys + [separateColorsKey]
+
+// The paused path makes a snapshot for every escape sequence it handles, so this keeps the
+// fallback colors of each original profile rather than decoding them every time. A session's
+// original profile is an immutable copy that is replaced, not changed, so the same object always
+// has the same colors. Profiles are compared by identity and held weakly, so a freed profile's
+// entry can never match a new one. NSMapTable frees the colors of a freed profile when it next
+// grows, not at once.
+private final class FallbackColorCache {
+    static let instance = FallbackColorCache()
+
+    private final class Colors {
+        let colors: [String: NSColor]
+        init(_ colors: [String: NSColor]) {
+            self.colors = colors
+        }
+    }
+
+    private let lock = NSLock()
+    private let table = NSMapTable<NSDictionary, Colors>(keyOptions: [.weakMemory, .objectPointerPersonality],
+                                                         valueOptions: .strongMemory)
+
+    func colors(for originalProfile: NSDictionary) -> [String: NSColor] {
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached = table.object(forKey: originalProfile) {
+            return cached.colors
+        }
+        var colors = [String: NSColor]()
+        let profile = originalProfile as? [String: Any] ?? [:]
+        for key in handledVariantKeys {
+            for dark in [false, true] {
+                colors[EscapeSequenceColorSnapshot.fallbackKey(key, dark: dark)] =
+                    iTermProfilePreferences.color(forKey: key, dark: dark, profile: profile)
+            }
+        }
+        table.setObject(Colors(colors), forKey: originalProfile)
+        return colors
+    }
+}
+
 // What the mutation thread needs from the main thread's profile and remembered colors. Made on the
 // main thread and not changed after.
 @objc(iTermEscapeSequenceColorSnapshot)
@@ -55,9 +114,6 @@ final class EscapeSequenceColorSnapshot: NSObject {
     // The session profile's values for every variant of every handled color, and its separate
     // light and dark colors setting. A key the profile lacks is absent.
     fileprivate let profileValues: [String: Any]
-    fileprivate let separateColorsDefault: Bool
-    // The default value for each variant key of a handled color other than the ANSI colors.
-    fileprivate let defaultValues: [String: Any]
     // The color for each ANSI color's base key when the profile's value can't be decoded.
     fileprivate let ansiDefaultColors: [String: NSColor]
     // The color a reset uses when no color is remembered, by variant key and appearance: what
@@ -72,45 +128,34 @@ final class EscapeSequenceColorSnapshot: NSObject {
     // remains to be reset.
     fileprivate let baselines: [String: Any]
 
+    // The profiles are taken as NSDictionary so only the keys used here are bridged. Bridging a
+    // whole profile to a Swift dictionary made the paused path several times slower.
     @objc
     init(generation: Int,
          divorced: Bool,
-         profile: [String: Any],
-         originalProfile: [String: Any]?,
+         profile: NSDictionary,
+         originalProfile: NSDictionary?,
          baselines: [String: Any],
          ansiDefaultColor: (Int) -> NSColor) {
         self.generation = generation
         self.divorced = divorced
         var profileValues = [String: Any]()
-        var defaultValues = [String: Any]()
-        var fallbackColors = [String: NSColor]()
-        var ansiDefaultColors = [String: NSColor]()
-        for baseKey in handledBaseKeys {
-            for key in variantKeys(forBaseKey: baseKey) {
-                let defaultValue = iTermProfilePreferences.defaultObject(forKey: key)
-                profileValues[key] = profile[key]
-                defaultValues[key] = defaultValue
-                if let originalProfile {
-                    for dark in [false, true] {
-                        fallbackColors[Self.fallbackKey(key, dark: dark)] =
-                            iTermProfilePreferences.color(forKey: key, dark: dark, profile: originalProfile)
-                    }
-                }
-            }
+        for key in snapshotProfileKeys {
+            profileValues[key] = profile[key]
         }
+        var ansiDefaultColors = [String: NSColor]()
         for (i, baseKey) in ansiBaseKeys.enumerated() {
             ansiDefaultColors[baseKey] = ansiDefaultColor(i)
         }
-        profileValues[separateColorsKey] = profile[separateColorsKey]
-        separateColorsDefault = (iTermProfilePreferences.defaultObject(forKey: separateColorsKey) as? NSNumber)?.boolValue ?? false
         self.profileValues = profileValues
-        self.defaultValues = defaultValues
-        self.fallbackColors = fallbackColors
+        fallbackColors = originalProfile.map { FallbackColorCache.instance.colors(for: $0) } ?? [:]
         self.ansiDefaultColors = ansiDefaultColors
-        let bindings = (iTermProfilePreferences.object(forKey: KEY_BINDINGS, inProfile: profile) as? [String: Any]) ?? [:]
-        boundBaseKeys = handledBaseKeys.filter { baseKey in
-            variantKeys(forBaseKey: baseKey).contains { bindings[$0] != nil }
-        }
+        let bindings = profile[KEY_BINDINGS] as? NSDictionary
+        boundBaseKeys = bindings.map { bindings in
+            handledBaseKeys.filter { baseKey in
+                variantKeys(forBaseKey: baseKey).contains { bindings[$0] != nil }
+            }
+        } ?? []
         self.baselines = baselines
         super.init()
     }
@@ -298,8 +343,8 @@ final class EscapeSequenceColorState: NSObject {
         return snapshot
     }
 
-    private func separateColors(_ snapshot: EscapeSequenceColorSnapshot) -> Bool {
-        return (profile[separateColorsKey] as? NSNumber)?.boolValue ?? snapshot.separateColorsDefault
+    private var separateColors: Bool {
+        return (profile[separateColorsKey] as? NSNumber)?.boolValue ?? separateColorsDefault
     }
 
     private func write(_ values: [String: Any]) {
@@ -313,7 +358,7 @@ final class EscapeSequenceColorState: NSObject {
     // nil if this has to take the paused path.
     @objc(operationSettingColor:baseKey:)
     func operationSetting(color: NSColor, baseKey: String) -> EscapeSequenceColorOperation? {
-        guard let snapshot = usableSnapshot(baseKey: baseKey) else {
+        guard usableSnapshot(baseKey: baseKey) != nil else {
             return nil
         }
         let keys = variantKeys(forBaseKey: baseKey)
@@ -322,7 +367,7 @@ final class EscapeSequenceColorState: NSObject {
             add[key] = profile[key] ?? NSNull()
         }
         if baselines[separateColorsKey] == nil {
-            add[separateColorsKey] = NSNumber(value: separateColors(snapshot))
+            add[separateColorsKey] = NSNumber(value: separateColors)
         }
         baselines.merge(add) { old, _ in old }
         let encoded = color.dictionaryValue
@@ -342,7 +387,7 @@ final class EscapeSequenceColorState: NSObject {
             return nil
         }
         let baselineSeparateColors = baselines[separateColorsKey] as? NSNumber
-        if let baselineSeparateColors, baselineSeparateColors.boolValue != separateColors(snapshot) {
+        if let baselineSeparateColors, baselineSeparateColors.boolValue != separateColors {
             DLog("A preset changed the separate colors setting")
             return nil
         }
@@ -397,10 +442,10 @@ final class EscapeSequenceColorState: NSObject {
         guard let snapshot else {
             return nil
         }
-        let key = iTermAmendedColorKey2(baseKey, separateColors(snapshot), dark)
+        let key = iTermAmendedColorKey2(baseKey, separateColors, dark)
         if let ansiDefault = snapshot.ansiDefaultColors[baseKey] {
             return Self.decodeColor(profile[key]) ?? ansiDefault
         }
-        return ((profile[key] ?? snapshot.defaultValues[key]) as? NSDictionary)?.colorValue()
+        return ((profile[key] ?? handledDefaultValues[key]) as? NSDictionary)?.colorValue()
     }
 }
