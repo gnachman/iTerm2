@@ -3294,6 +3294,10 @@ ITERM_WEAKLY_REFERENCEABLE
     [_tailFindController startTailFindIfVisible];
 }
 
+- (BOOL)preventsSleep {
+    return [iTermProfilePreferences boolForKey:KEY_PREVENT_SLEEP inProfile:_profile];
+}
+
 - (Profile *)profileForSplit {
     if ([iTermAdvancedSettingsModel useDivorcedProfileToSplit]) {
         if (self.isDivorced) {
@@ -20201,9 +20205,18 @@ static NSString *PTYSessionDECRQCRANoLabel(void) {
         [[ProfileModel sessionsInstance] setBookmark:applying(modelProfile) withGuid:guid];
     }];
     Profile *updatedProfile = applying(_profile);
+    // COLORFGBG also depends on the separate light and dark colors setting. An operation restores
+    // that setting only when it matches the mutation thread's copy, but the setting here can
+    // differ if something changed it without applying pending operations first.
+    NSString *const separateColorsKey = KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE;
+    const BOOL separateColorsChanged =
+        [iTermProfilePreferences boolForKey:separateColorsKey inProfile:_profile] !=
+        [iTermProfilePreferences boolForKey:separateColorsKey inProfile:updatedProfile];
     [self updateOverriddenFieldsForKeys:values.allKeys inProfile:updatedProfile];
     [self storeProfile:updatedProfile invalidatingEscapeSequenceColors:NO];
-    [self updateColorFgBgVariableFromProfile:updatedProfile];
+    if (operation.affectsColorFgBg || separateColorsChanged) {
+        [self updateColorFgBgVariableFromProfile:updatedProfile];
+    }
     [_textview requestDelegateRedraw];
     [[_delegate realParentWindow] invalidateRestorableState];
     [[NSNotificationCenter defaultCenter] postNotificationName:kSessionProfileDidChange object:guid];

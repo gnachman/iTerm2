@@ -192,6 +192,23 @@ final class SleepPreventionCoordinatorLifecycleTests: XCTestCase {
         XCTAssertEqual(posts, 2)
     }
 
+    // Only live sessions whose profile has KEY_PREVENT_SLEEP turned on ask to keep the Mac awake.
+    func testLiveRequestersAreSessionsWhoseProfilePreventsSleep() throws {
+        let window = TerminalWindowTestFixture()
+        defer { window.close() }
+        let requester = try XCTUnwrap(window.terminal.currentSession())
+        let other = window.addTab()
+        var profile = requester.profile ?? [:]
+        profile[KEY_PREVENT_SLEEP] = true
+        requester.profile = profile
+        XCTAssertTrue(requester.preventsSleep)
+        XCTAssertFalse(other.preventsSleep)
+
+        let mine: Set<String> = [requester.guid, other.guid]
+        XCTAssertEqual(SleepPreventionCoordinator.liveRequesterGUIDs().filter { mine.contains($0) },
+                       [requester.guid])
+    }
+
     // F-212: detaching from tmux leaves each tmux window's pane open but marks its session exited
     // ("tmux detached"). Call the real tmux detach handler on real sessions in a real window, with
     // the coordinator using the real session enumeration and exited filter, and keep the windows

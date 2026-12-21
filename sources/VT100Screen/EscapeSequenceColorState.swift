@@ -43,6 +43,14 @@ private func variantKeys(forBaseKey baseKey: String) -> [String] {
     return iTermProfilePreferences.colorVariantKeys(forBaseKey: baseKey)
 }
 
+// The keys COLORFGBG is computed from, other than the separate light and dark colors setting that
+// picks their variants. An operation doesn't change that setting as this class sees it: a reset
+// restores it only when it equals this class's value (see -operationResetting(baseKey:profileKey:
+// dark:)), and a set doesn't write it. The main thread's value can differ, so
+// -[PTYSession screenApplyEscapeSequenceColorOperation:] compares it before and after itself.
+private let colorFgBgKeys: Set<String> = Set(([KEY_FOREGROUND_COLOR, KEY_BACKGROUND_COLOR] + ansiBaseKeys)
+    .flatMap { variantKeys(forBaseKey: $0) })
+
 // Every variant key of every handled color.
 private let handledVariantKeys: [String] = handledBaseKeys.flatMap { variantKeys(forBaseKey: $0) }
 
@@ -183,6 +191,13 @@ final class EscapeSequenceColorOperation: NSObject {
         self.baselineKeysToAdd = baselineKeysToAdd
         self.baselineKeysToRemove = baselineKeysToRemove
         super.init()
+    }
+
+    // Whether this changes anything COLORFGBG depends on: the foreground, background or ANSI
+    // colors. See -[PTYSession updateColorFgBgVariableFromProfile:]. Recomputing it is slow, and
+    // the colors programs change most often, such as tmux's cursor colors, don't affect it.
+    @objc var affectsColorFgBg: Bool {
+        return profileValues.keys.contains { colorFgBgKeys.contains($0) }
     }
 
     // True if there's nothing to change: a reset that found no color to restore.

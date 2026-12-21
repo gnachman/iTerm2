@@ -524,6 +524,31 @@ final class EscapeSequenceColorFastPathTests: XCTestCase {
         }
     }
 
+    // COLORFGBG is recomputed only for operations that change a color it depends on, so tmux's
+    // cursor color changes and their resets skip it.
+    func testOnlyForegroundBackgroundAndANSIColorsAffectColorFgBg() {
+        let profile = ProfileModel.sharedInstance().defaultBookmark()! as NSDictionary
+        let state = EscapeSequenceColorState()
+        state.install(EscapeSequenceColorSnapshot(generation: state.generation,
+                                                  divorced: true,
+                                                  profile: profile,
+                                                  originalProfile: profile,
+                                                  baselines: [:],
+                                                  ansiDefaultColor: { _ in NSColor.black }))
+        let red = NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)
+        let setCursor = state.operationSetting(color: red, baseKey: KEY_CURSOR_COLOR)
+        XCTAssertEqual(setCursor?.affectsColorFgBg, false)
+        // The last remembered color's reset also restores the separate colors setting.
+        let resetCursor = state.operationResetting(baseKey: KEY_CURSOR_COLOR, profileKey: KEY_CURSOR_COLOR, dark: false)
+        XCTAssertNotNil(resetCursor?.profileValues[KEY_USE_SEPARATE_COLORS_FOR_LIGHT_AND_DARK_MODE])
+        XCTAssertEqual(resetCursor?.affectsColorFgBg, false)
+        for baseKey in [KEY_FOREGROUND_COLOR, KEY_BACKGROUND_COLOR, String(format: KEYTEMPLATE_ANSI_X_COLOR, 5)] {
+            XCTAssertEqual(state.operationSetting(color: red, baseKey: baseKey)?.affectsColorFgBg, true, baseKey)
+            XCTAssertEqual(state.operationResetting(baseKey: baseKey, profileKey: baseKey, dark: false)?.affectsColorFgBg,
+                           true, baseKey)
+        }
+    }
+
     // tmux pane titles are written to the session's profile without a reload, as often as a
     // program changes its title. That doesn't change any color, so it keeps the fast path.
     func testWritingAnotherKeyWithoutAReloadKeepsTheFastPath() {

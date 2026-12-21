@@ -159,9 +159,7 @@ class SleepPreventionCoordinator: NSObject {
             // A session whose process has died but whose pane is still open (endAction "Do
             // nothing") is not doing work; it must not keep the Mac awake. Exclude exited sessions
             // here; PTYSessionExitedDidChange triggers a recompute when that state flips.
-            guard !session.exited,
-                  let profile = session.profile,
-                  iTermProfilePreferences.bool(forKey: KEY_PREVENT_SLEEP, inProfile: profile) else {
+            guard !session.exited, session.preventsSleep else {
                 return nil
             }
             return session.guid
