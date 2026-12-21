@@ -576,6 +576,11 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // guaranteed non-nil dictionary (defaults to @{}) for read-only lookups.
 @property(nonatomic, copy, nullable) Profile *profile;
 
+// Whether the profile asks to keep the Mac awake (KEY_PREVENT_SLEEP). Reading -profile from Swift
+// copies the whole profile into a Swift dictionary, which is too slow for code that checks every
+// session whenever any profile changes.
+@property(nonatomic, readonly) BOOL preventsSleep;
+
 // Like -profile but returns @{} instead of nil when no profile has been
 // assigned yet. For Swift call sites that just want to look up keys.
 @property(nonatomic, readonly) Profile *justProfile;
