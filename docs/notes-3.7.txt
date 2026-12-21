@@ -862,3 +862,7 @@ Bug Fixes:
   style (DECRQSS) while reverse video was on,
   the foreground and background colors were
   reported swapped. Fixed.
+- The feature report that programs can ask for
+  (also in the TERM_FEATURES variable) used F
+  for both focus reporting and file transfer.
+  File transfer is now Fi.
