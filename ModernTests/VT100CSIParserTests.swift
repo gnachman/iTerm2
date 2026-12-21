@@ -506,11 +506,10 @@ final class VT100CSIParserTests: XCTestCase {
         XCTAssertEqual(subparameters(token, parameter: 15), [2, 255, 0, 0])
     }
 
-    func testSubparametersOfABlankSixteenthParameterAreKept() {
-        // The 16th parameter here is an implied blank created by a doubled semicolon. It still fills a
-        // valid slot (index 15), so a subparameter attached to it must be kept, not discarded as if it
-        // belonged to an overflow parameter beyond the 16th.
-        let token = csi("1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;;:5m")
+    func testSubparametersOfAStoredSixteenthParameterAreKept() {
+        // The list is full once the 16th parameter is stored, but that parameter's own
+        // subparameters are still kept: being full is not by itself a reason to discard them.
+        let token = csi("1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16:5m")
         XCTAssertEqual(token.type, VT100CSI_SGR)
         XCTAssertEqual(parameterCount(token), 16)
         XCTAssertEqual(iTermParserGetNumberOfCSISubparameters(token.csi, 15), 1)
@@ -526,15 +525,29 @@ final class VT100CSIParserTests: XCTestCase {
         XCTAssertEqual(iTermParserGetCSISubparameter(token.csi, 0, 3), -1)
     }
 
-    func testSubparameterAfterAFullParameterListBelongsToTheLastParameter() {
-        // A parameter substring that starts with a colon doesn't open a parameter of its own, so this
-        // subparameter belongs to the 16th parameter, which was stored. Nothing overflowed, so it must
-        // be kept: the list being full is not by itself a reason to discard it.
+    func testParameterStartingWithAColonAfterAFullListIsDiscarded() {
+        // ":5" after a semicolon is a parameter substring of its own (a 17th one here), not a
+        // subparameter of the 16th, so it is discarded with the rest of the overflow.
         let token = csi("1;2;3;4;5;6;7;8;9;10;11;12;13;14;15;16;:5m")
         XCTAssertEqual(token.type, VT100CSI_SGR)
         XCTAssertEqual(parameterCount(token), 16)
-        XCTAssertEqual(iTermParserGetNumberOfCSISubparameters(token.csi, 15), 1)
-        XCTAssertEqual(iTermParserGetCSISubparameter(token.csi, 15, 0), 5)
+        XCTAssertEqual(parameters(token)[15], 16)
+        XCTAssertEqual(iTermParserGetNumberOfCSISubparameters(token.csi, 15), 0)
+    }
+
+    func testParameterStartingWithAColonIsBlankAndItsSubparametersAreIgnored() {
+        // Read like 4;;1: the blank SGR parameter defaults to 0.
+        let token = csi("4;:3;1m")
+        XCTAssertEqual(token.type, VT100CSI_SGR)
+        XCTAssertEqual(parameterCount(token), 3)
+        XCTAssertEqual(Array(parameters(token).prefix(3)), [4, 0, 1])
+        XCTAssertEqual(iTermParserGetNumberOfCSISubparameters(token.csi, 0), 0)
+        XCTAssertEqual(iTermParserGetNumberOfCSISubparameters(token.csi, 1), 0)
+    }
+
+    func testEmptySubparametersAreRecorded() {
+        let token = csi("38:2::10:20:30m")
+        XCTAssertEqual(subparameters(token, parameter: 0), [2, -1, 10, 20, 30])
     }
 
     func testSubparameterAfterADiscardedParameterIsDiscarded() {
@@ -544,5 +557,37 @@ final class VT100CSIParserTests: XCTestCase {
         XCTAssertEqual(token.type, VT100CSI_SGR)
         XCTAssertEqual(parameterCount(token), 16)
         XCTAssertEqual(iTermParserGetNumberOfCSISubparameters(token.csi, 15), 0)
+    }
+
+    // MARK: - Empty subparameters (ITU T.416)
+
+    // 38:2:<colorspace>:r:g:b:<unused>:<tolerance>... with the colorspace left empty. The empty
+    // subparameter used to be dropped, so with five or more remaining the red component was read
+    // as the colorspace and the result was RGB(g, b, tolerance).
+    func testEmptyColorspaceWithTrailingTolerance() {
+        let token = csi("38:2::10:20:30:5m")
+        XCTAssertEqual(token.type, VT100CSI_SGR)
+        let (value, _) = colorValue(token, startingAt: 0)
+        XCTAssertEqual(value.mode, ColorMode24bit)
+        XCTAssertEqual(value.red, 10)
+        XCTAssertEqual(value.green, 20)
+        XCTAssertEqual(value.blue, 30)
+    }
+
+    func testEmptyColorspaceAndEmptyUnusedFieldWithTolerance() {
+        let token = csi("38:2::10:20:30::5m")
+        let (value, _) = colorValue(token, startingAt: 0)
+        XCTAssertEqual(value.red, 10)
+        XCTAssertEqual(value.green, 20)
+        XCTAssertEqual(value.blue, 30)
+    }
+
+    // Control: the colorspace form with a value still works.
+    func testExplicitColorspace() {
+        let token = csi("38:2:0:10:20:30m")
+        let (value, _) = colorValue(token, startingAt: 0)
+        XCTAssertEqual(value.red, 10)
+        XCTAssertEqual(value.green, 20)
+        XCTAssertEqual(value.blue, 30)
     }
 }

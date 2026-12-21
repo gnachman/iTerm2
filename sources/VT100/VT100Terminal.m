@@ -3888,8 +3888,15 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
 }
 
 - (NSString *)decrqssSGR {
-    NSArray<NSString *> *codes = [[VT100Terminal sgrCodesForGraphicRendition:graphicRendition_].array sortedArrayUsingSelector:@selector(compare:)];
-    return [codes componentsJoinedByString:@";"];
+    // graphicRendition_ has its colors as given, even when SGR 7 is on.
+    NSArray<NSString *> *codes = [VT100Terminal sgrCodesForGraphicRendition:graphicRendition_
+                                                      colorsSwappedForReverse:NO].array;
+    // Sort by the code before any subparameters. The sort is stable, so a dual-mode color stays
+    // after its fallback (as in 38:5:200;38:13:200:100), where the last one wins on replay.
+    return [[codes sortedArrayWithOptions:NSSortStable
+                          usingComparator:^NSComparisonResult(NSString *lhs, NSString *rhs) {
+        return [[lhs componentsSeparatedByString:@":"].firstObject compare:[rhs componentsSeparatedByString:@":"].firstObject];
+    }] componentsJoinedByString:@";"];
 }
 
 - (NSString *)decrqssDECSCL {
@@ -3988,16 +3995,20 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
 + (NSOrderedSet<NSString *> *)sgrCodesForCharacter:(screen_char_t)c
                                 externalAttributes:(iTermExternalAttribute *)ea {
     VT100GraphicRendition g = VT100GraphicRenditionFromCharacter(&c, ea);
-    return [self sgrCodesForGraphicRendition:g];
+    // A cell's colors were already exchanged when it was written with SGR 7 on.
+    return [self sgrCodesForGraphicRendition:g colorsSwappedForReverse:YES];
 }
 
-+ (NSOrderedSet<NSString *> *)sgrCodesForGraphicRendition:(VT100GraphicRendition)original {
+// When `colorsSwappedForReverse` is YES, fg and bg in `original` were exchanged because of SGR 7
+// (as in a cell), so they are swapped back to report the colors that were given.
++ (NSOrderedSet<NSString *> *)sgrCodesForGraphicRendition:(VT100GraphicRendition)original
+                                   colorsSwappedForReverse:(BOOL)colorsSwappedForReverse {
     NSMutableOrderedSet<NSString *> *result = [NSMutableOrderedSet orderedSet];
     [result addObject:@"0"];  // for xterm compatibility. Also makes esctest happy.
 
     // This has fg and bg swapped if needed, otherwise it's just a copy.
     VT100GraphicRendition graphicRendition = original;
-    if (graphicRendition.reversed) {
+    if (graphicRendition.reversed && colorsSwappedForReverse) {
         graphicRendition.fgColorCode = original.bgColorCode;
         graphicRendition.fgGreen = original.bgGreen;
         graphicRendition.fgBlue = original.bgBlue;
@@ -6194,7 +6205,7 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
         case 1015:
             return VT100TerminalPromiseOfDECRPMSettingFromBoolean(self.mouseFormat == MOUSE_FORMAT_URXVT);
 
-        case 10016:
+        case 1016:
             return VT100TerminalPromiseOfDECRPMSettingFromBoolean(self.mouseFormat == MOUSE_FORMAT_SGR_PIXEL);
 
         case 1036:

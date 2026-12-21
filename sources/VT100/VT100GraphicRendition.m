@@ -36,10 +36,13 @@ VT100GraphicRenditionSideEffect VT100GraphicRenditionExecuteSGR(VT100GraphicRend
             return VT100GraphicRenditionSideEffectNone;
 
         case VT100CHARATTR_UNDERLINE: {
-            rendition->underline = YES;
-
             int subs[VT100CSISUBPARAM_MAX];
             const int numberOfSubparameters = iTermParserGetAllCSISubparametersForParameter(csi, i, subs);
+            if (numberOfSubparameters > 0 && (subs[0] < 0 || subs[0] > 5)) {
+                // An unknown underline style is ignored, like an invalid color.
+                return VT100GraphicRenditionSideEffectNone;
+            }
+            rendition->underline = YES;
             if (numberOfSubparameters > 0) {
                 switch (subs[0]) {
                     case 0:
@@ -240,36 +243,46 @@ VT100GraphicRenditionSideEffect VT100GraphicRenditionExecuteSGR(VT100GraphicRend
                 return VT100GraphicRenditionSideEffectNone;
             }
         }
-        default:
-            // 8 color support
+        default: {
+            // 8 and 16 color support. A basic color replaces a dual-mode color, so its external
+            // attribute must be rebuilt.
+            BOOL hadDual = NO;
             if (code >= VT100CHARATTR_FG_BLACK &&
                 code <= VT100CHARATTR_FG_WHITE) {
                 rendition->fgColorCode = code - VT100CHARATTR_FG_BASE - COLORCODE_BLACK;
                 rendition->fgGreen = 0;
                 rendition->fgBlue = 0;
                 rendition->fgColorMode = ColorModeNormal;
+                hadDual = rendition->hasDualModeFg;
+                rendition->hasDualModeFg = NO;
             } else if (code >= VT100CHARATTR_BG_BLACK &&
                        code <= VT100CHARATTR_BG_WHITE) {
                 rendition->bgColorCode = code - VT100CHARATTR_BG_BASE - COLORCODE_BLACK;
                 rendition->bgGreen = 0;
                 rendition->bgBlue = 0;
                 rendition->bgColorMode = ColorModeNormal;
-            }
-            // 16 color support
-            if (code >= VT100CHARATTR_FG_HI_BLACK &&
-                code <= VT100CHARATTR_FG_HI_WHITE) {
+                hadDual = rendition->hasDualModeBg;
+                rendition->hasDualModeBg = NO;
+            } else if (code >= VT100CHARATTR_FG_HI_BLACK &&
+                       code <= VT100CHARATTR_FG_HI_WHITE) {
                 rendition->fgColorCode = code - VT100CHARATTR_FG_HI_BASE - COLORCODE_BLACK + 8;
                 rendition->fgGreen = 0;
                 rendition->fgBlue = 0;
                 rendition->fgColorMode = ColorModeNormal;
+                hadDual = rendition->hasDualModeFg;
+                rendition->hasDualModeFg = NO;
             } else if (code >= VT100CHARATTR_BG_HI_BLACK &&
                        code <= VT100CHARATTR_BG_HI_WHITE) {
                 rendition->bgColorCode = code - VT100CHARATTR_BG_HI_BASE - COLORCODE_BLACK + 8;
                 rendition->bgGreen = 0;
                 rendition->bgBlue = 0;
                 rendition->bgColorMode = ColorModeNormal;
+                hadDual = rendition->hasDualModeBg;
+                rendition->hasDualModeBg = NO;
             }
-            return VT100GraphicRenditionSideEffectNone;
+            return hadDual ? VT100GraphicRenditionSideEffectUpdateExternalAttributes
+                           : VT100GraphicRenditionSideEffectNone;
+        }
     }
 }
 
@@ -308,8 +321,42 @@ VT100GraphicRenditionSideEffect VT100GraphicRenditionExecuteSGR(VT100GraphicRend
 // CSI 38:2:[colorspace]:[red]:[green]:[blue]:<one or more additional colon-delimited arguments, all ignored>
 // CSI 38;2;[red];[green];[blue]   // Notice semicolons in place of colons here
 //
-// NOTE: If you change this you must also update -sgrCodesForGraphicRendition:
+// NOTE: If you change this you must also update +sgrCodesForGraphicRendition:colorsSwappedForReverse:
+static VT100TerminalColorValue VT100TerminalColorValueFromCSIWithoutRangeCheck(CSIParam *csi, int *index);
+
+static BOOL VT100TerminalColorComponentIsInRange(int value) {
+    return value >= 0 && value <= 255;
+}
+
+// Like xterm, a color with an index or component outside 0...255 is invalid, so the SGR leaves the
+// color alone. Its parameters are still consumed.
 VT100TerminalColorValue VT100TerminalColorValueFromCSI(CSIParam *csi, int *index) {
+    const VT100TerminalColorValue value = VT100TerminalColorValueFromCSIWithoutRangeCheck(csi, index);
+    if (value.red < 0) {
+        return value;
+    }
+    BOOL ok = VT100TerminalColorComponentIsInRange(value.red);
+    if (value.mode == ColorMode24bit) {
+        ok = ok && VT100TerminalColorComponentIsInRange(value.green) && VT100TerminalColorComponentIsInRange(value.blue);
+    }
+    if (value.hasDarkVariant) {
+        ok = ok && VT100TerminalColorComponentIsInRange(value.redDark);
+        if (value.mode == ColorMode24bit) {
+            ok = ok && VT100TerminalColorComponentIsInRange(value.greenDark) && VT100TerminalColorComponentIsInRange(value.blueDark);
+        }
+    }
+    if (ok) {
+        return value;
+    }
+    return (VT100TerminalColorValue) {
+        .red = -1,
+        .green = -1,
+        .blue = -1,
+        .mode = ColorMode24bit
+    };
+}
+
+static VT100TerminalColorValue VT100TerminalColorValueFromCSIWithoutRangeCheck(CSIParam *csi, int *index) {
     const int i = *index;
     int subs[VT100CSISUBPARAM_MAX];
     const int numberOfSubparameters = iTermParserGetAllCSISubparametersForParameter(csi, i, subs);

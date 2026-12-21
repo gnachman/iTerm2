@@ -846,3 +846,19 @@ Bug Fixes:
   Japanese or a link with an accented letter,
   had the text dropped, or the sequence cut
   short and the rest shown as garbage. Fixed.
+- A program that asked whether pixel-based
+  mouse reporting (mode 1016) was on was always
+  told it wasn’t supported. Fixed.
+- Text colors and styles set by programs:
+  a color value above 255 is now ignored, as in
+  xterm, instead of showing a different color;
+  an unknown underline style no longer turns on
+  the previous one; a parameter that begins with
+  a colon no longer changes the one before it;
+  and a 24-bit color whose color space is left
+  empty, followed by more fields, now shows the
+  right color.
+- When a program asked for the current text
+  style (DECRQSS) while reverse video was on,
+  the foreground and background colors were
+  reported swapped. Fixed.
