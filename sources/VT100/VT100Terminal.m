@@ -2985,7 +2985,10 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
         case XTERMCC_FRAMER_WRAPPER:
             switch (self.framerRecoveryMode) {
                 case VT100TerminalFramerRecoveryModeNone:
-                    if ([self framerRecoveryIsRefusedForChildrenOfConductorAtDepth:token.sshInfo.valid ? token.sshInfo.depth : -1]) {
+                    if (![delegate terminalIsTrusted]) {
+                        // Recovery types a request into the shell.
+                        DLog(@"Ignore framer output because the terminal is not trusted");
+                    } else if ([self framerRecoveryIsRefusedForChildrenOfConductorAtDepth:token.sshInfo.valid ? token.sshInfo.depth : -1]) {
                         // An abandoned connection's ssh client is still printing its framer's
                         // output. Recovering would type into the shell that owns the tty, so
                         // ignore it like any other unrecognized OSC.
@@ -4732,7 +4735,7 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
             [_delegate terminalSetWindowFrame:frame.rectValue];
         }
     } else if ([key isEqualToString:@"ReportWindowFrame"]) {
-        if ([_delegate terminalShouldSendReport:YES]) {
+        if ([_delegate terminalIsTrusted] && [_delegate terminalShouldSendReport:YES]) {
             const NSRect f = [_delegate terminalWindowFrameInPoints];
             NSString *s = [NSString stringWithFormat:@"\033]1337;WindowFrame=%@;%@;%@;%@\033\\",
                            VT100TerminalCompactFloat(NSMinX(f)),
@@ -4832,9 +4835,15 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
             [_delegate terminalUpdateEnv:value];
         }
     } else if ([key isEqualToString:@"it2ssh"]) {
-        [_delegate terminalBeginSSHIntegeration:value];
+        // Starting SSH integration holds the user's keystrokes until the conductor runs, and
+        // SendConductor types it into the shell.
+        if ([_delegate terminalIsTrusted]) {
+            [_delegate terminalBeginSSHIntegeration:value];
+        }
     } else if ([key isEqualToString:@"SendConductor"]) {
-        [_delegate terminalSendConductor:value];
+        if ([_delegate terminalIsTrusted]) {
+            [_delegate terminalSendConductor:value];
+        }
     } else if ([key isEqualToString:@"EndSSH"]) {
         if ([_delegate terminalIsTrusted] && value.length > 0) {
             [_delegate terminalEndSSH:value];
