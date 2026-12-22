@@ -68,7 +68,7 @@ typedef NS_ENUM(NSUInteger, iTermJobManagerForkAndExecStatus) {
 typedef NS_ENUM(NSUInteger, iTermJobManagerKillingMode) {
     iTermJobManagerKillingModeRegular,            // SIGHUP, child only
     iTermJobManagerKillingModeForce,              // SIGKILL, child only
-    iTermJobManagerKillingModeForceUnrestorable,  // SIGKILL to server if available. SIGHUP to child always.
+    iTermJobManagerKillingModeForceUnrestorable,  // SIGHUP to child always. SIGKILL to server if it is only for this child.
     iTermJobManagerKillingModeProcessGroup,       // SIGHUP to process group
     iTermJobManagerKillingModeBrokenPipe,         // Removes unix domain socket and file descriptor for it. Ensures server is waitpid()ed on. This does not directly kill the child process.
 };

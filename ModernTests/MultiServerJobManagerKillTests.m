@@ -2,52 +2,50 @@
 //  MultiServerJobManagerKillTests.m
 //  ModernTests
 //
-//  When iTerm2 quits it kills the server of each session whose closing could still be undone. The server's pid
-//  belongs to the connection, which forgets it on its own queue as soon as the server hangs up, for example
-//  because of the kill for the session before. These tests give a job manager a connection whose pid changes
-//  between one read and the next. The processes that get killed belong to the test.
+//  When iTerm2 quits it kills the job of each session whose closing could still be undone. Such a job shares its
+//  server with other sessions' jobs, which have to go on if iTerm2 is set to leave jobs running, or is quitting to
+//  install an update. These tests use a real server with real jobs, in a temporary folder.
 //
 
 #import <XCTest/XCTest.h>
 
-#import <signal.h>
-#import <spawn.h>
-#import <sys/wait.h>
-
+#import "MultiServerTestHarness.h"
 #import "iTermMultiServerJobManager.h"
 #import "iTermThreadSafety.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
-// Stands in for an iTermMultiServerConnection. Each read of `pid` returns the next of `pids`, and then 0 like a
-// connection that was lost.
+// Stands in for an iTermFileDescriptorMultiClientChild.
+@interface MultiServerJobManagerKillTestsChild : NSObject
+@property (nonatomic) pid_t pid;
+@end
+
+@implementation MultiServerJobManagerKillTestsChild
+@end
+
+// Stands in for an iTermMultiServerConnection, which would use iTerm2's own servers.
 @interface MultiServerJobManagerKillTestsConnection : NSObject
-@property (nonatomic, readonly) pid_t pid;
-@property (atomic, readonly) NSUInteger numberOfReads;
-- (instancetype)initWithPIDs:(NSArray<NSNumber *> *)pids NS_DESIGNATED_INITIALIZER;
-- (instancetype)init NS_UNAVAILABLE;
+@property (nonatomic) pid_t pid;
+@property (nonatomic, strong, nullable) MultiServerTestConnection *connection;
 @end
 
-@interface MultiServerJobManagerKillTestsConnection ()
-@property (atomic, readwrite) NSUInteger numberOfReads;
-@end
+@implementation MultiServerJobManagerKillTestsConnection
 
-@implementation MultiServerJobManagerKillTestsConnection {
-    NSArray<NSNumber *> *_pids;
-}
-
-- (instancetype)initWithPIDs:(NSArray<NSNumber *> *)pids {
-    self = [super init];
-    if (self) {
-        _pids = [pids copy];
+- (void)waitForChild:(MultiServerJobManagerKillTestsChild *)child
+  removePreemptively:(BOOL)removePreemptively
+            callback:(id)callback {
+    iTermMultiServerClientOriginatedMessage request = {
+        .type = iTermMultiServerRPCTypeWait,
+        .payload = { .wait = { .pid = child.pid, .removePreemptively = removePreemptively } }
+    };
+    if (![self.connection send:&request]) {
+        return;
     }
-    return self;
-}
-
-- (pid_t)pid {
-    const NSUInteger i = self.numberOfReads;
-    self.numberOfReads = i + 1;
-    return i < _pids.count ? _pids[i].intValue : 0;
+    // The server may report that the child terminated first.
+    __block BOOL done = NO;
+    while (!done && [self.connection receive:^(iTermMultiServerServerOriginatedMessage *message) {
+        done = (message->type == iTermMultiServerRPCTypeWait);
+    }]) {}
 }
 
 @end
@@ -56,75 +54,90 @@ NS_ASSUME_NONNULL_BEGIN
 @end
 
 @implementation MultiServerJobManagerKillTests {
-    // Killed and waited on by -tearDown.
-    NSMutableArray<NSNumber *> *_pids;
+    NSString *_directory;
+    MultiServerTestServer *_server;
 }
 
 - (void)setUp {
     [super setUp];
     self.continueAfterFailure = NO;
-    _pids = [NSMutableArray array];
+    _directory = [MultiServerTestServer makeTemporaryDirectory];
+    XCTAssertNotNil(_directory);
+    NSString *executable = [MultiServerTestServer builtExecutable];
+    XCTAssertNotNil(executable);
+    _server = [MultiServerTestServer launchExecutable:executable
+                                          inDirectory:_directory
+                                            softLimit:256
+                                            usesSpawn:NO];
+    XCTAssertNotNil(_server);
+    XCTAssertTrue([_server.initialConnection handshakeWithMaximumProtocolVersion:iTermMultiServerProtocolVersion2]);
 }
 
 - (void)tearDown {
-    for (NSNumber *pid in _pids) {
-        kill(pid.intValue, SIGKILL);
-        waitpid(pid.intValue, NULL, 0);
+    [_server kill];
+    _server = nil;
+    if (_directory) {
+        [[NSFileManager defaultManager] removeItemAtPath:_directory error:nil];
     }
     [super tearDown];
 }
 
-- (pid_t)spawnProcess {
-    char *const argv[] = { "/bin/sleep", "3600", NULL };
-    char *const environment[] = { NULL };
-    pid_t pid = -1;
-    XCTAssertEqual(posix_spawn(&pid, argv[0], NULL, NULL, argv, environment), 0);
-    XCTAssertGreaterThan(pid, 0);
-    [_pids addObject:@(pid)];
-    return pid;
-}
+// Does what -[iTermController killRestorableSessions] does to a session.
+- (void)killUnrestorably:(pid_t)pid {
+    MultiServerJobManagerKillTestsChild *child = [[MultiServerJobManagerKillTestsChild alloc] init];
+    child.pid = pid;
+    MultiServerJobManagerKillTestsConnection *connection = [[MultiServerJobManagerKillTestsConnection alloc] init];
+    connection.pid = _server.pid;
+    connection.connection = _server.initialConnection;
 
-- (iTermMultiServerJobManager *)jobManagerWithConnection:(MultiServerJobManagerKillTestsConnection *)connection {
     dispatch_queue_t queue = dispatch_queue_create("com.iterm2.multi-server-job-manager-kill-tests",
                                                    DISPATCH_QUEUE_SERIAL);
     iTermMultiServerJobManager *jobManager = [[iTermMultiServerJobManager alloc] initWithQueue:queue];
     XCTAssertNotNil(jobManager);
-    // The connection is private.
+    // The connection and the child are private.
     iTermThread *thread = [jobManager valueForKey:@"thread"];
     [thread dispatchSync:^(id _Nullable state) {
         [state setValue:connection forKey:@"conn"];
+        [state setValue:child forKey:@"child"];
     }];
-    return jobManager;
+    [jobManager killWithMode:iTermJobManagerKillingModeForceUnrestorable];
 }
 
-// The pid that was checked has to be the one that gets the signal. If the connection is lost in between, a second
-// read gives 0, and kill(0, SIGKILL) kills every process in iTerm2's own process group. Here the second read gives
-// another process of the test instead, so that a failure doesn't kill the test.
-- (void)testServerPIDIsReadOnce {
-    const pid_t server = [self spawnProcess];
-    const pid_t bystander = [self spawnProcess];
-    MultiServerJobManagerKillTestsConnection *connection =
-    [[MultiServerJobManagerKillTestsConnection alloc] initWithPIDs:@[ @(server), @(bystander) ]];
+- (void)testKillingAClosedSessionsJobLeavesTheOthersRunning {
+    pid_t closedPID = 0;
+    pid_t otherPID = 0;
+    // This closes the ttys, as iTerm2 does by exiting.
+    @autoreleasepool {
+        MultiServerTestChild *closed = [_server.initialConnection launch:@[ @"/bin/cat" ]];
+        MultiServerTestChild *other = [_server.initialConnection launch:@[ @"/bin/cat" ]];
+        XCTAssertTrue([closed echoes]);
+        XCTAssertTrue([other echoes]);
+        closedPID = closed.pid;
+        otherPID = other.pid;
 
-    [[self jobManagerWithConnection:connection] killWithMode:iTermJobManagerKillingModeForceUnrestorable];
+        [self killUnrestorably:closedPID];
+        XCTAssertTrue([MultiServerTestServer waitForProcessesToExit:@[ @(closedPID) ]]);
+        [_server.initialConnection disconnect];
+    }
 
-    XCTAssertEqual(connection.numberOfReads, 1);
-    int status = 0;
-    XCTAssertEqual(waitpid(server, &status, 0), server);
-    [_pids removeObject:@(server)];
-    XCTAssertTrue(WIFSIGNALED(status));
-    XCTAssertEqual(WTERMSIG(status), SIGKILL);
-    XCTAssertEqual(waitpid(bystander, NULL, WNOHANG), 0);
+    // The next launch. It must not hear of the closed session's job, or it would open a window for it.
+    MultiServerTestConnection *connection = [MultiServerTestConnection connectionToSocketAtPath:_server.socketPath];
+    XCTAssertNotNil(connection);
+    XCTAssertTrue([connection handshakeWithMaximumProtocolVersion:iTermMultiServerProtocolVersion2]);
+    XCTAssertEqual(connection.children.count, 1);
+    XCTAssertEqual(connection.children.firstObject.pid, otherPID);
+    XCTAssertTrue([connection.children.firstObject echoes]);
 }
 
-// A connection that was already lost has no server to kill.
-- (void)testLostConnectionKillsNothing {
-    MultiServerJobManagerKillTestsConnection *connection =
-    [[MultiServerJobManagerKillTestsConnection alloc] initWithPIDs:@[]];
-
-    [[self jobManagerWithConnection:connection] killWithMode:iTermJobManagerKillingModeForceUnrestorable];
-
-    XCTAssertEqual(connection.numberOfReads, 1);
+// With no other jobs, nothing keeps the server running once iTerm2 has exited.
+- (void)testServerExitsAfterItsOnlyJobIsKilled {
+    @autoreleasepool {
+        MultiServerTestChild *closed = [_server.initialConnection launch:@[ @"/bin/cat" ]];
+        XCTAssertTrue([closed echoes]);
+        [self killUnrestorably:closed.pid];
+        [_server.initialConnection disconnect];
+    }
+    XCTAssertTrue([MultiServerTestServer waitForProcessesToExit:@[ @(_server.pid) ]]);
 }
 
 @end
