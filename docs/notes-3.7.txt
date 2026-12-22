@@ -327,3 +327,5 @@ Bug Fixes:
   wide character such as a Chinese character
   highlighted only that half of it. The whole
   character is now highlighted. Issue 13320.
+- iTerm2 could kill itself while quitting if
+  several sessions had just been closed. Fixed.
