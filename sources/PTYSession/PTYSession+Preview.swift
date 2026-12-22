@@ -3,7 +3,8 @@
 //  iTerm2
 //
 //  Pictures of a session's contents for the previews in Open Quickly, in AI
-//  Chat's session picker, and in the Control-Tab Switcher's tab previews.
+//  Chat's session picker, and in the Control-Tab Switcher's tab previews, and
+//  for the scripting API's screenshots.
 //
 
 import AppKit
@@ -41,6 +42,17 @@ extension PTYSession {
                 DLog("Preview snapshot of \(self) failed: \(String(describing: error))")
             }
             completion(image)
+        }
+    }
+
+    /// Calls `completion` on the main thread with PNG data for a picture of
+    /// the session's visible contents, for the scripting API, or with nil when
+    /// none can be made. As with `requestPreviewSnapshot`, a browser session's
+    /// picture arrives after this method returns.
+    @objc(requestScreenshotPNGData:)
+    func requestScreenshotPNGData(_ completion: @escaping (Data?) -> Void) {
+        requestPreviewSnapshot { image in
+            completion(image.flatMap { iTermAnnotatedScreenshot.pngData(from: $0) })
         }
     }
 }

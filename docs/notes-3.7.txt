@@ -836,3 +836,6 @@ Bug Fixes:
   discards the changes made in it, and the
   Configure Component button stays usable
   afterward.
+- The Python API’s Session.async_screenshot now
+  captures the web page in a browser session.
+  It used to return a blank image.

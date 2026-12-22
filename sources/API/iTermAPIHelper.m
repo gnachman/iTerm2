@@ -1770,15 +1770,17 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
         handler(response);
         return;
     }
-    NSData *png = [session screenshotPNGData];
-    if (!png) {
-        response.status = ITMScreenshotResponse_Status_InternalError;
+    // A browser session's picture is made asynchronously.
+    [session requestScreenshotPNGData:^(NSData *png) {
+        if (!png) {
+            response.status = ITMScreenshotResponse_Status_InternalError;
+            handler(response);
+            return;
+        }
+        response.status = ITMScreenshotResponse_Status_Ok;
+        response.png = png;
         handler(response);
-        return;
-    }
-    response.status = ITMScreenshotResponse_Status_Ok;
-    response.png = png;
-    handler(response);
+    }];
 }
 
 - (void)apiServerGetPrompt:(ITMGetPromptRequest *)request
