@@ -517,11 +517,14 @@ typedef struct {
 - (void)sendSignal:(int)signo toServer:(BOOL)toServer state:(iTermMultiServerJobManagerState *)state {
     // Maybe this could be async. Needs testing.
     if (toServer) {
-        if (state.conn.pid <= 0) {
+        // Read this only once. The connection sets it to 0 on its own queue when the server hangs
+        // up, and kill(0, signo) would signal iTerm2's own process group.
+        const pid_t serverPID = state.conn.pid;
+        if (serverPID <= 0) {
             return;
         }
-        DLog(@"Sending signal to server %@", @(state.conn.pid));
-        kill(state.conn.pid, signo);
+        DLog(@"Sending signal to server %@", @(serverPID));
+        kill(serverPID, signo);
         return;
     }
     if (state.child.pid <= 0) {
