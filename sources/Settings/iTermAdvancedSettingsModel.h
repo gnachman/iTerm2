@@ -487,6 +487,8 @@ extern NSString *const iTermAdvancedSettingsDidChange;
 + (void)setSearchCommand:(NSString *)newValue;
 + (NSString *)searchSuggestURL;
 + (void)setSearchSuggestURL:(NSString *)newValue;
++ (BOOL)selectMostRecentTabAfterClosingTab;
++ (void)setSelectMostRecentTabAfterClosingTab:(BOOL)value;
 + (BOOL)selectsTabsOnMouseDown;
 + (BOOL)sensitiveScrollWheel;
 + (BOOL)serializeOpeningMultipleFullScreenWindows;
