@@ -1183,6 +1183,11 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
 - (void)didSelectTab {
     RLog(@"didSelectTab %@", self);
+    // A tmux window's layout changes while its tab is hidden are applied now (see
+    // -[TmuxController deferLayoutIfTabIsHidden:...]).
+    if (self.isTmuxTab) {
+        [self.tmuxController applyDeferredLayoutForTab:self];
+    }
     // Use Transparency may have changed while this tab was in the background.
     [self updateFloatingPaneUnderlays];
     if (_tabStatusWaitingProminent) {

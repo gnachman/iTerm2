@@ -402,6 +402,23 @@ extern NSString *const kTmuxControllerDidChangeHiddenWindows;
 
 // Call with every window layout received from tmux, including those of hidden windows.
 - (void)didLearnLayout:(NSString *)layout forWindow:(int)windowId;
+
+// Layouts for tmux windows whose tab is not the selected tab of its native window are kept here
+// and applied when the tab is selected. A resize of a native window changes the layout of every
+// tmux window shown in it, and laying out a hidden tab costs as much as the visible one, so with
+// many tmux windows as tabs of one window every resize step froze the app for the whole set. Only
+// layouts that keep the tab's panes are deferred; a layout that adds or removes panes is applied
+// at once. Returns YES if the layout was deferred.
+- (BOOL)deferLayoutIfTabIsHidden:(PTYTab *)tab
+                          window:(int)windowId
+                          layout:(NSString *)layout
+                   visibleLayout:(NSString *)visibleLayout
+                          zoomed:(NSNumber *)zoomed
+                            only:(BOOL)only;
+// Forgets a deferred layout (a newer layout for the window is being applied).
+- (void)discardDeferredLayoutForWindow:(int)windowId;
+// Applies the layout deferred for the tab's window, if any. Called when the tab is selected.
+- (void)applyDeferredLayoutForTab:(PTYTab *)tab;
 // Whether some window layout learned so far, hidden windows' included, has this pane: whether it
 // is in the attached tmux session. A pane of another session of the same server is not.
 - (BOOL)paneIsInKnownLayout:(int)wp;
