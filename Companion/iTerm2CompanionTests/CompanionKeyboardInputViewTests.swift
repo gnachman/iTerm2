@@ -122,6 +122,60 @@ final class CompanionKeyboardInputViewTests: XCTestCase {
         view.deleteBackward()
         XCTAssertEqual(backspaceCount, 0)
         XCTAssertEqual(view.draftText, "n")
+        XCTAssertNotNil(view.markedTextRange)
+        view.insertText("你")
+        XCTAssertEqual(view.draftText, "你")
+        XCTAssertTrue(sent.isEmpty)
+    }
+
+    func test_passthrough_deletingLastMarkedCharacterCancelsDeferredOpen() async {
+        view.setMarkedText("n", selectedRange: NSRange(location: 1, length: 0))
+        view.deleteBackward()
+        // Drain the deferred composer open scheduled by setMarkedText.
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        XCTAssertEqual(view.mode, .passthrough)
+        XCTAssertNil(view.markedTextRange)
+        XCTAssertEqual(view.draftText, "")
+        XCTAssertGreaterThan(view.selectedRange.location, 0)
+        XCTAssertTrue(sent.isEmpty)
+        view.deleteBackward()
+        XCTAssertEqual(backspaceCount, 1)
+    }
+
+    func test_composer_backspaceDeletesOneMarkedGraphemeBeforeCaret() throws {
+        view.enterComposer()
+        view.insertText("echo ")
+        let prefix = "n👩🏽‍💻"
+        view.setMarkedText(prefix + "i", selectedRange: NSRange(location: prefix.utf16.count, length: 0))
+        view.deleteBackward()
+        let marked = try XCTUnwrap(view.markedTextRange)
+        XCTAssertEqual(view.text(in: marked), "ni")
+        XCTAssertEqual(view.offset(from: marked.start, to: try XCTUnwrap(view.selectedTextRange).start), 1)
+        view.insertText("你")
+        XCTAssertEqual(view.draftText, "echo 你")
+        XCTAssertTrue(sent.isEmpty)
+    }
+
+    func test_composer_backspaceRemovesOnlySelectedMarkedText() throws {
+        view.enterComposer()
+        view.setMarkedText("nihao", selectedRange: NSRange(location: 1, length: 2))
+        view.deleteBackward()
+        let marked = try XCTUnwrap(view.markedTextRange)
+        XCTAssertEqual(view.text(in: marked), "nao")
+        XCTAssertEqual(view.selectedRange.length, 0)
+        XCTAssertTrue(sent.isEmpty)
+    }
+
+    func test_composer_backspaceAtStartOfMarkedTextPreservesDraft() {
+        view.enterComposer()
+        view.insertText("echo ")
+        view.setMarkedText("ni", selectedRange: NSRange(location: 0, length: 0))
+        view.deleteBackward()
+        XCTAssertEqual(view.draftText, "echo ni")
+        XCTAssertNotNil(view.markedTextRange)
+        XCTAssertTrue(sent.isEmpty)
     }
 
     func test_passthrough_singleCharCommitDuringMarkedTextStaysInDraft() {

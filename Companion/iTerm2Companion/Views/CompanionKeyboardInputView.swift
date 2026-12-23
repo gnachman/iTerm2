@@ -344,21 +344,34 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
     }
 
     override func deleteBackward() {
-        switch mode {
-        case .passthrough:
-            if markedTextRange != nil {
-                // An IME composition is active (e.g. during the runloop tick before the
-                // composer opens): edit the marked text instead of sending a stray
-                // backspace to the remote session.
-                super.deleteBackward()
-                if markedTextRange == nil {
-                    ensureTextBeforeCaret()
-                }
-            } else {
-                controller?.sendBackspace()
-            }
-        case .composer:
+        if let marked = markedTextRange {
+            deleteBackward(in: marked)
+        } else if mode == .passthrough {
+            controller?.sendBackspace()
+        } else {
             super.deleteBackward()
+        }
+    }
+
+    // UITextView's deleteBackward can discard the entire composition. Edit the
+    // selection or one grapheme locally, including before the composer opens.
+    private func deleteBackward(in marked: UITextRange) {
+        guard var composition = text(in: marked), let selection = selectedTextRange else { return }
+        let relative = NSRange(location: offset(from: marked.start, to: selection.start),
+                               length: offset(from: selection.start, to: selection.end))
+        guard var deletion = Range(relative, in: composition) else { return }
+        if deletion.isEmpty {
+            guard deletion.lowerBound > composition.startIndex else { return }
+            deletion = composition.index(before: deletion.lowerBound)..<deletion.lowerBound
+        }
+
+        // setMarkedText expects a UTF-16 offset relative to the marked text.
+        let caret = NSRange(deletion, in: composition).location
+        composition.removeSubrange(deletion)
+        setMarkedText(composition, selectedRange: NSRange(location: caret, length: 0))
+        if composition.isEmpty {
+            unmarkText()
+            ensureTextBeforeCaret()
         }
     }
 
