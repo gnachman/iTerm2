@@ -144,7 +144,10 @@ class iTermRightGutterController: NSObject, iTermRightGutterPanelDelegate, iTerm
         // populated (e.g., during arrangement restore in tmux -CC). Skip
         // until the profile is in place; SessionView.updateLayout will
         // re-fire once setProfile: lands.
-        guard let profile = session.profile else {
+        // unbridgedProfile, not profile: reading profile copies the whole
+        // dictionary into Swift, and this runs for every session on each layout
+        // pass (once per tmux window per resize, for N windows in one window).
+        guard let profile = session.unbridgedProfile as? NSDictionary else {
             return
         }
         syncPanels(forSession: session, profile: profile)
@@ -185,9 +188,9 @@ class iTermRightGutterController: NSObject, iTermRightGutterPanelDelegate, iTerm
 
     // MARK: - Sync
 
-    // `profile` is `Profile` in ObjC, which is a preprocessor #define for
-    // NSDictionary that Swift can't see — Swift bridges it to a Dictionary.
-    private func syncPanels(forSession session: PTYSession, profile: [AnyHashable: Any]) {
+    // `profile` stays an NSDictionary: bridging it to a Swift Dictionary would
+    // copy every key, and the registry's width providers take NSDictionary.
+    private func syncPanels(forSession session: PTYSession, profile: NSDictionary) {
         let registry = iTermRightGutterPanelRegistry.sharedInstance()
         let desired = registry.enabledPanelIdentifiers(forProfile: profile, session: session)
         if desired == panelIdentifiers {

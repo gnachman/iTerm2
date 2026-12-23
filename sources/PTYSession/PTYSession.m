@@ -3298,6 +3298,10 @@ ITERM_WEAKLY_REFERENCEABLE
     return [iTermProfilePreferences boolForKey:KEY_PREVENT_SLEEP inProfile:_profile];
 }
 
+- (id)unbridgedProfile {
+    return _profile;
+}
+
 - (Profile *)profileForSplit {
     if ([iTermAdvancedSettingsModel useDivorcedProfileToSplit]) {
         if (self.isDivorced) {

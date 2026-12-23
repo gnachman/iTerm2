@@ -160,7 +160,7 @@ final class RightGutterPanelRegistryNullabilityTests: XCTestCase {
     // dictionary in its place.
     func testWidthProviderReceivesNilProfile() {
         let registry = iTermRightGutterPanelRegistry()
-        var receivedProfiles: [[AnyHashable: Any]?] = []
+        var receivedProfiles: [NSDictionary?] = []
         registry.registerPanelType("nullability-test",
                                    factory: { iTermClippingsGutterPanel() },
                                    widthProvider: { profile, _ in

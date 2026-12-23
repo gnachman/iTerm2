@@ -96,8 +96,8 @@ final class iTermRightGutterPanelRegistryTests: XCTestCase {
     // session, which may be nil.
     func testWidthProvidersReceiveTheProfile() {
         let registry = iTermRightGutterPanelRegistry()
-        var totalProfiles: [[AnyHashable: Any]?] = []
-        var enabledProfiles: [[AnyHashable: Any]?] = []
+        var totalProfiles: [NSDictionary?] = []
+        var enabledProfiles: [NSDictionary?] = []
         var sessionWasNil: [Bool] = []
         var recordInto = 0
         registry.registerPanelType("a",
