@@ -92,10 +92,14 @@ final class UntrustedEscapeSequenceTests: XCTestCase {
         XCTAssertEqual(delegate.beginSSHIntegrationCount, 1)
     }
 
-    /// An untrusted terminal must not type the conductor into the shell.
+    /// An untrusted terminal must not type the conductor into the shell, even when it2ssh ran
+    /// while the terminal was trusted.
     func testSendConductorIsRefusedWhenUntrusted() {
-        let (harness, delegate) = makeHarness(trusted: false)
-        _ = sendAndWaitForCursorReport(harness, it2sshInput)
+        let (harness, delegate) = makeHarness(trusted: true)
+        _ = sendAndWaitForCursorReport(harness, osc1337("it2ssh=token uniqueid encodedba sshargs"))
+        XCTAssertEqual(delegate.willBeginSSHIntegrationCount, 1)
+        pinAdvancedSetting(insecureKey, to: true)
+        _ = sendAndWaitForCursorReport(harness, osc1337("SendConductor=v=3"))
         XCTAssertEqual(delegate.beginSSHIntegrationCount, 0)
     }
 
@@ -105,6 +109,33 @@ final class UntrustedEscapeSequenceTests: XCTestCase {
         let (harness, delegate) = makeHarness(trusted: false)
         _ = sendAndWaitForCursorReport(harness, osc1337("it2ssh=token uniqueid encodedba sshargs"))
         XCTAssertEqual(delegate.willBeginSSHIntegrationCount, 0)
+    }
+
+    // MARK: - DCS 2000p (SSH conductor hook)
+
+    // token, it2ssh unique ID, boolean args (base64), separator, ssh args (base64).
+    private let sshHookInput = "\u{1b}P2000pnone uniqueid Ym9vbA== - ZXhhbXBsZS5jb20=\n"
+
+    /// Control: a trusted terminal hooks a conductor.
+    func testSSHHookStartsConductorWhenTrusted() {
+        let (harness, delegate) = makeHarness(trusted: true)
+        harness.send(Array(sshHookInput.utf8))
+        harness.sync()
+        XCTAssertEqual(delegate.hookedSSHArgs.count, 1)
+    }
+
+    /// An untrusted terminal must not start a conductor, which writes commands to the shell, and
+    /// the output that follows is drawn instead of going to the conductor.
+    func testSSHHookIsRefusedWhenUntrusted() {
+        let (harness, delegate) = makeHarness(trusted: false)
+        // Output in the same read as the hook is parsed before the hook is refused, as for a hook
+        // from an abandoned connection, so this comes in a later read.
+        harness.send(Array(sshHookInput.utf8))
+        harness.sync()
+        _ = sendAndWaitForCursorReport(harness, "after\r\n")
+        XCTAssertEqual(delegate.hookedSSHArgs, [])
+        XCTAssertTrue(harness.screen.compactLineDumpWithHistory().contains("after"),
+                      harness.screen.compactLineDumpWithHistory())
     }
 
     // MARK: - OSC 134 framer recovery
