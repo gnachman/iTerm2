@@ -15,14 +15,16 @@
 //  shared SessionKeyboardController.
 //
 //  The same view doubles as the local Composer in its expanded state: opened by the
-//  accessory's compose button or automatically when dictation starts, it becomes a
-//  visible, editable text area above the keyboard (a real UITextView document, so the
-//  system dictation key works natively). Typing and dictation accumulate locally; Send
-//  types the whole draft to the session at once (no trailing newline) and Close keeps
-//  the draft for next time. Being one view - not a separate field - is what lets the
-//  system mic seamlessly open the composer without resigning first responder mid-
-//  dictation. The canvas coordinator owns where the expanded view sits (above the
-//  keyboard); this view owns the two modes and their styling.
+//  accessory's compose button or automatically when dictation or IME composition
+//  starts, it becomes a visible, editable text area above the keyboard (a real
+//  UITextView document, so the system dictation key and multi-stage input methods
+//  such as Chinese/Japanese/Korean IMEs work natively). Typing, IME composition, and
+//  dictation accumulate locally; Send types the whole draft to the session at once
+//  (no trailing newline) and Close keeps the draft for next time. Being one view -
+//  not a separate field - is what lets the system mic or an active IME seamlessly
+//  open the composer without resigning first responder mid-composition. The canvas
+//  coordinator owns where the expanded view sits (above the keyboard); this view
+//  owns the two modes and their styling.
 //
 
 import SwiftUI
@@ -64,13 +66,16 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
         isEditable = true
         addSubview(placeholderLabel)
         applyPassthroughStyling()
-        // A terminal wants the raw keys, so disable every "helpful" transform: no
-        // autocorrect, no autocapitalizing the first letter of a command, and no smart
-        // quote/dash substitution that would turn -- into an en dash or " into a curly
-        // quote. asciiCapable also drops the predictive suggestion bar. (The composer
-        // inherits these too, which suits typing shell commands.)
-        keyboardType = .asciiCapable
+        // A terminal wants raw keys without "helpful" transforms: no autocorrect, no
+        // inline prediction, no autocapitalizing the first letter of a command, and no
+        // smart quote/dash substitution that would turn -- into an en dash or " into a
+        // curly quote. Keep keyboardType at .default (not .asciiCapable) so non-ASCII
+        // input methods (Chinese, Japanese, Korean, etc.) remain selectable; disabling
+        // autocorrection and inline prediction still suppresses the predictive bar on
+        // Latin keyboards.
+        keyboardType = .default
         autocorrectionType = .no
+        inlinePredictionType = .no
         autocapitalizationType = .none
         spellCheckingType = .no
         smartQuotesType = .no
@@ -181,6 +186,9 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
     /// (after a send); otherwise the text is kept in the hidden view for next time.
     func exitComposer(clearDraft: Bool) {
         guard mode == .composer else { return }
+        // Commit any active IME marked text before leaving composer mode so pass-through
+        // never inherits a stale markedTextRange on the hidden document.
+        unmarkText()
         if clearDraft { text = "" }
         mode = .passthrough
         ensureTextBeforeCaret()
@@ -305,16 +313,27 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
         mode == .composer ? super.hasText : true
     }
 
+    override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
+        super.setMarkedText(markedText, selectedRange: selectedRange)
+        updatePlaceholderVisibility()
+        if mode == .passthrough, !draftText.isEmpty {
+            scheduleEnterComposer()
+        }
+    }
+
     override func insertText(_ text: String) {
         switch mode {
         case .passthrough:
-            // A multi-character insert is the system mic's opening dictation chunk: typed
-            // input is always a single grapheme (asciiCapable, no autocorrect) and paste
-            // goes through the edit menu, not insertText. Seed the document with it -
-            // textViewDidChange then opens the composer, and the rest of the dictation
-            // streams in as native document updates. Single characters are live typing:
-            // forward to the session and leave our document untouched.
-            if text.count >= 2 {
+            // Route to the local document (which opens the composer via textViewDidChange)
+            // when either:
+            // - an IME composition is active (markedTextRange != nil), so committing even
+            //   a single character replaces the marked text cleanly inside the composer
+            //   instead of leaving stale marked text behind while also forwarding; or
+            // - the system delivered a multi-character chunk (dictation opening chunk or
+            //   multi-character IME candidate).
+            // Single uncomposed characters are live typing: forward to the session and
+            // leave our document untouched.
+            if markedTextRange != nil || text.count >= 2 {
                 super.insertText(text)
             } else {
                 controller?.sendText(text)
@@ -325,32 +344,60 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
     }
 
     override func deleteBackward() {
-        switch mode {
-        case .passthrough:
+        if let marked = markedTextRange {
+            deleteBackward(in: marked)
+        } else if mode == .passthrough {
             controller?.sendBackspace()
-        case .composer:
+        } else {
             super.deleteBackward()
+        }
+    }
+
+    // UITextView's deleteBackward can discard the entire composition. Edit the
+    // selection or one grapheme locally, including before the composer opens.
+    private func deleteBackward(in marked: UITextRange) {
+        guard var composition = text(in: marked), let selection = selectedTextRange else { return }
+        let relative = NSRange(location: offset(from: marked.start, to: selection.start),
+                               length: offset(from: selection.start, to: selection.end))
+        guard var deletion = Range(relative, in: composition) else { return }
+        if deletion.isEmpty {
+            guard deletion.lowerBound > composition.startIndex else { return }
+            deletion = composition.index(before: deletion.lowerBound)..<deletion.lowerBound
+        }
+
+        // setMarkedText expects a UTF-16 offset relative to the marked text.
+        let caret = NSRange(deletion, in: composition).location
+        composition.removeSubrange(deletion)
+        setMarkedText(composition, selectedRange: NSRange(location: caret, length: 0))
+        if composition.isEmpty {
+            unmarkText()
+            ensureTextBeforeCaret()
+        }
+    }
+
+    /// Defer opening the composer by a runloop tick so we do not swap input views from
+    /// inside a text-input callback while dictation or IME composition is updating.
+    private func scheduleEnterComposer() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.mode == .passthrough, !self.draftText.isEmpty else { return }
+            self.enterComposer()
         }
     }
 
     // MARK: UITextViewDelegate
 
-    // In pass-through our own typing never touches this document (single characters are
-    // forwarded, not inserted), so ANY change here is the system mic dictating - the
-    // opening chunk we seed via insertText, OR a fresh dictation writing straight into
-    // the document. The latter is what happens after the composer was closed with a kept
-    // draft: the next dictation bypasses insertText entirely, so this is the only signal
-    // that reopens the composer. Deferred a runloop tick so we do not swap input views
-    // from inside the text-change callback (the in-flight dictation keeps updating the
-    // now-composer document). exitComposer clears its draft while still in composer mode,
-    // so that clear does not bounce us straight back open.
+    // In pass-through our own single-character typing never touches this document
+    // (characters are forwarded, not inserted), so ANY change here is either the system
+    // mic dictating or an IME starting composition (marked text / multi-character
+    // candidate) - including a fresh dictation writing straight into the document after
+    // the composer was closed with a kept draft (which bypasses insertText). Defer
+    // opening the composer by a runloop tick so we do not swap input views from inside
+    // the text-change callback. exitComposer commits marked text and clears its draft
+    // while still in composer mode, so neither bounces us straight back open.
     func textViewDidChange(_ textView: UITextView) {
         updatePlaceholderVisibility()
         guard mode == .passthrough, !draftText.isEmpty else { return }
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.mode == .passthrough else { return }
-            self.enterComposer()
-        }
+        scheduleEnterComposer()
     }
 }
 
