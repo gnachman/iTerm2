@@ -3096,6 +3096,11 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             break;
         }
         case XTERMCC_REPORT_WIN_POS: {
+            // With the window's pixel size, this tells what ReportWindowFrame does.
+            if (![delegate terminalIsTrusted]) {
+                DLog(@"Refuse to report the window position because the terminal is not trusted");
+                break;
+            }
             NSPoint topLeft = [delegate terminalWindowTopLeftPixelCoordinate];
             NSString *s = [NSString stringWithFormat:@"\033[3;%d;%dt",
                            (int)topLeft.x, (int)topLeft.y];
@@ -3103,6 +3108,10 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             break;
         }
         case XTERMCC_REPORT_WIN_PIX_SIZE: {
+            if (![delegate terminalIsTrusted]) {
+                DLog(@"Refuse to report the window size because the terminal is not trusted");
+                break;
+            }
             // TODO: Some kind of adjustment for panes?
             NSString *s = [NSString stringWithFormat:@"\033[4;%d;%dt",
                            [delegate terminalWindowHeightInPixels],
