@@ -3345,10 +3345,17 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             // shell that owns the tty (F-459). An orphaned ssh client that still prints at
             // this depth could start recovery again after a new connection hooks, but that
             // requires it to outlive the new connection's setup.
-            if (_framerRecoveryRefusals &&
-                ![_framerRecoveryRefusals shouldAcceptHookAsChildOfConductorAtDepth:parentDepth
-                                                                    clientUniqueID:[iTermFramerRecoveryRefusals clientUniqueIDFromHookParameters:token.string]]) {
-                RLog(@"Ignore a hook from an abandoned connection at parent depth %d", parentDepth);
+            // Untrusted output must not start a conductor either: it writes commands to the shell.
+            const BOOL untrusted = ![delegate terminalIsTrusted];
+            if (untrusted ||
+                (_framerRecoveryRefusals &&
+                 ![_framerRecoveryRefusals shouldAcceptHookAsChildOfConductorAtDepth:parentDepth
+                                                                     clientUniqueID:[iTermFramerRecoveryRefusals clientUniqueIDFromHookParameters:token.string]])) {
+                if (untrusted) {
+                    RLog(@"Ignore an SSH hook because the terminal is not trusted");
+                } else {
+                    RLog(@"Ignore a hook from an abandoned connection at parent depth %d", parentDepth);
+                }
                 NSString *dcsID = [iTermFramerRecoveryRefusals dcsIDFromHookParameters:token.string];
                 if (dcsID.length) {
                     // If it hooked the parser, the output that follows belongs to the shell.
