@@ -9205,7 +9205,7 @@ launchCoprocessWithCommand:(NSString *)command
 - (void)triggerSession:(Trigger *)trigger postUserNotificationWithMessage:(NSString *)message rateLimit:(nonnull iTermRateLimitedUpdate *)rateLimit {
     [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
         [rateLimit performRateLimitedBlock:^{
-            [delegate triggerSideEffectPostUserNotificationWithMessage:message];
+            [delegate triggerSideEffectPostUserNotificationWithMessage:message sessionEnded:NO];
         }];
     } name:@"trigger post notification"];
 }

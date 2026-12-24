@@ -74,6 +74,12 @@
            tabIndex:(int)tabIndex
           viewIndex:(int)viewIndex;
 
+// A Session Ended trigger's alert outlives the close that produced it.
+- (void)notifyTrigger:(NSString *)title
+      withDescription:(NSString *)description
+      sessionStableID:(NSString *)stableID
+         sessionEnded:(BOOL)sessionEnded;
+
 // Generate a notification with all possible fields.
 // title, subtitle, and image file are all optional
 // and can be nil.  The description argument must

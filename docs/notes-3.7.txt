@@ -209,6 +209,10 @@ Improvements:
   Shell Integration to keep it from sending
   them too.
 
+- Notification Center groups terminal alerts by
+  session. When Undo Close expires, iTerm2 clears
+  earlier alerts but keeps session exit alerts.
+
 Bug Fixes:
 - In the Minimal theme, the selected tab’s right
   edge was drawn as a double-thick line when it
