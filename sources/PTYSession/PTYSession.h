@@ -581,6 +581,11 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // session whenever any profile changes.
 @property(nonatomic, readonly) BOOL preventsSleep;
 
+// The profile, typed id so Swift doesn't bridge it. For Swift code that only passes the profile on to
+// an API taking NSDictionary (e.g. iTermRightGutterPanelRegistry): reading -profile from Swift copies
+// every key into a Swift dictionary, and the right gutter asks once per session per layout pass.
+@property(nonatomic, readonly, nullable) id unbridgedProfile;
+
 // Like -profile but returns @{} instead of nil when no profile has been
 // assigned yet. For Swift call sites that just want to look up keys.
 @property(nonatomic, readonly) Profile *justProfile;

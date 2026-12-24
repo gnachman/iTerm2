@@ -161,6 +161,7 @@ static const NSTimeInterval kTmuxServerLocalityRetryWindow = 10;
     TmuxGateway *gateway_;
     NSMutableDictionary *windowPanes_;  // paneId -> PTYSession *
     NSMutableDictionary<NSNumber *, iTermTmuxWindowState *> *_windowStates;      // Key is window number
+    NSMutableDictionary<NSNumber *, NSDictionary *> *_deferredLayouts;  // Key is window number; see -deferLayoutIfTabIsHidden:...
     NSArray<iTermTmuxSessionObject *> *sessionObjects_;
     int numOutstandingWindowResizes_;
     NSMutableDictionary *windowPositions_;
@@ -1225,6 +1226,68 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
 
 - (void)didFinishOpeningPanes:(NSArray<NSNumber *> *)panes {
     [_droppedOutputTracker didFinishOpeningPanes:panes];
+}
+
+- (BOOL)deferLayoutIfTabIsHidden:(PTYTab *)tab
+                          window:(int)windowId
+                          layout:(NSString *)layout
+                   visibleLayout:(NSString *)visibleLayout
+                          zoomed:(NSNumber *)zoomed
+                            only:(BOOL)only {
+    if (!tab.realParentWindow || tab.isForegroundTab || !layout) {
+        return NO;
+    }
+    TmuxLayoutParser *parser = [TmuxLayoutParser sharedInstance];
+    NSDictionary *parseTree = [parser parsedLayoutFromString:layout];
+    if (!parseTree) {
+        return NO;
+    }
+    NSSet<NSNumber *> *newPanes = [NSSet setWithArray:[parser windowPanesInParseTree:parseTree]];
+    NSMutableSet<NSNumber *> *currentPanes = [NSMutableSet set];
+    for (PTYSession *session in tab.sessions) {
+        [currentPanes addObject:@(session.tmuxPane)];
+    }
+    if (![newPanes isEqualToSet:currentPanes]) {
+        DLog(@"Not deferring the layout of hidden window %d: its panes changed", windowId);
+        return NO;
+    }
+    if (!_deferredLayouts) {
+        _deferredLayouts = [NSMutableDictionary dictionary];
+    }
+    NSMutableDictionary *deferred = [@{ @"layout": layout, @"only": @(only) } mutableCopy];
+    if (visibleLayout) {
+        deferred[@"visibleLayout"] = visibleLayout;
+    }
+    if (zoomed) {
+        deferred[@"zoomed"] = zoomed;
+    }
+    _deferredLayouts[@(windowId)] = deferred;
+    DLog(@"Deferred the layout of hidden window %d until its tab is selected", windowId);
+    return YES;
+}
+
+- (void)discardDeferredLayoutForWindow:(int)windowId {
+    [_deferredLayouts removeObjectForKey:@(windowId)];
+}
+
+- (void)applyDeferredLayoutForTab:(PTYTab *)tab {
+    const int windowId = tab.tmuxWindow;
+    NSDictionary *deferred = _deferredLayouts[@(windowId)];
+    if (!deferred) {
+        return;
+    }
+    [_deferredLayouts removeObjectForKey:@(windowId)];
+    DLog(@"Applying the deferred layout of window %d", windowId);
+    [self applyDeferredLayout:deferred forWindow:windowId];
+}
+
+// The layout goes back through the gateway's delegate, which applies it now that the tab is selected.
+- (void)applyDeferredLayout:(NSDictionary *)deferred forWindow:(int)windowId {
+    [[gateway_ delegate] tmuxUpdateLayoutForWindow:windowId
+                                            layout:deferred[@"layout"]
+                                     visibleLayout:deferred[@"visibleLayout"]
+                                            zoomed:deferred[@"zoomed"]
+                                              only:[deferred[@"only"] boolValue]];
 }
 
 - (void)didLearnLayout:(NSString *)layout forWindow:(int)windowId {

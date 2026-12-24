@@ -16,7 +16,11 @@ class iTermRightGutterPanelRegistry: NSObject {
     private struct Registration {
         let identifier: String
         let factory: () -> iTermRightGutterPanel
-        let widthProvider: ([AnyHashable: Any]?, PTYSession?) -> CGFloat
+        // NSDictionary, not [AnyHashable: Any]: Objective-C passes a Profile (an
+        // NSDictionary), and bridging it to a Swift dictionary copies every key
+        // on each call. The layout code asks for widths many times per resize
+        // (N^2 for N tmux windows in one window), so the copies dominated it.
+        let widthProvider: (NSDictionary?, PTYSession?) -> CGFloat
     }
 
     private static let instance = iTermRightGutterPanelRegistry()
@@ -50,7 +54,7 @@ class iTermRightGutterPanelRegistry: NSObject {
     @objc(registerPanelType:factory:widthProvider:)
     func registerPanelType(_ identifier: String,
                            factory: @escaping () -> iTermRightGutterPanel,
-                           widthProvider: @escaping ([AnyHashable: Any]?, PTYSession?) -> CGFloat) {
+                           widthProvider: @escaping (NSDictionary?, PTYSession?) -> CGFloat) {
         it_betaAssert(Thread.isMainThread, "Right gutter panel types are registered on the main thread only")
         let registration = Registration(identifier: identifier,
                                         factory: factory,
@@ -66,7 +70,7 @@ class iTermRightGutterPanelRegistry: NSObject {
     // given profile and session. A panel is enabled if its width provider
     // returns more than 0.
     @objc(enabledPanelIdentifiersForProfile:session:)
-    func enabledPanelIdentifiers(forProfile profile: [AnyHashable: Any],
+    func enabledPanelIdentifiers(forProfile profile: NSDictionary,
                                  session: PTYSession?) -> [String] {
         it_betaAssert(Thread.isMainThread, "The right gutter panel registry is read on the main thread only")
         return registrations.filter { $0.widthProvider(profile, session) > 0 }.map(\.identifier)
@@ -77,7 +81,7 @@ class iTermRightGutterPanelRegistry: NSObject {
     // +[PTYSession desiredRightExtraForProfile:session:] calls it every time a
     // session's layout budget is computed.
     @objc(totalWidthForProfile:session:)
-    func totalWidth(forProfile profile: [AnyHashable: Any]?,
+    func totalWidth(forProfile profile: NSDictionary?,
                     session: PTYSession?) -> CGFloat {
         it_betaAssert(Thread.isMainThread, "The right gutter panel registry is read on the main thread only")
         var total: CGFloat = 0

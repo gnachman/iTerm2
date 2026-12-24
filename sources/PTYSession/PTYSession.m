@@ -3298,6 +3298,10 @@ ITERM_WEAKLY_REFERENCEABLE
     return [iTermProfilePreferences boolForKey:KEY_PREVENT_SLEEP inProfile:_profile];
 }
 
+- (id)unbridgedProfile {
+    return _profile;
+}
+
 - (Profile *)profileForSplit {
     if ([iTermAdvancedSettingsModel useDivorcedProfileToSplit]) {
         if (self.isDivorced) {
@@ -12331,6 +12335,17 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
         [_tmuxController didLearnLayout:layout forWindow:windowId];
         return NO;
     }
+    if ([_tmuxController deferLayoutIfTabIsHidden:tab
+                                           window:windowId
+                                           layout:layout
+                                    visibleLayout:visibleLayout
+                                           zoomed:zoomed
+                                             only:only]) {
+        [_tmuxController didLearnLayout:layout forWindow:windowId];
+        return NO;
+    }
+    // Applying this layout supersedes any layout deferred while the tab was hidden.
+    [_tmuxController discardDeferredLayoutForWindow:windowId];
     // Whenever tmux resizes a zoomed window, even to the size it already has, it unzooms it,
     // announces the unzoomed layout, and zooms it again. Fitting the window to the unzoomed layout
     // would ask for a size that suits the unzoomed panes, and the zoomed layout that follows would
