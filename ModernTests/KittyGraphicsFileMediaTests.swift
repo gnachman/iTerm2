@@ -462,6 +462,26 @@ final class KittyGraphicsFileMediaTests: XCTestCase {
         XCTAssertEqual(calls, 2)
     }
 
+    // t=f must name an absolute path. A relative one would be resolved against iTerm2's working
+    // directory, which a program can't see, and every program seen using t=f sends an absolute
+    // path. It is refused before anything on this machine is looked at.
+    func testFileTransmissionRefusesARelativePathWithoutOpeningTheFile() {
+        let path = writeFile("img.png", Self.redPNG)
+        // The same file, named relative to the working directory.
+        let depth = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).pathComponents.count - 1
+        let relative = String(repeating: "../", count: depth) + String(path.dropFirst())
+        XCTAssertTrue(FileManager.default.fileExists(atPath: relative))
+        for (index, name) in [relative, "./" + relative, "~/img.png"].enumerated() {
+            let (controller, delegate) = makeController()
+            var opened = false
+            controller.willOpenFileForTesting = { _ in opened = true }
+            let id = UInt32(3501 + index)
+            send(controller, "a=q,i=\(id),f=100,t=f", name: name)
+            XCTAssertEqual(delegate.reports, [readFailure(id)], name)
+            XCTAssertFalse(opened, name)
+        }
+    }
+
     // A PNG named by t=f is refused when it is larger than the data budget and read when it is
     // exactly the budget. The files are a PNG followed by zeros, which its decoder ignores.
     func testFileTransmissionRefusesAFileLargerThanTheBudget() {

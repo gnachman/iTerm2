@@ -88,6 +88,8 @@ Improvements:
   integration shows is on another computer, it
   can’t load images from your Mac’s files at
   all. Images it sends directly still work.
+  The file must also be named by its full path,
+  starting with /.
 - A workgroup’s “Auto-request review when
   idle” and “Auto-send clippings when idle”
   buttons no longer act when a turn ends in an
