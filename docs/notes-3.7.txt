@@ -46,7 +46,8 @@ Improvements:
   can’t load images from your Mac’s files at
   all. Images it sends directly still work.
   The file must also be named by its full path,
-  starting with /.
+  starting with /. Thanks to Ryan Castellucci
+  (https://rya.nc/) for reporting this.
 - A workgroup’s “Auto-request review when
   idle” and “Auto-send clippings when idle”
   buttons no longer act when a turn ends in an
