@@ -106681,7 +106681,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "安全性に問題がある可能性のあるエスケープシーケンスを無効にします。\niTerm2 の一部の機能は、セキュリティ上の問題が生じうる範囲を広げます。信頼できないコンテンツを表示する際は、これを有効にすることを検討してください。次のカスタムエスケープシーケンスが無効になります: RemoteHost、StealFocus、CurrentDir、SetProfile、CopyToClipboard、EndCopy、File、SetBackgroundImageFile、ReportWindowFrame、ReportScreenFrames、it2ssh、SendConductor、OSC 134、OSC 6 のプロキシアイコン変更機能。次の DEC シーケンスが無効になります: DECRQCRA。次の xterm 拡張が無効になります: ウィンドウタイトルレポート、アイコンタイトルレポート。これにより、インライン画像の表示、ファイルのダウンロード、一部のシェル統合機能、その他の機能が動作しなくなります。SSH統合（it2ssh）も無効になります。"
+            "value" : "安全性に問題がある可能性のあるエスケープシーケンスを無効にします。\niTerm2 の一部の機能は、セキュリティ上の問題が生じうる範囲を広げます。信頼できないコンテンツを表示する際は、これを有効にすることを検討してください。次のカスタムエスケープシーケンスが無効になります: RemoteHost、StealFocus、CurrentDir、SetProfile、CopyToClipboard、EndCopy、File、SetBackgroundImageFile、ReportWindowFrame、ReportScreenFrames、it2ssh、SendConductor、OSC 134、OSC 6 のプロキシアイコン変更機能。次の DEC シーケンスが無効になります: DECRQCRA。次の xterm 拡張が無効になります: ウィンドウタイトルレポート、アイコンタイトルレポート。これにより、インライン画像の表示、ファイルのダウンロード、一部のシェル統合機能、その他の機能が動作しなくなります。SSH 統合（it2ssh）も無効になります。"
           }
         },
         "ko" : {
