@@ -3903,7 +3903,7 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
                                                       colorsSwappedForReverse:NO].array;
     // Sort by the code before any subparameters. A dual-mode color (38, 48 or 58 with 12 or 13) is
     // reported as its fallback followed by the dual-mode code, and the last one wins on replay, so
-    // it moves with the code before it: the fallback may be 90-97 or 100-107, which sort after it.
+    // it moves with the code before it rather than sorting on its own (91 sorts after 38:13).
     NSMutableArray<NSMutableArray<NSString *> *> *groups = [NSMutableArray array];
     for (NSString *code in codes) {
         NSArray<NSString *> *subparameters = [code componentsSeparatedByString:@":"];

@@ -115,8 +115,9 @@ final class SGRParsingAndReportTests: XCTestCase {
                                        dualMode: "58:13:200:100")
     }
 
-    // A light color of 8 to 15 falls back to SGR 90-97 or 100-107, which sort after 38 and 48 by
-    // code. The fallback must still come first, or replaying the answer clears the dual-mode color.
+    // A light color of 8 to 15 falls back to SGR 90-97 or 100-107. The fallback must come first,
+    // or replaying the answer clears the dual-mode color. Codes sort as strings, so 91 sorts after
+    // 38 while 101 already sorted before 48; the background case guards a change to the sort.
     func testDECRQSSKeepsBrightForegroundFallbackBeforeDualMode() {
         assertFallbackPrecedesDualMode(esc + "[38:13:9:10m",
                                        fallback: "91",
