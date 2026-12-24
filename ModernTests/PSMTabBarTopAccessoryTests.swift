@@ -62,6 +62,28 @@ final class PSMTabBarTopAccessoryTests: XCTestCase {
         XCTAssertEqual(accessory.frame.width, 200 - 12)
     }
 
+    func testTahoeOverrideRelayoutsAnOpenVerticalBar() throws {
+        guard #available(macOS 27, *) else {
+            throw XCTSkip("The track is new in macOS 27")
+        }
+        pinAdvancedSetting("UseTahoeStyleTabs", to: false)
+        let bar = iTermTabBarControlView(frame: control.frame)
+        bar.style = PSMTahoeTabStyle()
+        bar.orientation = .verticalOrientation
+        bar.insets = NSEdgeInsets(top: 40, left: 8, bottom: 0, right: 8)
+        bar.topAccessoryBandHeight = 30
+        bar.topAccessoryView = accessory
+        XCTAssertEqual(accessory.frame.minX, 6)
+        withAdvancedSetting("UseTahoeStyleTabs", true) {
+            NotificationCenter.default.post(name: Notification.Name(iTermAdvancedSettingsDidChange), object: nil)
+            XCTAssertEqual(accessory.frame.minX, 16)
+            XCTAssertEqual(bar.scrollViewportLength, 400)
+        }
+        NotificationCenter.default.post(name: Notification.Name(iTermAdvancedSettingsDidChange), object: nil)
+        XCTAssertEqual(accessory.frame.minX, 6)
+        XCTAssertEqual(bar.scrollViewportLength, 394)
+    }
+
     // It is what the view looks like it spans, its alignment rect, that
     // lines up with the track.
     func testTheAlignmentRectLinesUpWithTheTahoeTrack() throws {
