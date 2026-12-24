@@ -1524,6 +1524,301 @@ class ResilientCoordinateTests: XCTestCase {
         XCTAssertEqual(restored.coord.y, 13)
         _ = loadDS  // keep alive — RC holds dataSource weakly
     }
+
+    // MARK: - Scaling & Notification Complexity Regressions
+
+    private func measureResizeInvalidation(count: Int,
+                                           sessionCount: Int,
+                                           prefix: String) -> (registrationSeconds: Double,
+                                                               invalidationSeconds: Double) {
+        let invalidatingConverter: @convention(block) (VT100GridAbsCoord) -> VT100GridAbsCoord = { _ in
+            VT100GridAbsCoordInvalid
+        }
+        var regDuration: Double = 0
+        var invalDuration: Double = 0
+        autoreleasepool {
+            let sources = (0..<sessionCount).map { i in
+                TestDataSource(guid: "\(prefix)-session-\(i)", width: 80, lines: 100_000)
+            }
+            var coords = [ResilientCoordinate]()
+            coords.reserveCapacity(count)
+
+            let regStart = CFAbsoluteTimeGetCurrent()
+            for i in 0..<count {
+                let ds = sources[i % sessionCount]
+                coords.append(ResilientCoordinate(dataSource: ds,
+                                                  absCoord: VT100GridAbsCoord(x: 0, y: Int64(i))))
+            }
+            regDuration = CFAbsoluteTimeGetCurrent() - regStart
+
+            let invalStart = CFAbsoluteTimeGetCurrent()
+            for ds in sources {
+                RCResizeNotification.post(guid: ds.rcGuid, converter: invalidatingConverter)
+            }
+            invalDuration = CFAbsoluteTimeGetCurrent() - invalStart
+
+            for rc in coords {
+                XCTAssertEqual(rc.status, .invalid)
+            }
+            withExtendedLifetime(sources) {}
+        }
+        return (regDuration, invalDuration)
+    }
+
+    /// Regression test for quadratic O(N^2) resize-invalidation scaling across multiple sessions.
+    /// Registering every ResilientCoordinate directly with NotificationCenter.default and
+    /// calling wildcard removeObserver(self) on .invalid causes O(N^2) linear traversals across
+    /// CoreFoundation's singly linked observer list.
+    func testResizeInvalidationScalesLinearlyAcrossSessions() {
+        // Warm up caches/allocators before timing.
+        _ = measureResizeInvalidation(count: 200, sessionCount: 41, prefix: "warmup-multi")
+
+        let smallN = 1_500
+        let largeN = 6_000 // 4x scale step: O(N) -> ~4x, O(N^2) -> >=16x (often 25-40x with cache capacity misses)
+        let small = measureResizeInvalidation(count: smallN, sessionCount: 41, prefix: "small-multi")
+        let large = measureResizeInvalidation(count: largeN, sessionCount: 41, prefix: "large-multi")
+
+        let invalRatio = large.invalidationSeconds / max(small.invalidationSeconds, 1e-6)
+        let regRatio = large.registrationSeconds / max(small.registrationSeconds, 1e-6)
+        print(String(format: "[RC-PERF-MULTI] small(%d): reg=%.4fs inval=%.4fs | large(%d): reg=%.4fs inval=%.4fs | regRatio=%.2fx invalRatio=%.2fx",
+                     smallN, small.registrationSeconds, small.invalidationSeconds,
+                     largeN, large.registrationSeconds, large.invalidationSeconds,
+                     regRatio, invalRatio))
+
+        XCTAssertLessThan(large.invalidationSeconds, 0.25,
+                          "Invalidating \(largeN) ResilientCoordinates across 41 sessions took \(large.invalidationSeconds)s (expected < 0.25s linear dispatch)")
+        XCTAssertLessThan(invalRatio, 10.0,
+                          "Invalidation scaling ratio for 4x N was \(invalRatio)x (expected linear < 10x; quadratic is >=16x)")
+        XCTAssertLessThan(large.registrationSeconds, 0.25,
+                          "Registering \(largeN) ResilientCoordinates took \(large.registrationSeconds)s (expected < 0.25s)")
+    }
+
+    /// Regression test verifying that single-session invalidation scales as O(N), not O(N^2).
+    /// Even scoped removeObserver(self, name:, object:) linearly traverses CoreFoundation's
+    /// per-bucket singly linked list, producing O(N^2) scaling within a single session.
+    func testSingleSessionResizeInvalidationScalesLinearly() {
+        _ = measureResizeInvalidation(count: 200, sessionCount: 1, prefix: "warmup-single")
+
+        let smallN = 1_500
+        let largeN = 6_000
+        let small = measureResizeInvalidation(count: smallN, sessionCount: 1, prefix: "small-single")
+        let large = measureResizeInvalidation(count: largeN, sessionCount: 1, prefix: "large-single")
+
+        let invalRatio = large.invalidationSeconds / max(small.invalidationSeconds, 1e-6)
+        print(String(format: "[RC-PERF-SINGLE] small(%d): reg=%.4fs inval=%.4fs | large(%d): reg=%.4fs inval=%.4fs | invalRatio=%.2fx",
+                     smallN, small.registrationSeconds, small.invalidationSeconds,
+                     largeN, large.registrationSeconds, large.invalidationSeconds,
+                     invalRatio))
+
+        XCTAssertLessThan(large.invalidationSeconds, 0.25,
+                          "Invalidating \(largeN) ResilientCoordinates in 1 session took \(large.invalidationSeconds)s (expected < 0.25s)")
+        XCTAssertLessThan(invalRatio, 10.0,
+                          "Single-session invalidation scaling ratio for 4x N was \(invalRatio)x (expected linear < 10x)")
+    }
+
+    // MARK: - Registry Lifecycle, Rebind, Re-entrancy, Bridge & Concurrency
+
+    func testRegistryRemovesEntryOnDeinitAndInvalidation() {
+        let guid = "registry-lifecycle-\(UUID().uuidString)"
+        let registry = ResilientCoordinateRegistry.shared
+        XCTAssertEqual(registry.observerCount(forGuid: guid), 0)
+
+        let ds = TestDataSource(guid: guid, width: 80, lines: 100)
+        autoreleasepool {
+            let rc1 = ResilientCoordinate(dataSource: ds, absCoord: VT100GridAbsCoord(x: 0, y: 10))
+            let rc2 = ResilientCoordinate(dataSource: ds, absCoord: VT100GridAbsCoord(x: 0, y: 20))
+            XCTAssertEqual(registry.observerCount(forGuid: guid), 2)
+
+            // Invalidate only rc2 via clearToEnd(absY: 15) and verify immediate removal from the registry.
+            RCClearToEndNotification.post(guid: guid,
+                                          absY: 15,
+                                          keptFromAbsY: -1,
+                                          keptThroughAbsY: -1,
+                                          keptLinesMovedUpBy: 0,
+                                          intervalConverter: nil)
+            XCTAssertEqual(rc1.status, .valid)
+            XCTAssertEqual(rc2.status, .invalid)
+            XCTAssertEqual(registry.observerCount(forGuid: guid), 1)
+        }
+        // Deallocating rc1 must remove its entry in deinit and delete the empty bucket.
+        XCTAssertEqual(registry.observerCount(forGuid: guid), 0)
+        withExtendedLifetime(ds) {}
+    }
+
+    func testRegistryRebindMovesBucketAndCleansDeallocatedDataSource() {
+        let oldGuid = "registry-rebind-old-\(UUID().uuidString)"
+        let newGuid = "registry-rebind-new-\(UUID().uuidString)"
+        let thirdGuid = "registry-rebind-third-\(UUID().uuidString)"
+        let registry = ResilientCoordinateRegistry.shared
+
+        var oldDS: TestDataSource? = TestDataSource(guid: oldGuid, width: 80, lines: 100)
+        let newDS = TestDataSource(guid: newGuid, width: 80, lines: 100)
+        let thirdDS = TestDataSource(guid: thirdGuid, width: 80, lines: 100)
+
+        let rc = ResilientCoordinate(dataSource: oldDS!, absCoord: VT100GridAbsCoord(x: 2, y: 10))
+        XCTAssertEqual(registry.observerCount(forGuid: oldGuid), 1)
+        XCTAssertEqual(registry.observerCount(forGuid: newGuid), 0)
+
+        // Rebind to newDS: old bucket is removed and new bucket receives the entry.
+        rc.rebind(to: newDS)
+        XCTAssertEqual(registry.observerCount(forGuid: oldGuid), 0)
+        XCTAssertEqual(registry.observerCount(forGuid: newGuid), 1)
+
+        // Notifications for oldGuid must no longer affect rc.
+        let invalidating: @convention(block) (VT100GridAbsCoord) -> VT100GridAbsCoord = { _ in
+            VT100GridAbsCoordInvalid
+        }
+        RCResizeNotification.post(guid: oldGuid, converter: invalidating)
+        XCTAssertEqual(rc.status, .valid)
+
+        // Even when the previous dataSource is deallocated and zeroed before rebind,
+        // rebind must remove the prior entry from its previous bucket.
+        let ephemeralGuid = "registry-rebind-ephemeral-\(UUID().uuidString)"
+        autoreleasepool {
+            let ephemeralDS = TestDataSource(guid: ephemeralGuid, width: 80, lines: 100)
+            rc.rebind(to: ephemeralDS)
+            XCTAssertEqual(registry.observerCount(forGuid: newGuid), 0)
+            XCTAssertEqual(registry.observerCount(forGuid: ephemeralGuid), 1)
+            // After leaving autoreleasepool, ephemeralDS deallocates and rc.dataSource becomes nil.
+            oldDS = nil
+        }
+        rc.rebind(to: thirdDS)
+        XCTAssertEqual(registry.observerCount(forGuid: ephemeralGuid), 0)
+        XCTAssertEqual(registry.observerCount(forGuid: thirdGuid), 1)
+
+        // Once invalidated, rebinding must not re-register observers.
+        RCResizeNotification.post(guid: thirdGuid, converter: invalidating)
+        XCTAssertEqual(rc.status, .invalid)
+        XCTAssertEqual(registry.observerCount(forGuid: thirdGuid), 0)
+        rc.rebind(to: newDS)
+        XCTAssertEqual(rc.status, .invalid)
+        XCTAssertEqual(registry.observerCount(forGuid: newGuid), 0)
+        withExtendedLifetime((newDS, thirdDS)) {}
+    }
+
+    func testRegistryDispatchIsReentrantAndDeadlockFree() {
+        let guidA = "registry-reentrant-a-\(UUID().uuidString)"
+        let guidB = "registry-reentrant-b-\(UUID().uuidString)"
+        let registry = ResilientCoordinateRegistry.shared
+        let dsA = TestDataSource(guid: guidA, width: 80, lines: 200)
+        let dsB = TestDataSource(guid: guidB, width: 80, lines: 200)
+
+        let rc1 = ResilientCoordinate(dataSource: dsA, absCoord: VT100GridAbsCoord(x: 1, y: 10))
+        let rc2 = ResilientCoordinate(dataSource: dsA, absCoord: VT100GridAbsCoord(x: 1, y: 20))
+        var createdDuringDispatch: ResilientCoordinate?
+
+        let reentrantConverter: @convention(block) (VT100GridAbsCoord) -> VT100GridAbsCoord = { _ in
+            // Re-entrantly register a new ResilientCoordinate and rebind rc2 while inside postResize dispatch.
+            if createdDuringDispatch == nil {
+                createdDuringDispatch = ResilientCoordinate(dataSource: dsB,
+                                                            absCoord: VT100GridAbsCoord(x: 3, y: 30))
+                rc2.rebind(to: dsB)
+            }
+            // Return invalid so the visited guidA coordinate unregisters re-entrantly.
+            return VT100GridAbsCoordInvalid
+        }
+
+        RCResizeNotification.post(guid: guidA, converter: reentrantConverter)
+
+        // Every coordinate remaining in guidA was invalidated; rc2 was rebound to dsB so
+        // guidA's dispatch skips it if visited after rebind.
+        XCTAssertNotNil(createdDuringDispatch)
+        XCTAssertEqual(createdDuringDispatch?.status, .valid)
+        XCTAssertEqual(registry.observerCount(forGuid: guidA), 0)
+        XCTAssertGreaterThanOrEqual(registry.observerCount(forGuid: guidB), 1)
+        withExtendedLifetime((dsA, dsB, rc1, rc2, createdDuringDispatch)) {}
+    }
+
+    func testRegistryNotificationCenterCompatibilityBridge() {
+        let guid = "registry-bridge-\(UUID().uuidString)"
+        let ds = TestDataSource(guid: guid, width: 80, lines: 100)
+        let rc = ResilientCoordinate(dataSource: ds, absCoord: VT100GridAbsCoord(x: 4, y: 20))
+        XCTAssertEqual(rc.status, .valid)
+
+        // Posting iTermLinesWereShifted directly to NotificationCenter.default routes through the singleton bridge.
+        NotificationCenter.default.post(
+            name: RCNotificationNames.linesShifted,
+            object: guid,
+            userInfo: [
+                LinesShiftedNotification.reasonKey: NSNumber(value: iTermLinesShiftedReason.unfold.rawValue),
+                LinesShiftedNotification.absLineKey: NSNumber(value: Int64(5)),
+                LinesShiftedNotification.deltaKey: NSNumber(value: Int32(3)),
+            ]
+        )
+        XCTAssertEqual(rc.coord.x, 4)
+        XCTAssertEqual(rc.coord.y, 23)
+
+        // Posting iTermRCResize directly to NotificationCenter.default routes through the singleton bridge.
+        let shiftConverter: @convention(block) (VT100GridAbsCoord) -> VT100GridAbsCoord = { c in
+            VT100GridAbsCoord(x: c.x + 1, y: c.y + 2)
+        }
+        NotificationCenter.default.post(name: RCNotificationNames.resize,
+                                        object: guid,
+                                        userInfo: [RCResizeNotification.convertKey: shiftConverter])
+        XCTAssertEqual(rc.coord.x, 5)
+        XCTAssertEqual(rc.coord.y, 25)
+
+        // Posting iTermRCClearToEnd directly to NotificationCenter.default routes through the singleton bridge.
+        NotificationCenter.default.post(name: RCNotificationNames.clearToEnd,
+                                        object: guid,
+                                        userInfo: [RCClearToEndNotification.absYKey: NSNumber(value: Int64(20))])
+        XCTAssertEqual(rc.status, .invalid)
+        XCTAssertEqual(ResilientCoordinateRegistry.shared.observerCount(forGuid: guid), 0)
+        withExtendedLifetime(ds) {}
+    }
+
+    func testRegistryConcurrentMultiPoolOperations() {
+        let prefix = "registry-concurrent-\(UUID().uuidString)"
+        let registry = ResilientCoordinateRegistry.shared
+        let poolCount = 8
+        let iterationsPerPool = 300
+        let group = DispatchGroup()
+
+        let shiftConverter: @convention(block) (VT100GridAbsCoord) -> VT100GridAbsCoord = { coord in
+            VT100GridAbsCoord(x: coord.x, y: coord.y + 1)
+        }
+        let invalidatingConverter: @convention(block) (VT100GridAbsCoord) -> VT100GridAbsCoord = { _ in
+            VT100GridAbsCoordInvalid
+        }
+
+        for poolIndex in 0..<poolCount {
+            let queue = DispatchQueue(label: "com.iterm2.test.rc-registry.\(poolIndex)")
+            group.enter()
+            queue.async {
+                defer { group.leave() }
+                let guid = "\(prefix)-\(poolIndex)"
+                let altGuid = "\(prefix)-alt-\(poolIndex)"
+                autoreleasepool {
+                    let ds = TestDataSource(guid: guid, width: 80, lines: 10_000)
+                    let altDS = TestDataSource(guid: altGuid, width: 80, lines: 10_000)
+                    var coords = [ResilientCoordinate]()
+                    coords.reserveCapacity(iterationsPerPool)
+                    for i in 0..<iterationsPerPool {
+                        let rc = ResilientCoordinate(dataSource: ds,
+                                                     absCoord: VT100GridAbsCoord(x: 0, y: Int64(i)))
+                        coords.append(rc)
+                        if i % 25 == 0 {
+                            RCResizeNotification.post(guid: guid, converter: shiftConverter)
+                        }
+                        if i % 40 == 0 {
+                            rc.rebind(to: altDS)
+                        }
+                    }
+                    RCResizeNotification.post(guid: guid, converter: invalidatingConverter)
+                    RCResizeNotification.post(guid: altGuid, converter: invalidatingConverter)
+                    withExtendedLifetime((ds, altDS, coords)) {}
+                }
+            }
+        }
+
+        let result = group.wait(timeout: .now() + 15.0)
+        XCTAssertEqual(result, .success, "Concurrent registry test timed out")
+
+        for poolIndex in 0..<poolCount {
+            XCTAssertEqual(registry.observerCount(forGuid: "\(prefix)-\(poolIndex)"), 0)
+            XCTAssertEqual(registry.observerCount(forGuid: "\(prefix)-alt-\(poolIndex)"), 0)
+        }
+    }
 }
 
 /// ResilientCoordinateDataSource that forwards the four protocol getters to
