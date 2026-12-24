@@ -170,6 +170,31 @@ final class UntrustedEscapeSequenceTests: XCTestCase {
         XCTAssertFalse(reports.contains { $0.hasPrefix("\u{1b}]1337;WindowFrame=") }, "\(reports)")
     }
 
+    // MARK: - CSI 13 t and CSI 14 t
+
+    // CSI 13 t reports the window's position (answered as CSI 3 ; x ; y t) and CSI 14 t its size
+    // in pixels (CSI 4 ; height ; width t). Together they tell what ReportWindowFrame does.
+    private let windowPositionAnswer = "\u{1b}[3;"
+    private let windowPixelSizeAnswer = "\u{1b}[4;"
+
+    /// Control: a trusted terminal reports the window's position and size.
+    func testWindowPositionAndPixelSizeAreReportedWhenTrusted() {
+        let (harness, _) = makeHarness(trusted: true)
+        let reports = sendAndWaitForCursorReport(harness, "\u{1b}[13t\u{1b}[14t")
+        XCTAssertTrue(reports.contains { $0.hasPrefix(windowPositionAnswer) }, "\(reports)")
+        XCTAssertTrue(reports.contains { $0.hasPrefix(windowPixelSizeAnswer) }, "\(reports)")
+    }
+
+    /// An untrusted terminal refuses them, as it refuses ReportWindowFrame. The cell size, which
+    /// doesn't tell where the window is, is still reported.
+    func testWindowPositionAndPixelSizeAreRefusedWhenUntrusted() {
+        let (harness, _) = makeHarness(trusted: false)
+        let reports = sendAndWaitForCursorReport(harness, "\u{1b}[13t\u{1b}[14t\u{1b}[16t")
+        XCTAssertFalse(reports.contains { $0.hasPrefix(windowPositionAnswer) }, "\(reports)")
+        XCTAssertFalse(reports.contains { $0.hasPrefix(windowPixelSizeAnswer) }, "\(reports)")
+        XCTAssertTrue(reports.contains { $0.hasPrefix("\u{1b}[6;") }, "\(reports)")
+    }
+
     /// Control for the control: ReportScreenFrames is already refused when untrusted.
     func testReportScreenFramesIsRefusedWhenUntrusted() {
         let (harness, _) = makeHarness(trusted: false)
