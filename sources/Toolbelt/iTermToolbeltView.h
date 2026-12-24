@@ -24,11 +24,39 @@ extern NSString *const kPasteHistoryToolName;
 extern NSString *const kProfilesToolName;
 extern NSString *const kDynamicToolsDidChange;
 extern NSString *const kStatusToolName;
+extern NSString *const kSnippetsToolName;
+extern NSString *const kNamedMarksToolName;
 
 extern NSString *const iTermToolbeltDidRegisterDynamicToolNotification;
 
 // Notification posted when all windows should hide their toolbelts.
 extern NSString *const kToolbeltShouldHide;
+
+// Each window has a right toolbelt (the classic one) and a left toolbelt that
+// sits below the tab bar when tabs are on the left. Every tool is assigned to one side.
+typedef NS_ENUM(NSInteger, iTermToolbeltSide) {
+    iTermToolbeltSideRight = 0,
+    iTermToolbeltSideLeft = 1
+};
+
+@class iTermToolbeltView;
+
+// A window's toolbelts belong to one owner (iTermToolbelts), which decides
+// which belt holds each tool and answers questions that span both belts.
+@protocol iTermToolbeltViewOwner<NSObject>
+// Should `toolbeltView` hold the tool named `name`?
+- (BOOL)toolbeltView:(iTermToolbeltView *)toolbeltView shouldHoldToolNamed:(NSString *)name;
+// Number of tools across all of the window's toolbelts.
+- (NSInteger)toolbeltViewTotalNumberOfTools:(iTermToolbeltView *)toolbeltView;
+// A tool from whichever of the window's toolbelts holds it.
+- (id<ToolbeltTool>)toolbeltView:(iTermToolbeltView *)toolbeltView toolNamed:(NSString *)name;
+// Can tools move from `toolbeltView` to another toolbelt in this window right now?
+- (BOOL)toolbeltViewCanMoveTools:(iTermToolbeltView *)toolbeltView;
+// Move a tool from `toolbeltView` to the window's other toolbelt.
+- (void)toolbeltView:(iTermToolbeltView *)toolbeltView moveToolNamed:(NSString *)name;
+// Add items for this toolbelt to its hamburger menu.
+- (void)toolbeltView:(iTermToolbeltView *)toolbeltView addItemsToMenu:(NSMenu *)menu;
+@end
 
 @interface iTermToolbeltView : NSView <PTYSplitViewDelegate, ToolWrapperDelegate>
 
@@ -37,8 +65,15 @@ extern NSString *const kToolbeltShouldHide;
 @property(nonatomic, readonly) ToolCapturedOutputView *capturedOutputView;
 @property(nonatomic, readonly) ToolJobs *jobsView;
 @property(nonatomic, retain) NSDictionary *proportions;
+@property(nonatomic, readonly) iTermToolbeltSide side;
+@property(nonatomic, weak, readonly) id<iTermToolbeltViewOwner> owner;
+// Number of tools currently in this toolbelt.
+@property(nonatomic, readonly) NSInteger numberOfTools;
+// Names of the tools in this toolbelt, top to bottom.
+@property(nonatomic, readonly) NSArray<NSString *> *toolNames;
 
 + (NSDictionary *)savedProportions;
++ (NSDictionary *)savedProportionsForSide:(iTermToolbeltSide)side;
 
 // Returns an array of tool keys.
 + (NSArray *)allTools;
@@ -72,6 +107,20 @@ extern NSString *const kToolbeltShouldHide;
 + (void)registerDynamicToolWithIdentifier:(NSString *)identifier name:(NSString *)name URL:(NSString *)url revealIfAlreadyRegistered:(BOOL)revealIfAlreadyRegistered;
 
 - (instancetype)initWithFrame:(NSRect)frame delegate:(id<iTermToolbeltViewDelegate>)delegate;
+- (instancetype)initWithFrame:(NSRect)frame
+                     delegate:(id<iTermToolbeltViewDelegate>)delegate
+                         side:(iTermToolbeltSide)side
+                        owner:(id<iTermToolbeltViewOwner>)owner;
+
+// Add and remove tools so this toolbelt holds exactly the configured tools its
+// owner assigns to it. Tools that belong in another toolbelt are destroyed, so
+// move them with -detachToolWrapperNamed: and -attachToolWrapper: first.
+- (void)syncToolsWithConfiguration;
+
+// Take a tool's wrapper out of this toolbelt without shutting the tool down.
+- (iTermToolWrapper *)detachToolWrapperNamed:(NSString *)name;
+// Adopt a wrapper detached from another toolbelt, in configured order.
+- (void)attachToolWrapper:(iTermToolWrapper *)wrapper;
 
 // Stop timers, etc., releasing any internal references to self.
 - (void)shutdown;
@@ -85,6 +134,8 @@ extern NSString *const kToolbeltShouldHide;
 - (void)restoreFromState:(NSDictionary *)state;
 - (NSDictionary *)restorableState;
 - (void)refreshTools;
+// Re-lay out each tool's title bar, such as after moving tools becomes possible or impossible.
+- (void)relayoutToolTitleBars;
 
 #pragma mark - Testing
 

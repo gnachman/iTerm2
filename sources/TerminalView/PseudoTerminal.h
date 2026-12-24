@@ -29,7 +29,7 @@
 @class iTermPromptOnCloseReason;
 @class iTermUndoCloseArchives;
 @class iTermSessionFactory;
-@class iTermToolbeltView;
+@class iTermToolbelts;
 @protocol iTermLargeContentProvider;
 @protocol iTermWindowScope;
 @class iTermController;
@@ -356,7 +356,7 @@ deferringExpansion:(BOOL)deferExpansion;
 - (iTermPromptOnCloseReason *)promptOnCloseReason;
 
 // Accessor for toolbelt view.
-- (iTermToolbeltView *)toolbelt;
+- (iTermToolbelts *)toolbelts;
 
 // Tries to grow (or shrink, for negative values) the toolbelt. Returns the amount it was actually
 // grown by, in case it hits a limit.

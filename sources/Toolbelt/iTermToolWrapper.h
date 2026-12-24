@@ -74,6 +74,12 @@
 
 - (void)hideToolbelt;
 - (void)toggleShowToolWithName:(NSString *)theName;
+// YES if the wrapper lives in the left toolbelt (below the tabs).
+- (BOOL)toolWrapperIsOnLeftSide;
+// YES if this window has another toolbelt the wrapper's tool can move to.
+- (BOOL)toolWrapperCanMoveToOtherSide;
+// Move the wrapper's tool to the other toolbelt.
+- (void)toolWrapperMoveToOtherSide:(iTermToolWrapper *)wrapper;
 
 @end
 
