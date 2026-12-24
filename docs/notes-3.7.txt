@@ -108,13 +108,6 @@ Improvements:
   model. It drops GPT-5, GPT-5 mini, GPT-5
   nano, o3, o3-pro, and Claude Sonnet 4.5,
   which their vendors have retired.
-- To protect your files, a program can only have
-  the kitty graphics protocol load an image from
-  a file on your Mac when the file is a PNG. In
-  a session that shell integration or SSH
-  integration shows is on another computer, it
-  can’t load images from your Mac’s files at
-  all. Images it sends directly still work.
 
 Bug Fixes:
 - Dragging the edge of a tab bar on the left or
