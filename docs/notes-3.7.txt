@@ -30,6 +30,10 @@ New Features:
   General > Experimental.
 
 Improvements:
+- Programs that change colors often, such as
+  tmux changing the cursor color each time you
+  switch panes, no longer slow down output.
+  Switching panes in tmux is much faster.
 - When a Python script sets the width of tab
   bars on the left or right side
   (LEFT_TAB_BAR_WIDTH), windows that are already
