@@ -10,6 +10,14 @@ import Foundation
 
 @objc
 extension PseudoTerminal {
+    /// Whether the bar has a band at its top for the search field and the
+    /// order buttons. Only a vertical bar has one, and an advanced setting
+    /// hides it. Without the band there is no search and no order, since
+    /// nothing in the bar could end the one or change the other.
+    @objc func tabBarHasSearchBand() -> Bool {
+        return tabBarIsVertical() && !iTermAdvancedSettingsModel.hideTabBarSearchField()
+    }
+
     /// Whether the bar shows sections in place of the window's tab groups.
     /// With no grouping, a sorted bar still shows the groups, sorting within
     /// each.

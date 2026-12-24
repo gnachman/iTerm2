@@ -438,6 +438,11 @@ typedef struct {
 - (void)advancedSettingsDidChange:(NSNotification *)notification {
     [self updateBorderViews];
     [self updateWindowNameBesideTabs];
+    // An advanced setting hides the band atop a vertical tab bar, which is
+    // part of the bar's insets, so the tabs have to be laid out again.
+    if (!NSEdgeInsetsEqual(_tabBarControl.insets, [self.delegate tabBarInsets])) {
+        [self layoutSubviews];
+    }
 }
 
 - (void)setDelegate:(id<iTermRootTerminalViewDelegate>)delegate {

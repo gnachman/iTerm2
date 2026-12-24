@@ -124010,6 +124010,270 @@
         }
       }
     },
+    "AdvancedSetting.hideTabBarSearchField" : {
+      "comment" : "Advanced setting: hideTabBarSearchField",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vols ocultar el camp de cerca i els botons d’ordre de la part superior d’una barra de pestanyes a l’esquerra o a la dreta?\nQuan estan ocults, qualsevol cerca de pestanyes s’acaba i les pestanyes es mostren en l’ordre de la finestra."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt vyhledávací pole a tlačítka řazení v horní části levého nebo pravého řádku panelů?\nPo skrytí se jakékoli hledání panelů ukončí a panely se zobrazí v pořadí okna."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul søgefeltet og rækkefølgeknapperne øverst i en fanelinje til venstre eller højre?\nNår de er skjult, afsluttes enhver fanesøgning, og fanerne vises i vinduets rækkefølge."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Suchfeld und die Schaltflächen für die Reihenfolge oben in einer linken oder rechten Tableiste ausblenden?\nWenn sie ausgeblendet sind, wird jede Tab-Suche beendet und die Tabs werden in der Reihenfolge des Fensters angezeigt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Απόκρυψη του πεδίου αναζήτησης και των κουμπιών σειράς στο πάνω μέρος μιας αριστερής ή δεξιάς γραμμής καρτελών;\nΌταν είναι κρυμμένα, κάθε αναζήτηση καρτελών τερματίζεται και οι καρτέλες εμφανίζονται με τη σειρά του παραθύρου."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Hide the search field and order buttons atop a left or right tab bar?\nWhen hidden, any tab search ends and tabs show in the window’s order."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the search field and order buttons atop a left or right tab bar?\nWhen hidden, any tab search ends and tabs show in the window’s order."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the search field and order buttons atop a left or right tab bar?\nWhen hidden, any tab search ends and tabs show in the window’s order."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the search field and order buttons atop a left or right tab bar?\nWhen hidden, any tab search ends and tabs show in the window’s order."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the search field and order buttons atop a left or right tab bar?\nWhen hidden, any tab search ends and tabs show in the window’s order."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide the search field and order buttons atop a left or right tab bar?\nWhen hidden, any tab search ends and tabs show in the window’s order."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ocultar el campo de búsqueda y los botones de orden de la parte superior de una barra de pestañas izquierda o derecha?\nCuando están ocultos, cualquier búsqueda de pestañas termina y las pestañas se muestran en el orden de la ventana."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ocultar el campo de búsqueda y los botones de orden de la parte superior de una barra de pestañas izquierda o derecha?\nCuando están ocultos, cualquier búsqueda de pestañas termina y las pestañas se muestran en el orden de la ventana."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ocultar el campo de búsqueda y los botones de orden de la parte superior de una barra de pestañas izquierda o derecha?\nCuando están ocultos, cualquier búsqueda de pestañas termina y las pestañas se muestran en el orden de la ventana."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kätketäänkö hakukenttä ja järjestyspainikkeet vasemman tai oikean välilehtipalkin yläosasta?\nKun ne on kätketty, välilehtihaku päättyy ja välilehdet näytetään ikkunan järjestyksessä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer le champ de recherche et les boutons d’ordre en haut d’une barre d’onglets à gauche ou à droite ?\nLorsqu’ils sont masqués, toute recherche d’onglets prend fin et les onglets s’affichent dans l’ordre de la fenêtre."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer le champ de recherche et les boutons d’ordre en haut d’une barre d’onglets à gauche ou à droite?\nLorsqu’ils sont masqués, toute recherche d’onglets prend fin et les onglets s’affichent dans l’ordre de la fenêtre."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बाएँ या दाएँ टैब बार के शीर्ष पर खोज फ़ील्ड और क्रम बटन छिपाएँ?\nछिपे होने पर कोई भी टैब खोज समाप्त हो जाती है और टैब विंडो के क्रम में दिखाई देते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakriti polje za pretraživanje i gumbe za redoslijed na vrhu lijeve ili desne trake s karticama?\nKada su skriveni, svako pretraživanje kartica završava i kartice se prikazuju redoslijedom prozora."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A keresőmező és a sorrendgombok elrejtése a bal vagy jobb oldali lapsor tetején?\nHa rejtve vannak, minden lapkeresés véget ér, és a lapok az ablak sorrendjében jelennek meg."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan bidang pencarian dan tombol urutan di bagian atas bar tab kiri atau kanan?\nSaat disembunyikan, pencarian tab apa pun berakhir dan tab ditampilkan dalam urutan jendela."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondere il campo di ricerca e i pulsanti di ordinamento in cima a una barra dei pannelli a sinistra o a destra?\nQuando sono nascosti, qualsiasi ricerca di pannelli termina e i pannelli vengono mostrati nell’ordine della finestra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左または右のタブバーの上部にある検索フィールドと並び順ボタンを非表示にしますか？\n非表示にすると、タブの検索は終了し、タブはウィンドウの順序で表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "왼쪽 또는 오른쪽 탭 막대 상단의 검색 필드와 순서 버튼을 가리겠습니까?\n가리면 탭 검색이 종료되고 탭이 윈도우의 순서대로 표시됩니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan medan carian dan butang susunan di bahagian atas bar tab kiri atau kanan?\nApabila disembunyikan, sebarang carian tab tamat dan tab dipaparkan mengikut susunan tetingkap."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjule søkefeltet og rekkefølgeknappene øverst i en fanelinje til venstre eller høyre?\nNår de er skjult, avsluttes alle fanesøk, og fanene vises i vinduets rekkefølge."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het zoekveld en de volgordeknoppen boven aan een linker- of rechtertabbladbalk verbergen?\nWanneer ze verborgen zijn, eindigt elke zoekopdracht in tabbladen en worden de tabbladen in de volgorde van het venster getoond."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czy ukryć pole wyszukiwania i przyciski kolejności u góry lewego lub prawego paska kart?\nPo ukryciu każde wyszukiwanie kart kończy się, a karty są wyświetlane w kolejności okna."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar o campo de busca e os botões de ordem na parte superior de uma barra de abas à esquerda ou à direita?\nQuando ocultos, qualquer busca de abas termina e as abas são mostradas na ordem da janela."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar o campo de pesquisa e os botões de ordem na parte superior de uma barra de separadores à esquerda ou à direita?\nQuando ocultos, qualquer pesquisa de separadores termina e os separadores são apresentados pela ordem da janela."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascundeți câmpul de căutare și butoanele de ordine din partea de sus a unei bare a filelor din stânga sau din dreapta?\nCând sunt ascunse, orice căutare în file se încheie și filele sunt afișate în ordinea ferestrei."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть поле поиска и кнопки порядка в верхней части левой или правой панели вкладок?\nКогда они скрыты, любой поиск вкладок завершается, а вкладки отображаются в порядке окна."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skryť vyhľadávacie pole a tlačidlá poradia v hornej časti ľavej alebo pravej lišty s tabmi?\nPo skrytí sa akékoľvek hľadanie tabov ukončí a taby sa zobrazia v poradí okna."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrij iskalno polje in gumbe za vrstni red na vrhu leve ali desne vrstice z zavihki?\nKo so skriti, se vsako iskanje zavihkov konča in zavihki so prikazani v vrstnem redu okna."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göm sökfältet och ordningsknapparna överst i ett flikfält till vänster eller höger?\nNär de är gömda avslutas alla fliksökningar och flikarna visas i fönstrets ordning."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อนช่องค้นหาและปุ่มจัดลำดับที่ด้านบนของรายการแถบด้านซ้ายหรือด้านขวาหรือไม่\nเมื่อซ่อนอยู่ การค้นหาแถบใดๆ จะสิ้นสุดลงและแถบจะแสดงตามลำดับของหน้าต่าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sol veya sağ sekme çubuğunun üstündeki arama alanı ve sıralama düğmeleri gizlensin mi?\nGizlendiğinde tüm sekme aramaları sona erer ve sekmeler pencerenin sırasıyla gösterilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сховати поле пошуку та кнопки порядку у верхній частині лівої або правої панелі вкладок?\nКоли їх сховано, будь-який пошук вкладок завершується, а вкладки показуються в порядку вікна."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ẩn trường tìm kiếm và các nút thứ tự ở đầu thanh tab bên trái hoặc bên phải?\nKhi ẩn, mọi tìm kiếm tab đều kết thúc và các tab hiển thị theo thứ tự của cửa sổ."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏左侧或右侧标签页栏顶部的搜索栏和排序按钮？\n隐藏后，任何标签页搜索都会结束，标签页会按窗口的顺序显示。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏左側或右側分頁列頂部的搜尋欄位和排序按鈕？\n隱藏後，任何分頁搜尋都會結束，分頁會按視窗的次序顯示。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏左侧或右侧标签页栏顶部的搜索栏和排序按钮？\n隐藏后，任何标签页搜索都会结束，标签页将按窗口的顺序显示。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏左側或右側標籤頁列頂部的搜尋欄位和排序按鈕？\n隱藏後，任何標籤頁搜尋都會結束，標籤頁會依視窗的順序顯示。"
+          }
+        }
+      }
+    },
     "AdvancedSetting.highVisibility" : {
       "comment" : "Advanced setting: highVisibility",
       "extractionState" : "extracted_with_value",
