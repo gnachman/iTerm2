@@ -14,7 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (instancetype)sharedInstance;
 - (void)updateObservers:(id _Nullable)sender internallyGenerated:(BOOL)internallyGenerated;
-- (void)addObserver:(id)observer block:(void (^)(id sender, NSString *newValue, BOOL internallyGenerated))block;
+- (void)addObserver:(id)observer block:(void (^)(id _Nullable sender, NSString *newValue, BOOL internallyGenerated))block;
 - (void)setStringValueUnconditionally:(nullable NSString *)stringValue;
 - (BOOL)setStringValueIfAllowed:(nullable NSString *)stringValue;
 - (void)clearContents;
