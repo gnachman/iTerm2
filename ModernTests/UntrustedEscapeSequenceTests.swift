@@ -154,6 +154,22 @@ final class UntrustedEscapeSequenceTests: XCTestCase {
         XCTAssertEqual(delegate.beginFramerRecoveryCount, 0)
     }
 
+    // MARK: - OSC 7577 (Program Resume Protocol)
+
+    /// Control: a trusted terminal passes the report on, to be checked against the session's token.
+    func testProgramResumeReportIsPassedOnWhenTrusted() {
+        let (harness, delegate) = makeHarness(trusted: true)
+        _ = sendAndWaitForCursorReport(harness, "\u{1b}]7577;pid=1:clear=1\u{1b}\\")
+        XCTAssertEqual(delegate.programResumeBodies, ["pid=1:clear=1"])
+    }
+
+    /// An untrusted terminal ignores it: the command could be typed into the shell after a restart.
+    func testProgramResumeReportIsIgnoredWhenUntrusted() {
+        let (harness, delegate) = makeHarness(trusted: false)
+        _ = sendAndWaitForCursorReport(harness, "\u{1b}]7577;pid=1:clear=1\u{1b}\\")
+        XCTAssertEqual(delegate.programResumeBodies, [])
+    }
+
     // MARK: - ReportWindowFrame
 
     /// Control: a trusted terminal reports the window frame.

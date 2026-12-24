@@ -3337,8 +3337,9 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             break;
 
         case XTERMCC_PROGRAM_RESUME:
-            // OSC 7577. Verified against the session's token on the main thread.
-            if (token.string) {
+            // OSC 7577. Verified against the session's token on the main thread. Its command may be
+            // typed into the shell after a restart.
+            if (token.string && [_delegate terminalIsTrusted]) {
                 [_delegate terminalReportProgramResume:token.string];
             }
             break;

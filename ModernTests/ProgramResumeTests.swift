@@ -11,6 +11,7 @@ import XCTest
 
 private let specToken = "dummy-token-replace-me"
 private let specTime: Int64 = 1795543200
+private let insecureKey = "DisablePotentiallyInsecureEscapeSequences"
 
 private func verify(_ body: String,
                     now: Int64 = specTime,
@@ -243,6 +244,15 @@ final class ProgramResumeStateTests: XCTestCase {
         XCTAssertNil(state.record)
     }
 
+    /// With “Disable potentially insecure escape sequences” on, programs can see that they can't
+    /// report.
+    func testNoTokenIsOfferedWhenInsecureEscapeSequencesAreDisabled() {
+        pinAdvancedSetting(insecureKey, to: true)
+        XCTAssertNil(state.tokenForNewJob(allowed: true))
+        pinAdvancedSetting(insecureKey, to: false)
+        XCTAssertNotNil(state.tokenForNewJob(allowed: true))
+    }
+
     func testANewJobGetsANewTokenSoOldReportsNoLongerVerify() {
         let body = report("argv=amNvZGU=")
         _ = state.tokenForNewJob(allowed: true)
@@ -421,6 +431,35 @@ final class ProgramResumeOffersTests: XCTestCase {
         offers.sessionsDidFinishRestoring()
         XCTAssertTrue(asked.isEmpty)
         XCTAssertTrue(resumed.isEmpty)
+    }
+
+    /// “Disable potentially insecure escape sequences” means never, whatever resumeReportedPrograms
+    /// says.
+    func testModeIsNeverWhenInsecureEscapeSequencesAreDisabled() {
+        for value in [ProgramResumeOffers.Mode.ask, .always, .never] {
+            pinAdvancedSetting("ResumeReportedPrograms", to: Int(value.rawValue))
+            pinAdvancedSetting(insecureKey, to: false)
+            XCTAssertEqual(ProgramResumeOffers.currentMode(), value)
+            pinAdvancedSetting(insecureKey, to: true)
+            XCTAssertEqual(ProgramResumeOffers.currentMode(), .never)
+        }
+    }
+
+    /// A command saved before the setting was turned on may have been withdrawn since, so it isn't
+    /// resumed, even when resuming needs no question. It is dropped, as with never.
+    func testASavedCommandIsNotResumedWhenInsecureEscapeSequencesAreDisabled() {
+        pinAdvancedSetting("ResumeReportedPrograms", to: Int(ProgramResumeOffers.Mode.always.rawValue))
+        offers.mode = ProgramResumeOffers().mode
+        for insecureSequencesAreDisabled in [false, true] {
+            pinAdvancedSetting(insecureKey, to: insecureSequencesAreDisabled)
+            resumed = []
+            let restored = session()
+            offers.sessionDidRelaunch(restored)
+            offers.sessionsDidFinishRestoring()
+            XCTAssertEqual(resumed.count, insecureSequencesAreDisabled ? 0 : 1)
+            XCTAssertTrue(asked.isEmpty)
+            XCTAssertNil(restored.programResumeState.record)
+        }
     }
 
     func testSessionsThatArriveWhileThePromptIsUpAreAskedAboutAfterIt() {

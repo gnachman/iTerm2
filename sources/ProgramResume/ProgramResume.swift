@@ -335,7 +335,7 @@ final class ProgramResumeOffers: NSObject {
     }
 
     // Seams for tests.
-    var mode: () -> Mode = { Mode(rawValue: iTermAdvancedSettingsModel.resumeReportedPrograms()) ?? .ask }
+    var mode: () -> Mode = { ProgramResumeOffers.currentMode() }
     var setMode: (Mode) -> Void = { iTermAdvancedSettingsModel.setResumeReportedPrograms($0.rawValue) }
     var ask: (_ records: [ProgramResumeRecord], _ completion: @escaping (Choice) -> Void) -> Void = { records, completion in
         ProgramResumeOffers.showPrompt(records, completion: completion)
@@ -369,12 +369,22 @@ final class ProgramResumeOffers: NSObject {
     private var restorationFinished = false
     private var asking = false
 
+    /// What the settings say to do. With “Disable potentially insecure escape sequences” on it is
+    /// never. VT100Terminal then ignores reports, which includes a program withdrawing its command,
+    /// so a command saved before that setting was turned on may be out of date.
+    static func currentMode() -> Mode {
+        guard !iTermAdvancedSettingsModel.disablePotentiallyInsecureEscapeSequences() else {
+            return .never
+        }
+        return Mode(rawValue: iTermAdvancedSettingsModel.resumeReportedPrograms()) ?? .ask
+    }
+
     /// Whether programs may report at all: not when turned off, and never as root.
     @objc static func reportsAreEnabled() -> Bool {
         guard geteuid() != 0 else {
             return false
         }
-        return iTermAdvancedSettingsModel.resumeReportedPrograms() != Mode.never.rawValue
+        return currentMode() != .never
     }
 
     /// Called when restoration gives `session` a saved record, before it attaches or relaunches.
