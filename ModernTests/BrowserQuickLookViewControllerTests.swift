@@ -34,7 +34,10 @@ final class BrowserQuickLookViewControllerTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        controller = iTermBrowserQuickLookViewController(url: url)
+        controller = iTermBrowserQuickLookViewController(url: url,
+                                                         dataStore: .browserRegularUser,
+                                                         hoverAllowlist: nil,
+                                                         hoverSignInDomains: nil)
     }
 
     override func tearDown() {
@@ -107,8 +110,21 @@ final class BrowserQuickLookViewControllerTests: XCTestCase {
     private func useHoverPreview(allowing entries: [String] = ["example.invalid"]) {
         controller.tearDown()
         controller = iTermBrowserQuickLookViewController(url: url,
+                                                         dataStore: .throwaway,
                                                          hoverAllowlist: iTermQuickLookDomainAllowlist(entries: entries,
-                                                                                                      allowsAllDomains: false))
+                                                                                                      allowsAllDomains: false),
+                                                         hoverSignInDomains: nil)
+    }
+
+    // A hover preview of a host listed for sign-ins, with the store a force press would use.
+    private func useSignedInHoverPreview(store: iTermQuickLookWebsiteDataStore) {
+        controller.tearDown()
+        controller = iTermBrowserQuickLookViewController(url: url,
+                                                         dataStore: store,
+                                                         hoverAllowlist: iTermQuickLookDomainAllowlist(entries: ["example.invalid"],
+                                                                                                      allowsAllDomains: false),
+                                                         hoverSignInDomains: iTermQuickLookSignInDomains(entries: ["example.invalid"],
+                                                                                                         allowsAllDomains: false))
     }
 
     // Resting the pointer on program output must never send the user's cookies.
@@ -116,6 +132,34 @@ final class BrowserQuickLookViewControllerTests: XCTestCase {
         useHoverPreview()
         XCTAssertFalse(controller.webView.configuration.websiteDataStore.isPersistent)
         XCTAssertEqual(controller.webView.customUserAgent, iTermBrowserEngineDefaults.safariUserAgent())
+    }
+
+    // A listed host shares the force press preview’s store with each engine, and keeps every other
+    // protection a hover preview has.
+    func testSignedInHoverPreviewUsesTheForcePressStore() {
+        useSignedInHoverPreview(store: .browserRegularUser)
+        let browserStore = controller.webView.configuration.websiteDataStore
+        XCTAssertTrue(browserStore.isPersistent)
+        if #available(macOS 14, *) {
+            XCTAssertEqual(browserStore.identifier, iTermBrowserEngineDefaults.regularUserStoreID)
+        }
+        XCTAssertTrue(controller.suppressesInterruptions)
+        if #available(macOS 12.0, *) {
+            XCTAssertEqual(controller.mediaCaptureDecision, .deny)
+        }
+
+        useSignedInHoverPreview(store: .systemDefault)
+        XCTAssertTrue(controller.webView.configuration.websiteDataStore === WKWebsiteDataStore.default(),
+                      "the legacy preview’s store")
+        XCTAssertTrue(controller.suppressesInterruptions)
+    }
+
+    func testSignedInHoverPreviewRefusesPopupsUntilClicked() throws {
+        useSignedInHoverPreview(store: .browserRegularUser)
+        XCTAssertNil(try requestPopup(navigationType: .other, url: Self.signInURL))
+        controller.userDidClick()
+        let child = try XCTUnwrap(try requestPopup(navigationType: .other, url: Self.signInURL))
+        XCTAssertTrue(child.configuration.websiteDataStore.isPersistent, "a sign-in pop-up shares the store")
     }
 
     // Only the suppressed path is exercised: the other one runs an app-modal dialog.
@@ -206,10 +250,36 @@ final class BrowserQuickLookViewControllerTests: XCTestCase {
     }
 
     private func policy(for string: String,
-                        allowlist: iTermQuickLookDomainAllowlist? = nil) throws -> WKNavigationActionPolicy {
+                        allowlist: iTermQuickLookDomainAllowlist? = nil,
+                        signInDomains: iTermQuickLookSignInDomains? = nil) throws -> WKNavigationActionPolicy {
         let action = FakeNavigationAction(url: try XCTUnwrap(URL(string: string)), navigationType: .other)
         Self.fakesKeptAlive.append(action)
-        return iTermBrowserQuickLookViewController.policy(for: action, allowlist: allowlist)
+        return iTermBrowserQuickLookViewController.policy(for: action, allowlist: allowlist, signInDomains: signInDomains)
+    }
+
+    // Until clicked, a signed-in hover preview stays on hosts listed for sign-ins, so a redirect
+    // can't send another site's cookies from the persistent store, even to a host hover may preview.
+    func testSignedInHoverPreviewNavigationStaysOnTheSignInHosts() throws {
+        let allowlist = iTermQuickLookDomainAllowlist(entries: ["github.com", "example.com"], allowsAllDomains: false)
+        let signIns = iTermQuickLookSignInDomains(entries: ["github.com"], allowsAllDomains: false)
+        XCTAssertEqual(try policy(for: "https://github.com/login", allowlist: allowlist, signInDomains: signIns), .allow)
+        XCTAssertEqual(try policy(for: "https://example.com/", allowlist: allowlist, signInDomains: signIns), .cancel)
+        XCTAssertEqual(try policy(for: "https://gist.github.com/a", allowlist: allowlist, signInDomains: signIns), .cancel,
+                       "the hover list covers subdomains, but sign-ins match exactly")
+        XCTAssertEqual(try policy(for: "https://evil.example/", allowlist: allowlist, signInDomains: signIns), .cancel)
+        XCTAssertEqual(try policy(for: "about:blank", allowlist: allowlist, signInDomains: signIns), .allow)
+    }
+
+    // A click lifts the limit, as it does for every hover preview.
+    func testSignedInHoverPreviewMayNavigateAnywhereAfterAClick() throws {
+        useSignedInHoverPreview(store: .browserRegularUser)
+        let action = FakeNavigationAction(url: try XCTUnwrap(URL(string: "https://other.example/")), navigationType: .other)
+        Self.fakesKeptAlive.append(action)
+        var decisions = [WKNavigationActionPolicy]()
+        controller.webView(controller.webView, decidePolicyFor: action) { decisions.append($0) }
+        controller.userDidClick()
+        controller.webView(controller.webView, decidePolicyFor: action) { decisions.append($0) }
+        XCTAssertEqual(decisions, [.cancel, .allow])
     }
 
     // A redirect or script must not take a hover preview off the allowlist before the user clicks in.
