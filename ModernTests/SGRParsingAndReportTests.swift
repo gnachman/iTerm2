@@ -115,6 +115,20 @@ final class SGRParsingAndReportTests: XCTestCase {
                                        dualMode: "58:13:200:100")
     }
 
+    // A light color of 8 to 15 falls back to SGR 90-97 or 100-107, which sort after 38 and 48 by
+    // code. The fallback must still come first, or replaying the answer clears the dual-mode color.
+    func testDECRQSSKeepsBrightForegroundFallbackBeforeDualMode() {
+        assertFallbackPrecedesDualMode(esc + "[38:13:9:10m",
+                                       fallback: "91",
+                                       dualMode: "38:13:9:10")
+    }
+
+    func testDECRQSSKeepsBrightBackgroundFallbackBeforeDualMode() {
+        assertFallbackPrecedesDualMode(esc + "[48:13:9:10m",
+                                       fallback: "101",
+                                       dualMode: "48:13:9:10")
+    }
+
     // MARK: - Out-of-range colors
 
     // A color with a component or index outside 0...255 is ignored, as xterm does, leaving the

@@ -3894,12 +3894,27 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
     // graphicRendition_ has its colors as given, even when SGR 7 is on.
     NSArray<NSString *> *codes = [VT100Terminal sgrCodesForGraphicRendition:graphicRendition_
                                                       colorsSwappedForReverse:NO].array;
-    // Sort by the code before any subparameters. The sort is stable, so a dual-mode color stays
-    // after its fallback (as in 38:5:200;38:13:200:100), where the last one wins on replay.
-    return [[codes sortedArrayWithOptions:NSSortStable
-                          usingComparator:^NSComparisonResult(NSString *lhs, NSString *rhs) {
-        return [[lhs componentsSeparatedByString:@":"].firstObject compare:[rhs componentsSeparatedByString:@":"].firstObject];
-    }] componentsJoinedByString:@";"];
+    // Sort by the code before any subparameters. A dual-mode color (38, 48 or 58 with 12 or 13) is
+    // reported as its fallback followed by the dual-mode code, and the last one wins on replay, so
+    // it moves with the code before it: the fallback may be 90-97 or 100-107, which sort after it.
+    NSMutableArray<NSMutableArray<NSString *> *> *groups = [NSMutableArray array];
+    for (NSString *code in codes) {
+        NSArray<NSString *> *subparameters = [code componentsSeparatedByString:@":"];
+        const BOOL isDualMode = (subparameters.count > 1 &&
+                                 ([subparameters[1] isEqualToString:@"12"] ||
+                                  [subparameters[1] isEqualToString:@"13"]));
+        if (isDualMode && groups.count > 0) {
+            [groups.lastObject addObject:code];
+        } else {
+            [groups addObject:[NSMutableArray arrayWithObject:code]];
+        }
+    }
+    NSArray<NSArray<NSString *> *> *sorted =
+        [groups sortedArrayWithOptions:NSSortStable
+                       usingComparator:^NSComparisonResult(NSArray<NSString *> *lhs, NSArray<NSString *> *rhs) {
+        return [[lhs.firstObject componentsSeparatedByString:@":"].firstObject compare:[rhs.firstObject componentsSeparatedByString:@":"].firstObject];
+    }];
+    return [[sorted flattenedArray] componentsJoinedByString:@";"];
 }
 
 - (NSString *)decrqssDECSCL {
