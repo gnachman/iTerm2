@@ -732,6 +732,7 @@ iTermWindowType iTermWindowTypeNormalized(iTermWindowType windowType) {
         [self didExitTraditionalFullScreenMode];
     }
     togglingFullScreen_ = NO;
+    [self applyPendingHideTitleBarSetting];
     DLog(@"toggleFullScreenMode - calling updateSessionScrollbars");
     [self updateSessionScrollbars];
     DLog(@"toggleFullScreenMode - calling fitTabsToWindow");
@@ -1026,6 +1027,7 @@ iTermWindowType iTermWindowTypeNormalized(iTermWindowType windowType) {
     [self updateWindowForWindowType:desiredWindowType];
     self.windowType = desiredWindowType;
     [self didChangeAnyFullScreen];
+    [self applyPendingHideTitleBarSetting];
 
     [self updateTabBarControlIsTitlebarAccessory];
     // Work around macOS bug where the content view frame isn't updated to

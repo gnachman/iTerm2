@@ -71,6 +71,9 @@ New Features:
   on or off in Settings > Integrations > Shell
   Integration, or General > Magic in the
   classic Settings window.
+- Settings > Appearance > Windows > “Hide title
+  bar and window buttons” removes the title bar
+  from windows.
 
 Improvements:
 - Programs that change colors often, such as
@@ -218,6 +221,9 @@ Improvements:
   ITERM2_SQUELCH_COMMAND_MARKS before loading
   Shell Integration to keep it from sending
   them too.
+- A window with the “No Title Bar” style can be
+  moved by dragging the margin around the
+  terminal.
 
 Bug Fixes:
 - In the Minimal theme, the selected tab’s right

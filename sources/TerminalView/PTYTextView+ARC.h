@@ -94,6 +94,9 @@ iTermURLActionHelperDelegate>
 - (void)updateCursorAndUnderlinedRange:(nullable NSEvent *)event;
 - (BOOL)setCursor:(NSCursor *)cursor;
 - (BOOL)mouseIsOverImageInEvent:(nullable NSEvent *)event;
+- (BOOL)mouseIsOverFoldAffordanceInEvent:(NSEvent *)event;
+- (BOOL)mouseIsOverOffscreenCommandLineInEvent:(NSEvent *)event;
+- (BOOL)terminalWantsMouseReportsForEvent:(NSEvent *)event;
 
 #pragma mark - Quicklook
 
