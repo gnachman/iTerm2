@@ -2977,12 +2977,20 @@ class KittyImageController: NSObject {
         }
     }
 
-    // Reads the data of a file transmission (t=f) from the path the payload names, or returns
-    // nil when it cannot be read. The path is resolved and refused if it lies in a denied
+    // Reads the data of a file transmission (t=f) from the absolute path the payload names, or
+    // returns nil when it cannot be read. The path is resolved and refused if it lies in a denied
     // directory before the file is opened, and checked again once the file is open. Only a file
     // that begins with the PNG signature is read (see fileMediumKeysAreAllowed).
     private func readFileMedium(_ command: KittyImageCommand.ImageTransmission,
                                 name: String) -> Data? {
+        // A relative path would be resolved against iTerm2's own working directory, which the
+        // program can't know (it is / when iTerm2 is opened from the Finder, and the home
+        // directory when it is opened from a shell there). Every program seen using t=f sends an
+        // absolute path.
+        guard name.hasPrefix("/") else {
+            RLog("readFileMedium: ERROR - the path is not absolute")
+            return nil
+        }
         let path = Self.resolvedFileTransmissionURL(name).path
         DLog("readFileMedium: id=\(command.identifier) path=\(path)")
         guard !Self.fileTransmissionPathIsDenied(path) else {
