@@ -711,3 +711,11 @@ Bug Fixes:
   Python script registered with HTML format now
   runs the script’s click handler, or shows the
   component’s error if it has one.
+- Text printed in a terminal, or a malicious
+  SSH server, could imitate SSH Integration’s
+  control sequences to make iTerm2 type into a
+  shell, or to make Duplicate Session or Split
+  Pane run a command on your Mac. Fixed. An SSH
+  Integration connection opened by an earlier
+  version now asks before reconnecting to its
+  host from your Mac.
