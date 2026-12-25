@@ -888,3 +888,6 @@ Bug Fixes:
   Integration connection opened by an earlier
   version now asks before reconnecting to its
   host from your Mac.
+- With “Restore windows to same Spaces” on,
+  windows go back to their Spaces even when
+  macOS kept no saved state (betas for now).

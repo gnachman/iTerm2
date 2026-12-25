@@ -1531,6 +1531,10 @@ void TurnOnDebugLoggingAutomatically(void) {
         // upgrades, treat it like a system restart.
         [[iTermUserDefaults userDefaults] registerDefaults:@{ @"NSWindowRestoresWorkspaceAtLaunch": @YES }];
     }
+    // AppKit puts only the windows it restores on their Spaces. Windows that iTerm2 restores from
+    // its own state when macOS has none are moved there by iTerm2.
+    iTermSessionRestorationSpaces.shared.restoresWindowsToTheirSpaces = (restoreWorkspace &&
+                                                                         _restorableStateController != nil);
 
     // This sets up bonjour and migrates bookmarks if needed.
     DLog(@"Make ITAddressBookMgr");
@@ -1658,7 +1662,7 @@ void TurnOnDebugLoggingAutomatically(void) {
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
     // First, while the launch's open-application Apple event is current and before anything
     // here can run a modal loop.
-    [iTermSpacesRestorationNotice applicationDidFinishLaunching];
+    [iTermLaunchRestorationFacts.shared applicationDidFinishLaunching];
     [iTermMacOS13RequirementNotice maybeShow];
     DLog(@"didFinishLaunching");
 

@@ -168626,6 +168626,270 @@
         }
       }
     },
+    "AdvancedSetting.restoreSpacesWithoutSystemState" : {
+      "comment" : "Advanced setting: restoreSpacesWithoutSystemState",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tornar a posar les finestres restaurades als seus espais quan el macOS no ha conservat cap estat desat de l’iTerm2?\nAmb «Restaura les finestres als mateixos espais» activat, el macOS torna a posar les finestres que restaura als seus espais. Quan el macOS no té cap estat desat de l’iTerm2 (per exemple, després de canviar a una còpia de l’iTerm2 signada per una altra persona), l’iTerm2 restaura les finestres a partir del seu propi estat desat i s’obren a l’espai actual. Si s’activa, l’iTerm2 desa l’espai de cada finestra i hi torna a moure les finestres restaurades. Fa servir funcions privades del servidor de finestres."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vracet obnovená okna na jejich plochy, když macOS neuchoval pro iTerm2 žádný uložený stav?\nKdyž je zapnutá volba „Obnovit okna na stejných plochách“, macOS vrací okna, která obnovuje, na jejich plochy. Když macOS nemá pro iTerm2 žádný uložený stav (například po přechodu na kopii iTerm2 podepsanou někým jiným), iTerm2 obnoví okna ze svého vlastního uloženého stavu a ta se otevřou na aktuální ploše. Když je tato možnost zapnutá, iTerm2 ukládá plochu každého okna a obnovená okna na ni přesune zpět. Používá k tomu soukromé funkce okenního serveru."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skal gendannede vinduer lægges tilbage på deres skriveborde, når macOS ikke har gemt nogen tilstand for iTerm2?\nNår “Gendan vinduer på de samme skriveborde” er slået til, lægger macOS de vinduer, det gendanner, tilbage på deres skriveborde. Når macOS ikke har nogen gemt tilstand for iTerm2 (f.eks. efter skift til en kopi af iTerm2, der er signeret af en anden), gendanner iTerm2 vinduerne fra sin egen gemte tilstand, og de åbner på det aktuelle skrivebord. Når dette er slået til, gemmer iTerm2 hvert vindues skrivebord og flytter gendannede vinduer tilbage dertil. Dette bruger private funktioner i vinduesserveren."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wiederhergestellte Fenster in ihre Spaces zurücklegen, wenn macOS keinen gesicherten Zustand für iTerm2 behalten hat?\nIst „Fenster in denselben Spaces wiederherstellen“ aktiviert, legt macOS die Fenster, die es wiederherstellt, in ihre Spaces zurück. Hat macOS keinen gesicherten Zustand für iTerm2 (zum Beispiel nach dem Wechsel zu einer Kopie von iTerm2, die von jemand anderem signiert wurde), stellt iTerm2 seine Fenster aus seinem eigenen gesicherten Zustand wieder her, und sie werden im aktuellen Space geöffnet. Wenn aktiviert, sichert iTerm2 den Space jedes Fensters und verschiebt wiederhergestellte Fenster dorthin zurück. Dafür werden private Funktionen des Fensterservers verwendet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επιστροφή των παραθύρων που επαναφέρονται στα γραφεία εργασίας τους, όταν το macOS δεν έχει κρατήσει αποθηκευμένη κατάσταση για το iTerm2;\nΜε ενεργή την επιλογή «Επαναφορά παραθύρων στα ίδια γραφεία εργασίας», το macOS επιστρέφει τα παράθυρα που επαναφέρει στα γραφεία εργασίας τους. Όταν το macOS δεν έχει αποθηκευμένη κατάσταση για το iTerm2 (για παράδειγμα μετά τη μετάβαση σε αντίγραφο του iTerm2 υπογεγραμμένο από κάποιον άλλο), το iTerm2 επαναφέρει τα παράθυρά του από τη δική του αποθηκευμένη κατάσταση και αυτά ανοίγουν στο τρέχον γραφείο εργασίας. Όταν είναι ενεργή, το iTerm2 αποθηκεύει το γραφείο εργασίας κάθε παραθύρου και μετακινεί εκεί τα παράθυρα που επαναφέρονται. Χρησιμοποιεί ιδιωτικές λειτουργίες του διακομιστή παραθύρων."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Put restored windows back on their Spaces when macOS kept no saved state for iTerm2?\nWith “Restore windows to same Spaces” on, macOS puts the windows it restores back on their Spaces. When macOS has no saved state for iTerm2 (for example after switching to a copy of iTerm2 signed by someone else), iTerm2 restores its windows from its own saved state and they open on the current Space. When enabled, iTerm2 saves each window’s Space and moves restored windows back to it. This uses private window server functions."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put restored windows back on their Spaces when macOS kept no saved state for iTerm2?\nWith “Restore windows to same Spaces” on, macOS puts the windows it restores back on their Spaces. When macOS has no saved state for iTerm2 (for example after switching to a copy of iTerm2 signed by someone else), iTerm2 restores its windows from its own saved state and they open on the current Space. When enabled, iTerm2 saves each window’s Space and moves restored windows back to it. This uses private window server functions."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put restored windows back on their Spaces when macOS kept no saved state for iTerm2?\nWith “Restore windows to same Spaces” on, macOS puts the windows it restores back on their Spaces. When macOS has no saved state for iTerm2 (for example after switching to a copy of iTerm2 signed by someone else), iTerm2 restores its windows from its own saved state and they open on the current Space. When enabled, iTerm2 saves each window’s Space and moves restored windows back to it. This uses private window server functions."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put restored windows back on their Spaces when macOS kept no saved state for iTerm2?\nWith “Restore windows to same Spaces” on, macOS puts the windows it restores back on their Spaces. When macOS has no saved state for iTerm2 (for example after switching to a copy of iTerm2 signed by someone else), iTerm2 restores its windows from its own saved state and they open on the current Space. When enabled, iTerm2 saves each window’s Space and moves restored windows back to it. This uses private window server functions."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put restored windows back on their Spaces when macOS kept no saved state for iTerm2?\nWith “Restore windows to same Spaces” on, macOS puts the windows it restores back on their Spaces. When macOS has no saved state for iTerm2 (for example after switching to a copy of iTerm2 signed by someone else), iTerm2 restores its windows from its own saved state and they open on the current Space. When enabled, iTerm2 saves each window’s Space and moves restored windows back to it. This uses private window server functions."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put restored windows back on their Spaces when macOS kept no saved state for iTerm2?\nWith “Restore windows to same Spaces” on, macOS puts the windows it restores back on their Spaces. When macOS has no saved state for iTerm2 (for example after switching to a copy of iTerm2 signed by someone else), iTerm2 restores its windows from its own saved state and they open on the current Space. When enabled, iTerm2 saves each window’s Space and moves restored windows back to it. This uses private window server functions."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a colocar las ventanas restauradas en sus espacios cuando macOS no ha conservado ningún estado guardado de iTerm2?\nCon “Restaurar ventanas en los mismos espacios” activado, macOS vuelve a colocar las ventanas que restaura en sus espacios. Cuando macOS no tiene ningún estado guardado de iTerm2 (por ejemplo, después de cambiar a una copia de iTerm2 firmada por otra persona), iTerm2 restaura sus ventanas a partir de su propio estado guardado y se abren en el espacio actual. Si se activa, iTerm2 guarda el espacio de cada ventana y vuelve a mover allí las ventanas restauradas. Usa funciones privadas del servidor de ventanas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a colocar las ventanas restauradas en sus espacios cuando macOS no ha conservado ningún estado guardado de iTerm2?\nCon “Restaurar ventanas en los mismos espacios” activado, macOS vuelve a colocar las ventanas que restaura en sus espacios. Cuando macOS no tiene ningún estado guardado de iTerm2 (por ejemplo, después de cambiar a una copia de iTerm2 firmada por otra persona), iTerm2 restaura sus ventanas a partir de su propio estado guardado y se abren en el espacio actual. Si se activa, iTerm2 guarda el espacio de cada ventana y vuelve a mover allí las ventanas restauradas. Usa funciones privadas del servidor de ventanas."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a colocar las ventanas restauradas en sus espacios cuando macOS no ha conservado ningún estado guardado de iTerm2?\nCon “Restaurar ventanas en los mismos espacios” activado, macOS vuelve a colocar las ventanas que restaura en sus espacios. Cuando macOS no tiene ningún estado guardado de iTerm2 (por ejemplo, después de cambiar a una copia de iTerm2 firmada por otra persona), iTerm2 restaura sus ventanas a partir de su propio estado guardado y se abren en el espacio actual. Si se activa, iTerm2 guarda el espacio de cada ventana y vuelve a mover allí las ventanas restauradas. Usa funciones privadas del servidor de ventanas."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Palautetaanko ikkunat omille työpöydilleen, kun macOS ei ole säilyttänyt iTerm2:n tallennettua tilaa?\nKun ”Palauta ikkunat samoille työpöydille” on päällä, macOS palauttaa palauttamansa ikkunat niiden omille työpöydille. Kun macOS:llä ei ole iTerm2:n tallennettua tilaa (esimerkiksi kun on siirrytty käyttämään jonkun toisen allekirjoittamaa iTerm2:n kopiota), iTerm2 palauttaa ikkunansa omasta tallennetusta tilastaan, ja ne avautuvat nykyiselle työpöydälle. Kun tämä on päällä, iTerm2 tallentaa kunkin ikkunan työpöydän ja siirtää palautetut ikkunat takaisin sille. Tämä käyttää ikkunapalvelimen yksityisiä toimintoja."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replacer les fenêtres restaurées dans leurs espaces lorsque macOS n’a conservé aucun état enregistré pour iTerm2 ?\nLorsque « Restaurer les fenêtres dans les mêmes espaces » est activé, macOS replace les fenêtres qu’il restaure dans leurs espaces. Lorsque macOS n’a aucun état enregistré pour iTerm2 (par exemple après être passé à une copie d’iTerm2 signée par quelqu’un d’autre), iTerm2 restaure ses fenêtres à partir de son propre état enregistré et elles s’ouvrent dans l’espace actuel. Si cette option est activée, iTerm2 enregistre l’espace de chaque fenêtre et y replace les fenêtres restaurées. Cette option utilise des fonctions privées du serveur de fenêtres."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replacer les fenêtres restaurées dans leurs espaces lorsque macOS n’a conservé aucun état enregistré pour iTerm2 ?\nLorsque « Restaurer les fenêtres dans les mêmes espaces » est activé, macOS replace les fenêtres qu’il restaure dans leurs espaces. Lorsque macOS n’a aucun état enregistré pour iTerm2 (par exemple après être passé à une copie d’iTerm2 signée par quelqu’un d’autre), iTerm2 restaure ses fenêtres à partir de son propre état enregistré et elles s’ouvrent dans l’espace actuel. Si cette option est activée, iTerm2 enregistre l’espace de chaque fenêtre et y replace les fenêtres restaurées. Cette option utilise des fonctions privées du serveur de fenêtres."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब macOS ने iTerm2 के लिए कोई सहेजी गई स्थिति नहीं रखी हो, तब रीस्टोर की गई विंडो को उनके स्पेस में वापस रखें?\n“विंडो को उन्हीं स्पेस में रीस्टोर करें” चालू होने पर macOS जिन विंडो को रीस्टोर करता है, उन्हें उनके स्पेस में वापस रखता है। जब macOS के पास iTerm2 की कोई सहेजी गई स्थिति नहीं होती (उदाहरण के लिए, किसी और के द्वारा साइन की गई iTerm2 की कॉपी पर स्विच करने के बाद), तब iTerm2 अपनी विंडो को अपनी सहेजी गई स्थिति से रीस्टोर करता है और वे मौजूदा स्पेस पर खुलती हैं। चालू होने पर iTerm2 हर विंडो का स्पेस सहेजता है और रीस्टोर की गई विंडो को वापस उसी पर ले जाता है। यह विंडो सर्वर के निजी फ़ंक्शन का उपयोग करता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vratiti obnovljene prozore na njihove radne površine kad macOS nije sačuvao spremljeno stanje za iTerm2?\nKad je uključeno „Vrati prozore na iste radne površine”, macOS vraća prozore koje obnavlja na njihove radne površine. Kad macOS nema spremljeno stanje za iTerm2 (na primjer nakon prelaska na kopiju aplikacije iTerm2 koju je potpisao netko drugi), iTerm2 obnavlja prozore iz vlastitog spremljenog stanja i oni se otvaraju na trenutačnoj radnoj površini. Kad je ovo uključeno, iTerm2 sprema radnu površinu svakog prozora i vraća obnovljene prozore na nju. Koristi privatne funkcije poslužitelja prozora."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kerüljenek vissza a visszaállított ablakok a saját Spaces-íróasztalukra, ha a macOS nem őrzött meg mentett állapotot az iTerm2-höz?\nHa az „Ablakok visszaállítása ugyanarra a Spaces-íróasztalra” be van kapcsolva, a macOS az általa visszaállított ablakokat a saját íróasztalukra teszi vissza. Ha a macOS-nek nincs mentett állapota az iTerm2-höz (például miután egy valaki más által aláírt iTerm2-másolatra váltott), az iTerm2 a saját mentett állapotából állítja vissza az ablakait, és azok az aktuális íróasztalon nyílnak meg. Ha be van kapcsolva, az iTerm2 menti minden ablak íróasztalát, és a visszaállított ablakokat oda helyezi vissza. Ehhez az ablakkiszolgáló privát függvényeit használja."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kembalikan jendela yang dipulihkan ke Spaces masing-masing saat macOS tidak menyimpan status untuk iTerm2?\nSaat “Pulihkan jendela ke Spaces yang sama” aktif, macOS mengembalikan jendela yang dipulihkannya ke Spaces masing-masing. Saat macOS tidak memiliki status tersimpan untuk iTerm2 (misalnya setelah beralih ke salinan iTerm2 yang ditandatangani oleh orang lain), iTerm2 memulihkan jendelanya dari status tersimpannya sendiri dan jendela tersebut terbuka di Space saat ini. Jika diaktifkan, iTerm2 menyimpan Space setiap jendela dan memindahkan kembali jendela yang dipulihkan ke sana. Fitur ini menggunakan fungsi privat server jendela."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riportare le finestre ripristinate nei loro spazi quando macOS non ha conservato alcuno stato salvato per iTerm2?\nCon “Ripristina le finestre negli stessi spazi” attivo, macOS riporta le finestre che ripristina nei loro spazi. Quando macOS non ha alcuno stato salvato per iTerm2 (ad esempio dopo il passaggio a una copia di iTerm2 firmata da qualcun altro), iTerm2 ripristina le finestre dal proprio stato salvato e queste si aprono nello spazio attuale. Se attivato, iTerm2 salva lo spazio di ogni finestra e vi riporta le finestre ripristinate. Usa funzioni private del window server."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS が iTerm2 の保存状態を保持していないとき、復元したウィンドウを元のスペースに戻しますか？\n「ウィンドウを同じスペースに復元する」がオンのとき、macOS は復元したウィンドウを元のスペースに戻します。macOS に iTerm2 の保存状態がない場合（たとえば、ほかの人が署名した iTerm2 のコピーに切り替えた後）、iTerm2 は自身の保存状態からウィンドウを復元し、ウィンドウは現在のスペースで開きます。有効にすると、iTerm2 は各ウィンドウのスペースを保存し、復元したウィンドウをそのスペースに戻します。これはウィンドウサーバのプライベート関数を使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS가 iTerm2의 저장된 상태를 보관하지 않았을 때 복원한 윈도우를 원래 데스크탑으로 되돌려 놓으시겠습니까?\n‘윈도우를 같은 데스크탑에 복원’이 켜져 있으면 macOS는 복원하는 윈도우를 원래 데스크탑으로 되돌려 놓습니다. macOS에 iTerm2의 저장된 상태가 없으면(예: 다른 사람이 서명한 iTerm2 사본으로 전환한 후) iTerm2는 자체 저장된 상태에서 윈도우를 복원하며, 윈도우는 현재 데스크탑에서 열립니다. 활성화하면 iTerm2는 각 윈도우의 데스크탑을 저장하고 복원한 윈도우를 그곳으로 다시 옮깁니다. 이 기능은 윈도우 서버의 비공개 함수를 사용합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letakkan semula tetingkap yang dipulihkan pada Space masing-masing apabila macOS tidak menyimpan keadaan untuk iTerm2?\nApabila “Pulihkan tetingkap ke Space yang sama” dihidupkan, macOS meletakkan semula tetingkap yang dipulihkannya pada Space masing-masing. Apabila macOS tiada keadaan tersimpan untuk iTerm2 (contohnya selepas bertukar kepada salinan iTerm2 yang ditandatangani oleh orang lain), iTerm2 memulihkan tetingkapnya daripada keadaan tersimpannya sendiri dan tetingkap itu dibuka pada Space semasa. Apabila didayakan, iTerm2 menyimpan Space setiap tetingkap dan mengalihkan semula tetingkap yang dipulihkan ke situ. Ini menggunakan fungsi peribadi pelayan tetingkap."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legge gjenopprettede vinduer tilbake på arbeidsområdene sine når macOS ikke har beholdt noen lagret tilstand for iTerm2?\nNår «Gjenopprett vinduer til samme arbeidsområder» er på, legger macOS vinduene det gjenoppretter, tilbake på arbeidsområdene sine. Når macOS ikke har noen lagret tilstand for iTerm2 (for eksempel etter at du har byttet til en kopi av iTerm2 som er signert av noen andre), gjenoppretter iTerm2 vinduene fra sin egen lagrede tilstand, og de åpnes på det gjeldende arbeidsområdet. Når dette er på, lagrer iTerm2 arbeidsområdet til hvert vindu og flytter gjenopprettede vinduer tilbake dit. Dette bruker private funksjoner i vindustjeneren."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herstelde vensters terugzetten op hun Spaces wanneer macOS geen opgeslagen status voor iTerm2 heeft behouden?\nAls ‘Zet vensters terug op dezelfde Spaces’ is ingeschakeld, zet macOS de vensters die het herstelt terug op hun Spaces. Als macOS geen opgeslagen status voor iTerm2 heeft (bijvoorbeeld nadat je bent overgestapt op een kopie van iTerm2 die door iemand anders is ondertekend), herstelt iTerm2 zijn vensters vanuit zijn eigen opgeslagen status en worden ze geopend op de huidige Space. Indien ingeschakeld, bewaart iTerm2 de Space van elk venster en zet het herstelde vensters daar terug. Dit gebruikt privéfuncties van de vensterserver."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przywracać okna na ich biurka, gdy macOS nie zachował zapisanego stanu iTerm2?\nGdy opcja „Przywracaj okna na te same biurka” jest włączona, macOS przywraca okna na ich biurka. Gdy macOS nie ma zapisanego stanu iTerm2 (na przykład po przejściu na kopię iTerm2 podpisaną przez kogoś innego), iTerm2 przywraca swoje okna z własnego zapisanego stanu i otwierają się one na bieżącym biurku. Po włączeniu iTerm2 zapisuje biurko każdego okna i przenosi na nie przywrócone okna. Korzysta przy tym z prywatnych funkcji serwera okien."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colocar as janelas restauradas de volta nos seus Spaces quando o macOS não guardou nenhum estado salvo do iTerm2?\nCom “Restaurar janelas nos mesmos Spaces” ativado, o macOS coloca as janelas que restaura de volta nos seus Spaces. Quando o macOS não tem nenhum estado salvo do iTerm2 (por exemplo, depois de mudar para uma cópia do iTerm2 assinada por outra pessoa), o iTerm2 restaura suas janelas a partir do próprio estado salvo, e elas abrem no Space atual. Quando ativado, o iTerm2 salva o Space de cada janela e move as janelas restauradas de volta para ele. Isso usa funções privadas do servidor de janelas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colocar as janelas restauradas novamente nos respetivos Spaces quando o macOS não guardou nenhum estado do iTerm2?\nCom “Restaurar janelas nos mesmos Spaces” ativado, o macOS volta a colocar as janelas que restaura nos respetivos Spaces. Quando o macOS não tem nenhum estado guardado do iTerm2 (por exemplo, depois de mudar para uma cópia do iTerm2 assinada por outra pessoa), o iTerm2 restaura as janelas a partir do seu próprio estado guardado e estas abrem no Space atual. Quando ativado, o iTerm2 guarda o Space de cada janela e volta a mover para lá as janelas restauradas. Utiliza funções privadas do servidor de janelas."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Readuceți ferestrele restaurate în spațiile lor când macOS nu a păstrat nicio stare salvată pentru iTerm2?\nCu „Restaurați ferestrele în aceleași spații” activat, macOS readuce ferestrele pe care le restaurează în spațiile lor. Când macOS nu are nicio stare salvată pentru iTerm2 (de exemplu, după trecerea la o copie iTerm2 semnată de altcineva), iTerm2 își restaurează ferestrele din propria stare salvată și acestea se deschid în spațiul curent. Când este activat, iTerm2 salvează spațiul fiecărei ferestre și mută ferestrele restaurate înapoi în el. Folosește funcții private ale serverului de ferestre."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возвращать восстановленные окна в их Пространства, если macOS не сохранила состояние iTerm2?\nКогда включен параметр «Восстанавливать окна в тех же Пространствах», macOS возвращает восстанавливаемые ею окна в их Пространства. Если у macOS нет сохраненного состояния iTerm2 (например, после перехода на копию iTerm2, подписанную кем-то другим), iTerm2 восстанавливает окна из собственного сохраненного состояния, и они открываются в текущем Пространстве. Если параметр включен, iTerm2 сохраняет Пространство каждого окна и возвращает туда восстановленные окна. Для этого используются закрытые функции оконного сервера."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vracať obnovené okná na ich plochy, keď macOS neuchoval pre iTerm2 žiadny uložený stav?\nKeď je zapnutá voľba „Obnoviť okná na rovnakých plochách“, macOS vracia okná, ktoré obnovuje, na ich plochy. Keď macOS nemá pre iTerm2 žiadny uložený stav (napríklad po prechode na kópiu iTerm2 podpísanú niekým iným), iTerm2 obnoví svoje okná zo svojho vlastného uloženého stavu a otvoria sa na aktuálnej ploche. Keď je táto možnosť zapnutá, iTerm2 ukladá plochu každého okna a obnovené okná na ňu presunie späť. Využíva na to súkromné funkcie okenného servera."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vrniti obnovljena okna na njihove prostore Space, ko macOS ni ohranil shranjenega stanja za iTerm2?\nKo je vklopljena možnost »Obnovi okna na iste prostore Space«, macOS okna, ki jih obnovi, vrne na njihove prostore Space. Ko macOS nima shranjenega stanja za iTerm2 (na primer po prehodu na kopijo aplikacije iTerm2, ki jo je podpisal nekdo drug), iTerm2 obnovi okna iz lastnega shranjenega stanja in odprejo se na trenutnem prostoru Space. Ko je vklopljeno, iTerm2 shrani prostor Space vsakega okna in obnovljena okna premakne nazaj nanj. Pri tem uporablja zasebne funkcije okenskega strežnika."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lägga tillbaka återställda fönster på sina Spaces när macOS inte har sparat något tillstånd för iTerm2?\nNär ”Återställ fönster till samma Spaces” är på lägger macOS tillbaka de fönster det återställer på sina Spaces. När macOS inte har något sparat tillstånd för iTerm2 (till exempel efter byte till en kopia av iTerm2 som är signerad av någon annan) återställer iTerm2 fönstren från sitt eget sparade tillstånd, och de öppnas på det aktuella Space. När detta är aktiverat sparar iTerm2 varje fönsters Space och flyttar tillbaka återställda fönster dit. Detta använder privata funktioner i fönsterservern."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "นำหน้าต่างที่กู้คืนกลับไปไว้ใน Space เดิมเมื่อ macOS ไม่ได้เก็บสถานะที่บันทึกไว้ของ iTerm2 หรือไม่\nเมื่อเปิด “กู้คืนหน้าต่างไปยัง Space เดิม” macOS จะนำหน้าต่างที่กู้คืนกลับไปไว้ใน Space เดิม เมื่อ macOS ไม่มีสถานะที่บันทึกไว้ของ iTerm2 (เช่น หลังจากเปลี่ยนไปใช้สำเนา iTerm2 ที่ผู้อื่นเซ็นรับรอง) iTerm2 จะกู้คืนหน้าต่างจากสถานะที่บันทึกไว้ของตัวเอง และหน้าต่างจะเปิดใน Space ปัจจุบัน เมื่อเปิดใช้งาน iTerm2 จะบันทึก Space ของแต่ละหน้าต่างและย้ายหน้าต่างที่กู้คืนกลับไปที่นั่น การทำงานนี้ใช้ฟังก์ชันส่วนตัวของเซิร์ฟเวอร์หน้าต่าง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS, iTerm2 için kaydedilmiş bir durum tutmadığında geri yüklenen pencereler kendi alanlarına geri yerleştirilsin mi?\n“Pencereleri aynı alanlara geri yükle” açıkken macOS, geri yüklediği pencereleri kendi alanlarına geri yerleştirir. macOS’te iTerm2 için kaydedilmiş bir durum yoksa (örneğin başka biri tarafından imzalanmış bir iTerm2 kopyasına geçtikten sonra), iTerm2 pencerelerini kendi kaydettiği durumdan geri yükler ve pencereler geçerli alanda açılır. Etkinleştirildiğinde iTerm2 her pencerenin alanını kaydeder ve geri yüklenen pencereleri oraya geri taşır. Bu, pencere sunucusunun özel işlevlerini kullanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повертати відновлені вікна в їхні простори Spaces, коли macOS не зберегла стан iTerm2?\nКоли ввімкнено параметр «Відновлювати вікна в тих самих просторах Spaces», macOS повертає вікна, які відновлює, в їхні простори. Коли macOS не має збереженого стану iTerm2 (наприклад, після переходу на копію iTerm2, підписану кимось іншим), iTerm2 відновлює свої вікна з власного збереженого стану, і вони відкриваються в поточному просторі. Якщо ввімкнено, iTerm2 зберігає простір кожного вікна й повертає туди відновлені вікна. Для цього використовуються приватні функції віконного сервера."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đưa các cửa sổ được khôi phục về lại không gian của chúng khi macOS không giữ trạng thái đã lưu nào cho iTerm2?\nKhi bật “Khôi phục cửa sổ về cùng các không gian”, macOS đưa các cửa sổ mà nó khôi phục về lại không gian của chúng. Khi macOS không có trạng thái đã lưu nào cho iTerm2 (ví dụ sau khi chuyển sang một bản sao iTerm2 do người khác ký), iTerm2 khôi phục các cửa sổ từ trạng thái đã lưu của chính nó và chúng mở trên không gian hiện tại. Khi bật, iTerm2 lưu không gian của từng cửa sổ và chuyển các cửa sổ được khôi phục về lại đó. Tính năng này dùng các hàm riêng của máy chủ cửa sổ."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 冇保留 iTerm2 嘅已保存状态时，将恢复嘅窗口放返去佢哋原本嘅空间？\n开启“将窗口恢复到相同的空间”时，macOS 会将佢恢复嘅窗口放返去原本嘅空间。如果 macOS 冇 iTerm2 嘅已保存状态（例如转用咗由其他人签署嘅 iTerm2 副本之后），iTerm2 会用自己保存嘅状态恢复窗口，而啲窗口会喺当前空间打开。启用之后，iTerm2 会保存每个窗口嘅空间，并将恢复嘅窗口移返去嗰度。呢个功能会用到窗口服务器嘅私有函数。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當 macOS 沒有保留 iTerm2 的已儲存狀態時，將還原的視窗放回原來的空間？\n開啟「將視窗還原至相同的空間」時，macOS 會將其還原的視窗放回原來的空間。如果 macOS 沒有 iTerm2 的已儲存狀態（例如轉用由其他人簽署的 iTerm2 副本之後），iTerm2 會從自己儲存的狀態還原視窗，視窗會在目前的空間中開啟。啟用後，iTerm2 會儲存每個視窗所在的空間，並將還原的視窗移回該空間。此功能使用視窗伺服器的私有函數。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当 macOS 未保留 iTerm2 的已存储状态时，将恢复的窗口放回原来的空间？\n开启“将窗口恢复到相同的空间”时，macOS 会将其恢复的窗口放回原来的空间。如果 macOS 没有 iTerm2 的已存储状态（例如改用由其他人签名的 iTerm2 副本后），iTerm2 会从自己存储的状态恢复窗口，窗口会在当前空间中打开。启用后，iTerm2 会存储每个窗口所在的空间，并将恢复的窗口移回该空间。此功能使用窗口服务器的私有函数。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當 macOS 未保留 iTerm2 的已儲存狀態時，將回復的視窗放回原來的空間？\n開啟「將視窗回復到相同的空間」時，macOS 會將其回復的視窗放回原來的空間。若 macOS 沒有 iTerm2 的已儲存狀態（例如改用由其他人簽署的 iTerm2 副本之後），iTerm2 會從自己儲存的狀態回復視窗，視窗會在目前的空間中打開。啟用後，iTerm2 會儲存每個視窗所在的空間，並將回復的視窗移回該空間。此功能使用視窗伺服器的私有函式。"
+          }
+        }
+      }
+    },
     "AdvancedSetting.restoreWindowContents" : {
       "comment" : "Advanced setting: restoreWindowContents",
       "extractionState" : "extracted_with_value",

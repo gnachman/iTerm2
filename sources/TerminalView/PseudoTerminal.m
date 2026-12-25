@@ -2889,6 +2889,11 @@ ITERM_WEAKLY_REFERENCEABLE
     [[self currentTab] recheckBlur];
 }
 
+- (BOOL)ptyWindowShouldOrderInBehind:(id<PTYWindow>)window {
+    return [iTermSessionRestorationSpaces.shared shouldOrderInBehind:self.window
+                                                     isBeingRestored:self.isPerformingSessionRestoration];
+}
+
 - (BOOL)ptyWindowIsDraggable:(id<PTYWindow>)window {
     if (self.lionFullScreen || togglingLionFullScreen_) {
         return NO;
@@ -5297,6 +5302,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     if (self.hotkeyWindowType != iTermHotkeyWindowTypeNone) {
         _suppressMakeCurrentTerminal |= iTermSuppressMakeCurrentTerminalHotkey;
     }
+    [self willRestoreTabsFromArrangement:arrangement];
     const BOOL restoreTabsOK = [self restoreTabsFromArrangement:arrangement
                                                           named:arrangementName
                                                        sessions:sessions
@@ -19298,7 +19304,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     // For whatever reason, setting the value in the coder here doesn't work but
     // doing it in PTYWindow immediately after this method's caller returns does
     // work.
-    [[self ptyWindow] setRestoreState:lastArrangement_];
+    [[self ptyWindow] setRestoreState:[self arrangementForRestorableState:lastArrangement_]];
 }
 
 - (NSApplicationPresentationOptions)window:(NSWindow *)window
@@ -20634,6 +20640,7 @@ backgroundColor:(NSColor *)backgroundColor {
     [encoder encodeNumber:@(_sizeLocked) forKey:TERMINAL_ARRANGEMENT_SIZE_LOCKED];
     [encoder encodeNumber:@(_layoutLocked) forKey:TERMINAL_ARRANGEMENT_LAYOUT_LOCKED];
     [_locationLockController populateInArrangement:adapter];
+    [self addSpaceToRestorableState:adapter];
     return commit;
 }
 
@@ -20651,6 +20658,8 @@ backgroundColor:(NSColor *)backgroundColor {
     // where a restored location lock gets its first enforcement. Before the early
     // return below, which is about width adjustment and not about the lock.
     [_locationLockController enforce];
+    // Before the early return below, which is about width adjustment and not about Spaces.
+    [iTermSessionRestorationSpaces.shared windowDidFinishRestoring:self.window];
     if (_widthAdjustment == 0) {
         return;
     }

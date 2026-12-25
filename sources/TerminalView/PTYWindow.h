@@ -84,6 +84,9 @@ typedef NS_ENUM(NSUInteger, PTYWindowTitleBarFlavor) {
 
 - (BOOL)ptyWindowIsDraggable:(id<PTYWindow>)window;
 - (void)ptyWindowDidMakeKeyAndOrderFront:(id<PTYWindow>)window;
+// Whether makeKeyAndOrderFront: should make the window key without ordering it front (ordering it
+// in behind if it isn't on screen yet), so macOS doesn't switch to its desktop.
+- (BOOL)ptyWindowShouldOrderInBehind:(id<PTYWindow>)window;
 - (BOOL)toggleFullScreenShouldUseLionFullScreen;
 - (void)ptyWindowMakeCurrentSessionFirstResponder;
 @end
