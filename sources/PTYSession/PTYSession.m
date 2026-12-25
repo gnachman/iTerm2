@@ -724,6 +724,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     long long _stopScrollingAbsLine;
 
     iTermUpdateCadenceController *_cadenceController;
+    // Caps redraws while the window is hidden; see -textViewNeedsDisplayInRect:.
+    iTermHiddenRedrawLimiter *_hiddenRedrawLimiter;
 
     iTermMetalGlue *_metalGlue;
 
@@ -1145,6 +1147,10 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         _kittyAnimationRefreshScheduler.refresh = ^{
             [weakCadenceController maybeUpdateDisplay];
         };
+        _hiddenRedrawLimiter = [[iTermHiddenRedrawLimiter alloc] init];
+        _hiddenRedrawLimiter.draw = ^(NSRect rect) {
+            [weakSelf redrawNowInRect:rect];
+        };
 
         _keystrokeSubscriptions = [[NSMutableDictionary alloc] init];
         _keyboardFilterSubscriptions = [[NSMutableDictionary alloc] init];
@@ -1289,6 +1295,12 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(windowOcclusionStateDidChange:)
                                                      name:NSWindowDidChangeOcclusionStateNotification
+                                                   object:nil];
+        // The occlusion notification can come while isMiniaturized is still YES, which would
+        // leave a deminiaturized window at the background cadence.
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(windowOcclusionStateDidChange:)
+                                                     name:NSWindowDidDeminiaturizeNotification
                                                    object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(autoComposerDidChange:)
@@ -1452,6 +1464,7 @@ ITERM_WEAKLY_REFERENCEABLE
     _passwordInputDebouncer.onRecheck = nil;
     [_passwordInputDebouncer release];
     [_kittyAnimationRefreshScheduler release];
+    [_hiddenRedrawLimiter release];
     [_metalDisabledTokens release];
     [_badgeSwiftyString release];
     [_backgroundImageSwiftyString release];
@@ -9470,12 +9483,13 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
 }
 
 // Fires on orderOut/orderFront (e.g., a hotkey window being hidden or revealed), which do not go
-// through the miniaturize or tab-selection paths that normally poke the cadence controller.
+// through the miniaturize or tab-selection paths that normally poke the cadence controller. Also
+// called for NSWindowDidDeminiaturizeNotification.
 - (void)windowOcclusionStateDidChange:(NSNotification *)notification {
     if (notification.object != self.view.window) {
         return;
     }
-    DLog(@"windowOcclusionStateDidChange for %@", self);
+    DLog(@"%@ for %@", notification.name, self);
     [_cadenceController changeCadenceIfNeeded];
     if (self.view.window.occlusionState & NSWindowOcclusionStateVisible) {
         // Ensure the content is fresh the moment the window is revealed rather than waiting for
@@ -16621,6 +16635,24 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 
 - (void)textViewNeedsDisplayInRect:(NSRect)rect {
     DLog(@"text view needs display in rect %@", NSStringFromRect(rect));
+    // A hidden window (see iTermWindowVisibility) gets requests regardless of the update cadence
+    // (every cursor move from -screenCursorDidMoveToLine: lands here), and each one costs a legacy
+    // draw or a whole Metal frame. It can still be on screen in Mission Control, Dock thumbnails
+    // or a Space-switch slide, so its draws are capped at one a second rather than dropped.
+    if ([iTermWindowVisibility shouldCapRedrawsInWindow:self.view.window]) {
+        DLog(@"Capping redraw in hidden window for %@", self);
+        // The Companion stream watches lastRedrawRequestedAt to know when to send a frame, so it
+        // is updated now even though the draw waits.
+        [_view noteRedrawRequested];
+        [_hiddenRedrawLimiter requestRedrawInRect:rect];
+        return;
+    }
+    // Draws now, with anything still waiting from when the window was hidden.
+    [_hiddenRedrawLimiter drawNowInRect:rect];
+}
+
+// An empty rect means the whole view.
+- (void)redrawNowInRect:(NSRect)rect {
     if (NSIsEmptyRect(rect)) {
         [self requestRedraw];
         return;
@@ -25614,9 +25646,11 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
     // isVisible distinguishes windows that were ordered out (e.g., a hidden hotkey window) from
     // on-screen windows. Without it, a hidden hotkey window with a non-idle session redraws at
     // the full active cadence forever. See the offscreen predicate in -shouldAlert for precedent.
+    // The occlusion state also catches windows that are fully covered or on another Space, which
+    // are still isVisible; see iTermWindowVisibility. -windowOcclusionStateDidChange:
+    // re-evaluates the cadence and redraws when the window is revealed.
     state.visible = ([_delegate sessionBelongsToVisibleTab] &&
-                     self.view.window.isVisible &&
-                     !self.view.window.isMiniaturized);
+                     [iTermWindowVisibility windowShowsContent:self.view.window]);
 
     if (self.useMetal) {
         if ([iTermPreferences maximizeThroughput] &&
