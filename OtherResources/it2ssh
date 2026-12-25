@@ -45,13 +45,20 @@ eval_cmd=\''eval "$(echo "$0")"'\'
 SSH=${SSH:-/usr/bin/ssh}
 if [[ "$OSTYPE" == "darwin"* ]]; then
   TOKEN=""
+  BIND_KEY=""
   SOCKETS=(~/.config/iterm2/sockets/secrets ~/.iterm2/sockets/secrets ~/.iterm2-1/sockets/secrets)
   if [ -n "${IT2_SUITE:-}" ]; then
       SOCKETS=("$HOME/.config/$IT2_SUITE/sockets/secrets" "${SOCKETS[@]}")
   fi
   for SOCKET in "${SOCKETS[@]}"
   do
-      [ -z "$TOKEN" ] && TOKEN=$(/usr/bin/nc -U "$SOCKET" || true)
+      if [ -z "$TOKEN" ]; then
+          TOKEN=$(/usr/bin/nc -U "$SOCKET" || true)
+          # A bind key, which never leaves this Mac, proves the binding below is this script's:
+          # the host is sent TOKEN, so it could print a binding of its own for it. It comes from
+          # its own socket so that no token can serve as one.
+          [ -n "$TOKEN" ] && BIND_KEY=$(/usr/bin/nc -U "${SOCKET%/*}/bindkeys" </dev/null 2>/dev/null || true)
+      fi
   done
 else
   TOKEN="none"
@@ -193,6 +200,16 @@ fi
 # Here we do /usr/bin/env sh rather than exec sh to avoid adding this command
 # to the login shell's history.
 ENCODED_BA=$(printf %s "$BOOLEAN_ARGS" | base64_encode)
+
+# The host gets the token below and prints it back to start SSH Integration, and it could print
+# other arguments with it. Binding these to the token here first, before ssh can tell the host the
+# token, lets iTerm2 tell. Only the arguments bound here may be run again on this Mac (Duplicate
+# Session, Clone Session).
+if [[ -n "$TOKEN" && "$TOKEN" != "none" && -n "${BIND_KEY:-}" ]]; then
+    print_osc
+    printf "1337;it2sshBind=%s %s %s %s %s" "$BIND_KEY" "$TOKEN" "$UNIQUEID" "$ENCODED_BA" "$SSHARGS"
+    print_st
+fi
 
 # Send arguments to conductor.sh
 myenv=$(command env | base64_encode)

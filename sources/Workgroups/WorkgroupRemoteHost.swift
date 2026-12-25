@@ -35,11 +35,16 @@ final class WorkgroupRemoteHost: NSObject {
     /// The SSH configuration of the session that made the first hop (which ssh, whether it uses
     /// SSH Integration).
     let sshConfig: [AnyHashable: Any]?
+    /// Whether the first hop's ssh arguments may run on this Mac. A host made now is, since
+    /// forLeader only makes one for a connection whose it2ssh ran here. One saved by an earlier
+    /// version, which didn't check, isn't until the user agrees (see confirmFirstHop).
+    private(set) var confirmed: Bool
 
     init(hops: [SSHReconnectionInfo], directory: String?, sshConfig: [AnyHashable: Any]?,
-         leader: PTYSession? = nil) {
+         leader: PTYSession? = nil, confirmed: Bool = true) {
         it_assert(!hops.isEmpty)
         self.hops = hops
+        self.confirmed = confirmed
         self.directory = directory
         self.sshConfig = sshConfig
         self.leader = leader
@@ -50,6 +55,7 @@ final class WorkgroupRemoteHost: NSObject {
         static let hops = "hops"
         static let directory = "directory"
         static let sshConfig = "sshConfig"
+        static let confirmed = "confirmed"
     }
 
     /// For saving with a workgroup, so a restored peer still runs on the host.
@@ -61,6 +67,7 @@ final class WorkgroupRemoteHost: NSObject {
         var result: [String: Any] = [Key.hops: json]
         result[Key.directory] = directory
         result[Key.sshConfig] = sshConfig
+        result[Key.confirmed] = confirmed
         return result
     }
 
@@ -75,7 +82,41 @@ final class WorkgroupRemoteHost: NSObject {
         self.init(hops: hops,
                   directory: dictionary[Key.directory] as? String,
                   sshConfig: dictionary[Key.sshConfig] as? [AnyHashable: Any],
-                  leader: leader)
+                  leader: leader,
+                  confirmed: dictionary[Key.confirmed] as? Bool ?? false)
+    }
+
+    /// The user's answers about first hops saved by an earlier version, by their ssh arguments.
+    /// Restoring a workgroup makes a host for each member and one for new peers, all with the
+    /// same first hop, and relaunching a peer asks again, so the answer is kept for all of them,
+    /// a refusal too, until iTerm2 quits.
+    @MainActor
+    private static var answers = [String: Bool]()
+
+    /// Call before running the first hop's ssh arguments on this Mac. Returns whether they may
+    /// run. A host saved by an earlier version asks the user, through `session`, unless they
+    /// already answered for this first hop.
+    @MainActor
+    func confirmFirstHop(asking session: PTYSession) -> Bool {
+        if confirmed {
+            return true
+        }
+        let sshargs = hops[0].sshargs
+        if let answer = Self.answers[sshargs] {
+            confirmed = answer
+            return answer
+        }
+        let answer = session.userTrustsSSHArgumentsSavedByEarlierVersion(PTYSession.visibleSSHArguments(sshargs))
+        RLog("User decided a workgroup host saved by an earlier version may be reached: \(answer)")
+        Self.answers[sshargs] = answer
+        confirmed = answer
+        return answer
+    }
+
+    /// Forgets the user's answers. Only for tests.
+    @MainActor
+    static func forgetAnswersForTesting() {
+        answers.removeAll()
     }
 
     /// The leader's connection to the host, when it is up: a peer's program can run as a pane
@@ -127,10 +168,10 @@ final class WorkgroupRemoteHost: NSObject {
         return session.hostConductor?.currentDirectory
     }
 
-    /// For a leader on a host reached through SSH Integration, its host; nil for a leader on this
-    /// Mac. A tmux pane's chain is its gateway's.
+    /// The session holding the SSH Integration connection that `leader` runs on, if it runs on a
+    /// host reached through one. A tmux pane's is its gateway.
     @MainActor
-    static func forLeader(_ leader: PTYSession) -> WorkgroupRemoteHost? {
+    private static func connectionOwner(of leader: PTYSession) -> PTYSession? {
         guard let conductor = leader.hostConductor, conductor.framing else {
             return nil
         }
@@ -138,6 +179,25 @@ final class WorkgroupRemoteHost: NSObject {
         guard let owner, owner.conductor != nil else {
             return nil
         }
+        return owner
+    }
+
+    /// Whether `leader` runs on a host reached through SSH Integration, whether or not iTerm2
+    /// may connect to it again.
+    @MainActor
+    static func leaderIsOnRemoteHost(_ leader: PTYSession) -> Bool {
+        return connectionOwner(of: leader) != nil
+    }
+
+    /// For a leader on a host reached through SSH Integration, its host; nil for a leader on this
+    /// Mac, or on a host whose ssh arguments may not run here (see leaderIsOnRemoteHost).
+    @MainActor
+    static func forLeader(_ leader: PTYSession) -> WorkgroupRemoteHost? {
+        guard let owner = connectionOwner(of: leader) else {
+            return nil
+        }
+        // A connection restored from an earlier version may be trusted now.
+        owner.settleUnknownSSHOriginAskingUser()
         let hops = owner.sshCommandLineSequence?.map(\.state) ?? []
         guard !hops.isEmpty else {
             return nil

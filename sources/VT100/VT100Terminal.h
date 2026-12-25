@@ -11,6 +11,8 @@
 #import "VT100TerminalDelegate.h"
 #import "VT100Parser.h"
 
+@class iTermSSHHookExpectations;
+
 #define NUM_CHARSETS 4  // G0...G3. Values returned from -charset go from 0 to this.
 #define NUM_MODIFIABLE_RESOURCES 5
 
@@ -164,6 +166,10 @@ typedef NS_ENUM(NSUInteger, VT100TerminalFramerRecoveryMode) {
 - (void)allowFramerRecoveryForHookAsChildOfConductorAtDepth:(int)parentDepth
                                              clientUniqueID:(NSString *)clientUniqueID;
 @property(nonatomic, readonly) BOOL isExecutingToken;
+// The hooks conductor.sh may print in this session. Printed text can make a hook, and a hook
+// makes iTerm2 type commands, so only one that repeats a nonce made here (each once), along with
+// the rest of what conductor.sh was sent, starts a conductor (ANT-2026-8TEA19M4).
+@property(nonatomic, readonly) iTermSSHHookExpectations *sshHookExpectations;
 
 + (NSOrderedSet<NSString *> *)sgrCodesForCharacter:(screen_char_t)c
                                 externalAttributes:(iTermExternalAttribute *)ea;

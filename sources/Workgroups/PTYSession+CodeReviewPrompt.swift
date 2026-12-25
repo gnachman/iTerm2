@@ -95,7 +95,8 @@ extension PTYSession {
                                      text: String,
                                      rawCommand: String,
                                      onlyIfWaiting: Bool) {
-        let onRemoteHost = MainActor.assumeIsolated { WorkgroupRemoteHost.forLeader(self) != nil }
+        // Where the pane is, whether or not iTerm2 may connect there again.
+        let onRemoteHost = MainActor.assumeIsolated { WorkgroupRemoteHost.leaderIsOnRemoteHost(self) }
         let it2 = CodeReviewIt2.command(onRemoteHost: onRemoteHost, bundlePath: Bundle.main.bundlePath)
         let systemPrompt = CodeReviewIt2.substitute(
             iTermPreferences.string(forKey: kPreferenceKeyAIPromptCodeReviewSystem) ?? "", command: it2)

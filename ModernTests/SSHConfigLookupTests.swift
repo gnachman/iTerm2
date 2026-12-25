@@ -203,7 +203,27 @@ final class SSHConfigLookupTests: XCTestCase {
         let config = try write("config", "Include \(lima)\n")
         let identity = ParsedSSHArguments("lima-a", booleanArgs: "", hostnameFinder: finder([config])).identity
         XCTAssertEqual(identity.hostname, "127.0.0.1")
-        XCTAssertEqual(identity.commandLine, "-l alice -p 60022 lima-a")
+        XCTAssertEqual(identity.commandLine, "-l alice -p 60022 -- lima-a")
+    }
+
+    /// ANT-2026-8TEA19M4: the host and user come from what conductor.sh reported, which printed
+    /// text could forge, and a split pane's shell ran the command line. Each must stay one word,
+    /// and a host must not be read as an option.
+    func testCommandLineQuotesTheHostAndUser() throws {
+        let config = try write("config", "")
+        let parsed = ParsedSSHArguments(#"-l 'me;touch /tmp/pwned' -- 'x$(id)\(1)` ;y'"#,
+                                        booleanArgs: "", hostnameFinder: finder([config]))
+        let identity = parsed.identity
+        let words = (("ssh " + identity.commandLine) as NSString).componentsInShellCommand()
+        XCTAssertEqual(words, ["ssh", "-l", "me;touch /tmp/pwned", "--", "x$(id)\\(1)` ;y"],
+                       identity.commandLine)
+    }
+
+    func testCommandLineKeepsAHostThatLooksLikeAnOptionAHost() throws {
+        let config = try write("config", "")
+        let parsed = ParsedSSHArguments("-- -oProxyCommand=sh", booleanArgs: "", hostnameFinder: finder([config]))
+        let words = (("ssh " + parsed.identity.commandLine) as NSString).componentsInShellCommand()
+        XCTAssertEqual(words.suffix(2), ["--", "-oProxyCommand=sh"], parsed.identity.commandLine)
     }
 
     // MARK: - NMSSHSession (SCP)

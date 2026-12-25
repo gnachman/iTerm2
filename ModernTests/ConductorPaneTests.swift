@@ -31,7 +31,7 @@ private final class PaneConductorDelegate: NSObject, ConductorDelegate {
     var decodedLines: [String] {
         var result = [String]()
         var pending = ""
-        for line in writes.joined().components(separatedBy: "\n") {
+        for line in writes.joined().framerTTYLines {
             if line.hasSuffix("\\") {
                 pending += line.dropLast()
                 continue

@@ -2296,6 +2296,13 @@ extension PTYSession {
         return WorkgroupRemoteHost.forLeader(self) ?? restoredRemoteHostForNewPeers
     }
 
+    /// This session is on a host whose ssh arguments may not run here (its it2ssh didn't run on
+    /// this Mac), so a peer can't be made there. It mustn't run on this Mac instead.
+    @MainActor
+    var workgroupPeerHostIsUnreachable: Bool {
+        return WorkgroupRemoteHost.leaderIsOnRemoteHost(self) && WorkgroupRemoteHost.forLeader(self) == nil
+    }
+
     /// What a workgroup peer runs to execute `shellCommand`: through the user's login shell on
     /// this Mac, or, for a peer of a leader on a remote host, through SSH Integration on that
     /// host, in the leader's directory there. Every launch and relaunch of a peer's program goes
@@ -2307,6 +2314,11 @@ extension PTYSession {
     func workgroupPeerLaunchCommand(_ shellCommand: String) -> String? {
         guard let remote = workgroupRemoteHost else {
             return shellCommand.isEmpty ? nil : ITAddressBookMgr.commandByWrapping(inLoginShell: shellCommand)
+        }
+        guard MainActor.assumeIsolated({ remote.confirmFirstHop(asking: self) }) else {
+            // Running it here instead would break the promise above, so run nothing.
+            RLog("PTYSession[\(guid)]: workgroup peer's host wasn't confirmed, so it runs nothing")
+            return "/usr/bin/false"
         }
         let directory = MainActor.assumeIsolated { remote.currentDirectory }
         let plan = remote.launchPlan(remoteCommand: shellCommand, directory: directory)
@@ -2598,6 +2610,11 @@ extension PTYSession {
             withDelegate { [weak self] delegate in
                 guard let self else {
                     seal.reject(iTermError("Session terminated"))
+                    return
+                }
+                if self.workgroupPeerHostIsUnreachable {
+                    RLog("Won't make a workgroup peer of \(self.guid): its host can't be reached again from this Mac")
+                    seal.reject(iTermError("This session’s SSH connection wasn’t made by it2ssh on this Mac, so iTerm2 can’t open another session on its host."))
                     return
                 }
                 // Read once: it decides both where the peer runs (workgroupRemoteHost, below)
@@ -3901,5 +3918,113 @@ extension PTYSession {
             return false
         }
         return (originalProfile[KEY_NAME] as? String) != (justProfile[KEY_NAME] as? String)
+    }
+}
+
+// MARK: - SSH Integration recovery
+extension PTYSession {
+    /// Framer output arrived in this tmux pane, which has no SSH Integration connection. It may
+    /// be an it2ssh that was running when tmux attached, but printed text can say the same thing,
+    /// and resuming types into the pane, so only the user can decide.
+    @objc func userAgreesToResumeSSHIntegrationInTmuxPane() -> Bool {
+        let selection = iTermWarning.show(
+            withTitle: String(localized: "PTYSession.ResumeSSHIntegrationInTmuxPane",
+                              defaultValue: "This tmux pane printed output from SSH Integration, but iTerm2 has no SSH Integration connection in it. If you ran it2ssh in this pane before tmux attached, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the pane, so don’t resume.",
+                              comment: "Body of a warning shown when a tmux pane prints SSH Integration output that iTerm2 cannot match to a connection it knows"),
+            actions: [String(localized: "PTYSession.ResumeSSHIntegrationButton",
+                             defaultValue: "Resume",
+                             comment: "Button that resumes SSH Integration in a tmux pane"),
+                      String(localized: "PTYSession.DontResumeSSHIntegrationButton",
+                             defaultValue: "Don’t Resume",
+                             comment: "Button that declines to resume SSH Integration in a tmux pane")],
+            accessory: nil,
+            identifier: nil,
+            silenceable: .kiTermWarningTypePersistent,
+            heading: String(localized: "PTYSession.ResumeSSHIntegrationHeading",
+                            defaultValue: "Resume SSH Integration?",
+                            comment: "Heading of a warning asking whether to resume SSH Integration in a tmux pane"),
+            window: view?.window)
+        return selection == .kiTermWarningSelection0
+    }
+
+    /// Framer output arrived in a job adopted after iTerm2 restarted, with nothing saved about it,
+    /// and an ssh client runs in it. It may be an it2ssh, but printed text can say the same thing,
+    /// and resuming types into the session, so only the user can decide.
+    @objc func userAgreesToResumeSSHIntegrationInAdoptedJob() -> Bool {
+        let selection = iTermWarning.show(
+            withTitle: String(localized: "PTYSession.ResumeSSHIntegrationInAdoptedJob",
+                              defaultValue: "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume.",
+                              comment: "Body of a warning shown when a session that iTerm2 found running after a restart prints SSH Integration output that iTerm2 cannot match to a connection it knows"),
+            actions: [String(localized: "PTYSession.ResumeSSHIntegrationButton",
+                             defaultValue: "Resume",
+                             comment: "Button that resumes SSH Integration in a tmux pane"),
+                      String(localized: "PTYSession.DontResumeSSHIntegrationButton",
+                             defaultValue: "Don’t Resume",
+                             comment: "Button that declines to resume SSH Integration in a tmux pane")],
+            accessory: nil,
+            identifier: nil,
+            silenceable: .kiTermWarningTypePersistent,
+            heading: String(localized: "PTYSession.ResumeSSHIntegrationHeading",
+                            defaultValue: "Resume SSH Integration?",
+                            comment: "Heading of a warning asking whether to resume SSH Integration in a tmux pane"),
+            window: view?.window)
+        return selection == .kiTermWarningSelection0
+    }
+}
+
+extension PTYSession {
+    /// Call before running this session's ssh arguments again on this Mac, as Duplicate Session,
+    /// Split Pane, Clone Session and workgroup peers do. A connection restored from a version that
+    /// didn't record whether its it2ssh ran here is asked about once; the answer is kept. After
+    /// this, Conductor.localOrigin says whether the arguments may run here.
+    @objc func settleUnknownSSHOriginAskingUser() {
+        guard var outermost = conductor else {
+            return
+        }
+        while let parent = outermost.parent {
+            outermost = parent
+        }
+        guard outermost.localOriginUnknown else {
+            return
+        }
+        outermost.localOrigin = userTrustsSSHArgumentsSavedByEarlierVersion(
+            Self.visibleSSHArguments(outermost.sshargs))
+        RLog("User decided an SSH Integration connection saved by an earlier version is local: \(outermost.localOrigin)")
+    }
+
+    /// `sshArgs` as they may be shown to the user. A host may have chosen them, so newlines,
+    /// other controls and invisible formatting (such as bidi overrides) are shown as escapes
+    /// rather than laying out text of its own in the dialog.
+    static func visibleSSHArguments(_ sshArgs: String) -> String {
+        return sshArgs.unicodeScalars.map { scalar -> String in
+            switch scalar.properties.generalCategory {
+            case .control, .format, .lineSeparator, .paragraphSeparator, .surrogate, .privateUse, .unassigned:
+                return String(format: "\\u{%04X}", scalar.value)
+            default:
+                return String(scalar)
+            }
+        }.joined()
+    }
+
+    /// The question settleUnknownSSHOriginAskingUser asks.
+    @objc func userTrustsSSHArgumentsSavedByEarlierVersion(_ sshArgs: String) -> Bool {
+        let selection = iTermWarning.show(
+            withTitle: String(localized: "PTYSession.TrustSSHArgumentsSavedByEarlierVersion",
+                              defaultValue: "An earlier version of iTerm2 made this SSH Integration connection and didn’t record whether its ssh arguments came from this Mac. A malicious host could have chosen them. Only connect again if you recognize these arguments:\n\n\(sshArgs)",
+                              comment: "Body of a warning before iTerm2 runs ssh with arguments that an earlier version saved for an SSH Integration connection. The argument is the ssh arguments."),
+            actions: [String(localized: "PTYSession.TrustSSHArgumentsButton",
+                             defaultValue: "Connect Again",
+                             comment: "Button that lets iTerm2 run ssh again with the arguments an earlier version saved"),
+                      String(localized: "PTYSession.DontTrustSSHArgumentsButton",
+                             defaultValue: "Don’t Connect",
+                             comment: "Button that stops iTerm2 from ever running ssh with the arguments an earlier version saved; the new session is local instead")],
+            accessory: nil,
+            identifier: nil,
+            silenceable: .kiTermWarningTypePersistent,
+            heading: String(localized: "PTYSession.TrustSSHArgumentsHeading",
+                            defaultValue: "Connect to This Host Again?",
+                            comment: "Heading of a warning before iTerm2 runs ssh with arguments an earlier version saved"),
+            window: view?.window)
+        return selection == .kiTermWarningSelection0
     }
 }

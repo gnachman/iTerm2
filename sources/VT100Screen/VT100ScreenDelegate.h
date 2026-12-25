@@ -590,7 +590,10 @@ typedef NS_ENUM(NSUInteger, PTYSessionResizePermission) {
 - (void)screenHandleIT2:(NSString * _Nullable)string depth:(int)depth;
 - (void)screenWillBeginSSHIntegration;
 // `injectShellIntegration` is NO when it2ssh was run with --no-shell-integration (si=0).
+// `nonce` goes to conductor.sh in place of `token`, which only says whether it2ssh ran here,
+// and conductor.sh repeats it in its hook.
 - (void)screenBeginSSHIntegrationWithToken:(NSString * _Nonnull)token
+                                     nonce:(NSString * _Nonnull)nonce
                                   uniqueID:(NSString * _Nonnull)uniqueID
                                  encodedBA:(NSString * _Nonnull)encodedBA
                                    sshArgs:(NSString * _Nonnull)sshArgs

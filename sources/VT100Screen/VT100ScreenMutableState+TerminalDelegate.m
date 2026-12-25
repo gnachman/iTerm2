@@ -4379,6 +4379,21 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
     }
 }
 
+// Done here rather than in a side effect so the binding is in place before the secret could be
+// claimed: the it2ssh= that claims it is parsed later, and its claim runs in a side effect.
+- (void)terminalBindSSHIntegrationSecret:(NSString *)args {
+    // The key, the secret, and the arguments, which have spaces of their own.
+    NSArray<NSString *> *parts = [args componentsSeparatedByString:@" "];
+    if (parts.count < 3) {
+        RLog(@"Malformed it2ssh binding");
+        return;
+    }
+    NSString *arguments = [[parts subarrayWithRange:NSMakeRange(2, parts.count - 2)] componentsJoinedByString:@" "];
+    if (![[iTermSecretServer instance] bindSecret:parts[1] key:parts[0] arguments:arguments]) {
+        RLog(@"Refused an it2ssh binding: its key or secret is unknown or used, or the secret is already bound");
+    }
+}
+
 - (void)terminalSendConductor:(NSString *)args {
     RLog(@"begin %@", RLogRedact(args, [NSString stringWithFormat:@"[%@ characters]", @(args.length)]));
     if (!_sshIntegrationFlags) {
@@ -4405,10 +4420,15 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
     // it2ssh loads shell integration on the host unless it was run with --no-shell-integration,
     // which it reports as si=0. An older it2ssh never sends si, so it gets the default.
     const BOOL injectShellIntegration = ![params[@"si"] isEqualToString:@"0"];
+    // conductor.sh prints these back in its hook after the nonce.
+    NSString *nonce = [self.terminal.sshHookExpectations makeNonceForUniqueID:uniqueID
+                                                           encodedBooleanArgs:encodedBA
+                                                                      sshArgs:sshArgs];
     // Urgent: this is the handshake that starts the conductor, and it pauses the token
     // executor until it runs.
     [self addUrgentPausedSideEffect:^(id<VT100ScreenDelegate> delegate, iTermTokenExecutorUnpauser *unpauser) {
         [delegate screenBeginSSHIntegrationWithToken:token
+                                               nonce:nonce
                                             uniqueID:uniqueID
                                            encodedBA:encodedBA
                                              sshArgs:sshArgs
