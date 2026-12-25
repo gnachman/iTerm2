@@ -1529,7 +1529,8 @@ static const NSUInteger iTermUndoCloseStateMaximumCount = 20;
     assert([iTermAdvancedSettingsModel runJobsInServers]);
     for (iTermRestorableSession *restorableSession in _restorableSessions) {
         for (PTYSession *aSession in restorableSession.sessions) {
-            // Ensure servers are dead.
+            // Make sure the next launch doesn't bring the session back. This ends the server of a
+            // session that has its own, and only the session's job if its server is shared.
             [aSession.shell killWithMode:iTermJobManagerKillingModeForceUnrestorable];
         }
     }

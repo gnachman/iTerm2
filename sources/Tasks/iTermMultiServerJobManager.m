@@ -514,16 +514,8 @@ typedef struct {
                                                     callback:callback];
 }
 
-- (void)sendSignal:(int)signo toServer:(BOOL)toServer state:(iTermMultiServerJobManagerState *)state {
+- (void)sendSignal:(int)signo toChildWithState:(iTermMultiServerJobManagerState *)state {
     // Maybe this could be async. Needs testing.
-    if (toServer) {
-        if (state.conn.pid <= 0) {
-            return;
-        }
-        DLog(@"Sending signal to server %@", @(state.conn.pid));
-        kill(state.conn.pid, signo);
-        return;
-    }
     if (state.child.pid <= 0) {
         return;
     }
@@ -544,16 +536,20 @@ typedef struct {
                state:(iTermMultiServerJobManagerState *)state {
     switch (mode) {
         case iTermJobManagerKillingModeRegular:
-            [self sendSignal:SIGHUP toServer:NO state:state];
+            [self sendSignal:SIGHUP toChildWithState:state];
             break;
 
         case iTermJobManagerKillingModeForce:
-            [self sendSignal:SIGKILL toServer:NO state:state];
+            [self sendSignal:SIGKILL toChildWithState:state];
             break;
 
         case iTermJobManagerKillingModeForceUnrestorable:
-            [self sendSignal:SIGKILL toServer:YES state:state];
-            [self sendSignal:SIGHUP toServer:NO state:state];
+            // Leave the server alone. Other sessions' jobs are in it too, and they may have to
+            // outlive this process. The preemptive wait below tells the server to forget this
+            // child, so the next launch doesn't adopt it as an orphan. It is sent asynchronously,
+            // like for every session that closes because iTerm2 quits: if this process exits
+            // before it is sent, the next launch does adopt the child.
+            [self sendSignal:SIGHUP toChildWithState:state];
             break;
 
         case iTermJobManagerKillingModeProcessGroup:

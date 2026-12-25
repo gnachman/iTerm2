@@ -888,3 +888,8 @@ Bug Fixes:
   Integration connection opened by an earlier
   version now asks before reconnecting to its
   host from your Mac.
+- iTerm2 could kill itself while quitting if
+  several sessions had just been closed. Fixed.
+- Quitting right after closing a session could end
+  other sessions’ jobs that were meant to keep
+  running. Fixed.
