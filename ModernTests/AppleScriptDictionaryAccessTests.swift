@@ -7,7 +7,8 @@
 //  talks to. Properties that have a getter but no setter must be declared read-only, so that a
 //  script that sets one gets Cocoa's “can't set” error instead of an exception in the app. The
 //  session property “use underline color” must read and write the profile setting that decides
-//  whether the session draws underlines in the dedicated underline color.
+//  whether the session draws underlines in the dedicated underline color. A reference to a tab
+//  must keep naming the same tab when other tabs close.
 //
 
 import XCTest
@@ -26,6 +27,7 @@ final class AppleScriptDictionaryAccessTests: XCTestCase {
         ("iTermScriptingWindow", "hotkeyWindowProfile"),
         ("PTYTab", "indexOfTab"),
         ("PTYTab", "title"),
+        ("PTYTab", "uniqueId"),
         ("PTYSession", "isProcessing"),
         ("PTYSession", "isAtShellPrompt"),
         ("PTYSession", "text"),
@@ -54,6 +56,30 @@ final class AppleScriptDictionaryAccessTests: XCTestCase {
             XCTAssertTrue(isReadOnly(description, key),
                           "\(className).\(key) is writable in the dictionary but has no setter")
         }
+    }
+
+    // A script can keep a reference to a tab, and through it to the tab's sessions, while earlier
+    // tabs close. The reference must still lead to the same tab, not to the one that took its
+    // position, and to nothing once the tab itself has closed.
+    func testTabReferenceFollowsTheTabWhenOtherTabsClose() throws {
+        let fixture = TerminalWindowTestFixture()
+        defer {
+            fixture.close()
+        }
+        fixture.addTab()
+        fixture.addTab()
+        let tabs = try XCTUnwrap(fixture.terminal.tabs())
+        XCTAssertEqual(tabs.count, 3)
+        let session = try XCTUnwrap(tabs[1].sessions().first)
+        let tabReference = try XCTUnwrap(tabs[1].objectSpecifier)
+        let sessionReference = try XCTUnwrap(session.objectSpecifier)
+
+        fixture.terminal.close(tabs[0])
+        XCTAssertTrue(tabReference.objectsByEvaluatingSpecifier as? PTYTab === tabs[1])
+        XCTAssertTrue(sessionReference.objectsByEvaluatingSpecifier as? PTYSession === session)
+
+        fixture.terminal.close(tabs[1])
+        XCTAssertNil(tabReference.objectsByEvaluatingSpecifier)
     }
 
     func testUseUnderlineColorIsReadWriteInTheDictionary() throws {
