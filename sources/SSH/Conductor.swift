@@ -107,6 +107,8 @@ class Conductor: NSObject, SSHIdentityProvider {
         // way to turn it off, so after a restart it needs a controller whatever the setting.
         var flowMayBeOn = false
         var framerVersion: Int?
+        // See Conductor.localOrigin. nil when saved by a version that didn't record it.
+        var localOrigin: Bool? = false
 
         init(sshargs: String,
              varsToSend: [String: String],
@@ -162,7 +164,7 @@ class Conductor: NSObject, SSHIdentityProvider {
                framedPID, remoteInfo, state, queue, boolArgs, dcsID, clientUniqueID,
                modifiedVars, modifiedCommandArgs, clientVars, shouldInjectShellIntegration,
                homeDirectory, shell, pythonversion, uname, terminalConfiguration,
-               discoveredHostname, it2Proxy, flowMayBeOn, framerVersion,
+               discoveredHostname, it2Proxy, flowMayBeOn, framerVersion, localOrigin,
                // Legacy, decode-only: the committed HEAD schema persisted the it2 proxy as
                // these two separate scalar keys before they were folded into it2Proxy. Kept
                // so init(from:) can migrate an old blob; encode() never writes them.
@@ -197,6 +199,8 @@ class Conductor: NSObject, SSHIdentityProvider {
                 discoveredHostname = try? container.decode(String?.self, forKey: .discoveredHostname)
                 flowMayBeOn = (try? container.decode(Bool.self, forKey: .flowMayBeOn)) ?? false
                 framerVersion = (try? container.decode(Int?.self, forKey: .framerVersion)) ?? nil
+                // Saved by a version that didn't record it: unknown, which the user may settle.
+                localOrigin = try? container.decode(Bool.self, forKey: .localOrigin)
                 if let proxy = try? container.decode(IT2ProxyState.self, forKey: .it2Proxy) {
                     it2Proxy = proxy
                 } else {
@@ -242,6 +246,7 @@ class Conductor: NSObject, SSHIdentityProvider {
             try container.encode(it2Proxy, forKey: .it2Proxy)
             try container.encode(flowMayBeOn, forKey: .flowMayBeOn)
             try container.encode(framerVersion, forKey: .framerVersion)
+            try container.encodeIfPresent(localOrigin, forKey: .localOrigin)
         }
     }
     let guid = UUID().uuidString
@@ -296,6 +301,50 @@ class Conductor: NSObject, SSHIdentityProvider {
     var flowMayBeOn: Bool {
         get { restorableState.flowMayBeOn }
         set { restorableState.flowMayBeOn = newValue }
+    }
+    /// The it2ssh that made this connection ran on this Mac with these arguments: its hook
+    /// repeated a nonce made for an it2ssh= whose token came from the secret server, carrying the
+    /// arguments it2ssh bound to that token here before running ssh. Otherwise the ssh arguments
+    /// came from the remote (an it2ssh there, anything printed that forged one, or the host
+    /// it2ssh connected to, which sees the token), so iTerm2 must not run them here, as Duplicate
+    /// Session and Clone Session would (ANT-2026-8TEA19M4).
+    @objc var localOrigin: Bool {
+        get { restorableState.localOrigin ?? false }
+        set { restorableState.localOrigin = newValue }
+    }
+    /// Restored from a version that didn't record localOrigin, so where its it2ssh ran isn't
+    /// known. It isn't local until the user says to trust it.
+    @objc var localOriginUnknown: Bool {
+        return restorableState.localOrigin == nil
+    }
+    /// As if restored from a version that didn't record localOrigin. Only for tests.
+    func forgetLocalOriginForTesting() {
+        restorableState.localOrigin = nil
+    }
+    /// The arguments an it2ssh on this Mac gave a connection. Both say what Duplicate Session and
+    /// Clone Session run: the boolean arguments say which ssh argument is the host.
+    struct LocalArguments: Equatable {
+        var sshargs: String
+        var boolArgs: String
+        /// From a connection restored with localOrigin unknown.
+        var unknown = false
+    }
+    /// Set on a recovery stand-in for the outermost connection: that connection's arguments, if
+    /// it was local or unknown. Not saved.
+    private var argumentsFromThisMacToRecover: LocalArguments?
+
+    /// Makes this recovery stand-in remember whether `outermost`, the outermost connection it
+    /// replaces, was local. If `outermost` is itself a stand-in from an earlier attempt, what that
+    /// one remembered carries over.
+    @objc(rememberLocalOriginOf:)
+    func rememberLocalOrigin(of outermost: Conductor) {
+        if outermost.localOrigin || outermost.localOriginUnknown {
+            argumentsFromThisMacToRecover = LocalArguments(sshargs: outermost.sshargs,
+                                                           boolArgs: outermost.boolArgs,
+                                                           unknown: outermost.localOriginUnknown)
+        } else {
+            argumentsFromThisMacToRecover = outermost.argumentsFromThisMacToRecover
+        }
     }
     /// Quit, failed or unhooked: its framer is gone or going.
     private(set) var hasEnded = false
@@ -592,6 +641,30 @@ class Conductor: NSObject, SSHIdentityProvider {
     @objc var currentDirectory: String?
 
     let superVerbose = false
+
+    /// Begins every line the conductor writes that isn't blank. Whatever reads it may be a shell
+    /// rather than conductor.sh or framer.py (a forged hook or recovery, or a framer that died),
+    /// and text that printed control sequences made the terminal answer (a query's reply, a
+    /// reported title) may be waiting on its command line, where a newline would run it. ^C
+    /// discards that text in bash, zsh, dash and sh, but fish 4 can still run it when the
+    /// newline arrives in the same read, so ^U (kill line) follows. conductor.sh and framer.py
+    /// read with the tty in canonical mode and ISIG off, so the tty's kill character erases
+    /// both before they see the line. framer.py's base64 decoding would skip them anyway.
+    nonisolated static let lineSafetyPrefix = "\u{3}\u{15}"
+
+    /// What the session writes to send conductor.sh, for it2ssh's bootstrap (a `while read -r`
+    /// loop on a remote pty) to read: a marker line, `message` in base64, and a line holding only
+    /// ESC. SendConductor can come from any printed text, so a shell may read this instead. It
+    /// begins with a line of lineSafetyPrefix, which ends whatever was pending without running
+    /// it, and it goes in one write, so nothing can come between the lines that follow. Those
+    /// are sent bare because the bootstrap compares them exactly, and the remote tty may have a
+    /// kill character other than ^U.
+    @objc(conductorTransferForMessage:)
+    nonisolated static func conductorTransfer(message: String) -> String {
+        let lines = [lineSafetyPrefix, "-- BEGIN CONDUCTOR --"] + message.base64Encoded.chunk(80) + ["\u{1b}"]
+        return lines.joined(separator: "\n") + "\n"
+    }
+
     // Random prefix prepended to pre-framer command lines to prevent an attacker
     // from planting executables that match the base64-encoded commands we write.
     // Empty for restored/recovered sessions (their remote code predates this change).
@@ -601,10 +674,12 @@ class Conductor: NSObject, SSHIdentityProvider {
                  restored: Bool) {
         self.restorableState = restorableState
         self.restored = restored
-        // Send a ^C at the start of every line because writing a newline is
-        // otherwise unsafe (could cause the output of previous reports to be
-        // executed as a command)
-        self.linePrefix = restored ? "" : "\u{0003}" + UUID().uuidString
+        // Start every line with lineSafetyPrefix because writing a newline is otherwise unsafe
+        // (could cause the output of previous reports to be executed as a command).
+        // conductor.sh reads this prefix as its first line, so the tty has already erased
+        // lineSafetyPrefix from it, as it does from every later line, and what it strips is
+        // the UUID.
+        self.linePrefix = restored ? "" : Self.lineSafetyPrefix + UUID().uuidString
         super.init()
         if framedPID != nil {
             ConductorRegistry.instance.addConductor(self, for: sshIdentity)
@@ -701,6 +776,10 @@ class Conductor: NSObject, SSHIdentityProvider {
                   restored: true)
         _parent = recovery.parent
         framerVersion = .init(rawValue: recovery.version)
+        if let local = recovery.argumentsFromThisMac,
+           local == LocalArguments(sshargs: recovery.sshargs, boolArgs: recovery.boolArgs, unknown: local.unknown) {
+            restorableState.localOrigin = local.unknown ? nil : true
+        }
         waitingToResynchronize = true
         awaitingResynchronization = true
         knownPanePIDs = Set(recovery.panes)
@@ -829,6 +908,14 @@ extension Conductor {
 
     @objc var framing: Bool {
         return framedPID != nil
+    }
+    /// A stand-in waiting for a framer to answer recovery. It exists only where recovery was
+    /// allowed to begin.
+    @objc var isRecovering: Bool {
+        if case .recovery = state {
+            return true
+        }
+        return false
     }
     @objc var transitiveProcesses: [iTermProcessInfo] {
         guard let pid = framedPID else {
@@ -2107,7 +2194,10 @@ extension Conductor {
         // The conductor made from the recovery takes flow control over.
         stopFlowControl()
         abandonPanes()
-        write("\n\("recover".base64Encoded)\n\n")
+        // The first line ends any command left unfinished. It goes as lineSafetyPrefix rather
+        // than an empty line, which a shell reading this would take as Return.
+        let prefix = Self.lineSafetyPrefix
+        write("\(prefix)\n\(prefix)\("recover".base64Encoded)\n\n")
         waitingToResynchronize = true
         state = .recovery(.ground)
         delegate?.conductorStateDidChange()
@@ -3550,7 +3640,8 @@ extension Conductor {
                                                  flow: finished.flow,
                                                  panes: finished.panes,
                                                  parent: parent,
-                                                 it2Proxy: it2Proxy)
+                                                 it2Proxy: it2Proxy,
+                                                 argumentsFromThisMac: argumentsFromThisMacToRecover)
                         recovery.unclaimedPanes = unclaimedPanes
                         return recovery
                     }
@@ -3709,9 +3800,10 @@ extension Conductor {
         // line as the end of the command. Each argument is chunked on its own, since cutting
         // the joined arguments could put a backslash just before a separating newline and
         // leave a blank line. Base64 has no backslashes or newlines. An empty argument is
-        // sent as "=", which decodes to nothing.
+        // sent as "=", which decodes to nothing. Every line begins with lineSafetyPrefix.
         return encoded
             .flatMap { ($0.isEmpty ? "=" : $0).chunk(128, continuation: "\\") }
+            .map { lineSafetyPrefix + $0 }
             .joined(separator: "\n") + "\n"
     }
 
@@ -3961,7 +4053,7 @@ extension Conductor {
         forceReturnToGroundState()
         // Try to launch the login shell so you're not completely stuck.
         ConductorRegistry.instance.remove(conductorGUID: guid, sshIdentity: sshIdentity)
-        delegate?.conductorWrite(string: Command.execLoginShell([]).stringValue + "\n")
+        delegate?.conductorWrite(string: Self.lineSafetyPrefix + Command.execLoginShell([]).stringValue + "\n")
         delegate?.conductorAbort(reason: reason)
     }
 }

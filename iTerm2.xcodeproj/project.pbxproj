@@ -1193,6 +1193,7 @@
 		7FFBFAFE7FC065F7FDACBC71 /* ChatAgentConsoleLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = C606E59CAE46211246F7B63D /* ChatAgentConsoleLogger.swift */; };
 		8008796EC80143F16E30D1A4 /* CodeReviewPromptManagerWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7B8DBB7E0FAD724F2C26042 /* CodeReviewPromptManagerWindowController.swift */; };
 		80AE718BDB0A8C710BBED076 /* PSMTabRichContentRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0876A9F0478DBFFB62098EAA /* PSMTabRichContentRenderer.swift */; };
+		80E3AFD4AA6A3CD1A5709FEF /* SSHHookExpectations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A19D5BCBAF455FF2F92593C /* SSHHookExpectations.swift */; };
 		8112315F5E419EE14A534B4F /* MarkdownImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 120542241AD4A7DC5FE8ABD5 /* MarkdownImageLoader.swift */; };
 		8115410CD33BF84C26AA3FA4 /* ToolWebViewLoadRetrier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45AAA4E5F3E48D9E6FC77CA8 /* ToolWebViewLoadRetrier.swift */; };
 		812B1CADD4B73EBD47FE36FC /* iTermArrangementTrustGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DCE6E6D44984C2D7ECD0AB4 /* iTermArrangementTrustGate.swift */; };
@@ -6290,6 +6291,7 @@
 		79B5A4B6CFD9C92B0B21E7DB /* CompanionTerminalFrameSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionTerminalFrameSource.swift; sourceTree = "<group>"; };
 		79F6357859F7445E95357F93 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermStatusBarSetupCollectionViewItem.xib; sourceTree = "<group>"; };
 		7A194F054CFF2A23D45DB1FA /* SettingsHostedEditor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsHostedEditor.swift; sourceTree = "<group>"; };
+		7A19D5BCBAF455FF2F92593C /* SSHHookExpectations.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SSHHookExpectations.swift; sourceTree = "<group>"; };
 		7A66972FB47A7C62091D5BA9 /* iTermShellArguments.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = iTermShellArguments.h; sourceTree = "<group>"; };
 		7AA5AEB702F05430C1F1B793 /* iTermLayoutEnvironment.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermLayoutEnvironment.swift; sourceTree = "<group>"; };
 		7AB44D00ABCD3E5DC090E2D2 /* StatusPrioritySettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StatusPrioritySettings.swift; sourceTree = "<group>"; };
@@ -12306,6 +12308,7 @@
 				BE5A7493F12FE6D368D9966F /* SSHHookArguments.swift */,
 				C777A561F57E34891729495A /* SSHRemoteZipReply.swift */,
 				17BC8A085C339016697133DC /* ConductorDownload.swift */,
+				7A19D5BCBAF455FF2F92593C /* SSHHookExpectations.swift */,
 			);
 			path = SSH;
 			sourceTree = "<group>";
@@ -21187,6 +21190,7 @@
 				FA9713625E0950442C43A0B9 /* iTermRootTerminalView+LeftTabBarWidth.swift in Sources */,
 				B2915D79643C98147130E9F4 /* EscapeSequenceColorState.swift in Sources */,
 				DBE9AF1FB916723FBBD29ADC /* VT100ScreenMutableState+KittyImages.swift in Sources */,
+				80E3AFD4AA6A3CD1A5709FEF /* SSHHookExpectations.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

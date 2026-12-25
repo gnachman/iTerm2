@@ -876,9 +876,15 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     // (unique ID, hostname)
     NSMutableData *_sshWriteQueue;
     BOOL _jiggleUponAttach;
-    // Adopted as an orphan job, whose SSH Integration state was never saved, and no framer
-    // output has asked to recover a connection since (F-970).
-    BOOL _adoptedAsOrphanWithoutFramerRecoveryCheck;
+    // Framer output arrived in a tmux pane that has no conductor, and the user is being asked
+    // whether to resume SSH Integration there.
+    BOOL _offeringFramerRecoveryWithoutConductor;
+    // The user agreed to resume SSH Integration in a tmux pane that has no conductor. Lets the
+    // next recovery begin.
+    BOOL _framerRecoveryWithoutConductorApproved;
+    // An orphaned job this session adopted, of which nothing was saved: if it has an ssh client
+    // that may be an it2ssh, which the user may ask to resume.
+    BOOL _adoptedOrphanedJob;
 
     // Are we currently enqueuing the bytes to write a focus report?
     BOOL _reportingFocus;
@@ -909,6 +915,12 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     NSMutableSet<NSString *> *_disconnectedSSHClientUniqueIDs;
     // The DCS hook IDs of conductors the session let go of, whose unhook may arrive later.
     NSMutableSet<NSString *> *_letGoConductorDCSIDs;
+    // Nonces sent to conductor.sh for an it2ssh that ran on this Mac, as its secret-server token
+    // proved. Only a hook that repeats one of these may send local environment variables and
+    // files, or a clone token.
+    // Values are iTermSecretClaim: claimedWithBoundArguments also says the ssh arguments are the
+    // ones it2ssh ran with here.
+    NSMutableDictionary<NSString *, NSNumber *> *_localOriginSSHHookNonces;
     // Disconnected connections whose framer recovery must not begin, as decided on the main
     // thread. A recovery requested before the terminal learns of the disconnection is
     // refused here (F-459).
@@ -1119,6 +1131,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         _framerRecoveryRefusals = [[iTermFramerRecoveryRefusals alloc] init];
         _disconnectedSSHClientUniqueIDs = [[NSMutableSet alloc] init];
         _letGoConductorDCSIDs = [[NSMutableSet alloc] init];
+        _localOriginSSHHookNonces = [[NSMutableDictionary alloc] init];
         _commands = [[NSMutableArray alloc] init];
         _directoryTracker = [[iTermSessionDirectoryTracker alloc] initWithVariablesScope:self.variablesScope];
         _directoryTracker.delegate = self;
@@ -1544,6 +1557,7 @@ ITERM_WEAKLY_REFERENCEABLE
     [_queuedConnectingSSH release];
     [_disconnectedSSHClientUniqueIDs release];
     [_letGoConductorDCSIDs release];
+    [_localOriginSSHHookNonces release];
     [_framerRecoveryRefusals release];
     [_keysHeldForFramerRecovery release];
     [_hostStack release];
@@ -3065,12 +3079,13 @@ ITERM_WEAKLY_REFERENCEABLE
 }
 
 - (void)showOrphanAnnouncement {
-    // Jiggle in case this is an ssh session that needs to be recovered, and also to force a redraw
-    // if possible since there won't be any content. We aren't typically attached yet so set
+    // Jiggle to force a redraw if possible since there won't be any content. An ssh integration
+    // connection in the job is recovered only if the user agrees: nothing was saved about it, so
+    // its output can't be told from printed text. We aren't typically attached yet so set
     // jiggleUponAttach to force it to happen eventually.
+    _adoptedOrphanedJob = YES;
     [self jiggle];
     _jiggleUponAttach = YES;
-    _adoptedAsOrphanWithoutFramerRecoveryCheck = YES;
     [self.naggingController didRestoreOrphan];
 }
 
@@ -3331,11 +3346,17 @@ ITERM_WEAKLY_REFERENCEABLE
         result = [[ProfileModel sharedInstance] defaultBookmark];
     }
 
-    if (_conductor) {
+    // Only to a host an it2ssh on this Mac connected to. Any other host was named by a remote, and
+    // connecting to it would offer the user's keys, and maybe their agent, to that host. A nested
+    // connection's host was named by the host it runs on, so a split goes to the outermost host.
+    [self settleUnknownSSHOriginAskingUser];
+    iTermConductor *outermost = [self outermostConductor];
+    if (outermost.localOrigin) {
         result = [result dictionaryByMergingDictionary:@{
             KEY_SSH_CONFIG: @{},
             KEY_CUSTOM_COMMAND: kProfilePreferenceCommandTypeSSHValue,
-            KEY_COMMAND_LINE: _conductor.sshIdentity.commandLine }];
+            // The command line is an interpolated string.
+            KEY_COMMAND_LINE: [outermost.sshIdentity.commandLine stringByEscapingForInterpolatedString] }];
     }
     return result;
 }
@@ -3350,16 +3371,28 @@ ITERM_WEAKLY_REFERENCEABLE
     [self forgetPendingJumpsEnvironment];
 }
 
+// The ssh arguments that reach this connection again, outermost first, or nil when the outermost
+// connection wasn't made by an it2ssh on this Mac. Its ssh arguments then came from the remote,
+// and running them here (as Duplicate Session and Clone Session do) could run its ProxyCommand.
 - (NSArray<iTermSSHReconnectionInfo *> *)sshCommandLineSequence {
     assert(_conductor);
+    if (![self outermostConductor].localOrigin) {
+        RLog(@"Won't reconnect to an ssh integration connection whose it2ssh didn't run on this Mac");
+        return nil;
+    }
     NSMutableArray<iTermSSHReconnectionInfo *> *sequence = [NSMutableArray array];
-    iTermConductor *current = _conductor;
-    [sequence insertObject:current.reconnectionInfo atIndex:0];
-    while (current.parent) {
-        current = current.parent;
+    for (iTermConductor *current = _conductor; current; current = current.parent) {
         [sequence insertObject:current.reconnectionInfo atIndex:0];
     }
     return sequence;
+}
+
+- (iTermConductor *)outermostConductor {
+    iTermConductor *current = _conductor;
+    while (current.parent) {
+        current = current.parent;
+    }
+    return current;
 }
 
 - (void)setSplitSelectionMode:(SplitSelectionMode)mode move:(BOOL)move {
@@ -23103,10 +23136,8 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
     if (![_framerRecoveryRefusals shouldAcceptHookAsChildOfConductorAtDepth:parentDepth
                                                             clientUniqueID:uniqueID]) {
         RLog(@"Ignore a hook from an abandoned connection at parent depth %d", parentDepth);
-        // Undo what accepting the hook did: the token is spent and the shell's terminal
-        // state comes back.
-        const BOOL claimed = [[iTermSecretServer instance] claim:token];
-        DLog(@"Claimed refused hook token: %@", @(claimed));
+        // Undo what accepting the hook did: the shell's terminal state comes back.
+        [_localOriginSSHHookNonces removeObjectForKey:token];
         [_screen restoreSavedState:savedState];
         [_screen mutateAsynchronously:^(VT100Terminal *terminal, VT100ScreenMutableState *mutableState, id<VT100ScreenDelegate> delegate) {
             [terminal.parser forceUnhookDCSReturningSuccess:dcsID];
@@ -23122,7 +23153,11 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
                                                            clientUniqueID:uniqueIDCopy];
         }];
     }
-    const BOOL localOrigin = [[iTermSecretServer instance] claim:token];
+    // `token` is the nonce this session sent conductor.sh, which the terminal checked.
+    const iTermSecretClaim claim = (iTermSecretClaim)[_localOriginSSHHookNonces[token] integerValue];
+    [_localOriginSSHHookNonces removeObjectForKey:token];
+    // it2ssh ran here and this is the host it connected to, so it may have what is local.
+    const BOOL localOrigin = (claim != iTermSecretClaimInvalid);
 
     NSString *directory = nil;
     if (_sshState == iTermSSHStateProfile && !_conductor) {
@@ -23154,6 +23189,9 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
                              initialDirectory:directory
                  shouldInjectShellIntegration:shouldInjectShellIntegration
                                        parent:previousConductor];
+    // The host saw the secret and could pair it with other arguments, so they're trusted only
+    // if they're the ones it2ssh bound to it here.
+    _conductor.localOrigin = (claim == iTermSecretClaimClaimedWithBoundArguments);
     _shell.sshIntegrationActive = YES;
     // Only for a connection iTerm2 made itself, as with varsToSend, to a shell.
     NSString *cloneToken = (localOrigin && _conductor.launchesInteractiveShell) ? [self cloneTokenForConnectionWithDepth:_conductor.depth] : nil;
@@ -23337,12 +23375,27 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 }
 
 - (void)screenBeginSSHIntegrationWithToken:(NSString *)token
+                                     nonce:(NSString *)nonce
                                   uniqueID:(NSString *)uniqueID
                                  encodedBA:(NSString *)encodedBA
                                    sshArgs:(NSString *)sshArgs
                     injectShellIntegration:(BOOL)injectShellIntegration {
     // Used when conductor.sh hooks back with this uniqueID; see screenDidHookSSHConductor.
     [self rememberSSHIntegrationInjection:injectShellIntegration forUniqueID:uniqueID];
+    // The token, from the secret server, proves it2ssh ran on this Mac. It stays here: what
+    // conductor.sh repeats is the nonce.
+    if (token.length) {
+        NSString *arguments = [@[ uniqueID, encodedBA, sshArgs ] componentsJoinedByString:@" "];
+        const iTermSecretClaim claim = [[iTermSecretServer instance] claimSecret:token arguments:arguments];
+        if (claim != iTermSecretClaimInvalid) {
+            _localOriginSSHHookNonces[nonce] = @(claim);
+        }
+        if (claim == iTermSecretClaimClaimed) {
+            // An older it2ssh, a binding that didn't reach iTerm2 (as through tmux without
+            // passthrough), or a host that changed the arguments.
+            RLog(@"it2ssh’s token is valid, but its arguments weren’t bound to it here, so this connection won’t be reconnected from this Mac");
+        }
+    }
     NSURL *path = [[NSBundle bundleForClass:[PTYSession class]] URLForResource:@"conductor" withExtension:@"sh"];
     NSString *conductorSH = [NSString stringWithContentsOfURL:path encoding:NSUTF8StringEncoding error:nil];
     // Ensure it doesn't contain empty lines.
@@ -23350,13 +23403,11 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 
     NSString *message = [NSString stringWithFormat:@"%@main %@ %@ %@ %@",
                          conductorSH,
-                         token.length ? [token base64EncodedWithEncoding:NSUTF8StringEncoding] : @"bm9uZQ==",
+                         [nonce base64EncodedWithEncoding:NSUTF8StringEncoding],
                          [uniqueID base64EncodedWithEncoding:NSUTF8StringEncoding],
                          [encodedBA base64EncodedWithEncoding:NSUTF8StringEncoding],
                          [sshArgs base64EncodedWithEncoding:NSUTF8StringEncoding]];
-    [self writeTaskNoBroadcast:[@"\x03\n-- BEGIN CONDUCTOR --\n" stringByAppendingString:[[message base64EncodedWithEncoding:NSUTF8StringEncoding] chunkedWithLineLength:80 separator:@"\n"]]];
-    // Terminate with an esc on its own line.
-    [self writeTaskNoBroadcast:@"\n\e\n"];
+    [self writeTaskNoBroadcast:[iTermConductor conductorTransferForMessage:message]];
 }
 
 - (NSString *)screenSSHLocation {
@@ -23364,23 +23415,17 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 }
 
 - (BOOL)screenBeginFramerRecovery:(int)parentDepth {
+    // The user's approval is for this attempt only, whatever becomes of it.
+    const BOOL approvedWithoutConductor = _framerRecoveryWithoutConductorApproved;
+    _framerRecoveryWithoutConductorApproved = NO;
     if ([_framerRecoveryRefusals isRefusedForChildrenOfConductorAtDepth:parentDepth]) {
         // The terminal executed an abandoned connection's framer output before it learned
         // of the abandonment. Recovering would type into the shell that owns the tty.
         RLog(@"Refuse framer recovery for a child of depth %d of an abandoned connection", parentDepth);
         return NO;
     }
-    const BOOL adoptedAsOrphan = _adoptedAsOrphanWithoutFramerRecoveryCheck;
-    _adoptedAsOrphanWithoutFramerRecoveryCheck = NO;
-    if (adoptedAsOrphan &&
-        !_conductor &&
-        ![[iTermSSHClientProcessLocator sharedInstance] hasSSHClientAmongDescendantsOf:_shell.pid]) {
-        // iTerm2 was killed before it saved any state, so it adopted this job as an orphan
-        // and knows of no connection, and nothing in the job runs ssh. This is unread output
-        // from a connection whose ssh died while iTerm2 was down. Recovering would type
-        // base64 “recover” into the shell that owns the tty (F-970).
-        RLog(@"Framer output arrived in an adopted orphan job without an ssh client. Refuse framer recovery.");
-        [self refuseFramerRecoveryForConnectionWhoseSSHEnded:@[]];
+    if (![self mayBeginFramerRecoveryForChildOfConductorAtDepth:parentDepth
+                                    approvedWithoutConductor:approvedWithoutConductor]) {
         return NO;
     }
     // Preserve the it2 proxy state (nonce/socket/authorization) of the conductor being
@@ -23396,6 +23441,9 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
     // persist:false, so this does not touch it2Authorized and is safe before adopt (which
     // carries any decided grant); an undecided prompt re-appears on the next command.
     [recovering resolveIT2AuthorizationFailClosed];
+    // Whether the outermost connection's it2ssh ran here, which what the framer reports in
+    // recovery can't say.
+    iTermConductor *outermostToRecover = parentDepth < 0 ? [[[self outermostConductor] retain] autorelease] : nil;
     if (parentDepth < 0) {
         // How deep the connection was: its innermost framing conductor, or the depth a recovery
         // already under way is bringing it back to.
@@ -23422,6 +23470,9 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
                  shouldInjectShellIntegration:NO
                                        parent:previousConductor];
     [_conductor adoptIT2RecoveryStateFrom:recovering];
+    if (outermostToRecover) {
+        [_conductor rememberLocalOriginOf:outermostToRecover];
+    }
     [self updateVariablesFromConductor];
     _conductor.delegate = self;
     [_conductor startRecovery];
@@ -23455,6 +23506,119 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 - (void)screenDidResynchronizeSSH {
     [_conductor didResynchronize];
     [self continueNestedFramerRecovery];
+}
+
+// Recovery types into the session and then believes what answers, and printed text can ask for
+// it. So it may only bring back a framer this session knows to be running: the one in the
+// conductor at parentDepth + 1, the outermost being at depth 0. Where no conductor frames, what
+// owns the tty is a shell (on this Mac, or on a host where conductor.sh ran a command or the
+// login shell instead of the framer), and that shell would read the recovery request. A session
+// with no connection at all may recover only when the user agrees, and is asked only where an
+// it2ssh may run without the session knowing (mayHaveSSHIntegrationUnknownToThisSession): a
+// restored session has its conductor back from the arrangement.
+//
+// A refusal is also given to the terminal, so the rest of that framer output is drawn without
+// asking again. Only a new connection's hook lifts it, and only a new connection can start a
+// framer where there was none.
+- (BOOL)mayBeginFramerRecoveryForChildOfConductorAtDepth:(int)parentDepth
+                                approvedWithoutConductor:(BOOL)approvedWithoutConductor {
+    if (!_conductor) {
+        if (approvedWithoutConductor) {
+            RLog(@"Begin framer recovery in a session with no conductor, as the user agreed");
+            return YES;
+        }
+        if (_offeringFramerRecoveryWithoutConductor) {
+            // Already asking. Don't look for an ssh client again for each token meanwhile.
+            return NO;
+        }
+        RLog(@"Refuse framer recovery in a session with no conductor");
+        if (self.mayHaveSSHIntegrationUnknownToThisSession) {
+            // The user may yet agree, so this framer output must keep asking.
+            [self offerFramerRecoveryWithoutConductor];
+        } else {
+            [self refuseFramerRecoveryAtDepth:parentDepth abandonedClientUniqueIDs:@[]];
+        }
+        return NO;
+    }
+    if (self.isRecoveringNestedSSHConnection && _framerRecoveryTargetDepth > parentDepth) {
+        // Bringing back a connection as deep as it was, one depth at a time.
+        return YES;
+    }
+    if (![self hasFramingConductorAtDepth:parentDepth + 1]) {
+        RLog(@"Refuse framer recovery for a child of depth %d: no framer there. The innermost conductor has depth %d.",
+             parentDepth, _conductor.depth);
+        [self refuseFramerRecoveryAtDepth:parentDepth abandonedClientUniqueIDs:@[]];
+        return NO;
+    }
+    return YES;
+}
+
+- (BOOL)hasFramingConductorAtDepth:(int)depth {
+    for (iTermConductor *conductor = _conductor; conductor; conductor = conductor.parent) {
+        // A recovery in progress may start over.
+        if (conductor.depth == depth && (conductor.framing || conductor.isRecovering)) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+- (void)offerFramerRecoveryWithoutConductor {
+    if (_offeringFramerRecoveryWithoutConductor) {
+        return;
+    }
+    _offeringFramerRecoveryWithoutConductor = YES;
+    __weak __typeof(self) weakSelf = self;
+    // Not here: this runs while the token executor waits for an answer.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [weakSelf askToBeginFramerRecoveryWithoutConductor];
+    });
+}
+
+// A tmux pane gets a new session when tmux attaches, and an adopted orphaned job brings nothing
+// saved with it, so an it2ssh may be running in either without this session knowing.
+- (BOOL)mayHaveSSHIntegrationUnknownToThisSession {
+    if (self.isTmuxClient) {
+        return YES;
+    }
+    return _adoptedOrphanedJob && [self jobHasSSHClient];
+}
+
+- (BOOL)jobHasSSHClient {
+    return _shell.pid > 0 && [[iTermSSHClientProcessLocator sharedInstance] hasSSHClientAmongDescendantsOf:_shell.pid];
+}
+
+- (void)askToBeginFramerRecoveryWithoutConductor {
+    const BOOL resume = self.isTmuxClient ? [self userAgreesToResumeSSHIntegrationInTmuxPane] : [self userAgreesToResumeSSHIntegrationInAdoptedJob];
+    _offeringFramerRecoveryWithoutConductor = NO;
+    if (_exited || _conductor) {
+        return;
+    }
+    if (!resume) {
+        RLog(@"The user declined to resume ssh integration in a session with no conductor");
+        // Until a connection hooks, so that its output doesn't ask again.
+        [self refuseFramerRecoveryForConnectionWhoseSSHEnded:@[]];
+        return;
+    }
+    _framerRecoveryWithoutConductorApproved = YES;
+    __weak __typeof(self) weakSelf = self;
+    [_screen mutateAsynchronously:^(VT100Terminal *terminal,
+                                    VT100ScreenMutableState *mutableState,
+                                    id<VT100ScreenDelegate> delegate) {
+        if (terminal.framerRecoveryMode == VT100TerminalFramerRecoveryModeNone) {
+            // Begins on the main thread, which takes the approval.
+            [mutableState terminalBeginFramerRecoveryForChildOfConductorAtDepth:-1];
+            return;
+        }
+        // The approval is for this recovery only, so it mustn't wait for later output.
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakSelf forgetFramerRecoveryWithoutConductorApproval];
+        });
+    }];
+}
+
+- (void)forgetFramerRecoveryWithoutConductorApproval {
+    _framerRecoveryWithoutConductorApproved = NO;
 }
 
 #pragma mark - Nested framer recovery

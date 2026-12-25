@@ -16,7 +16,7 @@ final class ConductorCommandEncodingTests: XCTestCase {
     private func decode(_ text: String) -> [[String]] {
         var commands = [[String]]()
         var args = [String]()
-        for line in text.components(separatedBy: "\n").dropLast() {
+        for line in text.framerTTYLines.dropLast() {
             if line.isEmpty {
                 commands.append(args.map(decodeArgument))
                 args = []
@@ -70,7 +70,7 @@ final class ConductorCommandEncodingTests: XCTestCase {
     func testLongArgumentIsContinued() {
         let long = String(repeating: "x", count: 1000)
         let text = wire(["run", long])
-        XCTAssertTrue(text.components(separatedBy: "\n").allSatisfy { $0.count <= 129 })
+        XCTAssertTrue(text.framerTTYLines.allSatisfy { $0.count <= 129 })
         XCTAssertEqual(decode(text), [["run", long]])
     }
 }

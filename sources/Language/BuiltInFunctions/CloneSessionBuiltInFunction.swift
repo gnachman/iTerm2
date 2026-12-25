@@ -157,6 +157,14 @@ class CloneSessionBuiltInFunction: NSObject {
         // leader's connection has no connection of its own, but is on its leader's host.
         let ownHost = WorkgroupRemoteHost.forLeader(session)
         let host = remoteHost(of: session)
+        if remote && host == nil && WorkgroupRemoteHost.leaderIsOnRemoteHost(session) {
+            completion(nil, error("This session’s SSH connection wasn’t made by it2ssh on this Mac, so it2 clone can’t connect to its host again."))
+            return
+        }
+        if let host, !host.confirmFirstHop(asking: session) {
+            completion(nil, error("it2 clone didn’t connect to this session’s host because you didn’t confirm its ssh arguments."))
+            return
+        }
         if remote != (host != nil) {
             completion(nil, error(remote
                                   ? "This session’s SSH connection isn’t ready, so it2 clone can’t reach its host."

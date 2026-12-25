@@ -905488,6 +905488,270 @@
         }
       }
     },
+    "PTYSession.DontResumeSSHIntegrationButton" : {
+      "comment" : "Button that declines to resume SSH Integration in a tmux pane",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reprendre"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neobnovovat"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genoptag ikke"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht fortsetzen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χωρίς συνέχιση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Don’t Resume"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Resume"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Resume"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Resume"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Resume"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Resume"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reanudar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reanudar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No reanudar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Älä jatka"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas reprendre"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas reprendre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर से शुरू न करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nemoj nastaviti"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs folytatás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan Lanjutkan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non riprendere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再開しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재개 안 함"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan Sambung Semula"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke gjenoppta"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet hervatten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie wznawiaj"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não Retomar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não retomar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu reluați"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не возобновлять"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neobnovovať"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne nadaljuj"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återuppta inte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่ดำเนินการต่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürdürme"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не відновлювати"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không tiếp tục"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不恢复"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不要恢復"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不要恢復"
+          }
+        }
+      }
+    },
     "PTYSession.DontShowThisAgain" : {
       "comment" : "Button that suppresses future announcements",
       "extractionState" : "extracted_with_value",
@@ -906012,6 +906276,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不要再顯示"
+          }
+        }
+      }
+    },
+    "PTYSession.DontTrustSSHArgumentsButton" : {
+      "comment" : "Button that stops iTerm2 from ever running ssh with the arguments an earlier version saved; the new session is local instead",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connectis"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepřipojovat"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opret ikke forbindelse"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verbinden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χωρίς σύνδεση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Connect"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Connect"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Connect"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Connect"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Connect"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t Connect"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conectar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conectar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No conectar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Älä yhdistä"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas se connecter"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pas se connecter"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्ट न करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nemoj povezati"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nincs csatlakozás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan Hubungkan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non connettere"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 안 함"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jangan Sambung"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ikke koble til"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niet verbinden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie łącz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não Conectar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não ligar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu conectați"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не подключаться"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nepripájať"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne poveži"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut inte"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่เชื่อมต่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlanma"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не підключатися"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không kết nối"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "唔连接"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不要連線"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不要連線"
           }
         }
       }
@@ -920914,6 +921442,1062 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此工作階段未使用中時，有程式嘗試調整視窗大小。要允許嗎？"
+          }
+        }
+      }
+    },
+    "PTYSession.ResumeSSHIntegrationButton" : {
+      "comment" : "Button that resumes SSH Integration in a tmux pane",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovit"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genoptag"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortsetzen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Συνέχιση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Resume"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reanudar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reanudar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reanudar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jatka"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर से शुरू करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastavi"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folytatás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjutkan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再開"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "재개"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambung semula"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjenoppta"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hervatten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wznów"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reluați"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возобновить"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnoviť"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadaljuj"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återuppta"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ดำเนินการต่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sürdür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновити"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢復"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢復"
+          }
+        }
+      }
+    },
+    "PTYSession.ResumeSSHIntegrationHeading" : {
+      "comment" : "Heading of a warning asking whether to resume SSH Integration in a tmux pane",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre la integració SSH?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnovit integraci SSH?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genoptag SSH-integration?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-Integration fortsetzen?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Συνέχιση της ενσωμάτωσης SSH;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Resume SSH Integration?"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume SSH Integration?"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume SSH Integration?"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume SSH Integration?"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume SSH Integration?"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume SSH Integration?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reanudar la integración SSH?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reanudar la integración SSH?"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Reanudar la integración SSH?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jatketaanko SSH-integraatiota?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre l’intégration SSH ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre l’intégration SSH?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH इंटीग्रेशन फिर से शुरू करें?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nastaviti SSH integraciju?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folytatja az SSH-integrációt?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lanjutkan Integrasi SSH?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendere l’integrazione SSH?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH統合を再開しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 통합을 재개하시겠습니까?"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambung semula Integrasi SSH?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gjenoppta SSH-integrasjon?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integratie hervatten?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wznowić integrację SSH?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar a Integração SSH?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retomar a Integração SSH?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reluați integrarea SSH?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возобновить интеграцию SSH?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obnoviť integráciu SSH?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Želite nadaljevati integracijo SSH?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Återuppta SSH-integrering?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ทำการผสานรวม SSH ต่อหรือไม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Entegrasyonu sürdürülsün mü?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Відновити інтеграцію SSH?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiếp tục Tích hợp SSH?"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复 SSH 集成？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢復 SSH 整合？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复 SSH 集成？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢復 SSH 整合？"
+          }
+        }
+      }
+    },
+    "PTYSession.ResumeSSHIntegrationInAdoptedJob" : {
+      "comment" : "Body of a warning shown when a session that iTerm2 found running after a restart prints SSH Integration output that iTerm2 cannot match to a connection it knows",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta sessió ha mostrat sortida de la integració SSH, però l’iTerm2 no hi havia desat res sobre cap connexió d’integració SSH abans de reiniciar-se. Si vau executar it2ssh en aquesta sessió, reprendre-la recupera la connexió. Altrament, és possible que la sortida s’hagi mostrat per enganyar l’iTerm2 perquè escrigui a la sessió, així que no la reprengueu."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tato relace vypsala výstup integrace SSH, ale iTerm2 si o připojení integrace SSH v ní před svým restartem nic neuložil. Pokud jste v této relaci spustili it2ssh, obnovením se připojení vrátí. Jinak mohl být výstup vypsán proto, aby přiměl iTerm2 psát do relace, takže ji neobnovujte."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne session udskrev output fra SSH-integration, men iTerm2 gemte intet om en SSH-integrationsforbindelse i den, før iTerm2 blev genstartet. Hvis du kørte it2ssh i denne session, bringer genoptagelse forbindelsen tilbage. Ellers kan outputtet være udskrevet for at narre iTerm2 til at skrive i sessionen, så genoptag ikke."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Sitzung hat Ausgabe der SSH-Integration angezeigt, aber iTerm2 hatte vor seinem Neustart nichts über eine SSH-Integrationsverbindung darin gespeichert. Wenn Sie it2ssh in dieser Sitzung ausgeführt haben, stellt Fortsetzen die Verbindung wieder her. Andernfalls wurde die Ausgabe möglicherweise ausgegeben, um iTerm2 dazu zu bringen, in die Sitzung zu tippen. Setzen Sie dann nicht fort."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η συνεδρία εμφάνισε έξοδο της ενσωμάτωσης SSH, αλλά το iTerm2 δεν αποθήκευσε τίποτα για σύνδεση ενσωμάτωσης SSH σε αυτήν πριν από την επανεκκίνησή του. Αν εκτελέσατε το it2ssh σε αυτή τη συνεδρία, η συνέχιση επαναφέρει τη σύνδεση. Διαφορετικά, η έξοδος μπορεί να εμφανίστηκε για να ξεγελάσει το iTerm2 ώστε να πληκτρολογήσει στη συνεδρία, οπότε μη συνεχίσετε."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sesión mostró salida de la integración SSH, pero iTerm2 no guardó nada sobre una conexión de integración SSH en ella antes de reiniciarse. Si ejecutaste it2ssh en esta sesión, al reanudar se recupera la conexión. De lo contrario, es posible que la salida se haya mostrado para engañar a iTerm2 y que escriba en la sesión, así que no la reanudes."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sesión mostró salida de la integración SSH, pero iTerm2 no guardó nada sobre una conexión de integración SSH en ella antes de reiniciarse. Si ejecutaste it2ssh en esta sesión, al reanudar se recupera la conexión. De lo contrario, es posible que la salida se haya mostrado para engañar a iTerm2 y que escriba en la sesión, así que no la reanudes."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sesión mostró salida de la integración SSH, pero iTerm2 no guardó nada sobre una conexión de integración SSH en ella antes de reiniciarse. Si ejecutaste it2ssh en esta sesión, al reanudar se recupera la conexión. De lo contrario, es posible que la salida se haya mostrado para engañar a iTerm2 y que escriba en la sesión, así que no la reanudes."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä istunto tulosti SSH-integraation tulostetta, mutta iTerm2 ei tallentanut siihen liittyvästä SSH-integraatioyhteydestä mitään ennen uudelleenkäynnistystään. Jos suoritit it2ssh:n tässä istunnossa, jatkaminen palauttaa yhteyden. Muussa tapauksessa tuloste on voitu tulostaa, jotta iTerm2 saataisiin kirjoittamaan istuntoon, joten älä jatka."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session a affiché une sortie de l’intégration SSH, mais iTerm2 n’y avait rien enregistré concernant une connexion d’intégration SSH avant de redémarrer. Si vous avez lancé it2ssh dans cette session, la reprise rétablit la connexion. Sinon, la sortie a peut-être été affichée pour amener iTerm2 à taper dans la session : ne reprenez pas."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session a affiché une sortie de l’intégration SSH, mais iTerm2 n’y avait rien enregistré concernant une connexion d’intégration SSH avant de redémarrer. Si vous avez lancé it2ssh dans cette session, la reprise rétablit la connexion. Sinon, la sortie a peut-être été affichée pour amener iTerm2 à taper dans la session : ne reprenez pas."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सेशन ने SSH इंटीग्रेशन का आउटपुट प्रिंट किया, लेकिन iTerm2 ने रीस्टार्ट होने से पहले इसमें किसी SSH इंटीग्रेशन कनेक्शन के बारे में कुछ भी सेव नहीं किया था। यदि आपने इस सेशन में it2ssh चलाया था, तो फिर से शुरू करने पर कनेक्शन वापस आ जाता है। अन्यथा, हो सकता है कि आउटपुट iTerm2 को धोखा देकर सेशन में टाइप करवाने के लिए प्रिंट किया गया हो, इसलिए फिर से शुरू न करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ova sesija ispisala je izlaz SSH integracije, ali iTerm2 prije ponovnog pokretanja nije u njoj spremio ništa o vezi SSH integracije. Ako ste pokrenuli it2ssh u ovoj sesiji, nastavljanjem se veza vraća. U suprotnom je izlaz možda ispisan kako bi iTerm2 bio naveden da tipka u sesiju, pa nemojte nastaviti."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a munkamenet SSH-integrációs kimenetet írt ki, de az iTerm2 az újraindulása előtt semmit sem mentett benne SSH-integrációs kapcsolatról. Ha az it2ssh-t ebben a munkamenetben futtatta, a folytatás visszaállítja a kapcsolatot. Ellenkező esetben a kimenetet lehet, hogy azért írták ki, hogy az iTerm2-t a munkamenetbe való gépelésre vegyék rá, ezért ne folytassa."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi ini mencetak output dari Integrasi SSH, tetapi iTerm2 tidak menyimpan apa pun tentang koneksi Integrasi SSH di dalamnya sebelum dimulai ulang. Jika Anda menjalankan it2ssh di sesi ini, melanjutkan akan memulihkan koneksi. Jika tidak, output mungkin dicetak untuk mengelabui iTerm2 agar mengetik ke sesi, jadi jangan lanjutkan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa sessione ha stampato output dell’integrazione SSH, ma iTerm2 non vi aveva salvato nulla su una connessione di integrazione SSH prima di riavviarsi. Se hai eseguito it2ssh in questa sessione, riprendendo la connessione viene ripristinata. Altrimenti, l’output potrebbe essere stato stampato per indurre iTerm2 a digitare nella sessione, quindi non riprendere."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションがSSH統合の出力を表示しましたが、iTerm2は再起動前にこのセッションのSSH統合の接続について何も保存していませんでした。このセッションでit2sshを実行していた場合は、再開すると接続が戻ります。そうでない場合、この出力はiTerm2にセッションへ入力させるために表示された可能性があるため、再開しないでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 세션이 SSH 통합 출력을 표시했지만 iTerm2는 재시작하기 전에 이 세션의 SSH 통합 연결에 대해 아무것도 저장하지 않았습니다. 이 세션에서 it2ssh를 실행했다면 재개하면 연결이 복원됩니다. 그렇지 않다면 이 출력은 iTerm2가 세션에 입력하도록 속이기 위해 표시되었을 수 있으므로 재개하지 마십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi ini mencetak output daripada Integrasi SSH, tetapi iTerm2 tidak menyimpan apa-apa tentang sambungan Integrasi SSH di dalamnya sebelum ia dimulakan semula. Jika anda menjalankan it2ssh dalam sesi ini, menyambung semula akan memulihkan sambungan. Jika tidak, output itu mungkin dicetak untuk memperdaya iTerm2 supaya menaip ke dalam sesi, jadi jangan sambung semula."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne økten skrev ut utdata fra SSH-integrasjon, men iTerm2 lagret ingenting om en SSH-integrasjonstilkobling i den før iTerm2 ble startet på nytt. Hvis du kjørte it2ssh i denne økten, gjenoppretter gjenopptakelse tilkoblingen. Ellers kan utdataene ha blitt skrevet ut for å lure iTerm2 til å skrive i økten, så ikke gjenoppta."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze sessie gaf uitvoer van SSH-integratie weer, maar iTerm2 had vóór het herstarten niets over een SSH-integratieverbinding erin bewaard. Als je it2ssh in deze sessie hebt uitgevoerd, wordt de verbinding hersteld als je hervat. Anders is de uitvoer mogelijk weergegeven om iTerm2 te laten typen in de sessie, dus hervat dan niet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta sesja wyświetliła dane wyjściowe integracji SSH, ale iTerm2 przed ponownym uruchomieniem nie zapisał w niej niczego o połączeniu integracji SSH. Jeśli uruchomiono it2ssh w tej sesji, wznowienie przywróci połączenie. W przeciwnym razie dane wyjściowe mogły zostać wyświetlone, aby nakłonić iTerm2 do pisania w sesji, więc nie wznawiaj."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sessão exibiu saída da Integração SSH, mas o iTerm2 não salvou nada sobre uma conexão de Integração SSH nela antes de reiniciar. Se você executou o it2ssh nesta sessão, retomar traz a conexão de volta. Caso contrário, a saída pode ter sido exibida para induzir o iTerm2 a digitar na sessão, então não retome."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sessão apresentou saída da Integração SSH, mas o iTerm2 não guardou nada sobre uma ligação de Integração SSH nela antes de reiniciar. Se executou o it2ssh nesta sessão, retomar repõe a ligação. Caso contrário, a saída pode ter sido apresentada para levar o iTerm2 a escrever na sessão, por isso não retome."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Această sesiune a afișat ieșire de la integrarea SSH, dar iTerm2 nu a salvat nimic despre o conexiune de integrare SSH în ea înainte de a reporni. Dacă ați rulat it2ssh în această sesiune, reluarea readuce conexiunea. Altfel, este posibil ca ieșirea să fi fost afișată pentru a păcăli iTerm2 să tasteze în sesiune, așa că nu reluați."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот сеанс вывел данные интеграции SSH, но до перезапуска iTerm2 не сохранил в нём никаких сведений о подключении интеграции SSH. Если вы запускали it2ssh в этом сеансе, возобновление вернёт подключение. В противном случае эти данные могли быть выведены, чтобы заставить iTerm2 печатать в сеансе, поэтому не возобновляйте."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Táto relácia vypísala výstup integrácie SSH, ale iTerm2 si o pripojení integrácie SSH v nej pred svojím reštartom nič neuložil. Ak ste v tejto relácii spustili it2ssh, obnovením sa pripojenie vráti. Inak mohol byť výstup vypísaný preto, aby prinútil iTerm2 písať do relácie, takže ju neobnovujte."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta seja je izpisala izhod integracije SSH, vendar iTerm2 pred ponovnim zagonom v njej ni shranil ničesar o povezavi integracije SSH. Če ste it2ssh zagnali v tej seji, nadaljevanje vrne povezavo. Sicer je bil izhod morda izpisan, da bi iTerm2 zavedel v tipkanje v sejo, zato ne nadaljujte."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här sessionen skrev ut utdata från SSH-integrering, men iTerm2 sparade ingenting om någon SSH-integreringsanslutning i den innan iTerm2 startades om. Om du körde it2ssh i den här sessionen återställs anslutningen när du återupptar. Annars kan utdata ha skrivits ut för att lura iTerm2 att skriva i sessionen, så återuppta inte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชันนี้แสดงผลลัพธ์จากการผสานรวม SSH แต่ iTerm2 ไม่ได้บันทึกข้อมูลใดๆ เกี่ยวกับการเชื่อมต่อการผสานรวม SSH ในเซสชันนี้ก่อนที่จะรีสตาร์ท หากคุณเรียกใช้ it2ssh ในเซสชันนี้ การดำเนินการต่อจะนำการเชื่อมต่อกลับมา มิฉะนั้น ผลลัพธ์อาจถูกแสดงเพื่อหลอกให้ iTerm2 พิมพ์ลงในเซสชัน ดังนั้นอย่าดำเนินการต่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oturum SSH Entegrasyonu çıktısı yazdırdı, ancak iTerm2 yeniden başlatılmadan önce bu oturumda bir SSH Entegrasyonu bağlantısı hakkında hiçbir şey kaydetmedi. Bu oturumda it2ssh çalıştırdıysanız, sürdürmek bağlantıyı geri getirir. Aksi takdirde çıktı, iTerm2’yi oturuma yazmaya kandırmak için yazdırılmış olabilir, bu yüzden sürdürmeyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей сеанс вивів дані інтеграції SSH, але до перезапуску iTerm2 не зберіг у ньому жодних відомостей про підключення інтеграції SSH. Якщо ви запускали it2ssh у цьому сеансі, відновлення поверне підключення. Інакше ці дані могли бути виведені, щоб змусити iTerm2 друкувати в сеансі, тому не відновлюйте."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên này đã in đầu ra từ Tích hợp SSH, nhưng iTerm2 không lưu gì về kết nối Tích hợp SSH nào trong đó trước khi khởi động lại. Nếu bạn đã chạy it2ssh trong phiên này, tiếp tục sẽ khôi phục kết nối. Nếu không, đầu ra có thể đã được in ra để lừa iTerm2 gõ vào phiên, vì vậy đừng tiếp tục."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "呢个会话输出咗 SSH 集成嘅内容，但系 iTerm2 重新启动之前冇喺入面保存任何 SSH 集成连接嘅资料。如果你喺呢个会话运行过 it2ssh，恢复就会将连接带返嚟。否则，呢啲输出可能系为咗骗 iTerm2 喺会话入面打字而输出嘅，所以唔好恢复。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個工作階段輸出了 SSH 整合的內容，但 iTerm2 在重新啟動前沒有儲存其中任何 SSH 整合連線的資訊。如果你曾在這個工作階段執行 it2ssh，恢復即可取回連線。否則，這些輸出可能是為了誘使 iTerm2 在工作階段中輸入而印出的，所以不要恢復。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话输出了 SSH 集成的内容，但 iTerm2 在重新启动前没有保存其中任何 SSH 集成连接的信息。如果你在此会话中运行过 it2ssh，恢复即可找回连接。否则，这些输出可能是为了诱使 iTerm2 在会话中输入而打印的，因此不要恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個工作階段輸出了 SSH 整合的內容，但 iTerm2 在重新啟動前沒有儲存其中任何 SSH 整合連線的資訊。如果你曾在這個工作階段執行 it2ssh，恢復即可取回連線。否則，這些輸出可能是為了誘使 iTerm2 在工作階段中輸入而印出的，所以不要恢復。"
+          }
+        }
+      }
+    },
+    "PTYSession.ResumeSSHIntegrationInTmuxPane" : {
+      "comment" : "Body of a warning shown when a tmux pane prints SSH Integration output that iTerm2 cannot match to a connection it knows",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest panell de tmux ha mostrat sortida de la integració SSH, però l’iTerm2 no hi té cap connexió d’integració SSH. Si vau executar it2ssh en aquest panell abans que tmux s’hi connectés, reprendre’l recupera la connexió. Altrament, és possible que la sortida s’hagi mostrat per enganyar l’iTerm2 perquè escrigui al panell, així que no la reprengueu."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento panel tmux vypsal výstup integrace SSH, ale iTerm2 v něm nemá žádné připojení integrace SSH. Pokud jste v tomto panelu spustili it2ssh dříve, než se tmux připojil, obnovením se připojení vrátí. Jinak mohl být výstup vypsán proto, aby přiměl iTerm2 psát do panelu, takže ho neobnovujte."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette tmux-panel udskrev output fra SSH-integration, men iTerm2 har ingen SSH-integrationsforbindelse i det. Hvis du kørte it2ssh i dette panel, før tmux blev tilknyttet, bringer genoptagelse forbindelsen tilbage. Ellers kan outputtet være udskrevet for at narre iTerm2 til at skrive i panelet, så genoptag ikke."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser tmux-Bereich hat Ausgabe der SSH-Integration angezeigt, aber iTerm2 hat darin keine SSH-Integrationsverbindung. Wenn Sie it2ssh in diesem Bereich ausgeführt haben, bevor tmux verbunden wurde, stellt Fortsetzen die Verbindung wieder her. Andernfalls wurde die Ausgabe möglicherweise ausgegeben, um iTerm2 dazu zu bringen, in den Bereich zu tippen. Setzen Sie dann nicht fort."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό το τμήμα του tmux εμφάνισε έξοδο της ενσωμάτωσης SSH, αλλά το iTerm2 δεν έχει σύνδεση ενσωμάτωσης SSH σε αυτό. Αν εκτελέσατε το it2ssh σε αυτό το τμήμα πριν συνδεθεί το tmux, η συνέχιση επαναφέρει τη σύνδεση. Διαφορετικά, η έξοδος μπορεί να εμφανίστηκε για να ξεγελάσει το iTerm2 ώστε να πληκτρολογήσει στο τμήμα, οπότε μη συνεχίσετε."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This tmux pane printed output from SSH Integration, but iTerm2 has no SSH Integration connection in it. If you ran it2ssh in this pane before tmux attached, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the pane, so don’t resume."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tmux pane printed output from SSH Integration, but iTerm2 has no SSH Integration connection in it. If you ran it2ssh in this pane before tmux attached, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the pane, so don’t resume."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tmux pane printed output from SSH Integration, but iTerm2 has no SSH Integration connection in it. If you ran it2ssh in this pane before tmux attached, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the pane, so don’t resume."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tmux pane printed output from SSH Integration, but iTerm2 has no SSH Integration connection in it. If you ran it2ssh in this pane before tmux attached, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the pane, so don’t resume."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tmux pane printed output from SSH Integration, but iTerm2 has no SSH Integration connection in it. If you ran it2ssh in this pane before tmux attached, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the pane, so don’t resume."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This tmux pane printed output from SSH Integration, but iTerm2 has no SSH Integration connection in it. If you ran it2ssh in this pane before tmux attached, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the pane, so don’t resume."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este panel de tmux mostró salida de la integración SSH, pero iTerm2 no tiene ninguna conexión de integración SSH en él. Si ejecutaste it2ssh en este panel antes de que tmux se conectara, al reanudar se recupera la conexión. De lo contrario, es posible que la salida se haya mostrado para engañar a iTerm2 y que escriba en el panel, así que no la reanudes."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este panel de tmux mostró salida de la integración SSH, pero iTerm2 no tiene ninguna conexión de integración SSH en él. Si ejecutaste it2ssh en este panel antes de que tmux se conectara, al reanudar se recupera la conexión. De lo contrario, es posible que la salida se haya mostrado para engañar a iTerm2 y que escriba en el panel, así que no la reanudes."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este panel de tmux mostró salida de la integración SSH, pero iTerm2 no tiene ninguna conexión de integración SSH en él. Si ejecutaste it2ssh en este panel antes de que tmux se conectara, al reanudar se recupera la conexión. De lo contrario, es posible que la salida se haya mostrado para engañar a iTerm2 y que escriba en el panel, así que no la reanudes."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä tmux-ruutu tulosti SSH-integraation tulostetta, mutta iTerm2:lla ei ole siinä SSH-integraatioyhteyttä. Jos suoritit it2ssh:n tässä ruudussa ennen kuin tmux liitettiin, jatkaminen palauttaa yhteyden. Muussa tapauksessa tuloste on voitu tulostaa, jotta iTerm2 saataisiin kirjoittamaan ruutuun, joten älä jatka."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce volet tmux a affiché une sortie de l’intégration SSH, mais iTerm2 n’y a aucune connexion d’intégration SSH. Si vous avez lancé it2ssh dans ce volet avant que tmux ne s’y rattache, la reprise rétablit la connexion. Sinon, la sortie a peut-être été affichée pour amener iTerm2 à taper dans le volet : ne reprenez pas."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce volet tmux a affiché une sortie de l’intégration SSH, mais iTerm2 n’y a aucune connexion d’intégration SSH. Si vous avez lancé it2ssh dans ce volet avant que tmux ne s’y rattache, la reprise rétablit la connexion. Sinon, la sortie a peut-être été affichée pour amener iTerm2 à taper dans le volet : ne reprenez pas."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस tmux पेन ने SSH इंटीग्रेशन का आउटपुट प्रिंट किया, लेकिन iTerm2 के पास इसमें कोई SSH इंटीग्रेशन कनेक्शन नहीं है। यदि आपने tmux के अटैच होने से पहले इस पेन में it2ssh चलाया था, तो फिर से शुरू करने पर कनेक्शन वापस आ जाता है। अन्यथा, हो सकता है कि आउटपुट iTerm2 को धोखा देकर पेन में टाइप करवाने के लिए प्रिंट किया गया हो, इसलिए फिर से शुरू न करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovo okno tmuxa ispisalo je izlaz SSH integracije, ali iTerm2 u njemu nema vezu SSH integracije. Ako ste pokrenuli it2ssh u ovom oknu prije nego što se tmux priključio, nastavljanjem se veza vraća. U suprotnom je izlaz možda ispisan kako bi iTerm2 bio naveden da tipka u okno, pa nemojte nastaviti."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a tmux-panel SSH-integrációs kimenetet írt ki, de az iTerm2-nek nincs benne SSH-integrációs kapcsolata. Ha az it2ssh-t ebben a panelben futtatta, mielőtt a tmux csatlakozott, a folytatás visszaállítja a kapcsolatot. Ellenkező esetben a kimenetet lehet, hogy azért írták ki, hogy az iTerm2-t a panelbe való gépelésre vegyék rá, ezért ne folytassa."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Panel tmux ini mencetak output dari Integrasi SSH, tetapi iTerm2 tidak memiliki koneksi Integrasi SSH di dalamnya. Jika Anda menjalankan it2ssh di panel ini sebelum tmux terhubung, melanjutkan akan memulihkan koneksi. Jika tidak, output mungkin dicetak untuk mengelabui iTerm2 agar mengetik ke panel, jadi jangan lanjutkan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo riquadro di tmux ha stampato output dell’integrazione SSH, ma iTerm2 non vi ha alcuna connessione di integrazione SSH. Se hai eseguito it2ssh in questo riquadro prima che tmux si collegasse, riprendendo la connessione viene ripristinata. Altrimenti, l’output potrebbe essere stato stampato per indurre iTerm2 a digitare nel riquadro, quindi non riprendere."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このtmuxペインがSSH統合の出力を表示しましたが、iTerm2はこのペインにSSH統合の接続を持っていません。tmuxがアタッチされる前にこのペインでit2sshを実行していた場合は、再開すると接続が戻ります。そうでない場合、この出力はiTerm2にペインへ入力させるために表示された可能性があるため、再開しないでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 tmux 패인이 SSH 통합 출력을 표시했지만 iTerm2에는 이 패인의 SSH 통합 연결이 없습니다. tmux가 연결되기 전에 이 패인에서 it2ssh를 실행했다면 재개하면 연결이 복원됩니다. 그렇지 않다면 이 출력은 iTerm2가 패인에 입력하도록 속이기 위해 표시되었을 수 있으므로 재개하지 마십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anak tetingkap tmux ini mencetak output daripada Integrasi SSH, tetapi iTerm2 tidak mempunyai sambungan Integrasi SSH di dalamnya. Jika anda menjalankan it2ssh dalam anak tetingkap ini sebelum tmux disambungkan, menyambung semula akan memulihkan sambungan. Jika tidak, output itu mungkin dicetak untuk memperdaya iTerm2 supaya menaip ke dalam anak tetingkap, jadi jangan sambung semula."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette tmux-panelet skrev ut utdata fra SSH-integrasjon, men iTerm2 har ingen SSH-integrasjonstilkobling i det. Hvis du kjørte it2ssh i dette panelet før tmux ble koblet til, gjenoppretter gjenopptakelse tilkoblingen. Ellers kan utdataene ha blitt skrevet ut for å lure iTerm2 til å skrive i panelet, så ikke gjenoppta."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit tmux-paneel gaf uitvoer van SSH-integratie weer, maar iTerm2 heeft er geen SSH-integratieverbinding in. Als je it2ssh in dit paneel hebt uitgevoerd voordat tmux werd gekoppeld, wordt de verbinding hersteld als je hervat. Anders is de uitvoer mogelijk weergegeven om iTerm2 te laten typen in het paneel, dus hervat dan niet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten panel tmux wyświetlił dane wyjściowe integracji SSH, ale iTerm2 nie ma w nim połączenia integracji SSH. Jeśli uruchomiono it2ssh w tym panelu, zanim tmux został podłączony, wznowienie przywróci połączenie. W przeciwnym razie dane wyjściowe mogły zostać wyświetlone, aby nakłonić iTerm2 do pisania w panelu, więc nie wznawiaj."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este painel do tmux exibiu saída da Integração SSH, mas o iTerm2 não tem nenhuma conexão de Integração SSH nele. Se você executou o it2ssh neste painel antes de o tmux se conectar, retomar traz a conexão de volta. Caso contrário, a saída pode ter sido exibida para induzir o iTerm2 a digitar no painel, então não retome."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este painel do tmux apresentou saída da Integração SSH, mas o iTerm2 não tem nenhuma ligação de Integração SSH nele. Se executou o it2ssh neste painel antes de o tmux se ligar, retomar repõe a ligação. Caso contrário, a saída pode ter sido apresentada para levar o iTerm2 a escrever no painel, por isso não retome."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest panou tmux a afișat ieșire de la integrarea SSH, dar iTerm2 nu are nicio conexiune de integrare SSH în el. Dacă ați rulat it2ssh în acest panou înainte ca tmux să se atașeze, reluarea readuce conexiunea. Altfel, este posibil ca ieșirea să fi fost afișată pentru a păcăli iTerm2 să tasteze în panou, așa că nu reluați."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта панель tmux вывела данные интеграции SSH, но у iTerm2 нет в ней подключения интеграции SSH. Если вы запускали it2ssh в этой панели до подключения tmux, возобновление вернёт подключение. В противном случае эти данные могли быть выведены, чтобы заставить iTerm2 печатать в панели, поэтому не возобновляйте."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento panel tmux vypísal výstup integrácie SSH, ale iTerm2 v ňom nemá žiadne pripojenie integrácie SSH. Ak ste v tomto paneli spustili it2ssh predtým, ako sa tmux pripojil, obnovením sa pripojenie vráti. Inak mohol byť výstup vypísaný preto, aby prinútil iTerm2 písať do panela, takže ho neobnovujte."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To podokno tmux je izpisalo izhod integracije SSH, vendar iTerm2 v njem nima povezave integracije SSH. Če ste it2ssh v tem podoknu zagnali, preden se je tmux priključil, nadaljevanje vrne povezavo. Sicer je bil izhod morda izpisan, da bi iTerm2 zavedel v tipkanje v podokno, zato ne nadaljujte."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här tmux-panelen skrev ut utdata från SSH-integrering, men iTerm2 har ingen SSH-integreringsanslutning i den. Om du körde it2ssh i den här panelen innan tmux anslöts återställs anslutningen när du återupptar. Annars kan utdata ha skrivits ut för att lura iTerm2 att skriva i panelen, så återuppta inte."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บานหน้าต่าง tmux นี้แสดงผลลัพธ์จากการผสานรวม SSH แต่ iTerm2 ไม่มีการเชื่อมต่อการผสานรวม SSH ในบานหน้าต่างนี้ หากคุณเรียกใช้ it2ssh ในบานหน้าต่างนี้ก่อนที่ tmux จะเชื่อมต่อ การดำเนินการต่อจะนำการเชื่อมต่อกลับมา มิฉะนั้น ผลลัพธ์อาจถูกแสดงเพื่อหลอกให้ iTerm2 พิมพ์ลงในบานหน้าต่าง ดังนั้นอย่าดำเนินการต่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu tmux bölmesi SSH Entegrasyonu çıktısı yazdırdı, ancak iTerm2’nin bu bölmede bir SSH Entegrasyonu bağlantısı yok. tmux bağlanmadan önce bu bölmede it2ssh çalıştırdıysanız, sürdürmek bağlantıyı geri getirir. Aksi takdirde çıktı, iTerm2’yi bölmeye yazmaya kandırmak için yazdırılmış olabilir, bu yüzden sürdürmeyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ця панель tmux вивела дані інтеграції SSH, але iTerm2 не має в ній підключення інтеграції SSH. Якщо ви запускали it2ssh у цій панелі до підключення tmux, відновлення поверне підключення. Інакше ці дані могли бути виведені, щоб змусити iTerm2 друкувати в панелі, тому не відновлюйте."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ô tmux này đã in đầu ra từ Tích hợp SSH, nhưng iTerm2 không có kết nối Tích hợp SSH nào trong đó. Nếu bạn đã chạy it2ssh trong ô này trước khi tmux gắn vào, tiếp tục sẽ khôi phục kết nối. Nếu không, đầu ra có thể đã được in ra để lừa iTerm2 gõ vào ô, vì vậy đừng tiếp tục."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "呢个 tmux 窗格输出咗 SSH 集成嘅内容，但系 iTerm2 喺入面冇 SSH 集成连接。如果你喺 tmux 连接之前喺呢个窗格运行过 it2ssh，恢复就会将连接带返嚟。否则，呢啲输出可能系为咗骗 iTerm2 喺窗格入面打字而输出嘅，所以唔好恢复。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個 tmux 窗格輸出了 SSH 整合的內容，但 iTerm2 在其中沒有 SSH 整合連線。如果你在 tmux 連接之前曾在這個窗格執行 it2ssh，恢復即可取回連線。否則，這些輸出可能是為了誘使 iTerm2 在窗格中輸入而印出的，所以不要恢復。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 tmux 窗格输出了 SSH 集成的内容，但 iTerm2 在其中没有 SSH 集成连接。如果你在 tmux 连接之前在此窗格中运行过 it2ssh，恢复即可找回连接。否则，这些输出可能是为了诱使 iTerm2 在窗格中输入而打印的，因此不要恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個 tmux 窗格輸出了 SSH 整合的內容，但 iTerm2 在其中沒有 SSH 整合連線。如果你在 tmux 連接之前曾在這個窗格執行 it2ssh，恢復即可取回連線。否則，這些輸出可能是為了誘使 iTerm2 在窗格中輸入而印出的，所以不要恢復。"
           }
         }
       }
@@ -938074,6 +939658,798 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "互動式 App 中的觸發器已停用。你可以在「編輯工作階段 > 進階」中變更。"
+          }
+        }
+      }
+    },
+    "PTYSession.TrustSSHArgumentsButton" : {
+      "comment" : "Button that lets iTerm2 run ssh again with the arguments an earlier version saved",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna a connectar"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Připojit znovu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opret forbindelse igen"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut verbinden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επανασύνδεση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Again"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Again"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Again"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Again"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Again"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Again"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a conectar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a conectar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volver a conectar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistä uudelleen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reconnecter"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reconnecter"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "फिर से कनेक्ट करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponovno poveži"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Újracsatlakozás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan Lagi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riconnetti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再接続"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 연결"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambung Lagi"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koble til igjen"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw verbinden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połącz ponownie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar Novamente"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltar a ligar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectați"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключиться снова"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pripojiť znova"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znova poveži"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut igen"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่ออีกครั้ง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeniden Bağlan"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключитися знову"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối lại"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新連線"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新連線"
+          }
+        }
+      }
+    },
+    "PTYSession.TrustSSHArgumentsHeading" : {
+      "comment" : "Heading of a warning before iTerm2 runs ssh with arguments an earlier version saved",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voleu tornar a connectar a aquest amfitrió?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Připojit se k tomuto hostiteli znovu?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opret forbindelse til denne vært igen?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut mit diesem Host verbinden?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επανασύνδεση σε αυτόν τον κεντρικό υπολογιστή;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to This Host Again?"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to This Host Again?"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to This Host Again?"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to This Host Again?"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to This Host Again?"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to This Host Again?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a conectarse a este host?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a conectarse a este host?"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a conectarse a este host?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistetäänkö tähän isäntään uudelleen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reconnecter à cet hôte ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reconnecter à cet hôte?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस होस्ट से फिर से कनेक्ट करें?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponovno se povezati s ovim hostom?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Újra csatlakozik ehhez a gazdagéphez?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hubungkan ke Host Ini Lagi?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riconnettersi a questo host?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このホストに再接続しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 호스트에 다시 연결하시겠습니까?"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambung ke Hos Ini Lagi?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koble til denne verten igjen?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw verbinden met deze host?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połączyć ponownie z tym hostem?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar a este host novamente?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltar a ligar a este anfitrião?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vă reconectați la această gazdă?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключиться к этому хосту снова?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znova sa pripojiť k tomuto hostiteľovi?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se želite znova povezati s tem gostiteljem?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansluta till den här värden igen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อกับโฮสต์นี้อีกครั้งหรือไม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ana bilgisayara yeniden bağlanılsın mı?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключитися до цього хоста знову?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối lại với máy chủ này?"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要唔要重新连接到呢部主机？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要重新連線到這部主機嗎？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要重新连接到此主机吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要重新連線到這部主機嗎？"
+          }
+        }
+      }
+    },
+    "PTYSession.TrustSSHArgumentsSavedByEarlierVersion" : {
+      "comment" : "Body of a warning before iTerm2 runs ssh with arguments that an earlier version saved for an SSH Integration connection. The argument is the ssh arguments.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una versió anterior de l’iTerm2 va establir aquesta connexió d’integració SSH i no va registrar si els seus arguments de ssh provenien d’aquest Mac. Un amfitrió maliciós els podria haver triat. Torneu a connectar només si reconeixeu aquests arguments:\n\n%@"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starší verze iTerm2 vytvořila toto připojení integrace SSH a nezaznamenala, zda jeho argumenty ssh pocházejí z tohoto Macu. Mohl je zvolit škodlivý hostitel. Připojte se znovu, pouze pokud tyto argumenty poznáváte:\n\n%@"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tidligere version af iTerm2 oprettede denne SSH-integrationsforbindelse og registrerede ikke, om dens ssh-argumenter kom fra denne Mac. En ondsindet vært kan have valgt dem. Opret kun forbindelse igen, hvis du genkender disse argumenter:\n\n%@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine frühere Version von iTerm2 hat diese SSH-Integrationsverbindung hergestellt und nicht gespeichert, ob ihre ssh-Argumente von diesem Mac stammen. Ein bösartiger Host könnte sie gewählt haben. Verbinden Sie sich nur erneut, wenn Sie diese Argumente wiedererkennen:\n\n%@"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μια παλαιότερη έκδοση του iTerm2 δημιούργησε αυτή τη σύνδεση ενσωμάτωσης SSH και δεν κατέγραψε αν τα ορίσματα ssh της προέρχονταν από αυτό το Mac. Ένας κακόβουλος κεντρικός υπολογιστής μπορεί να τα επέλεξε. Συνδεθείτε ξανά μόνο αν αναγνωρίζετε αυτά τα ορίσματα:\n\n%@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An earlier version of iTerm2 made this SSH Integration connection and didn’t record whether its ssh arguments came from this Mac. A malicious host could have chosen them. Only connect again if you recognize these arguments:\n\n%@"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An earlier version of iTerm2 made this SSH Integration connection and didn’t record whether its ssh arguments came from this Mac. A malicious host could have chosen them. Only connect again if you recognize these arguments:\n\n%@"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An earlier version of iTerm2 made this SSH Integration connection and didn’t record whether its ssh arguments came from this Mac. A malicious host could have chosen them. Only connect again if you recognize these arguments:\n\n%@"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An earlier version of iTerm2 made this SSH Integration connection and didn’t record whether its ssh arguments came from this Mac. A malicious host could have chosen them. Only connect again if you recognize these arguments:\n\n%@"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An earlier version of iTerm2 made this SSH Integration connection and didn’t record whether its ssh arguments came from this Mac. A malicious host could have chosen them. Only connect again if you recognize these arguments:\n\n%@"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An earlier version of iTerm2 made this SSH Integration connection and didn’t record whether its ssh arguments came from this Mac. A malicious host could have chosen them. Only connect again if you recognize these arguments:\n\n%@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una versión anterior de iTerm2 estableció esta conexión de integración SSH y no registró si sus argumentos de ssh procedían de este Mac. Un host malicioso podría haberlos elegido. Vuelve a conectarte solo si reconoces estos argumentos:\n\n%@"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una versión anterior de iTerm2 estableció esta conexión de integración SSH y no registró si sus argumentos de ssh procedían de esta Mac. Un host malicioso podría haberlos elegido. Vuelve a conectarte solo si reconoces estos argumentos:\n\n%@"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una versión anterior de iTerm2 estableció esta conexión de integración SSH y no registró si sus argumentos de ssh procedían de esta Mac. Un host malicioso podría haberlos elegido. Vuelve a conectarte solo si reconoces estos argumentos:\n\n%@"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2:n aiempi versio muodosti tämän SSH-integraatioyhteyden eikä tallentanut, tulivatko sen ssh-argumentit tältä Macilta. Haitallinen isäntä on voinut valita ne. Yhdistä uudelleen vain, jos tunnistat nämä argumentit:\n\n%@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une version antérieure d’iTerm2 a établi cette connexion d’intégration SSH sans enregistrer si ses arguments ssh provenaient de ce Mac. Un hôte malveillant a pu les choisir. Ne vous reconnectez que si vous reconnaissez ces arguments :\n\n%@"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une version antérieure d’iTerm2 a établi cette connexion d’intégration SSH sans enregistrer si ses arguments ssh provenaient de ce Mac. Un hôte malveillant a pu les choisir. Ne vous reconnectez que si vous reconnaissez ces arguments :\n\n%@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 के एक पुराने संस्करण ने यह SSH इंटीग्रेशन कनेक्शन बनाया था और यह दर्ज नहीं किया कि इसके ssh आर्ग्युमेंट इस Mac से आए थे या नहीं। हो सकता है कि किसी दुर्भावनापूर्ण होस्ट ने उन्हें चुना हो। केवल तभी फिर से कनेक्ट करें जब आप इन आर्ग्युमेंट को पहचानते हों:\n\n%@"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starija verzija iTerm2 uspostavila je ovu vezu SSH integracije i nije zabilježila jesu li njezini argumenti za ssh došli s ovog Maca. Možda ih je odabrao zlonamjerni host. Ponovno se povežite samo ako prepoznajete ove argumente:\n\n%@"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az iTerm2 egy korábbi verziója hozta létre ezt az SSH-integrációs kapcsolatot, és nem rögzítette, hogy az ssh-argumentumai erről a Macről származtak-e. Egy rosszindulatú gazdagép is választhatta őket. Csak akkor csatlakozzon újra, ha felismeri ezeket az argumentumokat:\n\n%@"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi iTerm2 yang lebih lama membuat koneksi Integrasi SSH ini dan tidak mencatat apakah argumen ssh-nya berasal dari Mac ini. Host berbahaya mungkin telah memilihnya. Hubungkan lagi hanya jika Anda mengenali argumen ini:\n\n%@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una versione precedente di iTerm2 ha creato questa connessione di integrazione SSH senza registrare se i suoi argomenti ssh provenissero da questo Mac. Un host malevolo potrebbe averli scelti. Riconnettiti solo se riconosci questi argomenti:\n\n%@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以前のバージョンのiTerm2がこのSSH統合の接続を確立しましたが、そのsshの引数がこのMacから来たものかどうかを記録していませんでした。悪意のあるホストが選んだ可能性があります。これらの引数に見覚えがある場合にのみ再接続してください：\n\n%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 버전의 iTerm2가 이 SSH 통합 연결을 만들었지만 ssh 인수가 이 Mac에서 온 것인지 기록하지 않았습니다. 악의적인 호스트가 인수를 선택했을 수 있습니다. 이 인수를 알아볼 수 있는 경우에만 다시 연결하십시오:\n\n%@"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi iTerm2 yang lebih awal membuat sambungan Integrasi SSH ini dan tidak merekodkan sama ada argumen ssh-nya datang daripada Mac ini. Hos berniat jahat mungkin telah memilihnya. Sambung lagi hanya jika anda mengenali argumen ini:\n\n%@"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tidligere versjon av iTerm2 opprettet denne SSH-integrasjonstilkoblingen og registrerte ikke om ssh-argumentene kom fra denne Macen. En ondsinnet vert kan ha valgt dem. Koble til igjen bare hvis du kjenner igjen disse argumentene:\n\n%@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een eerdere versie van iTerm2 heeft deze SSH-integratieverbinding gemaakt en niet vastgelegd of de ssh-argumenten van deze Mac kwamen. Een kwaadwillende host kan ze hebben gekozen. Maak alleen opnieuw verbinding als je deze argumenten herkent:\n\n%@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wcześniejsza wersja iTerm2 nawiązała to połączenie integracji SSH i nie zapisała, czy jego argumenty ssh pochodziły z tego Maca. Mógł je wybrać złośliwy host. Połącz ponownie tylko wtedy, gdy rozpoznajesz te argumenty:\n\n%@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma versão anterior do iTerm2 fez esta conexão de Integração SSH e não registrou se os argumentos do ssh vieram deste Mac. Um host mal-intencionado pode tê-los escolhido. Só conecte novamente se você reconhecer estes argumentos:\n\n%@"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma versão anterior do iTerm2 estabeleceu esta ligação de Integração SSH e não registou se os argumentos do ssh vieram deste Mac. Um anfitrião malicioso pode tê-los escolhido. Volte a ligar apenas se reconhecer estes argumentos:\n\n%@"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O versiune anterioară a iTerm2 a realizat această conexiune de integrare SSH și nu a înregistrat dacă argumentele ssh au provenit de pe acest Mac. Este posibil ca o gazdă rău intenționată să le fi ales. Reconectați-vă doar dacă recunoașteți aceste argumente:\n\n%@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Предыдущая версия iTerm2 установила это подключение интеграции SSH и не сохранила, были ли его аргументы ssh получены с этого Mac. Их мог выбрать вредоносный хост. Подключайтесь снова, только если вы узнаёте эти аргументы:\n\n%@"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Staršia verzia iTerm2 vytvorila toto pripojenie integrácie SSH a nezaznamenala, či jeho argumenty ssh pochádzajú z tohto Macu. Mohol ich zvoliť škodlivý hostiteľ. Znova sa pripojte, iba ak tieto argumenty poznáte:\n\n%@"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starejša različica iTerm2 je vzpostavila to povezavo integracije SSH in ni zabeležila, ali so njeni argumenti ssh prišli iz tega Maca. Morda jih je izbral zlonameren gostitelj. Znova se povežite le, če te argumente prepoznate:\n\n%@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En tidigare version av iTerm2 skapade den här SSH-integreringsanslutningen och registrerade inte om dess ssh-argument kom från den här Macen. En skadlig värd kan ha valt dem. Anslut bara igen om du känner igen de här argumenten:\n\n%@"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2 เวอร์ชันก่อนหน้าได้สร้างการเชื่อมต่อการผสานรวม SSH นี้และไม่ได้บันทึกว่าอาร์กิวเมนต์ ssh ของการเชื่อมต่อมาจาก Mac เครื่องนี้หรือไม่ โฮสต์ที่เป็นอันตรายอาจเป็นผู้เลือกอาร์กิวเมนต์เหล่านั้น เชื่อมต่ออีกครั้งเฉพาะเมื่อคุณจำอาร์กิวเมนต์เหล่านี้ได้:\n\n%@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iTerm2’nin önceki bir sürümü bu SSH Entegrasyonu bağlantısını kurdu ve ssh bağımsız değişkenlerinin bu Mac’ten gelip gelmediğini kaydetmedi. Bunları kötü amaçlı bir ana bilgisayar seçmiş olabilir. Yalnızca bu bağımsız değişkenleri tanıyorsanız yeniden bağlanın:\n\n%@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Попередня версія iTerm2 встановила це підключення інтеграції SSH і не зберегла, чи надійшли його аргументи ssh з цього Mac. Їх міг вибрати зловмисний хост. Підключайтеся знову, лише якщо ви впізнаєте ці аргументи:\n\n%@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một phiên bản cũ hơn của iTerm2 đã tạo kết nối Tích hợp SSH này và không ghi lại liệu các đối số ssh của nó có đến từ máy Mac này hay không. Một máy chủ độc hại có thể đã chọn chúng. Chỉ kết nối lại nếu bạn nhận ra các đối số này:\n\n%@"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧版 iTerm2 建立咗呢个 SSH 集成连接，但系冇记录佢嘅 ssh 参数系咪嚟自呢部 Mac。恶意主机可能拣咗呢啲参数。只有喺你认得呢啲参数嘅时候先好重新连接：\n\n%@"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "舊版 iTerm2 建立了這個 SSH 整合連線，但沒有記錄其 ssh 參數是否來自這部 Mac。惡意主機可能選擇了這些參數。只有在你認得這些參數時才重新連線：\n\n%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧版 iTerm2 建立了此 SSH 集成连接，但没有记录其 ssh 参数是否来自这台 Mac。恶意主机可能选择了这些参数。只有在你认得这些参数时才重新连接：\n\n%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "舊版 iTerm2 建立了這個 SSH 整合連線，但沒有記錄其 ssh 參數是否來自這部 Mac。惡意主機可能選擇了這些參數。只有在你認得這些參數時才重新連線：\n\n%@"
           }
         }
       }

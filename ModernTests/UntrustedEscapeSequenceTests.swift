@@ -19,6 +19,8 @@ import XCTest
 private final class TrustSpyDelegate: SpyingScreenDelegate {
     private(set) var willBeginSSHIntegrationCount = 0
     private(set) var beginSSHIntegrationCount = 0
+    // What conductor.sh would be told to repeat in its hook.
+    private(set) var sshHookNonces = [String]()
     private(set) var beginFramerRecoveryCount = 0
 
     override func screenWillBeginSSHIntegration() {
@@ -26,11 +28,13 @@ private final class TrustSpyDelegate: SpyingScreenDelegate {
     }
 
     override func screenBeginSSHIntegration(withToken token: String,
+                                            nonce: String,
                                             uniqueID: String,
                                             encodedBA: String,
                                             sshArgs: String,
                                             injectShellIntegration: Bool) {
         beginSSHIntegrationCount += 1
+        sshHookNonces.append(nonce)
     }
 
     override func screenBeginFramerRecovery(_ parentDepth: Int32) -> Bool {
@@ -76,7 +80,9 @@ final class UntrustedEscapeSequenceTests: XCTestCase {
         return reports
     }
 
-    private let it2sshInput = "\u{1b}]1337;it2ssh=token uniqueid encodedba sshargs\u{07}" +
+    // The token, unique ID, boolean args (base64), and ssh args (base64) that conductor.sh prints
+    // back in its hook.
+    private let it2sshInput = "\u{1b}]1337;it2ssh=token uniqueid Ym9vbA== ZXhhbXBsZS5jb20=\u{07}" +
         "\u{1b}]1337;SendConductor=v=3\u{07}"
 
     // OSC 134 with no SSH info: the depth is invalid, so recovery starts at depth -1.
@@ -111,17 +117,109 @@ final class UntrustedEscapeSequenceTests: XCTestCase {
         XCTAssertEqual(delegate.willBeginSSHIntegrationCount, 0)
     }
 
+    /// Binding needs a live secret, but an untrusted terminal mustn't take part in SSH
+    /// Integration at all.
+    func testIt2sshBindIsIgnoredWhenUntrusted() throws {
+        let server = try XCTUnwrap(SecretServer.instance)
+        let secret = "untrusted-\(UUID().uuidString)"
+        let key = "key-\(UUID().uuidString)"
+        server.addSecretForTesting(secret)
+        server.addBindKeyForTesting(key)
+        let (harness, _) = makeHarness(trusted: false)
+        _ = sendAndWaitForCursorReport(harness, osc1337("it2sshBind=\(key) \(secret) uniqueid Ym9vbA== ZXhhbXBsZS5jb20="))
+        XCTAssertEqual(server.claim(secret, arguments: "uniqueid Ym9vbA== ZXhhbXBsZS5jb20="), .claimed)
+    }
+
+    /// The control: a trusted terminal binds.
+    func testIt2sshBindBindsWhenTrusted() throws {
+        let server = try XCTUnwrap(SecretServer.instance)
+        let secret = "trusted-\(UUID().uuidString)"
+        let key = "key-\(UUID().uuidString)"
+        server.addSecretForTesting(secret)
+        server.addBindKeyForTesting(key)
+        let (harness, _) = makeHarness(trusted: true)
+        _ = sendAndWaitForCursorReport(harness, osc1337("it2sshBind=\(key) \(secret) uniqueid Ym9vbA== ZXhhbXBsZS5jb20="))
+        XCTAssertEqual(server.claim(secret, arguments: "uniqueid Ym9vbA== ZXhhbXBsZS5jb20="), .claimedWithBoundArguments)
+    }
+
     // MARK: - DCS 2000p (SSH conductor hook)
 
-    // token, it2ssh unique ID, boolean args (base64), separator, ssh args (base64).
-    private let sshHookInput = "\u{1b}P2000pnone uniqueid Ym9vbA== - ZXhhbXBsZS5jb20=\n"
+    // nonce, it2ssh unique ID, boolean args (base64), separator, ssh args (base64).
+    private func sshHookInput(nonce: String = "none") -> String {
+        return "\u{1b}P2000p\(nonce) uniqueid Ym9vbA== - ZXhhbXBsZS5jb20=\n"
+    }
+    private var sshHookInput: String { sshHookInput() }
 
-    /// Control: a trusted terminal hooks a conductor.
-    func testSSHHookStartsConductorWhenTrusted() {
+    /// it2ssh asks for the conductor, and returns the nonce conductor.sh is told to repeat.
+    private func sendConductor(_ harness: TerminalTestHarness, _ delegate: TrustSpyDelegate) -> String? {
+        _ = sendAndWaitForCursorReport(harness, it2sshInput)
+        return delegate.sshHookNonces.last
+    }
+
+    /// Control: a trusted terminal hooks the conductor it sent.
+    func testSSHHookStartsConductorWhenTrusted() throws {
+        let (harness, delegate) = makeHarness(trusted: true)
+        let nonce = try XCTUnwrap(sendConductor(harness, delegate))
+        harness.send(Array(sshHookInput(nonce: nonce).utf8))
+        harness.sync()
+        XCTAssertEqual(delegate.hookedSSHArgs.count, 1)
+    }
+
+    /// ANT-2026-8TEA19M4: printed text made the hook, and the conductor it started put the text's
+    /// ssh arguments where Split Pane and Duplicate Session run them. A hook must repeat what
+    /// this session sent conductor.sh, and the output that follows a refused hook is drawn.
+    func testSSHHookWithoutNonceIsRefused() {
         let (harness, delegate) = makeHarness(trusted: true)
         harness.send(Array(sshHookInput.utf8))
         harness.sync()
+        _ = sendAndWaitForCursorReport(harness, "after\r\n")
+        XCTAssertEqual(delegate.hookedSSHArgs, [])
+        XCTAssertTrue(harness.screen.compactLineDumpWithHistory().contains("after"),
+                      harness.screen.compactLineDumpWithHistory())
+    }
+
+    /// Text printed after a real hook can't repeat its nonce to start another conductor.
+    func testSSHHookNonceWorksOnce() throws {
+        let (harness, delegate) = makeHarness(trusted: true)
+        let nonce = try XCTUnwrap(sendConductor(harness, delegate))
+        harness.send(Array(sshHookInput(nonce: nonce).utf8))
+        harness.sync()
         XCTAssertEqual(delegate.hookedSSHArgs.count, 1)
+        // conductor.sh ends its hook.
+        harness.send(Array("\u{1b}]135;:unhook\u{1b}\\".utf8))
+        harness.sync()
+        harness.send(Array(sshHookInput(nonce: nonce).utf8))
+        harness.sync()
+        XCTAssertEqual(delegate.hookedSSHArgs.count, 1)
+        // The control: a new nonce hooks again, so the refusal above isn't the hook going unseen.
+        let second = try XCTUnwrap(sendConductor(harness, delegate))
+        harness.send(Array(sshHookInput(nonce: second).utf8))
+        harness.sync()
+        XCTAssertEqual(delegate.hookedSSHArgs.count, 2)
+    }
+
+    /// A server sees the nonce, since conductor.sh runs there, so it could print a hook that
+    /// repeats it with other ssh arguments, which Duplicate Session would run here. The hook must
+    /// repeat what conductor.sh was sent, and the nonce is used up either way.
+    func testSSHHookThatChangesTheArgumentsIsRefused() throws {
+        let (harness, delegate) = makeHarness(trusted: true)
+        let nonce = try XCTUnwrap(sendConductor(harness, delegate))
+        // base64 “-oProxyCommand=sh evil”
+        harness.send(Array("\u{1b}P2000p\(nonce) uniqueid Ym9vbA== - LW9Qcm94eUNvbW1hbmQ9c2ggZXZpbA==\n".utf8))
+        harness.sync()
+        XCTAssertEqual(delegate.hookedSSHArgs, [])
+        harness.send(Array(sshHookInput(nonce: nonce).utf8))
+        harness.sync()
+        XCTAssertEqual(delegate.hookedSSHArgs, [], "the nonce was used up")
+    }
+
+    /// Each SendConductor gets its own nonce.
+    func testEachConductorGetsANewNonce() {
+        let (harness, delegate) = makeHarness(trusted: true)
+        _ = sendConductor(harness, delegate)
+        _ = sendConductor(harness, delegate)
+        XCTAssertEqual(delegate.sshHookNonces.count, 2)
+        XCTAssertEqual(Set(delegate.sshHookNonces).count, 2)
     }
 
     /// An untrusted terminal must not start a conductor, which writes commands to the shell, and

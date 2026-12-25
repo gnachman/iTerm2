@@ -251,6 +251,8 @@ typedef struct {
     // Connections whose framer output must not start recovery because they were
     // abandoned (F-354, F-459).
     iTermFramerRecoveryRefusals *_framerRecoveryRefusals;
+
+    iTermSSHHookExpectations *_sshHookExpectations;
 }
 
 // A file whose payload is being discarded does not count: there is no download to abort.
@@ -519,6 +521,13 @@ static const int kMaxScreenRows = 4096;
     if (userInitiated || controlSequence) {
         [_delegate terminalRemoveProgramStatusRecords];
     }
+}
+
+- (iTermSSHHookExpectations *)sshHookExpectations {
+    if (!_sshHookExpectations) {
+        _sshHookExpectations = [[iTermSSHHookExpectations alloc] init];
+    }
+    return _sshHookExpectations;
 }
 
 - (void)refuseFramerRecoveryForChildrenOfConductorAtDepth:(int)parentDepth
@@ -3364,13 +3373,19 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             // this depth could start recovery again after a new connection hooks, but that
             // requires it to outlive the new connection's setup.
             // Untrusted output must not start a conductor either: it writes commands to the shell.
+            // Nor may a hook that doesn't repeat what this session sent conductor.sh, as printed
+            // text can make it too (ANT-2026-8TEA19M4).
             const BOOL untrusted = ![delegate terminalIsTrusted];
+            const BOOL unexpected = !untrusted && ![self.sshHookExpectations takeHookWithParameters:token.string ?: @""];
             if (untrusted ||
+                unexpected ||
                 (_framerRecoveryRefusals &&
                  ![_framerRecoveryRefusals shouldAcceptHookAsChildOfConductorAtDepth:parentDepth
                                                                      clientUniqueID:[iTermFramerRecoveryRefusals clientUniqueIDFromHookParameters:token.string]])) {
                 if (untrusted) {
                     RLog(@"Ignore an SSH hook because the terminal is not trusted");
+                } else if (unexpected) {
+                    RLog(@"Ignore an SSH hook that this session's conductor.sh didn't make, or that changed what it was sent");
                 } else {
                     RLog(@"Ignore a hook from an abandoned connection at parent depth %d", parentDepth);
                 }
@@ -4901,6 +4916,10 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
         // SendConductor types it into the shell.
         if ([_delegate terminalIsTrusted]) {
             [_delegate terminalBeginSSHIntegeration:value];
+        }
+    } else if ([key isEqualToString:@"it2sshBind"]) {
+        if ([_delegate terminalIsTrusted]) {
+            [_delegate terminalBindSSHIntegrationSecret:value];
         }
     } else if ([key isEqualToString:@"SendConductor"]) {
         if ([_delegate terminalIsTrusted]) {

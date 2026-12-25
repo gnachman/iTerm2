@@ -44,7 +44,7 @@ private final class RecordingConductorDelegate: NSObject, ConductorDelegate {
     func commands() -> [[String]] {
         var result = [[String]]()
         var args = [String]()
-        for line in written.components(separatedBy: "\n") {
+        for line in written.framerTTYLines {
             if !line.isEmpty {
                 if let last = args.last, last.hasSuffix("\\") {
                     args[args.count - 1] = String(last.dropLast()) + line

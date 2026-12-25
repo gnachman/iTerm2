@@ -3716,8 +3716,12 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     NSArray<iTermSSHReconnectionInfo *> *pendingJumps = nil;
     Profile *original = [[profile copy] autorelease];
     BOOL forceOldCWD = NO;
+    // Nil when the connection's it2ssh didn't run here: then this duplicates a local session.
     if (session.sshIdentity) {
-        NSArray<iTermSSHReconnectionInfo *> *sequence = session.sshCommandLineSequence;
+        [session settleUnknownSSHOriginAskingUser];
+    }
+    NSArray<iTermSSHReconnectionInfo *> *sequence = session.sshIdentity ? session.sshCommandLineSequence : nil;
+    if (sequence.count > 0) {
         if ([profile[KEY_CUSTOM_COMMAND] isEqualToString:kProfilePreferenceCommandTypeSSHValue]) {
             // SSH command type
             if (sequence[0].initialDirectory) {
@@ -3728,7 +3732,9 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
             // Local session in which the user ran it2ssh. Change to ssh profile to first host.
             assert(sequence.count > 0);
             profile[KEY_CUSTOM_COMMAND] = kProfilePreferenceCommandTypeSSHValue;
-            profile[KEY_COMMAND_LINE] = sequence[0].sshargs;
+            // The command line is an interpolated string, but these are ssh arguments to take
+            // literally. They came back from the remote conductor.
+            profile[KEY_COMMAND_LINE] = [sequence[0].sshargs stringByEscapingForInterpolatedString];
             if (sequence[0].initialDirectory) {
                 profile[KEY_CUSTOM_DIRECTORY] = @"Yes";
                 profile[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:sequence[0].initialDirectory];

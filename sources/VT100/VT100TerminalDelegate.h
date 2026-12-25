@@ -646,6 +646,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)terminalHandleIT2:(nullable NSString *)string depth:(int)depth;
 - (void)terminalUpdateEnv:(NSString *)value;
 - (void)terminalBeginSSHIntegeration:(nullable NSString *)args;
+// it2ssh on this Mac binds its arguments to its secret before running ssh: `args` is the key that
+// proves it's it2ssh (see -[iTermSecretServer bindSecret:key:arguments:]), the secret, and what
+// it2ssh= will carry after the secret.
+- (void)terminalBindSSHIntegrationSecret:(NSString *)args;
 - (void)terminalSendConductor:(NSString *)args;
 - (void)terminalEndSSH:(NSString *)uniqueID;
 - (void)terminalBeginFramerRecoveryForChildOfConductorAtDepth:(int)parentDepth;

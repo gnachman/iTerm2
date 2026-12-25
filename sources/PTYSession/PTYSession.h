@@ -1446,6 +1446,8 @@ webViewConfiguration:(nullable WKWebViewConfiguration *)webViewConfiguration
 
 // Show an announcement explaining why a restored session is an orphan.
 - (void)showOrphanAnnouncement;
+// Whether an ssh client runs in this session's job.
+- (BOOL)jobHasSSHClient;
 
 - (BOOL)hasAnnouncementWithIdentifier:(NSString *)identifier;
 
