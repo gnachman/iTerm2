@@ -448,6 +448,7 @@ NS_ASSUME_NONNULL_BEGIN
         const BOOL ok = (results & iTermJobManagerAttachResultsAttached) == iTermJobManagerAttachResultsAttached;
         if (ok) {
             [request.session cloneStateDidAttach];
+            [request.session programResumeDidAttach];
         }
         completion(ok);
         return;

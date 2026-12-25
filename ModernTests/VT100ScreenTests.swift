@@ -2511,6 +2511,13 @@ class FakeSession: NSObject, VT100ScreenDelegate {
         programStatusEvents.append("remove")
     }
 
+    /// OSC 7577 bodies delivered via screenReportProgramResume, in order.
+    var programResumeBodies = [String]()
+
+    func screenReportProgramResume(_ body: String) {
+        programResumeBodies.append(body)
+    }
+
     func screenProgressWasReset(withGeneration generation: Int) {
 
     }
