@@ -934,5 +934,64 @@ class BatchGateTest(unittest.TestCase):
         p = self.tool('cleanup', expect=3)
         self.assertIn('Baz', p.stderr)
 
+    def test_save_refuses_when_project_file_is_unmerged_in_index(self):
+        baz = self.make_unit('Baz')
+        qux = self.make_unit('Qux')
+        self.collect('Baz', baz)
+        # Baz and Qux touch adjacent lines in project.pbxproj, so applying Qux's
+        # full patch with --index --3way leaves project.pbxproj unmerged.
+        p = git(self.root, 'apply', '--index', '--3way', qux, check=False)
+        self.assertNotEqual(p.returncode, 0)
+        unmerged = git(self.root, 'diff', '--name-only', '--diff-filter=U').stdout.splitlines()
+        self.assertIn(PROJECT, unmerged)
+
+        p = self.tool('save', 'Qux', '--path', 'light', '--patch', qux, '--swap', UNITS['Qux']['swap'], expect=3)
+        self.assertIn('unmerged entries', p.stderr)
+        units_dir = os.path.join(self.root, 'tmp', 'units')
+        self.assertFalse(os.path.exists(os.path.join(units_dir, 'Qux.json')))
+        self.assertFalse(os.path.exists(os.path.join(units_dir, 'Qux.patch')))
+        self.assertEqual(self.state_of('Baz'), 'staged')
+
+        # Resolving project.pbxproj via HEAD + both swaps lets save, assemble, and land succeed.
+        git(self.root, 'checkout', 'HEAD', '--', PROJECT)
+        for name in ('Baz', 'Qux'):
+            run(self.root, sys.executable, SWAP, '--project', os.path.join(self.root, PROJECT),
+                *UNITS[name]['swap'].split())
+        git(self.root, 'add', PROJECT)
+        self.tool('save', 'Qux', '--path', 'light', '--patch', qux, '--swap', UNITS['Qux']['swap'])
+        self.tool('assemble', 'Baz', 'Qux')
+        self.land_batch('Baz', 'Qux')
+        project = git(self.root, 'show', 'HEAD:' + PROJECT).stdout
+        self.assertIn('Baz.swift', project)
+        self.assertIn('Qux.swift', project)
+
+    def test_save_refuses_when_shared_file_is_unmerged_and_keeps_earlier_unit_staged(self):
+        # Two units that touch only BRIDGE on adjacent lines: leaving BRIDGE
+        # unmerged must make save refuse the second unit before reconcile() can
+        # mis-mark the first unit absent from stage-1 index entries.
+        patches = []
+        for name, line in (('BridgeA', BRIDGE_LINES[4]), ('BridgeB', BRIDGE_LINES[5])):
+            lane = self.lane()
+            self.write(BRIDGE, self.bridge_edit(self.read(BRIDGE, root=lane), ('remove', line)), root=lane)
+            git(lane, 'add', BRIDGE)
+            patch = os.path.join(self.tmp, '%s.patch' % name)
+            with open(patch, 'w') as f:
+                f.write(git(lane, 'diff', '--cached', *(DIFF_FLAGS + ['HEAD'])).stdout)
+            patches.append(patch)
+
+        git(self.root, 'apply', '--index', patches[0])
+        self.tool('save', 'BridgeA', '--path', 'trivial', '--patch', patches[0])
+
+        p = git(self.root, 'apply', '--index', '--3way', patches[1], check=False)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn(BRIDGE, git(self.root, 'diff', '--name-only', '--diff-filter=U').stdout.splitlines())
+
+        p = self.tool('save', 'BridgeB', '--path', 'trivial', '--patch', patches[1], expect=3)
+        self.assertIn('unmerged entries', p.stderr)
+        units_dir = os.path.join(self.root, 'tmp', 'units')
+        self.assertFalse(os.path.exists(os.path.join(units_dir, 'BridgeB.json')))
+        self.assertFalse(os.path.exists(os.path.join(units_dir, 'BridgeB.patch')))
+        self.assertEqual(self.state_of('BridgeA'), 'staged')
+
 if __name__ == '__main__':
     unittest.main()
