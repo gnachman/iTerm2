@@ -4417,6 +4417,24 @@ static BOOL iTermStringIsASCIIDecimal(NSString *string) {
     }
 }
 
+- (void)terminalRefuseSSHIntegrationBinding:(NSString *)args {
+    NSArray<NSString *> *parts = [args componentsSeparatedByString:@" "];
+    if (parts.count < 3) {
+        RLog(@"Malformed it2ssh binding while untrusted");
+        return;
+    }
+    // Printed text can't know the key, so this can't be forged, and it's used up so it can't be
+    // repeated.
+    if (![[iTermSecretServer instance] forgoSecret:parts[1] key:parts[0]]) {
+        RLog(@"Ignore an it2ssh binding while untrusted: its key or secret is unknown or used");
+        return;
+    }
+    RLog(@"it2ssh on this Mac started, but SSH Integration is off because the terminal is not trusted");
+    [self addSideEffect:^(id<VT100ScreenDelegate>  _Nonnull delegate) {
+        [delegate screenDidRefuseSSHIntegrationForLocalIt2ssh];
+    } name:@"refuse ssh integration"];
+}
+
 - (void)terminalSendConductor:(NSString *)args {
     RLog(@"begin %@", RLogRedact(args, [NSString stringWithFormat:@"[%@ characters]", @(args.length)]));
     if (!_sshIntegrationFlags) {

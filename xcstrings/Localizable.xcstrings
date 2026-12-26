@@ -906808,6 +906808,270 @@
         }
       }
     },
+    "PTYSession.EndSSHConnectionButton" : {
+      "comment" : "Button that ends the ssh connection running in a session, by stopping its it2ssh and ssh processes",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finalitza la connexió"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončit spojení"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afslut forbindelse"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung beenden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Τερματισμός σύνδεσης"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Connection"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Connection"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Connection"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Connection"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Connection"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Connection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar conexión"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar conexión"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar conexión"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lopeta yhteys"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre fin à la connexion"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre fin à la connexion"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्शन समाप्त करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prekini vezu"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapcsolat bontása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akhiri Koneksi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina connessione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続を終了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결 종료"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamatkan Sambungan"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avslutt tilkobling"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinding beëindigen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zakończ połączenie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encerrar Conexão"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar ligação"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Închide conexiunea"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершить соединение"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukončiť spojenie"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prekini povezavo"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avsluta anslutning"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สิ้นสุดการเชื่อมต่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlantıyı Sonlandır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завершити з’єднання"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết thúc kết nối"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束连接"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束連線"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束連線"
+          }
+        }
+      }
+    },
     "PTYSession.EnterPassword" : {
       "comment" : "Button that confirms entering a password",
       "extractionState" : "extracted_with_value",
@@ -921976,7 +922240,7 @@
     },
     "PTYSession.ResumeSSHIntegrationInAdoptedJob" : {
       "comment" : "Body of a warning shown when a session that iTerm2 found running after a restart prints SSH Integration output that iTerm2 cannot match to a connection it knows",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -922234,6 +922498,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個工作階段輸出了 SSH 整合的內容，但 iTerm2 在重新啟動前沒有儲存其中任何 SSH 整合連線的資訊。如果你曾在這個工作階段執行 it2ssh，恢復即可取回連線。否則，這些輸出可能是為了誘使 iTerm2 在工作階段中輸入而印出的，所以不要恢復。"
+          }
+        }
+      }
+    },
+    "PTYSession.ResumeSSHIntegrationInAdoptedJobOrEnd" : {
+      "comment" : "Body of a warning shown when a session that iTerm2 found running after a restart prints SSH Integration output that iTerm2 cannot match to a connection it knows. “End Connection” is the title of one of the buttons.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta sessió ha mostrat sortida de la integració SSH, però l’iTerm2 no hi havia desat res sobre cap connexió d’integració SSH abans de reiniciar-se. Si vau executar it2ssh en aquesta sessió, reprendre-la recupera la connexió. Altrament, és possible que la sortida s’hagi mostrat per enganyar l’iTerm2 perquè escrigui a la sessió, així que no la reprengueu.\n\nUna connexió d’it2ssh que no es reprèn no respondrà al teclat. Per tancar-la, trieu Finalitza la connexió."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tato relace vypsala výstup integrace SSH, ale iTerm2 si o připojení integrace SSH v ní před svým restartem nic neuložil. Pokud jste v této relaci spustili it2ssh, obnovením se připojení vrátí. Jinak mohl být výstup vypsán proto, aby přiměl iTerm2 psát do relace, takže ji neobnovujte.\n\nSpojení it2ssh, které není obnoveno, nebude reagovat na psaní. Chcete-li ho místo toho zavřít, zvolte Ukončit spojení."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne session udskrev output fra SSH-integration, men iTerm2 gemte intet om en SSH-integrationsforbindelse i den, før iTerm2 blev genstartet. Hvis du kørte it2ssh i denne session, bringer genoptagelse forbindelsen tilbage. Ellers kan outputtet være udskrevet for at narre iTerm2 til at skrive i sessionen, så genoptag ikke.\n\nEn it2ssh-forbindelse, der ikke genoptages, reagerer ikke på indtastning. Vælg Afslut forbindelse for at lukke den i stedet."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Sitzung hat Ausgabe der SSH-Integration angezeigt, aber iTerm2 hatte vor seinem Neustart nichts über eine SSH-Integrationsverbindung darin gespeichert. Wenn Sie it2ssh in dieser Sitzung ausgeführt haben, stellt Fortsetzen die Verbindung wieder her. Andernfalls wurde die Ausgabe möglicherweise ausgegeben, um iTerm2 dazu zu bringen, in die Sitzung zu tippen. Setzen Sie dann nicht fort.\n\nEine it2ssh-Verbindung, die nicht fortgesetzt wird, reagiert nicht auf Eingaben. Um sie stattdessen zu schließen, wählen Sie „Verbindung beenden“."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η συνεδρία εμφάνισε έξοδο της ενσωμάτωσης SSH, αλλά το iTerm2 δεν αποθήκευσε τίποτα για σύνδεση ενσωμάτωσης SSH σε αυτήν πριν από την επανεκκίνησή του. Αν εκτελέσατε το it2ssh σε αυτή τη συνεδρία, η συνέχιση επαναφέρει τη σύνδεση. Διαφορετικά, η έξοδος μπορεί να εμφανίστηκε για να ξεγελάσει το iTerm2 ώστε να πληκτρολογήσει στη συνεδρία, οπότε μη συνεχίσετε.\n\nΜια σύνδεση it2ssh που δεν συνεχίζεται δεν θα ανταποκρίνεται στην πληκτρολόγηση. Για να την κλείσετε, επιλέξτε Τερματισμός σύνδεσης."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume.\n\nAn it2ssh connection that isn’t resumed won’t respond to typing. To close it instead, choose End Connection."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume.\n\nAn it2ssh connection that isn’t resumed won’t respond to typing. To close it instead, choose End Connection."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume.\n\nAn it2ssh connection that isn’t resumed won’t respond to typing. To close it instead, choose End Connection."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume.\n\nAn it2ssh connection that isn’t resumed won’t respond to typing. To close it instead, choose End Connection."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume.\n\nAn it2ssh connection that isn’t resumed won’t respond to typing. To close it instead, choose End Connection."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume.\n\nAn it2ssh connection that isn’t resumed won’t respond to typing. To close it instead, choose End Connection."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sesión mostró salida de la integración SSH, pero iTerm2 no guardó nada sobre una conexión de integración SSH en ella antes de reiniciarse. Si ejecutaste it2ssh en esta sesión, al reanudar se recupera la conexión. De lo contrario, es posible que la salida se haya mostrado para engañar a iTerm2 y que escriba en la sesión, así que no la reanudes.\n\nUna conexión de it2ssh que no se reanuda no responderá al teclado. Para cerrarla, elige Terminar conexión."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sesión mostró salida de la integración SSH, pero iTerm2 no guardó nada sobre una conexión de integración SSH en ella antes de reiniciarse. Si ejecutaste it2ssh en esta sesión, al reanudar se recupera la conexión. De lo contrario, es posible que la salida se haya mostrado para engañar a iTerm2 y que escriba en la sesión, así que no la reanudes.\n\nUna conexión de it2ssh que no se reanuda no responderá al teclado. Para cerrarla, elige Terminar conexión."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sesión mostró salida de la integración SSH, pero iTerm2 no guardó nada sobre una conexión de integración SSH en ella antes de reiniciarse. Si ejecutaste it2ssh en esta sesión, al reanudar se recupera la conexión. De lo contrario, es posible que la salida se haya mostrado para engañar a iTerm2 y que escriba en la sesión, así que no la reanudes.\n\nUna conexión de it2ssh que no se reanuda no responderá al teclado. Para cerrarla, elige Terminar conexión."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä istunto tulosti SSH-integraation tulostetta, mutta iTerm2 ei tallentanut siihen liittyvästä SSH-integraatioyhteydestä mitään ennen uudelleenkäynnistystään. Jos suoritit it2ssh:n tässä istunnossa, jatkaminen palauttaa yhteyden. Muussa tapauksessa tuloste on voitu tulostaa, jotta iTerm2 saataisiin kirjoittamaan istuntoon, joten älä jatka.\n\nJatkamaton it2ssh-yhteys ei reagoi näppäilyihin. Sulje se valitsemalla Lopeta yhteys."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session a affiché une sortie de l’intégration SSH, mais iTerm2 n’y avait rien enregistré concernant une connexion d’intégration SSH avant de redémarrer. Si vous avez lancé it2ssh dans cette session, la reprise rétablit la connexion. Sinon, la sortie a peut-être été affichée pour amener iTerm2 à taper dans la session : ne reprenez pas.\n\nUne connexion it2ssh qui n’est pas reprise ne répondra pas à la saisie. Pour la fermer, choisissez Mettre fin à la connexion."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session a affiché une sortie de l’intégration SSH, mais iTerm2 n’y avait rien enregistré concernant une connexion d’intégration SSH avant de redémarrer. Si vous avez lancé it2ssh dans cette session, la reprise rétablit la connexion. Sinon, la sortie a peut-être été affichée pour amener iTerm2 à taper dans la session : ne reprenez pas.\n\nUne connexion it2ssh qui n’est pas reprise ne répondra pas à la saisie. Pour la fermer, choisissez Mettre fin à la connexion."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सेशन ने SSH इंटीग्रेशन का आउटपुट प्रिंट किया, लेकिन iTerm2 ने रीस्टार्ट होने से पहले इसमें किसी SSH इंटीग्रेशन कनेक्शन के बारे में कुछ भी सेव नहीं किया था। यदि आपने इस सेशन में it2ssh चलाया था, तो फिर से शुरू करने पर कनेक्शन वापस आ जाता है। अन्यथा, हो सकता है कि आउटपुट iTerm2 को धोखा देकर सेशन में टाइप करवाने के लिए प्रिंट किया गया हो, इसलिए फिर से शुरू न करें।\n\nजो it2ssh कनेक्शन फिर से शुरू नहीं किया जाता, वह टाइपिंग का जवाब नहीं देगा। इसके बजाय इसे बंद करने के लिए कनेक्शन समाप्त करें चुनें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ova sesija ispisala je izlaz SSH integracije, ali iTerm2 prije ponovnog pokretanja nije u njoj spremio ništa o vezi SSH integracije. Ako ste pokrenuli it2ssh u ovoj sesiji, nastavljanjem se veza vraća. U suprotnom je izlaz možda ispisan kako bi iTerm2 bio naveden da tipka u sesiju, pa nemojte nastaviti.\n\nVeza it2ssh koja se ne nastavi neće reagirati na tipkanje. Da biste je umjesto toga zatvorili, odaberite Prekini vezu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a munkamenet SSH-integrációs kimenetet írt ki, de az iTerm2 az újraindulása előtt semmit sem mentett benne SSH-integrációs kapcsolatról. Ha az it2ssh-t ebben a munkamenetben futtatta, a folytatás visszaállítja a kapcsolatot. Ellenkező esetben a kimenetet lehet, hogy azért írták ki, hogy az iTerm2-t a munkamenetbe való gépelésre vegyék rá, ezért ne folytassa.\n\nA nem folytatott it2ssh-kapcsolat nem reagál a gépelésre. A bezárásához válassza a Kapcsolat bontása lehetőséget."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi ini mencetak output dari Integrasi SSH, tetapi iTerm2 tidak menyimpan apa pun tentang koneksi Integrasi SSH di dalamnya sebelum dimulai ulang. Jika Anda menjalankan it2ssh di sesi ini, melanjutkan akan memulihkan koneksi. Jika tidak, output mungkin dicetak untuk mengelabui iTerm2 agar mengetik ke sesi, jadi jangan lanjutkan.\n\nKoneksi it2ssh yang tidak dilanjutkan tidak akan merespons ketikan. Untuk menutupnya, pilih Akhiri Koneksi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa sessione ha stampato output dell’integrazione SSH, ma iTerm2 non vi aveva salvato nulla su una connessione di integrazione SSH prima di riavviarsi. Se hai eseguito it2ssh in questa sessione, riprendendo la connessione viene ripristinata. Altrimenti, l’output potrebbe essere stato stampato per indurre iTerm2 a digitare nella sessione, quindi non riprendere.\n\nUna connessione it2ssh che non viene ripresa non risponderà alla digitazione. Per chiuderla, scegli Termina connessione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションがSSH統合の出力を表示しましたが、iTerm2は再起動前にこのセッションのSSH統合の接続について何も保存していませんでした。このセッションでit2sshを実行していた場合は、再開すると接続が戻ります。そうでない場合、この出力はiTerm2にセッションへ入力させるために表示された可能性があるため、再開しないでください。\n\n再開しない it2ssh 接続はキー入力に応答しません。代わりに閉じるには、「接続を終了」を選択してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 세션이 SSH 통합 출력을 표시했지만 iTerm2는 재시작하기 전에 이 세션의 SSH 통합 연결에 대해 아무것도 저장하지 않았습니다. 이 세션에서 it2ssh를 실행했다면 재개하면 연결이 복원됩니다. 그렇지 않다면 이 출력은 iTerm2가 세션에 입력하도록 속이기 위해 표시되었을 수 있으므로 재개하지 마십시오.\n\n재개하지 않은 it2ssh 연결은 입력에 응답하지 않습니다. 대신 닫으려면 연결 종료를 선택하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi ini mencetak output daripada Integrasi SSH, tetapi iTerm2 tidak menyimpan apa-apa tentang sambungan Integrasi SSH di dalamnya sebelum ia dimulakan semula. Jika anda menjalankan it2ssh dalam sesi ini, menyambung semula akan memulihkan sambungan. Jika tidak, output itu mungkin dicetak untuk memperdaya iTerm2 supaya menaip ke dalam sesi, jadi jangan sambung semula.\n\nSambungan it2ssh yang tidak disambung semula tidak akan bertindak balas kepada taipan. Untuk menutupnya, pilih Tamatkan Sambungan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne økten skrev ut utdata fra SSH-integrasjon, men iTerm2 lagret ingenting om en SSH-integrasjonstilkobling i den før iTerm2 ble startet på nytt. Hvis du kjørte it2ssh i denne økten, gjenoppretter gjenopptakelse tilkoblingen. Ellers kan utdataene ha blitt skrevet ut for å lure iTerm2 til å skrive i økten, så ikke gjenoppta.\n\nEn it2ssh-tilkobling som ikke gjenopptas, reagerer ikke på skriving. Velg Avslutt tilkobling for å lukke den i stedet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze sessie gaf uitvoer van SSH-integratie weer, maar iTerm2 had vóór het herstarten niets over een SSH-integratieverbinding erin bewaard. Als je it2ssh in deze sessie hebt uitgevoerd, wordt de verbinding hersteld als je hervat. Anders is de uitvoer mogelijk weergegeven om iTerm2 te laten typen in de sessie, dus hervat dan niet.\n\nEen it2ssh-verbinding die niet wordt hervat, reageert niet op typen. Kies Verbinding beëindigen om haar in plaats daarvan te sluiten."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta sesja wyświetliła dane wyjściowe integracji SSH, ale iTerm2 przed ponownym uruchomieniem nie zapisał w niej niczego o połączeniu integracji SSH. Jeśli uruchomiono it2ssh w tej sesji, wznowienie przywróci połączenie. W przeciwnym razie dane wyjściowe mogły zostać wyświetlone, aby nakłonić iTerm2 do pisania w sesji, więc nie wznawiaj.\n\nPołączenie it2ssh, które nie zostanie wznowione, nie będzie reagować na pisanie. Aby je zamknąć, wybierz Zakończ połączenie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sessão exibiu saída da Integração SSH, mas o iTerm2 não salvou nada sobre uma conexão de Integração SSH nela antes de reiniciar. Se você executou o it2ssh nesta sessão, retomar traz a conexão de volta. Caso contrário, a saída pode ter sido exibida para induzir o iTerm2 a digitar na sessão, então não retome.\n\nUma conexão do it2ssh que não for retomada não responderá à digitação. Para fechá-la, escolha Encerrar Conexão."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sessão apresentou saída da Integração SSH, mas o iTerm2 não guardou nada sobre uma ligação de Integração SSH nela antes de reiniciar. Se executou o it2ssh nesta sessão, retomar repõe a ligação. Caso contrário, a saída pode ter sido apresentada para levar o iTerm2 a escrever na sessão, por isso não retome.\n\nUma ligação do it2ssh que não seja retomada não responderá à escrita. Para a fechar, escolha Terminar ligação."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Această sesiune a afișat ieșire de la integrarea SSH, dar iTerm2 nu a salvat nimic despre o conexiune de integrare SSH în ea înainte de a reporni. Dacă ați rulat it2ssh în această sesiune, reluarea readuce conexiunea. Altfel, este posibil ca ieșirea să fi fost afișată pentru a păcăli iTerm2 să tasteze în sesiune, așa că nu reluați.\n\nO conexiune it2ssh care nu este reluată nu va răspunde la tastare. Pentru a o închide, alegeți Închide conexiunea."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот сеанс вывел данные интеграции SSH, но до перезапуска iTerm2 не сохранил в нём никаких сведений о подключении интеграции SSH. Если вы запускали it2ssh в этом сеансе, возобновление вернёт подключение. В противном случае эти данные могли быть выведены, чтобы заставить iTerm2 печатать в сеансе, поэтому не возобновляйте.\n\nСоединение it2ssh, которое не возобновлено, не будет реагировать на ввод. Чтобы закрыть его, выберите «Завершить соединение»."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Táto relácia vypísala výstup integrácie SSH, ale iTerm2 si o pripojení integrácie SSH v nej pred svojím reštartom nič neuložil. Ak ste v tejto relácii spustili it2ssh, obnovením sa pripojenie vráti. Inak mohol byť výstup vypísaný preto, aby prinútil iTerm2 písať do relácie, takže ju neobnovujte.\n\nSpojenie it2ssh, ktoré sa neobnoví, nebude reagovať na písanie. Ak ho chcete namiesto toho zavrieť, vyberte Ukončiť spojenie."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta seja je izpisala izhod integracije SSH, vendar iTerm2 pred ponovnim zagonom v njej ni shranil ničesar o povezavi integracije SSH. Če ste it2ssh zagnali v tej seji, nadaljevanje vrne povezavo. Sicer je bil izhod morda izpisan, da bi iTerm2 zavedel v tipkanje v sejo, zato ne nadaljujte.\n\nPovezava it2ssh, ki ni nadaljevana, se ne bo odzivala na tipkanje. Če jo želite namesto tega zapreti, izberite Prekini povezavo."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här sessionen skrev ut utdata från SSH-integrering, men iTerm2 sparade ingenting om någon SSH-integreringsanslutning i den innan iTerm2 startades om. Om du körde it2ssh i den här sessionen återställs anslutningen när du återupptar. Annars kan utdata ha skrivits ut för att lura iTerm2 att skriva i sessionen, så återuppta inte.\n\nEn it2ssh-anslutning som inte återupptas reagerar inte på inmatning. Välj Avsluta anslutning för att stänga den i stället."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชันนี้แสดงผลลัพธ์จากการผสานรวม SSH แต่ iTerm2 ไม่ได้บันทึกข้อมูลใดๆ เกี่ยวกับการเชื่อมต่อการผสานรวม SSH ในเซสชันนี้ก่อนที่จะรีสตาร์ท หากคุณเรียกใช้ it2ssh ในเซสชันนี้ การดำเนินการต่อจะนำการเชื่อมต่อกลับมา มิฉะนั้น ผลลัพธ์อาจถูกแสดงเพื่อหลอกให้ iTerm2 พิมพ์ลงในเซสชัน ดังนั้นอย่าดำเนินการต่อ\n\nการเชื่อมต่อ it2ssh ที่ไม่ได้ดำเนินการต่อจะไม่ตอบสนองต่อการพิมพ์ หากต้องการปิดแทน ให้เลือก สิ้นสุดการเชื่อมต่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oturum SSH Entegrasyonu çıktısı yazdırdı, ancak iTerm2 yeniden başlatılmadan önce bu oturumda bir SSH Entegrasyonu bağlantısı hakkında hiçbir şey kaydetmedi. Bu oturumda it2ssh çalıştırdıysanız, sürdürmek bağlantıyı geri getirir. Aksi takdirde çıktı, iTerm2’yi oturuma yazmaya kandırmak için yazdırılmış olabilir, bu yüzden sürdürmeyin.\n\nSürdürülmeyen bir it2ssh bağlantısı yazmaya yanıt vermez. Bunun yerine kapatmak için Bağlantıyı Sonlandır’ı seçin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей сеанс вивів дані інтеграції SSH, але до перезапуску iTerm2 не зберіг у ньому жодних відомостей про підключення інтеграції SSH. Якщо ви запускали it2ssh у цьому сеансі, відновлення поверне підключення. Інакше ці дані могли бути виведені, щоб змусити iTerm2 друкувати в сеансі, тому не відновлюйте.\n\nЗ’єднання it2ssh, яке не відновлено, не реагуватиме на введення. Щоб закрити його, виберіть «Завершити з’єднання»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên này đã in đầu ra từ Tích hợp SSH, nhưng iTerm2 không lưu gì về kết nối Tích hợp SSH nào trong đó trước khi khởi động lại. Nếu bạn đã chạy it2ssh trong phiên này, tiếp tục sẽ khôi phục kết nối. Nếu không, đầu ra có thể đã được in ra để lừa iTerm2 gõ vào phiên, vì vậy đừng tiếp tục.\n\nKết nối it2ssh không được tiếp tục sẽ không phản hồi khi gõ phím. Để đóng nó, hãy chọn Kết thúc kết nối."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "呢个会话输出咗 SSH 集成嘅内容，但系 iTerm2 重新启动之前冇喺入面保存任何 SSH 集成连接嘅资料。如果你喺呢个会话运行过 it2ssh，恢复就会将连接带返嚟。否则，呢啲输出可能系为咗骗 iTerm2 喺会话入面打字而输出嘅，所以唔好恢复。\n\n冇恢复嘅 it2ssh 连接唔会回应键盘输入。如果想关闭佢，请拣“结束连接”。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個工作階段輸出了 SSH 整合的內容，但 iTerm2 在重新啟動前沒有儲存其中任何 SSH 整合連線的資訊。如果你曾在這個工作階段執行 it2ssh，恢復即可取回連線。否則，這些輸出可能是為了誘使 iTerm2 在工作階段中輸入而印出的，所以不要恢復。\n\n未恢復的 it2ssh 連線不會回應鍵盤輸入。如要將其關閉，請選擇「結束連線」。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话输出了 SSH 集成的内容，但 iTerm2 在重新启动前没有保存其中任何 SSH 集成连接的信息。如果你在此会话中运行过 it2ssh，恢复即可找回连接。否则，这些输出可能是为了诱使 iTerm2 在会话中输入而打印的，因此不要恢复。\n\n未恢复的 it2ssh 连接不会响应键盘输入。若要将其关闭，请选择“结束连接”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這個工作階段輸出了 SSH 整合的內容，但 iTerm2 在重新啟動前沒有儲存其中任何 SSH 整合連線的資訊。如果你曾在這個工作階段執行 it2ssh，恢復即可取回連線。否則，這些輸出可能是為了誘使 iTerm2 在工作階段中輸入而印出的，所以不要恢復。\n\n未恢復的 it2ssh 連線不會回應鍵盤輸入。若要將其關閉，請選擇「結束連線」。"
           }
         }
       }
@@ -924346,6 +924874,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSH 整合無法啟動，因為 iTerm2 無法讀取傳給 it2ssh 的引數。請使用 ssh 在不使用 SSH 整合的情況下連線。"
+          }
+        }
+      }
+    },
+    "PTYSession.SSHIntegrationOffForIt2ssh" : {
+      "comment" : "Shown in a session where it2ssh was run while the advanced setting “Disable potentially insecure escape sequences” is on, which turns SSH Integration off.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La integració SSH està desactivada perquè “Desactiva les seqüències d’escapament potencialment insegures” està activat a Configuració > Avançat, així que it2ssh no pot acabar de connectar-se i aquesta sessió deixarà de respondre al teclat. Finalitzeu la connexió per recuperar l’intèrpret d’ordres, o desactiveu aquest ajust i torneu a executar it2ssh."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrace SSH je vypnutá, protože je v Nastavení > Pokročilé zapnuto „Vypnout potenciálně nezabezpečené escape sekvence“, takže it2ssh nemůže dokončit připojení a tato relace přestane reagovat na psaní. Ukončete spojení, abyste získali zpět svůj shell, nebo toto nastavení vypněte a spusťte it2ssh znovu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integration er slået fra, fordi “Slå potentielt usikre escapesekvenser fra” er slået til under Indstillinger > Avanceret, så it2ssh kan ikke fuldføre forbindelsen, og denne session holder op med at reagere på indtastning. Afslut forbindelsen for at få din shell tilbage, eller slå indstillingen fra, og kør it2ssh igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die SSH-Integration ist deaktiviert, weil „Potenziell unsichere Escape-Sequenzen deaktivieren“ in Einstellungen > Erweitert aktiviert ist. Daher kann it2ssh die Verbindung nicht fertig aufbauen, und diese Sitzung reagiert nicht mehr auf Eingaben. Beenden Sie die Verbindung, um Ihre Shell zurückzubekommen, oder deaktivieren Sie diese Einstellung und führen Sie it2ssh erneut aus."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η ενσωμάτωση SSH είναι απενεργοποιημένη επειδή η επιλογή «Απενεργοποίηση δυνητικά ανασφαλών ακολουθιών διαφυγής» είναι ενεργή στις Ρυθμίσεις > Για προχωρημένους, οπότε το it2ssh δεν μπορεί να ολοκληρώσει τη σύνδεση και αυτή η συνεδρία θα σταματήσει να ανταποκρίνεται στην πληκτρολόγηση. Τερματίστε τη σύνδεση για να επιστρέψετε στο κέλυφός σας ή απενεργοποιήστε αυτή τη ρύθμιση και εκτελέστε ξανά το it2ssh."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so it2ssh can’t finish connecting and this session will stop responding to typing. End the connection to get your shell back, or turn that setting off and run it2ssh again."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so it2ssh can’t finish connecting and this session will stop responding to typing. End the connection to get your shell back, or turn that setting off and run it2ssh again."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so it2ssh can’t finish connecting and this session will stop responding to typing. End the connection to get your shell back, or turn that setting off and run it2ssh again."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so it2ssh can’t finish connecting and this session will stop responding to typing. End the connection to get your shell back, or turn that setting off and run it2ssh again."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so it2ssh can’t finish connecting and this session will stop responding to typing. End the connection to get your shell back, or turn that setting off and run it2ssh again."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so it2ssh can’t finish connecting and this session will stop responding to typing. End the connection to get your shell back, or turn that setting off and run it2ssh again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La integración SSH está desactivada porque “Desactivar las secuencias de escape potencialmente inseguras” está activado en Ajustes > Avanzado, así que it2ssh no puede terminar de conectarse y esta sesión dejará de responder al teclado. Termina la conexión para recuperar tu shell, o desactiva ese ajuste y vuelve a ejecutar it2ssh."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La integración SSH está desactivada porque “Desactivar las secuencias de escape potencialmente inseguras” está activado en Ajustes > Avanzado, así que it2ssh no puede terminar de conectarse y esta sesión dejará de responder al teclado. Termina la conexión para recuperar tu shell, o desactiva ese ajuste y vuelve a ejecutar it2ssh."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La integración SSH está desactivada porque “Desactivar las secuencias de escape potencialmente inseguras” está activado en Ajustes > Avanzado, así que it2ssh no puede terminar de conectarse y esta sesión dejará de responder al teclado. Termina la conexión para recuperar tu shell, o desactiva ese ajuste y vuelve a ejecutar it2ssh."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integraatio on pois käytöstä, koska ”Poista mahdollisesti turvattomat escape-sarjat käytöstä” on päällä kohdassa Asetukset > Lisäasetukset, joten it2ssh ei voi viimeistellä yhteyttä ja tämä istunto lakkaa reagoimasta näppäilyihin. Lopeta yhteys saadaksesi komentotulkin takaisin, tai poista asetus käytöstä ja suorita it2ssh uudelleen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’intégration SSH est désactivée, car « Désactiver les séquences d’échappement potentiellement non sûres » est activé dans Réglages > Avancé : it2ssh ne peut donc pas terminer la connexion et cette session ne répondra plus à la saisie. Mettez fin à la connexion pour retrouver votre shell, ou désactivez ce réglage et relancez it2ssh."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’intégration SSH est désactivée, car « Désactiver les séquences d’échappement potentiellement non sûres » est activé dans Réglages > Avancé : it2ssh ne peut donc pas terminer la connexion et cette session ne répondra plus à la saisie. Mettez fin à la connexion pour retrouver votre shell, ou désactivez ce réglage et relancez it2ssh."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH इंटीग्रेशन बंद है क्योंकि सेटिंग्स > उन्नत में “संभावित रूप से असुरक्षित एस्केप सीक्वेंस अक्षम करें” चालू है, इसलिए it2ssh कनेक्ट होना पूरा नहीं कर सकता और यह सत्र टाइपिंग का जवाब देना बंद कर देगा। अपना शेल वापस पाने के लिए कनेक्शन समाप्त करें, या वह सेटिंग बंद करके it2ssh फिर से चलाएँ।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH integracija je isključena jer je u Postavke > Napredno uključeno „Onemogući potencijalno nesigurne escape sekvence”, pa it2ssh ne može dovršiti povezivanje i ova sesija prestat će reagirati na tipkanje. Prekinite vezu da biste vratili svoju ljusku ili isključite tu postavku i ponovno pokrenite it2ssh."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az SSH-integráció ki van kapcsolva, mert a Beállítások > Speciális alatt be van kapcsolva „A potenciálisan nem biztonságos escape-szekvenciák letiltása”, így az it2ssh nem tudja befejezni a kapcsolódást, és ez a munkamenet nem fog reagálni a gépelésre. Bontsa a kapcsolatot, hogy visszakapja a shellt, vagy kapcsolja ki a beállítást, és futtassa újra az it2ssh-t."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrasi SSH nonaktif karena “Nonaktifkan urutan escape yang berpotensi tidak aman” aktif di Pengaturan > Lanjutan, sehingga it2ssh tidak dapat menyelesaikan koneksi dan sesi ini akan berhenti merespons ketikan. Akhiri koneksi untuk mendapatkan shell Anda kembali, atau nonaktifkan pengaturan itu dan jalankan it2ssh lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’integrazione SSH è disattivata perché “Disabilita le sequenze di escape potenzialmente non sicure” è attivo in Impostazioni > Avanzate, quindi it2ssh non può completare la connessione e questa sessione smetterà di rispondere alla digitazione. Termina la connessione per riavere la shell, oppure disattiva l’impostazione ed esegui di nuovo it2ssh."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定 > 詳細」で「安全性に問題がある可能性のあるエスケープシーケンスを無効にします」がオンになっているため、SSH 統合はオフです。そのため it2ssh は接続を完了できず、このセッションはキー入力に応答しなくなります。接続を終了してシェルに戻るか、この設定をオフにしてから it2ssh を再実行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 > 고급에서 “잠재적으로 안전하지 않은 이스케이프 시퀀스 비활성화”가 켜져 있어 SSH 통합이 꺼져 있습니다. 따라서 it2ssh가 연결을 완료할 수 없으며 이 세션은 입력에 응답하지 않게 됩니다. 셸로 돌아가려면 연결을 종료하거나, 해당 설정을 끄고 it2ssh를 다시 실행하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrasi SSH dimatikan kerana “Nyahdayakan jujukan escape yang berpotensi tidak selamat” dihidupkan dalam Tetapan > Lanjutan, jadi it2ssh tidak dapat menyelesaikan sambungan dan sesi ini akan berhenti bertindak balas kepada taipan. Tamatkan sambungan untuk mendapatkan semula shell anda, atau matikan tetapan itu dan jalankan it2ssh sekali lagi."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integrasjon er slått av fordi «Deaktiver potensielt usikre escape-sekvenser» er slått på i Innstillinger > Avansert, så it2ssh kan ikke fullføre tilkoblingen, og denne økten slutter å reagere på skriving. Avslutt tilkoblingen for å få skallet ditt tilbake, eller slå av innstillingen og kjør it2ssh på nytt."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integratie staat uit omdat “Schakel mogelijk onveilige escapereeksen uit” aan staat in Instellingen > Geavanceerd, dus it2ssh kan het verbinden niet afronden en deze sessie reageert niet meer op typen. Beëindig de verbinding om je shell terug te krijgen, of zet die instelling uit en voer it2ssh opnieuw uit."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integracja SSH jest wyłączona, ponieważ w Ustawienia > Zaawansowane włączono „Wyłącz potencjalnie niebezpieczne sekwencje ucieczki”, więc it2ssh nie może dokończyć łączenia, a ta sesja przestanie reagować na pisanie. Zakończ połączenie, aby odzyskać powłokę, albo wyłącz to ustawienie i uruchom it2ssh ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Integração SSH está desativada porque “Desativar sequências de escape potencialmente inseguras” está ativado em Ajustes > Avançado, então o it2ssh não consegue concluir a conexão e esta sessão deixará de responder à digitação. Encerre a conexão para recuperar seu shell, ou desative esse ajuste e execute o it2ssh novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Integração SSH está desativada porque “Desativar sequências de escape potencialmente inseguras” está ativado em Definições > Avançado, pelo que o it2ssh não consegue concluir a ligação e esta sessão deixará de responder à escrita. Termine a ligação para recuperar a sua shell, ou desative essa definição e execute o it2ssh novamente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrarea SSH este dezactivată deoarece „Dezactivează secvențele escape potențial nesigure” este activat în Configurări > Avansat, așa că it2ssh nu poate finaliza conectarea și această sesiune nu va mai răspunde la tastare. Închideți conexiunea pentru a reveni la shell sau dezactivați configurarea și rulați din nou it2ssh."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Интеграция SSH отключена, потому что в Настройках > Дополнительно включён параметр «Отключить потенциально небезопасные управляющие последовательности», поэтому it2ssh не может завершить подключение, и этот сеанс перестанет реагировать на ввод. Завершите соединение, чтобы вернуться в оболочку, или отключите этот параметр и снова запустите it2ssh."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrácia SSH je vypnutá, pretože v Nastaveniach > Pokročilé je zapnuté „Vypnúť potenciálne nebezpečné escape sekvencie“, takže it2ssh nemôže dokončiť pripojenie a táto relácia prestane reagovať na písanie. Ukončite spojenie, aby ste získali späť svoj shell, alebo toto nastavenie vypnite a spustite it2ssh znova."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integracija SSH je izklopljena, ker je v Nastavitve > Napredno vklopljeno »Onemogoči potencialno nevarna ubežna zaporedja«, zato it2ssh ne more dokončati povezovanja in ta seja se ne bo več odzivala na tipkanje. Prekinite povezavo, da dobite lupino nazaj, ali izklopite to nastavitev in znova zaženite it2ssh."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integrering är avstängd eftersom ”Avaktivera potentiellt osäkra escapesekvenser” är påslaget i Inställningar > Avancerat, så it2ssh kan inte slutföra anslutningen och den här sessionen slutar reagera på inmatning. Avsluta anslutningen för att få tillbaka ditt skal, eller stäng av inställningen och kör it2ssh igen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การผสานรวม SSH ปิดอยู่เนื่องจากเปิด “ปิดใช้งานลำดับ escape ที่อาจไม่ปลอดภัย” ไว้ใน การตั้งค่า > ขั้นสูง it2ssh จึงเชื่อมต่อให้เสร็จไม่ได้และเซสชันนี้จะหยุดตอบสนองต่อการพิมพ์ สิ้นสุดการเชื่อมต่อเพื่อกลับไปยังเชลล์ของคุณ หรือปิดการตั้งค่านั้นแล้วเรียกใช้ it2ssh อีกครั้ง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar > Gelişmiş bölümünde “Güvenli olmayabilecek kaçış dizilerini devre dışı bırak” açık olduğu için SSH Entegrasyonu kapalı; bu nedenle it2ssh bağlanmayı tamamlayamaz ve bu oturum yazmaya yanıt vermeyi bırakır. Kabuğunuza geri dönmek için bağlantıyı sonlandırın ya da bu ayarı kapatıp it2ssh’ı yeniden çalıştırın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інтеграцію SSH вимкнено, бо в Параметри > Додатково ввімкнено «Вимкнути потенційно небезпечні escape-послідовності», тож it2ssh не може завершити підключення, і цей сеанс перестане реагувати на введення. Завершіть з’єднання, щоб повернутися до оболонки, або вимкніть цей параметр і знову запустіть it2ssh."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tích hợp SSH đang tắt vì “Tắt các chuỗi thoát có thể không an toàn” đang bật trong Cài đặt > Nâng cao, nên it2ssh không thể hoàn tất kết nối và phiên này sẽ ngừng phản hồi khi gõ phím. Hãy kết thúc kết nối để quay lại shell của bạn, hoặc tắt cài đặt đó và chạy lại it2ssh."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 集成已经关咗，因为“设定 > 进阶”入面开咗“停用可能不安全的转义序列”，所以 it2ssh 完成唔到连接，呢个会话会唔再回应键盘输入。请结束连接返去你嘅 shell，或者关咗嗰个设定再重新运行 it2ssh。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由於「設定 > 進階」中開啟了「停用可能不安全的跳脫序列」，SSH 整合已關閉，因此 it2ssh 無法完成連線，此工作階段將不再回應鍵盤輸入。請結束連線以返回你的 shell，或關閉該設定後重新執行 it2ssh。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 集成已关闭，因为“设置 > 高级”中开启了“禁用可能不安全的转义序列”，所以 it2ssh 无法完成连接，此会话将不再响应键盘输入。请结束连接以返回你的 shell，或关闭该设置后重新运行 it2ssh。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由於「設定 > 進階」中開啟了「停用可能不安全的跳脫序列」，SSH 整合已關閉，因此 it2ssh 無法完成連線，此工作階段將不再回應鍵盤輸入。請結束連線以返回你的 shell，或關閉該設定後重新執行 it2ssh。"
           }
         }
       }

@@ -23368,6 +23368,10 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
     return count;
 }
 
+- (void)screenDidRefuseSSHIntegrationForLocalIt2ssh {
+    [self announceSSHIntegrationIsOffForIt2ssh];
+}
+
 - (void)screenWillBeginSSHIntegration {
     _connectingSSH = YES;
     [_queuedConnectingSSH release];
@@ -23589,15 +23593,24 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 }
 
 - (void)askToBeginFramerRecoveryWithoutConductor {
-    const BOOL resume = self.isTmuxClient ? [self userAgreesToResumeSSHIntegrationInTmuxPane] : [self userAgreesToResumeSSHIntegrationInAdoptedJob];
+    iTermResumeSSHIntegrationChoice choice;
+    if (self.isTmuxClient) {
+        choice = [self userAgreesToResumeSSHIntegrationInTmuxPane] ? iTermResumeSSHIntegrationChoiceResume : iTermResumeSSHIntegrationChoiceDontResume;
+    } else {
+        choice = [self userChoiceToResumeSSHIntegrationInAdoptedJob];
+    }
     _offeringFramerRecoveryWithoutConductor = NO;
     if (_exited || _conductor) {
         return;
     }
-    if (!resume) {
-        RLog(@"The user declined to resume ssh integration in a session with no conductor");
+    if (choice != iTermResumeSSHIntegrationChoiceResume) {
+        RLog(@"The user declined to resume ssh integration in a session with no conductor. End it: %@",
+             @(choice == iTermResumeSSHIntegrationChoiceEndConnection));
         // Until a connection hooks, so that its output doesn't ask again.
         [self refuseFramerRecoveryForConnectionWhoseSSHEnded:@[]];
+        if (choice == iTermResumeSSHIntegrationChoiceEndConnection) {
+            [self endSSHClientProcesses];
+        }
         return;
     }
     _framerRecoveryWithoutConductorApproved = YES;

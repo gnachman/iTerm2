@@ -51,9 +51,16 @@ private final class WriteCapturingSession: PTYSession {
     }
 
     var adoptedJobQuestions = 0
-    override func userAgreesToResumeSSHIntegrationInAdoptedJob() -> Bool {
+    // Overrides agreesToResumeSSHIntegration for an adopted job.
+    var adoptedJobChoice: iTermResumeSSHIntegrationChoice?
+    override func userChoiceToResumeSSHIntegrationInAdoptedJob() -> iTermResumeSSHIntegrationChoice {
         adoptedJobQuestions += 1
-        return agreesToResumeSSHIntegration
+        return adoptedJobChoice ?? (agreesToResumeSSHIntegration ? .resume : .dontResume)
+    }
+
+    var endSSHClientProcessesCount = 0
+    override func endSSHClientProcesses() {
+        endSSHClientProcessesCount += 1
     }
 
     var pretendsJobHasSSHClient = false
@@ -438,6 +445,32 @@ final class SSHAbandonedConductorRecoveryTests: XCTestCase {
         send(autopollReport(id: "9002"))
         runMainQueue()
         XCTAssertEqual(session.adoptedJobQuestions, 1, "doesn't ask again")
+        assertRecoveryNotStarted()
+    }
+
+    // F-vm2-08: an it2ssh that isn't resumed ignores typing, so the user may end it instead.
+    func testFramerOutputInAdoptedJobEndsTheConnectionWhenTheUserChoosesTo() {
+        session.showOrphanAnnouncement()
+        session.pretendsJobHasSSHClient = true
+        session.adoptedJobChoice = .endConnection
+        send(autopollReport(id: "9001"))
+        runMainQueue()
+        XCTAssertEqual(session.adoptedJobQuestions, 1)
+        XCTAssertEqual(session.endSSHClientProcessesCount, 1)
+        send(autopollReport(id: "9002"))
+        runMainQueue()
+        XCTAssertEqual(session.adoptedJobQuestions, 1, "doesn't ask again")
+        assertRecoveryNotStarted()
+    }
+
+    // Don’t Resume leaves the connection alone: the output may have been printed by a plain ssh.
+    func testFramerOutputInAdoptedJobDoesNotEndTheConnectionWhenTheUserDeclines() {
+        session.showOrphanAnnouncement()
+        session.pretendsJobHasSSHClient = true
+        session.adoptedJobChoice = .dontResume
+        send(autopollReport(id: "9001"))
+        runMainQueue()
+        XCTAssertEqual(session.endSSHClientProcessesCount, 0)
         assertRecoveryNotStarted()
     }
 

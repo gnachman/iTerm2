@@ -4017,15 +4017,19 @@ extension PTYSession {
 
     /// Framer output arrived in a job adopted after iTerm2 restarted, with nothing saved about it,
     /// and an ssh client runs in it. It may be an it2ssh, but printed text can say the same thing,
-    /// and resuming types into the session, so only the user can decide.
-    @objc func userAgreesToResumeSSHIntegrationInAdoptedJob() -> Bool {
+    /// and resuming types into the session, so only the user can decide. An it2ssh that isn't
+    /// resumed ignores typing, so the user may end it instead (F-vm2-08).
+    @objc func userChoiceToResumeSSHIntegrationInAdoptedJob() -> iTermResumeSSHIntegrationChoice {
         let selection = iTermWarning.show(
-            withTitle: String(localized: "PTYSession.ResumeSSHIntegrationInAdoptedJob",
-                              defaultValue: "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume.",
-                              comment: "Body of a warning shown when a session that iTerm2 found running after a restart prints SSH Integration output that iTerm2 cannot match to a connection it knows"),
+            withTitle: String(localized: "PTYSession.ResumeSSHIntegrationInAdoptedJobOrEnd",
+                              defaultValue: "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume.\n\nAn it2ssh connection that isn’t resumed won’t respond to typing. To close it instead, choose End Connection.",
+                              comment: "Body of a warning shown when a session that iTerm2 found running after a restart prints SSH Integration output that iTerm2 cannot match to a connection it knows. “End Connection” is the title of one of the buttons."),
             actions: [String(localized: "PTYSession.ResumeSSHIntegrationButton",
                              defaultValue: "Resume",
                              comment: "Button that resumes SSH Integration in a tmux pane"),
+                      String(localized: "PTYSession.EndSSHConnectionButton",
+                             defaultValue: "End Connection",
+                             comment: "Button that ends the ssh connection running in a session, by stopping its it2ssh and ssh processes"),
                       String(localized: "PTYSession.DontResumeSSHIntegrationButton",
                              defaultValue: "Don’t Resume",
                              comment: "Button that declines to resume SSH Integration in a tmux pane")],
@@ -4036,8 +4040,64 @@ extension PTYSession {
                             defaultValue: "Resume SSH Integration?",
                             comment: "Heading of a warning asking whether to resume SSH Integration in a tmux pane"),
             window: view?.window)
-        return selection == .kiTermWarningSelection0
+        switch selection {
+        case .kiTermWarningSelection0:
+            return .resume
+        case .kiTermWarningSelection1:
+            return .endConnection
+        default:
+            return .dontResume
+        }
     }
+
+    /// Stops the it2ssh connections running in this session (each it2ssh and its ssh), for a
+    /// connection the user decided can't be used. The shell they ran in, if any, gets the
+    /// terminal back.
+    @objc func endSSHClientProcesses() {
+        let root = shell.pid
+        guard root > 0 else {
+            return
+        }
+        let pids = SSHClientProcessLocator.shared.it2sshConnectionPIDs(amongDescendantsOf: root)
+        RLog("End the it2ssh connection processes \(pids) under \(root)")
+        for pid in pids {
+            kill(pid, SIGTERM)
+        }
+    }
+
+    /// it2ssh on this Mac started in this session, but SSH Integration is off because the terminal
+    /// isn't trusted. it2ssh's command on the host then waits forever for the conductor with the
+    /// keyboard off, so say why and offer a way out (F-vm2-02).
+    @objc func announceSSHIntegrationIsOffForIt2ssh() {
+        let identifier = "SSHIntegrationOffForIt2ssh"
+        if hasAnnouncement(withIdentifier: identifier) {
+            return
+        }
+        let title = String(localized: "PTYSession.SSHIntegrationOffForIt2ssh",
+                           defaultValue: "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so it2ssh can’t finish connecting and this session will stop responding to typing. End the connection to get your shell back, or turn that setting off and run it2ssh again.",
+                           comment: "Shown in a session where it2ssh was run while the advanced setting “Disable potentially insecure escape sequences” is on, which turns SSH Integration off.")
+        let endConnection = String(localized: "PTYSession.EndSSHConnectionButton",
+                                   defaultValue: "End Connection",
+                                   comment: "Button that ends the ssh connection running in a session, by stopping its it2ssh and ssh processes")
+        guard let announcement = iTermAnnouncementViewController.announcement(withTitle: title,
+                                                                                style: .kiTermAnnouncementViewStyleWarning,
+                                                                                withActions: [endConnection],
+                                                                                completion: { [weak self] selection in
+            if selection == 0 {
+                self?.endSSHClientProcesses()
+            }
+        }) else {
+            return
+        }
+        queueAnnouncement(announcement, identifier: identifier)
+    }
+}
+
+/// How the user answered the question about resuming SSH Integration in an adopted job.
+@objc enum iTermResumeSSHIntegrationChoice: Int {
+    case resume
+    case endConnection
+    case dontResume
 }
 
 extension PTYSession {

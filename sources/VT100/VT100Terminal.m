@@ -4920,6 +4920,9 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
     } else if ([key isEqualToString:@"it2sshBind"]) {
         if ([_delegate terminalIsTrusted]) {
             [_delegate terminalBindSSHIntegrationSecret:value];
+        } else {
+            // SSH Integration won't start, so it2ssh would wait forever. Only say why.
+            [_delegate terminalRefuseSSHIntegrationBinding:value];
         }
     } else if ([key isEqualToString:@"SendConductor"]) {
         if ([_delegate terminalIsTrusted]) {
