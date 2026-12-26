@@ -4065,17 +4065,29 @@ extension PTYSession {
         }
     }
 
+    /// The announcement's text. An SSH profile runs it2ssh for the user, so its session is told
+    /// to open the profile again rather than to run it2ssh again.
+    static func sshIntegrationOffForIt2sshMessage(launchedBySSHProfile: Bool) -> String {
+        if launchedBySSHProfile {
+            return String(localized: "PTYSession.SSHIntegrationOffForSSHProfile",
+                          defaultValue: "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so this SSH profile can’t finish connecting and this session will stop responding to typing. End the connection, or turn that setting off and open the profile again.",
+                          comment: "Shown in a session started from an SSH profile while the advanced setting “Disable potentially insecure escape sequences” is on, which turns SSH Integration off.")
+        }
+        return String(localized: "PTYSession.SSHIntegrationOffForIt2ssh",
+                      defaultValue: "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so it2ssh can’t finish connecting and this session will stop responding to typing. End the connection to get your shell back, or turn that setting off and run it2ssh again.",
+                      comment: "Shown in a session where it2ssh was run while the advanced setting “Disable potentially insecure escape sequences” is on, which turns SSH Integration off.")
+    }
+
     /// it2ssh on this Mac started in this session, but SSH Integration is off because the terminal
     /// isn't trusted. it2ssh's command on the host then waits forever for the conductor with the
-    /// keyboard off, so say why and offer a way out (F-vm2-02).
-    @objc func announceSSHIntegrationIsOffForIt2ssh() {
+    /// keyboard off, so say why and offer a way out (F-vm2-02). `launchedBySSHProfile` is true
+    /// when the session's own command is an SSH profile's it2ssh, which the user didn't type.
+    @objc func announceSSHIntegrationIsOffForIt2ssh(launchedBySSHProfile: Bool) {
         let identifier = "SSHIntegrationOffForIt2ssh"
         if hasAnnouncement(withIdentifier: identifier) {
             return
         }
-        let title = String(localized: "PTYSession.SSHIntegrationOffForIt2ssh",
-                           defaultValue: "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so it2ssh can’t finish connecting and this session will stop responding to typing. End the connection to get your shell back, or turn that setting off and run it2ssh again.",
-                           comment: "Shown in a session where it2ssh was run while the advanced setting “Disable potentially insecure escape sequences” is on, which turns SSH Integration off.")
+        let title = Self.sshIntegrationOffForIt2sshMessage(launchedBySSHProfile: launchedBySSHProfile)
         let endConnection = String(localized: "PTYSession.EndSSHConnectionButton",
                                    defaultValue: "End Connection",
                                    comment: "Button that ends the ssh connection running in a session, by stopping its it2ssh and ssh processes")

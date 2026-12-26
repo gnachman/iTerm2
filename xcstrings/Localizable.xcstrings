@@ -925934,6 +925934,270 @@
         }
       }
     },
+    "PTYSession.SSHIntegrationOffForSSHProfile" : {
+      "comment" : "Shown in a session started from an SSH profile while the advanced setting “Disable potentially insecure escape sequences” is on, which turns SSH Integration off.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La integració SSH està desactivada perquè “Desactiva les seqüències d’escapament potencialment insegures” està activat a Configuració > Avançat, així que aquest perfil SSH no pot acabar de connectar-se i aquesta sessió deixarà de respondre al teclat. Finalitzeu la connexió, o desactiveu aquest ajust i torneu a obrir el perfil."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrace SSH je vypnutá, protože je v Nastavení > Pokročilé zapnuto „Vypnout potenciálně nezabezpečené escape sekvence“, takže tento profil SSH nemůže dokončit připojení a tato relace přestane reagovat na psaní. Ukončete spojení, nebo toto nastavení vypněte a otevřete profil znovu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integration er slået fra, fordi “Slå potentielt usikre escapesekvenser fra” er slået til under Indstillinger > Avanceret, så denne SSH-profil kan ikke fuldføre forbindelsen, og denne session holder op med at reagere på indtastning. Afslut forbindelsen, eller slå indstillingen fra, og åbn profilen igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die SSH-Integration ist deaktiviert, weil „Potenziell unsichere Escape-Sequenzen deaktivieren“ in Einstellungen > Erweitert aktiviert ist. Daher kann dieses SSH-Profil die Verbindung nicht fertig aufbauen, und diese Sitzung reagiert nicht mehr auf Eingaben. Beenden Sie die Verbindung, oder deaktivieren Sie diese Einstellung und öffnen Sie das Profil erneut."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η ενσωμάτωση SSH είναι απενεργοποιημένη επειδή η επιλογή «Απενεργοποίηση δυνητικά ανασφαλών ακολουθιών διαφυγής» είναι ενεργή στις Ρυθμίσεις > Για προχωρημένους, οπότε αυτό το προφίλ SSH δεν μπορεί να ολοκληρώσει τη σύνδεση και αυτή η συνεδρία θα σταματήσει να ανταποκρίνεται στην πληκτρολόγηση. Τερματίστε τη σύνδεση ή απενεργοποιήστε αυτή τη ρύθμιση και ανοίξτε ξανά το προφίλ."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so this SSH profile can’t finish connecting and this session will stop responding to typing. End the connection, or turn that setting off and open the profile again."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so this SSH profile can’t finish connecting and this session will stop responding to typing. End the connection, or turn that setting off and open the profile again."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so this SSH profile can’t finish connecting and this session will stop responding to typing. End the connection, or turn that setting off and open the profile again."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so this SSH profile can’t finish connecting and this session will stop responding to typing. End the connection, or turn that setting off and open the profile again."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so this SSH profile can’t finish connecting and this session will stop responding to typing. End the connection, or turn that setting off and open the profile again."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so this SSH profile can’t finish connecting and this session will stop responding to typing. End the connection, or turn that setting off and open the profile again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La integración SSH está desactivada porque “Desactivar las secuencias de escape potencialmente inseguras” está activado en Ajustes > Avanzado, así que este perfil SSH no puede terminar de conectarse y esta sesión dejará de responder al teclado. Termina la conexión, o desactiva ese ajuste y vuelve a abrir el perfil."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La integración SSH está desactivada porque “Desactivar las secuencias de escape potencialmente inseguras” está activado en Ajustes > Avanzado, así que este perfil SSH no puede terminar de conectarse y esta sesión dejará de responder al teclado. Termina la conexión, o desactiva ese ajuste y vuelve a abrir el perfil."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La integración SSH está desactivada porque “Desactivar las secuencias de escape potencialmente inseguras” está activado en Ajustes > Avanzado, así que este perfil SSH no puede terminar de conectarse y esta sesión dejará de responder al teclado. Termina la conexión, o desactiva ese ajuste y vuelve a abrir el perfil."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integraatio on pois käytöstä, koska ”Poista mahdollisesti turvattomat escape-sarjat käytöstä” on päällä kohdassa Asetukset > Lisäasetukset, joten tämä SSH-profiili ei voi viimeistellä yhteyttä ja tämä istunto lakkaa reagoimasta näppäilyihin. Lopeta yhteys, tai poista asetus käytöstä ja avaa profiili uudelleen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’intégration SSH est désactivée, car « Désactiver les séquences d’échappement potentiellement non sûres » est activé dans Réglages > Avancé : ce profil SSH ne peut donc pas terminer la connexion et cette session ne répondra plus à la saisie. Mettez fin à la connexion, ou désactivez ce réglage et rouvrez le profil."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’intégration SSH est désactivée, car « Désactiver les séquences d’échappement potentiellement non sûres » est activé dans Réglages > Avancé : ce profil SSH ne peut donc pas terminer la connexion et cette session ne répondra plus à la saisie. Mettez fin à la connexion, ou désactivez ce réglage et rouvrez le profil."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH इंटीग्रेशन बंद है क्योंकि सेटिंग्स > उन्नत में “संभावित रूप से असुरक्षित एस्केप सीक्वेंस अक्षम करें” चालू है, इसलिए यह SSH प्रोफ़ाइल कनेक्ट होना पूरा नहीं कर सकती और यह सत्र टाइपिंग का जवाब देना बंद कर देगा। कनेक्शन समाप्त करें, या वह सेटिंग बंद करके प्रोफ़ाइल फिर से खोलें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH integracija je isključena jer je u Postavke > Napredno uključeno „Onemogući potencijalno nesigurne escape sekvence”, pa ovaj SSH profil ne može dovršiti povezivanje i ova sesija prestat će reagirati na tipkanje. Prekinite vezu ili isključite tu postavku i ponovno otvorite profil."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az SSH-integráció ki van kapcsolva, mert a Beállítások > Speciális alatt be van kapcsolva „A potenciálisan nem biztonságos escape-szekvenciák letiltása”, így ez az SSH-profil nem tudja befejezni a kapcsolódást, és ez a munkamenet nem fog reagálni a gépelésre. Bontsa a kapcsolatot, vagy kapcsolja ki a beállítást, és nyissa meg újra a profilt."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrasi SSH nonaktif karena “Nonaktifkan urutan escape yang berpotensi tidak aman” aktif di Pengaturan > Lanjutan, sehingga profil SSH ini tidak dapat menyelesaikan koneksi dan sesi ini akan berhenti merespons ketikan. Akhiri koneksi, atau nonaktifkan pengaturan itu dan buka profil lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’integrazione SSH è disattivata perché “Disabilita le sequenze di escape potenzialmente non sicure” è attivo in Impostazioni > Avanzate, quindi questo profilo SSH non può completare la connessione e questa sessione smetterà di rispondere alla digitazione. Termina la connessione, oppure disattiva l’impostazione e apri di nuovo il profilo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「設定 > 詳細」で「安全性に問題がある可能性のあるエスケープシーケンスを無効にします」がオンになっているため、SSH 統合はオフです。そのためこの SSH プロファイルは接続を完了できず、このセッションはキー入力に応答しなくなります。接続を終了するか、この設定をオフにしてからプロファイルをもう一度開いてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정 > 고급에서 “잠재적으로 안전하지 않은 이스케이프 시퀀스 비활성화”가 켜져 있어 SSH 통합이 꺼져 있습니다. 따라서 이 SSH 프로파일은 연결을 완료할 수 없으며 이 세션은 입력에 응답하지 않게 됩니다. 연결을 종료하거나, 해당 설정을 끄고 프로파일을 다시 여십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrasi SSH dimatikan kerana “Nyahdayakan jujukan escape yang berpotensi tidak selamat” dihidupkan dalam Tetapan > Lanjutan, jadi profil SSH ini tidak dapat menyelesaikan sambungan dan sesi ini akan berhenti bertindak balas kepada taipan. Tamatkan sambungan, atau matikan tetapan itu dan buka profil sekali lagi."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integrasjon er slått av fordi «Deaktiver potensielt usikre escape-sekvenser» er slått på i Innstillinger > Avansert, så denne SSH-profilen kan ikke fullføre tilkoblingen, og denne økten slutter å reagere på skriving. Avslutt tilkoblingen, eller slå av innstillingen og åpne profilen på nytt."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integratie staat uit omdat “Schakel mogelijk onveilige escapereeksen uit” aan staat in Instellingen > Geavanceerd, dus dit SSH-profiel kan het verbinden niet afronden en deze sessie reageert niet meer op typen. Beëindig de verbinding, of zet die instelling uit en open het profiel opnieuw."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integracja SSH jest wyłączona, ponieważ w Ustawienia > Zaawansowane włączono „Wyłącz potencjalnie niebezpieczne sekwencje ucieczki”, więc ten profil SSH nie może dokończyć łączenia, a ta sesja przestanie reagować na pisanie. Zakończ połączenie albo wyłącz to ustawienie i otwórz profil ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Integração SSH está desativada porque “Desativar sequências de escape potencialmente inseguras” está ativado em Ajustes > Avançado, então este perfil SSH não consegue concluir a conexão e esta sessão deixará de responder à digitação. Encerre a conexão, ou desative esse ajuste e abra o perfil novamente."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Integração SSH está desativada porque “Desativar sequências de escape potencialmente inseguras” está ativado em Definições > Avançado, pelo que este perfil SSH não consegue concluir a ligação e esta sessão deixará de responder à escrita. Termine a ligação, ou desative essa definição e abra o perfil novamente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrarea SSH este dezactivată deoarece „Dezactivează secvențele escape potențial nesigure” este activat în Configurări > Avansat, așa că acest profil SSH nu poate finaliza conectarea și această sesiune nu va mai răspunde la tastare. Închideți conexiunea sau dezactivați configurarea și deschideți din nou profilul."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Интеграция SSH отключена, потому что в Настройках > Дополнительно включён параметр «Отключить потенциально небезопасные управляющие последовательности», поэтому этот профиль SSH не может завершить подключение, и этот сеанс перестанет реагировать на ввод. Завершите соединение или отключите этот параметр и снова откройте профиль."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrácia SSH je vypnutá, pretože v Nastaveniach > Pokročilé je zapnuté „Vypnúť potenciálne nebezpečné escape sekvencie“, takže tento profil SSH nemôže dokončiť pripojenie a táto relácia prestane reagovať na písanie. Ukončite spojenie, alebo toto nastavenie vypnite a otvorte profil znova."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integracija SSH je izklopljena, ker je v Nastavitve > Napredno vklopljeno »Onemogoči potencialno nevarna ubežna zaporedja«, zato ta profil SSH ne more dokončati povezovanja in ta seja se ne bo več odzivala na tipkanje. Prekinite povezavo ali izklopite to nastavitev in znova odprite profil."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH-integrering är avstängd eftersom ”Avaktivera potentiellt osäkra escapesekvenser” är påslaget i Inställningar > Avancerat, så den här SSH-profilen kan inte slutföra anslutningen och den här sessionen slutar reagera på inmatning. Avsluta anslutningen, eller stäng av inställningen och öppna profilen igen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การผสานรวม SSH ปิดอยู่เนื่องจากเปิด “ปิดใช้งานลำดับ escape ที่อาจไม่ปลอดภัย” ไว้ใน การตั้งค่า > ขั้นสูง โปรไฟล์ SSH นี้จึงเชื่อมต่อให้เสร็จไม่ได้และเซสชันนี้จะหยุดตอบสนองต่อการพิมพ์ สิ้นสุดการเชื่อมต่อ หรือปิดการตั้งค่านั้นแล้วเปิดโปรไฟล์อีกครั้ง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayarlar > Gelişmiş bölümünde “Güvenli olmayabilecek kaçış dizilerini devre dışı bırak” açık olduğu için SSH Entegrasyonu kapalı; bu nedenle bu SSH profili bağlanmayı tamamlayamaz ve bu oturum yazmaya yanıt vermeyi bırakır. Bağlantıyı sonlandırın ya da bu ayarı kapatıp profili yeniden açın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Інтеграцію SSH вимкнено, бо в Параметри > Додатково ввімкнено «Вимкнути потенційно небезпечні escape-послідовності», тож цей профіль SSH не може завершити підключення, і цей сеанс перестане реагувати на введення. Завершіть з’єднання або вимкніть цей параметр і знову відкрийте профіль."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tích hợp SSH đang tắt vì “Tắt các chuỗi thoát có thể không an toàn” đang bật trong Cài đặt > Nâng cao, nên hồ sơ SSH này không thể hoàn tất kết nối và phiên này sẽ ngừng phản hồi khi gõ phím. Hãy kết thúc kết nối, hoặc tắt cài đặt đó và mở lại hồ sơ."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 集成已经关咗，因为“设定 > 进阶”入面开咗“停用可能不安全的转义序列”，所以呢个 SSH 配置文件完成唔到连接，呢个会话会唔再回应键盘输入。请结束连接，或者关咗嗰个设定再重新打开个配置文件。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由於「設定 > 進階」中開啟了「停用可能不安全的跳脫序列」，SSH 整合已關閉，因此此 SSH 描述檔無法完成連線，此工作階段將不再回應鍵盤輸入。請結束連線，或關閉該設定後重新開啟描述檔。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 集成已关闭，因为“设置 > 高级”中开启了“禁用可能不安全的转义序列”，所以此 SSH 配置文件无法完成连接，此会话将不再响应键盘输入。请结束连接，或关闭该设置后重新打开配置文件。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由於「設定 > 進階」中開啟了「停用可能不安全的跳脫序列」，SSH 整合已關閉，因此此 SSH 描述檔無法完成連線，此工作階段將不再回應鍵盤輸入。請結束連線，或關閉該設定後重新開啟描述檔。"
+          }
+        }
+      }
+    },
     "PTYSession.SSHSetupError" : {
       "comment" : "Banner shown when SSH environment setup fails",
       "extractionState" : "extracted_with_value",
