@@ -1136,10 +1136,11 @@ def snapshot_module(paths, module_name, work_dir, snapshot_path, overlay=None, a
     incomplete, notes = [], []
     mismatch = ctx.project_mismatch.get(module_name)
     if mismatch:
-        added, removed = mismatch
+        stale_added, stale_removed = mismatch
         why = ('the capture is stale: the project now compiles %d Swift files in %s that the captured file list does '
                'not have (%s) and %d that it no longer compiles (%s); capture again with capture_compile_commands.sh'
-               % (len(added), module.target, ', '.join(added) or 'none', len(removed), ', '.join(removed) or 'none'))
+               % (len(stale_added), module.target, ', '.join(stale_added) or 'none',
+                  len(stale_removed), ', '.join(stale_removed) or 'none'))
         if not accept_stale:
             raise StaleCapture(why)
         incomplete.append(why)
