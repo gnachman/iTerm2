@@ -387,6 +387,10 @@ static NSString *const iTermStatusBarRPCRegistrationRequestV2Key = @"registratio
 }
 
 - (void)maybeOfferToMoveScriptToAutoLaunch {
+    // Only after the user launched the script from this component to fix it.
+    if (!_dateOfLaunchToFix || !_fullPath) {
+        return;
+    }
     if (-[_dateOfLaunchToFix timeIntervalSinceNow] >= 1) {
         return;
     }
