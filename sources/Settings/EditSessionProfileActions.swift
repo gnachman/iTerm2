@@ -102,7 +102,13 @@ final class EditSessionProfileActions: NSObject {
     /// Asks, then replaces a shared profile's settings with a session's.
     @objc(copySessionProfile:toProfileWithGuid:window:)
     static func copy(sessionProfile: [AnyHashable: Any], toProfileWithGuid guid: String, window: NSWindow?) {
-        let model = ProfileModel.sharedInstance()!
+        copy(sessionProfile: sessionProfile, toProfileWithGuid: guid, window: window,
+             model: ProfileModel.sharedInstance())
+    }
+
+    /// As above, for a profile in `model` (tests use their own).
+    static func copy(sessionProfile: [AnyHashable: Any], toProfileWithGuid guid: String, window: NSWindow?,
+                     model: ProfileModel) {
         guard let destination = model.bookmark(withGuid: guid) else {
             DLog("No profile \(guid)")
             return
@@ -127,7 +133,8 @@ final class EditSessionProfileActions: NSObject {
         let current = model.bookmark(withGuid: guid) ?? destination
         model.setBookmark(profile(copying: sessionProfile, to: current), withGuid: guid)
         NotificationCenter.default.post(name: NSNotification.Name(kReloadAllProfiles), object: nil)
-        iTermUserDefaults.userDefaults().set(model.rawData, forKey: "New Bookmarks")
+        // Saves the profiles to user defaults.
+        model.flush()
     }
 
     /// What says whether a profile is dynamic and where it came from. A session's copy has its
