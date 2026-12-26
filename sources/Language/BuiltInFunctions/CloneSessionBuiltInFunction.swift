@@ -161,7 +161,7 @@ class CloneSessionBuiltInFunction: NSObject {
             completion(nil, error("This session’s SSH connection wasn’t made by it2ssh on this Mac, so it2 clone can’t connect to its host again."))
             return
         }
-        if let host, !host.confirmFirstHop(asking: session) {
+        if let host, !host.confirmHops(asking: session) {
             completion(nil, error("it2 clone didn’t connect to this session’s host because you didn’t confirm its ssh arguments."))
             return
         }
