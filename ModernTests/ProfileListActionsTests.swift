@@ -71,6 +71,25 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
         XCTAssertEqual(copy[KEY_DEFAULT_BOOKMARK] as? String, "No")
     }
 
+    /// Adding or duplicating a profile saves the model, so the new profile survives quitting even
+    /// if nothing else is edited first.
+    func testAddAndDuplicateSaveTheModel() throws {
+        let model = try XCTUnwrap(SaveRecordingProfileModel(name: "ProfileListActionsTests"))
+        model.addBookmark([KEY_GUID: "a", KEY_NAME: "Alpha"])
+        model.setDefaultByGuid("a")
+        let (actions, listView) = makeActions(model)
+
+        model.savedGuids = []
+        let added = actions.addProfile()
+        XCTAssertEqual(model.savedGuids, [["a", added]])
+
+        listView.selectRow(byGuid: "a")
+        model.savedGuids = []
+        actions.duplicateProfile()
+        let copy = try XCTUnwrap(listView.selectedGuid)
+        XCTAssertEqual(model.savedGuids, [["a", added, copy]])
+    }
+
     func testRemoveAsksAndSelectsTheProfileBefore() {
         let model = makeModel()
         let (actions, listView) = makeActions(model)
