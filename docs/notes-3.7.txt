@@ -736,6 +736,12 @@ Bug Fixes:
   host could have chosen them. Saved window
   arrangements reconnect only through nested
   connections you confirmed.
+- Duplicating or restoring a nested SSH
+  Integration session (it2ssh run from inside
+  another it2ssh session) failed with “Syntax
+  error: “(” unexpected” when the middle host’s
+  /bin/sh is dash, as on Debian and Ubuntu.
+  Fixed.
 - Installing Shell Integration from iTerm2 now
   upgrades an outdated it2ssh that would stop
   Split Pane and Duplicate Session from
