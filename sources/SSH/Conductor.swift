@@ -2010,9 +2010,11 @@ extension Conductor {
         start()
     }
 
+    // Objective-C callers often pass a path from scpPathForFile:onLine:, which is nil when the
+    // line's host is unknown or is this Mac, so the path is optional.
     @objc(canTransferFilesTo:)
-    func canTransferFilesTo(_ path: SCPPath) -> Bool {
-        guard framing else {
+    func canTransferFilesTo(_ path: SCPPath?) -> Bool {
+        guard let path, framing else {
             return false
         }
         return sshIdentity.matches(host: path.hostname,
