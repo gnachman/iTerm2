@@ -23260,7 +23260,11 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 }
 
 - (void)screenDidRefuseSSHIntegrationForLocalIt2ssh {
-    [self announceSSHIntegrationIsOffForIt2ssh];
+    // An SSH profile's session waits for its first conductor with _sshState set. Once a
+    // connection has been made, any later it2ssh was typed by the user.
+    const BOOL launchedBySSHProfile = (_sshState == iTermSSHStateProfile && !_conductor);
+    DLog(@"Refused SSH Integration for local it2ssh; launched by SSH profile: %@", @(launchedBySSHProfile));
+    [self announceSSHIntegrationIsOffForIt2sshWithLaunchedBySSHProfile:launchedBySSHProfile];
 }
 
 - (void)screenWillBeginSSHIntegration {
