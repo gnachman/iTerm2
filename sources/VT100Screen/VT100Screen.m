@@ -573,6 +573,10 @@ additionalWordCharacters:(NSString *)additionalWordCharacters
     return [_state screenCharArrayForLine:line];
 }
 
+- (ScreenCharArray *)screenCharArrayIgnoringLineAttributeForLine:(int)line {
+    return [_state screenCharArrayIgnoringLineAttributeForLine:line];
+}
+
 - (iTermRowContentIdentity)contentIdentityForLine:(int)line {
     return [_state contentIdentityForLine:line];
 }

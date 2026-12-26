@@ -6408,10 +6408,11 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     // like the moveNotes/removeNotes swap paths do. See issue 12992.
     _lastRemoteHostCacheValid = NO;
     iTermTextExtractor *extractor = [[iTermTextExtractor alloc] initWithDataSource:self];
+    iTermSavedIntervalTreeObjectPlacer *placer = [[iTermSavedIntervalTreeObjectPlacer alloc] initWithBaseLine:baseLine
+                                                                                                   extractor:extractor];
     [savedITOs enumerateObjectsUsingBlock:^(iTermSavedIntervalTreeObject * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
         PTYAnnotation *annotation = [PTYAnnotation castFrom:obj.object];
-        const VT100GridAbsCoordRange itoRange = [obj absCoordRangeWithBaseLine:baseLine
-                                                                     extractor:extractor];
+        const VT100GridAbsCoordRange itoRange = [placer absCoordRangeForSavedObject:obj];
         DLog(@"Restore ito %@ to %@", obj, VT100GridAbsCoordRangeDescription(itoRange));
         if (annotation) {
             [self addAnnotation:annotation

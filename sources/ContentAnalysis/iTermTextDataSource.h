@@ -35,6 +35,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)isFirstLineOfBlock:(int)lineNumber;
 
 @optional
+// Like -screenCharArrayForLine: but the metadata's line attribute is not derived from the external
+// attributes. Use it when only the characters and the EOL are needed, as that derivation takes time
+// proportional to the attributes of the whole raw line.
+- (ScreenCharArray *)screenCharArrayIgnoringLineAttributeForLine:(int)line;
+
 // The number of rows of the visible grid. A data source that is not a screen need not implement
 // it; the text extractor then treats the height as 0.
 - (int)height;

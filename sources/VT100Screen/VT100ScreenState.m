@@ -1674,10 +1674,24 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
 }
 
 - (ScreenCharArray *)screenCharArrayForLine:(int)line {
+    return [self screenCharArrayForLine:line deriveLineAttribute:YES];
+}
+
+- (ScreenCharArray *)screenCharArrayIgnoringLineAttributeForLine:(int)line {
+    return [self screenCharArrayForLine:line deriveLineAttribute:NO];
+}
+
+// A grid row's external attributes cover only that row, so deriving its line attribute is cheap
+// and grid rows always get it.
+- (ScreenCharArray *)screenCharArrayForLine:(int)line deriveLineAttribute:(BOOL)deriveLineAttribute {
     const NSInteger numLinesInLineBuffer = [self.linebuffer numLinesWithWidth:self.currentGrid.size.width];
     if (line < numLinesInLineBuffer) {
         const BOOL eligibleForDWC = (line == numLinesInLineBuffer - 1) && [self gridTopIsDWCEligible];
-        return [self.linebuffer screenCharArrayForLine:line width:self.width paddedTo:self.width eligibleForDWC:eligibleForDWC];
+        return [self.linebuffer screenCharArrayForLine:line
+                                                 width:self.width
+                                              paddedTo:self.width
+                                        eligibleForDWC:eligibleForDWC
+                                   deriveLineAttribute:deriveLineAttribute];
     }
     return [self screenCharArrayAtScreenIndex:line - numLinesInLineBuffer];
 }

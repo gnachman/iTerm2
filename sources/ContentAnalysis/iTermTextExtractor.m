@@ -203,7 +203,7 @@ const NSInteger kLongMaximumWordLength = 100000;
     if (y < 0) {
         return self.dataSource.width;
     }
-    if ([self.dataSource screenCharArrayForLine:y].eol == EOL_DWC) {
+    if ([self screenCharArrayIgnoringLineAttributeForLine:y].eol == EOL_DWC) {
         return self.dataSource.width - 1;
     } else {
         return self.dataSource.width;
@@ -219,7 +219,17 @@ const NSInteger kLongMaximumWordLength = 100000;
     [self rangeForWrappedLineEncompassing:VT100GridCoordMake(0, absY - offset)
                           respectContinuations:NO
                                       maxChars:-1].coordRange;
-    return lineRange.end.y - absY + 1;
+    return lineRange.end.y + offset - absY + 1;
+}
+
+// Deciding where lines wrap needs only the characters and the EOL. The data source can then skip
+// deriving the line attribute from external attributes, which takes time proportional to the
+// attributes of the whole raw line on every row of it.
+- (ScreenCharArray *)screenCharArrayIgnoringLineAttributeForLine:(int)y {
+    if ([_dataSource respondsToSelector:@selector(screenCharArrayIgnoringLineAttributeForLine:)]) {
+        return [_dataSource screenCharArrayIgnoringLineAttributeForLine:y];
+    }
+    return [_dataSource screenCharArrayForLine:y];
 }
 
 - (VT100GridAbsWindowedRange)rangeForWordAtAbsCoord:(VT100GridAbsCoord)absLocation
@@ -1783,7 +1793,7 @@ trimTrailingWhitespace:(BOOL)trimSelectionTrailingSpaces
 }
 
 - (BOOL)lineHasSoftEol:(int)y respectContinuations:(BOOL)respectContinuations {
-    ScreenCharArray *sca = [_dataSource screenCharArrayForLine:y];
+    ScreenCharArray *sca = [self screenCharArrayIgnoringLineAttributeForLine:y];
     const screen_char_t *theLine = sca.line;
     if (!theLine) {
         return NO;

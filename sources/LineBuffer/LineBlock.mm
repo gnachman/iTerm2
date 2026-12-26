@@ -1461,6 +1461,18 @@ int OffsetOfWrappedLine(const screen_char_t* p, int n, int length, int width, BO
                                                         lineNum:(int)lineNum
                                                        paddedTo:(int)paddedSize
                                                  eligibleForDWC:(BOOL)eligibleForDWC {
+    return [self screenCharArrayForWrappedLineWithWrapWidth:width
+                                                    lineNum:lineNum
+                                                   paddedTo:paddedSize
+                                             eligibleForDWC:eligibleForDWC
+                                        deriveLineAttribute:YES];
+}
+
+- (ScreenCharArray *)screenCharArrayForWrappedLineWithWrapWidth:(int)width
+                                                        lineNum:(int)lineNum
+                                                       paddedTo:(int)paddedSize
+                                                 eligibleForDWC:(BOOL)eligibleForDWC
+                                            deriveLineAttribute:(BOOL)deriveLineAttribute {
     int mutableLineNum = lineNum;
     const LineBlockLocation location = [self locationOfRawLineForWidth:width lineNum:&mutableLineNum];
     if (!location.found) {
@@ -1489,7 +1501,9 @@ int OffsetOfWrappedLine(const screen_char_t* p, int n, int length, int width, BO
     // Derive lineAttribute from per-character external attributes.
     // metadata is a struct (value type) so modifying our local copy
     // doesn't affect the LineBlockMetadataArray.
-    iTermImmutableMetadataDeriveLineAttributeFromExternalAttributes(&metadata);
+    if (deriveLineAttribute) {
+        iTermImmutableMetadataDeriveLineAttributeFromExternalAttributes(&metadata);
+    }
 
     ScreenCharArray *sca = [[ScreenCharArray alloc] initWithLine:chunk + offset
                                                           length:length
