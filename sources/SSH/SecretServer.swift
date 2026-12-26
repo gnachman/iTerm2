@@ -72,7 +72,7 @@ class SecretServer: NSObject {
         } catch {
             // Tokens still work, but no it2ssh can bind, so no connection is local: Duplicate
             // Session, Split Pane, Clone Session and workgroup peers won't reconnect.
-            RLog("Can’t serve bind keys at \(bindKeySocketURL.path): \(error). SSH Integration connections won’t be reconnected from this Mac.")
+            RLog("Can’t serve bind keys at \(redacted: bindKeySocketURL.path): \(error). SSH Integration connections won’t be reconnected from this Mac.")
         }
     }
 
