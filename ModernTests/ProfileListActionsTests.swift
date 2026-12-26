@@ -210,6 +210,60 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
         XCTAssertEqual(cell.tagsShown.count, 4)
     }
 
+    /// A row is laid out by hand, because the Profiles tool shows these rows in terminal windows,
+    /// which must not engage AppKit's layout engine (it would turn stale frames into a minimum
+    /// window size). Its size and layout still follow its contents.
+    func testCellDoesNotEngageTheLayoutEngine() throws {
+        let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 300, height: 200),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer {
+            window.close()
+        }
+        let font = NSFont.systemFont(ofSize: 13)
+        let longName = NSAttributedString(string: String(repeating: "A long profile name ", count: 6),
+                                          attributes: [.font: font])
+        let tagged = ProfileListCellView(name: longName,
+                                         tags: ["work"],
+                                         filter: "",
+                                         tagFont: NSFont.systemFont(ofSize: 10),
+                                         showsStar: true)
+        let plain = ProfileListCellView(name: NSAttributedString(string: "Name", attributes: [.font: font]),
+                                        tags: [],
+                                        filter: "",
+                                        tagFont: NSFont.systemFont(ofSize: 10),
+                                        showsStar: false)
+        XCTAssertGreaterThan(tagged.fittingSize.height, plain.fittingSize.height, "A row with tags is taller")
+        tagged.frame = NSRect(x: 0, y: 0, width: 200, height: tagged.fittingSize.height)
+        plain.frame = NSRect(x: 0, y: 100, width: 200, height: plain.fittingSize.height)
+        window.contentView?.addSubview(tagged)
+        window.contentView?.addSubview(plain)
+        window.layoutIfNeeded()
+        window.displayIfNeeded()
+        XCTAssertFalse(LayoutEngineTestSupport.engineEngaged(in: window))
+
+        // The name is cut short 4 points before the star, which is 4 points from the right edge
+        // and on the name's baseline.
+        let name = try XCTUnwrap(tagged.textField)
+        let nameRect = name.alignmentRect(forFrame: name.frame)
+        XCTAssertEqual(tagged.starFrame.maxX, tagged.bounds.maxX - 4, accuracy: 1)
+        XCTAssertEqual(nameRect.maxX, tagged.starFrame.minX - 4, accuracy: 0.5)
+        XCTAssertLessThan(nameRect.width, name.intrinsicContentSize.width)
+        XCTAssertEqual(nameRect.minY + name.firstBaselineOffsetFromTop,
+                       tagged.starFrame.minY + tagged.starBaselineOffsetFromTop,
+                       accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(tagged.tagsFrame.minY, nameRect.maxY)
+        XCTAssertEqual(tagged.tagsFrame.maxY, tagged.bounds.maxY - 4, accuracy: 0.5)
+
+        // Resizing the cell in place lays it out again.
+        tagged.setFrameSize(NSSize(width: 150, height: tagged.frame.height))
+        window.layoutIfNeeded()
+        XCTAssertEqual(tagged.starFrame.maxX, 150 - 4, accuracy: 1)
+        XCTAssertEqual(name.alignmentRect(forFrame: name.frame).maxX, tagged.starFrame.minX - 4, accuracy: 0.5)
+        XCTAssertEqual(tagged.tagsFrame.maxX, 150 - 4, accuracy: 0.5)
+        XCTAssertFalse(LayoutEngineTestSupport.engineEngaged(in: window))
+    }
+
     /// Other profile lists show tags the same way, but keep the default profile's star before
     /// its name.
     func testOtherListsShowTagsWithTheStarBeforeTheName() throws {
