@@ -761,5 +761,246 @@ class DroppedMethodTest(unittest.TestCase):
             self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
 
 
+class ExtensionPropertyOrderTest(unittest.TestCase):
+    """A property on a class that stays in Objective-C (for example, a category
+    property moved to a Swift extension) passes when every decoded attribute
+    matches and raw= lists the exact same non-repeated attribute codes in
+    another order (TB,R,N -> TB,N,R)."""
+
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.scratch.cleanup()
+
+    def run_pair(self, before_member, after_member):
+        paths = []
+        for label, member in (('before', before_member), ('after', after_member)):
+            path = os.path.join(self.scratch.name, label + '.txt')
+            with open(path, 'w') as f:
+                f.write(HEADER + minimal_section('iTermGitState', 'iTerm2.debug.dylib', member))
+            paths.append(path)
+        return compare(None, before=paths[0], after=paths[1])
+
+    def test_reordered_instance_and_class_property_raw_codes_pass(self):
+        for kind in ('instance-property', 'class-property'):
+            before = '%s age type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N' % kind
+            after = '%s age type=B ownership=assign nonatomic readonly ivar= raw=TB,N,R' % kind
+            status, report, error = self.run_pair(before, after)
+            self.assertEqual(status, 0, kind + '\n' + report + error)
+            self.assertNotIn('DIFFERENCES:', report)
+            self.assertIn('PASS: the snapshots match.', report)
+            expected = section(report, 'Expected differences of a move to Swift:')
+            self.assertIn('class iTermGitState: changed %s age' % kind, expected)
+            self.assertIn('expected because:', expected)
+            self.assertIn('the attribute string differs only in code order (raw=)', expected)
+
+        # Reordered codes without a leading T code (both omit T and decode type=).
+        status, report, error = self.run_pair(
+            'instance-property bare type= ownership=unrecorded nonatomic readonly ivar= raw=R,N',
+            'instance-property bare type= ownership=unrecorded nonatomic readonly ivar= raw=N,R',
+        )
+        self.assertEqual(status, 0, report + error)
+        self.assertNotIn('DIFFERENCES:', report)
+
+        # Reordered codes with an empty leading T code (both decode type=).
+        status, report, error = self.run_pair(
+            'instance-property emptytype type= ownership=unrecorded nonatomic readonly ivar= raw=T,R,N',
+            'instance-property emptytype type= ownership=unrecorded nonatomic readonly ivar= raw=T,N,R',
+        )
+        self.assertEqual(status, 0, report + error)
+        self.assertNotIn('DIFFERENCES:', report)
+
+    def test_reordered_raw_codes_with_commas_in_type_encoding_pass(self):
+        cases = [
+            ('instance-property pair type={pair<int,Node>=ii} ownership=assign nonatomic readonly ivar= '
+             'raw=T{pair<int,Node>=ii},R,N',
+             'instance-property pair type={pair<int,Node>=ii} ownership=assign nonatomic readonly ivar= '
+             'raw=T{pair<int,Node>=ii},N,R'),
+            ('instance-property nested type={o={i=[2(u=i,c)]}} ownership=assign nonatomic readonly ivar= '
+             'raw=T{o={i=[2(u=i,c)]}},R,N',
+             'instance-property nested type={o={i=[2(u=i,c)]}} ownership=assign nonatomic readonly ivar= '
+             'raw=T{o={i=[2(u=i,c)]}},N,R'),
+            ('instance-property thing type=@"NS,Thing" ownership=strong nonatomic ivar= raw=T@"NS,Thing",&,N',
+             'instance-property thing type=@"NS,Thing" ownership=strong nonatomic ivar= raw=T@"NS,Thing",N,&'),
+        ]
+        for before, after in cases:
+            with self.subTest(before=before):
+                status, report, error = self.run_pair(before, after)
+                self.assertEqual(status, 0, before + '\n' + report + error)
+                self.assertNotIn('DIFFERENCES:', report)
+
+    def test_non_order_raw_differences_still_fail(self):
+        cases = [
+            # Decoded field differs while raw= only reorders codes (isolates decoded-field equality).
+            ('decoded-field-only-diff',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N',
+             'instance-property p type=B ownership=assign nonatomic ivar= raw=TB,N,R'),
+            # Different raw T type text while decoded fields stay equal (with and without extra codes).
+            ('different-raw-type-with-codes',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=Tq,N,R'),
+            ('different-raw-type-only',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=Tq'),
+            # Different quoted class name inside raw T while decoded type= stays equal.
+            ('different-raw-class-name',
+             'instance-property p type=@"NSString" ownership=strong nonatomic ivar= raw=T@"NSString",&,N',
+             'instance-property p type=@"NSString" ownership=strong nonatomic ivar= raw=T@"NSNumber",N,&'),
+            # Non-empty code payload differs (last and first payload characters) while decoded fields stay equal.
+            ('changed-code-payload',
+             'instance-property p type=B ownership=assign nonatomic readonly getter=isA ivar= raw=TB,R,N,GisA',
+             'instance-property p type=B ownership=assign nonatomic readonly getter=isA ivar= raw=TB,N,R,GisB'),
+            ('changed-payload-first-character',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N,GisA',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,N,R,GasA'),
+            # Type-only raw attribute string vs an added trailing code (non-empty and empty T).
+            ('type-only-vs-added-code',
+             'instance-property p type=C ownership=assign nonatomic readonly ivar= raw=TC',
+             'instance-property p type=C ownership=assign nonatomic readonly ivar= raw=TC,C'),
+            ('empty-type-vs-added-code',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T,N'),
+            # Absent V code vs empty V code (both decode as ivar=).
+            ('absent-vs-empty-ivar',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,N,R,V'),
+            # Undecoded attribute code dropped.
+            ('undecoded-code-dropped',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N,P',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,N,R'),
+            # Duplicate code vs single code (middle and last position).
+            ('repeated-code-duplicate',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,N,N,R',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,N,R'),
+            ('repeated-code-last',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N,N',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,N,R'),
+            # Repeated code reordered (runtime reads first occurrence).
+            ('repeated-code-reordered',
+             'instance-property p type=q ownership=assign atomic getter=first ivar= raw=Tq,Gfirst,Gsecond',
+             'instance-property p type=q ownership=assign atomic getter=first ivar= raw=Tq,Gsecond,Gfirst'),
+            # Mismatched closing delimiter inside T ({ closed by ]).
+            ('mismatched-delimiter',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T{P=i],R,N',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T{P=i],N,R'),
+            # Stray closing delimiter with empty stack in T (isolates empty-stack underflow check).
+            ('stray-closing-delimiter',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T},R,N',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T},N,R'),
+            # Unclosed opening delimiter in T still reports a difference (commas stay inside T).
+            ('unclosed-opening-delimiter',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T{P=i,R,N',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T{P=i,N,R'),
+            # Leading stray closer followed by unclosed opener in T.
+            ('underflow-then-open',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T}{,R,N',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T}{,N,R'),
+            # Unbalanced quote in T.
+            ('unbalanced-quote',
+             'instance-property p type= ownership=unrecorded nonatomic ivar= raw=T@"NSObject,&,N',
+             'instance-property p type= ownership=unrecorded nonatomic ivar= raw=T@"NSObject,N,&'),
+            # Trailing comma.
+            ('trailing-comma',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N,',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,N,R'),
+            # Empty code between commas (one side and both sides).
+            ('empty-code',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,,R,N',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,N,R'),
+            ('empty-code-both',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,,R,N',
+             'instance-property p type=B ownership=assign nonatomic readonly ivar= raw=TB,,N,R'),
+            # Empty T code vs no T code (both decode as type=).
+            ('empty-type-vs-no-type',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=T,R,N',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=R,N'),
+            # T code moved out of first position on both sides (isolates non-leading T rejection).
+            ('t-not-first-both',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=R,TB,N',
+             'instance-property p type= ownership=unrecorded nonatomic readonly ivar= raw=N,R,TB'),
+        ]
+        for label, before, after in cases:
+            with self.subTest(case=label):
+                status, report, error = self.run_pair(before, after)
+                self.assertEqual(status, 1, label + '\n' + report + error)
+                self.assertIn('DIFFERENCES:', report, label + '\n' + report)
+
+        # Removed property on a class that stays objc still reports a difference (covers afterDetails.count == 1).
+        before_path = os.path.join(self.scratch.name, 'removed-prop-before.txt')
+        after_path = os.path.join(self.scratch.name, 'removed-prop-after.txt')
+        with open(before_path, 'w') as f:
+            f.write(HEADER + minimal_section(
+                'iTermGitState', 'iTerm2.debug.dylib',
+                'instance-property age type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N'))
+        with open(after_path, 'w') as f:
+            f.write(HEADER + minimal_section('iTermGitState', 'iTerm2.debug.dylib'))
+        status, report, error = compare(None, before=before_path, after=after_path)
+        self.assertEqual(status, 1, report + error)
+        self.assertIn('class iTermGitState: removed instance-property age', section(report, 'DIFFERENCES:'))
+
+        # Duplicate identical property lines before vs a single reordered line after (and vice versa) still fail.
+        prop_before = 'instance-property age type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N'
+        prop_after = 'instance-property age type=B ownership=assign nonatomic readonly ivar= raw=TB,N,R'
+        for label, before_members, after_members in (
+            ('dup-before', (prop_before, prop_before), (prop_after,)),
+            ('dup-after', (prop_before,), (prop_after, prop_after)),
+        ):
+            with self.subTest(case=label):
+                b_path = os.path.join(self.scratch.name, label + '-before.txt')
+                a_path = os.path.join(self.scratch.name, label + '-after.txt')
+                with open(b_path, 'w') as f:
+                    f.write(HEADER + minimal_section('iTermGitState', 'iTerm2.debug.dylib', *before_members))
+                with open(a_path, 'w') as f:
+                    f.write(HEADER + minimal_section('iTermGitState', 'iTerm2.debug.dylib', *after_members))
+                status, report, error = compare(None, before=b_path, after=a_path)
+                self.assertEqual(status, 1, label + '\n' + report + error)
+                self.assertIn('class iTermGitState: changed instance-property age',
+                              section(report, 'DIFFERENCES:'), label + '\n' + report)
+
+        # Non-property lines whose value looks like raw= codes do not use the property rule.
+        super_before_path = os.path.join(self.scratch.name, 'superclass-before.txt')
+        super_after_path = os.path.join(self.scratch.name, 'superclass-after.txt')
+        with open(super_before_path, 'w') as f:
+            f.write(HEADER + minimal_section('iTermGitState', 'iTerm2.debug.dylib').replace(
+                'superclass NSObject', 'superclass raw=TB,R,N', 1))
+        with open(super_after_path, 'w') as f:
+            f.write(HEADER + minimal_section('iTermGitState', 'iTerm2.debug.dylib').replace(
+                'superclass NSObject', 'superclass raw=TB,N,R', 1))
+        status, report, error = compare(None, before=super_before_path, after=super_after_path)
+        self.assertEqual(status, 1, report + error)
+        self.assertIn('class iTermGitState: changed superclass', section(report, 'DIFFERENCES:'))
+
+    def test_non_objc_classes_do_not_use_objc_extension_order_rule(self):
+        before_member = 'instance-property age type=B ownership=assign nonatomic readonly ivar= raw=TB,R,N'
+        after_member = 'instance-property age type=B ownership=assign nonatomic readonly ivar= raw=TB,N,R'
+
+        # swift -> objc keeps NO VERDICT / UNCLASSIFIED DIFFERENCES.
+        before = HEADER + minimal_section('iTermGitState', 'iTerm2.debug.dylib', before_member).replace(
+            'language objc', 'language swift', 1)
+        after = HEADER + minimal_section('iTermGitState', 'iTerm2.debug.dylib', after_member)
+        paths = []
+        for label, text in (('before', before), ('after', after)):
+            path = os.path.join(self.scratch.name, 'noverdict-' + label + '.txt')
+            with open(path, 'w') as f:
+                f.write(text)
+            paths.append(path)
+        status, report, error = compare(None, before=paths[0], after=paths[1])
+        self.assertEqual(status, 1, report + error)
+        self.assertIn('NO VERDICT for these classes:', report)
+        self.assertIn('class iTermGitState: changed instance-property age',
+                      section(report, 'UNCLASSIFIED DIFFERENCES'))
+
+        # swift -> swift is outside the Objective-C extension rule and still fails in DIFFERENCES.
+        swift_after = HEADER + minimal_section('iTermGitState', 'iTerm2.debug.dylib', after_member).replace(
+            'language objc', 'language swift', 1)
+        swift_after_path = os.path.join(self.scratch.name, 'swift-after.txt')
+        with open(swift_after_path, 'w') as f:
+            f.write(swift_after)
+        status, report, error = compare(None, before=paths[0], after=swift_after_path)
+        self.assertEqual(status, 1, report + error)
+        self.assertIn('class iTermGitState: changed instance-property age', section(report, 'DIFFERENCES:'))
+
+
 if __name__ == '__main__':
     unittest.main()
