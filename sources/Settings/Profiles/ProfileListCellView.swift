@@ -6,78 +6,134 @@
 //  each in a capsule after a tag symbol. The default profile's star is before the name, or at
 //  the right in the new Settings window.
 //
+//  It is laid out by hand, without constraints. The Profiles tool shows these rows in terminal
+//  windows, and a constraint anywhere in a terminal window engages AppKit's layout engine, which
+//  turns stale frames into a minimum window size (see iTermAutoresizingFloorAuditor). That left a
+//  Minimal or Compact window as wide as the screen after leaving full screen.
+//
 
 import AppKit
 
 @objc(iTermProfileListCellView)
 final class ProfileListCellView: NSTableCellView {
     private static let tagsIndent: CGFloat = 4
+    private static let nameInsets = NSEdgeInsets(top: 3, left: 2, bottom: 3, right: 4)
+    private static let starTrailingInset: CGFloat = 4
+    private static let gapBeforeStar: CGFloat = 4
+    private static let gapAboveTags: CGFloat = 2
+    private static let tagsTrailingInset: CGFloat = 4
+    private static let tagsBottomInset: CGFloat = 4
+
+    private let nameField: NSTextField
     private let tagsLine = ProfileListTagsLine()
     private let star = NSTextField(labelWithString: "★")
+    private let hasTags: Bool
 
     /// `name` is the name as the list draws it (with its icons and filter highlighting, and the
     /// star when it's not at the right). `showsStar` puts the default profile's star at the right.
     @objc init(name: NSAttributedString, tags: [String], filter: String, tagFont: NSFont, showsStar: Bool) {
+        nameField = NSTextField(labelWithAttributedString: name)
+        hasTags = !tags.isEmpty
         super.init(frame: NSRect(x: 0, y: 0, width: 200, height: 20))
-        let nameField = NSTextField(labelWithAttributedString: name)
         nameField.lineBreakMode = .byTruncatingTail
-        nameField.translatesAutoresizingMaskIntoConstraints = false
-        nameField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         addSubview(nameField)
         textField = nameField
 
-        star.translatesAutoresizingMaskIntoConstraints = false
         star.isHidden = !showsStar
         star.font = name.length > 0 ? (name.attribute(.font, at: 0, effectiveRange: nil) as? NSFont) : nil
-        star.setContentCompressionResistancePriority(.required, for: .horizontal)
         star.setAccessibilityLabel(String(localized: "Settings.ProfileList.DefaultProfile",
                                           defaultValue: "Default profile",
                                           comment: "VoiceOver name of the star marking the default profile in the profile list in Settings"))
         addSubview(star)
 
-        tagsLine.translatesAutoresizingMaskIntoConstraints = false
         tagsLine.set(tags: tags, filter: filter, font: tagFont)
-        tagsLine.isHidden = tags.isEmpty
+        tagsLine.isHidden = !hasTags
         addSubview(tagsLine)
 
         toolTip = ([name.string] + tags).joined(separator: "\n")
-
-        var constraints = [
-            nameField.topAnchor.constraint(equalTo: topAnchor, constant: 3),
-            nameField.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
-        ]
-        if showsStar {
-            constraints += [
-                star.firstBaselineAnchor.constraint(equalTo: nameField.firstBaselineAnchor),
-                star.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
-                nameField.trailingAnchor.constraint(lessThanOrEqualTo: star.leadingAnchor, constant: -4),
-            ]
-        } else {
-            constraints.append(nameField.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -4))
-        }
-        if tags.isEmpty {
-            constraints.append(nameField.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -3))
-        } else {
-            constraints += [
-                tagsLine.topAnchor.constraint(equalTo: nameField.bottomAnchor, constant: 2),
-                tagsLine.leadingAnchor.constraint(equalTo: nameField.leadingAnchor, constant: Self.tagsIndent),
-                tagsLine.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
-                tagsLine.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -4),
-            ]
-        }
-        NSLayoutConstraint.activate(constraints)
+        arrangeSubviews()
     }
 
     required init?(coder: NSCoder) {
         it_fatalError("init(coder:) has not been implemented")
     }
 
+    override var isFlipped: Bool { true }
+
+    /// The name at its natural height, and the tags under it if there are any.
+    override var fittingSize: NSSize {
+        let nameSize = nameField.intrinsicContentSize
+        var width = Self.nameInsets.left + nameSize.width + Self.nameInsets.right
+        if showsStar {
+            width += star.intrinsicContentSize.width + Self.gapBeforeStar
+        }
+        var height = Self.nameInsets.top + nameSize.height
+        if hasTags {
+            height += Self.gapAboveTags + tagsLine.intrinsicContentSize.height + Self.tagsBottomInset
+        } else {
+            height += Self.nameInsets.bottom
+        }
+        return NSSize(width: ceil(width), height: ceil(height))
+    }
+
+    override func resizeSubviews(withOldSize oldSize: NSSize) {
+        arrangeSubviews()
+    }
+
+    override func layout() {
+        super.layout()
+        arrangeSubviews()
+    }
+
+    // The name at the top left, cut short to leave room for the star at the right. Without tags
+    // the name takes the rest of the height; with them, the tags do. Positions are of alignment
+    // rects, as constraints would place them.
+    private func arrangeSubviews() {
+        let width = bounds.width
+        let height = bounds.height
+        var nameMaxX = width - Self.nameInsets.right
+        var starRect = NSRect.zero
+        if showsStar {
+            let starSize = star.intrinsicContentSize
+            starRect = NSRect(x: width - Self.starTrailingInset - starSize.width,
+                              y: 0,
+                              width: starSize.width,
+                              height: starSize.height)
+            nameMaxX = starRect.minX - Self.gapBeforeStar
+        }
+        let nameSize = nameField.intrinsicContentSize
+        let nameHeight = hasTags ? nameSize.height : max(0, height - Self.nameInsets.top - Self.nameInsets.bottom)
+        let nameRect = NSRect(x: Self.nameInsets.left,
+                              y: Self.nameInsets.top,
+                              width: max(0, min(nameSize.width, nameMaxX - Self.nameInsets.left)),
+                              height: nameHeight)
+        nameField.frame = nameField.frame(forAlignmentRect: nameRect)
+        if showsStar {
+            // On the name's baseline.
+            starRect.origin.y = nameRect.minY + nameField.firstBaselineOffsetFromTop - star.firstBaselineOffsetFromTop
+            star.frame = star.frame(forAlignmentRect: starRect)
+        }
+        if hasTags {
+            let x = nameRect.minX + Self.tagsIndent
+            let y = nameRect.maxY + Self.gapAboveTags
+            let tagsRect = NSRect(x: x,
+                                  y: y,
+                                  width: max(0, width - Self.tagsTrailingInset - x),
+                                  height: max(0, height - Self.tagsBottomInset - y))
+            tagsLine.frame = tagsLine.frame(forAlignmentRect: tagsRect)
+        }
+    }
+
     /// Test hook: whether the star shows.
     var showsStar: Bool { !star.isHidden }
     /// Test hook: the tags drawn.
     var tagsShown: [String] { tagsLine.isHidden ? [] : tagsLine.tags }
-    /// Test hook: where the star and the name are, in the cell.
+    /// Test hook: where the star is, in the cell.
     var starFrame: NSRect { star.alignmentRect(forFrame: star.frame) }
+    /// Test hook: the star's baseline, from the top of `starFrame`.
+    var starBaselineOffsetFromTop: CGFloat { star.firstBaselineOffsetFromTop }
+    /// Test hook: where the tags are, in the cell.
+    var tagsFrame: NSRect { tagsLine.alignmentRect(forFrame: tagsLine.frame) }
 
     override var backgroundStyle: NSView.BackgroundStyle {
         didSet {
