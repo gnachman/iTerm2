@@ -1232,7 +1232,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         // Detach before windows get closed. That's why we have to use the
         // iTermApplicationWillTerminate notification instead of
         // NSApplicationWillTerminate, since this gets run before the windows
-        // are released.
+        // are released. A quit that leaves sessions running to restore them
+        // stays attached instead.
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(applicationWillTerminate:)
                                                      name:iTermApplicationWillTerminate
@@ -9375,7 +9376,10 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
 
 - (void)applicationWillTerminate:(NSNotification *)notification {
     // See comment where we observe this notification for why this is done.
-    [self tmuxDetach];
+    if (!self.isTmuxGateway) {
+        return;
+    }
+    [self applicationWillTerminateLeavingSessionsRunning:[[iTermController sharedInstance] shouldLeaveSessionsRunningOnQuit]];
 }
 
 - (void)applicationDidResignActive:(NSNotification *)notification {
