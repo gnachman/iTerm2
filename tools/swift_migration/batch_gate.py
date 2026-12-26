@@ -614,19 +614,31 @@ def signed_lines(old, new):
     return {k: v for k, v in count.items() if v}
 
 
+def diff_git_path(line):
+    """Destination path from a 'diff --git' header with standard (a/b) or
+    mnemonic (c/i/w/o) prefixes, or None if the header is not recognized."""
+    m = re.match(r'^diff --git [abciow]/(.+) [abciow]/\1$', line)
+    if m:
+        return m.group(1)
+    m = re.match(r'^diff --git [abciow]/(.+) [abciow]/(.+)$', line)
+    if m:
+        return m.group(2)
+    return None
+
+
 def patch_project_lines(patch):
     """The same counter, read from the project-file part of a patch."""
     count = collections.Counter()
-    current = None
+    is_project = False
     in_hunk = False
     with open(patch, 'rb') as f:
         for raw in f:
             line = raw.decode('utf-8', 'surrogateescape').rstrip('\n')
             if line.startswith('diff --git '):
-                current = line
+                is_project = diff_git_path(line) == PROJECT
                 in_hunk = False
                 continue
-            if current is None or not current.endswith(' b/' + PROJECT):
+            if not is_project:
                 continue
             if line.startswith('@@'):
                 in_hunk = True
@@ -1072,8 +1084,8 @@ def patch_lines(path, leave_out):
         for raw in f:
             line = raw.decode('utf-8', 'surrogateescape').rstrip('\n')
             if line.startswith('diff --git '):
-                m = re.match(r'diff --git a/(.*) b/(.*)$', line)
-                files.append({'name': m.group(2) if m else line, 'lines': [], 'new': None,
+                name = diff_git_path(line)
+                files.append({'name': name if name is not None else line, 'lines': [], 'new': None,
                               'binary': False, 'in_hunk': False})
                 continue
             if not files:
