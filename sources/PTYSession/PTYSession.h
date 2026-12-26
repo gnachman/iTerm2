@@ -258,6 +258,9 @@ typedef enum {
 // which the implementation forwards to, is reached that way from -updateTabTitle.
 - (void)nameOfSession:(PTYSession *)session didChangeTo:(nullable NSString *)newName;
 
+// Called just before a session's font changes, while the layout still reflects the old font.
+- (void)sessionWillChangeFontSize:(PTYSession *)session;
+
 // Session-initiated font size. May cause window size to adjust.
 - (void)sessionDidChangeFontSize:(PTYSession *)session
                     adjustWindow:(BOOL)adjustWindow;

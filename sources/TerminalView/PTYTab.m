@@ -588,6 +588,7 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
     self.tmuxWindow = -1;
     _sessionsWithDeferredFontChanges = [[NSMutableArray alloc] init];
+    _fontChangeLayoutMemory = [[iTermFontChangeLayoutMemory alloc] init];
 
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(_refreshLabels:)
@@ -3186,6 +3187,10 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     }
 }
 
+- (void)sessionWillChangeFontSize:(PTYSession *)session {
+    [self rememberLayoutBeforeFontChangeOfSession:session];
+}
+
 - (void)sessionDidChangeFontSize:(PTYSession *)session
                     adjustWindow:(BOOL)adjustWindow {
     if (self.deferFontChanges) {
@@ -3199,19 +3204,7 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
 - (void)reallyChangeSessionFontSize:(PTYSession *)session
                        adjustWindow:(BOOL)adjustWindow {
-    // A float keeps its grid and changes its own frame; the window doesn't change for it.
-    if (adjustWindow &&
-        ![self sessionIsFloating:session] &&
-        ![[self parentWindow] anyFullScreen] &&
-        [iTermPreferences boolForKey:kPreferenceKeyAdjustWindowForFontSizeChange]) {
-        // Lock the session whose font changed, as a session-initiated resize does, so the window
-        // fits it and the other panes keep their size. Otherwise a pane that gained a row or column
-        // when the window grew keeps it after the font changes back, and the window ratchets.
-        PTYSession *previouslyLockedSession = lockedSession_;
-        lockedSession_ = session;
-        [[self parentWindow] fitWindowToTab:self];
-        lockedSession_ = previouslyLockedSession;
-    }
+    [self adjustWindowForFontChangeOfSession:session adjustWindow:adjustWindow];
 
     // If the window isn't able to adjust, or adjust enough, make the session
     // work with whatever size we ended up having.

@@ -263,6 +263,9 @@
 // Fit the window to exactly fit a tab of the given size. Returns true if the
 // window was resized.
 - (BOOL)fitWindowToTabSize:(NSSize)tabSize;
+// The frame -fitWindowToTabSize: would give the window, or all NaN if it can't fit the window to a
+// tab. Not purely a query: in full screen it fits the tabs to the window instead.
+- (NSRect)frameFittingWindowToTabSize:(NSSize)tabSize;
 - (void)lazyFitWindowToTabSize:(NSSize)tabSize cellSize:(NSSize)cellSize;
 
 // Return the index of a tab or NSNotFound.

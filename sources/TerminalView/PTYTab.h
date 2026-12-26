@@ -12,6 +12,7 @@
 #import "Api.pbobjc.h"
 
 @class FakeWindow;
+@class iTermFontChangeLayoutMemory;
 @class iTermFloatingPaneView;
 @class iTermTabAttentionCandidate;
 @protocol iTermTabScope;
@@ -117,6 +118,8 @@ typedef NS_ENUM(NSInteger, iTermHiddenFloatingPanesActivity) {
 // adjustSubviews of the splitview (ordinarily done by a call to -[PTYTab
 // setSize:]).
 @property(nonatomic, weak) PTYSession *lockedSession;
+// Layouts from before font changes, so changing a font back restores the window exactly.
+@property(nonatomic, readonly) iTermFontChangeLayoutMemory *fontChangeLayoutMemory;
 
 // A string that overrides the default behavior of using the active session's title.
 // Set to nil to use the default behavior. This is a swifty string.
