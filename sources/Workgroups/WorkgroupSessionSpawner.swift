@@ -58,8 +58,7 @@ final class DefaultWorkgroupSessionSpawner: WorkgroupSessionSpawner {
         guard let windowController =
                 parent.delegate?.realParentWindow() as? PseudoTerminal
             else { return nil }
-        guard !MainActor.assumeIsolated({ parent.workgroupPeerHostIsUnreachable }) else {
-            RLog("Won't make a workgroup peer of \(parent.guid): its host can't be reached again from this Mac")
+        guard !MainActor.assumeIsolated({ parent.refusesWorkgroupPeerBecauseHostIsUnreachable() }) else {
             return nil
         }
         let remoteHost = MainActor.assumeIsolated { parent.remoteHostForNewWorkgroupPeer }
@@ -91,8 +90,7 @@ final class DefaultWorkgroupSessionSpawner: WorkgroupSessionSpawner {
         guard let windowController =
                 parent.delegate?.realParentWindow() as? PseudoTerminal
             else { return nil }
-        guard !MainActor.assumeIsolated({ parent.workgroupPeerHostIsUnreachable }) else {
-            RLog("Won't make a workgroup peer of \(parent.guid): its host can't be reached again from this Mac")
+        guard !MainActor.assumeIsolated({ parent.refusesWorkgroupPeerBecauseHostIsUnreachable() }) else {
             return nil
         }
         let remoteHost = MainActor.assumeIsolated { parent.remoteHostForNewWorkgroupPeer }

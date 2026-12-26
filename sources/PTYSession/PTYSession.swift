@@ -4049,7 +4049,67 @@ extension PTYSession {
         }
         outermost.localOrigin = userTrustsSSHArgumentsSavedByEarlierVersion(
             Self.visibleSSHArguments(outermost.sshargs))
+        // Declining is the answer; don't also explain it.
+        outermost.userWasToldHostWontBeReconnected = !outermost.localOrigin
         RLog("User decided an SSH Integration connection saved by an earlier version is local: \(outermost.localOrigin)")
+    }
+
+    /// Call when Duplicate Session, Split Pane or a workgroup peer won't go to this session's SSH
+    /// Integration host because its ssh arguments may not run on this Mac. Otherwise the new
+    /// session is quietly on this Mac, or the peer quietly doesn't open. Tells the user why, once
+    /// per connection.
+    @objc func explainWhySSHHostWontBeReconnected() {
+        guard var outermost = hostConductor else {
+            return
+        }
+        while let parent = outermost.parent {
+            outermost = parent
+        }
+        guard !outermost.localOrigin,
+              !outermost.localOriginUnknown,
+              !outermost.userWasToldHostWontBeReconnected else {
+            return
+        }
+        outermost.userWasToldHostWontBeReconnected = true
+        RLog("Explaining that the host of \(guid) won't be reconnected; it2ssh didn't bind its arguments: \(outermost.it2sshDidNotBindArguments)")
+        showSSHHostWontBeReconnectedWarning(it2sshIsOutdated: outermost.it2sshDidNotBindArguments)
+    }
+
+    /// For a workgroup split or tab: true, having told the user why, when this leader's host
+    /// can't be reached again from this Mac. The peer mustn't run on this Mac instead.
+    @MainActor
+    func refusesWorkgroupPeerBecauseHostIsUnreachable() -> Bool {
+        guard workgroupPeerHostIsUnreachable else {
+            return false
+        }
+        RLog("Won't make a workgroup peer of \(guid): its host can't be reached again from this Mac")
+        explainWhySSHHostWontBeReconnected()
+        return true
+    }
+
+    /// What explainWhySSHHostWontBeReconnected shows. `it2sshIsOutdated`: an it2ssh on this Mac
+    /// made the connection but bound no arguments, as one from before 3.7.11 doesn't (nor does a
+    /// current one whose binding tmux didn't pass through, nor one whose host changed them).
+    @objc func showSSHHostWontBeReconnectedWarning(it2sshIsOutdated: Bool) {
+        let body = if it2sshIsOutdated {
+            String(localized: "PTYSession.SSHHostWontBeReconnectedOutdatedIt2ssh",
+                   defaultValue: "This session’s SSH Integration connection was probably made by an it2ssh from an earlier version of iTerm2, or by one run inside tmux, so iTerm2 can’t confirm which ssh arguments it ran. iTerm2 won’t run them again, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo fix this, use the it2ssh that comes with iTerm2 instead of an older copy such as ~/.iterm2/it2ssh, then connect again. Choosing iTerm2 > Install Shell Integration and then Internet-Free Install updates that copy. In tmux, turn on allow-passthrough.",
+                   comment: "Body of a warning shown when a new session can’t be opened on the host of an SSH Integration connection because it2ssh didn’t prove its arguments, usually because it is outdated. “Internet-Free Install” is a button in the Install Shell Integration window. allow-passthrough is a tmux option name; don’t translate it.")
+        } else {
+            String(localized: "PTYSession.SSHHostWontBeReconnectedNotFromThisMac",
+                   defaultValue: "This session’s SSH Integration connection wasn’t made by an it2ssh on this Mac, so a remote host may have chosen its ssh arguments. iTerm2 won’t run them here, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo open sessions on that host, connect to it with it2ssh on this Mac.",
+                   comment: "Body of a warning shown when a new session can’t be opened on the host of an SSH Integration connection because the connection wasn’t made by it2ssh on this Mac")
+        }
+        iTermWarning.show(
+            withTitle: body,
+            actions: [iTermLocalizedOK()],
+            accessory: nil,
+            identifier: nil,
+            silenceable: .kiTermWarningTypePersistent,
+            heading: String(localized: "PTYSession.SSHHostWontBeReconnectedHeading",
+                            defaultValue: "Can’t Reconnect to This Host",
+                            comment: "Heading of a warning shown when iTerm2 won’t open a new session on the host of an SSH Integration connection"),
+            window: view?.window)
     }
 
     /// `sshArgs` as they may be shown to the user. A host may have chosen them, so newlines,

@@ -833737,6 +833737,798 @@
         }
       }
     },
+    "PTYSession.SSHHostWontBeReconnectedHeading" : {
+      "comment" : "Heading of a warning shown when iTerm2 won’t open a new session on the host of an SSH Integration connection",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No es pot tornar a connectar a aquest amfitrió"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "K tomuto hostiteli se nelze znovu připojit"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan ikke genoprette forbindelse til denne vært"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneute Verbindung zu diesem Host nicht möglich"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Δεν είναι δυνατή η επανασύνδεση σε αυτόν τον κεντρικό υπολογιστή"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Can’t Reconnect to This Host"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Reconnect to This Host"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Reconnect to This Host"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Reconnect to This Host"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Reconnect to This Host"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t Reconnect to This Host"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede volver a conectar a este host"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede volver a conectar a este host"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se puede volver a conectar a este host"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tähän palvelimeen ei voi yhdistää uudelleen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de se reconnecter à cet hôte"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossible de se reconnecter à cet hôte"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस होस्ट से फिर से कनेक्ट नहीं किया जा सकता"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nije moguće ponovno se povezati s ovim računalom"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nem lehet újra csatlakozni ehhez a gazdagéphez"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak Dapat Menyambung Ulang ke Host Ini"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impossibile riconnettersi a questo host"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このホストには再接続できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 호스트에 다시 연결할 수 없음"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidak Dapat Menyambung Semula ke Hos Ini"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan ikke koble til denne verten igjen"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kan niet opnieuw verbinden met deze host"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie można ponownie połączyć się z tym hostem"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível reconectar a este host"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não é possível voltar a ligar a este anfitrião"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nu se poate reconecta la această gazdă"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удается повторно подключиться к этому хосту"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "K tomuto hostiteľovi sa nedá znova pripojiť"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vnovična povezava s tem gostiteljem ni mogoča"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det går inte att återansluta till den här värden"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่สามารถเชื่อมต่อกับโฮสต์นี้อีกครั้งได้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ana makineye yeniden bağlanılamıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не вдається повторно під’єднатися до цього хоста"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể kết nối lại với máy chủ này"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法重新连接到此主机"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法重新連線到此主機"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法重新连接到此主机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法重新連線到此主機"
+          }
+        }
+      }
+    },
+    "PTYSession.SSHHostWontBeReconnectedNotFromThisMac" : {
+      "comment" : "Body of a warning shown when a new session can’t be opened on the host of an SSH Integration connection because the connection wasn’t made by it2ssh on this Mac",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexió de SSH Integration d’aquesta sessió no la va fer un it2ssh en aquest Mac, de manera que és possible que un amfitrió remot n’hagi triat els arguments d’ssh. L’iTerm2 no els executarà aquí, així que Divideix el panell, Duplica la sessió i les sessions associades del grup de treball no es connectaran a aquest amfitrió.\n\nPer obrir sessions en aquest amfitrió, connecta-t’hi amb it2ssh en aquest Mac."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Připojení SSH Integration v této relaci nevytvořil it2ssh na tomto Macu, takže argumenty ssh mohl zvolit vzdálený hostitel. iTerm2 je zde nespustí, a proto se Rozdělit panel, Duplikovat relaci ani partnerské relace pracovní skupiny k tomuto hostiteli nepřipojí.\n\nChcete-li na tomto hostiteli otevírat relace, připojte se k němu pomocí it2ssh na tomto Macu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne sessions SSH Integration-forbindelse blev ikke oprettet af en it2ssh på denne Mac, så en fjernvært kan have valgt dens ssh-argumenter. iTerm2 kører dem ikke her, så Opdel rude, Dupliker session og arbejdsgruppepartnere opretter ikke forbindelse til den vært.\n\nHvis du vil åbne sessioner på den vært, skal du oprette forbindelse til den med it2ssh på denne Mac."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die SSH Integration-Verbindung dieser Sitzung wurde nicht von einem it2ssh auf diesem Mac hergestellt, daher hat möglicherweise ein entfernter Host ihre ssh-Argumente gewählt. iTerm2 führt sie hier nicht aus, daher verbinden sich „Bereich teilen“, „Sitzung duplizieren“ und Partnersitzungen der Arbeitsgruppe nicht mit diesem Host.\n\nUm Sitzungen auf diesem Host zu öffnen, stellen Sie auf diesem Mac mit it2ssh eine Verbindung zu ihm her."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η σύνδεση SSH Integration αυτής της συνεδρίας δεν δημιουργήθηκε από ένα it2ssh σε αυτό το Mac, οπότε ένας απομακρυσμένος κεντρικός υπολογιστής μπορεί να έχει επιλέξει τα ορίσματα ssh της. Το iTerm2 δεν θα τα εκτελέσει εδώ, οπότε οι λειτουργίες Διαίρεση τμήματος, Αναπαραγωγή συνεδρίας και οι συνεδρίες της ομάδας εργασίας δεν θα συνδεθούν σε αυτόν τον κεντρικό υπολογιστή.\n\nΓια να ανοίξετε συνεδρίες σε αυτόν τον κεντρικό υπολογιστή, συνδεθείτε σε αυτόν με το it2ssh σε αυτό το Mac."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This session’s SSH Integration connection wasn’t made by an it2ssh on this Mac, so a remote host may have chosen its ssh arguments. iTerm2 won’t run them here, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo open sessions on that host, connect to it with it2ssh on this Mac."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s SSH Integration connection wasn’t made by an it2ssh on this Mac, so a remote host may have chosen its ssh arguments. iTerm2 won’t run them here, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo open sessions on that host, connect to it with it2ssh on this Mac."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s SSH Integration connection wasn’t made by an it2ssh on this Mac, so a remote host may have chosen its ssh arguments. iTerm2 won’t run them here, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo open sessions on that host, connect to it with it2ssh on this Mac."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s SSH Integration connection wasn’t made by an it2ssh on this Mac, so a remote host may have chosen its ssh arguments. iTerm2 won’t run them here, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo open sessions on that host, connect to it with it2ssh on this Mac."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s SSH Integration connection wasn’t made by an it2ssh on this Mac, so a remote host may have chosen its ssh arguments. iTerm2 won’t run them here, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo open sessions on that host, connect to it with it2ssh on this Mac."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s SSH Integration connection wasn’t made by an it2ssh on this Mac, so a remote host may have chosen its ssh arguments. iTerm2 won’t run them here, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo open sessions on that host, connect to it with it2ssh on this Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La conexión de SSH Integration de esta sesión no la estableció un it2ssh en este Mac, por lo que es posible que un host remoto haya elegido sus argumentos de ssh. iTerm2 no los ejecutará aquí, así que Dividir panel, Duplicar sesión y las sesiones del grupo de trabajo no se conectarán a ese host.\n\nPara abrir sesiones en ese host, conéctate a él con it2ssh en este Mac."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La conexión de SSH Integration de esta sesión no la estableció un it2ssh en esta Mac, por lo que es posible que un host remoto haya elegido sus argumentos de ssh. iTerm2 no los ejecutará aquí, así que Dividir panel, Duplicar sesión y las sesiones del grupo de trabajo no se conectarán a ese host.\n\nPara abrir sesiones en ese host, conéctate a él con it2ssh en esta Mac."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La conexión de SSH Integration de esta sesión no la estableció un it2ssh en esta Mac, por lo que es posible que un host remoto haya elegido sus argumentos de ssh. iTerm2 no los ejecutará aquí, así que Dividir panel, Duplicar sesión y las sesiones del grupo de trabajo no se conectarán a ese host.\n\nPara abrir sesiones en ese host, conéctate a él con it2ssh en esta Mac."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämän istunnon SSH Integration -yhteyttä ei muodostanut tämän Macin it2ssh, joten etäpalvelin on voinut valita sen ssh-argumentit. iTerm2 ei suorita niitä täällä, joten Jaa paneeli, Monista istunto ja työryhmän rinnakkaisistunnot eivät muodosta yhteyttä kyseiseen palvelimeen.\n\nJos haluat avata istuntoja kyseisellä palvelimella, muodosta siihen yhteys it2ssh:lla tällä Macilla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion SSH Integration de cette session n’a pas été établie par un it2ssh sur ce Mac, donc un hôte distant a pu choisir ses arguments ssh. iTerm2 ne les exécutera pas ici, donc Diviser la sous-fenêtre, Dupliquer la session et les sessions associées du groupe de travail ne se connecteront pas à cet hôte.\n\nPour ouvrir des sessions sur cet hôte, connectez-vous-y avec it2ssh sur ce Mac."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion SSH Integration de cette session n’a pas été établie par un it2ssh sur ce Mac, donc un hôte distant a pu choisir ses arguments ssh. iTerm2 ne les exécutera pas ici, donc Diviser la sous-fenêtre, Dupliquer la session et les sessions associées du groupe de travail ne se connecteront pas à cet hôte.\n\nPour ouvrir des sessions sur cet hôte, connectez-vous-y avec it2ssh sur ce Mac."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सेशन का SSH Integration कनेक्शन इस Mac पर किसी it2ssh ने नहीं बनाया था, इसलिए हो सकता है कि किसी रिमोट होस्ट ने इसके ssh आर्ग्युमेंट चुने हों। iTerm2 उन्हें यहाँ नहीं चलाएगा, इसलिए स्प्लिट पेन, सेशन डुप्लिकेट करें और वर्कग्रुप के साथी सेशन उस होस्ट से कनेक्ट नहीं होंगे।\n\nउस होस्ट पर सेशन खोलने के लिए, इस Mac पर it2ssh से उससे कनेक्ट करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vezu SSH Integration ove sesije nije uspostavio it2ssh na ovom Macu, pa je udaljeno računalo možda odabralo njezine ssh argumente. iTerm2 ih ovdje neće pokrenuti, pa se Podijeli okno, Dupliciraj sesiju i povezane sesije radne grupe neće povezati s tim računalom.\n\nDa biste otvarali sesije na tom računalu, povežite se s njim pomoću it2ssh na ovom Macu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A munkamenet SSH Integration-kapcsolatát nem ezen a Macen futó it2ssh hozta létre, így lehet, hogy egy távoli gazdagép választotta ki az ssh-argumentumait. Az iTerm2 itt nem futtatja őket, ezért a Panel felosztása, a Munkamenet duplikálása és a munkacsoport társmunkamenetei nem csatlakoznak ehhez a gazdagéphez.\n\nHa munkameneteket szeretne nyitni ezen a gazdagépen, csatlakozzon hozzá it2ssh-val ezen a Macen."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi SSH Integration sesi ini tidak dibuat oleh it2ssh di Mac ini, sehingga host jarak jauh mungkin telah memilih argumen ssh-nya. iTerm2 tidak akan menjalankannya di sini, sehingga Pisahkan Panel, Duplikat Sesi, dan sesi rekan di grup kerja tidak akan tersambung ke host tersebut.\n\nUntuk membuka sesi di host tersebut, sambungkan ke host itu dengan it2ssh di Mac ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connessione SSH Integration di questa sessione non è stata stabilita da un it2ssh su questo Mac, quindi è possibile che un host remoto ne abbia scelto gli argomenti ssh. iTerm2 non li eseguirà qui, perciò Dividi riquadro, Duplica sessione e le sessioni associate del gruppo di lavoro non si collegheranno a quell’host.\n\nPer aprire sessioni su quell’host, connettiti con it2ssh da questo Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションの SSH Integration 接続はこの Mac 上の it2ssh によって確立されたものではないため、リモートホストが ssh 引数を指定した可能性があります。iTerm2 はここでそれらを実行しないため、「ペインを分割」、「セッションを複製」、およびワークグループのピアはそのホストに接続しません。\n\nそのホストでセッションを開くには、この Mac 上で it2ssh を使用して接続してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 세션의 SSH Integration 연결은 이 Mac의 it2ssh가 만든 것이 아니므로 원격 호스트가 ssh 인수를 선택했을 수 있습니다. iTerm2는 여기에서 이 인수를 실행하지 않으므로 패널 분할, 세션 복제 및 워크그룹 피어가 해당 호스트에 연결되지 않습니다.\n\n해당 호스트에서 세션을 열려면 이 Mac에서 it2ssh로 연결하십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambungan SSH Integration sesi ini tidak dibuat oleh it2ssh pada Mac ini, jadi hos jauh mungkin telah memilih argumen ssh-nya. iTerm2 tidak akan menjalankannya di sini, jadi Pisahkan Anak Tetingkap, Gandakan Sesi dan sesi rakan kumpulan kerja tidak akan bersambung ke hos tersebut.\n\nUntuk membuka sesi pada hos tersebut, sambung kepadanya dengan it2ssh pada Mac ini."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration-tilkoblingen i denne økten ble ikke opprettet av en it2ssh på denne Macen, så en ekstern vert kan ha valgt ssh-argumentene. iTerm2 kjører dem ikke her, så Del rute, Dupliser økt og arbeidsgruppepartnere kobler ikke til den verten.\n\nFor å åpne økter på den verten må du koble til den med it2ssh på denne Macen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De SSH Integration-verbinding van deze sessie is niet gemaakt door een it2ssh op deze Mac, dus een externe host kan de ssh-argumenten hebben gekozen. iTerm2 voert ze hier niet uit, dus Splits paneel, Dupliceer sessie en gekoppelde sessies in de werkgroep maken geen verbinding met die host.\n\nOm sessies op die host te openen, maak je er verbinding mee via it2ssh op deze Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połączenie SSH Integration tej sesji nie zostało nawiązane przez it2ssh na tym Macu, więc argumenty ssh mógł wybrać zdalny host. iTerm2 nie uruchomi ich tutaj, więc Podziel panel, Duplikuj sesję i sesje towarzyszące w grupie roboczej nie połączą się z tym hostem.\n\nAby otwierać sesje na tym hoście, połącz się z nim za pomocą it2ssh na tym Macu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conexão de SSH Integration desta sessão não foi feita por um it2ssh neste Mac, então um host remoto pode ter escolhido os argumentos do ssh. O iTerm2 não os executará aqui, então Dividir painel, Duplicar sessão e as sessões do grupo de trabalho não se conectarão a esse host.\n\nPara abrir sessões nesse host, conecte-se a ele com o it2ssh neste Mac."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ligação de SSH Integration desta sessão não foi feita por um it2ssh neste Mac, pelo que um anfitrião remoto pode ter escolhido os argumentos do ssh. O iTerm2 não os executará aqui, pelo que Dividir painel, Duplicar sessão e as sessões do grupo de trabalho não se ligarão a esse anfitrião.\n\nPara abrir sessões nesse anfitrião, ligue-se a ele com o it2ssh neste Mac."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexiunea SSH Integration a acestei sesiuni nu a fost realizată de un it2ssh pe acest Mac, așa că este posibil ca o gazdă la distanță să-i fi ales argumentele ssh. iTerm2 nu le va rula aici, așa că Împarte panoul, Duplică sesiunea și sesiunile asociate din grupul de lucru nu se vor conecta la gazda respectivă.\n\nPentru a deschide sesiuni pe gazda respectivă, conectați-vă la ea cu it2ssh pe acest Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключение SSH Integration в этом сеансе было установлено не через it2ssh на этом Mac, поэтому аргументы ssh мог выбрать удаленный хост. iTerm2 не будет запускать их здесь, поэтому «Разделить панель», «Дублировать сеанс» и связанные сеансы рабочей группы не будут подключаться к этому хосту.\n\nЧтобы открывать сеансы на этом хосте, подключитесь к нему с помощью it2ssh на этом Mac."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pripojenie SSH Integration v tejto relácii nevytvoril it2ssh na tomto Macu, takže argumenty ssh mohol zvoliť vzdialený hostiteľ. iTerm2 ich tu nespustí, a preto sa Rozdeliť panel, Duplikovať reláciu ani partnerské relácie pracovnej skupiny k tomuto hostiteľovi nepripoja.\n\nAk chcete na tomto hostiteľovi otvárať relácie, pripojte sa k nemu pomocou it2ssh na tomto Macu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povezave SSH Integration te seje ni vzpostavil it2ssh v tem Macu, zato je argumente ssh morda izbral oddaljeni gostitelj. iTerm2 jih tukaj ne bo zagnal, zato se Razdeli podokno, Podvoji sejo in povezane seje delovne skupine ne bodo povezale s tem gostiteljem.\n\nČe želite odpirati seje na tem gostitelju, se z njim povežite z it2ssh v tem Macu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här sessionens SSH Integration-anslutning skapades inte av en it2ssh på den här Macen, så en fjärrvärd kan ha valt dess ssh-argument. iTerm2 kör dem inte här, så Dela ruta, Duplicera session och arbetsgruppens följesessioner ansluter inte till den värden.\n\nOm du vill öppna sessioner på den värden ansluter du till den med it2ssh på den här Macen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเชื่อมต่อ SSH Integration ของเซสชันนี้ไม่ได้สร้างโดย it2ssh บน Mac เครื่องนี้ ดังนั้นโฮสต์ระยะไกลอาจเป็นผู้เลือกอาร์กิวเมนต์ ssh ของการเชื่อมต่อนี้ iTerm2 จะไม่รันอาร์กิวเมนต์เหล่านั้นที่นี่ ดังนั้นแบ่งบานหน้าต่าง ทำสำเนาเซสชัน และเซสชันคู่ในเวิร์กกรุ๊ปจะไม่เชื่อมต่อกับโฮสต์นั้น\n\nหากต้องการเปิดเซสชันบนโฮสต์นั้น ให้เชื่อมต่อด้วย it2ssh บน Mac เครื่องนี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oturumun SSH Integration bağlantısı bu Mac’teki bir it2ssh tarafından kurulmadı; bu nedenle ssh bağımsız değişkenlerini uzak bir ana makine seçmiş olabilir. iTerm2 bunları burada çalıştırmayacağından Bölmeyi Ayır, Oturumu Çoğalt ve çalışma grubu eş oturumları o ana makineye bağlanmayacak.\n\nO ana makinede oturumlar başlatmak için bu Mac’teki it2ssh ile ona bağlanın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З’єднання SSH Integration у цьому сеансі встановив не it2ssh на цьому Mac, тому аргументи ssh міг вибрати віддалений хост. iTerm2 не запускатиме їх тут, тому «Розділити панель», «Дублювати сеанс» і пов’язані сеанси робочої групи не під’єднуватимуться до цього хоста.\n\nЩоб відкривати сеанси на цьому хості, під’єднайтеся до нього за допомогою it2ssh на цьому Mac."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối SSH Integration của phiên này không được tạo bởi it2ssh trên máy Mac này, vì vậy máy chủ từ xa có thể đã chọn các đối số ssh của nó. iTerm2 sẽ không chạy chúng ở đây, vì vậy Chia ngăn, Nhân bản phiên và các phiên đồng hành trong nhóm làm việc sẽ không kết nối với máy chủ đó.\n\nĐể mở phiên trên máy chủ đó, hãy kết nối với máy chủ bằng it2ssh trên máy Mac này."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话的 SSH Integration 连接并非由此 Mac 上的 it2ssh 建立，因此其 ssh 参数可能是由远程主机选择的。iTerm2 不会在此运行这些参数，因此“拆分窗格”、“复制会话”和工作组中的同伴会话将不会连接到该主机。\n\n要在该主机上打开会话，请在此 Mac 上使用 it2ssh 连接到该主机。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段的 SSH Integration 連線並非由此 Mac 上的 it2ssh 建立，因此其 ssh 參數可能是由遠端主機選擇的。iTerm2 不會在此執行這些參數，因此「分割窗格」、「複製工作階段」和工作群組中的同伴工作階段將不會連線到該主機。\n\n若要在該主機上開啟工作階段，請在此 Mac 上使用 it2ssh 連線到該主機。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话的 SSH Integration 连接并非由此 Mac 上的 it2ssh 建立，因此其 ssh 参数可能是由远程主机选择的。iTerm2 不会在此运行这些参数，因此“拆分窗格”、“复制会话”和工作组中的同伴会话将不会连接到该主机。\n\n要在该主机上打开会话，请在此 Mac 上使用 it2ssh 连接到该主机。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段的 SSH Integration 連線並非由此 Mac 上的 it2ssh 建立，因此其 ssh 參數可能是由遠端主機選擇的。iTerm2 不會在此執行這些參數，因此「分割窗格」、「複製工作階段」和工作群組中的同伴工作階段將不會連線到該主機。\n\n若要在該主機上開啟工作階段，請在此 Mac 上使用 it2ssh 連線到該主機。"
+          }
+        }
+      }
+    },
+    "PTYSession.SSHHostWontBeReconnectedOutdatedIt2ssh" : {
+      "comment" : "Body of a warning shown when a new session can’t be opened on the host of an SSH Integration connection because it2ssh didn’t prove its arguments, usually because it is outdated. “Internet-Free Install” is a button in the Install Shell Integration window. allow-passthrough is a tmux option name; don’t translate it.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexió de SSH Integration d’aquesta sessió probablement la va fer un it2ssh d’una versió anterior de l’iTerm2, o un que s’executava dins de tmux, de manera que l’iTerm2 no pot confirmar quins arguments d’ssh va executar. L’iTerm2 no els tornarà a executar, així que Divideix el panell, Duplica la sessió i les sessions associades del grup de treball no es connectaran a aquest amfitrió.\n\nPer solucionar-ho, utilitza l’it2ssh que inclou l’iTerm2 en lloc d’una còpia antiga com ~/.iterm2/it2ssh i torna’t a connectar. Si tries iTerm2 > Instal·la la integració amb l’intèrpret d’ordres i després Instal·lació sense internet, s’actualitza aquesta còpia. A tmux, activa allow-passthrough."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Připojení SSH Integration v této relaci pravděpodobně vytvořil it2ssh ze starší verze iTerm2 nebo it2ssh spuštěný v tmux, takže iTerm2 nemůže ověřit, které argumenty ssh použil. iTerm2 je znovu nespustí, a proto se Rozdělit panel, Duplikovat relaci ani partnerské relace pracovní skupiny k tomuto hostiteli nepřipojí.\n\nChcete-li to napravit, použijte it2ssh dodávaný s iTerm2 místo starší kopie, například ~/.iterm2/it2ssh, a připojte se znovu. Tuto kopii aktualizujete volbou iTerm2 > Nainstalovat integraci shellu a poté Instalace bez internetu. V tmux zapněte allow-passthrough."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne sessions SSH Integration-forbindelse blev sandsynligvis oprettet af en it2ssh fra en tidligere version af iTerm2 eller af en, der kørte i tmux, så iTerm2 kan ikke bekræfte, hvilke ssh-argumenter den kørte. iTerm2 kører dem ikke igen, så Opdel rude, Dupliker session og arbejdsgruppepartnere opretter ikke forbindelse til den vært.\n\nDu løser det ved at bruge den it2ssh, der følger med iTerm2, i stedet for en ældre kopi som ~/.iterm2/it2ssh og derefter oprette forbindelse igen. Hvis du vælger iTerm2 > Installer shell-integration og derefter Installation uden internet, opdateres den kopi. Slå allow-passthrough til i tmux."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die SSH Integration-Verbindung dieser Sitzung wurde wahrscheinlich von einem it2ssh aus einer älteren Version von iTerm2 oder von einem innerhalb von tmux ausgeführten it2ssh hergestellt, daher kann iTerm2 nicht bestätigen, welche ssh-Argumente es verwendet hat. iTerm2 führt sie nicht erneut aus, daher verbinden sich „Bereich teilen“, „Sitzung duplizieren“ und Partnersitzungen der Arbeitsgruppe nicht mit diesem Host.\n\nVerwenden Sie zur Behebung das mit iTerm2 gelieferte it2ssh anstelle einer älteren Kopie wie ~/.iterm2/it2ssh und stellen Sie dann erneut eine Verbindung her. Mit „iTerm2 > Shell-Integration installieren“ und anschließend „Installation ohne Internet“ wird diese Kopie aktualisiert. Aktivieren Sie in tmux allow-passthrough."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η σύνδεση SSH Integration αυτής της συνεδρίας πιθανότατα δημιουργήθηκε από ένα it2ssh παλαιότερης έκδοσης του iTerm2 ή από ένα που εκτελέστηκε μέσα στο tmux, οπότε το iTerm2 δεν μπορεί να επιβεβαιώσει ποια ορίσματα ssh εκτέλεσε. Το iTerm2 δεν θα τα εκτελέσει ξανά, οπότε οι λειτουργίες Διαίρεση τμήματος, Αναπαραγωγή συνεδρίας και οι συνεδρίες της ομάδας εργασίας δεν θα συνδεθούν σε αυτόν τον κεντρικό υπολογιστή.\n\nΓια να το διορθώσετε, χρησιμοποιήστε το it2ssh που συνοδεύει το iTerm2 αντί για ένα παλαιότερο αντίγραφο όπως το ~/.iterm2/it2ssh και, στη συνέχεια, συνδεθείτε ξανά. Επιλέγοντας iTerm2 > Εγκατάσταση ενσωμάτωσης κελύφους και, στη συνέχεια, Εγκατάσταση χωρίς διαδίκτυο, ενημερώνεται αυτό το αντίγραφο. Στο tmux, ενεργοποιήστε το allow-passthrough."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This session’s SSH Integration connection was probably made by an it2ssh from an earlier version of iTerm2, or by one run inside tmux, so iTerm2 can’t confirm which ssh arguments it ran. iTerm2 won’t run them again, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo fix this, use the it2ssh that comes with iTerm2 instead of an older copy such as ~/.iterm2/it2ssh, then connect again. Choosing iTerm2 > Install Shell Integration and then Internet-Free Install updates that copy. In tmux, turn on allow-passthrough."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s SSH Integration connection was probably made by an it2ssh from an earlier version of iTerm2, or by one run inside tmux, so iTerm2 can’t confirm which ssh arguments it ran. iTerm2 won’t run them again, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo fix this, use the it2ssh that comes with iTerm2 instead of an older copy such as ~/.iterm2/it2ssh, then connect again. Choosing iTerm2 > Install Shell Integration and then Internet-Free Install updates that copy. In tmux, turn on allow-passthrough."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s SSH Integration connection was probably made by an it2ssh from an earlier version of iTerm2, or by one run inside tmux, so iTerm2 can’t confirm which ssh arguments it ran. iTerm2 won’t run them again, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo fix this, use the it2ssh that comes with iTerm2 instead of an older copy such as ~/.iterm2/it2ssh, then connect again. Choosing iTerm2 > Install Shell Integration and then Internet-Free Install updates that copy. In tmux, turn on allow-passthrough."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s SSH Integration connection was probably made by an it2ssh from an earlier version of iTerm2, or by one run inside tmux, so iTerm2 can’t confirm which ssh arguments it ran. iTerm2 won’t run them again, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo fix this, use the it2ssh that comes with iTerm2 instead of an older copy such as ~/.iterm2/it2ssh, then connect again. Choosing iTerm2 > Install Shell Integration and then Internet-Free Install updates that copy. In tmux, turn on allow-passthrough."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s SSH Integration connection was probably made by an it2ssh from an earlier version of iTerm2, or by one run inside tmux, so iTerm2 can’t confirm which ssh arguments it ran. iTerm2 won’t run them again, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo fix this, use the it2ssh that comes with iTerm2 instead of an older copy such as ~/.iterm2/it2ssh, then connect again. Choosing iTerm2 > Install Shell Integration and then Internet-Free Install updates that copy. In tmux, turn on allow-passthrough."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session’s SSH Integration connection was probably made by an it2ssh from an earlier version of iTerm2, or by one run inside tmux, so iTerm2 can’t confirm which ssh arguments it ran. iTerm2 won’t run them again, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo fix this, use the it2ssh that comes with iTerm2 instead of an older copy such as ~/.iterm2/it2ssh, then connect again. Choosing iTerm2 > Install Shell Integration and then Internet-Free Install updates that copy. In tmux, turn on allow-passthrough."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probablemente, la conexión de SSH Integration de esta sesión la estableció un it2ssh de una versión anterior de iTerm2, o uno ejecutado dentro de tmux, por lo que iTerm2 no puede confirmar qué argumentos de ssh ejecutó. iTerm2 no volverá a ejecutarlos, así que Dividir panel, Duplicar sesión y las sesiones del grupo de trabajo no se conectarán a ese host.\n\nPara solucionarlo, usa el it2ssh que incluye iTerm2 en lugar de una copia anterior como ~/.iterm2/it2ssh y vuelve a conectarte. Si eliges iTerm2 > Instalar integración con el shell y luego Instalación sin internet, se actualiza esa copia. En tmux, activa allow-passthrough."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probablemente, la conexión de SSH Integration de esta sesión la estableció un it2ssh de una versión anterior de iTerm2, o uno ejecutado dentro de tmux, por lo que iTerm2 no puede confirmar qué argumentos de ssh ejecutó. iTerm2 no volverá a ejecutarlos, así que Dividir panel, Duplicar sesión y las sesiones del grupo de trabajo no se conectarán a ese host.\n\nPara solucionarlo, usa el it2ssh que incluye iTerm2 en lugar de una copia anterior como ~/.iterm2/it2ssh y vuelve a conectarte. Si eliges iTerm2 > Instalar integración con el shell y luego Instalación sin internet, se actualiza esa copia. En tmux, activa allow-passthrough."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probablemente, la conexión de SSH Integration de esta sesión la estableció un it2ssh de una versión anterior de iTerm2, o uno ejecutado dentro de tmux, por lo que iTerm2 no puede confirmar qué argumentos de ssh ejecutó. iTerm2 no volverá a ejecutarlos, así que Dividir panel, Duplicar sesión y las sesiones del grupo de trabajo no se conectarán a ese host.\n\nPara solucionarlo, usa el it2ssh que incluye iTerm2 en lugar de una copia anterior como ~/.iterm2/it2ssh y vuelve a conectarte. Si eliges iTerm2 > Instalar integración con el shell y luego Instalación sin internet, se actualiza esa copia. En tmux, activa allow-passthrough."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämän istunnon SSH Integration -yhteyden on todennäköisesti muodostanut iTerm2:n aiemman version it2ssh tai tmuxin sisällä ajettu it2ssh, joten iTerm2 ei voi varmistaa, mitä ssh-argumentteja se käytti. iTerm2 ei suorita niitä uudelleen, joten Jaa paneeli, Monista istunto ja työryhmän rinnakkaisistunnot eivät muodosta yhteyttä kyseiseen palvelimeen.\n\nKorjaa tämä käyttämällä iTerm2:n mukana tulevaa it2ssh:ta vanhemman kopion, kuten ~/.iterm2/it2ssh, sijaan ja muodosta sitten yhteys uudelleen. Kopio päivittyy, kun valitset iTerm2 > Asenna komentotulkki-integraatio ja sitten Asennus ilman internetiä. Ota tmuxissa käyttöön allow-passthrough."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion SSH Integration de cette session a probablement été établie par un it2ssh provenant d’une version antérieure d’iTerm2, ou par un it2ssh exécuté dans tmux, si bien qu’iTerm2 ne peut pas confirmer quels arguments ssh il a utilisés. iTerm2 ne les exécutera pas de nouveau, donc Diviser la sous-fenêtre, Dupliquer la session et les sessions associées du groupe de travail ne se connecteront pas à cet hôte.\n\nPour corriger cela, utilisez l’it2ssh fourni avec iTerm2 au lieu d’une copie plus ancienne comme ~/.iterm2/it2ssh, puis reconnectez-vous. Choisir iTerm2 > Installer l’intégration du shell, puis Installation sans Internet, met à jour cette copie. Dans tmux, activez allow-passthrough."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion SSH Integration de cette session a probablement été établie par un it2ssh provenant d’une version antérieure d’iTerm2, ou par un it2ssh exécuté dans tmux, si bien qu’iTerm2 ne peut pas confirmer quels arguments ssh il a utilisés. iTerm2 ne les exécutera pas de nouveau, donc Diviser la sous-fenêtre, Dupliquer la session et les sessions associées du groupe de travail ne se connecteront pas à cet hôte.\n\nPour corriger cela, utilisez l’it2ssh fourni avec iTerm2 au lieu d’une copie plus ancienne comme ~/.iterm2/it2ssh, puis reconnectez-vous. Choisir iTerm2 > Installer l’intégration de la coque logicielle, puis Installation sans Internet, met à jour cette copie. Dans tmux, activez allow-passthrough."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सेशन का SSH Integration कनेक्शन संभवतः iTerm2 के किसी पुराने वर्ज़न के it2ssh ने, या tmux के अंदर चलाए गए it2ssh ने बनाया था, इसलिए iTerm2 यह पुष्टि नहीं कर सकता कि उसने कौन-से ssh आर्ग्युमेंट चलाए थे। iTerm2 उन्हें दोबारा नहीं चलाएगा, इसलिए स्प्लिट पेन, सेशन डुप्लिकेट करें और वर्कग्रुप के साथी सेशन उस होस्ट से कनेक्ट नहीं होंगे।\n\nइसे ठीक करने के लिए, ~/.iterm2/it2ssh जैसी पुरानी कॉपी के बजाय iTerm2 के साथ आने वाले it2ssh का उपयोग करें, फिर दोबारा कनेक्ट करें। iTerm2 > शेल इंटीग्रेशन इंस्टॉल करें और फिर इंटरनेट-मुक्त इंस्टॉल चुनने से वह कॉपी अपडेट हो जाती है। tmux में allow-passthrough चालू करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vezu SSH Integration ove sesije vjerojatno je uspostavio it2ssh iz starije verzije iTerm2 ili it2ssh pokrenut unutar tmuxa, pa iTerm2 ne može potvrditi koje je ssh argumente pokrenuo. iTerm2 ih neće ponovno pokrenuti, pa se Podijeli okno, Dupliciraj sesiju i povezane sesije radne grupe neće povezati s tim računalom.\n\nDa biste to popravili, upotrijebite it2ssh koji dolazi s iTerm2 umjesto starije kopije kao što je ~/.iterm2/it2ssh, a zatim se ponovno povežite. Odabirom iTerm2 > Instaliraj integraciju ljuske, a zatim Instalacija bez interneta, ažurira se ta kopija. U tmuxu uključite allow-passthrough."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A munkamenet SSH Integration-kapcsolatát valószínűleg az iTerm2 egy korábbi verziójából származó it2ssh, vagy egy tmuxon belül futtatott it2ssh hozta létre, ezért az iTerm2 nem tudja ellenőrizni, milyen ssh-argumentumokat futtatott. Az iTerm2 nem futtatja őket újra, ezért a Panel felosztása, a Munkamenet duplikálása és a munkacsoport társmunkamenetei nem csatlakoznak ehhez a gazdagéphez.\n\nA javításhoz egy régebbi példány, például a ~/.iterm2/it2ssh helyett az iTerm2-vel szállított it2ssh-t használja, majd csatlakozzon újra. A példányt az iTerm2 > Shellintegráció telepítése, majd az Internet nélküli telepítés választásával frissítheti. A tmuxban kapcsolja be az allow-passthrough beállítást."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koneksi SSH Integration sesi ini kemungkinan dibuat oleh it2ssh dari versi iTerm2 yang lebih lama, atau oleh it2ssh yang dijalankan di dalam tmux, sehingga iTerm2 tidak dapat memastikan argumen ssh mana yang dijalankannya. iTerm2 tidak akan menjalankannya lagi, sehingga Pisahkan Panel, Duplikat Sesi, dan sesi rekan di grup kerja tidak akan tersambung ke host tersebut.\n\nUntuk memperbaikinya, gunakan it2ssh yang disertakan dengan iTerm2, bukan salinan lama seperti ~/.iterm2/it2ssh, lalu sambungkan lagi. Memilih iTerm2 > Instal Integrasi Shell lalu Instalasi Tanpa Internet akan memperbarui salinan tersebut. Di tmux, aktifkan allow-passthrough."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connessione SSH Integration di questa sessione è stata probabilmente stabilita da un it2ssh di una versione precedente di iTerm2, o da uno eseguito all’interno di tmux, quindi iTerm2 non può verificare quali argomenti ssh ha eseguito. iTerm2 non li eseguirà di nuovo, perciò Dividi riquadro, Duplica sessione e le sessioni associate del gruppo di lavoro non si collegheranno a quell’host.\n\nPer risolvere, usa l’it2ssh incluso in iTerm2 invece di una copia precedente come ~/.iterm2/it2ssh, quindi connettiti di nuovo. Scegliendo iTerm2 > Installa integrazione shell e poi Installazione senza internet si aggiorna quella copia. In tmux, attiva allow-passthrough."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションの SSH Integration 接続は、以前のバージョンの iTerm2 に含まれていた it2ssh、または tmux 内で実行された it2ssh によって確立された可能性が高いため、iTerm2 はどの ssh 引数が実行されたかを確認できません。iTerm2 はそれらを再実行しないため、「ペインを分割」、「セッションを複製」、およびワークグループのピアはそのホストに接続しません。\n\nこれを解決するには、~/.iterm2/it2ssh などの古いコピーではなく iTerm2 に付属の it2ssh を使用してから、再接続してください。「iTerm2 > シェル統合をインストール」を選択してから「インターネット不要のインストール」を選択すると、そのコピーが更新されます。tmux では allow-passthrough をオンにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 세션의 SSH Integration 연결은 이전 버전의 iTerm2에 포함된 it2ssh나 tmux 안에서 실행된 it2ssh가 만들었을 가능성이 높으므로, iTerm2는 어떤 ssh 인수가 실행되었는지 확인할 수 없습니다. iTerm2는 이 인수를 다시 실행하지 않으므로 패널 분할, 세션 복제 및 워크그룹 피어가 해당 호스트에 연결되지 않습니다.\n\n이 문제를 해결하려면 ~/.iterm2/it2ssh와 같은 이전 사본 대신 iTerm2에 포함된 it2ssh를 사용한 다음 다시 연결하십시오. iTerm2 > 셸 통합 설치를 선택한 다음 인터넷 없이 설치를 선택하면 해당 사본이 업데이트됩니다. tmux에서는 allow-passthrough를 켜십시오."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambungan SSH Integration sesi ini mungkin dibuat oleh it2ssh daripada versi iTerm2 yang lebih awal, atau oleh it2ssh yang dijalankan di dalam tmux, jadi iTerm2 tidak dapat mengesahkan argumen ssh yang dijalankannya. iTerm2 tidak akan menjalankannya semula, jadi Pisahkan Anak Tetingkap, Gandakan Sesi dan sesi rakan kumpulan kerja tidak akan bersambung ke hos tersebut.\n\nUntuk membetulkannya, gunakan it2ssh yang disertakan dengan iTerm2 dan bukannya salinan lama seperti ~/.iterm2/it2ssh, kemudian sambung semula. Memilih iTerm2 > Pasang Integrasi Cangkerang dan kemudian Pemasangan Tanpa Internet akan mengemas kini salinan tersebut. Dalam tmux, hidupkan allow-passthrough."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH Integration-tilkoblingen i denne økten ble sannsynligvis opprettet av en it2ssh fra en tidligere versjon av iTerm2, eller av en som ble kjørt i tmux, så iTerm2 kan ikke bekrefte hvilke ssh-argumenter den kjørte. iTerm2 kjører dem ikke på nytt, så Del rute, Dupliser økt og arbeidsgruppepartnere kobler ikke til den verten.\n\nFor å løse dette bruker du it2ssh-en som følger med iTerm2 i stedet for en eldre kopi som ~/.iterm2/it2ssh, og kobler deretter til på nytt. Hvis du velger iTerm2 > Installer skallintegrering og deretter Installering uten internett, oppdateres den kopien. Slå på allow-passthrough i tmux."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De SSH Integration-verbinding van deze sessie is waarschijnlijk gemaakt door een it2ssh uit een eerdere versie van iTerm2, of door een it2ssh die in tmux werd uitgevoerd, dus iTerm2 kan niet bevestigen welke ssh-argumenten deze heeft uitgevoerd. iTerm2 voert ze niet opnieuw uit, dus Splits paneel, Dupliceer sessie en gekoppelde sessies in de werkgroep maken geen verbinding met die host.\n\nOm dit op te lossen, gebruik je de it2ssh die bij iTerm2 wordt geleverd in plaats van een oudere kopie zoals ~/.iterm2/it2ssh en maak je opnieuw verbinding. Kies iTerm2 > Installeer shell-integratie en daarna Installatie zonder internet om die kopie bij te werken. Schakel in tmux allow-passthrough in."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połączenie SSH Integration tej sesji zostało prawdopodobnie nawiązane przez it2ssh ze starszej wersji iTerm2 lub przez it2ssh uruchomione w tmux, więc iTerm2 nie może potwierdzić, jakich argumentów ssh użyto. iTerm2 nie uruchomi ich ponownie, więc Podziel panel, Duplikuj sesję i sesje towarzyszące w grupie roboczej nie połączą się z tym hostem.\n\nAby to naprawić, użyj it2ssh dołączonego do iTerm2 zamiast starszej kopii, takiej jak ~/.iterm2/it2ssh, a następnie połącz się ponownie. Wybranie iTerm2 > Zainstaluj integrację z powłoką, a następnie Instalacja bez internetu aktualizuje tę kopię. W tmux włącz allow-passthrough."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A conexão de SSH Integration desta sessão provavelmente foi feita por um it2ssh de uma versão anterior do iTerm2, ou por um executado dentro do tmux, então o iTerm2 não consegue confirmar quais argumentos do ssh ele executou. O iTerm2 não os executará novamente, então Dividir painel, Duplicar sessão e as sessões do grupo de trabalho não se conectarão a esse host.\n\nPara corrigir isso, use o it2ssh que vem com o iTerm2 em vez de uma cópia mais antiga, como ~/.iterm2/it2ssh, e conecte-se novamente. Escolher iTerm2 > Instalar Shell Integration e depois Instalação sem internet atualiza essa cópia. No tmux, ative allow-passthrough."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A ligação de SSH Integration desta sessão foi provavelmente feita por um it2ssh de uma versão anterior do iTerm2, ou por um executado dentro do tmux, pelo que o iTerm2 não consegue confirmar que argumentos do ssh executou. O iTerm2 não os voltará a executar, pelo que Dividir painel, Duplicar sessão e as sessões do grupo de trabalho não se ligarão a esse anfitrião.\n\nPara corrigir isto, utilize o it2ssh incluído no iTerm2 em vez de uma cópia mais antiga, como ~/.iterm2/it2ssh, e volte a ligar-se. Escolher iTerm2 > Instalar Shell Integration e depois Instalação sem internet atualiza essa cópia. No tmux, ative allow-passthrough."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conexiunea SSH Integration a acestei sesiuni a fost probabil realizată de un it2ssh dintr-o versiune anterioară a iTerm2 sau de unul rulat în tmux, așa că iTerm2 nu poate confirma ce argumente ssh a rulat. iTerm2 nu le va rula din nou, așa că Împarte panoul, Duplică sesiunea și sesiunile asociate din grupul de lucru nu se vor conecta la gazda respectivă.\n\nPentru a remedia problema, utilizați it2ssh inclus în iTerm2 în locul unei copii mai vechi, cum ar fi ~/.iterm2/it2ssh, apoi conectați-vă din nou. Alegerea iTerm2 > Instalați integrarea shell și apoi Instalare fără internet actualizează copia respectivă. În tmux, activați allow-passthrough."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключение SSH Integration в этом сеансе, вероятно, было установлено it2ssh из более ранней версии iTerm2 или it2ssh, запущенным внутри tmux, поэтому iTerm2 не может подтвердить, с какими аргументами ssh он был запущен. iTerm2 не будет запускать их повторно, поэтому «Разделить панель», «Дублировать сеанс» и связанные сеансы рабочей группы не будут подключаться к этому хосту.\n\nЧтобы исправить это, используйте it2ssh, поставляемый с iTerm2, вместо старой копии, например ~/.iterm2/it2ssh, а затем подключитесь снова. Чтобы обновить эту копию, выберите «iTerm2 > Установить интеграцию с оболочкой», а затем «Установка без интернета». В tmux включите allow-passthrough."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pripojenie SSH Integration v tejto relácii pravdepodobne vytvoril it2ssh zo staršej verzie iTerm2 alebo it2ssh spustený v tmux, takže iTerm2 nemôže overiť, ktoré argumenty ssh použil. iTerm2 ich znova nespustí, a preto sa Rozdeliť panel, Duplikovať reláciu ani partnerské relácie pracovnej skupiny k tomuto hostiteľovi nepripoja.\n\nAk to chcete opraviť, použite it2ssh dodávaný s iTerm2 namiesto staršej kópie, napríklad ~/.iterm2/it2ssh, a potom sa pripojte znova. Túto kópiu aktualizujete výberom iTerm2 > Inštalovať integráciu shellu a potom Inštalácia bez internetu. V tmux zapnite allow-passthrough."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Povezavo SSH Integration te seje je verjetno vzpostavil it2ssh iz starejše različice iTerm2 ali it2ssh, zagnan v tmux, zato iTerm2 ne more potrditi, katere argumente ssh je uporabil. iTerm2 jih ne bo znova zagnal, zato se Razdeli podokno, Podvoji sejo in povezane seje delovne skupine ne bodo povezale s tem gostiteljem.\n\nTežavo odpravite tako, da namesto starejše kopije, kot je ~/.iterm2/it2ssh, uporabite it2ssh, ki je priložen iTerm2, in se znova povežete. Če izberete iTerm2 > Namesti integracijo lupine in nato Namestitev brez interneta, se ta kopija posodobi. V tmux vklopite allow-passthrough."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här sessionens SSH Integration-anslutning skapades troligen av en it2ssh från en tidigare version av iTerm2, eller av en som kördes i tmux, så iTerm2 kan inte bekräfta vilka ssh-argument den körde. iTerm2 kör dem inte igen, så Dela ruta, Duplicera session och arbetsgruppens följesessioner ansluter inte till den värden.\n\nÅtgärda detta genom att använda den it2ssh som följer med iTerm2 i stället för en äldre kopia som ~/.iterm2/it2ssh och sedan ansluta igen. Om du väljer iTerm2 > Installera skalintegrering och sedan Installation utan internet uppdateras den kopian. Aktivera allow-passthrough i tmux."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การเชื่อมต่อ SSH Integration ของเซสชันนี้น่าจะสร้างโดย it2ssh จาก iTerm2 เวอร์ชันก่อนหน้า หรือโดย it2ssh ที่รันภายใน tmux ดังนั้น iTerm2 จึงไม่สามารถยืนยันได้ว่าได้รันอาร์กิวเมนต์ ssh ใดไป iTerm2 จะไม่รันอาร์กิวเมนต์เหล่านั้นอีก ดังนั้นแบ่งบานหน้าต่าง ทำสำเนาเซสชัน และเซสชันคู่ในเวิร์กกรุ๊ปจะไม่เชื่อมต่อกับโฮสต์นั้น\n\nหากต้องการแก้ไขปัญหานี้ ให้ใช้ it2ssh ที่มาพร้อมกับ iTerm2 แทนสำเนาที่เก่ากว่า เช่น ~/.iterm2/it2ssh แล้วเชื่อมต่ออีกครั้ง การเลือก iTerm2 > ติดตั้งการผสานรวมเชลล์ แล้วเลือก การติดตั้งโดยไม่ใช้อินเทอร์เน็ต จะอัปเดตสำเนานั้น ใน tmux ให้เปิด allow-passthrough"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oturumun SSH Integration bağlantısı büyük olasılıkla iTerm2’nin eski bir sürümündeki bir it2ssh tarafından veya tmux içinde çalıştırılan bir it2ssh tarafından kurulmuştur; bu nedenle iTerm2 hangi ssh bağımsız değişkenlerinin çalıştırıldığını doğrulayamaz. iTerm2 bunları yeniden çalıştırmayacağından Bölmeyi Ayır, Oturumu Çoğalt ve çalışma grubu eş oturumları o ana makineye bağlanmayacak.\n\nBunu düzeltmek için ~/.iterm2/it2ssh gibi eski bir kopya yerine iTerm2 ile birlikte gelen it2ssh aracını kullanın, ardından yeniden bağlanın. iTerm2 > Kabuk Entegrasyonunu Yükle öğesini ve ardından İnternetsiz Yükleme düğmesini seçmek bu kopyayı günceller. tmux içinde allow-passthrough seçeneğini açın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З’єднання SSH Integration у цьому сеансі, імовірно, встановив it2ssh із попередньої версії iTerm2 або it2ssh, запущений у tmux, тому iTerm2 не може підтвердити, з якими аргументами ssh його було запущено. iTerm2 не запускатиме їх повторно, тому «Розділити панель», «Дублювати сеанс» і пов’язані сеанси робочої групи не під’єднуватимуться до цього хоста.\n\nЩоб виправити це, використовуйте it2ssh, що постачається з iTerm2, замість старішої копії, наприклад ~/.iterm2/it2ssh, а потім під’єднайтеся знову. Щоб оновити цю копію, виберіть «iTerm2 > Інсталювати інтеграцію з командним процесором», а потім «Інсталяція без інтернету». У tmux увімкніть allow-passthrough."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối SSH Integration của phiên này có lẽ được tạo bởi it2ssh từ phiên bản iTerm2 cũ hơn hoặc bởi it2ssh chạy bên trong tmux, vì vậy iTerm2 không thể xác nhận nó đã chạy những đối số ssh nào. iTerm2 sẽ không chạy lại chúng, vì vậy Chia ngăn, Nhân bản phiên và các phiên đồng hành trong nhóm làm việc sẽ không kết nối với máy chủ đó.\n\nĐể khắc phục, hãy dùng it2ssh đi kèm với iTerm2 thay vì bản sao cũ hơn như ~/.iterm2/it2ssh, sau đó kết nối lại. Chọn iTerm2 > Cài đặt tích hợp shell rồi Cài đặt không cần internet sẽ cập nhật bản sao đó. Trong tmux, hãy bật allow-passthrough."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话的 SSH Integration 连接可能是由旧版 iTerm2 中的 it2ssh 或在 tmux 内运行的 it2ssh 建立的，因此 iTerm2 无法确认它运行了哪些 ssh 参数。iTerm2 不会再次运行这些参数，因此“拆分窗格”、“复制会话”和工作组中的同伴会话将不会连接到该主机。\n\n要解决此问题，请使用 iTerm2 自带的 it2ssh，而不是 ~/.iterm2/it2ssh 等旧副本，然后重新连接。选择“iTerm2 > 安装Shell集成”，然后选择“离线安装”即可更新该副本。在 tmux 中，请开启 allow-passthrough。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段的 SSH Integration 連線可能是由舊版 iTerm2 中的 it2ssh 或在 tmux 內執行的 it2ssh 建立的，因此 iTerm2 無法確認它執行了哪些 ssh 參數。iTerm2 不會再次執行這些參數，因此「分割窗格」、「複製工作階段」和工作群組中的同伴工作階段將不會連線到該主機。\n\n若要解決此問題，請使用 iTerm2 隨附的 it2ssh，而不是 ~/.iterm2/it2ssh 等舊副本，然後重新連線。選擇「iTerm2 > 安裝 Shell 整合」，再選擇「離線安裝」即可更新該副本。在 tmux 中，請開啟 allow-passthrough。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话的 SSH Integration 连接可能是由旧版 iTerm2 中的 it2ssh 或在 tmux 内运行的 it2ssh 建立的，因此 iTerm2 无法确认它运行了哪些 ssh 参数。iTerm2 不会再次运行这些参数，因此“拆分窗格”、“复制会话”和工作组中的同伴会话将不会连接到该主机。\n\n要解决此问题，请使用 iTerm2 自带的 it2ssh，而不是 ~/.iterm2/it2ssh 等旧副本，然后重新连接。选择“iTerm2 > 安装 Shell 集成”，然后选择“离线安装”即可更新该副本。在 tmux 中，请开启 allow-passthrough。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段的 SSH Integration 連線可能是由舊版 iTerm2 中的 it2ssh 或在 tmux 內執行的 it2ssh 建立的，因此 iTerm2 無法確認它執行了哪些 ssh 參數。iTerm2 不會再次執行這些參數，因此「分割窗格」、「複製工作階段」和工作群組中的同伴工作階段將不會連線到該主機。\n\n若要解決此問題，請使用 iTerm2 隨附的 it2ssh，而不是 ~/.iterm2/it2ssh 等舊副本，然後重新連線。選擇「iTerm2 > 安裝 Shell 整合」，再選擇「離線安裝」即可更新該副本。在 tmux 中，請開啟 allow-passthrough。"
+          }
+        }
+      }
+    },
     "PTYSession.SSHIntegrationOffForIt2ssh" : {
       "comment" : "Shown in a session where it2ssh was run while the advanced setting “Disable potentially insecure escape sequences” is on, which turns SSH Integration off.",
       "extractionState" : "extracted_with_value",
