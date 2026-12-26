@@ -286,6 +286,31 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
 }
 
 + (NSString *)pathForNumber:(int)number {
+    return [self pathForNumber:number
+   applicationSupportDirectory:[[NSFileManager defaultManager] applicationSupportDirectory]
+                 homeDirectory:NSHomeDirectory()
+                     suiteName:[iTermUserDefaults customSuiteName]
+            suiteDirectoryName:[iTermUserDefaults customSuiteDirectoryName]];
+}
+
++ (BOOL)ensureSocketDirectory:(NSString *)path {
+    NSFileManager *manager = [NSFileManager defaultManager];
+    BOOL isDirectory = NO;
+    if ([manager fileExistsAtPath:path isDirectory:&isDirectory]) {
+        return isDirectory;
+    }
+    if ([manager createDirectoryAtPath:path withIntermediateDirectories:NO attributes:nil error:nil]) {
+        return YES;
+    }
+    // Another caller may have created it between the check and mkdir.
+    return [manager fileExistsAtPath:path isDirectory:&isDirectory] && isDirectory;
+}
+
++ (NSString *)pathForNumber:(int)number
+applicationSupportDirectory:(nullable NSString *)appSupportPath
+              homeDirectory:(NSString *)homedir
+                  suiteName:(nullable NSString *)suiteName
+         suiteDirectoryName:(nullable NSString *)suiteDirectoryName {
     // Normally use application support for the socket because that's where we keep everything
     // else. But for some users the path may be too long to fit in sockaddr_un.sun_path, in which
     // case we'll fall back to their home directory.
@@ -293,10 +318,6 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
     // Both appSupport and the dotdir fallback are already per-suite directories (e.g.
     // ~/Library/Application Support/{suite}/ and ~/.{suite}/), so the filename does not need to
     // re-encode the suite name.
-    NSString *suiteName = [iTermUserDefaults customSuiteName];
-    NSString *suiteDirectoryName = [iTermUserDefaults customSuiteDirectoryName];
-
-    NSString *appSupportPath = [[NSFileManager defaultManager] applicationSupportDirectory];
     NSString *normalFilename = [NSString stringWithFormat:@"iterm2-daemon-%d.socket", number];
     NSURL *normalURL = nil;
     if (appSupportPath) {
@@ -317,7 +338,6 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
         }
     }
 
-    NSString *homedir = NSHomeDirectory();
     NSString *dotdirName = suiteDirectoryName
         ? [NSString stringWithFormat:@".%@", suiteDirectoryName]
         : @".iterm2";
@@ -325,26 +345,10 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
     NSString *shortFilename = [NSString stringWithFormat:@"%d.socket", number];
     NSURL *shortURL = [[NSURL fileURLWithPath:dotdir] URLByAppendingPathComponent:shortFilename];
 
-    BOOL isdir = NO;
-
     // Try to create the dot directory (e.g., ~/.iterm2 or ~/.{suite})
     // NOTE: If this fails we return the known-to-be-too-long normal path. It is important to check
     // that the path is legal before using it.
-    if (![[NSFileManager defaultManager] fileExistsAtPath:dotdir isDirectory:&isdir]) {
-        NSError *error = nil;
-        [[NSFileManager defaultManager] createDirectoryAtPath:dotdir withIntermediateDirectories:NO attributes:nil error:&error];
-        if (error) {
-            // Failed to create it.
-            // check.
-            return normalURL.path;
-        }
-    }
-    if (!isdir) {
-        // Can't put a directory there because a file already exists.
-        return normalURL.path;
-    }
-
-    return shortURL.path;
+    return [self ensureSocketDirectory:dotdir] ? shortURL.path : normalURL.path;
 }
 
 #pragma mark - Instance Methods
