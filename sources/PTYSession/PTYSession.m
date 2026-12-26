@@ -3356,17 +3356,16 @@ ITERM_WEAKLY_REFERENCEABLE
 // The ssh arguments that reach this connection again, outermost first, or nil when the outermost
 // connection wasn't made by an it2ssh on this Mac. Its ssh arguments then came from the remote,
 // and running them here (as Duplicate Session and Clone Session do) could run its ProxyCommand.
+// Likewise a nested connection's arguments came from the host it's nested in, so the sequence
+// stops before the first one the user hasn't confirmed (see
+// settleUnconfirmedSSHHopsAskingUser), which would otherwise run on that host.
 - (NSArray<iTermSSHReconnectionInfo *> *)sshCommandLineSequence {
     assert(_conductor);
     if (![self outermostConductor].localOrigin) {
         RLog(@"Won't reconnect to an ssh integration connection whose it2ssh didn't run on this Mac");
         return nil;
     }
-    NSMutableArray<iTermSSHReconnectionInfo *> *sequence = [NSMutableArray array];
-    for (iTermConductor *current = _conductor; current; current = current.parent) {
-        [sequence insertObject:current.reconnectionInfo atIndex:0];
-    }
-    return sequence;
+    return [iTermConductor replayableSequenceEndingAt:_conductor];
 }
 
 - (iTermConductor *)outermostConductor {
@@ -22984,6 +22983,16 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
         return;
     }
     iTermConductor *previousConductor = _conductor.parent;
+    if (!previousConductor) {
+        // Jumps after an untrusted one won't be replayed, so they mustn't linger either: each
+        // later hook would take the next one's directory, which a remote host may have chosen.
+        const NSUInteger firstUntrusted = [_pendingJumps indexOfObjectPassingTest:^BOOL(iTermSSHReconnectionInfo *info, NSUInteger idx, BOOL *stop) {
+            return !info.argumentsTrusted;
+        }];
+        if (firstUntrusted != NSNotFound) {
+            [_pendingJumps removeObjectsInRange:NSMakeRange(firstUntrusted, _pendingJumps.count - firstUntrusted)];
+        }
+    }
     NSArray<iTermSSHReconnectionInfo *> *jumps = _pendingJumps;
     if (!previousConductor && jumps.count) {
         [_conductor startJumpingTo:jumps];
@@ -23092,6 +23101,11 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
     _conductor.localOrigin = (claim == iTermSecretClaimClaimedWithBoundArguments);
     // Probably an it2ssh from before binding, so the user can be told to update it.
     _conductor.it2sshDidNotBindArguments = (claim == iTermSecretClaimClaimed);
+    if ([previousConductor takeJumpMatchingSSHArgs:sshargs boolArgs:boolArgs]) {
+        // Replaying a jump whose arguments were trusted, so this connection's may be replayed
+        // too: duplicating it doesn't ask again.
+        [_conductor userDidConfirmArguments];
+    }
     _shell.sshIntegrationActive = YES;
     _conductor.terminalConfiguration = savedState;
     if (localOrigin) {

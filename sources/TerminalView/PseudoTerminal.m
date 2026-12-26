@@ -3625,7 +3625,8 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     BOOL forceOldCWD = NO;
     // Nil when the connection's it2ssh didn't run here: then this duplicates a local session.
     if (session.sshIdentity) {
-        [session settleUnknownSSHOriginAskingUser];
+        // Also asks about nested connections, whose arguments would run on a remote host.
+        [session settleUnconfirmedSSHHopsAskingUser];
     }
     NSArray<iTermSSHReconnectionInfo *> *sequence = session.sshIdentity ? session.sshCommandLineSequence : nil;
     if (session.sshIdentity && !sequence) {
@@ -3653,7 +3654,8 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
         pendingJumps = sequence;
         // TOOD: Should specify a pwd for each host along the way. This will do the wrong thing if
         // there are jump hosts.
-        NSString *pwd = session.variablesScope.path;
+        // Only when the whole chain is replayed: otherwise it's a directory on another host.
+        NSString *pwd = session.sshChainIsFullyReplayable ? session.variablesScope.path : nil;
         if (pwd) {
             profile[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryCustomValue;
             // This setting is an interpolated string but the path should be taken literally.
@@ -12434,6 +12436,9 @@ deferringExpansion:(BOOL)deferExpansion {
     if (members.count == 0) {
         return;
     }
+    for (PTYTab *tab in members) {
+        [tab settleUnconfirmedSSHHopsAskingUser];
+    }
     NSDictionary *arrangement = [self arrangementWithTabs:members
                                         includingContents:NO
                                      representsThisWindow:NO];
@@ -18179,9 +18184,13 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 }
 
 - (NSDictionary *)arrangementForDuplicateWindow {
+    NSArray<PTYTab *> *tabs = [self tabsToEncodeExcludingTmux:NO];
+    for (PTYTab *tab in tabs) {
+        [tab settleUnconfirmedSSHHopsAskingUser];
+    }
     // The copy is a different window, so it must not take this one's Lock Location. Locked to
     // this window's frame, it would open on top of it and snap back there when moved.
-    return [self arrangementWithTabs:[self tabsToEncodeExcludingTmux:NO]
+    return [self arrangementWithTabs:tabs
                    includingContents:NO
                 representsThisWindow:NO];
 }
@@ -18287,6 +18296,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     if (!theTab) {
         theTab = [self currentTab];
     }
+    [theTab settleUnconfirmedSSHHopsAskingUser];
     NSDictionary *arrangement = [self arrangementWithTabs:@[ theTab ]
                                         includingContents:NO
                                      representsThisWindow:NO];

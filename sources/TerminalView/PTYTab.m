@@ -5446,6 +5446,7 @@ NSString *const PTYTabArrangementOptionsPendingJumps = @"PTYTabArrangementOption
 
 
 - (NSDictionary *)arrangementForDuplication {
+    [self settleUnconfirmedSSHHopsAskingUser];
     NSMutableDictionary *arrangement = [[self arrangementConstructingIdMap:NO contents:NO options:@{ PTYSessionArrangementOptionsForDuplication: @YES }] mutableCopy];
     arrangement[TAB_GUID] = [[NSUUID UUID] UUIDString];
     return arrangement;

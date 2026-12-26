@@ -26,7 +26,7 @@ import Foundation
 @objc(iTermWorkgroupRemoteHost)
 final class WorkgroupRemoteHost: NSObject {
     /// The leader's chain, outermost first.
-    let hops: [SSHReconnectionInfo]
+    private(set) var hops: [SSHReconnectionInfo]
     /// The leader's directory on the innermost host when the workgroup was entered.
     let directory: String?
     /// For looking the directory up again at launch when it was not known at entry (the leader's
@@ -37,7 +37,7 @@ final class WorkgroupRemoteHost: NSObject {
     let sshConfig: [AnyHashable: Any]?
     /// Whether the first hop's ssh arguments may run on this Mac. A host made now is, since
     /// forLeader only makes one for a connection whose it2ssh ran here. One saved by an earlier
-    /// version, which didn't check, isn't until the user agrees (see confirmFirstHop).
+    /// version, which didn't check, isn't until the user agrees (see confirmHops).
     private(set) var confirmed: Bool
 
     init(hops: [SSHReconnectionInfo], directory: String?, sshConfig: [AnyHashable: Any]?,
@@ -86,6 +86,11 @@ final class WorkgroupRemoteHost: NSObject {
                   confirmed: dictionary[Key.confirmed] as? Bool ?? false)
     }
 
+    /// The user's answers about nested hops whose arguments weren't trusted when saved, by the
+    /// ssh arguments of the hop and of the one before it, where they would run.
+    @MainActor
+    private static var nestedAnswers = [String: Bool]()
+
     /// The user's answers about first hops saved by an earlier version, by their ssh arguments.
     /// Restoring a workgroup makes a host for each member and one for new peers, all with the
     /// same first hop, and relaunching a peer asks again, so the answer is kept for all of them,
@@ -93,11 +98,42 @@ final class WorkgroupRemoteHost: NSObject {
     @MainActor
     private static var answers = [String: Bool]()
 
-    /// Call before running the first hop's ssh arguments on this Mac. Returns whether they may
-    /// run. A host saved by an earlier version asks the user, through `session`, unless they
-    /// already answered for this first hop.
+    /// Call before running the hops' ssh arguments, the first on this Mac and each other on the
+    /// host before it. Returns whether they may all run. A first hop saved by an earlier version,
+    /// and a nested hop whose arguments weren't trusted when saved (no it2ssh on this Mac bound
+    /// them, and the user hadn't agreed to them), ask the user through `session`, unless they
+    /// already answered for that hop. Running only some hops would run the peer's command on the
+    /// wrong host, so a refusal of any refuses all.
     @MainActor
-    func confirmFirstHop(asking session: PTYSession) -> Bool {
+    func confirmHops(asking session: PTYSession) -> Bool {
+        guard confirmFirstHop(asking: session) else {
+            return false
+        }
+        for i in hops.indices.dropFirst() where hops[i].argumentsTrusted != true {
+            let key = hops[i - 1].sshargs + "\n" + hops[i].sshargs
+            let answer: Bool
+            if let earlier = Self.nestedAnswers[key] {
+                answer = earlier
+            } else {
+                let previous = ParsedSSHArguments(hops[i - 1].sshargs,
+                                                  booleanArgs: hops[i - 1].boolargs,
+                                                  hostnameFinder: iTermHostnameFinder())
+                answer = session.userTrustsNestedSSHArguments(
+                    PTYSession.visibleSSHArguments(hops[i].sshargs),
+                    onHost: PTYSession.visibleSSHArguments(previous.identity.compactDescription))
+                RLog("User decided whether nested workgroup hop \(i) of \(hops.count - 1) may be replayed: \(answer)")
+                Self.nestedAnswers[key] = answer
+            }
+            guard answer else {
+                return false
+            }
+            hops[i].argumentsTrusted = true
+        }
+        return true
+    }
+
+    @MainActor
+    private func confirmFirstHop(asking session: PTYSession) -> Bool {
         if confirmed {
             return true
         }
@@ -117,6 +153,7 @@ final class WorkgroupRemoteHost: NSObject {
     @MainActor
     static func forgetAnswersForTesting() {
         answers.removeAll()
+        nestedAnswers.removeAll()
     }
 
     /// The leader's connection to the host, when it is up: a peer's program can run as a pane
@@ -196,8 +233,14 @@ final class WorkgroupRemoteHost: NSObject {
         guard let owner = connectionOwner(of: leader) else {
             return nil
         }
-        // A connection restored from an earlier version may be trusted now.
-        owner.settleUnknownSSHOriginAskingUser()
+        // A connection restored from an earlier version may be trusted now, and so may nested
+        // connections the user hasn't been asked about.
+        owner.settleUnconfirmedSSHHopsAskingUser()
+        guard owner.sshChainIsFullyReplayable else {
+            // A peer on a host the chain stops short of would run its command on the wrong host.
+            RLog("Won't make a workgroup peer of \(leader.guid) on its host: not every hop to it may be replayed")
+            return nil
+        }
         let hops = owner.sshCommandLineSequence?.map(\.state) ?? []
         guard !hops.isEmpty else {
             return nil
