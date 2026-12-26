@@ -5044,9 +5044,20 @@ extension KittyImageController {
                                     intent: .defaultIntent) else {
             return nil
         }
-        let width = (record[RestorationKey.width] as? NSNumber)?.doubleValue ?? Double(pixelWidth)
-        let height = (record[RestorationKey.height] as? NSNumber)?.doubleValue ?? Double(pixelHeight)
-        return iTermImage(nativeImage: NSImage(cgImage: cgImage, size: NSSize(width: width, height: height)))
+        // The size in points sets the ratio of points to pixels, so one that is not a positive
+        // finite number falls back to the size in pixels.
+        func points(_ key: String, _ pixels: Int) -> Double {
+            guard let value = (record[key] as? NSNumber)?.doubleValue, value.isFinite, value > 0 else {
+                return Double(pixels)
+            }
+            return value
+        }
+        let width = points(RestorationKey.width, pixelWidth)
+        let height = points(RestorationKey.height, pixelHeight)
+        // The size in points can differ from the size in pixels, as for a PNG that declares a
+        // resolution other than 72 dpi. Placements are measured in pixels.
+        return iTermImage(nativeImage: NSImage(cgImage: cgImage, size: NSSize(width: width, height: height)),
+                          pixelSize: NSSize(width: pixelWidth, height: pixelHeight))
     }
 
     private static func compressed(_ data: Data) -> Data? {

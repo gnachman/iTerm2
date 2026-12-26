@@ -512,7 +512,65 @@ final class KittyRestorationTests: XCTestCase {
         }
     }
 
+    // A PNG placed at its natural size (no c or r) is restored at that size, whatever the
+    // resolution the PNG declares. The size of the image in points can differ from its size in
+    // pixels, and the placement is measured in pixels.
+    func testNaturalSizePNGIsRestoredAtItsSize() throws {
+        for dpi in [72.0, 144.0, 1200.0] {
+            let screen = makeScreen()
+            feed(screen, "\u{1b}[3;1H" + kitty("a=T,f=100,i=11,C=1,q=2",
+                                               payload: try png(width: 40, height: 30, dpi: dpi)))
+            let before = draws(screen)
+            XCTAssertEqual(before.count, 1)
+            XCTAssertEqual(before.first?.frame.size, NSSize(width: 40, height: 30), "dpi=\(dpi)")
+            // The image's size in points follows its declared resolution, so the cases other
+            // than 72 dpi really have a size in points that differs from the size in pixels.
+            var original: iTermImage?
+            inspect(screen) { mutableState in
+                original = mutableState.kittyImageDraws.first?.image
+            }
+            let originalScaledSize = try XCTUnwrap(original).scaledSize
+            XCTAssertEqual(originalScaledSize.width, 40 * 72 / dpi, accuracy: 0.001, "dpi=\(dpi)")
+            XCTAssertEqual(originalScaledSize.height, 30 * 72 / dpi, accuracy: 0.001, "dpi=\(dpi)")
+
+            let restored = roundTrip(screen)
+            XCTAssertEqual(draws(restored), before, "dpi=\(dpi)")
+            var image: iTermImage?
+            inspect(restored) { mutableState in
+                image = mutableState.kittyImageDraws.first?.image
+            }
+            let restoredImage = try XCTUnwrap(image)
+            XCTAssertEqual(restoredImage.size, NSSize(width: 40, height: 30), "dpi=\(dpi)")
+            XCTAssertEqual(restoredImage.scaledSize, originalScaledSize, "dpi=\(dpi)")
+            XCTAssertEqual(try rgba(restoredImage).count, 40 * 30 * 4, "dpi=\(dpi)")
+        }
+    }
+
     // MARK: - Helpers
+
+    // An opaque PNG of the given size in pixels that declares the given resolution, base64
+    // encoded.
+    private func png(width: Int, height: Int, dpi: Double) throws -> String {
+        let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil,
+                                                 pixelsWide: width,
+                                                 pixelsHigh: height,
+                                                 bitsPerSample: 8,
+                                                 samplesPerPixel: 4,
+                                                 hasAlpha: true,
+                                                 isPlanar: false,
+                                                 colorSpaceName: .deviceRGB,
+                                                 bytesPerRow: width * 4,
+                                                 bitsPerPixel: 32))
+        let bytes = try XCTUnwrap(rep.bitmapData)
+        for i in 0..<(width * height) {
+            bytes[i * 4] = UInt8(i % 256)
+            bytes[i * 4 + 1] = 0x80
+            bytes[i * 4 + 2] = UInt8((i / 7) % 256)
+            bytes[i * 4 + 3] = 0xff
+        }
+        rep.size = NSSize(width: Double(width) * 72 / dpi, height: Double(height) * 72 / dpi)
+        return try XCTUnwrap(rep.representation(using: .png, properties: [:])).base64EncodedString()
+    }
 
     private func markLineRelativeToScreenTop(_ screen: VT100Screen) -> Int32? {
         guard let mark = screen.lastMarks()?.last else {
