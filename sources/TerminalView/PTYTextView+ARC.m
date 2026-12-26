@@ -2827,6 +2827,11 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
     [self withRelativeCoord:VT100GridAbsCoordMake(0, absLine) block:^(VT100GridCoord coord) {
         // Localization unneeded
         SCPPath *path = [self.dataSource scpPathForFile:@"placeholder" onLine:coord.y];
+        if (!path) {
+            // No remote host on this line, or it is localhost, so there is nothing to download.
+            DLog(@"No scp path on line %d", coord.y);
+            return;
+        }
         result = [self.delegate textViewCanUseSSHIntegrationFor:path];
     }];
     return result;
