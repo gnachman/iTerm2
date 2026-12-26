@@ -138,13 +138,20 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
 
 - (id)syntheticObjectForKey:(NSString *)key {
     PreferenceInfo *info = [self infoForKey:key];
+    if (!info.syntheticGetter) {
+        DLog(@"No syntheticGetter for %@, info=%@", key, info);
+        return nil;
+    }
     return info.syntheticGetter();
 }
 
 - (void)setSyntheticValue:(id)value forKey:(NSString *)key {
     PreferenceInfo *info = [self infoForKey:key];
     DLog(@"setSyntheticValue:%@ forKey:%@, info=%@", value, key, info);
-    return info.syntheticSetter(value);
+    if (!info.syntheticSetter) {
+        return;
+    }
+    info.syntheticSetter(value);
 }
 
 - (BOOL)keyHasSyntheticGetter:(NSString *)key {
@@ -1230,7 +1237,13 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
         [self windowWillClose];
 
         dispatch_async(dispatch_get_main_queue(), ^{
+            for (PreferenceInfo *info in self->_keyMap.objectEnumerator) {
+                info.observer = nil;
+            }
             [self->_keyMap removeAllObjects];
+            [self->_keys removeAllObjects];
+            [self->_keysWithSyntheticGetters removeAllObjects];
+            [self->_keysWithSyntheticSetters removeAllObjects];
         });
     }
 }
