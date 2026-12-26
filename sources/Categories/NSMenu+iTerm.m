@@ -11,6 +11,7 @@
 #import "PTYWindow.h"
 #import "NSScreen+iTerm.h"
 #import "ITAddressBookMgr.h"
+#import "NSArray+iTerm.h"
 #import "iTerm2SharedARC-Swift.h"
 
 @interface NSMenu (iTermAdditionsPrivate)
@@ -91,7 +92,8 @@
 
 // Resolve a stored (title, identifier) reference to a single live menu item across this
 // menu's whole subtree in document order. An identifier resolves first: a stable identifier,
-// or a synthetic "_NS:<n>" that still names a live item, wins over any title match. If no
+// or a synthetic "_NS:<n>" that still names a live item, wins over any title match, unless
+// several items share the identifier; then the title picks among them. If no
 // identifier resolves we fall back to title and fire the FIRST document-order match, walking
 // both leaves and submenus. Legacy title-only bindings can be ambiguous when duplicated (e.g.
 // Session > Reset vs Terminal State > Reset); master fired the first such item, so we do too
@@ -107,6 +109,26 @@
     BOOL (^matchesIdentifier)(NSMenuItem *) = ^BOOL(NSMenuItem *item) {
         return [ITAddressBookMgr shortcutIdentifier:identifier title:nil matchesItem:item];
     };
+    // An identifier can be shared by several items. AppKit gives an item with no identifier the
+    // name of its action as its accessibility identifier, so every item in Edit > Actions has
+    // "applyAction:". Such an identifier does not say which of them the user chose, but the
+    // title does. If no item that shares the identifier has the title (say, the action was
+    // renamed), keep the first match by identifier.
+    if (identifier.length > 0 && title.length > 0) {
+        NSArray<NSMenuItem *> *sharing = [iTermMenuItemBinding allItemsInMenu:self passingTest:matchesIdentifier];
+        if (sharing.count > 1) {
+            NSArray<NSMenuItem *> *titled = [sharing filteredArrayUsingBlock:^BOOL(NSMenuItem *item) {
+                return [ITAddressBookMgr shortcutIdentifier:nil title:title matchesItem:item];
+            }];
+            if (titled.count > 0) {
+                // When every titled item is unavailable now, fire nothing rather than an item
+                // with another title.
+                return [self it_firstSelectableItemPassingTest:^BOOL(NSMenuItem *item) {
+                    return [titled indexOfObjectIdenticalTo:item] != NSNotFound;
+                } refresh:YES];
+            }
+        }
+    }
     NSMenuItem *byIdentifier = [self it_firstSelectableItemPassingTest:matchesIdentifier refresh:YES];
     if (byIdentifier) {
         return byIdentifier;
