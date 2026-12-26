@@ -109,6 +109,10 @@ class Conductor: NSObject, SSHIdentityProvider {
         var framerVersion: Int?
         // See Conductor.localOrigin. nil when saved by a version that didn't record it.
         var localOrigin: Bool? = false
+        // See Conductor.it2sshDidNotBindArguments.
+        var it2sshDidNotBindArguments = false
+        // See Conductor.userWasToldHostWontBeReconnected.
+        var userWasToldHostWontBeReconnected = false
 
         init(sshargs: String,
              varsToSend: [String: String],
@@ -165,6 +169,7 @@ class Conductor: NSObject, SSHIdentityProvider {
                modifiedVars, modifiedCommandArgs, clientVars, shouldInjectShellIntegration,
                homeDirectory, shell, pythonversion, uname, terminalConfiguration,
                discoveredHostname, it2Proxy, flowMayBeOn, framerVersion, localOrigin,
+               it2sshDidNotBindArguments, userWasToldHostWontBeReconnected,
                // Legacy, decode-only: the committed HEAD schema persisted the it2 proxy as
                // these two separate scalar keys before they were folded into it2Proxy. Kept
                // so init(from:) can migrate an old blob; encode() never writes them.
@@ -201,6 +206,8 @@ class Conductor: NSObject, SSHIdentityProvider {
                 framerVersion = (try? container.decode(Int?.self, forKey: .framerVersion)) ?? nil
                 // Saved by a version that didn't record it: unknown, which the user may settle.
                 localOrigin = try? container.decode(Bool.self, forKey: .localOrigin)
+                it2sshDidNotBindArguments = (try? container.decode(Bool.self, forKey: .it2sshDidNotBindArguments)) ?? false
+                userWasToldHostWontBeReconnected = (try? container.decode(Bool.self, forKey: .userWasToldHostWontBeReconnected)) ?? false
                 if let proxy = try? container.decode(IT2ProxyState.self, forKey: .it2Proxy) {
                     it2Proxy = proxy
                 } else {
@@ -247,6 +254,8 @@ class Conductor: NSObject, SSHIdentityProvider {
             try container.encode(flowMayBeOn, forKey: .flowMayBeOn)
             try container.encode(framerVersion, forKey: .framerVersion)
             try container.encodeIfPresent(localOrigin, forKey: .localOrigin)
+            try container.encode(it2sshDidNotBindArguments, forKey: .it2sshDidNotBindArguments)
+            try container.encode(userWasToldHostWontBeReconnected, forKey: .userWasToldHostWontBeReconnected)
         }
     }
     let guid = UUID().uuidString
@@ -316,6 +325,20 @@ class Conductor: NSObject, SSHIdentityProvider {
     /// known. It isn't local until the user says to trust it.
     @objc var localOriginUnknown: Bool {
         return restorableState.localOrigin == nil
+    }
+    /// Not local because an it2ssh on this Mac got the token but bound no arguments to it, as an
+    /// it2ssh from before binding doesn't (or its binding didn't get through tmux, or the host
+    /// changed the arguments). Only says what to tell the user; it never makes a connection local.
+    /// Recovery doesn't carry it, so a recovered connection gets the general explanation.
+    @objc var it2sshDidNotBindArguments: Bool {
+        get { restorableState.it2sshDidNotBindArguments }
+        set { restorableState.it2sshDidNotBindArguments = newValue }
+    }
+    /// The user knows this connection's host won't be reconnected from this Mac: they were told,
+    /// or they said not to when asked about a connection an earlier version saved.
+    @objc var userWasToldHostWontBeReconnected: Bool {
+        get { restorableState.userWasToldHostWontBeReconnected }
+        set { restorableState.userWasToldHostWontBeReconnected = newValue }
     }
     /// As if restored from a version that didn't record localOrigin. Only for tests.
     func forgetLocalOriginForTesting() {

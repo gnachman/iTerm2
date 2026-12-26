@@ -3721,6 +3721,9 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
         [session settleUnknownSSHOriginAskingUser];
     }
     NSArray<iTermSSHReconnectionInfo *> *sequence = session.sshIdentity ? session.sshCommandLineSequence : nil;
+    if (session.sshIdentity && !sequence) {
+        [session explainWhySSHHostWontBeReconnected];
+    }
     if (sequence.count > 0) {
         if ([profile[KEY_CUSTOM_COMMAND] isEqualToString:kProfilePreferenceCommandTypeSSHValue]) {
             // SSH command type

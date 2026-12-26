@@ -77,6 +77,12 @@ private final class WriteCapturingSession: PTYSession {
         earlierVersionQuestions.append(sshArgs)
         return trustsSSHArgumentsSavedByEarlierVersion
     }
+
+    // Each explanation that the host won't be reconnected: whether it blamed an outdated it2ssh.
+    var hostWontBeReconnectedExplanations = [Bool]()
+    override func showSSHHostWontBeReconnectedWarning(it2sshIsOutdated: Bool) {
+        hostWontBeReconnectedExplanations.append(it2sshIsOutdated)
+    }
 }
 
 // For restoring a conductor outside a session.
@@ -783,6 +789,143 @@ final class SSHAbandonedConductorRecoveryTests: XCTestCase {
         let conductor = try connect(token: token, sshArgs: "ZXhhbXBsZS5jb20=")
         XCTAssertFalse(conductor.localOrigin)
         XCTAssertNil(session.sshCommandLineSequence)
+    }
+
+    // MARK: - Telling the user why a split is local
+
+    // F-vm2-01: Split Pane with an it2ssh from 3.7.10 opened a local shell without a word. Say
+    // why, and how to fix it, once per connection.
+    func testSplitOfConnectionByOutdatedIt2sshIsExplainedOnce() throws {
+        let token = "local-\(UUID().uuidString)"
+        try XCTUnwrap(SecretServer.instance).addSecretForTesting(token)
+        let conductor = try connect(token: token, sshArgs: "ZXhhbXBsZS5jb20=")
+        XCTAssertTrue(conductor.it2sshDidNotBindArguments)
+        XCTAssertFalse(splitRunsSSH)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [true])
+        XCTAssertFalse(splitRunsSSH)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [true], "once")
+    }
+
+    // F-vm2-05: a workgroup member of such a session silently didn't open.
+    func testWorkgroupPeerOfConnectionByOutdatedIt2sshIsExplained() throws {
+        let token = "local-\(UUID().uuidString)"
+        try XCTUnwrap(SecretServer.instance).addSecretForTesting(token)
+        let conductor = try connect(token: token, sshArgs: "ZXhhbXBsZS5jb20=")
+        frame(conductor)
+        // What a workgroup's split and tab members check before they spawn.
+        XCTAssertTrue(session.refusesWorkgroupPeerBecauseHostIsUnreachable(), "still refused")
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [true])
+        XCTAssertTrue(session.refusesWorkgroupPeerBecauseHostIsUnreachable())
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [true], "once")
+    }
+
+    // Clicking a peer of such a session in the mode switcher did nothing visible.
+    func testActivatingRefusedPeerOfConnectionByOutdatedIt2sshIsExplained() throws {
+        let token = "local-\(UUID().uuidString)"
+        try XCTUnwrap(SecretServer.instance).addSecretForTesting(token)
+        let conductor = try connect(token: token, sshArgs: "ZXhhbXBsZS5jb20=")
+        frame(conductor)
+        let refused = iTermPromise<PTYSession> { seal in
+            seal.reject(iTermError("refused"))
+        }
+        let port = PTYSessionPeerPort(peers: ["ROOT": iTermPromise(value: session), "P1": refused],
+                                      activeSessionIdentifier: "ROOT",
+                                      leaderIdentifier: "ROOT")
+        defer { port.invalidate() }
+        XCTAssertFalse(port.activate(identifier: "P1"))
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [true])
+    }
+
+    func testWorkgroupPeerOfLocalConnectionIsNotRefused() throws {
+        let sshArgs = "ZXhhbXBsZS5jb20="
+        let conductor = try connect(token: try bindLocally(sshArgs: sshArgs), sshArgs: sshArgs)
+        frame(conductor)
+        XCTAssertFalse(session.refusesWorkgroupPeerBecauseHostIsUnreachable())
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [])
+    }
+
+    func testSplitOfConnectionNotMadeHereIsExplained() throws {
+        let conductor = try connect(token: "forged", sshArgs: "ZXhhbXBsZS5jb20=")
+        XCTAssertFalse(conductor.it2sshDidNotBindArguments)
+        XCTAssertFalse(splitRunsSSH)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [false])
+    }
+
+    func testSplitOfLocalConnectionIsNotExplained() throws {
+        let sshArgs = "ZXhhbXBsZS5jb20="
+        let conductor = try connect(token: try bindLocally(sshArgs: sshArgs), sshArgs: sshArgs)
+        XCTAssertFalse(conductor.it2sshDidNotBindArguments)
+        XCTAssertTrue(splitRunsSSH)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [])
+    }
+
+    // Saying Don't Connect is the user's own choice, so it isn't explained to them.
+    func testDecliningToTrustEarlierVersionIsNotAlsoExplained() throws {
+        let sshArgs = "ZXhhbXBsZS5jb20="
+        let conductor = try connect(token: try bindLocally(sshArgs: sshArgs), sshArgs: sshArgs)
+        conductor.forgetLocalOriginForTesting()
+        XCTAssertFalse(splitRunsSSH)
+        XCTAssertEqual(session.earlierVersionQuestions.count, 1)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [])
+    }
+
+    func testExplanationStateSurvivesSaving() throws {
+        let token = "local-\(UUID().uuidString)"
+        try XCTUnwrap(SecretServer.instance).addSecretForTesting(token)
+        let conductor = try connect(token: token, sshArgs: "ZXhhbXBsZS5jb20=")
+        _ = splitRunsSSH
+        let restored = try XCTUnwrap(Conductor.create(try XCTUnwrap(conductor.jsonValue), delegate: restoringDelegate))
+        XCTAssertTrue(restored.it2sshDidNotBindArguments)
+        XCTAssertTrue(restored.userWasToldHostWontBeReconnected)
+        XCTAssertFalse(restored.localOrigin)
+    }
+
+    // MARK: - Splitting a divorced session
+
+    // A title from the remote (vim's, or a Debian prompt's) divorces the session, and with
+    // useDivorcedProfileToSplit (on by default) a split used the divorced profile as is.
+    private func divorce() {
+        if session.profile == nil {
+            session.profile = ProfileModel.sharedInstance().defaultBookmark()
+        }
+        session.setSessionSpecificProfileValues([KEY_TITLE_COMPONENTS: iTermTitleComponents.sessionName.rawValue])
+        XCTAssertTrue(session.isDivorced)
+        addTeardownBlock { [session] in
+            if let session, session.isDivorced, let guid = session.profile?[KEY_GUID] as? String {
+                ProfileModel.sessionsInstance().removeProfile(withGuid: guid)
+            }
+        }
+    }
+
+    // F-vm2-22: a divorced session to a host its it2ssh reached here splits to that host.
+    func testSplitOfDivorcedSessionGoesToTheHost() throws {
+        let sshArgs = "ZXhhbXBsZS5jb20="
+        _ = try connect(token: try bindLocally(sshArgs: sshArgs), sshArgs: sshArgs)
+        divorce()
+        XCTAssertTrue(splitRunsSSH)
+        XCTAssertEqual(session.profileForSplit()?[KEY_TITLE_COMPONENTS] as? UInt,
+                       iTermTitleComponents.sessionName.rawValue,
+                       "still the divorced profile")
+    }
+
+    // F-vm2-03: after an upgrade, a connection 3.7.10 made asks before reconnecting, even once
+    // vim has set the title. It went local without asking.
+    func testSplitOfDivorcedSessionSavedByEarlierVersionAsks() throws {
+        let sshArgs = "ZXhhbXBsZS5jb20="
+        let conductor = try connect(token: try bindLocally(sshArgs: sshArgs), sshArgs: sshArgs)
+        conductor.forgetLocalOriginForTesting()
+        divorce()
+        session.trustsSSHArgumentsSavedByEarlierVersion = true
+        XCTAssertTrue(splitRunsSSH)
+        XCTAssertEqual(session.earlierVersionQuestions.count, 1)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [])
+    }
+
+    func testSplitOfDivorcedSessionNotMadeHereStaysLocal() throws {
+        _ = try connect(token: "forged", sshArgs: "ZXhhbXBsZS5jb20=")
+        divorce()
+        XCTAssertFalse(splitRunsSSH)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [false])
     }
 
     // Recovery rebuilds the connection from what the framer reports, which iTerm2 can't check.

@@ -1180,6 +1180,11 @@ final class iTermWorkgroupInstance: NSObject {
                 spawner.spawnPeer(parent: mainSession,
                                   config: configToSpawn)
         }
+        if peers.values.contains(where: { $0.maybeError != nil }) {
+            // Peers of a leader on a host that can't be reached again from this Mac are refused.
+            // Say why now, or clicking one would seem to do nothing.
+            _ = MainActor.assumeIsolated { mainSession.refusesWorkgroupPeerBecauseHostIsUnreachable() }
+        }
 
         let instance = assemble(workgroup: workgroup,
                                 mainSession: mainSession,

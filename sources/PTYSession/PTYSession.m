@@ -3314,19 +3314,21 @@ ITERM_WEAKLY_REFERENCEABLE
 }
 
 - (Profile *)profileForSplit {
+    Profile *result = nil;
     if ([iTermAdvancedSettingsModel useDivorcedProfileToSplit]) {
         if (self.isDivorced) {
             // NOTE: This counts on splitVertically:before:profile:targetSession: rewriting the GUID.
-            return self.profile;
+            // Don't return yet: a divorced session still splits to its SSH Integration host, below.
+            // A remote's title (vim's, or a prompt's) divorces the session.
+            result = self.profile;
         }
     }
 
     // Get the profile this session was originally created with. But look it up from its GUID because
     // it might have changed since it was copied into originalProfile when the profile was
     // first created.
-    Profile *result = nil;
     Profile *originalProfile = [self originalProfile];
-    if (originalProfile && originalProfile[KEY_GUID]) {
+    if (!result && originalProfile && originalProfile[KEY_GUID]) {
         result = [[ProfileModel sharedInstance] bookmarkWithGuid:originalProfile[KEY_GUID]];
     }
 
@@ -3357,6 +3359,8 @@ ITERM_WEAKLY_REFERENCEABLE
             KEY_CUSTOM_COMMAND: kProfilePreferenceCommandTypeSSHValue,
             // The command line is an interpolated string.
             KEY_COMMAND_LINE: [outermost.sshIdentity.commandLine stringByEscapingForInterpolatedString] }];
+    } else if (outermost) {
+        [self explainWhySSHHostWontBeReconnected];
     }
     return result;
 }
@@ -23192,6 +23196,8 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
     // The host saw the secret and could pair it with other arguments, so they're trusted only
     // if they're the ones it2ssh bound to it here.
     _conductor.localOrigin = (claim == iTermSecretClaimClaimedWithBoundArguments);
+    // Probably an it2ssh from before binding, so the user can be told to update it.
+    _conductor.it2sshDidNotBindArguments = (claim == iTermSecretClaimClaimed);
     _shell.sshIntegrationActive = YES;
     // Only for a connection iTerm2 made itself, as with varsToSend, to a shell.
     NSString *cloneToken = (localOrigin && _conductor.launchesInteractiveShell) ? [self cloneTokenForConnectionWithDepth:_conductor.depth] : nil;
