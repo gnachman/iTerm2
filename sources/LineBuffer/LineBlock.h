@@ -124,6 +124,14 @@ NS_ASSUME_NONNULL_BEGIN
                                                                 paddedTo:(int)paddedSize
                                                           eligibleForDWC:(BOOL)eligibleForDWC;
 
+// When deriveLineAttribute is NO, the metadata's line attribute is not derived from the external
+// attributes, which costs time proportional to the attributes of the whole raw line.
+- (nullable ScreenCharArray *)screenCharArrayForWrappedLineWithWrapWidth:(int)width
+                                                                 lineNum:(int)lineNum
+                                                                paddedTo:(int)paddedSize
+                                                          eligibleForDWC:(BOOL)eligibleForDWC
+                                                     deriveLineAttribute:(BOOL)deriveLineAttribute;
+
 - (nullable ScreenCharArray *)rawLineAtWrappedLineOffset:(int)lineNum width:(int)width;
 - (nullable NSNumber *)rawLineNumberAtWrappedLineOffset:(int)lineNum width:(int)width;
 

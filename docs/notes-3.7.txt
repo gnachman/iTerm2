@@ -109,6 +109,9 @@ Improvements:
   model. It drops GPT-5, GPT-5 mini, GPT-5
   nano, o3, o3-pro, and Claude Sonnet 4.5,
   which their vendors have retired.
+- Scrollback with very long lines that have
+  many links or colored underlines draws
+  faster.
 
 Bug Fixes:
 - Dragging the edge of a tab bar on the left or
@@ -719,3 +722,8 @@ Bug Fixes:
   Integration connection opened by an earlier
   version now asks before reconnecting to its
   host from your Mac.
+- Unfolding a fold that held many marks or
+  annotations could make iTerm2 hang. After
+  lines had scrolled out of a limited
+  scrollback, unfolding also put the marks back
+  on the wrong lines. Fixed.
