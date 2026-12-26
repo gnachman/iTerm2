@@ -1,6 +1,6 @@
 """Tests for tools/swift_migration/pbxproj_swap.py, which replaces a .m and
-.h with a .swift in an Xcode project file, or moves a .m from one target's
-Sources phase to another's.
+.h with a .swift in an Xcode project file, adds a .swift beside a .m, moves
+a .m from one target's Sources phase to another's, or removes a header-only .h.
 
 Run from the repository root:
     python3 -B -m unittest discover -s tools/swift_migration/tests -p 'test_pbxproj_swap.py'
@@ -1022,6 +1022,432 @@ class MainTests(unittest.TestCase):
                                             'Things/FooPart.swift', '--target', 'Other', '--check'])
             self.assertEqual(status, 0)
             self.assertRegex(out, r'\+\t\t\t\t[0-9A-F]{24} /\* FooPart.swift in Sources \*/,\n \t\t\t\);')
+
+    def test_remove_header_check_writes_nothing_and_apply_writes(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'project.pbxproj')
+            with open(path, 'w') as f:
+                f.write(FIXTURE)
+            args = ['--project', path, '--remove-header', 'Things/Foo.h']
+            status, out, err = self.run_main(args + ['--check'])
+            self.assertEqual(status, 0)
+            self.assertEqual(err, '')
+            self.assertIn('-		222222222222222222222222 /* Foo.h */', out)
+            with open(path) as f:
+                self.assertEqual(f.read(), FIXTURE)
+            status, _, err = self.run_main(args)
+            self.assertEqual(status, 0)
+            self.assertEqual(err, '')
+            with open(path) as f:
+                written = f.read()
+            self.assertNotIn('Foo.h', written)
+            self.assertIn('Foo.m', written)
+
+    def test_remove_header_refusal_exit_status(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, 'project.pbxproj')
+            with open(path, 'w') as f:
+                f.write(FIXTURE)
+            status, _, err = self.run_main(['--project', path, '--remove-header', 'Things/Missing.h'])
+            self.assertEqual(status, 1)
+            self.assertIn('refused', err)
+            with open(path) as f:
+                self.assertEqual(f.read(), FIXTURE)
+
+    def test_remove_header_usage_errors(self):
+        base = ['--project', '/nonexistent/project.pbxproj', '--remove-header', 'Things/Foo.h']
+        for extra in (['--m', 'Things/Foo.m'],
+                      ['--m', ''],
+                      ['--h', 'Things/Other.h'],
+                      ['--h', ''],
+                      ['--swift', 'Things/Foo.swift'],
+                      ['--swift', ''],
+                      ['--add-swift', 'Things/FooPart.swift'],
+                      ['--add-swift', ''],
+                      ['--from-target', 'App', '--to-target', 'Other'],
+                      ['--from-target', ''],
+                      ['--to-target', ''],
+                      ['--target', 'App'],
+                      ['--all-targets']):
+            err = io.StringIO()
+            with redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+                pbxproj_swap.main(base + extra)
+            self.assertEqual(cm.exception.code, 2, extra)
+            self.assertIn('--remove-header does not go with', err.getvalue(), extra)
+        # Missing --m without --remove-header is still a usage error.
+        for bad in (['--project', '/nonexistent/project.pbxproj', '--swift', 'Things/Foo.swift'],
+                    ['--project', '/nonexistent/project.pbxproj']):
+            err = io.StringIO()
+            with redirect_stderr(err), self.assertRaises(SystemExit) as cm:
+                pbxproj_swap.main(bad)
+            self.assertEqual(cm.exception.code, 2, bad)
+            self.assertIn('--m is required', err.getvalue(), bad)
+
+
+HEADER_ONLY_REF = (
+    '\t\tABABABABABABABABABABABAB /* Foo+Tests.h */ = '
+    '{isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Foo+Tests.h"; sourceTree = "<group>"; };'
+)
+HEADER_ONLY_CHILD = '\t\t\t\tABABABABABABABABABABABAB /* Foo+Tests.h */,'
+
+
+def with_header_only(text=FIXTURE):
+    text = text.replace(
+        '/* End PBXFileReference section */',
+        HEADER_ONLY_REF + '\n/* End PBXFileReference section */',
+        1)
+    text = text.replace(
+        '\t\t\t\t888888888888888888888888 /* Baz.m */,',
+        '\t\t\t\t888888888888888888888888 /* Baz.m */,\n' + HEADER_ONLY_CHILD,
+        1)
+    return text
+
+
+class RemoveHeaderTests(unittest.TestCase):
+    def test_removes_header_only_reference_and_group_child_leaving_other_lines_unchanged(self):
+        text = with_header_only()
+        new = pbxproj_swap.remove_header(text, 'Things/Foo+Tests.h')
+        removed, added = changed_lines(text, new)
+        self.assertEqual(added, [])
+        self.assertEqual(removed, [HEADER_ONLY_REF, HEADER_ONLY_CHILD])
+        self.assertEqual(new, FIXTURE)
+
+    def test_removes_header_with_headers_build_file_and_phase_entry(self):
+        new = pbxproj_swap.remove_header(FIXTURE, 'Things/Foo.h')
+        removed, added = changed_lines(FIXTURE, new)
+        self.assertEqual(added, [])
+        self.assertEqual(len(removed), 4, removed)
+        self.assertNotIn('Foo.h', new)
+        self.assertNotIn('111111111111111111111111', new)
+        self.assertNotIn('222222222222222222222222', new)
+        self.assertIn('Foo.m', new)
+
+    def test_removes_header_listed_in_multiple_headers_phases(self):
+        extra_bf = (
+            '\t\tCDCDCDCDCDCDCDCDCDCDCDCD /* Foo.h in Headers */ = '
+            '{isa = PBXBuildFile; fileRef = 222222222222222222222222 /* Foo.h */; };'
+        )
+        extra_phase = (
+            '\t\tEFEFEFEFEFEFEFEFEFEFEFEF /* Headers */ = {\n'
+            '\t\t\tisa = PBXHeadersBuildPhase;\n'
+            '\t\t\tbuildActionMask = 2147483647;\n'
+            '\t\t\tfiles = (\n'
+            '\t\t\t\tCDCDCDCDCDCDCDCDCDCDCDCD /* Foo.h in Headers */,\n'
+            '\t\t\t);\n'
+            '\t\t\trunOnlyForDeploymentPostprocessing = 0;\n'
+            '\t\t};'
+        )
+        text = FIXTURE.replace(
+            '/* End PBXBuildFile section */',
+            extra_bf + '\n/* End PBXBuildFile section */',
+            1).replace(
+            '/* End PBXHeadersBuildPhase section */',
+            extra_phase + '\n/* End PBXHeadersBuildPhase section */',
+            1)
+        new = pbxproj_swap.remove_header(text, 'Things/Foo.h')
+        removed, added = changed_lines(text, new)
+        self.assertEqual(added, [])
+        self.assertEqual(len(removed), 6, removed)
+        self.assertNotIn('Foo.h', new)
+        self.assertNotIn('CDCDCDCDCDCDCDCDCDCDCDCD', new)
+
+    def test_composes_with_swap(self):
+        text = with_header_only()
+        after_swap = pbxproj_swap.swap(text, 'Things/Foo.m', 'Things/Foo.h', 'Things/Foo.swift',
+                                       rng=random.Random(1))
+        self.assertIn('Foo+Tests.h', after_swap)
+        after_remove = pbxproj_swap.remove_header(after_swap, 'Things/Foo+Tests.h')
+        self.assertNotIn('Foo+Tests.h', after_remove)
+        self.assertIn('Foo.swift', after_remove)
+
+    def test_refuses_not_a_dot_h(self):
+        for bad in ('Things/Foo.m', 'Things/Bar.swift', '.h', 'Things/.h', '', 'Things/Foo.h/'):
+            with self.assertRaises(pbxproj_swap.Refusal, msg=bad) as cm:
+                pbxproj_swap.remove_header(FIXTURE, bad)
+            self.assertIn('expected a .h file', str(cm.exception), bad)
+
+    def test_refuses_missing_or_duplicate_file_reference(self):
+        with self.assertRaises(pbxproj_swap.Refusal):
+            pbxproj_swap.remove_header(FIXTURE, 'Things/NoSuch.h')
+        dup = with_header_only().replace(
+            '/* End PBXFileReference section */',
+            HEADER_ONLY_REF.replace('ABABABABABABABABABABABAB', 'BCBCBCBCBCBCBCBCBCBCBCBC')
+            + '\n/* End PBXFileReference section */',
+            1)
+        with self.assertRaises(pbxproj_swap.Refusal):
+            pbxproj_swap.remove_header(dup, 'Things/Foo+Tests.h')
+
+    def test_refuses_wrong_file_type(self):
+        def mod(old, new):
+            return with_header_only().replace(HEADER_ONLY_REF, HEADER_ONLY_REF.replace(old, new, 1), 1)
+
+        cases = [
+            ('direct wrong type',
+             mod('sourcecode.c.h', 'sourcecode.c.objc'), 'sourcecode.c.h'),
+            ('spoofed in block comment',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'lastKnownFileType = sourcecode.c.objc; /* lastKnownFileType = sourcecode.c.h; */'),
+             'sourcecode.c.h'),
+            ('spoofed in attached block comment',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'lastKnownFileType = sourcecode.c.objc/* lastKnownFileType = sourcecode.c.h; */;'),
+             'sourcecode.c.h'),
+            ('spoofed after quote inside comment',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 '/* " */ lastKnownFileType = sourcecode.c.objc; /* " lastKnownFileType = sourcecode.c.h; */'),
+             'sourcecode.c.h'),
+            ('spoofed inside quoted string',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'name = "lastKnownFileType = sourcecode.c.h;"; lastKnownFileType = sourcecode.c.objc;'),
+             'sourcecode.c.h'),
+            ('spoofed inside quoted string with escaped quotes',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'name = "a\\" lastKnownFileType = sourcecode.c.h; \\"b"; lastKnownFileType = sourcecode.c.objc;'),
+             'sourcecode.c.h'),
+            ('escaped backslash before closing quote',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'name = "x\\\\"; lastKnownFileType = sourcecode.c.objc; /* "; lastKnownFileType = sourcecode.c.h; */'),
+             'sourcecode.c.h'),
+            ('comment starter inside quoted string before wrong type',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'name = "/*"; lastKnownFileType = sourcecode.c.objc; /* */'),
+             'sourcecode.c.h'),
+            ('missing lastKnownFileType',
+             mod('lastKnownFileType = sourcecode.c.h; ', ''), 'sourcecode.c.h'),
+            ('duplicate lastKnownFileType conflicting',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'lastKnownFileType = sourcecode.c.h; lastKnownFileType = sourcecode.c.objc;'),
+             'duplicate key lastKnownFileType'),
+            ('duplicate lastKnownFileType identical',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'lastKnownFileType = sourcecode.c.h; lastKnownFileType = sourcecode.c.h;'),
+             'duplicate key lastKnownFileType'),
+            ('duplicate quoted and unquoted lastKnownFileType',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 '"lastKnownFileType" = sourcecode.c.h; lastKnownFileType = sourcecode.c.objc;'),
+             'duplicate key lastKnownFileType'),
+            ('missing isa',
+             mod('isa = PBXFileReference; ', ''),
+             'PBXFileReference of Foo+Tests.h'),
+            ('wrong isa',
+             mod('isa = PBXFileReference;', 'isa = PBXGroup;'),
+             'PBXFileReference of Foo+Tests.h'),
+            ('duplicate isa',
+             mod('isa = PBXFileReference;', 'isa = PBXFileReference; isa = PBXGroup;'),
+             'duplicate key isa'),
+            ('explicitFileType override',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'explicitFileType = sourcecode.c.objc; lastKnownFileType = sourcecode.c.h;'),
+             'sourcecode.c.h'),
+            ('quoted explicitFileType override',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 '"explicitFileType" = sourcecode.c.objc; lastKnownFileType = sourcecode.c.h;'),
+             'sourcecode.c.h'),
+            ('unicode escaped explicitFileType key',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 '"\\U0065xplicitFileType" = sourcecode.c.objc; lastKnownFileType = sourcecode.c.h;'),
+             'unsupported escape'),
+            ('octal escaped explicitFileType key',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 '"\\145xplicitFileType" = sourcecode.c.objc; lastKnownFileType = sourcecode.c.h;'),
+             'unsupported escape'),
+            ('unknown backslash escape in key',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 '"\\explicitFileType" = sourcecode.c.objc; lastKnownFileType = sourcecode.c.h;'),
+             'unsupported escape'),
+            ('unsupported backslash escape in value',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'lastKnownFileType = "sourcecode.c.\\h";'),
+             'unsupported escape'),
+            ('unquoted plus in path',
+             mod('path = "Foo+Tests.h";', 'path = Foo+Tests.h;'),
+             'expected ;'),
+            ('spoofed path inside comment',
+             mod('path = "Foo+Tests.h";',
+                 'path = "Other.m"; /* path = "Foo+Tests.h"; */'),
+             'sourcecode.c.h'),
+            ('missing equals delimiter',
+             mod('sourceTree = "<group>";', 'sourceTree "<group>";'),
+             'expected ='),
+            ('wrong delimiter instead of equals',
+             mod('sourceTree = "<group>";', 'sourceTree : "<group>";'),
+             'expected ='),
+            ('eof after key without equals',
+             mod('sourceTree = "<group>"; };', 'sourceTree };'),
+             'expected ='),
+            ('missing value after equals',
+             mod('sourceTree = "<group>";', 'sourceTree = ;'),
+             'unexpected token'),
+            ('missing semicolon at end of body',
+             mod('sourceTree = "<group>"; };', 'sourceTree = "<group>" };'),
+             'expected ;'),
+            ('wrong delimiter instead of semicolon',
+             mod('sourceTree = "<group>";', 'sourceTree = "<group>", name = x;'),
+             'expected ;'),
+            ('line comment in body',
+             mod('sourceTree = "<group>"; };',
+                 'sourceTree = "<group>"; // comment };'),
+             'line comment'),
+            ('trailing text after closing brace',
+             mod('sourceTree = "<group>"; };',
+                 'sourceTree = "<group>"; }; /* trailing */'),
+             'unexpected PBXFileReference'),
+            ('unclosed block comment',
+             mod('sourceTree = "<group>"; };',
+                 'sourceTree = "<group>"; /* unclosed };'),
+             'unclosed comment'),
+            ('unclosed quoted string',
+             mod('sourceTree = "<group>"; };',
+                 'sourceTree = "<group>"; name = "unclosed };'),
+             'unclosed quoted string'),
+            ('double object injection',
+             mod('lastKnownFileType = sourcecode.c.h;',
+                 'lastKnownFileType = sourcecode.c.objc; }; /* x */ = { lastKnownFileType = sourcecode.c.h;'),
+             'unexpected token'),
+        ]
+        for label, text, expected in cases:
+            with self.assertRaises(pbxproj_swap.Refusal, msg=label) as cm:
+                pbxproj_swap.remove_header(text, 'Things/Foo+Tests.h')
+            self.assertIn(expected, str(cm.exception), label)
+
+        # Legitimate block comment, unquoted colon, and quoted key/value still pass.
+        commented = mod('lastKnownFileType = sourcecode.c.h;',
+                        '/* header */ "lastKnownFileType" = "sourcecode.c.h"/* ok */; note = a:b;')
+        self.assertEqual(pbxproj_swap.remove_header(commented, 'Things/Foo+Tests.h'), FIXTURE)
+
+        # Direct parser check verifying escaped quotes, escaped backslashes, unquoted colons, and quoted keys/values.
+        escaped_line = HEADER_ONLY_REF.replace(
+            'lastKnownFileType = sourcecode.c.h;',
+            '"lastKnownFileType" = "sourcecode.c.h"; name = "a\\"b\\\\c"; note = x:y;',
+            1)
+        self.assertEqual(
+            pbxproj_swap._parse_file_ref_fields(escaped_line, 'Foo+Tests.h'),
+            {
+                'isa': 'PBXFileReference',
+                'lastKnownFileType': 'sourcecode.c.h',
+                'name': 'a"b\\c',
+                'note': 'x:y',
+                'path': 'Foo+Tests.h',
+                'sourceTree': '<group>',
+            })
+
+    def test_refuses_mixed_valid_and_invalid_multi_phase_build_files(self):
+        # One valid settings-free Headers build file plus a second Sources build file -> refused.
+        extra_src_bf = (
+            '\t\tCDCDCDCDCDCDCDCDCDCDCDCD /* Foo.h in Sources */ = '
+            '{isa = PBXBuildFile; fileRef = 222222222222222222222222 /* Foo.h */; };'
+        )
+        mixed_sources = FIXTURE.replace(
+            '/* End PBXBuildFile section */',
+            extra_src_bf + '\n/* End PBXBuildFile section */',
+            1).replace(
+            '\t\t\t\t333333333333333333333333 /* Foo.m in Sources */,',
+            '\t\t\t\tCDCDCDCDCDCDCDCDCDCDCDCD /* Foo.h in Sources */,\n'
+            '\t\t\t\t333333333333333333333333 /* Foo.m in Sources */,',
+            1)
+        with self.assertRaises(pbxproj_swap.Refusal) as cm:
+            pbxproj_swap.remove_header(mixed_sources, 'Things/Foo.h')
+        self.assertIn('expected Headers', str(cm.exception))
+
+        # One valid settings-free Headers build file plus a second Public Headers build file -> refused.
+        extra_pub_bf = (
+            '\t\tCDCDCDCDCDCDCDCDCDCDCDCD /* Foo.h in Headers */ = '
+            '{isa = PBXBuildFile; fileRef = 222222222222222222222222 /* Foo.h */; '
+            'settings = {ATTRIBUTES = (Public, ); }; };'
+        )
+        extra_phase = (
+            '\t\tEFEFEFEFEFEFEFEFEFEFEFEF /* Headers */ = {\n'
+            '\t\t\tisa = PBXHeadersBuildPhase;\n'
+            '\t\t\tbuildActionMask = 2147483647;\n'
+            '\t\t\tfiles = (\n'
+            '\t\t\t\tCDCDCDCDCDCDCDCDCDCDCDCD /* Foo.h in Headers */,\n'
+            '\t\t\t);\n'
+            '\t\t\trunOnlyForDeploymentPostprocessing = 0;\n'
+            '\t\t};'
+        )
+        mixed_settings = FIXTURE.replace(
+            '/* End PBXBuildFile section */',
+            extra_pub_bf + '\n/* End PBXBuildFile section */',
+            1).replace(
+            '/* End PBXHeadersBuildPhase section */',
+            extra_phase + '\n/* End PBXHeadersBuildPhase section */',
+            1)
+        with self.assertRaises(pbxproj_swap.Refusal) as cm:
+            pbxproj_swap.remove_header(mixed_settings, 'Things/Foo.h')
+        self.assertIn('settings', str(cm.exception))
+
+    def test_refuses_header_with_build_settings(self):
+        for attr in ('Public', 'Private'):
+            text = FIXTURE.replace(
+                'fileRef = 222222222222222222222222 /* Foo.h */; };',
+                'fileRef = 222222222222222222222222 /* Foo.h */; settings = {ATTRIBUTES = (%s, ); }; };' % attr)
+            with self.assertRaises(pbxproj_swap.Refusal) as cm:
+                pbxproj_swap.remove_header(text, 'Things/Foo.h')
+            self.assertIn('settings', str(cm.exception))
+
+    def test_refuses_header_in_sources_or_other_non_headers_phase(self):
+        in_sources = FIXTURE.replace(
+            '/* Foo.h in Headers */', '/* Foo.h in Sources */',
+        ).replace(
+            '\t\t\t\t111111111111111111111111 /* Foo.h in Sources */,\n', '', 1,
+        ).replace(
+            '\t\t\t\t333333333333333333333333 /* Foo.m in Sources */,',
+            '\t\t\t\t111111111111111111111111 /* Foo.h in Sources */,\n'
+            '\t\t\t\t333333333333333333333333 /* Foo.m in Sources */,',
+            1,
+        )
+        with self.assertRaises(pbxproj_swap.Refusal) as cm:
+            pbxproj_swap.remove_header(in_sources, 'Things/Foo.h')
+        self.assertIn('expected Headers', str(cm.exception))
+
+        in_resources = FIXTURE.replace('/* Foo.h in Headers */', '/* Foo.h in Resources */')
+        with self.assertRaises(pbxproj_swap.Refusal) as cm:
+            pbxproj_swap.remove_header(in_resources, 'Things/Foo.h')
+        self.assertIn('expected Headers', str(cm.exception))
+
+    def test_refuses_unexplained_file_ref_or_build_file_reference(self):
+        extra_ref = with_header_only().replace(
+            'rootObject =', '// stray ABABABABABABABABABABABAB\n\trootObject =', 1)
+        with self.assertRaises(pbxproj_swap.Refusal):
+            pbxproj_swap.remove_header(extra_ref, 'Things/Foo+Tests.h')
+        extra_bf = FIXTURE.replace(
+            'rootObject =', '// stray 111111111111111111111111\n\trootObject =', 1)
+        with self.assertRaises(pbxproj_swap.Refusal):
+            pbxproj_swap.remove_header(extra_bf, 'Things/Foo.h')
+
+    def test_refuses_missing_duplicate_or_non_group_child(self):
+        no_child = with_header_only().replace(HEADER_ONLY_CHILD + '\n', '', 1)
+        with self.assertRaises(pbxproj_swap.Refusal):
+            pbxproj_swap.remove_header(no_child, 'Things/Foo+Tests.h')
+        dup_child = with_header_only().replace(
+            HEADER_ONLY_CHILD, HEADER_ONLY_CHILD + '\n' + HEADER_ONLY_CHILD, 1)
+        with self.assertRaises(pbxproj_swap.Refusal):
+            pbxproj_swap.remove_header(dup_child, 'Things/Foo+Tests.h')
+        wrong_group = with_header_only().replace('isa = PBXGroup;', 'isa = PBXVariantGroup;', 1)
+        with self.assertRaises(pbxproj_swap.Refusal) as cm:
+            pbxproj_swap.remove_header(wrong_group, 'Things/Foo+Tests.h')
+        self.assertIn('PBXGroup', str(cm.exception))
+
+    def test_refuses_wrong_phase_isa_for_headers_entry(self):
+        wrong_phase = FIXTURE.replace('isa = PBXHeadersBuildPhase;', 'isa = PBXSourcesBuildPhase;', 1)
+        with self.assertRaises(pbxproj_swap.Refusal) as cm:
+            pbxproj_swap.remove_header(wrong_phase, 'Things/Foo.h')
+        self.assertIn('PBXHeadersBuildPhase', str(cm.exception))
+
+    def test_refuses_unexpected_build_file_or_missing_phase_entry(self):
+        odd_bf = with_header_only().replace(
+            '/* End PBXBuildFile section */',
+            '\t\tDEADBEEFDEADBEEFDEADBEEF /* Foo+Tests.h odd */ = '
+            '{isa = PBXBuildFile; fileRef = ABABABABABABABABABABABAB /* Foo+Tests.h */; };\n'
+            '/* End PBXBuildFile section */',
+            1)
+        with self.assertRaises(pbxproj_swap.Refusal) as cm:
+            pbxproj_swap.remove_header(odd_bf, 'Things/Foo+Tests.h')
+        self.assertIn('unexpected build file', str(cm.exception))
+
+        no_entry = FIXTURE.replace('\t\t\t\t111111111111111111111111 /* Foo.h in Headers */,\n', '', 1)
+        with self.assertRaises(pbxproj_swap.Refusal):
+            pbxproj_swap.remove_header(no_entry, 'Things/Foo.h')
 
 
 if __name__ == '__main__':

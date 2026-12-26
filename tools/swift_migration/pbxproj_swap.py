@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replace an Objective-C .m (and optionally its .h) with a .swift file in an
-Xcode project file, in place; add a new .swift beside a .m that stays; or
-move a .m from one target to another.
+Xcode project file, in place; add a new .swift beside a .m that stays; move a
+.m from one target to another; or remove a header-only .h reference.
 
 Part of the Objective-C to Swift migration (docs/swift-migration/lifecycle.md
 section 3, "The project file"). A whole-class port deletes Foo.h and Foo.m
@@ -97,6 +97,16 @@ native target or more than one or is named twice, and when a target the
 iTerm2Shared, the target of files built without ARC, which compiles no Swift:
 name the target the Swift belongs in (normally iTerm2SharedARC) with --target.
 
+A fourth mode removes a header with no implementation file (such as a
++Tests.h or extracted header deleted during a port). It removes the .h's
+PBXFileReference, group child, and any Headers-phase PBXBuildFile lines and
+phase entries, leaving every other line unchanged. It refuses, changing
+nothing, when the path is not a .h, when the file name matches no
+PBXFileReference or more than one, when the reference is not sourcecode.c.h,
+when any build file has settings (such as Public or Private) or is in a phase
+other than Headers, or when an identifier involved or the group child does not
+occur exactly as often as expected.
+
 Usage:
   pbxproj_swap.py [--project PATH] [--check] [--all-targets]
                   --m sources/Dir/Foo.m [--h sources/Dir/Foo.h]
@@ -107,6 +117,8 @@ Usage:
   pbxproj_swap.py [--project PATH] [--check]
                   --m sources/Dir/Foo.m --from-target iTerm2Shared
                   --to-target iTerm2SharedARC
+  pbxproj_swap.py [--project PATH] [--check]
+                  --remove-header sources/Dir/Foo+Tests.h
 
 --move-to-target is a synonym of --to-target. The modes compose: after a
 move, a swap of the same .m replaces it in the target it moved to.
@@ -229,6 +241,112 @@ def shape(line):
     return body
 
 
+_PBX_SKIP = re.compile(r'(?:\s+|/\*[\s\S]*?\*/)*')
+_PBX_ATOM = re.compile(r'"(?:\\["\\]|[^"\\])*"|(?:(?!/[/*])[A-Za-z0-9_./$:-])+')
+
+
+def _parse_file_ref_fields(line, h_name):
+    """Parse key = value; pairs of a single-line PBXFileReference, skipping
+    /* ... */ comments and keeping quoted strings intact."""
+    m = re.match(r'^\t\t' + ID + r' /\* ' + re.escape(h_name) + r' \*/ = \{(.*)\};$', line)
+    if not m:
+        raise Refusal('unexpected PBXFileReference line for %s: %s' % (h_name, line.strip()))
+    body, i, fields = m.group(1), 0, {}
+
+    def atom(pos):
+        pos = _PBX_SKIP.match(body, pos).end()
+        if body.startswith('/*', pos):
+            raise Refusal('unclosed comment in PBXFileReference of %s' % h_name)
+        if body.startswith('//', pos):
+            raise Refusal('unexpected line comment in PBXFileReference of %s' % h_name)
+        tok = _PBX_ATOM.match(body, pos)
+        if not tok:
+            why = 'unsupported escape or unclosed quoted string' if pos < len(body) and body[pos] == '"' else 'unexpected token'
+            raise Refusal('%s in PBXFileReference of %s' % (why, h_name))
+        text = tok.group(0)
+        val = re.sub(r'\\(["\\])', r'\1', text[1:-1]) if text[0] == '"' else text
+        return val, tok.end()
+
+    while True:
+        i = _PBX_SKIP.match(body, i).end()
+        if i >= len(body):
+            return fields
+        key, i = atom(i)
+        i = _PBX_SKIP.match(body, i).end()
+        if i >= len(body) or body[i] != '=':
+            raise Refusal('expected = in PBXFileReference of %s' % h_name)
+        val, i = atom(i + 1)
+        i = _PBX_SKIP.match(body, i).end()
+        if i >= len(body) or body[i] != ';':
+            raise Refusal('expected ; in PBXFileReference of %s' % h_name)
+        if key in fields:
+            raise Refusal('duplicate key %s in PBXFileReference of %s' % (key, h_name))
+        fields[key], i = val, i + 1
+
+
+def _remove_header_changes(lines, text, h_path, changes, allowed_sources_phases=None, m_name=None, notes=None):
+    h_name = os.path.basename(h_path)
+    hi = file_ref_index(lines, h_name)
+    h_ref = lines[hi].split()[0].strip()
+    if allowed_sources_phases is None:
+        fields = _parse_file_ref_fields(lines[hi], h_name)
+        if ('explicitFileType' in fields
+                or fields.get('lastKnownFileType') != 'sourcecode.c.h'
+                or os.path.basename(fields.get('path', '')) != h_name):
+            raise Refusal('the .h file reference is not sourcecode.c.h: %s' % lines[hi].strip())
+    h_bfs = build_files(lines, h_ref, h_name)
+    hgi = find_exact(lines, r'^\t\t\t\t' + h_ref + r' /\* ' + re.escape(h_name) + r' \*/,$',
+                     'group child of %s' % h_name)
+    if allowed_sources_phases is None:
+        _, group_isa = object_isa(lines, hgi)
+        if group_isa != 'PBXGroup':
+            raise Refusal('group child of %s at line %d is in a %s, expected PBXGroup'
+                          % (h_name, hgi + 1, group_isa))
+    if count_id(text, h_ref) != 2 + len(h_bfs):
+        raise Refusal('file reference %s of %s occurs %d times, expected %d'
+                      % (h_ref, h_name, count_id(text, h_ref), 2 + len(h_bfs)))
+    changes[hi] = None
+    changes[hgi] = None
+    for i, bf, phase, settings in h_bfs:
+        if allowed_sources_phases is None:
+            if phase != 'Headers':
+                raise Refusal('%s has a build file in %s, expected Headers' % (h_name, phase))
+        elif phase not in ('Headers', 'Sources'):
+            raise Refusal('%s has a build file in %s, expected Headers or Sources' % (h_name, phase))
+        if settings:
+            raise Refusal('%s has build settings in a target (%s); this tool does not remove a header with '
+                          'settings, such as the Public or Private attribute, which makes it part of the '
+                          'target\'s interface' % (h_name, settings))
+        pi, phase_id = phase_entry(lines, bf, h_name, phase)
+        if phase == 'Sources':
+            # A header listed in a Sources phase compiles nothing there. The tool removes it only
+            # from a target that compiles the .m being replaced, and refuses otherwise, because
+            # such a listing in an unrelated target suggests a setup this tool does not understand.
+            names = ', '.join(target_names(lines, phase_id))
+            if phase_id not in allowed_sources_phases:
+                raise Refusal('%s is listed in the Sources phase of %s, which does not compile %s'
+                              % (h_name, names, m_name))
+            if notes is not None:
+                notes.append('%s was listed in the Sources phase of %s; this swap removes its build file '
+                             'and phase entry' % (h_name, names))
+        if count_id(text, bf) != 2:
+            raise Refusal('build file %s of %s occurs %d times, expected 2' % (bf, h_name, count_id(text, bf)))
+        changes[i] = None
+        changes[pi] = None
+
+
+def remove_header(text, h_path):
+    """The project text with a header-only .h removed: its PBXFileReference,
+    group child, and any settings-free Headers build files and phase entries."""
+    h_name = os.path.basename(h_path) if h_path else ''
+    if not h_path or not h_name.endswith('.h') or h_name == '.h':
+        raise Refusal('expected a .h file')
+    lines = text.split('\n')
+    changes = {}
+    _remove_header_changes(lines, text, h_path, changes)
+    return '\n'.join(l for i, l in enumerate(lines) if i not in changes)
+
+
 def swap(text, m_path, h_path, swift_path, all_targets=False, rng=None, notes=None):
     """The project text with the swap made. When notes is a list, a sentence is appended
     to it for each change the caller should be told about beyond the usual ones."""
@@ -303,41 +421,9 @@ def swap(text, m_path, h_path, swift_path, all_targets=False, rng=None, notes=No
 
     # The .h.
     if h_path:
-        h_name = os.path.basename(h_path)
-        hi = file_ref_index(lines, h_name)
-        h_ref = lines[hi].split()[0].strip()
-        h_bfs = build_files(lines, h_ref, h_name)
-        hgi = find_exact(lines, r'^\t\t\t\t' + h_ref + r' /\* ' + re.escape(h_name) + r' \*/,$',
-                         'group child of %s' % h_name)
-        if count_id(text, h_ref) != 2 + len(h_bfs):
-            raise Refusal('file reference %s of %s occurs %d times, expected %d'
-                          % (h_ref, h_name, count_id(text, h_ref), 2 + len(h_bfs)))
-        changes[hi] = None
-        changes[hgi] = None
         m_phase_ids = {phase_id for _, _, _, phase_id in phases}
-        for i, bf, phase, settings in h_bfs:
-            if phase not in ('Headers', 'Sources'):
-                raise Refusal('%s has a build file in %s, expected Headers or Sources' % (h_name, phase))
-            if settings:
-                raise Refusal('%s has build settings in a target (%s); this tool does not remove a header with '
-                              'settings, such as the Public or Private attribute, which makes it part of the '
-                              'target\'s interface' % (h_name, settings))
-            pi, phase_id = phase_entry(lines, bf, h_name, phase)
-            if phase == 'Sources':
-                # A header listed in a Sources phase compiles nothing there. The tool removes it only
-                # from a target that compiles the .m being replaced, and refuses otherwise, because
-                # such a listing in an unrelated target suggests a setup this tool does not understand.
-                names = ', '.join(target_names(lines, phase_id))
-                if phase_id not in m_phase_ids:
-                    raise Refusal('%s is listed in the Sources phase of %s, which does not compile %s'
-                                  % (h_name, names, m_name))
-                if notes is not None:
-                    notes.append('%s was listed in the Sources phase of %s; this swap removes its build file '
-                                 'and phase entry' % (h_name, names))
-            if count_id(text, bf) != 2:
-                raise Refusal('build file %s of %s occurs %d times, expected 2' % (bf, h_name, count_id(text, bf)))
-            changes[i] = None
-            changes[pi] = None
+        _remove_header_changes(lines, text, h_path, changes,
+                               allowed_sources_phases=m_phase_ids, m_name=m_name, notes=notes)
 
     out = [changes.get(i, l) if i in changes else l for i, l in enumerate(lines)]
     return '\n'.join(l for l in out if l is not None)
@@ -582,10 +668,11 @@ def move_to_target(text, m_path, from_target, to_target):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--project', default=None)
-    ap.add_argument('--m', required=True)
+    ap.add_argument('--m')
     ap.add_argument('--h')
     ap.add_argument('--swift')
     ap.add_argument('--add-swift')
+    ap.add_argument('--remove-header')
     ap.add_argument('--target', action='append')
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--all-targets', action='store_true')
@@ -594,7 +681,14 @@ def main(argv=None):
     a = ap.parse_args(argv)
     moving = a.from_target is not None or a.to_target is not None
     adding = a.add_swift is not None
-    if adding:
+    removing_header = a.remove_header is not None
+    if removing_header:
+        if (a.m is not None or a.h is not None or a.swift is not None or adding or moving
+                or a.target or a.all_targets):
+            ap.error('--remove-header does not go with other mode or target options')
+    elif a.m is None:
+        ap.error('--m is required unless --remove-header is given')
+    elif adding:
         if a.swift or a.h or moving:
             ap.error('--swift, --h, --from-target and --to-target do not apply to --add-swift')
         if a.target and a.all_targets:
@@ -618,7 +712,9 @@ def main(argv=None):
         return 2
     notes = []
     try:
-        if adding:
+        if removing_header:
+            new = remove_header(text, a.remove_header)
+        elif adding:
             new = add_beside(text, a.m, a.add_swift, targets=a.target, all_targets=a.all_targets)
         elif moving:
             new = move_to_target(text, a.m, a.from_target, a.to_target)
