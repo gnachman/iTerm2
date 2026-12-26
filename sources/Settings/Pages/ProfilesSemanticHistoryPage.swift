@@ -15,6 +15,8 @@ final class ProfilesSemanticHistoryPage: SettingsPage {
                                                defaultValue: "Semantic History",
                                                comment: "Title of Profiles › Semantic History (what ⌘-clicking a filename does) in the Settings sidebar")
     static let scope = SettingReference.Scope.profile
+    /// Its setting, in the classic window's Profiles › Advanced, is found only by search.
+    static let classicSearchKey: String? = "NoUserDefaultSemanticHistory"
 
     init() {}
 
