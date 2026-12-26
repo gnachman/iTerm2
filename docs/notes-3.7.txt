@@ -897,6 +897,14 @@ Bug Fixes:
   for example because an it2ssh from an earlier
   version made the connection, it says why and
   how to fix it.
+- Before Duplicate Session, Duplicate Tab or
+  Window, or a workgroup peer reconnects through
+  a nested SSH Integration connection, iTerm2
+  shows its ssh arguments and asks before running
+  them on the host before it, since a malicious
+  host could have chosen them. Saved window
+  arrangements reconnect only through nested
+  connections you confirmed.
 - Installing Shell Integration from iTerm2 now
   upgrades an outdated it2ssh that would stop
   Split Pane and Duplicate Session from
