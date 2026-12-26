@@ -907,10 +907,6 @@ Bug Fixes:
   opens on the same host even after the remote
   shell or a program such as vim sets the
   window title. It used to open a local shell.
-- Closing a tab while the GPU renderer is on
-  no longer leaves about 35 MB of memory
-  allocated for as long as any other session is
-  producing output.
 - When quitting leaves sessions running to be
   restored at the next launch, tmux integration
   sessions now reconnect instead of showing
