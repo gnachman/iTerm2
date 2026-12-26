@@ -28,6 +28,10 @@
 // Animated GIFs are not supported through this interface.
 + (instancetype)imageWithNativeImage:(NSImage *)image;
 
+// Like imageWithNativeImage: but for an image whose size in points differs from its size in
+// pixels: `size` is pixelSize and `scaledSize` is the image's size.
++ (instancetype)imageWithNativeImage:(NSImage *)image pixelSize:(NSSize)pixelSize;
+
 // Decompresses in a sandboxed process. Returns nil if anything goes wrong.
 + (instancetype)imageWithCompressedData:(NSData *)data;
 
