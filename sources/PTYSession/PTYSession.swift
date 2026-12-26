@@ -4216,3 +4216,21 @@ extension PTYSession {
         return selection == .kiTermWarningSelection0
     }
 }
+
+extension PTYSession {
+    // Called before windows close when iTerm2 quits. leavingSessionsRunning is YES when the quit
+    // keeps jobs alive in their servers so they can be restored at the next launch.
+    @objc(applicationWillTerminateLeavingSessionsRunning:)
+    func applicationWillTerminate(leavingSessionsRunning: Bool) {
+        // A gateway is saved as one only once tmux has named its session, so one still attaching
+        // is restored as a plain session and should not leave a tmux client running in it.
+        if leavingSessionsRunning && isTmuxGateway && tmuxController?.sessionName != nil {
+            // The job outlives this process and the gateway is restored at the next launch, which
+            // resumes talking to the same tmux client. Detaching would leave that client waiting
+            // to exit and the restored gateway with no one to talk to.
+            DLog("Not detaching tmux gateway \(self) because sessions will be restored")
+            return
+        }
+        tmuxDetach()
+    }
+}
