@@ -4119,6 +4119,7 @@ extension PTYSession {
             Self.visibleSSHArguments(outermost.sshargs))
         // Declining is the answer; don't also explain it.
         outermost.userWasToldHostWontBeReconnected = !outermost.localOrigin
+        // Not private: localOrigin is a Bool.
         RLog("User decided an SSH Integration connection saved by an earlier version is local: \(outermost.localOrigin)")
     }
 
