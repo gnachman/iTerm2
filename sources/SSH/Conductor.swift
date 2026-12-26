@@ -2252,16 +2252,35 @@ extension Conductor {
         }
         let path = Bundle(for: Conductor.self).path(forResource: "utilities/it2ssh", ofType: nil)!
         let it2ssh = try! String(contentsOfFile: path)
-        let code = """
-        #!/usr/bin/env bash
-        rm $SELF
-        unset SELF
+        return Self.jumpScript(it2ssh: it2ssh,
+                               injectShellIntegration: shouldInjectShellIntegration,
+                               sshargs: myJump!.sshargs)
+    }
+
+    /// The framer runs this with /bin/sh and conductor.sh sources it, so it must be POSIX sh: on
+    /// Debian and Ubuntu /bin/sh is dash. it2ssh is a bash script, so it goes to bash as an
+    /// argument (stdin stays the terminal, which it2ssh reads). `sshargs` is already quoted for
+    /// bash and goes in the bash code unchanged.
+    nonisolated static func jumpScript(it2ssh: String, injectShellIntegration: Bool, sshargs: String) -> String {
+        let bashCode = """
         it2ssh_wrapper() {
         \(it2ssh)
         }
-        it2ssh_wrapper \(shouldInjectShellIntegration ? "" : "--no-shell-integration ")\(myJump!.sshargs)
+        it2ssh_wrapper \(injectShellIntegration ? "" : "--no-shell-integration ")\(sshargs)
+
         """
-        return code
+        let quoted = "'" + bashCode.replacingOccurrences(of: "'", with: #"'\''"#) + "'"
+        return """
+        #!/bin/sh
+        rm "$SELF"
+        unset SELF
+        if ! command -v bash >/dev/null 2>&1; then
+            echo "iTerm2 SSH Integration: bash is needed to continue to the next host, but it was not found on this host." >&2
+            exit 1
+        fi
+        exec bash -c \(quoted) it2ssh_jump
+
+        """
     }
 
     private func jumpWithEval() {
