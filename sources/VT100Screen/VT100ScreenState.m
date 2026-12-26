@@ -1677,6 +1677,32 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
     return [self screenCharArrayForLine:line deriveLineAttribute:YES];
 }
 
+- (void)enumerateEOLsOfLinesInRange:(NSRange)range block:(void (^ NS_NOESCAPE)(int))block {
+    const int width = self.width;
+    const NSInteger numLinesInLineBuffer = [self.linebuffer numLinesWithWidth:self.currentGrid.size.width];
+    __block NSInteger line = range.location;
+    const NSInteger end = NSMaxRange(range);
+    if (line < numLinesInLineBuffer) {
+        // See -screenCharArrayForLine:deriveLineAttribute:, which pads the last line of the
+        // scrollback and so can change its EOL.
+        const BOOL eligibleForDWC = [self gridTopIsDWCEligible];
+        const NSInteger count = MIN(end, numLinesInLineBuffer) - line;
+        [self.linebuffer enumerateEOLsOfLinesInRange:NSMakeRange(line, count)
+                                               width:width
+                                               block:^(int eol, int length, BOOL *stop) {
+            if (line == numLinesInLineBuffer - 1 && eligibleForDWC && eol == EOL_SOFT && length < width) {
+                block(EOL_DWC);
+            } else {
+                block(eol);
+            }
+            line += 1;
+        }];
+    }
+    for (; line < end; line++) {
+        block([self screenCharArrayIgnoringLineAttributeForLine:line].eol);
+    }
+}
+
 - (ScreenCharArray *)screenCharArrayIgnoringLineAttributeForLine:(int)line {
     return [self screenCharArrayForLine:line deriveLineAttribute:NO];
 }

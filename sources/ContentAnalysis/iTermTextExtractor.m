@@ -198,30 +198,6 @@ const NSInteger kLongMaximumWordLength = 100000;
     return result;
 }
 
-- (int)cellCountInWrappedLineWithAbsY:(long long)absY {
-    int y = absY - self.dataSource.totalScrollbackOverflow;
-    if (y < 0) {
-        return self.dataSource.width;
-    }
-    if ([self screenCharArrayIgnoringLineAttributeForLine:y].eol == EOL_DWC) {
-        return self.dataSource.width - 1;
-    } else {
-        return self.dataSource.width;
-    }
-}
-
-- (int)rowCountForRawLineEncompassingWithAbsY:(long long)absY {
-    const long long offset = self.dataSource.totalScrollbackOverflow;
-    if (absY < offset) {
-        return 0;
-    }
-    const VT100GridCoordRange lineRange =
-    [self rangeForWrappedLineEncompassing:VT100GridCoordMake(0, absY - offset)
-                          respectContinuations:NO
-                                      maxChars:-1].coordRange;
-    return lineRange.end.y + offset - absY + 1;
-}
-
 // Deciding where lines wrap needs only the characters and the EOL. The data source can then skip
 // deriving the line attribute from external attributes, which takes time proportional to the
 // attributes of the whole raw line on every row of it.

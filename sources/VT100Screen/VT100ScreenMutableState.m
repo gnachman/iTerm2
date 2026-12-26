@@ -6407,9 +6407,8 @@ ofCapturedOutput:(id<CapturedOutputReading>)capturedOutput
     // newly re-added mark that should become the answer, so invalidate here just
     // like the moveNotes/removeNotes swap paths do. See issue 12992.
     _lastRemoteHostCacheValid = NO;
-    iTermTextExtractor *extractor = [[iTermTextExtractor alloc] initWithDataSource:self];
     iTermSavedIntervalTreeObjectPlacer *placer = [[iTermSavedIntervalTreeObjectPlacer alloc] initWithBaseLine:baseLine
-                                                                                                   extractor:extractor];
+                                                                                                  dataSource:self];
     [savedITOs enumerateObjectsUsingBlock:^(iTermSavedIntervalTreeObject * _Nonnull obj, NSUInteger idx, BOOL * _Nonnull stop) {
         PTYAnnotation *annotation = [PTYAnnotation castFrom:obj.object];
         const VT100GridAbsCoordRange itoRange = [placer absCoordRangeForSavedObject:obj];

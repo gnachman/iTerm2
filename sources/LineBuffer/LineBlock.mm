@@ -1513,6 +1513,51 @@ int OffsetOfWrappedLine(const screen_char_t* p, int n, int length, int width, BO
     return [sca paddedToLength:paddedSize eligibleForDWC:eligibleForDWC];
 }
 
+- (BOOL)enumerateEOLsOfWrappedLinesFrom:(int)lineNum
+                                  width:(int)width
+                                  block:(void (^ NS_NOESCAPE)(int, int, BOOL *))block {
+    if (width < 1) {
+        return YES;
+    }
+    int rowInRawLine = lineNum;
+    const LineBlockLocation location = [self locationOfRawLineForWidth:width lineNum:&rowInRawLine];
+    if (!location.found) {
+        return YES;
+    }
+    const screen_char_t *bufferStart = _characterBuffer.pointer + _startOffset;
+    const int bufferStartOffset = self.bufferStartOffset;
+    int prev = location.prev;
+    // Where the row begins in its raw line.
+    int offset = [self cacheAwareOffsetOfWrappedLineInBuffer:location
+                                           wrappedLineNumber:rowInRawLine
+                                                       width:width];
+    // Each row's EOL and length are as -_wrappedLineWithWrapWidth:... gives them, and the next row
+    // begins where OffsetOfWrappedLine() puts it.
+    for (int i = location.index; i < cll_entries; i++) {
+        const int length = cumulative_line_lengths[i] - bufferStartOffset - prev;
+        BOOL stop = NO;
+        while (length - offset > width) {
+            const BOOL splitsDWC = (width > 1 && ScreenCharIsDWC_RIGHT(bufferStart[prev + offset + width]));
+            block(splitsDWC ? EOL_DWC : EOL_SOFT, splitsDWC ? width - 1 : width, &stop);
+            if (stop) {
+                return NO;
+            }
+            offset += width;
+            if (width > 1 && _mayHaveDoubleWidthCharacter && ScreenCharIsDWC_RIGHT(bufferStart[prev + offset])) {
+                offset -= 1;
+            }
+        }
+        const BOOL partial = (i == cll_entries - 1 && is_partial);
+        block(partial ? EOL_SOFT : EOL_HARD, length - offset, &stop);
+        if (stop) {
+            return NO;
+        }
+        prev += length;
+        offset = 0;
+    }
+    return YES;
+}
+
 - (NSNumber *)rawLineNumberAtWrappedLineOffset:(int)lineNum width:(int)width {
     int temp = lineNum;
     const LineBlockLocation location = [self locationOfRawLineForWidth:width lineNum:&temp];

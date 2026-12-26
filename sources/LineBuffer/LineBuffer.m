@@ -1030,6 +1030,37 @@ static int RawNumLines(LineBuffer* buffer, int width) {
                                          deriveLineAttribute:deriveLineAttribute];
 }
 
+- (void)enumerateEOLsOfLinesInRange:(NSRange)range
+                              width:(int)width
+                              block:(void (^ NS_NOESCAPE)(int, int, BOOL *))block {
+    if (range.length == 0 || width < 1) {
+        return;
+    }
+    int remainder = 0;
+    const NSInteger first = [_lineBlocks indexOfBlockContainingLineNumber:range.location
+                                                                    width:width
+                                                                remainder:&remainder];
+    if (first == NSNotFound) {
+        return;
+    }
+    __block NSUInteger left = range.length;
+    for (NSInteger i = first; i < _lineBlocks.count && left > 0; i++) {
+        const BOOL finished = [_lineBlocks[i] enumerateEOLsOfWrappedLinesFrom:remainder
+                                                                        width:width
+                                                                        block:^(int eol, int length, BOOL *stop) {
+            block(eol, length, stop);
+            left -= 1;
+            if (left == 0) {
+                *stop = YES;
+            }
+        }];
+        if (!finished) {
+            return;
+        }
+        remainder = 0;
+    }
+}
+
 - (BOOL)getGeneration:(out int64_t *)generation
         mutationCount:(out int64_t *)mutationCount
             remainder:(out int *)remainder

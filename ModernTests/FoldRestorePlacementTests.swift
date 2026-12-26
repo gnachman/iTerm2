@@ -12,7 +12,8 @@ import XCTest
 
 /// A data source whose lines are empty and end with the given EOLs. It counts how lines are
 /// fetched.
-private final class CountingLineDataSource: NSObject, iTermTextDataSource {
+/// Reads lines only one at a time.
+private class CountingLineDataSource: NSObject, iTermTextDataSource {
     private let gridWidth: Int32
     private let overflow: Int64
     private let screenCharArrays: [ScreenCharArray]
@@ -39,7 +40,7 @@ private final class CountingLineDataSource: NSObject, iTermTextDataSource {
         lineFetchesIgnoringLineAttribute = 0
     }
 
-    private func line(_ line: Int32) -> ScreenCharArray {
+    fileprivate func line(_ line: Int32) -> ScreenCharArray {
         guard line >= 0, Int(line) < screenCharArrays.count else {
             return ScreenCharArray.emptyLine(ofLength: gridWidth)
         }
@@ -100,30 +101,22 @@ private final class CountingLineDataSource: NSObject, iTermTextDataSource {
     }
 }
 
+/// Also reads the EOLs of many lines at once.
+private final class EnumeratingLineDataSource: CountingLineDataSource {
+    private(set) var eolEnumerations = 0
+    private(set) var eolsEnumerated = 0
+
+    @objc(enumerateEOLsOfLinesInRange:block:)
+    func enumerateEOLsOfLines(in range: NSRange, block: (Int32) -> Void) {
+        eolEnumerations += 1
+        for y in range.lowerBound..<range.upperBound {
+            eolsEnumerated += 1
+            block(line(Int32(y)).eol)
+        }
+    }
+}
+
 final class FoldRestorePlacementTests: XCTestCase {
-
-    // MARK: - Row count of a raw line
-
-    /// Absolute line 100 is the first line held, and it wraps twice before its hard EOL.
-    func testRowCountForRawLineIsRightAfterScrollbackHasOverflowed() {
-        let dataSource = CountingLineDataSource(eols: [EOL_SOFT, EOL_SOFT, EOL_HARD, EOL_HARD],
-                                                overflow: 100)
-        let extractor = iTermTextExtractor(dataSource: dataSource)
-        XCTAssertEqual(extractor.rowCountForRawLineEncompassing(withAbsY: 100), 3)
-        XCTAssertEqual(extractor.rowCountForRawLineEncompassing(withAbsY: 101), 2)
-        XCTAssertEqual(extractor.rowCountForRawLineEncompassing(withAbsY: 103), 1)
-    }
-
-    /// Deciding where a raw line ends needs only each row's EOL, so it must not fetch rows in the
-    /// way that also works out their line attribute from their external attributes.
-    func testFindingTheEndOfARawLineDoesNotFetchFullLines() {
-        let dataSource = CountingLineDataSource(eols: [EOL_SOFT, EOL_SOFT, EOL_HARD, EOL_HARD])
-        let extractor = iTermTextExtractor(dataSource: dataSource)
-        XCTAssertEqual(extractor.rowCountForRawLineEncompassing(withAbsY: 0), 3)
-        XCTAssertEqual(extractor.cellCountInWrappedLine(withAbsY: 1), 10)
-        XCTAssertEqual(dataSource.fullLineFetches, 0)
-        XCTAssertGreaterThan(dataSource.lineFetchesIgnoringLineAttribute, 0)
-    }
 
     // MARK: - Placing saved objects
 
@@ -138,79 +131,104 @@ final class FoldRestorePlacementTests: XCTestCase {
         return SavedIntervalTreeObject(dictionaryValue: dict)!
     }
 
+    private func assertReadsInBulk(_ dataSource: EnumeratingLineDataSource,
+                                   rows: Int,
+                                   file: StaticString = #filePath,
+                                   line: UInt = #line) {
+        XCTAssertEqual(dataSource.fullLineFetches + dataSource.lineFetchesIgnoringLineAttribute, 0,
+                       "Lines must not be read one at a time", file: file, line: line)
+        XCTAssertLessThanOrEqual(dataSource.eolEnumerations, 20, file: file, line: line)
+        XCTAssertLessThanOrEqual(dataSource.eolsEnumerated, 2 * rows + 1000, file: file, line: line)
+    }
+
     /// Two thousand one-row lines, and a thousand objects spread over them. Placing them must
-    /// walk the lines about once, not once per object.
-    func testPlacingManySavedObjectsWalksTheRestoredLinesOnce() {
+    /// read the EOLs of the lines about once, in a few bulk reads.
+    func testPlacingManySavedObjectsReadsTheRestoredLinesOnceInBulk() {
         let lineCount = 2000
         let objectCount = 1000
-        let dataSource = CountingLineDataSource(eols: Array(repeating: EOL_HARD, count: lineCount))
-        let extractor = iTermTextExtractor(dataSource: dataSource)
+        let dataSource = EnumeratingLineDataSource(eols: Array(repeating: EOL_HARD, count: lineCount))
         let objects = (0..<objectCount).map {
             savedObject(verticalAdvance: Int32($0 * 2), horizontalAdvance: 3)
         }
 
-        let placer = SavedIntervalTreeObjectPlacer(baseLine: 0, extractor: extractor)
+        let placer = SavedIntervalTreeObjectPlacer(baseLine: 0, dataSource: dataSource)
         let ranges = objects.map { placer.absCoordRange(for: $0) }
 
         for (i, range) in ranges.enumerated() {
             XCTAssertEqual(range.start.y, Int64(i * 2))
             XCTAssertEqual(range.start.x, 3)
         }
-        let fetches = dataSource.fullLineFetches + dataSource.lineFetchesIgnoringLineAttribute
-        XCTAssertLessThan(fetches, 10 * (lineCount + objectCount))
+        assertReadsInBulk(dataSource, rows: lineCount)
     }
 
-    /// One raw line two thousand rows long, and a thousand objects spread along it. Finding each
-    /// object's row must not walk the line from its start once per object.
-    func testPlacingManySavedObjectsInOneLongLineWalksItOnce() {
+    /// One raw line two thousand rows long, and a thousand objects spread along it. Placing them
+    /// must read the EOLs of its rows about once, in a few bulk reads.
+    func testPlacingManySavedObjectsInOneLongLineReadsItOnceInBulk() {
         let rowCount = 2000
         let objectCount = 1000
         let eols = Array(repeating: EOL_SOFT, count: rowCount - 1) + [EOL_HARD]
-        let dataSource = CountingLineDataSource(eols: eols)
-        let extractor = iTermTextExtractor(dataSource: dataSource)
+        let dataSource = EnumeratingLineDataSource(eols: eols)
         let objects = (0..<objectCount).map {
             savedObject(verticalAdvance: 0, horizontalAdvance: Int32($0 * 2 * 10 + 3))
         }
 
-        let placer = SavedIntervalTreeObjectPlacer(baseLine: 0, extractor: extractor)
+        let placer = SavedIntervalTreeObjectPlacer(baseLine: 0, dataSource: dataSource)
         let ranges = objects.map { placer.absCoordRange(for: $0) }
 
         for (i, range) in ranges.enumerated() {
             XCTAssertEqual(range.start.y, Int64(i * 2))
             XCTAssertEqual(range.start.x, 3)
         }
-        let fetches = dataSource.fullLineFetches + dataSource.lineFetchesIgnoringLineAttribute
-        XCTAssertLessThan(fetches, 10 * (rowCount + objectCount))
+        assertReadsInBulk(dataSource, rows: rowCount)
+    }
+
+    /// Objects only near the top of a long fold must not read the whole fold.
+    func testPlacingObjectsNearTheTopReadsOnlyTheTop() {
+        let dataSource = EnumeratingLineDataSource(eols: Array(repeating: EOL_HARD, count: 100_000))
+        let placer = SavedIntervalTreeObjectPlacer(baseLine: 0, dataSource: dataSource)
+
+        let range = placer.absCoordRange(for: savedObject(verticalAdvance: 5, horizontalAdvance: 0))
+
+        XCTAssertEqual(range.start.y, 5)
+        XCTAssertLessThan(dataSource.eolsEnumerated, 1000)
     }
 
     /// A saved coordinate far below the restored lines, as a damaged saved fold could have, must
     /// not take time or memory in proportion to how far below it is.
     func testPlacingAnObjectFarBelowTheRestoredLinesIsCheap() {
-        let dataSource = CountingLineDataSource(eols: Array(repeating: EOL_HARD, count: 4))
-        let extractor = iTermTextExtractor(dataSource: dataSource)
-        let placer = SavedIntervalTreeObjectPlacer(baseLine: 0, extractor: extractor)
+        let dataSource = EnumeratingLineDataSource(eols: Array(repeating: EOL_HARD, count: 4))
+        let placer = SavedIntervalTreeObjectPlacer(baseLine: 0, dataSource: dataSource)
 
         let range = placer.absCoordRange(for: savedObject(verticalAdvance: 1_000_000,
                                                           horizontalAdvance: 0))
 
         XCTAssertEqual(range.start.y, 1_000_000)
-        let fetches = dataSource.fullLineFetches + dataSource.lineFetchesIgnoringLineAttribute
-        XCTAssertLessThan(fetches, 100)
+        assertReadsInBulk(dataSource, rows: 4)
     }
 
     /// The placement the code before the placer computed, one object at a time, for a data source
-    /// that gives empty lines with hard EOLs past its last line.
+    /// that gives empty lines with hard EOLs past its last line: a raw line runs to its first hard
+    /// EOL or the last line, and a row holds one cell less when it ends with a split double-width
+    /// character.
     private func referencePlacement(verticalAdvance: Int32,
                                     horizontalAdvance: Int32,
                                     open: Bool,
-                                    extractor: iTermTextExtractor) -> VT100GridAbsCoord {
+                                    eols: [Int32],
+                                    width: Int32 = 10) -> VT100GridAbsCoord {
+        func eol(_ y: Int64) -> Int32 {
+            return y < eols.count ? eols[Int(y)] : EOL_HARD
+        }
         var y = Int64(0)
-        for _ in 0..<verticalAdvance {
-            y += Int64(max(0, extractor.rowCountForRawLineEncompassing(withAbsY: y)))
+        for _ in 0..<max(0, verticalAdvance) {
+            var end = y
+            while end + 1 < eols.count && eol(end) != EOL_HARD {
+                end += 1
+            }
+            y = end + 1
         }
         var remaining = horizontalAdvance
         while true {
-            let length = extractor.cellCountInWrappedLine(withAbsY: y)
+            let length = eol(y) == EOL_DWC ? width - 1 : width
             if length > remaining || (open && remaining == length) {
                 break
             }
@@ -220,26 +238,38 @@ final class FoldRestorePlacementTests: XCTestCase {
         return VT100GridAbsCoord(x: remaining, y: y)
     }
 
-    /// Raw lines with soft, double-width-character and hard EOLs. Every object is placed as the
-    /// code before the placer placed it, including at row boundaries, at zero, at negative
-    /// advances, for open and closed ends, and past the end of a raw line and of the data source.
+    /// Raw lines with soft, double-width-character and hard EOLs, ending with a soft one. Every
+    /// object is placed as the code before the placer placed it, including at row boundaries, at
+    /// zero, at negative advances, for open and closed ends, and past the end of a raw line and of
+    /// the data source. Both with a data source that reads EOLs in bulk and one that reads lines
+    /// only one at a time.
     func testPlacementMatchesTheOneObjectAtATimeWalk() {
-        let eols = [EOL_SOFT, EOL_DWC, EOL_SOFT, EOL_HARD, EOL_HARD, EOL_SOFT, EOL_HARD]
-        let dataSource = CountingLineDataSource(eols: eols)
-        let extractor = iTermTextExtractor(dataSource: dataSource)
-        let placer = SavedIntervalTreeObjectPlacer(baseLine: 0, extractor: extractor)
-        for v: Int32 in 0...5 {
-            for h: Int32 in [-15, -1, 0, 1, 9, 10, 11, 19, 20, 29, 30, 39, 40, 45, 70, 100] {
-                let range = placer.absCoordRange(for: savedObject(verticalAdvance: v,
-                                                                  horizontalAdvance: h))
-                let start = referencePlacement(verticalAdvance: v, horizontalAdvance: h,
-                                               open: false, extractor: extractor)
-                let end = referencePlacement(verticalAdvance: v, horizontalAdvance: h,
-                                             open: true, extractor: extractor)
-                XCTAssertEqual(range.start.x, start.x, "v=\(v) h=\(h) start")
-                XCTAssertEqual(range.start.y, start.y, "v=\(v) h=\(h) start")
-                XCTAssertEqual(range.end.x, end.x, "v=\(v) h=\(h) end")
-                XCTAssertEqual(range.end.y, end.y, "v=\(v) h=\(h) end")
+        for eols in [[EOL_SOFT, EOL_DWC, EOL_SOFT, EOL_HARD, EOL_HARD, EOL_SOFT, EOL_HARD],
+                     [EOL_SOFT, EOL_DWC, EOL_HARD, EOL_SOFT, EOL_SOFT]] {
+            // With lines scrolled off the top, the restored lines begin at the first line held.
+            let sources = [(CountingLineDataSource(eols: eols), Int64(0)),
+                           (EnumeratingLineDataSource(eols: eols), Int64(0)),
+                           (CountingLineDataSource(eols: eols, overflow: 100), Int64(100)),
+                           (EnumeratingLineDataSource(eols: eols, overflow: 100), Int64(100))]
+            for (dataSource, baseLine) in sources {
+                let placer = SavedIntervalTreeObjectPlacer(baseLine: baseLine, dataSource: dataSource)
+                for v: Int32 in 0...5 {
+                    for h: Int32 in [-15, -1, 0, 1, 9, 10, 11, 19, 20, 29, 30, 39, 40, 45, 70, 100] {
+                        let range = placer.absCoordRange(for: savedObject(verticalAdvance: v,
+                                                                          horizontalAdvance: h))
+                        let start = referencePlacement(verticalAdvance: v, horizontalAdvance: h,
+                                                       open: false, eols: eols)
+                        let end = referencePlacement(verticalAdvance: v, horizontalAdvance: h,
+                                                     open: true, eols: eols)
+                        let context = "\(type(of: dataSource)) base \(baseLine) \(eols) v=\(v) h=\(h)"
+                        XCTAssertEqual(range.start.x, start.x, "\(context) start")
+                        XCTAssertEqual(range.start.y, start.y + baseLine, "\(context) start")
+                        XCTAssertEqual(range.end.x, end.x, "\(context) end")
+                        XCTAssertEqual(range.end.y, end.y + baseLine, "\(context) end")
+                    }
+                }
+                // Only the EOLs are needed, so no line is fetched with its line attribute derived.
+                XCTAssertEqual(dataSource.fullLineFetches, 0, "\(type(of: dataSource)) base \(baseLine)")
             }
         }
     }
@@ -247,9 +277,8 @@ final class FoldRestorePlacementTests: XCTestCase {
     /// A saved horizontal advance far past the restored lines, as a damaged saved fold could
     /// have, must not take time or memory in proportion to its size, nor overflow.
     func testPlacingAnObjectFarAlongPastTheRestoredLinesIsCheap() {
-        let dataSource = CountingLineDataSource(eols: Array(repeating: EOL_SOFT, count: 4))
-        let extractor = iTermTextExtractor(dataSource: dataSource)
-        let placer = SavedIntervalTreeObjectPlacer(baseLine: 0, extractor: extractor)
+        let dataSource = EnumeratingLineDataSource(eols: Array(repeating: EOL_SOFT, count: 4))
+        let placer = SavedIntervalTreeObjectPlacer(baseLine: 0, dataSource: dataSource)
 
         let range = placer.absCoordRange(for: savedObject(verticalAdvance: 0,
                                                           horizontalAdvance: Int32.max))
@@ -257,8 +286,7 @@ final class FoldRestorePlacementTests: XCTestCase {
         // Each of the four lines and every row after them holds ten cells.
         XCTAssertEqual(range.start.y, Int64(Int32.max / 10))
         XCTAssertEqual(range.start.x, Int32.max % 10)
-        let fetches = dataSource.fullLineFetches + dataSource.lineFetchesIgnoringLineAttribute
-        XCTAssertLessThan(fetches, 100)
+        assertReadsInBulk(dataSource, rows: 4)
     }
 
     // MARK: - Line attribute
@@ -354,6 +382,70 @@ final class FoldRestorePlacementTests: XCTestCase {
             }.sorted()
         })
         XCTAssertEqual(restoredLines, markLines)
+    }
+
+    /// Folds lines that wrap, some at a double-width character, with marks on rows in the
+    /// middle of raw lines, then unfolds. Each mark must go back to its own row and column.
+    func testUnfoldPutsMarksBackOnWrappedLines() {
+        let harness = TerminalTestHarness(width: 10, height: 4)
+        for i in 0..<12 {
+            harness.appendText("line \(i) " + String(repeating: "x", count: 3 * i % 17) + "中中")
+            harness.newline()
+        }
+        harness.sync()
+
+        var firstLine = Int64(0)
+        var markCoords = [VT100GridAbsCoord]()
+        harness.screen.performBlock(joinedThreads: { _, mutableState, _ in
+            let overflow = mutableState.cumulativeScrollbackOverflow
+            // Start the fold at the first row of a raw line.
+            var y = Int32(4)
+            while y > 0 && mutableState.screenCharArray(forLine: y - 1).eol != EOL_HARD {
+                y -= 1
+            }
+            firstLine = overflow + Int64(y)
+            let lastLine = overflow + Int64(mutableState.numberOfLines()) - 6
+            let foldedEOLs = (y..<Int32(lastLine - overflow)).map { mutableState.screenCharArray(forLine: $0).eol }
+            XCTAssertTrue(foldedEOLs.contains(EOL_DWC),
+                          "Setup: some folded row should end with a split double-width character")
+            markCoords = stride(from: firstLine + 1, to: lastLine, by: 3).map {
+                VT100GridAbsCoord(x: Int32($0 % 5), y: $0)
+            }
+            for coord in markCoords {
+                let mark = VT100ScreenMark()
+                let interval = mutableState.interval(for: VT100GridAbsCoordRangeMake(coord.x, coord.y,
+                                                                                    coord.x + 1, coord.y))
+                mutableState.mutableIntervalTree().add(mark, with: interval)
+            }
+        })
+        XCTAssertGreaterThanOrEqual(markCoords.count, 4, "Setup: there should be marks to restore")
+        guard let lastMark = markCoords.last else {
+            return
+        }
+
+        let range = NSRange(location: Int(firstLine), length: Int(lastMark.y - firstLine + 2))
+        harness.screen.foldAbsLineRange(range)
+        harness.screen.waitForQueuedTokensForTesting()
+        harness.screen.performBlock(joinedThreads: { _, mutableState, _ in
+            let objects = mutableState.intervalTree.allObjects()
+            XCTAssertTrue(objects.contains { $0 is FoldMark }, "Setup: the lines should be folded")
+            XCTAssertFalse(objects.contains { $0 is VT100ScreenMark },
+                           "Setup: the fold should hold the marks")
+        })
+        XCTAssertTrue(harness.screen.removeFolds(in: range, completion: nil))
+        harness.screen.waitForQueuedTokensForTesting()
+
+        var restored = [VT100GridAbsCoord]()
+        harness.screen.performBlock(joinedThreads: { _, mutableState, _ in
+            restored = mutableState.intervalTree.allObjects().compactMap { obj -> VT100GridAbsCoord? in
+                guard obj is VT100ScreenMark,
+                      let interval = obj.entry?.interval else {
+                    return nil
+                }
+                return mutableState.absCoordRange(for: interval).start
+            }.sorted { $0.y < $1.y }
+        })
+        XCTAssertEqual(restored.map { "\($0.x),\($0.y)" }, markCoords.map { "\($0.x),\($0.y)" })
     }
 }
 
