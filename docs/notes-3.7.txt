@@ -898,7 +898,7 @@ Bug Fixes:
   version made the connection, it says why and
   how to fix it.
 - Installing Shell Integration from iTerm2 now
-  removes an outdated it2ssh that would stop
+  upgrades an outdated it2ssh that would stop
   Split Pane and Duplicate Session from
   reconnecting to SSH Integration hosts.
 - Right-clicking text in an SSH Integration
