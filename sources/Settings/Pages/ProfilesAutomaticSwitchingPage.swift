@@ -15,6 +15,8 @@ final class ProfilesAutomaticSwitchingPage: SettingsPage {
                                                defaultValue: "Automatic Switching",
                                                comment: "Title of Profiles › Automatic Switching (automatic profile switching rules) in the Settings sidebar")
     static let scope = SettingReference.Scope.profile
+    /// Its rules are a table in the classic window's Profiles › Advanced, found only by search.
+    static let classicSearchKey: String? = "NoUserDefaultAutomaticProfileSwitching"
 
     init() {}
 
