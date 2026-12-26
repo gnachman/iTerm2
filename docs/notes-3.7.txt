@@ -897,6 +897,10 @@ Bug Fixes:
   for example because an it2ssh from an earlier
   version made the connection, it says why and
   how to fix it.
+- Installing Shell Integration from iTerm2 now
+  removes an outdated it2ssh that would stop
+  Split Pane and Duplicate Session from
+  reconnecting to SSH Integration hosts.
 - Right-clicking text in an SSH Integration
   (it2ssh) session crashed iTerm2. Fixed.
 - Split Pane in an SSH Integration session now
