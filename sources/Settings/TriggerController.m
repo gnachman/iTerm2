@@ -969,6 +969,17 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
             }
         }
 
+        NSString *placeholder = trigger.placeholderForEmptyPopup;
+        if (theMenu.numberOfItems == 0 && placeholder) {
+            // Say why there is nothing to choose rather than show an empty popup.
+            theMenu.autoenablesItems = NO;
+            NSMenuItem *placeholderItem = [[NSMenuItem alloc] initWithTitle:placeholder
+                                                                     action:nil
+                                                              keyEquivalent:@""];
+            placeholderItem.enabled = NO;
+            [theMenu addItem:placeholderItem];
+        }
+
         id param = value;
         if (!param) {
             // Force popup buttons to have the first item selected by default

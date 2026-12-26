@@ -79,6 +79,10 @@ class EnterWorkgroupBrowserTrigger: Trigger {
         return dict
     }
 
+    override var placeholderForEmptyPopup: String? {
+        return EnterWorkgroupTrigger.noWorkgroupsPlaceholder
+    }
+
     override func index(for object: Any?) -> Int {
         guard let dict = menuItemsForPoupupButton() else { return -1 }
         return objectsSortedByValue(inDict: dict).firstIndex { obj in
