@@ -816,6 +816,10 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
 
     // When this is true, changing the font size does not cause the window size to change.
     BOOL _windowAdjustmentDisabled;
+
+    // A profile reload told the delegate the font is about to change before it changed anything
+    // else, so -setFontTable:horizontalSpacing:verticalSpacing: shouldn't tell it again.
+    BOOL _fontChangeAnnounced;
     NSSize _badgeLabelSizeFraction;
 
     // To debug a problem where a session is divorced but its guid is not in the sessions instance profile model.
@@ -7150,6 +7154,19 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     }
     DLog(@"%@: set prefs to address book entry:\n%@", self, aDict);
 
+    // If the font is changing, say so before anything else in the profile, such as a status bar,
+    // changes the layout. The tab remembers its layout from before the change so that switching
+    // back to this profile can restore it.
+    iTermFontTable *const fontTable = [iTermFontTable fontTableForProfile:aDict];
+    const CGFloat horizontalSpacing = [iTermProfilePreferences floatForKey:KEY_HORIZONTAL_SPACING inProfile:aDict];
+    const CGFloat verticalSpacing = [iTermProfilePreferences floatForKey:KEY_VERTICAL_SPACING inProfile:aDict];
+    if (![self fontTableIsCurrent:fontTable
+                horizontalSpacing:horizontalSpacing
+                  verticalSpacing:verticalSpacing]) {
+        [_delegate sessionWillChangeFontSize:self];
+        _fontChangeAnnounced = YES;
+    }
+
     // The new profile may have no name; the helper gives what -isEqualToString: gave for nil.
     if ([self isTmuxClient] && !iTermObjectIsEqualToString(_profile[KEY_NAME], aePrefs[KEY_NAME])) {
         _tmuxTitleOutOfSync = YES;
@@ -7324,9 +7341,10 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     // forces the badge to update
     _textview.badgeLabel = @"";
     [self updateBadgeLabel];
-    [self setFontTable:[iTermFontTable fontTableForProfile:aDict]
-     horizontalSpacing:[iTermProfilePreferences floatForKey:KEY_HORIZONTAL_SPACING inProfile:aDict]
-       verticalSpacing:[iTermProfilePreferences floatForKey:KEY_VERTICAL_SPACING inProfile:aDict]];
+    [self setFontTable:fontTable
+     horizontalSpacing:horizontalSpacing
+       verticalSpacing:verticalSpacing];
+    _fontChangeAnnounced = NO;
 
     NSDictionary *shortcutDictionary = [iTermProfilePreferences objectForKey:KEY_SESSION_HOTKEY inProfile:aDict];
     iTermShortcut *shortcut = [iTermShortcut shortcutWithDictionary:shortcutDictionary];
@@ -9252,9 +9270,9 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     NSWindow *window = [[_delegate realParentWindow] window];
     DLog(@"Before:\n%@", [window.contentView iterm_recursiveDescription]);
     DLog(@"Window frame: %@", window);
-    if ([_textview.fontTable isEqual:newFontTable] &&
-        [_textview horizontalSpacing] == horizontalSpacing &&
-        [_textview verticalSpacing] == verticalSpacing) {
+    if ([self fontTableIsCurrent:newFontTable
+               horizontalSpacing:horizontalSpacing
+                 verticalSpacing:verticalSpacing]) {
         // There's an unfortunate problem that this is a band-aid over.
         // If you change some attribute of a profile that causes sessions to reload their profiles
         // with the kReloadAllProfiles notification, then each profile will call this in turn,
@@ -9265,6 +9283,11 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         return;
     }
     DLog(@"Line height was %f", [_textview lineHeight]);
+    if (_fontChangeAnnounced) {
+        _fontChangeAnnounced = NO;
+    } else {
+        [_delegate sessionWillChangeFontSize:self];
+    }
     [_textview setFontTable:newFontTable
           horizontalSpacing:horizontalSpacing
             verticalSpacing:verticalSpacing];
