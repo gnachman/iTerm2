@@ -284,13 +284,24 @@ class MenuItemBinding: NSObject {
     static func item(in menu: NSMenu, matchingIdentifier identifier: String?, title: String?) -> NSMenuItem? {
         let storedIdentifier = normalizedStoredIdentifier(identifier)
         if let storedIdentifier {
-            if let hit = firstItem(in: menu, where: { item in
+            let byIdentifier = allItems(in: menu) { item in
                 if keyMatchesItemIdentifier(storedIdentifier, item.identifier.map({ $0 as NSString as String })) {
                     return true
                 }
                 let ax = item.accessibilityIdentifier()
                 return !ax.isEmpty && ax == storedIdentifier
-            }) {
+            }
+            // An identifier can be shared by several items. AppKit gives an item with no
+            // identifier the name of its action as its accessibility identifier, so every item
+            // in Edit > Actions has "applyAction:". The title then says which one was chosen.
+            if byIdentifier.count > 1, let title, !title.isEmpty,
+               let hit = byIdentifier.first(where: { item in
+                   // The same title test as the runtime walker (-[NSMenu it_selectMenuItemWithTitle:identifier:]).
+                   ITAddressBookMgr.shortcutIdentifier(nil, title: title, matchesItem: item)
+               }) {
+                return hit
+            }
+            if let hit = byIdentifier.first {
                 return hit
             }
         }
@@ -396,7 +407,10 @@ class MenuItemBinding: NSObject {
         return nil
     }
 
-    private static func allItems(in menu: NSMenu, where predicate: (NSMenuItem) -> Bool) -> [NSMenuItem] {
+    // Every item in the menu's subtree that passes the test, in document order, including
+    // disabled and hidden ones.
+    @objc(allItemsInMenu:passingTest:)
+    static func allItems(in menu: NSMenu, where predicate: (NSMenuItem) -> Bool) -> [NSMenuItem] {
         var result: [NSMenuItem] = []
         for item in menu.items {
             if item.isSeparatorItem {

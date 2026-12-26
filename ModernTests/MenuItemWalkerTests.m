@@ -251,4 +251,82 @@ static NSMenu *ITMakeMoveSessionMenu(ITWalkerFiredRecorder *recorder,
     XCTAssertEqualObjects(recorder.fired, real);
 }
 
+#pragma mark - Identifier shared by several items
+
+// Mirrors Edit > Actions. AppKit gives an item with no identifier the name of its action as its
+// accessibility identifier, so every user-defined action's item has "applyAction:". A binding
+// stores that with the action's title, and the title must pick the item.
+static NSMenu *ITMakeActionsMenu(ITWalkerFiredRecorder *recorder,
+                                 NSMenuItem **outDup,
+                                 NSMenuItem **outSend) {
+    NSMenuItem *dup = ITMakeLeaf(@"ActDup", @"applyAction:", recorder);
+    NSMenuItem *send = ITMakeLeaf(@"ActSend", @"applyAction:", recorder);
+    NSMenu *actionsSubmenu = [[NSMenu alloc] init];
+    actionsSubmenu.autoenablesItems = NO;
+    [actionsSubmenu addItem:dup];
+    [actionsSubmenu addItem:send];
+    NSMenuItem *actions = [[NSMenuItem alloc] init];
+    actions.title = @"Actions";
+    actions.enabled = YES;
+    actions.submenu = actionsSubmenu;
+    NSMenu *menu = [[NSMenu alloc] init];
+    menu.autoenablesItems = NO;
+    [menu addItem:actions];
+    if (outDup) {
+        *outDup = dup;
+    }
+    if (outSend) {
+        *outSend = send;
+    }
+    return menu;
+}
+
+- (void)testSharedIdentifierFiresItemWithStoredTitle {
+    ITWalkerFiredRecorder *recorder = [[ITWalkerFiredRecorder alloc] init];
+    NSMenuItem *send = nil;
+    NSMenu *menu = ITMakeActionsMenu(recorder, NULL, &send);
+
+    const BOOL result = [menu it_selectMenuItemWithTitle:@"ActSend" identifier:@"applyAction:"];
+    XCTAssertTrue(result);
+    XCTAssertEqualObjects(recorder.fired, send);
+}
+
+- (void)testSharedIdentifierWithDisabledTitledItemFiresNothing {
+    ITWalkerFiredRecorder *recorder = [[ITWalkerFiredRecorder alloc] init];
+    NSMenuItem *send = nil;
+    NSMenu *menu = ITMakeActionsMenu(recorder, NULL, &send);
+    send.enabled = NO;
+
+    const BOOL result = [menu it_selectMenuItemWithTitle:@"ActSend" identifier:@"applyAction:"];
+    XCTAssertFalse(result);
+    XCTAssertNil(recorder.fired);
+}
+
+// When no item that shares the identifier has the stored title, the first one still fires,
+// as before.
+- (void)testSharedIdentifierWithUnknownTitleFiresFirstMatch {
+    ITWalkerFiredRecorder *recorder = [[ITWalkerFiredRecorder alloc] init];
+    NSMenuItem *dup = nil;
+    NSMenu *menu = ITMakeActionsMenu(recorder, &dup, NULL);
+
+    const BOOL result = [menu it_selectMenuItemWithTitle:@"Renamed" identifier:@"applyAction:"];
+    XCTAssertTrue(result);
+    XCTAssertEqualObjects(recorder.fired, dup);
+}
+
+// A unique identifier still wins over the title, which may be localized: the stored English
+// title now names only the user-defined action, and the real item must still fire.
+- (void)testUniqueIdentifierWinsOverTitleOfAnotherItem {
+    ITWalkerFiredRecorder *recorder = [[ITWalkerFiredRecorder alloc] init];
+    NSMenuItem *real = nil;
+    NSMenu *menu = ITMakeMoveSessionMenu(recorder, NULL, &real);
+    real.title = @"Mover sessão para aba";
+    [real setAccessibilityIdentifier:@"Mover sessão para aba"];
+
+    const BOOL result = [menu it_selectMenuItemWithTitle:@"Move Session to Tab"
+                                              identifier:@"Move Session to Tab"];
+    XCTAssertTrue(result);
+    XCTAssertEqualObjects(recorder.fired, real);
+}
+
 @end

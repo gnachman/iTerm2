@@ -85,6 +85,22 @@ final class MenuItemBindingTests: XCTestCase {
         XCTAssertEqual(item?.title, "Colar")
     }
 
+    // Edit > Actions: every item has the accessibility identifier "applyAction:" (AppKit uses
+    // the action's name for an item with no identifier), so the stored title must pick one.
+    func testSharedIdentifierResolvesByTitle() {
+        let menu = NSMenu()
+        for title in ["ActDup", "ActSend"] {
+            let item = NSMenuItem()
+            item.title = title
+            item.setAccessibilityIdentifier("applyAction:")
+            menu.addItem(item)
+        }
+        XCTAssertEqual(MenuItemBinding.item(in: menu, matchingIdentifier: "applyAction:", title: "ActSend")?.title,
+                       "ActSend")
+        XCTAssertEqual(MenuItemBinding.item(in: menu, matchingIdentifier: "applyAction:", title: "Renamed")?.title,
+                       "ActDup")
+    }
+
     // Nothing matches: resolver returns nil so callers know not to overwrite the binding.
     func testUnresolvableReturnsNil() {
         let menu = makeLocalizedMenu()
