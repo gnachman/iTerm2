@@ -24,9 +24,15 @@
 // return NO, which sends trySaveEncoder: down its recovery branch.
 @interface iTermGraphDBRecoveryTest_FailableDatabase : iTermSqliteDatabaseImpl
 @property (nonatomic, assign) BOOL failNextTransaction;
+@property (nonatomic, assign) BOOL didUnlink;
 @end
 
 @implementation iTermGraphDBRecoveryTest_FailableDatabase
+
+- (void)unlink {
+    _didUnlink = YES;
+    [super unlink];
+}
 
 - (BOOL)transaction:(BOOL (^ NS_NOESCAPE)(void))block {
     if (_failNextTransaction) {
@@ -165,6 +171,89 @@
                           @"The save after recovery published %lu nil-rowid record(s) at: %@",
                           (unsigned long)nilPaths.count,
                           [nilPaths componentsJoinedByString:@", "]);
+}
+
+- (void)reopenWithSQLiteSetup:(void (^ _Nullable)(iTermSqliteDatabaseImpl *db))setup {
+    id<iTermDatabase> currentDB = _gdb.db ?: _db;
+    _gdb = nil;
+    _db = nil;
+    XCTAssertTrue([currentDB close]);
+    [currentDB unlock];
+
+    if (setup) {
+        iTermSqliteDatabaseImpl *setupDB = [[iTermSqliteDatabaseImpl alloc] initWithURL:_url
+                                                                               lockName:nil];
+        XCTAssertTrue([setupDB open]);
+        setup(setupDB);
+        XCTAssertTrue([setupDB close]);
+    }
+
+    _db = [[iTermGraphDBRecoveryTest_FailableDatabase alloc] initWithURL:_url];
+    _gdb = [[iTermGraphDatabase alloc] initWithDatabase:_db];
+    XCTAssertNotNil(_gdb, @"Failed to reopen iTermGraphDatabase");
+    [_gdb waitUntilReady];
+}
+
+// If SELECT ... FROM Node fails to prepare (executeQuery: returns nil), load:error: must report
+// the error so startup runs recovery instead of silently treating the database as empty.
+- (void)testFailedNodeQueryTriggersRecovery {
+    [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+        [encoder encodeString:@"before" forKey:@"marker"];
+    } completion:nil];
+    XCTAssertNotNil(_gdb.record);
+
+    [self reopenWithSQLiteSetup:^(iTermSqliteDatabaseImpl *db) {
+        XCTAssertTrue([db executeUpdate:@"ALTER TABLE Node RENAME COLUMN data TO unavailable"]);
+    }];
+
+    XCTAssertTrue(_db.didUnlink, @"A failed Node query should trigger startup recovery");
+    XCTAssertEqual(_gdb.epoch, 1);
+    XCTAssertNil(_gdb.record);
+
+    [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+        [encoder encodeString:@"after" forKey:@"marker"];
+    } completion:nil];
+    [self reopenWithSQLiteSetup:nil];
+    XCTAssertFalse(_db.didUnlink);
+    XCTAssertEqualObjects([_gdb.record stringWithKey:@"marker"], @"after");
+}
+
+// If stepping the Node query fails after reading the root row (SQLITE_TOOBIG on row 2),
+// load:error: must surface the step error and trigger recovery rather than silently returning a
+// truncated graph.
+- (void)testStepErrorDuringNodeLoadTriggersRecovery {
+    [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+        [encoder encodeString:@"saved" forKey:@"marker"];
+    } completion:nil];
+    XCTAssertNotNil(_gdb.record);
+
+    [self reopenWithSQLiteSetup:^(iTermSqliteDatabaseImpl *db) {
+        XCTAssertTrue([db executeUpdate:
+            @"CREATE TABLE Backing ("
+            @"id INTEGER PRIMARY KEY, key TEXT, identifier TEXT, parent INTEGER, "
+            @"data BLOB, generation INTEGER, large_data BLOB, fail_size INTEGER)"]);
+        XCTAssertTrue([db executeUpdate:
+            @"INSERT INTO Backing SELECT rowid, key, identifier, parent, data, generation, large_data, 0 FROM Node"]);
+        XCTAssertTrue([db executeUpdate:
+            @"INSERT INTO Backing VALUES "
+            @"(999, 'child', 'c1', (SELECT id FROM Backing LIMIT 1), X'', 0, NULL, 10000000000)"]);
+        XCTAssertTrue([db executeUpdate:@"DROP TABLE Node"]);
+        XCTAssertTrue([db executeUpdate:
+            @"CREATE VIEW Node AS SELECT key, identifier, parent, id AS rowid, "
+            @"CASE WHEN fail_size > 0 THEN zeroblob(fail_size) ELSE data END AS data, "
+            @"generation, large_data FROM Backing"]);
+    }];
+
+    XCTAssertTrue(_db.didUnlink, @"A step error mid-load should trigger startup recovery");
+    XCTAssertEqual(_gdb.epoch, 1);
+    XCTAssertNil(_gdb.record);
+
+    [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+        [encoder encodeString:@"recovered" forKey:@"marker"];
+    } completion:nil];
+    [self reopenWithSQLiteSetup:nil];
+    XCTAssertFalse(_db.didUnlink);
+    XCTAssertEqualObjects([_gdb.record stringWithKey:@"marker"], @"recovered");
 }
 
 @end

@@ -718,7 +718,16 @@
         FMResultSet *rs = [state.db executeQuery:
             @"SELECT key, identifier, parent, rowid, data, generation, "
             @"(large_data IS NOT NULL) as has_large_data FROM Node"];
-        while ([rs next]) {
+        if (!rs) {
+            if (error) {
+                *error = state.db.lastError ?: [NSError errorWithDomain:@"com.iterm2.graph-db"
+                                                                   code:1
+                                                               userInfo:@{ NSLocalizedDescriptionKey: @"Failed to query Node table" }];
+            }
+            return nil;
+        }
+        NSError *stepError = nil;
+        while ([rs nextWithError:&stepError]) {
             DLog(@"Read row");
             [nodes addObject:@[ [rs stringForColumn:@"key"],
                                 [rs stringForColumn:@"identifier"],
@@ -730,6 +739,12 @@
         }
         DLog(@"Select done");
         [rs close];
+        if (stepError) {
+            if (error) {
+                *error = stepError;
+            }
+            return nil;
+        }
     }
 
     DLog(@"Begin transforming");
