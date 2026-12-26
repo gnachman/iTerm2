@@ -65,13 +65,15 @@ record is closed when it lands.
       leaving any current one alone: for a reviewer's lane while other
       units are staged (`lane_clone.py acquire --apply-patch FILE`).
 
-  batch_gate.py passed --lane LANE
-      Record that the gate passed on this assembly. Refuses unless HEAD
-      is the commit the assembly was built on, no unit of it was
-      collected again since, and the lane's HEAD is that commit and its
-      index is the assembly's final tree with no change in its working
-      tree. Run it only after the build, the targeted tests and (when
-      due) the whole suite all passed there.
+  batch_gate.py passed --lane LANE [--lanes-dir DIR]
+      Record that the gate passed on this assembly. LANE is a lane
+      number (7), lane name (lane-7), or directory path; lane numbers
+      and names resolve under DIR (default: <repo>.lanes). Refuses
+      unless HEAD is the commit the assembly was built on, no unit of
+      it was collected again since, and the lane's HEAD is that commit
+      and its index is the assembly's final tree with no change in its
+      working tree. Run it only after the build, the targeted tests and
+      (when due) the whole suite all passed there.
 
   batch_gate.py land --message UNIT FILE [--message UNIT FILE]...
       Commit each assembled unit, in order, from its own tree, with its
@@ -193,6 +195,8 @@ EXIT_CHECK = 5
 
 # A 24-digit hexadecimal object identifier in an Xcode project file.
 PBX_ID = re.compile(r'\b[0-9A-Fa-f]{24}\b')
+# A bare lane number or lane-N name accepted by `passed --lane`.
+LANE_NAME = re.compile(r'^(?:lane-)?([0-9]+)\Z')
 
 SAFE = ['-c', 'core.fsmonitor=false', '-c', 'submodule.recurse=false', '-c', 'rerere.enabled=false',
         '-c', 'core.pager=cat', '-c', 'diff.mnemonicprefix=false']
@@ -795,6 +799,43 @@ def check_patches(repo, asm):
                        EXIT_REFUSED)
 
 
+def resolve_lane(repo, lane_arg, lanes_dir=None):
+    if not lane_arg:
+        raise Fail('--lane must not be empty', EXIT_USAGE)
+    if lanes_dir is not None and not lanes_dir:
+        raise Fail('--lanes-dir must not be empty', EXIT_USAGE)
+    m = LANE_NAME.match(lane_arg)
+    if m:
+        digits = m.group(1).lstrip('0')
+        if not digits:
+            raise Fail('invalid lane %s (lane numbers start at 1)' % lane_arg, EXIT_USAGE)
+        lanes_root = os.path.realpath(
+            os.path.abspath(lanes_dir) if lanes_dir is not None else os.path.realpath(repo.root) + '.lanes')
+        lane = os.path.join(lanes_root, 'lane-%s' % digits)
+        if not os.path.isdir(lane):
+            raise Fail('no lane directory %s (from --lane %s)' % (lane, lane_arg), EXIT_USAGE)
+    else:
+        lane = os.path.abspath(lane_arg)
+        if not os.path.isdir(lane):
+            raise Fail('no lane directory %s' % lane, EXIT_USAGE)
+    try:
+        top = repo.git('rev-parse', '--show-toplevel', cwd=lane, check=False)
+        if top.returncode != 0:
+            detail = top.stderr.decode('utf-8', 'replace').strip()
+            msg = 'lane directory %s is not a git working tree' % lane
+            if detail:
+                msg += ': %s' % detail
+            raise Fail(msg, EXIT_USAGE)
+        toplevel = top.stdout.decode('utf-8', 'surrogateescape')
+        if toplevel.endswith('\n'):
+            toplevel = toplevel[:-1]
+        if not os.path.samefile(toplevel, lane):
+            raise Fail('lane directory %s is not a git working tree root' % lane, EXIT_USAGE)
+    except OSError as e:
+        raise Fail('cannot access lane directory %s: %s' % (lane, e.strerror or e), EXIT_USAGE)
+    return lane
+
+
 def cmd_passed(repo, a):
     asm = need_assembly(repo)
     if asm['landed']:
@@ -802,7 +843,7 @@ def cmd_passed(repo, a):
     if repo.head() != asm['base']:
         raise Fail('HEAD moved since the assembly was built; assemble again', EXIT_REFUSED)
     check_patches(repo, asm)
-    lane = os.path.abspath(a.lane)
+    lane = resolve_lane(repo, a.lane, a.lanes_dir)
     if repo.out('rev-parse', 'HEAD', cwd=lane) != asm['base']:
         raise Fail('the lane is not at the assembly\'s base commit', EXIT_REFUSED)
     if repo.git('diff', '--quiet', cwd=lane, check=False).returncode != 0:
@@ -1143,6 +1184,7 @@ def main(argv=None):
     p.add_argument('--patch-only', metavar='FILE')
     p = sub.add_parser('passed')
     p.add_argument('--lane', required=True)
+    p.add_argument('--lanes-dir', help='where lanes live (default: <repo>.lanes)')
     p = sub.add_parser('land')
     p.add_argument('--message', nargs=2, action='append', metavar=('UNIT', 'FILE'))
     sub.add_parser('cleanup')
