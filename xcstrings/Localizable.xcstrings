@@ -906280,6 +906280,270 @@
         }
       }
     },
+    "PTYSession.DontTrustNestedSSHArgumentsButton" : {
+      "comment" : "Button that stops iTerm2 from running a nested SSH Integration connection’s arguments; new sessions connect only as far as the host it is nested in",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atura’t al servidor anterior"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastavit u předchozího hostitele"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop ved forrige vært"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim vorherigen Host anhalten"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Διακοπή στον προηγούμενο διακομιστή"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop at Previous Host"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop at Previous Host"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop at Previous Host"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop at Previous Host"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop at Previous Host"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop at Previous Host"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detenerse en el host anterior"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detenerse en el host anterior"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detenerse en el host anterior"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pysähdy edelliseen palvelimeen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’arrêter à l’hôte précédent"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’arrêter à l’hôte précédent"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पिछले होस्ट पर रुकें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zaustavi se na prethodnom poslužitelju"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Megállás az előző gépnél"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berhenti di Host Sebelumnya"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermati all’host precedente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "前のホストで止める"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이전 호스트에서 중지"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berhenti di Hos Sebelumnya"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopp ved forrige vert"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop bij vorige host"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zatrzymaj na poprzednim hoście"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar no host anterior"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parar no anfitrião anterior"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oprire la gazda anterioară"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Остановиться на предыдущем хосте"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zastaviť pri predchádzajúcom hostiteľovi"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ustavi se pri prejšnjem gostitelju"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stanna vid föregående värd"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดที่โฮสต์ก่อนหน้า"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önceki Sunucuda Dur"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зупинитися на попередньому хості"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dừng ở máy chủ trước"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停在上一个主机"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停在上一個主機"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停在上一个主机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停在上一個主機"
+          }
+        }
+      }
+    },
     "PTYSession.DontTrustSSHArgumentsButton" : {
       "comment" : "Button that stops iTerm2 from ever running ssh with the arguments an earlier version saved; the new session is local instead",
       "extractionState" : "extracted_with_value",
@@ -941506,6 +941770,798 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "互動式 App 中的觸發器已停用。你可以在「編輯工作階段 > 進階」中變更。"
+          }
+        }
+      }
+    },
+    "PTYSession.TrustNestedSSHArguments" : {
+      "comment" : "Body of a warning before iTerm2 replays a nested SSH Integration connection, as Duplicate Session does. The first and second arguments are the same host, where the command runs, such as user@example.com. The third is the ssh arguments. “it2ssh” is a command name; don’t translate it.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquesta sessió té una connexió d’integració SSH feta des de %1$@. Els seus arguments de ssh provenen d’aquest servidor, no d’aquest Mac, de manera que un programa maliciós els podria haver triat. Per tornar a connectar, l’iTerm2 executaria això a %2$@:\n\nit2ssh %3$@\n\nConnecteu-vos només si reconeixeu aquests arguments. Altrament, les sessions noves només es connectaran fins a aquest servidor."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tato relace má připojení SSH Integration vytvořené z %1$@. Jeho argumenty ssh pocházejí z tohoto hostitele, ne z tohoto Macu, takže je mohl zvolit škodlivý program. Pro opětovné připojení by iTerm2 spustil na %2$@ toto:\n\nit2ssh %3$@\n\nPřipojte se, jen pokud tyto argumenty poznáváte. Jinak se nové relace připojí jen k tomuto hostiteli."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne session har en SSH-integrationsforbindelse oprettet fra %1$@. Dens ssh-argumenter kom fra den vært, ikke fra denne Mac, så et ondsindet program kan have valgt dem. For at genoprette forbindelsen ville iTerm2 køre dette på %2$@:\n\nit2ssh %3$@\n\nOpret kun forbindelse, hvis du genkender disse argumenter. Ellers forbinder nye sessioner kun så langt som til den vært."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Sitzung hat eine SSH-Integrationsverbindung, die von %1$@ aus hergestellt wurde. Ihre ssh-Argumente stammen von diesem Host, nicht von diesem Mac, daher könnte ein bösartiges Programm sie gewählt haben. Zum erneuten Verbinden würde iTerm2 Folgendes auf %2$@ ausführen:\n\nit2ssh %3$@\n\nVerbinden Sie sich nur, wenn Sie diese Argumente wiedererkennen. Andernfalls verbinden sich neue Sitzungen nur bis zu diesem Host."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτή η συνεδρία έχει μια σύνδεση SSH Integration που έγινε από το %1$@. Τα ορίσματα ssh της προήλθαν από αυτόν τον διακομιστή, όχι από αυτό το Mac, οπότε ένα κακόβουλο πρόγραμμα μπορεί να τα επέλεξε. Για επανασύνδεση, το iTerm2 θα εκτελούσε το εξής στο %2$@:\n\nit2ssh %3$@\n\nΣυνδεθείτε μόνο αν αναγνωρίζετε αυτά τα ορίσματα. Διαφορετικά, οι νέες συνεδρίες θα συνδέονται μόνο μέχρι αυτόν τον διακομιστή."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session has an SSH Integration connection made from %1$@. Its ssh arguments came from that host, not from this Mac, so a malicious program could have chosen them. To reconnect, iTerm2 would run this on %2$@:\n\nit2ssh %3$@\n\nOnly connect if you recognize these arguments. Otherwise new sessions connect only as far as that host."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session has an SSH Integration connection made from %1$@. Its ssh arguments came from that host, not from this Mac, so a malicious program could have chosen them. To reconnect, iTerm2 would run this on %2$@:\n\nit2ssh %3$@\n\nOnly connect if you recognize these arguments. Otherwise new sessions connect only as far as that host."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session has an SSH Integration connection made from %1$@. Its ssh arguments came from that host, not from this Mac, so a malicious program could have chosen them. To reconnect, iTerm2 would run this on %2$@:\n\nit2ssh %3$@\n\nOnly connect if you recognize these arguments. Otherwise new sessions connect only as far as that host."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session has an SSH Integration connection made from %1$@. Its ssh arguments came from that host, not from this Mac, so a malicious program could have chosen them. To reconnect, iTerm2 would run this on %2$@:\n\nit2ssh %3$@\n\nOnly connect if you recognize these arguments. Otherwise new sessions connect only as far as that host."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session has an SSH Integration connection made from %1$@. Its ssh arguments came from that host, not from this Mac, so a malicious program could have chosen them. To reconnect, iTerm2 would run this on %2$@:\n\nit2ssh %3$@\n\nOnly connect if you recognize these arguments. Otherwise new sessions connect only as far as that host."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session has an SSH Integration connection made from %1$@. Its ssh arguments came from that host, not from this Mac, so a malicious program could have chosen them. To reconnect, iTerm2 would run this on %2$@:\n\nit2ssh %3$@\n\nOnly connect if you recognize these arguments. Otherwise new sessions connect only as far as that host."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sesión tiene una conexión de integración SSH hecha desde %1$@. Sus argumentos de ssh vinieron de ese host, no de este Mac, así que un programa malicioso podría haberlos elegido. Para volver a conectar, iTerm2 ejecutaría esto en %2$@:\n\nit2ssh %3$@\n\nConéctate solo si reconoces estos argumentos. De lo contrario, las sesiones nuevas solo se conectarán hasta ese host."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sesión tiene una conexión de integración SSH hecha desde %1$@. Sus argumentos de ssh vinieron de ese host, no de este Mac, así que un programa malicioso podría haberlos elegido. Para volver a conectar, iTerm2 ejecutaría esto en %2$@:\n\nit2ssh %3$@\n\nConéctate solo si reconoces estos argumentos. De lo contrario, las sesiones nuevas solo se conectarán hasta ese host."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sesión tiene una conexión de integración SSH hecha desde %1$@. Sus argumentos de ssh vinieron de ese host, no de este Mac, así que un programa malicioso podría haberlos elegido. Para volver a conectar, iTerm2 ejecutaría esto en %2$@:\n\nit2ssh %3$@\n\nConéctate solo si reconoces estos argumentos. De lo contrario, las sesiones nuevas solo se conectarán hasta ese host."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tällä istunnolla on SSH-integraatioyhteys, joka on muodostettu kohteesta %1$@. Sen ssh-argumentit tulivat siltä palvelimelta, eivät tältä Maciltä, joten haitallinen ohjelma on voinut valita ne. Yhteyden muodostamiseksi uudelleen iTerm2 suorittaisi tämän kohteessa %2$@:\n\nit2ssh %3$@\n\nYhdistä vain, jos tunnistat nämä argumentit. Muuten uudet istunnot yhdistävät vain tuohon palvelimeen asti."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session comporte une connexion d’intégration SSH établie depuis %1$@. Ses arguments ssh proviennent de cet hôte, et non de ce Mac : un programme malveillant pourrait donc les avoir choisis. Pour se reconnecter, iTerm2 exécuterait ceci sur %2$@ :\n\nit2ssh %3$@\n\nNe vous connectez que si vous reconnaissez ces arguments. Sinon, les nouvelles sessions se connecteront seulement jusqu’à cet hôte."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette session comporte une connexion d’intégration SSH établie depuis %1$@. Ses arguments ssh proviennent de cet hôte, et non de ce Mac : un programme malveillant pourrait donc les avoir choisis. Pour se reconnecter, iTerm2 exécuterait ceci sur %2$@ :\n\nit2ssh %3$@\n\nNe vous connectez que si vous reconnaissez ces arguments. Sinon, les nouvelles sessions se connecteront seulement jusqu’à cet hôte."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस सत्र में %1$@ से बनाया गया एक SSH Integration कनेक्शन है। इसके ssh आर्ग्युमेंट उस होस्ट से आए थे, इस Mac से नहीं, इसलिए हो सकता है किसी दुर्भावनापूर्ण प्रोग्राम ने उन्हें चुना हो। फिर से कनेक्ट करने के लिए, iTerm2 %2$@ पर यह चलाएगा:\n\nit2ssh %3$@\n\nकेवल तभी कनेक्ट करें जब आप इन आर्ग्युमेंट को पहचानते हों। अन्यथा नए सत्र केवल उस होस्ट तक ही कनेक्ट होंगे।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ova sesija ima vezu SSH integracije uspostavljenu s %1$@. Njezini ssh argumenti došli su s tog poslužitelja, a ne s ovog Maca, pa ih je mogao odabrati zlonamjerni program. Za ponovno povezivanje iTerm2 bi na %2$@ pokrenuo ovo:\n\nit2ssh %3$@\n\nPovežite se samo ako prepoznajete ove argumente. U suprotnom će se nove sesije povezivati samo do tog poslužitelja."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ennek a munkamenetnek van egy SSH-integrációs kapcsolata, amely innen jött létre: %1$@. Az ssh-argumentumai arról a gépről származnak, nem erről a Macről, így egy rosszindulatú program is választhatta őket. Az újracsatlakozáshoz az iTerm2 ezt futtatná itt: %2$@:\n\nit2ssh %3$@\n\nCsak akkor csatlakozzon, ha felismeri ezeket az argumentumokat. Ellenkező esetben az új munkamenetek csak eddig a gépig csatlakoznak."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi ini memiliki koneksi Integrasi SSH yang dibuat dari %1$@. Argumen ssh-nya berasal dari host tersebut, bukan dari Mac ini, sehingga program berbahaya mungkin telah memilihnya. Untuk menyambung kembali, iTerm2 akan menjalankan ini di %2$@:\n\nit2ssh %3$@\n\nHanya sambungkan jika Anda mengenali argumen ini. Jika tidak, sesi baru hanya akan tersambung sampai host tersebut."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa sessione ha una connessione di integrazione SSH effettuata da %1$@. I suoi argomenti ssh provengono da quell’host, non da questo Mac, quindi potrebbero essere stati scelti da un programma dannoso. Per riconnettersi, iTerm2 eseguirebbe questo su %2$@:\n\nit2ssh %3$@\n\nConnettiti solo se riconosci questi argomenti. Altrimenti le nuove sessioni si connetteranno solo fino a quell’host."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このセッションには、%1$@ から作成された SSH 統合接続があります。その ssh 引数はこの Mac ではなくそのホストから来たものなので、悪意のあるプログラムが選んだ可能性があります。再接続するには、iTerm2 は %2$@ で次を実行します:\n\nit2ssh %3$@\n\nこれらの引数に心当たりがある場合にのみ接続してください。そうでない場合、新しいセッションはそのホストまでしか接続しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 세션에는 %1$@에서 만든 SSH 통합 연결이 있습니다. 이 연결의 ssh 인수는 이 Mac이 아니라 해당 호스트에서 왔으므로 악성 프로그램이 선택했을 수 있습니다. 다시 연결하려면 iTerm2가 %2$@에서 다음을 실행합니다:\n\nit2ssh %3$@\n\n이 인수를 알아볼 수 있는 경우에만 연결하십시오. 그렇지 않으면 새 세션은 해당 호스트까지만 연결됩니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi ini mempunyai sambungan Integrasi SSH yang dibuat dari %1$@. Argumen ssh-nya datang dari hos itu, bukan dari Mac ini, jadi program berniat jahat mungkin telah memilihnya. Untuk menyambung semula, iTerm2 akan menjalankan ini pada %2$@:\n\nit2ssh %3$@\n\nHanya sambung jika anda mengenali argumen ini. Jika tidak, sesi baharu hanya akan bersambung setakat hos itu."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Denne økten har en SSH-integrasjonstilkobling opprettet fra %1$@. Ssh-argumentene kom fra den verten, ikke fra denne Macen, så et ondsinnet program kan ha valgt dem. For å koble til på nytt ville iTerm2 kjøre dette på %2$@:\n\nit2ssh %3$@\n\nKoble bare til hvis du kjenner igjen disse argumentene. Ellers kobler nye økter bare til så langt som den verten."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze sessie heeft een SSH-integratieverbinding die vanaf %1$@ is gemaakt. De ssh-argumenten kwamen van die host, niet van deze Mac, dus een kwaadaardig programma kan ze hebben gekozen. Om opnieuw te verbinden zou iTerm2 dit uitvoeren op %2$@:\n\nit2ssh %3$@\n\nVerbind alleen als je deze argumenten herkent. Anders verbinden nieuwe sessies alleen tot aan die host."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta sesja ma połączenie integracji SSH nawiązane z %1$@. Jego argumenty ssh pochodzą z tego hosta, a nie z tego Maca, więc mógł je wybrać złośliwy program. Aby połączyć się ponownie, iTerm2 uruchomiłby to na %2$@:\n\nit2ssh %3$@\n\nPołącz się tylko wtedy, gdy rozpoznajesz te argumenty. W przeciwnym razie nowe sesje połączą się tylko do tego hosta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sessão tem uma conexão de Integração SSH feita a partir de %1$@. Os argumentos de ssh vieram desse host, não deste Mac, então um programa malicioso pode tê-los escolhido. Para reconectar, o iTerm2 executaria isto em %2$@:\n\nit2ssh %3$@\n\nSó conecte se você reconhecer esses argumentos. Caso contrário, as novas sessões se conectarão apenas até esse host."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta sessão tem uma ligação de Integração SSH feita a partir de %1$@. Os argumentos de ssh vieram desse anfitrião, não deste Mac, pelo que um programa malicioso pode tê-los escolhido. Para voltar a ligar, o iTerm2 executaria isto em %2$@:\n\nit2ssh %3$@\n\nLigue-se apenas se reconhecer estes argumentos. Caso contrário, as novas sessões ligam-se apenas até esse anfitrião."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Această sesiune are o conexiune SSH Integration realizată de pe %1$@. Argumentele ei ssh au venit de la acea gazdă, nu de pe acest Mac, așa că un program rău intenționat le-ar fi putut alege. Pentru reconectare, iTerm2 ar rula aceasta pe %2$@:\n\nit2ssh %3$@\n\nConectați-vă doar dacă recunoașteți aceste argumente. Altfel, sesiunile noi se vor conecta doar până la acea gazdă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В этом сеансе есть подключение интеграции SSH, установленное с %1$@. Его аргументы ssh пришли с этого хоста, а не с этого Mac, поэтому их мог выбрать вредоносный код. Для повторного подключения iTerm2 выполнит на %2$@ следующее:\n\nit2ssh %3$@\n\nПодключайтесь, только если узнаёте эти аргументы. Иначе новые сеансы подключатся только до этого хоста."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Táto relácia má pripojenie SSH Integration vytvorené z %1$@. Jeho argumenty ssh pochádzajú z tohto hostiteľa, nie z tohto Macu, takže ich mohol zvoliť škodlivý program. Na opätovné pripojenie by iTerm2 spustil na %2$@ toto:\n\nit2ssh %3$@\n\nPripojte sa, len ak tieto argumenty poznáte. Inak sa nové relácie pripoja len k tomuto hostiteľovi."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta seja ima povezavo integracije SSH, vzpostavljeno z %1$@. Njeni argumenti ssh so prišli s tega gostitelja, ne s tega Maca, zato jih je morda izbral zlonamerni program. Za ponovno povezavo bi iTerm2 na %2$@ zagnal tole:\n\nit2ssh %3$@\n\nPovežite se le, če te argumente prepoznate. Sicer se bodo nove seje povezale le do tega gostitelja."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här sessionen har en SSH-integrationsanslutning som skapats från %1$@. Dess ssh-argument kom från den värden, inte från den här Macen, så ett skadligt program kan ha valt dem. För att ansluta igen skulle iTerm2 köra detta på %2$@:\n\nit2ssh %3$@\n\nAnslut bara om du känner igen dessa argument. Annars ansluter nya sessioner bara så långt som till den värden."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เซสชันนี้มีการเชื่อมต่อ SSH Integration ที่สร้างจาก %1$@ อาร์กิวเมนต์ ssh ของการเชื่อมต่อนี้มาจากโฮสต์นั้น ไม่ใช่จาก Mac เครื่องนี้ ดังนั้นโปรแกรมที่เป็นอันตรายอาจเป็นผู้เลือก หากต้องการเชื่อมต่ออีกครั้ง iTerm2 จะเรียกใช้คำสั่งนี้บน %2$@:\n\nit2ssh %3$@\n\nเชื่อมต่อเฉพาะเมื่อคุณจำอาร์กิวเมนต์เหล่านี้ได้เท่านั้น มิฉะนั้นเซสชันใหม่จะเชื่อมต่อไปถึงโฮสต์นั้นเท่านั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu oturumda %1$@ üzerinden kurulmuş bir SSH Entegrasyonu bağlantısı var. Bağlantının ssh argümanları bu Mac’ten değil o sunucudan geldi, bu yüzden kötü amaçlı bir program bunları seçmiş olabilir. Yeniden bağlanmak için iTerm2 %2$@ üzerinde şunu çalıştırır:\n\nit2ssh %3$@\n\nYalnızca bu argümanları tanıyorsanız bağlanın. Aksi takdirde yeni oturumlar yalnızca o sunucuya kadar bağlanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У цьому сеансі є підключення інтеграції SSH, встановлене з %1$@. Його аргументи ssh надійшли з цього хоста, а не з цього Mac, тож їх могла вибрати шкідлива програма. Для повторного підключення iTerm2 виконає на %2$@ таке:\n\nit2ssh %3$@\n\nПідключайтеся, лише якщо впізнаєте ці аргументи. Інакше нові сеанси підключатимуться лише до цього хоста."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên này có một kết nối Tích hợp SSH được tạo từ %1$@. Các đối số ssh của nó đến từ máy chủ đó, không phải từ máy Mac này, nên một chương trình độc hại có thể đã chọn chúng. Để kết nối lại, iTerm2 sẽ chạy lệnh này trên %2$@:\n\nit2ssh %3$@\n\nChỉ kết nối nếu bạn nhận ra các đối số này. Nếu không, các phiên mới chỉ kết nối đến máy chủ đó."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话有一个从 %1$@ 建立的 SSH 集成连接。它的 ssh 参数来自该主机，而不是这台 Mac，因此可能是恶意程序选择的。要重新连接，iTerm2 会在 %2$@ 上运行：\n\nit2ssh %3$@\n\n只有在你认得这些参数时才连接。否则，新会话只会连接到该主机为止。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段有一個從 %1$@ 建立的 SSH 整合連線。它的 ssh 參數來自該主機，而非這台 Mac，因此可能是惡意程式所選擇。若要重新連線，iTerm2 會在 %2$@ 上執行：\n\nit2ssh %3$@\n\n只有在你認得這些參數時才連線。否則，新的工作階段只會連線到該主機為止。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此会话有一个从 %1$@ 建立的 SSH 集成连接。它的 ssh 参数来自该主机，而不是这台 Mac，因此可能是恶意程序选择的。要重新连接，iTerm2 会在 %2$@ 上运行：\n\nit2ssh %3$@\n\n只有在你认得这些参数时才连接。否则，新会话只会连接到该主机为止。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此工作階段有一個從 %1$@ 建立的 SSH 整合連線。它的 ssh 參數來自該主機，而非這台 Mac，因此可能是惡意程式所選擇。若要重新連線，iTerm2 會在 %2$@ 上執行：\n\nit2ssh %3$@\n\n只有在你認得這些參數時才連線。否則，新的工作階段只會連線到該主機為止。"
+          }
+        }
+      }
+    },
+    "PTYSession.TrustNestedSSHArgumentsButton" : {
+      "comment" : "Default button that lets iTerm2 run it2ssh with a nested SSH Integration connection’s arguments on the host it is nested in, rebuilding the whole chain of connections",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecta"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Připojit"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opret forbindelse"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Σύνδεση"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistä"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecter"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecter"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कनेक्ट करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poveži"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Csatlakozás"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambungkan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connetti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接続"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연결"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambung"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koble til"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbind"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połącz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ligar"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conectare"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подключиться"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pripojiť"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poveži"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlan"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Підключитися"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連線"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連線"
+          }
+        }
+      }
+    },
+    "PTYSession.TrustNestedSSHArgumentsHeading" : {
+      "comment" : "Heading of a warning before iTerm2 replays a nested SSH Integration connection, whose ssh arguments came from a remote host",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voleu tornar a connectar al servidor niat?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znovu se připojit k vnořenému hostiteli?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opret forbindelse til indlejret vært igen?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut mit verschachteltem Host verbinden?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επανασύνδεση στον ένθετο διακομιστή;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Nested Host Again?"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Nested Host Again?"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Nested Host Again?"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Nested Host Again?"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Nested Host Again?"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect to Nested Host Again?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a conectarse al host anidado?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a conectarse al host anidado?"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Volver a conectarse al host anidado?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yhdistetäänkö sisäkkäiseen palvelimeen uudelleen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reconnecter à l’hôte imbriqué ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se reconnecter à l’hôte imbriqué ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नेस्टेड होस्ट से फिर से कनेक्ट करें?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponovno se povezati s ugniježđenim poslužiteljem?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Újracsatlakozik a beágyazott géphez?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambungkan Lagi ke Host Bertingkat?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riconnettersi all’host annidato?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ネストされたホストに再接続しますか?"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중첩된 호스트에 다시 연결하시겠습니까?"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sambung Semula ke Hos Bersarang?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koble til nestet vert igjen?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw verbinden met geneste host?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Połączyć ponownie z zagnieżdżonym hostem?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectar ao host aninhado?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voltar a ligar ao anfitrião aninhado?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconectare la gazda imbricată?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Снова подключиться к вложенному хосту?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znova sa pripojiť k vnorenému hostiteľovi?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znova vzpostaviti povezavo z vgnezdenim gostiteljem?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anslut till kapslad värd igen?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เชื่อมต่อกับโฮสต์ที่ซ้อนกันอีกครั้งหรือไม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İç İçe Sunucuya Yeniden Bağlanılsın mı?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знову підключитися до вкладеного хоста?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kết nối lại với máy chủ lồng nhau?"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接到嵌套主机？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新連線到巢狀主機？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接到嵌套主机？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新連線到巢狀主機？"
           }
         }
       }

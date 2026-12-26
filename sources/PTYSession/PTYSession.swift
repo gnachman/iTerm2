@@ -2348,7 +2348,7 @@ extension PTYSession {
         guard let remote = workgroupRemoteHost else {
             return shellCommand.isEmpty ? nil : ITAddressBookMgr.commandByWrapping(inLoginShell: shellCommand)
         }
-        guard MainActor.assumeIsolated({ remote.confirmFirstHop(asking: self) }) else {
+        guard MainActor.assumeIsolated({ remote.confirmHops(asking: self) }) else {
             // Running it here instead would break the promise above, so run nothing.
             RLog("PTYSession[\(guid)]: workgroup peer's host wasn't confirmed, so it runs nothing")
             return "/usr/bin/false"
@@ -4135,6 +4135,72 @@ extension PTYSession {
         RLog("User decided an SSH Integration connection saved by an earlier version is local: \(outermost.localOrigin)")
     }
 
+    /// Call before replaying this session's whole chain of SSH Integration connections, as
+    /// Duplicate Session, duplicated tabs and windows and workgroup peers do. No it2ssh on this
+    /// Mac bound a nested connection's arguments: the host it's nested in sent them, and any
+    /// program on a host reached from there by plain ssh can forge them. Replaying them runs them
+    /// on that host, so the user is asked about each one not yet confirmed, outermost first, and
+    /// the answer is kept. After this, sshCommandLineSequence stops before the first connection
+    /// the user declined. Split Pane connects only to the outermost host, so it doesn't call this.
+    @objc func settleUnconfirmedSSHHopsAskingUser() {
+        settleUnknownSSHOriginAskingUser()
+        guard let innermost = conductor else {
+            return
+        }
+        let chain = Conductor.chain(endingAt: innermost)
+        guard chain[0].localOrigin else {
+            return
+        }
+        for (i, hop) in chain.enumerated().dropFirst() {
+            if hop.argumentsMayBeReplayed {
+                continue
+            }
+            if hop.argumentsConfirmedByUser == false {
+                // Declined before: replay stops here without asking again.
+                return
+            }
+            let host = Self.visibleSSHArguments(chain[i - 1].sshIdentity.compactDescription)
+            let answer = userTrustsNestedSSHArguments(Self.visibleSSHArguments(hop.sshargs), onHost: host)
+            hop.argumentsConfirmedByUser = answer
+            RLog("User decided whether nested SSH Integration connection \(i) of \(chain.count - 1) in \(guid) may be replayed: \(answer)")
+            if !answer {
+                return
+            }
+        }
+    }
+
+    /// Whether every connection in this session's chain may be replayed, so a workgroup peer
+    /// reaches the same host as its leader rather than one it leads through.
+    @objc var sshChainIsFullyReplayable: Bool {
+        guard let innermost = conductor else {
+            return false
+        }
+        return Conductor.chain(endingAt: innermost).allSatisfy { $0.argumentsMayBeReplayed }
+    }
+
+    /// The question settleUnconfirmedSSHHopsAskingUser asks. `sshArgs` would run as it2ssh’s
+    /// arguments on `host`; both are already made visible (see visibleSSHArguments).
+    @objc func userTrustsNestedSSHArguments(_ sshArgs: String, onHost host: String) -> Bool {
+        let selection = iTermWarning.show(
+            withTitle: String(localized: "PTYSession.TrustNestedSSHArguments",
+                              defaultValue: "This session has an SSH Integration connection made from \(host). Its ssh arguments came from that host, not from this Mac, so a malicious program could have chosen them. To reconnect, iTerm2 would run this on \(host):\n\nit2ssh \(sshArgs)\n\nOnly connect if you recognize these arguments. Otherwise new sessions connect only as far as that host.",
+                              comment: "Body of a warning before iTerm2 replays a nested SSH Integration connection, as Duplicate Session does. The first and second arguments are the same host, where the command runs, such as user@example.com. The third is the ssh arguments. “it2ssh” is a command name; don’t translate it."),
+            actions: [String(localized: "PTYSession.TrustNestedSSHArgumentsButton",
+                             defaultValue: "Connect",
+                             comment: "Default button that lets iTerm2 run it2ssh with a nested SSH Integration connection’s arguments on the host it is nested in, rebuilding the whole chain of connections"),
+                      String(localized: "PTYSession.DontTrustNestedSSHArgumentsButton",
+                             defaultValue: "Stop at Previous Host",
+                             comment: "Button that stops iTerm2 from running a nested SSH Integration connection’s arguments; new sessions connect only as far as the host it is nested in")],
+            accessory: nil,
+            identifier: nil,
+            silenceable: .kiTermWarningTypePersistent,
+            heading: String(localized: "PTYSession.TrustNestedSSHArgumentsHeading",
+                            defaultValue: "Connect to Nested Host Again?",
+                            comment: "Heading of a warning before iTerm2 replays a nested SSH Integration connection, whose ssh arguments came from a remote host"),
+            window: view?.window)
+        return selection == .kiTermWarningSelection0
+    }
+
     /// Call when Duplicate Session, Split Pane or a workgroup peer won't go to this session's SSH
     /// Integration host because its ssh arguments may not run on this Mac. Otherwise the new
     /// session is quietly on this Mac, or the peer quietly doesn't open. Tells the user why, once
@@ -4227,6 +4293,20 @@ extension PTYSession {
                             comment: "Heading of a warning before iTerm2 runs ssh with arguments an earlier version saved"),
             window: view?.window)
         return selection == .kiTermWarningSelection0
+    }
+}
+
+extension PTYTab {
+    /// Before duplicating this tab, whose SSH profile sessions' SSH Integration connections are
+    /// replayed (see encodeArrangementWithContents): see
+    /// PTYSession.settleUnconfirmedSSHHopsAskingUser.
+    @objc func settleUnconfirmedSSHHopsAskingUser() {
+        for session in sessions() where session.conductor != nil {
+            guard (session.profile?[KEY_CUSTOM_COMMAND] as? String) == kProfilePreferenceCommandTypeSSHValue else {
+                continue
+            }
+            session.settleUnconfirmedSSHHopsAskingUser()
+        }
     }
 }
 
