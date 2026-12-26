@@ -699,8 +699,11 @@ Bug Fixes:
   mouse clicks, such as Claude Code, could open
   the link twice. Fixed.
 - In a window with split panes, changing the
-  font size of a pane and then changing it back
-  no longer leaves the window bigger each time.
+  font size of a pane and then changing it
+  back, or switching a pane to a profile with a
+  different font and back, now returns the
+  window to its original size. It used to get
+  bigger each time.
 - iTerm2 no longer crashes when a Python script
   opens a popover for a status bar component
   that isn’t on screen, such as one in a tab
@@ -721,7 +724,31 @@ Bug Fixes:
   Pane run a command on your Mac. Fixed. An SSH
   Integration connection opened by an earlier
   version now asks before reconnecting to its
-  host from your Mac.
+  host from your Mac. If iTerm2 can’t reconnect,
+  for example because an it2ssh from an earlier
+  version made the connection, it says why and
+  how to fix it.
+- Right-clicking text in an SSH Integration
+  (it2ssh) session crashed iTerm2. Fixed.
+- Split Pane in an SSH Integration session now
+  opens on the same host even after the remote
+  shell or a program such as vim sets the
+  window title. It used to open a local shell.
+- Closing a tab while the GPU renderer is on
+  no longer leaves about 35 MB of memory
+  allocated for as long as any other session is
+  producing output.
+- When quitting leaves sessions running to be
+  restored at the next launch, tmux integration
+  sessions now reconnect instead of showing
+  “Slow tmux Response” with no tmux windows.
+- The Enter Workgroup trigger’s menu now says
+  how to add a workgroup when there are none,
+  instead of being empty.
+- A key binding or pointer action that selects
+  an item in Edit > Actions now runs that action
+  after the actions are reordered, not the first
+  one.
 - Unfolding a fold that held many marks or
   annotations could make iTerm2 hang. After
   lines had scrolled out of a limited
