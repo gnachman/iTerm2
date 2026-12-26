@@ -206,6 +206,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
 
     NSSize _scrollViewContentSize;
     NSRect _scrollViewDocumentVisibleRect;
+    BOOL _offscreen;
 
     // Pattern for background stripes
     NSImage *_backgroundStripesImage;
@@ -636,7 +637,9 @@ static iTermColumnGeometry *iTermNaturalWidthGeometryForLine(iTermAttributedStri
     }
 
     [NSGraphicsContext restoreGraphicsState];
-    [self drawTopMarginWithVirtualOffset:virtualOffset];
+    if (!_offscreen) {
+        [self drawTopMarginWithVirtualOffset:virtualOffset];
+    }
     [self clipOutSuppressedBottomIfNeeded:virtualOffset];
 
     // kitty draws the images with z of 0 or more over every cursor shape. The hollow box of an
@@ -5652,6 +5655,7 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 }
 
 - (void)updateCachedMetrics {
+    _offscreen = NO;
     _frame = _delegate.frame;
     _visibleRectExcludingTopMargin = [_delegate textDrawingHelperVisibleRectExcludingTopMargin];
     _visibleRectIncludingTopMargin = [_delegate textDrawingHelperVisibleRectIncludingTopMargin];
@@ -5664,6 +5668,7 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 
 - (void)configureForOffscreenRenderingWithFrame:(NSRect)frame
                                     visibleRect:(NSRect)visibleRect {
+    _offscreen = YES;
     _frame = frame;
     _visibleRectExcludingTopMargin = visibleRect;
     _visibleRectIncludingTopMargin = visibleRect;
