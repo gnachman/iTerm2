@@ -66,9 +66,49 @@ class iTermMetalLayerBox {
     private let metalLayer: LockedLayer
     private let _layerContext: MutableAtomicObject<LayerContext>
 
-    init(metalLayer: CAMetalLayer) {
+    // Textures of the drawables this layer has handed out. Weak, so a drawable dropped from the
+    // layer's pool (for example, after a resize) disappears on its own. Only touched while the
+    // layer lock is held, or in deinit.
+    private let drawableTextures = NSHashTable<AnyObject>.weakObjects()
+    private let retireDrawableTextures: ([MTLTexture]) -> Void
+
+    // How long to wait after the layer goes away before discarding its drawables' memory. The
+    // window server may still show the last frame until the transaction that removed the view
+    // commits, so don't discard it right away.
+    private static let retiredDrawablePurgeDelay: TimeInterval = 2.0
+
+    // retireDrawableTextures is called from deinit with the textures of the drawables that are
+    // still alive. The default discards their memory after a short delay. Tests may pass their own.
+    init(metalLayer: CAMetalLayer,
+         retireDrawableTextures: @escaping ([MTLTexture]) -> Void = iTermMetalLayerBox.purgeDrawableTexturesLater) {
         self.metalLayer = .init(metalLayer)
         self._layerContext = .init(.init(metalLayer))
+        self.retireDrawableTextures = retireDrawableTextures
+    }
+
+    // A released CAMetalLayer's drawables are IOSurfaces that stay charged to this process (as
+    // “owned unmapped” memory) until the GPU has been idle for a while, which never happens while
+    // any session keeps drawing. Every closed tab used to leave about 36 MB behind. Marking them
+    // purgeable-empty lets the system reclaim them. New layers never reuse these surfaces.
+    deinit {
+        let textures = drawableTextures.allObjects.compactMap { $0 as? MTLTexture }
+        if textures.isEmpty {
+            return
+        }
+        DLog("Retire \(textures.count) drawable textures")
+        retireDrawableTextures(textures)
+    }
+
+    static func purgeDrawableTexturesLater(_ textures: [MTLTexture]) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + retiredDrawablePurgeDelay) {
+            purgeDrawableTextures(textures)
+        }
+    }
+
+    static func purgeDrawableTextures(_ textures: [MTLTexture]) {
+        for texture in textures {
+            texture.setPurgeableState(.empty)
+        }
     }
 }
 
@@ -197,18 +237,28 @@ extension iTermMetalLayerBox {
     // Throws if the drawable size is invalid.
     func nextDrawable() throws -> CAMetalDrawable? {
         return try metalLayer.access { layer in
-            return try Self.nextDrawable(layer)
+            let drawable = try Self.nextDrawable(layer)
+            remember(drawable)
+            return drawable
         }
     }
 
     func nextContextualizedDrawable() -> (CAMetalDrawable, LayerContext)? {
         return metalLayer.access { layer in
             if let drawable = try? Self.nextDrawable(layer) {
+                remember(drawable)
                 // The access to layerContext is not a data race because it is only mutated while
                 // both metalLayer and layerContext are locked.
                 return (drawable, layerContext)
             }
             return nil
+        }
+    }
+
+    // Must be called with metalLayer locked.
+    private func remember(_ drawable: CAMetalDrawable?) {
+        if let drawable {
+            drawableTextures.add(drawable.texture)
         }
     }
 
