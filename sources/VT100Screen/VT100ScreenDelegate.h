@@ -589,6 +589,9 @@ typedef NS_ENUM(NSUInteger, PTYSessionResizePermission) {
 - (void)screenDidTerminateSSHProcess:(int)pid code:(int)code depth:(int)depth;
 - (void)screenHandleIT2:(NSString * _Nullable)string depth:(int)depth;
 - (void)screenWillBeginSSHIntegration;
+// it2ssh on this Mac started in this session, but SSH Integration is off because the terminal
+// isn't trusted, so the connection will never finish setting up.
+- (void)screenDidRefuseSSHIntegrationForLocalIt2ssh;
 // `injectShellIntegration` is NO when it2ssh was run with --no-shell-integration (si=0).
 // `nonce` goes to conductor.sh in place of `token`, which only says whether it2ssh ran here,
 // and conductor.sh repeats it in its hook.

@@ -110,6 +110,22 @@ class SecretServer: NSObject {
         }
     }
 
+    /// For an it2ssh whose SSH Integration won't start, such as when the terminal isn't trusted.
+    /// Uses up `secret` and `key`, if both were given out here and are unused, which proves it2ssh
+    /// on this Mac printed them: the key never leaves this Mac. Returns whether they were.
+    @objc(forgoSecret:key:)
+    func forgo(_ secret: String, key: String) -> Bool {
+        return mutex.sync {
+            guard secrets.contains(secret), bindKeys.contains(key) else {
+                return false
+            }
+            secrets.remove(secret)
+            bindKeys.remove(key)
+            boundArguments.removeValue(forKey: secret)
+            return true
+        }
+    }
+
     /// Each secret can be claimed only once. `arguments` are what the claimant says it2ssh ran
     /// with.
     @objc(claimSecret:arguments:)

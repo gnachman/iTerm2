@@ -101,4 +101,32 @@ final class SecretServerTests: XCTestCase {
         XCTAssertEqual(server.claim(secret, arguments: "1 ba args"), .claimed)
         XCTAssertFalse(server.bind(secret, key: issueKey(), arguments: "1 ba args"))
     }
+    // F-vm2-02: with SSH Integration off, it2ssh's binding proves it ran on this Mac, so iTerm2 can
+    // say why the connection won't finish. Only a key and secret given out here, unused, prove it.
+    func testForgoNeedsAKeyAndSecretGivenOutHere() {
+        let secret = issue()
+        XCTAssertFalse(server.forgo(secret, key: secret))
+        XCTAssertFalse(server.forgo(secret, key: "guessed"))
+        XCTAssertFalse(server.forgo("unknown", key: issueKey()))
+        XCTAssertTrue(server.forgo(secret, key: issueKey()))
+    }
+
+    // Both are used up, so printed text can't repeat them.
+    func testForgoUsesUpTheKeyAndSecret() {
+        let secret = issue()
+        let key = issueKey()
+        XCTAssertTrue(server.forgo(secret, key: key))
+        XCTAssertFalse(server.forgo(secret, key: key))
+        XCTAssertEqual(server.claim(secret, arguments: "1 ba args"), .invalid)
+        XCTAssertFalse(server.bind(issue(), key: key, arguments: "1 ba args"))
+    }
+
+    // A refused attempt uses up neither.
+    func testFailedForgoUsesUpNothing() {
+        let secret = issue()
+        let key = issueKey()
+        XCTAssertFalse(server.forgo("unknown", key: key))
+        XCTAssertFalse(server.forgo(secret, key: "guessed"))
+        XCTAssertTrue(server.forgo(secret, key: key))
+    }
 }

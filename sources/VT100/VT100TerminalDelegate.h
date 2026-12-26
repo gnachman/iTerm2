@@ -645,6 +645,9 @@ NS_ASSUME_NONNULL_BEGIN
 // proves it's it2ssh (see -[iTermSecretServer bindSecret:key:arguments:]), the secret, and what
 // it2ssh= will carry after the secret.
 - (void)terminalBindSSHIntegrationSecret:(NSString *)args;
+// As terminalBindSSHIntegrationSecret:, but the terminal isn't trusted, so SSH Integration won't
+// start. If it2ssh on this Mac sent `args`, the user is told why the connection won't finish.
+- (void)terminalRefuseSSHIntegrationBinding:(NSString *)args;
 - (void)terminalSendConductor:(NSString *)args;
 - (void)terminalEndSSH:(NSString *)uniqueID;
 - (void)terminalBeginFramerRecoveryForChildOfConductorAtDepth:(int)parentDepth;

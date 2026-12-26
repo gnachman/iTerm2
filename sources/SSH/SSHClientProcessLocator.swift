@@ -35,6 +35,9 @@ struct SystemSSHClientProcessInspector: SSHClientProcessInspecting {
 @objc(iTermSSHClientProcessLocator)
 final class SSHClientProcessLocator: NSObject {
     private static let it2sshName = "it2ssh"
+    // A login shell under login, it2ssh under the shell, and ssh under it2ssh, with room for a
+    // wrapper or two. An SSH profile's session runs it2ssh itself, as the root.
+    private static let maximumDepth = 6
     private let inspector: SSHClientProcessInspecting
 
     @objc(sharedInstance) static let shared = SSHClientProcessLocator(inspector: SystemSSHClientProcessInspector())
@@ -47,33 +50,79 @@ final class SSHClientProcessLocator: NSObject {
     // iTerm2 restarted. Reattaching to the job proves only that its shell survived (F-786).
     @objc(hasSSHClientAmongDescendantsOf:)
     func hasSSHClient(amongDescendantsOf root: pid_t) -> Bool {
-        guard root > 0 else {
+        var found = false
+        visitSSHClients(amongDescendantsOf: root) { _ in
+            found = true
             return false
         }
-        if let args = inspector.arguments(of: root), Self.isSSHClient(arguments: args) {
-            // An SSH profile's session runs it2ssh itself.
-            return true
+        return found
+    }
+
+    // The it2ssh connections at or under `root`: each it2ssh and the ssh clients under it, the
+    // deepest first so that ssh restores the terminal before the shell that ran it2ssh gets it
+    // back. An ssh not run by it2ssh, such as for scp or git, is left alone, as is anything that
+    // merely has it2ssh among its arguments.
+    @objc(it2sshConnectionPIDsAmongDescendantsOf:)
+    func it2sshConnectionPIDs(amongDescendantsOf root: pid_t) -> [pid_t] {
+        guard root > 0 else {
+            return []
         }
-        // A login shell under login, it2ssh under the shell, and ssh under it2ssh, with room
-        // for a wrapper or two.
-        let maximumDepth = 6
-        var frontier = [root]
+        var pids = [pid_t]()
+        // Each level holds processes and whether an it2ssh is among their ancestors (or is them).
+        var frontier: [(pid: pid_t, underIt2ssh: Bool)] = [(root, false)]
         var visited = Set<pid_t>()
-        for _ in 0..<maximumDepth {
-            var next = [pid_t]()
-            for pid in frontier where !visited.contains(pid) {
+        for _ in 0...Self.maximumDepth {
+            var next = [(pid: pid_t, underIt2ssh: Bool)]()
+            for (pid, inheritedUnderIt2ssh) in frontier where !visited.contains(pid) {
                 visited.insert(pid)
-                for child in inspector.childPIDs(of: pid) {
-                    if let args = inspector.arguments(of: child),
-                       Self.isSSHClient(arguments: args) {
-                        return true
-                    }
-                    next.append(child)
+                let args = inspector.arguments(of: pid) ?? []
+                let underIt2ssh = inheritedUnderIt2ssh || Self.isIt2sshScript(arguments: args)
+                if underIt2ssh && (Self.isIt2sshScript(arguments: args) || Self.isSSH(arguments: args)) {
+                    pids.append(pid)
                 }
+                next.append(contentsOf: inspector.childPIDs(of: pid).map { ($0, underIt2ssh) })
             }
             frontier = next
         }
-        return false
+        return pids.reversed()
+    }
+
+    // Calls `visit` with each it2ssh or ssh client at or under `root` until it returns false.
+    private func visitSSHClients(amongDescendantsOf root: pid_t, visit: (pid_t) -> Bool) {
+        guard root > 0 else {
+            return
+        }
+        var frontier = [root]
+        var visited = Set<pid_t>()
+        for _ in 0...Self.maximumDepth {
+            var next = [pid_t]()
+            for pid in frontier where !visited.contains(pid) {
+                visited.insert(pid)
+                if let args = inspector.arguments(of: pid),
+                   Self.isSSHClient(arguments: args),
+                   !visit(pid) {
+                    return
+                }
+                next.append(contentsOf: inspector.childPIDs(of: pid))
+            }
+            frontier = next
+        }
+    }
+
+    private static func isSSH(arguments args: [String]) -> Bool {
+        guard let first = args.first else {
+            return false
+        }
+        return (first as NSString).lastPathComponent == "ssh"
+    }
+
+    // it2ssh is a bash script, so it runs as `bash /path/to/it2ssh …`, or as itself.
+    private static func isIt2sshScript(arguments args: [String]) -> Bool {
+        let names = args.prefix(2).map { ($0 as NSString).lastPathComponent }
+        if names.first == it2sshName {
+            return true
+        }
+        return names.count == 2 && ["bash", "sh"].contains(names[0]) && names[1] == it2sshName
     }
 
     private static func isSSHClient(arguments args: [String]) -> Bool {
