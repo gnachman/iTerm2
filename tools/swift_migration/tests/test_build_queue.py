@@ -903,5 +903,232 @@ class LockPathTests(unittest.TestCase):
                          os.path.join(self.tmp, 'elsewhere.lock'))
 
 
+class RemoveOldJobsTests(unittest.TestCase):
+    """remove_old_jobs drops expired jobs whose runner is confirmed dead or
+    replaced (even without status), while preserving live, recent, freshly
+    completed, and uncertain (missing/unreadable/inaccessible pid) jobs."""
+
+    def setUp(self):
+        self.tmp = os.path.realpath(tempfile.mkdtemp(prefix='build_queue_old_jobs.'))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def make_job(self, name, pid_text=None, status_text=None, old=True):
+        job = os.path.join(self.tmp, name)
+        os.mkdir(job, 0o700)
+        with open(os.path.join(job, 'log'), 'w') as f:
+            f.write('log output\n')
+        if pid_text is not None:
+            with open(os.path.join(job, 'pid'), 'w') as f:
+                f.write(pid_text)
+        if status_text is not None:
+            with open(os.path.join(job, 'status'), 'w') as f:
+                f.write(status_text)
+        if old:
+            expired = time.time() - build_queue.JOB_KEEP_SECONDS - 60
+            os.utime(job, (expired, expired))
+        return job
+
+    def dead_pid_line(self):
+        proc = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])
+        try:
+            start = build_queue.process_start(proc.pid)
+        finally:
+            proc.kill()
+            proc.wait()
+        return '%d %s\n' % (proc.pid, start)
+
+    def live_pid_line(self):
+        pid = os.getpid()
+        start = build_queue.process_start(pid)
+        self.assertIsNotNone(start)
+        return '%d %s\n' % (pid, start)
+
+    def test_old_job_with_dead_runner_and_no_status_is_removed(self):
+        job = self.make_job('old-dead', pid_text=self.dead_pid_line(), old=True)
+        build_queue.remove_old_jobs(self.tmp)
+        self.assertFalse(os.path.exists(job))
+
+    def test_old_job_with_reused_pid_and_wrong_start_time_is_removed(self):
+        current = build_queue.process_start(os.getpid())
+        self.assertIsNotNone(current)
+        different = current - 1 if current > 1 else current + 1
+        job = self.make_job('old-reused', pid_text='%d %d\n' % (os.getpid(), different), old=True)
+        build_queue.remove_old_jobs(self.tmp)
+        self.assertFalse(os.path.exists(job))
+
+    def test_old_job_with_pid_only_and_live_runner_is_kept(self):
+        job = self.make_job('old-pid-only', pid_text='%d\n' % os.getpid(), old=True)
+        build_queue.remove_old_jobs(self.tmp)
+        self.assertTrue(os.path.exists(job))
+
+    def test_old_job_with_none_start_time_and_live_runner_is_kept(self):
+        job = self.make_job('old-none-start', pid_text='%d None\n' % os.getpid(), old=True)
+        build_queue.remove_old_jobs(self.tmp)
+        self.assertTrue(os.path.exists(job))
+
+    def test_old_job_with_none_start_time_and_dead_runner_is_removed(self):
+        job = self.make_job('old-none-dead', pid_text='1 None\n', old=True)
+        orig_start = build_queue.process_start
+        orig_alive = build_queue.pid_alive
+        build_queue.process_start = lambda _pid: None
+        build_queue.pid_alive = lambda _pid: False
+        try:
+            build_queue.remove_old_jobs(self.tmp)
+        finally:
+            build_queue.process_start = orig_start
+            build_queue.pid_alive = orig_alive
+        self.assertFalse(os.path.exists(job))
+
+    def test_old_job_with_malformed_pid_is_kept(self):
+        dead_line = self.dead_pid_line().rstrip('\n')
+        dead_pid = int(dead_line.split()[0])
+        jobs = []
+        for name, raw in (
+            ('old-bad-utf8', b'\xff\xfe\n'),
+            ('old-non-ascii', b'\xc2\xb2\n'),
+            ('old-huge-pid', b'99999999999999999999999 0\n'),
+            ('old-huge-start-live', ('%d %s\n' % (os.getpid(), '9' * 100)).encode('ascii')),
+            ('old-junk-start-dead', ('%d junk\n' % dead_pid).encode('ascii')),
+            ('old-oversized', dead_line.encode('ascii') + b' ' * 300),
+            ('old-extra-token', (dead_line + ' extra\n').encode('ascii')),
+        ):
+            job = self.make_job(name, pid_text=None, status_text=None, old=False)
+            with open(os.path.join(job, 'pid'), 'wb') as f:
+                f.write(raw)
+            expired = time.time() - build_queue.JOB_KEEP_SECONDS - 60
+            os.utime(job, (expired, expired))
+            jobs.append(job)
+        build_queue.remove_old_jobs(self.tmp)
+        for job in jobs:
+            self.assertTrue(os.path.exists(os.path.join(job, 'log')), job)
+
+    def test_old_job_without_pid_or_status_is_kept(self):
+        job = self.make_job('old-no-pid', pid_text=None, status_text=None, old=True)
+        build_queue.remove_old_jobs(self.tmp)
+        self.assertTrue(os.path.exists(job))
+
+    def test_old_job_with_unreadable_pid_is_kept(self):
+        # Making pid a directory causes open(..., 'rb') to raise IsADirectoryError
+        # (an OSError) for every user, including root.
+        job = self.make_job('old-unreadable-pid', pid_text=None, status_text=None, old=False)
+        os.mkdir(os.path.join(job, 'pid'))
+        expired = time.time() - build_queue.JOB_KEEP_SECONDS - 60
+        os.utime(job, (expired, expired))
+        build_queue.remove_old_jobs(self.tmp)
+        self.assertTrue(os.path.exists(job))
+
+    def test_old_job_with_inaccessible_live_pid_is_kept(self):
+        # proc_info returns None for an invisible process, while os.kill(pid, 0)
+        # raises PermissionError (pid_alive True); cleanup must preserve it.
+        job = self.make_job('old-inaccessible', pid_text='1 0\n', old=True)
+        orig_start = build_queue.process_start
+        orig_alive = build_queue.pid_alive
+        build_queue.process_start = lambda _pid: None
+        build_queue.pid_alive = lambda _pid: True
+        try:
+            build_queue.remove_old_jobs(self.tmp)
+        finally:
+            build_queue.process_start = orig_start
+            build_queue.pid_alive = orig_alive
+        self.assertTrue(os.path.exists(job))
+
+    def test_old_job_publishing_status_after_initial_stat_is_kept(self):
+        job = self.make_job('old-publish-after-stat', pid_text=self.dead_pid_line(), old=True)
+        orig_stat = build_queue.os.stat
+        published = []
+
+        def stat_and_publish(path, *args, **kwargs):
+            st = orig_stat(path, *args, **kwargs)
+            if path == job and not published:
+                published.append(True)
+                build_queue.write_atomically(os.path.join(job, 'status'), '0\n')
+            return st
+
+        build_queue.os.stat = stat_and_publish
+        try:
+            build_queue.remove_old_jobs(self.tmp)
+        finally:
+            build_queue.os.stat = orig_stat
+        self.assertTrue(published)
+        self.assertTrue(os.path.exists(os.path.join(job, 'status')))
+        self.assertTrue(os.path.exists(os.path.join(job, 'log')))
+
+    def test_old_job_publishing_status_during_liveness_check_is_kept(self):
+        job = self.make_job('old-finishing', pid_text=self.dead_pid_line(), old=True)
+        orig_mtime = os.stat(job).st_mtime
+        orig_dead = build_queue.runner_confirmed_dead
+
+        def finish_and_exit(path):
+            build_queue.write_atomically(os.path.join(path, 'status'), '0\n')
+            # Restore the old directory mtime so the post-liveness status check
+            # is exercised independently of the mtime check.
+            os.utime(path, (orig_mtime, orig_mtime))
+            return True
+
+        build_queue.runner_confirmed_dead = finish_and_exit
+        try:
+            build_queue.remove_old_jobs(self.tmp)
+        finally:
+            build_queue.runner_confirmed_dead = orig_dead
+        self.assertTrue(os.path.exists(os.path.join(job, 'status')))
+        self.assertTrue(os.path.exists(os.path.join(job, 'log')))
+
+    def test_old_job_touched_during_liveness_check_is_kept(self):
+        job = self.make_job('old-touched', pid_text=self.dead_pid_line(), old=True)
+        orig_dead = build_queue.runner_confirmed_dead
+
+        def touch_dir(path):
+            now = time.time()
+            os.utime(path, (now, now))
+            return True
+
+        build_queue.runner_confirmed_dead = touch_dir
+        try:
+            build_queue.remove_old_jobs(self.tmp)
+        finally:
+            build_queue.runner_confirmed_dead = orig_dead
+        self.assertTrue(os.path.exists(job))
+
+    def test_old_job_replaced_during_liveness_check_is_kept(self):
+        job = self.make_job('old-replaced', pid_text=self.dead_pid_line(), old=True)
+        orig_mtime = os.stat(job).st_mtime
+        orig_dead = build_queue.runner_confirmed_dead
+
+        def replace_dir(path):
+            os.rename(path, path + '.gone')
+            os.mkdir(path, 0o700)
+            with open(os.path.join(path, 'log'), 'w') as f:
+                f.write('another job\n')
+            os.utime(path, (orig_mtime, orig_mtime))
+            return True
+
+        build_queue.runner_confirmed_dead = replace_dir
+        try:
+            build_queue.remove_old_jobs(self.tmp)
+        finally:
+            build_queue.runner_confirmed_dead = orig_dead
+        self.assertTrue(os.path.exists(os.path.join(job, 'log')))
+
+    def test_old_job_with_live_runner_and_no_status_is_kept(self):
+        job = self.make_job('old-live', pid_text=self.live_pid_line(), old=True)
+        build_queue.remove_old_jobs(self.tmp)
+        self.assertTrue(os.path.exists(job))
+
+    def test_recent_job_with_dead_runner_and_no_status_is_kept(self):
+        job = self.make_job('recent-dead', pid_text=self.dead_pid_line(), old=False)
+        build_queue.remove_old_jobs(self.tmp)
+        self.assertTrue(os.path.exists(job))
+
+    def test_recent_finished_job_with_status_is_kept(self):
+        job = self.make_job('recent-done', pid_text=self.live_pid_line(), status_text='0\n', old=False)
+        build_queue.remove_old_jobs(self.tmp)
+        self.assertTrue(os.path.exists(job))
+
+    def test_old_finished_job_with_status_is_removed(self):
+        job = self.make_job('old-done', pid_text=self.live_pid_line(), status_text='0\n', old=True)
+        build_queue.remove_old_jobs(self.tmp)
+        self.assertFalse(os.path.exists(job))
+
+
 if __name__ == '__main__':
     unittest.main()
