@@ -432,6 +432,15 @@ final class TabContentEditorWindowControllerTests: XCTestCase {
 
         select(editor, TabContentSlot.jobID)
         XCTAssertEqual(editor.formatPopup.indexOfSelectedItem, 1, "the job line is HTML by default")
+
+        select(editor, TabContentSlot.titleID)
+        XCTAssertEqual(editor.formatPopup.indexOfSelectedItem, 2, "the title line follows the tab title setting")
+        editor.formatPopup.selectItem(at: 0)
+        editor.formatPopup.sendAction(editor.formatPopup.action, to: editor.formatPopup.target)
+        XCTAssertEqual(editor.overrides[TabContentSlot.titleID] as? [String: Bool], ["html": false])
+        editor.formatPopup.selectItem(at: 2)
+        editor.formatPopup.sendAction(editor.formatPopup.action, to: editor.formatPopup.target)
+        XCTAssertNil(editor.overrides[TabContentSlot.titleID])
     }
 
     // The + menu lists every preset, with the ones already in the layout

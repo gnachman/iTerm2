@@ -16219,6 +16219,11 @@ static BOOL iTermApproximatelyEqualRects(NSRect lhs, NSRect rhs, double epsilon)
         });
         return;
     }
+    if (aNotification) {
+        // A settings change, such as to how tab titles read HTML, can change
+        // what rich tab content shows. This calls back with nil if it does.
+        [self reloadTabContentConfiguration];
+    }
     const BOOL hideTabBarSuppressedDuringDrag = [iTermPreferences hideTabBarSuppressedDuringDrag];
     const BOOL tabDragBegan = hideTabBarSuppressedDuringDrag && !_sawHideTabBarSuppressedDuringDrag;
     const BOOL tabDragEnded = !hideTabBarSuppressedDuringDrag && _sawHideTabBarSuppressedDuringDrag;

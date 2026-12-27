@@ -221,6 +221,11 @@ Improvements:
 - Scrollback with very long lines that have
   many links or colored underlines draws
   faster.
+- Settings > Appearance > Tabs > HTML titles
+  can read only text between <html> and </html>
+  as HTML, so plain titles like a < b show as
+  written. The title line of rich tab content
+  follows this setting too.
 
 Bug Fixes:
 - In the Minimal theme, the selected tab’s right

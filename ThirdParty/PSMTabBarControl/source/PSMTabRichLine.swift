@@ -31,9 +31,12 @@ final class PSMTabRichLine: NSObject {
     // The text wraps onto at most this many lines, the last truncated. The
     // line always takes the height of all of them.
     @objc let maximumLines: Int
-    // text is lightweight HTML (see +[NSAttributedString
-    // fromLightweightHTML:attributes:]) rather than plain text.
-    @objc let html: Bool
+    // How much of text is lightweight HTML (see PSMTitleMarkup).
+    @objc let htmlMode: PSMHTMLTitleMode
+    // Whether any of text can be markup.
+    @objc var html: Bool {
+        return htmlMode != .plainText
+    }
     // Extra space between this line and the next, as under a title. None
     // when nothing follows, or when the line is empty and collapses.
     @objc let spacingAfter: CGFloat
@@ -51,7 +54,7 @@ final class PSMTabRichLine: NSObject {
                            lineBreakMode: NSLineBreakMode,
                            collapsesWhenEmpty: Bool,
                            maximumLines: Int = 1,
-                           html: Bool = false,
+                           htmlMode: PSMHTMLTitleMode = .plainText,
                            spacingAfter: CGFloat = 0) {
         self.init(text: text,
                   scale: scale,
@@ -63,7 +66,7 @@ final class PSMTabRichLine: NSObject {
                   lineBreakMode: lineBreakMode,
                   collapsesWhenEmpty: collapsesWhenEmpty,
                   maximumLines: maximumLines,
-                  html: html,
+                  htmlMode: htmlMode,
                   spacingAfter: spacingAfter,
                   usesMarkupColors: true)
     }
@@ -73,7 +76,7 @@ final class PSMTabRichLine: NSObject {
         guard html else {
             return NSAttributedString(string: text, attributes: attributes)
         }
-        let parsed = NSAttributedString.fromLightweightHTML(text, attributes: attributes)
+        let parsed = PSMTitleMarkup.attributedString(for: text, mode: htmlMode, attributes: attributes)
         guard !usesMarkupColors, parsed.length > 0 else {
             return parsed
         }
@@ -89,7 +92,7 @@ final class PSMTabRichLine: NSObject {
 
     // The text a reader sees: without markup, for an HTML line.
     @objc private(set) lazy var visibleText: String = {
-        return html ? attributedText(attributes: [:]).string : text
+        return PSMTitleMarkup.visibleText(for: text, mode: htmlMode)
     }()
 
     // The same line in the normal (or secondary) text color, ignoring any
@@ -105,7 +108,7 @@ final class PSMTabRichLine: NSObject {
                               lineBreakMode: lineBreakMode,
                               collapsesWhenEmpty: collapsesWhenEmpty,
                               maximumLines: maximumLines,
-                              html: html,
+                              htmlMode: htmlMode,
                               spacingAfter: spacingAfter,
                               usesMarkupColors: false)
     }
@@ -120,7 +123,7 @@ final class PSMTabRichLine: NSObject {
                  lineBreakMode: NSLineBreakMode,
                  collapsesWhenEmpty: Bool,
                  maximumLines: Int,
-                 html: Bool,
+                 htmlMode: PSMHTMLTitleMode,
                  spacingAfter: CGFloat,
                  usesMarkupColors: Bool) {
         self.text = text
@@ -133,7 +136,7 @@ final class PSMTabRichLine: NSObject {
         self.lineBreakMode = lineBreakMode
         self.collapsesWhenEmpty = collapsesWhenEmpty
         self.maximumLines = max(1, maximumLines)
-        self.html = html
+        self.htmlMode = htmlMode
         self.spacingAfter = max(0, spacingAfter)
         self.usesMarkupColors = usesMarkupColors
     }
@@ -172,7 +175,7 @@ final class PSMTabRichLine: NSObject {
             lineBreakMode == other.lineBreakMode &&
             collapsesWhenEmpty == other.collapsesWhenEmpty &&
             maximumLines == other.maximumLines &&
-            html == other.html &&
+            htmlMode == other.htmlMode &&
             spacingAfter == other.spacingAfter &&
             usesMarkupColors == other.usesMarkupColors
     }
@@ -182,6 +185,6 @@ final class PSMTabRichLine: NSObject {
     }
 
     override var description: String {
-        return "<PSMTabRichLine \(text.debugDescription) scale=\(scale) bold=\(bold) collapses=\(collapsesWhenEmpty) lines=\(maximumLines) html=\(html) spacingAfter=\(spacingAfter)>"
+        return "<PSMTabRichLine \(text.debugDescription) scale=\(scale) bold=\(bold) collapses=\(collapsesWhenEmpty) lines=\(maximumLines) htmlMode=\(htmlMode.rawValue) spacingAfter=\(spacingAfter)>"
     }
 }

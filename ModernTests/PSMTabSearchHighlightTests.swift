@@ -56,7 +56,7 @@ final class PSMTabSearchHighlightTests: XCTestCase {
     func testRichLines() {
         let line = PSMTabRichLine(text: "<b>api</b> server", scale: 1, bold: false, italic: false, color: nil,
                                   secondary: false, lineBreakMode: .byTruncatingTail, collapsesWhenEmpty: true,
-                                  html: true)
+                                  htmlMode: .HTML)
         let text = PSMTabRichContentRenderer.attributedText(for: line,
                                                             baseFont: NSFont.systemFont(ofSize: 12),
                                                             textColor: .white,

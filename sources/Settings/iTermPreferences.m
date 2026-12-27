@@ -233,7 +233,8 @@ NSString *const kPreferenceKeyDefaultToolbeltWidth = @"Default Toolbelt Width";
 NSString *const kPreferenceKeySizeChangesAffectProfile = @"Size Changes Affect Profile";
 NSString *const kPreferenceKeyActions = @"Actions";
 NSString *const kPreferenceKeySnippets = @"Snippets";
-NSString *const kPreferenceKeyHTMLTabTitles = @"HTMLTabTitles";
+NSString *const kPreferenceKeyHTMLTabTitles = @"HTMLTabTitles";  // Deprecated
+NSString *const kPreferenceKeyTabTitleHTMLMode = @"TabTitleHTMLMode";
 NSString *const kPreferenceKeyShowTabSwitcherWhenCyclingTabs = @"ShowTabSwitcherWhenCyclingTabs";
 NSString *const kPreferenceKeyDisableTransparencyForKeyWindow = @"DisableTransparencyForKeyWindow";
 NSString *const kPreferenceKeyNeverBlockSystemShutdown = @"NeverBlockSystemShutdown";
@@ -963,7 +964,8 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
                   kPreferenceKeyLeftTabBarWidth: @150,
                   kPreferenceKeyDefaultToolbeltWidth: @250,
                   kPreferenceKeySizeChangesAffectProfile: @NO,
-                  kPreferenceKeyHTMLTabTitles: @NO,
+                  kPreferenceKeyHTMLTabTitles: @NO,  // Deprecated
+                  kPreferenceKeyTabTitleHTMLMode: @(PSMHTMLTitleModePlainText),
                   kPreferenceKeyShowTabSwitcherWhenCyclingTabs: @NO,
 
                   kPreferenceKeyDisableTransparencyForKeyWindow: @NO,
@@ -1051,6 +1053,7 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
                   kPreferenceKeyRightControlRemapping: BLOCK(computedRightControlRemapping),
                   kPreferenceKeyWindowPlacement: BLOCK(computedWindowPlacement),
                   kPreferenceKeyHideTabBar: BLOCK(computedHideTabBar),
+                  kPreferenceKeyTabTitleHTMLMode: BLOCK(computedTabTitleHTMLMode),
                   };
     }
     return dict;
@@ -1324,6 +1327,19 @@ static void iTermPreferencesRefreshFastCachesForKey(NSString *key);
     }
 
     return [self defaultObjectForKey:kPreferenceKeyTabsHaveCloseButton];
+}
+
+// Before the mode, a checkbox turned HTML on for every title.
++ (NSNumber *)computedTabTitleHTMLMode {
+    NSNumber *value = [[iTermUserDefaults userDefaults] objectForKey:kPreferenceKeyTabTitleHTMLMode];
+    if (value) {
+        return value;
+    }
+    NSNumber *legacy = [[iTermUserDefaults userDefaults] objectForKey:kPreferenceKeyHTMLTabTitles];
+    if (legacy) {
+        return legacy.boolValue ? @(PSMHTMLTitleModeHTML) : @(PSMHTMLTitleModePlainText);
+    }
+    return [self defaultObjectForKey:kPreferenceKeyTabTitleHTMLMode];
 }
 
 + (NSNumber *)computedUseMetal {

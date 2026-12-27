@@ -14,6 +14,17 @@ typedef NS_ENUM(int, PSMTabBarOrientation) {
     PSMTabBarVerticalOrientation
 };
 
+// How titles are read. Stored as an integer setting, so don't renumber.
+typedef NS_ENUM(NSInteger, PSMHTMLTitleMode) {
+    // Every title is shown as written.
+    PSMHTMLTitleModePlainText = 0,
+    // Every title is lightweight HTML.
+    PSMHTMLTitleModeHTML = 1,
+    // Text between <html> and </html> is lightweight HTML; the rest is shown
+    // as written.
+    PSMHTMLTitleModeAutoDetect = 2
+};
+
 /// Protocol for looking up fonts for Private Use Area code points.
 /// This allows different PUA ranges to use different fonts (e.g., nerd font bundles).
 @protocol PSMPUAFontProvider <NSObject>
@@ -28,7 +39,7 @@ typedef NS_ENUM(int, PSMTabBarOrientation) {
 @property (nullable, nonatomic, strong) NSImage *graphic;
 @property (nonatomic) PSMTabBarOrientation orientation;
 @property (nonatomic) CGFloat fontSize;
-@property (nonatomic) BOOL parseHTML;
+@property (nonatomic) PSMHTMLTitleMode htmlMode;
 @property (nullable, nonatomic, weak) id<PSMPUAFontProvider> puaFontProvider;
 
 - (instancetype)initWithTitle:(NSString *)title
@@ -37,7 +48,7 @@ typedef NS_ENUM(int, PSMTabBarOrientation) {
                       graphic:(nullable NSImage *)graphic
                   orientation:(PSMTabBarOrientation)orientation
                      fontSize:(CGFloat)fontSize
-                    parseHTML:(BOOL)parseHTML
+                     htmlMode:(PSMHTMLTitleMode)htmlMode
               puaFontProvider:(nullable id<PSMPUAFontProvider>)puaFontProvider NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 @end
@@ -59,12 +70,12 @@ NSAttributedString *PSMApplyPUAFonts(NSAttributedString *attributedString,
 /// provider. Uses the same scan (first 256 UTF-16 units, surrogate-aware) as
 /// PSMApplyPUAFonts so the fingerprint matches what actually renders.
 ///
-/// Pass `parseHTML` matching the render path: when set, the string is decoded
-/// with the same +newAttributedStringWithHTML: the renderer uses before scanning,
-/// so the fingerprint sees the same code points PSMApplyPUAFonts does (the
-/// renderer applies PUA fonts to the decoded text, not the raw markup).
+/// Pass the `htmlMode` the renderer uses: the string is decoded the same way
+/// before scanning, so the fingerprint sees the same code points
+/// PSMApplyPUAFonts does (the renderer applies PUA fonts to the decoded text,
+/// not the raw markup).
 NSArray<NSFont *> *PSMResolvedPUAFonts(NSString *string,
-                                       BOOL parseHTML,
+                                       PSMHTMLTitleMode htmlMode,
                                        id<PSMPUAFontProvider> _Nullable provider);
 
 @interface PSMCachedTitle: NSObject

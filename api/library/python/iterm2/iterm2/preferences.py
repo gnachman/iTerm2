@@ -234,7 +234,13 @@ class PreferenceKey(enum.Enum):
     TEXT_SIZE_CHANGES_AFFECT_PROFILE = SIZE_CHANGES_AFFECT_PROFILE  #: Does increasing/decreasing text size update the backing profile? Takes a boolean.
     ACTIONS = "Actions"  #: Array of dictionaries defining actions.
     SNIPPETS = "Snippets"  #: Array of dictionaries defining snippets.
-    HTML_TAB_TITLES = "HTMLTabTitles"  #: Support basic HTML tags in tab titles
+    #: DEPRECATED - Use TAB_TITLE_HTML_MODE instead.
+    HTML_TAB_TITLES = "HTMLTabTitles"
+    #: When titles are read as basic HTML (<b>, <i>, <u>, <font color>).
+    #: Takes an integer. 0=Never: titles are shown as written. 1=Always:
+    #: every title is HTML. 2=Only text between <html> and </html> is HTML;
+    #: the rest of the title is shown as written.
+    TAB_TITLE_HTML_MODE = "TabTitleHTMLMode"
     #: Force key window to be opaque?
     DISABLE_TRANSPARENCY_FOR_KEY_WINDOW = "DisableTransparencyForKeyWindow"
 

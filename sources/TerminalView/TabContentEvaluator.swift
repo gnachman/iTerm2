@@ -71,13 +71,13 @@ final class TabContentEvaluator: NSObject {
             // whose format changed stay in reusable and are invalidated below.
             if let existing = reusable[line.slotIdentifier],
                existing.line.format == line.format,
-               existing.line.style.html == line.style.html {
+               existing.line.htmlMode == line.htmlMode {
                 reusable.removeValue(forKey: line.slotIdentifier)
                 newEntries.append(Entry(line: line, segments: existing.segments))
                 continue
             }
             let segments = TabContentSegment.split(line.format).map {
-                (kind: $0.kind, swiftyString: makeSwiftyString($0.source, html: line.style.html))
+                (kind: $0.kind, swiftyString: makeSwiftyString($0.source, html: line.htmlMode == .HTML))
             }
             newEntries.append(Entry(line: line, segments: segments))
         }
@@ -209,6 +209,9 @@ final class TabContentConfiguration: NSObject {
     let overrides: NSDictionary?
     // The profile's KEY_SUBTITLE, which the subtitle line shows.
     let subtitleFormat: String
+    // The global tab title setting, which lines with .tabTitles markup
+    // follow. Part of the configuration so a change to it reloads tabs.
+    let tabTitleHTMLMode: PSMHTMLTitleMode
 
     // The profile keys a configuration is made from. A window keeps a copy
     // of these so it still has them if its profile is deleted.
@@ -222,13 +225,15 @@ final class TabContentConfiguration: NSObject {
                                                         layout: .defaultLayout,
                                                         lineLimit: nil,
                                                         overrides: nil,
-                                                        subtitleFormat: "")
+                                                        subtitleFormat: "",
+                                                        tabTitleHTMLMode: .plainText)
 
     init(enabled: Bool,
          layout: TabContentLayout,
          lineLimit: Int?,
          overrides: NSDictionary?,
-         subtitleFormat: String) {
+         subtitleFormat: String,
+         tabTitleHTMLMode: PSMHTMLTitleMode) {
         self.enabled = enabled
         self.layout = layout
         if let lineLimit, lineLimit > 0 {
@@ -238,6 +243,7 @@ final class TabContentConfiguration: NSObject {
         }
         self.overrides = overrides
         self.subtitleFormat = subtitleFormat
+        self.tabTitleHTMLMode = tabTitleHTMLMode
     }
 
     @objc(initWithProfile:)
@@ -248,7 +254,8 @@ final class TabContentConfiguration: NSObject {
                                                                                         inProfile: profile)),
                   lineLimit: iTermProfilePreferences.integer(forKey: KEY_TAB_CONTENT_MAXIMUM_LINES, inProfile: profile),
                   overrides: overrides,
-                  subtitleFormat: iTermProfilePreferences.string(forKey: KEY_SUBTITLE, inProfile: profile) ?? "")
+                  subtitleFormat: iTermProfilePreferences.string(forKey: KEY_SUBTITLE, inProfile: profile) ?? "",
+                  tabTitleHTMLMode: iTermPreferences.tabTitleHTMLMode)
     }
 
     // The layout cut to the line limit: what tabs and collapsed groups'
@@ -265,7 +272,8 @@ final class TabContentConfiguration: NSObject {
     var resolvedLines: [ResolvedTabContentLine] {
         return TabContentResolver.resolve(layout: limitedLayout,
                                           overrides: overrides,
-                                          profileSubtitleFormat: subtitleFormat)
+                                          profileSubtitleFormat: subtitleFormat,
+                                          tabTitleHTMLMode: tabTitleHTMLMode)
     }
 
     // The minimum tab cell height at the font size the tab style draws at,
@@ -302,7 +310,8 @@ final class TabContentConfiguration: NSObject {
             layout == other.layout &&
             lineLimit == other.lineLimit &&
             (overrides ?? [:]).isEqual(other.overrides ?? [:]) &&
-            subtitleFormat == other.subtitleFormat
+            subtitleFormat == other.subtitleFormat &&
+            tabTitleHTMLMode == other.tabTitleHTMLMode
     }
 
     override var hash: Int {
