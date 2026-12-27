@@ -943,8 +943,8 @@ def run_watched(args, command, lock):
             proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=slave[0], stderr=slave[0],
                                     start_new_session=True, env=env)
         except BaseException:
-            close_slave()
             os.close(master)
+            close_slave()
             raise
         fd = master
     else:
@@ -973,11 +973,11 @@ def run_watched(args, command, lock):
             pass
         raise
     finally:
-        close_slave()
         if master is not None:
             os.close(master)
         elif proc.stdout is not None:
             proc.stdout.close()
+        close_slave()
         if args.pgid_file:
             try:
                 os.remove(args.pgid_file)
