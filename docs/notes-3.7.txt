@@ -133,6 +133,11 @@ Bug Fixes:
   with a floating pane in front of a zoomed pane
   zoomed the floating pane. It now unzooms the
   zoomed pane.
+- In tmux integration, after attaching to a
+  window with a zoomed pane, the pane could show
+  lines from before a clear, and its cursor
+  could be on the wrong line, so new output
+  appeared away from the prompt. Fixed.
 - it2 session set-var --peer-name reported
   success when it set a workgroup browser’s URL
   to something the browser can’t show, such as

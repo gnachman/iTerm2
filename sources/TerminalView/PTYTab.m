@@ -5927,6 +5927,15 @@ static NSString *const PTYTabParseTreeRightExtraKey = @"iTerm2RightExtra";
     theTab->visibleParseTree_ = visibleParseTree;
     // Before the tab is added: a window with only floats takes its size from here.
     theTab->_tmuxFloatParseTree = parseTree;
+    // A float zoomed in a window that stays zoomed was restored at its zoomed size. Place it at
+    // that size from the start, as the zoom will, rather than shrink it and grow it again.
+    NSDictionary *const zoomedFloatPlacementTree =
+        [iTermTmuxZoomedFloat placementTreeForOpeningWithVisibleParseTree:visibleParseTree parseTree:parseTree];
+    if (zoomedFloatPlacementTree) {
+        DLog(@"Open tmux window %d with its float zoomed", tmuxWindow);
+        theTab->_tmuxVisibleFloatParseTree = zoomedFloatPlacementTree;
+        theTab->_tmuxZoomedFloatPane = @([iTermTmuxZoomedFloat zoomedPaneInPlacementTree:zoomedFloatPlacementTree]);
+    }
 
     if (parseTree[kLayoutDictTabIndex]) {
         // Add tab at a specified index.

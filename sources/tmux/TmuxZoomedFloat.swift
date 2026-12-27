@@ -36,6 +36,20 @@ final class TmuxZoomedFloat: NSObject {
         return result
     }
 
+    /// Like `placementTree(visibleParseTree:parseTree:)`, for a window being opened, which opens
+    /// unzoomed: nil unless the window stays zoomed. The zoomed float's session is restored at its
+    /// zoomed size then, and placing it by this tree keeps that size.
+    @objc(placementTreeForOpeningWithVisibleParseTree:parseTree:)
+    static func placementTreeForOpening(visibleParseTree: NSDictionary?, parseTree: NSDictionary?) -> NSDictionary? {
+        guard let tree = placementTree(visibleParseTree: visibleParseTree, parseTree: parseTree),
+              let leaf = floats(of: tree).first,
+              let state = leaf[kLayoutDictStateKey as Any] as? NSDictionary,
+              (state[kTmuxWindowOpenerStateZoomed as Any] as? NSNumber)?.boolValue == true else {
+            return nil
+        }
+        return tree
+    }
+
     /// The zoomed float's tmux pane in a tree from `placementTree(visibleParseTree:parseTree:)`.
     @objc(zoomedPaneInPlacementTree:)
     static func zoomedPane(placementTree: NSDictionary) -> Int32 {

@@ -2024,6 +2024,22 @@ ITERM_WEAKLY_REFERENCEABLE
         [aSession setSessionSpecificProfileValues:@{ KEY_SESSION_HOTKEY: shortcutDictionary }];
     }
 
+    // tmux captured the screen and cursor at the pane's size in tmux, which differs from its cell
+    // in the layout when a zoomed window opens unzoomed. Restore them at tmux's size. If the
+    // window stays zoomed, the zoom gives the pane that size, so keep it rather than shrink it to
+    // its cell and grow it again, which would rewrap it and bring back lines tmux cleared.
+    // Otherwise tmux unzooms the window and the pane shrinks in tmux too, so fit it to its cell.
+    const VT100GridSize cellSize = aSession.screen.size;
+    const VT100GridSize tmuxCaptureSize = [PTYSession tmuxCaptureSizeFromState:state];
+    const BOOL restoreAtTmuxCaptureSize = (tmuxCaptureSize.width > 0 &&
+                                           !VT100GridSizeEquals(tmuxCaptureSize, cellSize));
+    const BOOL fitToCellAfterRestoring = restoreAtTmuxCaptureSize && ![state[kTmuxWindowOpenerStateZoomed] boolValue];
+    if (restoreAtTmuxCaptureSize) {
+        DLog(@"Restore tmux pane %@ at %@ (cell is %@, fit to it afterwards: %@)", @(aSession.tmuxPane),
+             VT100GridSizeDescription(tmuxCaptureSize), VT100GridSizeDescription(cellSize),
+             @(fitToCellAfterRestoring));
+        [aSession setSize:tmuxCaptureSize];
+    }
     [aSession.screen performBlockWithJoinedThreads:^(VT100Terminal *terminal, VT100ScreenMutableState *mutableState, id<VT100ScreenDelegate> delegate) {
         TmuxHistory *history = [arrangement objectForKey:SESSION_ARRANGEMENT_TMUX_HISTORY];
         if (history) {
@@ -2217,6 +2233,9 @@ ITERM_WEAKLY_REFERENCEABLE
     }
     if (state) {
         [aSession setTmuxState:state];
+    }
+    if (fitToCellAfterRestoring) {
+        [aSession setSize:cellSize];
     }
     NSDictionary *liveArrangement = arrangement[SESSION_ARRANGEMENT_LIVE_SESSION];
     if (liveArrangement) {

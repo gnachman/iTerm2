@@ -8647,8 +8647,10 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     // TODO(externalAttributes): Add support for external attributes here. This is only used by tmux at the moment.
     iTermMetadata metadata;
     iTermMetadataInit(&metadata, now, NO, nil, iTermLineAttributeSingleWidth);
+    screen_char_t emptyLine = { 0 };
     for (NSData *chars in history.data) {
-        screen_char_t *line = (screen_char_t *) [chars bytes];
+        // An empty line's data has no bytes, and -appendLine: needs a buffer even for no cells.
+        screen_char_t *line = chars.length ? (screen_char_t *)chars.bytes : &emptyLine;
         const int len = [chars length] / sizeof(screen_char_t);
         screen_char_t continuation;
         if (len) {
@@ -8886,8 +8888,7 @@ static BOOL VT100ScreenCrossesBigFileDownloadThreshold(NSInteger sizeBefore, NSI
     [self.tmuxScrolledLines setCountFromFormatValue:[NSString castFrom:state[kStateDictHistoryScrolled]]
                                           screenTop:self.screenTopAbsLine
                                          loadedSize:self.primaryGrid.size
-                                           tmuxSize:tmuxSize
-                                             zoomed:!inAltScreen && [state[kTmuxWindowOpenerStateZoomed] boolValue]];
+                                           tmuxSize:tmuxSize];
 
     NSData *pendingOutput = state[kTmuxWindowOpenerStatePendingOutput];
     if (pendingOutput && pendingOutput.length) {
