@@ -15471,9 +15471,9 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 
 - (BOOL)textViewIsMaximized {
     if ([_delegate sessionIsFloating:self]) {
-        // A float is maximized on its own, within the floats. A float shown over a maximized tiled
-        // pane is not.
-        return self.floatingPane.isMaximized;
+        // A float is maximized on its own, within the floats, or zoomed by tmux. A float shown over
+        // a maximized tiled pane is not.
+        return self.floatingPane.showsAsMaximized;
     }
     return [_delegate hasMaximizedPane];
 }

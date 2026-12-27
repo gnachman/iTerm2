@@ -33,6 +33,7 @@ NSString *kLayoutDictMaximumPixelHeightKey = @"max-px-height";
 NSString *kLayoutDictWindowPaneKey = @"window-pane";
 NSString *kLayoutDictFloatingPanesKey = @"floating-panes";
 NSString *kLayoutDictZIndexKey = @"z-index";
+NSString *kLayoutDictActiveKey = @"active";
 NSString *kLayoutDictHistoryKey = @"history";
 NSString *kLayoutDictAltHistoryKey = @"alt-history";
 NSString *kLayoutDictStateKey = @"state";

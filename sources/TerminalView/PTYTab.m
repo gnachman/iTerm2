@@ -226,6 +226,9 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
     NSDictionary *_tmuxVisibleFloatParseTree;
     // While zoomed: the tiled pane tmux zoomed, which is not the active session when a float is.
     PTYSession *_tmuxZoomedSession;
+    // While tmux has zoomed a float: its pane. It covers the tiled panes, so no tiled pane is
+    // maximized and _tmuxZoomedSession is nil. nil otherwise.
+    NSNumber *_tmuxZoomedFloatPane;
     NSMutableArray<PTYSession *> *_tmuxSessionsBecomingFloats;
     // What has happened in the hidden floats, shown on the hidden-floats indicator.
     iTermHiddenFloatingPanesActivity _hiddenFloatingPanesActivity;
@@ -1456,11 +1459,12 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 
 - (void)setActiveSessionPreservingMaximization:(PTYSession *)session {
     DLog(@"%@", session);
-    BOOL maximize = NO;
-    if (isMaximized_ && self.activeSession.isTmuxClient) {
+    // Not the active session, which can be a float over the zoomed pane.
+    PTYSession *const zoomedSession = [self sessionToMaximize];
+    const BOOL maximize = [self shouldMoveTmuxZoomFromSession:zoomedSession toSession:session];
+    if (maximize) {
         DLog(@"Set maximize to YES");
-        maximize = YES;
-        [self.activeSession toggleTmuxZoom];
+        [zoomedSession toggleTmuxZoom];
     }
     // A float stays visible over the maximized pane, so it is activated where it is. Swapping its
     // view into root_ would pull it into the tiled layout.
@@ -1524,14 +1528,16 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
 }
 
 - (void)unmaximizeTemporarilyAndActivate:(PTYSession *(^)(void))sessionPicker {
-    BOOL maximize = NO;
-    if (isMaximized_ && self.activeSession.isTmuxClient) {
-        DLog(@"Set maximize to YES");
-        maximize = YES;
-        [self.activeSession toggleTmuxZoom];
-    }
+    // Toggling zoom only sends tmux a command, so picking first sees the same state.
     PTYSession *session = sessionPicker();
     DLog(@"%@", session);
+    // Not the active session, which can be a float over the zoomed pane.
+    PTYSession *const zoomedSession = [self sessionToMaximize];
+    const BOOL maximize = [self shouldMoveTmuxZoomFromSession:zoomedSession toSession:session];
+    if (maximize) {
+        DLog(@"Set maximize to YES");
+        [zoomedSession toggleTmuxZoom];
+    }
     if (session) {
         if (isMaximized_ && ![self sessionIsFloating:session]) {
             [root_ replaceSubview:[[root_ subviews] objectAtIndex:0]
@@ -7185,6 +7191,14 @@ typedef struct {
     if (zoomed) {
         shouldZoom = zoomed.boolValue;
     }
+    // When tmux zooms a float, it covers the window in front of the tiled panes, which stay as
+    // they are behind it. No tiled pane is maximized.
+    NSDictionary *const zoomedFloatPlacementTree =
+        shouldZoom ? [iTermTmuxZoomedFloat placementTreeForVisibleParseTree:visibleParseTree parseTree:parseTree] : nil;
+    if (zoomedFloatPlacementTree) {
+        DLog(@"tmux zoomed a float");
+        shouldZoom = NO;
+    }
     PTYSession *const zoomedSession = shouldZoom ? [self tmuxZoomedSessionInVisibleParseTree:visibleParseTree] : nil;
     if (zoomedSession && zoomedSession != activeSession_ && ![self sessionIsFloating:activeSession_]) {
         // tmux zooms its active pane, but this tab may not know which pane that is yet, as right
@@ -7246,9 +7260,24 @@ typedef struct {
     }
     _tmuxFloatParseTree = untweakedParseTree;
     // While zoomed, the visible layout has the zoomed pane and the floats that show over zoom.
-    _tmuxVisibleFloatParseTree = isMaximized_ ? visibleParseTree : nil;
+    _tmuxVisibleFloatParseTree = isMaximized_ ? visibleParseTree : zoomedFloatPlacementTree;
+    _tmuxZoomedFloatPane = zoomedFloatPlacementTree ?
+        @([iTermTmuxZoomedFloat zoomedPaneInPlacementTree:zoomedFloatPlacementTree]) : nil;
     [self reconcileTmuxFloatingPanesAdopting:_tmuxSessionsBecomingFloats tmuxController:tmuxController];
     _tmuxSessionsBecomingFloats = nil;
+    PTYSession *const zoomedFloat = [self tmuxZoomedFloat];
+    if (zoomedFloat && ![self sessionIsFloating:activeSession_]) {
+        // The zoomed float covers the active tiled pane, as right after attaching to a window
+        // whose float is zoomed. Follow tmux to its active float: the zoomed one, or one it shows
+        // in front. tmux already has it selected, so don't tell it.
+        NSNumber *const activePane = [iTermTmuxZoomedFloat activeFloatPaneInParseTree:zoomedFloatPlacementTree];
+        PTYSession *const session = (activePane ? [PTYTab sessionShowingTmuxPane:activePane.intValue
+                                                                   amongSessions:self.floatingSessions] : nil) ?: zoomedFloat;
+        DLog(@"Make float %@ active in place of %@", session, activeSession_);
+        [tmuxController suppressActivityChanges:^{
+            [self setActiveSession:session];
+        }];
+    }
     [realParentWindow_ tabDidChangeTmuxLayout:self];
 }
 
@@ -7366,8 +7395,14 @@ typedef struct {
         [self updateFloatingPaneVisibility];
     }
     BOOL bordersChanged = NO;
+    // A zoomed float covers the tiled panes' title bars with its own, if they have them.
+    const BOOL tiledPanesShowTitles = [[self tiledSessions].firstObject.view showTitle];
     for (iTermFloatingPaneView *pane in _floatingPanes) {
-        const BOOL borderless = [tmuxController_ paneIsBorderless:[PTYTab tmuxLayoutPaneForSession:[self sessionForSessionView:pane.sessionView]]];
+        const int wp = [PTYTab tmuxLayoutPaneForSession:[self sessionForSessionView:pane.sessionView]];
+        pane.isZoomedByTmux = (_tmuxZoomedFloatPane && _tmuxZoomedFloatPane.intValue == wp);
+        // tmux draws no border around a zoomed float: it fills the window.
+        const BOOL borderless = ([tmuxController_ paneIsBorderless:wp] ||
+                                 (pane.isZoomedByTmux && !tiledPanesShowTitles));
         if (pane.isBorderless != borderless) {
             pane.isBorderless = borderless;
             bordersChanged = YES;
@@ -7399,6 +7434,12 @@ typedef struct {
         [session.textview requestDelegateRedraw];
         [pane updateTitleBarToggle];
     }
+}
+
+// The float tmux zoomed, or nil.
+- (PTYSession *)tmuxZoomedFloat {
+    return _tmuxZoomedFloatPane ? [PTYTab sessionShowingTmuxPane:_tmuxZoomedFloatPane.intValue
+                                                    amongSessions:self.floatingSessions] : nil;
 }
 
 - (void)tmuxPaneBordersDidChange {
@@ -9778,7 +9819,13 @@ typedef struct {
         return;
     }
     if (session.isTmuxClient) {
-        [session toggleTmuxZoom];
+        // A float can be active in front of the zoomed pane, tiled or floating. Toggling then
+        // unzooms that pane: zooming the float would cover the window with it.
+        PTYSession *target = session;
+        if ([self sessionIsFloating:session]) {
+            target = isMaximized_ ? [self sessionToMaximize] : ([self tmuxZoomedFloat] ?: session);
+        }
+        [target toggleTmuxZoom];
     } else if ([self hasMaximizedPane]) {
         [self unmaximize];
     } else {

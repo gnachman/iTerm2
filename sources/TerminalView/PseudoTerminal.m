@@ -19672,6 +19672,11 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 
 - (void)tabDidChangeTmuxLayout:(PTYTab *)tab {
     [self setWindowTitle];
+    if (tab == self.currentTab && [[iTermController sharedInstance] currentTerminal] == self) {
+        // tmux zooms and unzooms in a layout change, after Maximize Pane has already updated
+        // its menu item.
+        [[iTermApplication.sharedApplication delegate] updateMaximizePaneMenuItem];
+    }
 }
 
 - (void)tabRemoveTab:(PTYTab *)tab {

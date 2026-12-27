@@ -125,6 +125,14 @@ Bug Fixes:
 - In the Minimal theme with tabs on the right,
   the line between the tab bar and the terminal
   was drawn on the tab bar’s far side. Fixed.
+- In tmux integration, zooming a tmux floating
+  pane showed another pane maximized instead,
+  and what you typed went to the hidden floating
+  pane. The floating pane now fills the tab.
+- In tmux integration, toggling maximization
+  with a floating pane in front of a zoomed pane
+  zoomed the floating pane. It now unzooms the
+  zoomed pane.
 - it2 session set-var --peer-name reported
   success when it set a workgroup browser’s URL
   to something the browser can’t show, such as
