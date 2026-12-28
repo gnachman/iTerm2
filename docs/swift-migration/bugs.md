@@ -109,7 +109,11 @@ Fixed 2026-12-12 (“Make the attributed string builder tests independent of tes
   outside the queue from 05:30 to 06:26, using a whole core and writing a
   log of over 1 GB, until the author found and killed it.
 - **Meanwhile:** after stopping a job whose script starts sessions, look
-  for processes whose paths are in the lane.
+  for processes whose paths are in the lane. Since 2026-12-28 mutations
+  run in `mutation_run.py`, which passes the stop on: its test run's
+  `suite_guard.py` kills xcodebuild's group and the test hosts, and the
+  tool kills what is left after 30 seconds (its unit test stops a job
+  whose xcodebuild hangs and checks that the hung process is gone).
 - **Found:** 2026-12-11, by the author of `iTermSwipeTracker`.
 
 ## Nullability reports that failed the closing checks of 2026-12-11
@@ -2960,8 +2964,11 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   passed or failed on its merits.
 - **Meanwhile:** read the test counts before judging a status 124: a run
   whose counts are whole stalled at teardown and names no unit. Mutation
-  drivers use `xcodebuild test-without-building` with a `-destination`,
-  or a short `RUN_TESTS_STALL_SECONDS`, so as not to hold the queue.
+  runs use `mutation_run.py`, which stops xcodebuild 30 seconds after the
+  top-level suite has reported and keeps the results, with a note in its
+  record; its first real run, on 2026-12-28, met one such stall (14 of 18
+  tests failing under one mutation; the host had exited and xcodebuild
+  printed nothing more for 150 seconds).
 - **Found:** 2026-12-28, by the orchestrator, from the baseline's log and
   the authors' reports.
 - **Seen again:** the closing checks of 2026-12-28 (05:52 to 07:36 on

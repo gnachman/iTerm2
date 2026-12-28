@@ -893,7 +893,7 @@ heavy job is a whole-suite run, any suite run under a sanitizer, a full or
   with load averages of 88 to 177. A job is exclusive, running alone,
   unless it is started with `--shared`, which authors and reviewers use
   for builds and targeted test runs in their own lanes (and scripts that
-  run only those, such as a mutation driver) and nothing else; shared
+  run only those, such as `mutation_run.py`) and nothing else; shared
   jobs run two at a time at night (`SWIFT_MIGRATION_NIGHTLY=1`) and one
   at a time by day, two of one lane never together, and an exclusive
   job waits for running shared ones while nothing queued behind it
@@ -1106,8 +1106,9 @@ Give it:
 - What it runs (the owner, 2026-12-10 and 2026-12-15; decisions.md):
   only a plain build (`tools/build.sh`) and the unit's tests with the
   nullability sanitizer (`tools/run_tests.expect -nullability <tests>`,
-  ending in `Verdict: PASS`), plus the mutation runs and snapshots
-  its path calls for, each started with `build_queue.py start --shared --` and
+  ending in `Verdict: PASS`), plus the mutation runs
+  (`tools/swift_migration/mutation_run.py`, [lifecycle.md §3](lifecycle.md))
+  and snapshots its path calls for, each started with `build_queue.py start --shared --` and
   waited for with `build_queue.py wait JOB` in the foreground, repeated
   while it exits 86, never by ending its turn to wait for a notification
   (section 3, "Heavy jobs and the machine"); a job it must end, a
@@ -1127,8 +1128,8 @@ Give it:
   ([translation-rules.md §9](translation-rules.md)), the
   commands it ran with their results (for a project-file change, the
   exact `pbxproj_swap.py` command, which you give to `batch_gate.py save
-  --swap`), the proposed commit message with its trailer, and anything it
-  was unsure about.
+  --swap`), the proposed commit message with its trailer, the mutation
+  record's path and verdict line, and anything it was unsure about.
 The standing instructions are in the agent definition
 (`.claude/agents/migration-author.md`). Send findings back verbatim.
 
