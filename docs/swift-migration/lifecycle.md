@@ -669,7 +669,9 @@ compiles no Swift, as iTerm2Shared does not.
 The author runs it in its lane, so that the port builds and is tested
 there. The orchestrator takes that change with the port (`collect
 --to-index --allow-project`) if no other port landed in between, and
-otherwise runs the swap again in its own checkout and stages it. Either
+otherwise runs the swap again in its own checkout and stages it; the
+tool derives each new identifier from the file name and the target, so
+the swap made again writes the same lines as the author's. Either
 way the swap is staged before the gate runs, so the tree gated is the tree
 committed. Every unit is then gated and committed by
 `tools/swift_migration/batch_gate.py`, as a batch or a batch of one, from

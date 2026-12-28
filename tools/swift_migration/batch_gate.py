@@ -11,8 +11,7 @@ its own commit.
 
 Why a tool. The orchestrator's index holds every staged unit's change at
 once, so a file two units change (the bridging header, which most ports
-edit, and the project file) holds both units' hunks there, and
-pbxproj_swap.py chooses fresh identifiers at random on every run. A
+edit, and the project file) holds both units' hunks there. A
 batch therefore cannot be gated with `lane_clone.py acquire
 --apply-staged` or committed by pathspec. This tool builds every unit's
 step from that unit's own saved patch in a temporary index, makes each
@@ -472,7 +471,8 @@ def sha256(path):
 
 def checked_paths(rec):
     """The paths that show where a unit's change is: all of its paths but
-    the project file, whose identifiers differ on every swap, and its
+    the project file, which most units change and whose staged lines need
+    not be the patch's (a swap unit's are made again by its swap), and its
     left-out paths, which never land."""
     return [p for p in rec['paths'] if p != PROJECT and p not in rec['left_out']]
 

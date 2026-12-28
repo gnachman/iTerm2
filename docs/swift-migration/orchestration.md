@@ -518,12 +518,13 @@ of every kind and path, ports and bug fixes alike. The tool is
 - *Why a tool, and what it guarantees.* Your index holds every staged
   unit's change at once, so a file two units change (the bridging header,
   which most ports edit, and the project file) holds both units' hunks
-  there, and `pbxproj_swap.py` chooses its identifiers at random on every
-  run. `batch_gate.py` therefore builds each unit's step from that unit's
+  there. `batch_gate.py` therefore builds each unit's step from that unit's
   own saved patch, in a temporary index, makes each project-file swap
   again on a copy, records a tree per unit, and commits each unit from its
   tree: each commit holds exactly what its unit's commit would hold alone,
-  and the last commit's tree is the tree gated. It touches your index,
+  and the last commit's tree is the tree gated. `pbxproj_swap.py` derives
+  its new identifiers from the file names and targets, so a swap made
+  again, and an assembly made again, gives the same bytes. It touches your index,
   your working tree and HEAD only in `land`, `abandon`, `cleanup`,
   `replace` and `drop`; it refuses, changing nothing, when a precondition
   fails, and it never overwrites a change in your working tree that your
