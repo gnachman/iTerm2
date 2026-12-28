@@ -8574,6 +8574,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     // doesn't keep going in the background.
     [[[self currentSession] textview] aboutToHide];
     [self.currentTab willDeselectTab];
+    [self forgetFocusInTabLeftByTabView:tabView];
 
     if ([[autocompleteView window] isVisible]) {
         [autocompleteView close];

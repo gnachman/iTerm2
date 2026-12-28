@@ -138,6 +138,9 @@ Bug Fixes:
   lines from before a clear, and its cursor
   could be on the wrong line, so new output
   appeared away from the prompt. Fixed.
+- In tmux integration, after attaching, a
+  zoomed floating pane in a background tab was
+  unzoomed when you switched to its tab. Fixed.
 - it2 session set-var --peer-name reported
   success when it set a workgroup browser’s URL
   to something the browser can’t show, such as
