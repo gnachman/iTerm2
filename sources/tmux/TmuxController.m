@@ -202,6 +202,9 @@ static const NSTimeInterval kTmuxServerLocalityRetryWindow = 10;
     BOOL _manualOpenRequested;
     BOOL _allInitialWindowsAdded;
     BOOL _haveOpenedInitialWindows;
+    // From the initial list-windows of an attach (or a change of session) until its windows have
+    // all opened.
+    BOOL _openingInitialWindows;
     // Adopts the workgroups already on the server once the initial windows are open.
     iTermTmuxWorkgroupAttacher *_workgroupAttacher;
     // Windows holding parked workgroup peers. tmux never reuses a window ID, so entries for closed
@@ -848,6 +851,7 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
         DLog(@"Consider record %@", record);
         const int wid = [self windowIdFromString:[doc valueInRecord:record forField:@"window_id"]];
         [self didLearnLayout:[doc valueInRecord:record forField:@"window_layout"] forWindow:wid];
+        [self updateTmuxCurrentWindowFromDoc:doc record:record windowId:wid];
         if ([self recordParkedWindowFromDoc:doc record:record windowId:wid]) {
             DLog(@"Don't open window %d because it holds a parked workgroup peer.", wid);
             continue;
@@ -891,6 +895,7 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
     } else if (haveHidden) {
         [[iTermNotificationController sharedInstance] notify:NSLocalizedStringWithDefaultValue(@"TmuxController.SomeWindowsHiddenTitle", nil, [NSBundle mainBundle], @"Some tmux windows were hidden.", @"Notification title shown when some tmux windows were hidden") withDescription:NSLocalizedStringWithDefaultValue(@"TmuxController.UseDashboardDescription", nil, [NSBundle mainBundle], @"Use the tmux dashboard to select which to open.", @"Notification body directing the user to the tmux dashboard to choose which windows to open")];
     }
+    _openingInitialWindows = YES;
     for (NSArray *record in windowsToOpen) {
         DLog(@"Open window %@", record);
         int wid = [self windowIdFromString:[doc valueInRecord:record forField:@"window_id"]];
@@ -4521,6 +4526,12 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
         _ignoreWindowChangeNotificationCount--;
         return;
     }
+    [self selectTabOfTmuxWindow:windowID];
+}
+
+// Selects the tab of a window that is current in tmux. tmux already has it current, so this
+// doesn't tell tmux.
+- (void)selectTabOfTmuxWindow:(int)windowID {
     [self suppressActivityChanges:^{
         const BOOL shouldMakeKeyAndOrderFront = [self shouldMakeWindowKeyOnActiveWindowChange];
         PTYTab *tab = [self window:windowID];
@@ -4954,9 +4965,10 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
                                 record:(NSArray *)record
                               windowId:(int)windowId {
     NSString *sessionName = [doc valueInRecord:record forField:@"session_name"];
-    if (![sessionName isEqualToString:self.sessionName]) {
+    NSString *const ourSessionName = self.sessionName;
+    if (!ourSessionName || ![sessionName isEqualToString:ourSessionName]) {
         DLog(@"window_active for @%d describes session %@, not %@. Ignore it.",
-             windowId, sessionName, self.sessionName);
+             windowId, sessionName, ourSessionName);
         return;
     }
     const BOOL active = [[doc valueInRecord:record forField:@"window_active"] isEqualToString:@"1"];
@@ -5147,6 +5159,15 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
 }
 
 - (void)sendInitialWindowsOpenedNotificationIfNeeded {
+    if (_openingInitialWindows) {
+        _openingInitialWindows = NO;
+        // Each window's tab was selected as it opened, leaving the last one selected. Select the
+        // one tmux has current instead.
+        if (_tmuxCurrentWindowID >= 0) {
+            DLog(@"Initial windows are open. Select @%d, tmux's current window.", _tmuxCurrentWindowID);
+            [self selectTabOfTmuxWindow:_tmuxCurrentWindowID];
+        }
+    }
     if (!_haveOpenedInitialWindows) {
         [gateway_.delegate tmuxDidOpenInitialWindows];
         _haveOpenedInitialWindows = YES;
@@ -5235,6 +5256,12 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
     if (detached_ || !gateway_) {
         // Windows can outlive a detach and still become key. There is no tmux to tell.
         DLog(@"Not sending select-window -t %%%d because detached", windowId);
+        return;
+    }
+    if (_openingInitialWindows) {
+        // Tabs are selected as the windows of an attach open, which says nothing about which
+        // window the user wants. tmux's current window is selected once they are all open.
+        DLog(@"Not sending select-window -t @%d because the initial windows are still opening", windowId);
         return;
     }
     // tmux sends no %session-window-changed when the window is already current, so only expect

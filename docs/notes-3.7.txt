@@ -141,6 +141,10 @@ Bug Fixes:
 - In tmux integration, after attaching, a
   zoomed floating pane in a background tab was
   unzoomed when you switched to its tab. Fixed.
+- In tmux integration, attaching selected the
+  tab of the last tmux window and made it tmux’s
+  current window. It now selects the tab of the
+  window that was current in tmux.
 - it2 session set-var --peer-name reported
   success when it set a workgroup browser’s URL
   to something the browser can’t show, such as

@@ -895,4 +895,49 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
                            ["1 1"], "tmux keeps the float zoomed and active")
         XCTAssertEqual(warnings, [])
     }
+
+    // Attaching selects the tab of tmux's current window, not the last one to open, and leaves
+    // tmux's current window alone.
+    func testReattachingSelectsTmuxsCurrentWindow() throws {
+        openTmuxWindowsAsTabs()
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        _ = try server.lines(["new-window", "-t", "s", bash])
+        waitUntil("the second window") {
+            gateway.tmuxController?.session(forWindowPane: 1) != nil
+        }
+        _ = try server.lines(["select-window", "-t", "@0"])
+        try waitUntil("the first window to be current") {
+            try server.lines(["display", "-p", "-t", "s", "#{window_id}"]).first == "@0"
+        }
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        waitUntil("both windows") {
+            again.tmuxController?.session(forWindowPane: 1) != nil
+        }
+        let first = try XCTUnwrap(again.tmuxController?.window(0))
+        let second = try XCTUnwrap(again.tmuxController?.window(1))
+        let term = try XCTUnwrap(first.realParentWindow())
+        XCTAssertTrue(second.realParentWindow() === term, "the windows are tabs of one window")
+        waitUntil("the first window's tab to be selected") {
+            term.currentTab() === first
+        }
+        // tmux answers a client's commands in order, so once this is answered tmux has run any
+        // select-window iTerm2 sent while attaching.
+        var answered = false
+        let reply = TmuxTestReply { _ in answered = true }
+        again.tmuxController?.gateway.sendCommand("display -p x",
+                                                  responseTarget: reply,
+                                                  responseSelector: #selector(TmuxTestReply.handle(_:)))
+        waitUntil("tmux to answer") { answered }
+        try XCTAssertEqual(server.lines(["display", "-p", "-t", "s", "#{window_id}"]), ["@0"],
+                           "tmux's current window is unchanged")
+        XCTAssertEqual(warnings, [])
+    }
 }
