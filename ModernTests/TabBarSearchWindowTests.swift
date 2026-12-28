@@ -136,6 +136,17 @@ final class TabBarSearchWindowTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(bar.insets.top, TabBarSearchController.bandHeight)
     }
 
+    func testTheNewTabButtonOpensATabInThisWindow() throws {
+        fixture.window.contentView?.layoutSubtreeIfNeeded()
+        let button = try XCTUnwrap(fixture.terminal.tabBarSearchController?.newTabButton)
+        XCTAssertTrue(button.isDescendant(of: try tabBar))
+        let count = try XCTUnwrap(fixture.terminal.tabs()).count
+        button.performClick(nil)
+        waitUntil("a tab opened") { [fixture] in
+            fixture?.terminal.tabs()?.count == count + 1
+        }
+    }
+
     // A window takes its tab style when it opens.
     private func reopenInMinimalStyle() throws {
         savedTabStyle = iTermPreferences.int(forKey: kPreferenceKeyTabStyle)

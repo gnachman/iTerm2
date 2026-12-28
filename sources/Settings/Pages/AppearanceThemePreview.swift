@@ -238,7 +238,7 @@ final class AppearanceThemePreview: NSView, SettingsFormCustomView, SettingsForm
         if configuration.tabBarIsVertical {
             let search = TabBarSearchController()
             // Not even Tab reaches them.
-            for control in [search.searchField, search.orderButton, search.sortButton] as [NSControl] {
+            for control in [search.searchField, search.newTabButton, search.orderButton, search.sortButton] as [NSControl] {
                 control.refusesFirstResponder = true
             }
             bar.topAccessoryBandHeight = TabBarSearchController.bandHeight
