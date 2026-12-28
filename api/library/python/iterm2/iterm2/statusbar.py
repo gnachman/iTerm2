@@ -208,7 +208,6 @@ class StatusBarComponent:
         def __init__(self, scale: float, base64_data: str) -> None:
             self.__scale = scale
             self.__data = base64.b64decode(base64_data)
-            print(self.__data)
 
         def to_status_bar_icon(
             self,
