@@ -283,8 +283,14 @@ Do these every time a session begins, before anything else.
       light or full commit's own whole suite is judged and before a
       closing check's failure is judged, to tell a failure the session
       caused from one it inherited. It is not recorded in the ledger by
-      hand: only what the closing checks recorded themselves (a combined
-      run that passed counts) lets a later session skip it.
+      hand: a `whole_suite.sh` run records itself, by the content of the
+      checkout's index, when it built and ran the whole suite on a
+      checkout whose files are its index (a build failure, an
+      interruption or a lock refusal records nothing), so the baseline
+      and each gate's whole suite on its assembled tree count, as does a
+      combined run the closing checks recorded. "The same code" here leaves out the iOS companion app's
+      own files as well as the documents (`closing_ledger.py`'s header,
+      the suite fingerprint; the owner, 2026-12-28).
    6. **Lanes.** `nightly_start.sh` released lanes left held by a dead
       session after the refresh; a free lane is reset to the new `HEAD`
       when it is next acquired. A lane you still hold from before is

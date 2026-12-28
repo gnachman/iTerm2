@@ -27,6 +27,7 @@ ROOT = os.path.realpath(os.path.dirname(os.path.dirname(TOOLS)))
 STUB = '''#!/bin/sh
 printf '%s\\n' "$@" > "$STUB_DIR/args"
 pwd > "$STUB_DIR/pwd"
+printf '%s' "${SWIFT_MIGRATION_RECORD_WHOLE_SUITE-unset}" > "$STUB_DIR/record"
 echo "stand-in pid $$"
 exit "${STUB_STATUS:-0}"
 '''
@@ -81,6 +82,16 @@ class WholeSuiteTests(unittest.TestCase):
         status, out = self.run_script('--no-build-queue')
         self.assertEqual(status, 0, out)
         self.assertEqual(self.read('args'), 'nullability\n--parallel\n--no-build-queue\n')
+
+    def test_the_run_records_its_result_in_the_ledger(self):
+        # sanitizer_tests.sh records a nullability whole suite in the closing checks' ledger only when asked, so
+        # that a later session may skip its starting baseline on the same code; the gate's whole suite and the
+        # baseline both run through this script.
+        for args in ((), ('--no-build-queue',), ('--serial',)):
+            with self.subTest(args=args):
+                status, out = self.run_script(*args, SWIFT_MIGRATION_RECORD_WHOLE_SUITE='')
+                self.assertEqual(status, 0, out)
+                self.assertEqual(self.read('record'), '1')
 
     def test_serial_runs_without_parallel(self):
         status, out = self.run_script('--serial')

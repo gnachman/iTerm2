@@ -310,6 +310,12 @@
 #   Environment:
 #     SIGNED=1      Build signed, as for tools/run_tests.expect. The default is
 #                   unsigned, also as for tools/run_tests.expect.
+#     SWIFT_MIGRATION_RECORD_WHOLE_SUITE=1
+#                   Set by whole_suite.sh: a nullability whole suite (no TEST
+#                   names, no --skip, no --collect) records its result in the
+#                   closing checks' ledger by the content of the checkout's
+#                   index (closing_ledger.py record --worktree), unless the
+#                   checkout's files are not its index.
 #
 # Examples:
 #   tools/swift_migration/sanitizer_tests.sh nullability --probe ModernTests/SanitizerProbeTests
@@ -903,6 +909,40 @@ combined_verdicts() {
 # compile succeeded, so such a run leaves no record. A tree whose state
 # cannot be read (not a git checkout) leaves none either.
 python3 -B "$SAN_HERE/built_tree.py" begin --root "$SAN_ROOT" "$BUILD_DIR/Build" || true
+
+# A nullability whole suite started by whole_suite.sh, which sets
+# SWIFT_MIGRATION_RECORD_WHOLE_SUITE=1, records its result in the closing
+# checks' ledger (closing_ledger.py record --worktree), so that a later
+# session may skip its starting baseline on the same code. The code is that
+# of the checkout's index, taken here, before the build, and checked again
+# when the record is made: a change while the run went on makes the record
+# an error, which counts for nothing. Nothing is recorded for a checkout
+# whose files are not its index, for a run that did not build first, or for
+# anything but the whole suite with no test names, no --skip and no
+# --collect.
+LEDGER_CODE=""
+LEDGER_STARTED=""
+if [ "${SWIFT_MIGRATION_RECORD_WHOLE_SUITE:-}" = 1 ] && [ "$MODE" = nullability ] && [ ${#TESTS[@]} -eq 0 ] \
+        && [ ${#SKIPS[@]} -eq 0 ] && [ "$COLLECT" = NO ] && [ "$DO_BUILD" = YES ] && [ "$DO_TEST" = YES ]; then
+    if LEDGER_CODE=$(python3 -B "$SAN_HERE/closing_ledger.py" --root "$SAN_ROOT" worktree-code); then
+        LEDGER_STARTED=$(date +%Y-%m-%dT%H:%M:%S)
+    else
+        LEDGER_CODE=""
+        echo "warning: this whole suite's result will not be recorded in the closing checks' ledger (above)" >&2
+    fi
+fi
+# Records the run's exit status $1 in the ledger when the run is to be
+# recorded; a failure to record is reported and changes no exit status.
+record_whole_suite() {
+    [ -n "$LEDGER_CODE" ] || return 0
+    local executed
+    executed=$(sed -n 's/^Tests executed: \([0-9][0-9]*\) .*/\1/p' "$RUN_DIR/summary.txt" 2>/dev/null | head -1)
+    python3 -B "$SAN_HERE/closing_ledger.py" --root "$SAN_ROOT" record --check whole_suite --exit-status "$1" \
+        --log "$RUN_DIR/summary.txt" --run-dir "$RUN_DIR" --started "$LEDGER_STARTED" --worktree "$LEDGER_CODE" \
+        ${executed:+--tests-executed "$executed"} \
+        || echo "warning: this whole suite's result was not recorded in the closing checks' ledger" >&2
+}
+
 if [ "$DO_BUILD" = YES ]; then
     san_prepare_catalog
     echo "Building for testing (log: $RUN_DIR/build.log)..."
@@ -959,6 +999,7 @@ if [ "$STATUS" -eq 124 ] && [ -f "$RUN_DIR/stall/stall.txt" ]; then
       echo "The sanitizer summary was not made. The reports written before the stall are in $REPORTS:"
       echo "  python3 -B tools/swift_migration/sanitizer_summary.py $REPORTS"; } > "$RUN_DIR/summary.txt"
     echo "error: the test step stalled and was stopped by the watchdog (status 124); see $RUN_DIR/summary.txt and $RUN_DIR/stall/" >&2
+    record_whole_suite 124
     exit 124
 fi
 
@@ -1019,4 +1060,5 @@ fi
 if [ "$STATUS" -eq 0 ] && [ "$SUMMARY_STATUS" -ne 0 ]; then
     STATUS=1
 fi
+record_whole_suite "$STATUS"
 exit $STATUS

@@ -49,6 +49,13 @@
 #               beside the authors' queued builds.
 #   -h, --help  Print this text.
 #
+# The result goes into the closing checks' ledger: sanitizer_tests.sh,
+# asked by SWIFT_MIGRATION_RECORD_WHOLE_SUITE=1, records it as a whole_suite
+# record by the content of the checkout's index (closing_ledger.py's
+# header), unless the checkout's files are not its index. So a gate's whole
+# suite on its assembled tree and a starting baseline both let a later
+# session skip its starting baseline on the same code.
+#
 # The script prints its pid first, so that a caller that runs it in the
 # background can wait for it with a bound:
 #   python3 tools/swift_migration/suite_guard.py wait --pid PID --seconds 540
@@ -94,4 +101,5 @@ done
 SANITIZER="${WHOLE_SUITE_SANITIZER_TESTS:-$HERE/sanitizer_tests.sh}"
 cd "$ROOT" || exit 2
 echo "whole_suite.sh: pid $$"
+export SWIFT_MIGRATION_RECORD_WHOLE_SUITE=1
 exec "$SANITIZER" nullability ${PARALLEL[@]+"${PARALLEL[@]}"} ${PASS[@]+"${PASS[@]}"}

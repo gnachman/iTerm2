@@ -819,10 +819,13 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('trivial', prompt)
         # The starting baseline only when none is on record for this code.
         self.assertIn('closing_ledger.py baseline-on-record exits 1', prompt)
-        # Only the runner's own records let a later night skip it; the
-        # session never records a baseline by hand.
+        # Only the runs' own records let a later night skip it (a
+        # whole_suite.sh run records itself, 2026-12-28); the session never
+        # records a baseline by hand.
         self.assertNotIn('record --check whole_suite', prompt)
-        self.assertIn('only what the closing checks recorded themselves lets a later night skip it', prompt)
+        self.assertIn('Never record the baseline in the ledger yourself: a whole_suite.sh run records itself, and '
+                      'baseline-on-record reads those records and the closing checks\' combined runs.', prompt)
+        self.assertNotIn('only what the closing checks recorded themselves lets a later night skip it', prompt)
         self.assertIn('osascript stays denied tonight', prompt)
         self.assertIn('"AppleScript comparison owed"', prompt)
 
