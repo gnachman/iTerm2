@@ -48,12 +48,27 @@ New Features:
   up-to-date Mac.
 
 Improvements:
+- The session composer has an autocorrect
+  button. Turn it on to get autocorrection and
+  spell checking when writing prose, such as a
+  message to an agent; leave it off for shell
+  commands and code. It remembers your choice.
+- Raising the keyboard over a session now
+  scrolls to the bottom of the terminal, where
+  the cursor is.
+- The app now opens on the Sessions tab, and
+  says “Loading…” rather than “Loading chats”
+  while it connects.
 - The session view no longer covers the top-left
   corner of the terminal with a “LIVE” badge.
 - Holding Delete while typing into a session now
   repeats, like it does in other apps.
 
 Bug Fixes:
+- The keyboard could cover the bottom of a
+  session with no way to scroll it into view
+  when you were zoomed in or the composer was
+  open.
 - A workgroup’s Diff or Code Review session that
   hadn’t started yet looked blank on your phone
   and couldn’t be started from it. The session
