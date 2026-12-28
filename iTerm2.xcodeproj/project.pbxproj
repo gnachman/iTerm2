@@ -443,7 +443,6 @@
 		1D6ED93219AEA20D005A7799 /* TmuxSessionsTable.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DA9AEE814A51CA000BEB37B /* TmuxSessionsTable.h */; };
 		1D6ED93319AEA20D005A7799 /* TmuxControllerRegistry.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D0B613614A7BC1200C57C33 /* TmuxControllerRegistry.h */; };
 		1D6ED93419AEA20D005A7799 /* TmuxWindowsTable.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D0B613A14A7C76500C57C33 /* TmuxWindowsTable.h */; };
-		1D6ED93519AEA20D005A7799 /* EquivalenceClassSet.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DAE714B14AAF24200DA144B /* EquivalenceClassSet.h */; };
 		1D6ED93619AEA20D005A7799 /* iTermCommandHistoryCommandUseMO+Additions.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E7474B188C6394005355CF /* iTermCommandHistoryCommandUseMO+Additions.h */; };
 		1D6ED93719AEA20D005A7799 /* ProfilesTextPreferencesViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6A2697C18FE2BDE00437DA9 /* ProfilesTextPreferencesViewController.h */; };
 		1D6ED93819AEA20D005A7799 /* ProfileModel.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D407A2214BABE8700BD5035 /* ProfileModel.h */; };
@@ -619,7 +618,6 @@
 		1DA9AEEA14A51CA000BEB37B /* TmuxSessionsTable.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DA9AEE814A51CA000BEB37B /* TmuxSessionsTable.h */; };
 		1DAAE593180FAD9A0061611B /* Sparkle.framework in CopyFiles */ = {isa = PBXBuildFile; fileRef = F6E2DED70AE2F67200D20B3B /* Sparkle.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		1DABA03319253FEA00A228D8 /* PasswordTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DABA03119253FEA00A228D8 /* PasswordTrigger.h */; };
-		1DAE714D14AAF24200DA144B /* EquivalenceClassSet.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DAE714B14AAF24200DA144B /* EquivalenceClassSet.h */; };
 		1DAED99212EDF923005E49ED /* iTermSearchField.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DAED99012EDF923005E49ED /* iTermSearchField.h */; };
 		1DB40A401B1FDC75005B83C7 /* NoColor.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DB40A3E1B1FDC75005B83C7 /* NoColor.png */; };
 		1DB40A411B1FDC75005B83C7 /* NoColor@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DB40A3F1B1FDC75005B83C7 /* NoColor@2x.png */; };
@@ -1763,7 +1761,7 @@
 		A62A78132F987C07007CAA0B /* CVector.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A780C2F987C07007CAA0B /* CVector.h */; };
 		A62A78142F987C07007CAA0B /* IntervalTree.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A78102F987C07007CAA0B /* IntervalTree.h */; };
 		A62A78152F987C07007CAA0B /* CVector.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A780D2F987C07007CAA0B /* CVector.m */; };
-		A62A78162F987C07007CAA0B /* EquivalenceClassSet.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A780E2F987C07007CAA0B /* EquivalenceClassSet.m */; };
+		E7E265B9D21F4A982A3C0041 /* EquivalenceClassSet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 584D94D9589985F38E3EA9AD /* EquivalenceClassSet.swift */; };
 		A62A78172F987C07007CAA0B /* IntervalTree.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78112F987C07007CAA0B /* IntervalTree.m */; };
 		77C2C273471F962221DB41E3 /* iTermMinimumSubsequenceMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5CE79E4E16DECF846CF520 /* iTermMinimumSubsequenceMatcher.swift */; };
 		2A5C665D430CFA7865344D2D /* IntervalMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE196B5BBDBD2E57E4874214 /* IntervalMap.swift */; };
@@ -5662,7 +5660,6 @@
 		1DA9AEE914A51CA000BEB37B /* TmuxSessionsTable.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TmuxSessionsTable.m; sourceTree = "<group>"; tabWidth = 4; };
 		1DABA03119253FEA00A228D8 /* PasswordTrigger.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = PasswordTrigger.h; sourceTree = "<group>"; tabWidth = 4; };
 		1DABA03219253FEA00A228D8 /* PasswordTrigger.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = PasswordTrigger.m; sourceTree = "<group>"; tabWidth = 4; };
-		1DAE714B14AAF24200DA144B /* EquivalenceClassSet.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = EquivalenceClassSet.h; sourceTree = "<group>"; tabWidth = 4; };
 		1DAED99012EDF923005E49ED /* iTermSearchField.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = iTermSearchField.h; sourceTree = "<group>"; tabWidth = 4; };
 		1DAED99112EDF923005E49ED /* iTermSearchField.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermSearchField.m; sourceTree = "<group>"; tabWidth = 4; };
 		1DB40A3E1B1FDC75005B83C7 /* NoColor.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = NoColor.png; path = images/NoColor.png; sourceTree = "<group>"; };
@@ -6812,7 +6809,7 @@
 		A62A77E92F987BDB007CAA0B /* TilingChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TilingChecker.swift; sourceTree = "<group>"; };
 		A62A780C2F987C07007CAA0B /* CVector.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = CVector.h; sourceTree = "<group>"; };
 		A62A780D2F987C07007CAA0B /* CVector.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CVector.m; sourceTree = "<group>"; };
-		A62A780E2F987C07007CAA0B /* EquivalenceClassSet.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EquivalenceClassSet.m; sourceTree = "<group>"; };
+		584D94D9589985F38E3EA9AD /* EquivalenceClassSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EquivalenceClassSet.swift; sourceTree = "<group>"; };
 		CE196B5BBDBD2E57E4874214 /* IntervalMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntervalMap.swift; sourceTree = "<group>"; };
 		A62A78102F987C07007CAA0B /* IntervalTree.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = IntervalTree.h; sourceTree = "<group>"; };
 		A62A78112F987C07007CAA0B /* IntervalTree.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = IntervalTree.m; sourceTree = "<group>"; };
@@ -11417,8 +11414,7 @@
 				A62A780C2F987C07007CAA0B /* CVector.h */,
 				A62A780D2F987C07007CAA0B /* CVector.m */,
 				A62A77CA2F987BDB007CAA0B /* DoublyLinkedList.swift */,
-				1DAE714B14AAF24200DA144B /* EquivalenceClassSet.h */,
-				A62A780E2F987C07007CAA0B /* EquivalenceClassSet.m */,
+				584D94D9589985F38E3EA9AD /* EquivalenceClassSet.swift */,
 				A62A77CB2F987BDB007CAA0B /* FIFOQueue.swift */,
 				A62A77CC2F987BDB007CAA0B /* GridCoordArray.swift */,
 				A62A77CD2F987BDB007CAA0B /* Interval+Additions.h */,
@@ -16080,7 +16076,6 @@
 				1D6ED93219AEA20D005A7799 /* TmuxSessionsTable.h in Headers */,
 				1D6ED93319AEA20D005A7799 /* TmuxControllerRegistry.h in Headers */,
 				1D6ED93419AEA20D005A7799 /* TmuxWindowsTable.h in Headers */,
-				1D6ED93519AEA20D005A7799 /* EquivalenceClassSet.h in Headers */,
 				A6E77FBA1A2BEC31009B1CB6 /* iTermPasteSpecialViewController.h in Headers */,
 				1D6ED93619AEA20D005A7799 /* iTermCommandHistoryCommandUseMO+Additions.h in Headers */,
 				A6E77F7E1A23D1A5009B1CB6 /* iTermIndicatorsHelper.h in Headers */,
@@ -16391,7 +16386,6 @@
 				1DA9AEEA14A51CA000BEB37B /* TmuxSessionsTable.h in Headers */,
 				1D0B613814A7BC1200C57C33 /* TmuxControllerRegistry.h in Headers */,
 				1D0B613C14A7C76500C57C33 /* TmuxWindowsTable.h in Headers */,
-				1DAE714D14AAF24200DA144B /* EquivalenceClassSet.h in Headers */,
 				A6E77FB91A2BEC31009B1CB6 /* iTermPasteSpecialViewController.h in Headers */,
 				A6E7474D188C6394005355CF /* iTermCommandHistoryCommandUseMO+Additions.h in Headers */,
 				A6E77F7D1A23D1A5009B1CB6 /* iTermIndicatorsHelper.h in Headers */,
@@ -21219,6 +21213,7 @@
 				99FD16ACFE552427AFD25045 /* TmuxZoomedFloat.swift in Sources */,
 				B297A1C8FCFF66D3089227DA /* PTYTab+TmuxZoom.swift in Sources */,
 				A612FDB142B9BD61028679E5 /* PTYSession+TmuxRestore.swift in Sources */,
+				E7E265B9D21F4A982A3C0041 /* EquivalenceClassSet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21443,7 +21438,6 @@
 				A6C7632D1B45C52B00E3C992 /* ThreeFingerTapGestureRecognizer.m in Sources */,
 				A6C763861B45C52B00E3C992 /* iTermProfilesPanel.m in Sources */,
 				A62A78152F987C07007CAA0B /* CVector.m in Sources */,
-				A62A78162F987C07007CAA0B /* EquivalenceClassSet.m in Sources */,
 				A62A78172F987C07007CAA0B /* IntervalTree.m in Sources */,
 				A6CEC10B1DCE8146009F4FD2 /* GPBDictionary.m in Sources */,
 				A6C7638E1B45C52B00E3C992 /* iTermShellHistoryController.m in Sources */,

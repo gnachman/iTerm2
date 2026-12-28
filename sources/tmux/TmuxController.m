@@ -7,7 +7,6 @@
 
 #import "TmuxController.h"
 #import "DebugLogging.h"
-#import "EquivalenceClassSet.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermApplicationDelegate.h"

@@ -358,7 +358,6 @@
 #import "iTermSwipeState+Private.h"
 
 // Headers exposed so the ModernTests Swift ports of the legacy iTerm2XCTests can reach them.
-#import "EquivalenceClassSet.h"
 #import "NSArray+iTerm.h"
 #import "NSDictionary+Profile.h"
 #import "NSURL+iTerm.h"
