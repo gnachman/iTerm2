@@ -93,23 +93,44 @@ enum AgentHookDetail {
             : "\(count) background tasks running"
     }
 
-    /// The turn's final message, condensed for the detail line, or "" when the
+    /// The turn's final message, previewed for the detail line, or "" when the
     /// payload has none: the detail is cleared rather than left stale.
     static func lastMessageDetail(_ json: [String: Any]) -> String {
-        return (json["last_assistant_message"] as? String).map { condense($0) } ?? ""
+        return (json["last_assistant_message"] as? String).map { messagePreview($0) } ?? ""
+    }
+
+    private static func collapsedWhitespace(_ s: String) -> String {
+        return s.components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     /// Collapse all whitespace runs to single spaces and truncate to ~180 chars so
     /// the toolbelt has room to wrap to three lines.
     static func condense(_ s: String, limit: Int = 180) -> String {
-        let collapsed = s.components(separatedBy: .whitespacesAndNewlines)
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
+        let collapsed = collapsedWhitespace(s)
         if collapsed.count <= limit {
             return collapsed
         }
         let end = collapsed.index(collapsed.startIndex, offsetBy: limit - 1)
         return String(collapsed[..<end]) + "\u{2026}"
+    }
+
+    /// Preview of a final assistant message that keeps both its opening context and its
+    /// ending. Agents often put the conclusion or the question for the user in the last
+    /// paragraph, where a head-only cut never shows it.
+    static func messagePreview(_ s: String, limit: Int = 180) -> String {
+        let collapsed = collapsedWhitespace(s)
+        if collapsed.count <= limit {
+            return collapsed
+        }
+        guard limit > 1 else {
+            return String(collapsed.prefix(limit))
+        }
+        let budget = limit - 1  // one character for the ellipsis
+        let headCount = budget / 3
+        let tailCount = budget - headCount
+        return collapsed.prefix(headCount) + "\u{2026}" + collapsed.suffix(tailCount)
     }
 
     /// Whether a hook event is a finished tool call that may have changed files in the working

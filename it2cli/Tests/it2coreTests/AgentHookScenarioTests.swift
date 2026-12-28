@@ -379,6 +379,44 @@ final class AgentHookScenarioTests: XCTestCase {
         }
     }
 
+    func testLastMessageDetailKeepsTheEndingOfALongMessage() {
+        let ending = "Posso gravar 2024 e 2025 agora sem esperar o resto?"
+        let longMessage = "Fiz a primeira parte da auditoria e conferi os totais.\n\n" +
+            String(repeating: "detalhe intermediario ", count: 40) + "\n\n" + ending
+        let preview = AgentHookDetail.lastMessageDetail(["last_assistant_message": longMessage])
+        XCTAssertLessThanOrEqual(preview.count, 180)
+        XCTAssertTrue(preview.hasPrefix("Fiz a primeira parte da auditoria"), "got \(preview)")
+        XCTAssertTrue(preview.contains("\u{2026}"), "got \(preview)")
+        XCTAssertTrue(preview.hasSuffix(ending), "got \(preview)")
+        XCTAssertFalse(preview.contains("  "), "whitespace collapsed: \(preview)")
+        // Short messages are unchanged, and only whitespace-collapsed.
+        XCTAssertEqual(AgentHookDetail.lastMessageDetail(["last_assistant_message": "pronto,\nok?"]),
+                       "pronto, ok?")
+        XCTAssertEqual(AgentHookDetail.lastMessageDetail([:]), "")
+    }
+
+    func testStopDetailUsesHeadAndTailPreview() throws {
+        let backend = FakeAgentStatusBackend()
+        let longMessage = "Relatorio final: " + String(repeating: "item conferido ", count: 30) + "Quer que eu mergeie agora?"
+        let payload: [String: Any] = [
+            "hook_event_name": "Stop",
+            "session_id": "7b9d396c-0ffb-4ab9-b36e-074717cc2ca5",
+            "last_assistant_message": longMessage,
+        ]
+        let data = try JSONSerialization.data(withJSONObject: payload)
+        try AgentHookHandler.handle(payload: data,
+                                    agent: .claude,
+                                    environment: Self.environment,
+                                    backend: backend,
+                                    report: { _ in })
+        let writes = backend.calls.filter { $0.first == "set-status" }
+        XCTAssertEqual(writes.count, 1)
+        let detailArg = try XCTUnwrap(writes[0].first { $0.hasPrefix("--detail=") })
+        let detail = String(detailArg.dropFirst("--detail=".count))
+        XCTAssertTrue(detail.hasSuffix("Quer que eu mergeie agora?"), "got \(detail)")
+        XCTAssertTrue(detail.hasPrefix("Relatorio final:"), "got \(detail)")
+    }
+
     // MARK: - Codex
 
     // Captured from Codex CLI 0.156.1: its file edit reaches PostToolUse as apply_patch, in code
