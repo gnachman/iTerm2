@@ -16,11 +16,12 @@
 
 - (NSScriptObjectSpecifier *)scriptingObjectSpecifier {
   id classDescription = [NSClassDescription classDescriptionForClass:[iTermScriptingWindow class]];
-  NSInteger index = [[self realParentWindow] indexOfTab:self];
-  return [[[NSIndexSpecifier alloc] initWithContainerClassDescription:classDescription
-                                                   containerSpecifier:[self.realParentWindow.window objectSpecifier]
-                                                                  key:@"tabs"
-                                                                index:index] autorelease];
+  // A script can hold on to a reference to a tab while tabs are closed or reordered, so refer to
+  // the tab by its ID and not by its position.
+  return [[[NSUniqueIDSpecifier alloc] initWithContainerClassDescription:classDescription
+                                                      containerSpecifier:[self.realParentWindow.window objectSpecifier]
+                                                                     key:@"tabs"
+                                                                uniqueID:@(self.uniqueId)] autorelease];
 }
 
 - (id)valueInSessionsAtIndex:(unsigned)anIndex {
@@ -42,6 +43,8 @@
     return [self indexOfTab];
   } else if ([key isEqualToString:@"title"]) {
     return [self title];
+  } else if ([key isEqualToString:@"uniqueId"]) {
+    return @([self uniqueId]);
   } else {
     return nil;
   }

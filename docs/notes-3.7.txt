@@ -117,6 +117,8 @@ Improvements:
   as HTML, so plain titles like a < b show as
   written. The title line of rich tab content
   follows this setting too.
+- In AppleScript, tabs have an id property. A
+  script can use it to find a tab again.
 
 Bug Fixes:
 - In the Minimal theme, the selected tab’s right
@@ -255,3 +257,6 @@ Bug Fixes:
   set by a program (SGR 58) was drawn brighter
   under bold text than with the GPU renderer.
   Fixed.
+- An AppleScript that kept a reference to a tab
+  could act on a different tab, or even close it,
+  after an earlier tab was closed or moved. Fixed.

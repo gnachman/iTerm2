@@ -524,6 +524,10 @@
         <cocoa method="handleSelectCommand:"/>
       </responds-to>
 
+      <property name="id" code="ID  " type="integer" access="r"
+          description="The unique identifier of the tab.">
+        <cocoa key="uniqueId" />
+      </property>
       <property name="current session" code="Wcsn" type="session"
           description="The current session in a tab">
         <cocoa key="currentSession" />
