@@ -1722,8 +1722,7 @@
 		A62A77B72F9879A1007CAA0B /* iTermAboutWindow.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77B02F9879A1007CAA0B /* iTermAboutWindow.h */; };
 		A62A77B92F9879B8007CAA0B /* AboutWindow.xib in Resources */ = {isa = PBXBuildFile; fileRef = 66BB02091B3D4BBD9B973159 /* AboutWindow.xib */; };
 		A62A77BA2F9879B8007CAA0B /* AboutWindow.xib in Resources */ = {isa = PBXBuildFile; fileRef = 66BB02091B3D4BBD9B973159 /* AboutWindow.xib */; };
-		A62A77C22F987ABD007CAA0B /* SplitPanel.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77BE2F987ABD007CAA0B /* SplitPanel.h */; };
-		A62A77C32F987AC9007CAA0B /* SplitPanel.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A77BF2F987ABD007CAA0B /* SplitPanel.m */; };
+		83F5AE7A69A527C9F33161A9 /* SplitPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 668AE8EB13A75585FFB7E434 /* SplitPanel.swift */; };
 		A62A77C42F987ADB007CAA0B /* SplitPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = E6837B1DFB274685AC6D70A2 /* SplitPanel.xib */; };
 		A62A77C62F987ADB007CAA0B /* SplitPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = E6837B1DFB274685AC6D70A2 /* SplitPanel.xib */; };
 		A62A77EA2F987BDB007CAA0B /* SortedArray.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A77E82F987BDB007CAA0B /* SortedArray.swift */; };
@@ -6772,8 +6771,7 @@
 		A62A77B12F9879A1007CAA0B /* iTermAboutWindow.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermAboutWindow.m; sourceTree = "<group>"; };
 		A62A77B22F9879A1007CAA0B /* iTermAboutWindowController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermAboutWindowController.h; sourceTree = "<group>"; };
 		A62A77B32F9879A1007CAA0B /* iTermAboutWindowController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermAboutWindowController.m; sourceTree = "<group>"; };
-		A62A77BE2F987ABD007CAA0B /* SplitPanel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SplitPanel.h; sourceTree = "<group>"; };
-		A62A77BF2F987ABD007CAA0B /* SplitPanel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SplitPanel.m; sourceTree = "<group>"; };
+		668AE8EB13A75585FFB7E434 /* SplitPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplitPanel.swift; sourceTree = "<group>"; };
 		A62A77C82F987BDB007CAA0B /* AtomicMutableArrayOfWeakObjects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AtomicMutableArrayOfWeakObjects.swift; sourceTree = "<group>"; };
 		A62A77C92F987BDB007CAA0B /* Bijection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bijection.swift; sourceTree = "<group>"; };
 		A62A77CA2F987BDB007CAA0B /* DoublyLinkedList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoublyLinkedList.swift; sourceTree = "<group>"; };
@@ -11723,8 +11721,7 @@
 		A62A77BD2F987A7E007CAA0B /* SplitPanel */ = {
 			isa = PBXGroup;
 			children = (
-				A62A77BE2F987ABD007CAA0B /* SplitPanel.h */,
-				A62A77BF2F987ABD007CAA0B /* SplitPanel.m */,
+				668AE8EB13A75585FFB7E434 /* SplitPanel.swift */,
 				E6837B1DFB274685AC6D70A2 /* SplitPanel.xib */,
 			);
 			path = SplitPanel;
@@ -16768,7 +16765,6 @@
 				A66F52AD21045B7E00571168 /* iTermStatusBarNetworkUtilizationComponent.h in Headers */,
 				A69C93412121140100531438 /* iTermStatusBarLargeComposerViewController.h in Headers */,
 				5312269A20CB1D3A004831C6 /* iTermBuiltInFunctions.h in Headers */,
-				A62A77C22F987ABD007CAA0B /* SplitPanel.h in Headers */,
 				A61A85B924FC260700B03880 /* iTermTextViewContextMenuHelper.h in Headers */,
 				A6A39EBB24B99AC000A64433 /* iTermGraphicsUtilities.h in Headers */,
 				A66719481DCE36C3000CE608 /* iTermAdditionalHotKeyTableCellView.h in Headers */,
@@ -21210,6 +21206,7 @@
 				B297A1C8FCFF66D3089227DA /* PTYTab+TmuxZoom.swift in Sources */,
 				A612FDB142B9BD61028679E5 /* PTYSession+TmuxRestore.swift in Sources */,
 				E7E265B9D21F4A982A3C0041 /* EquivalenceClassSet.swift in Sources */,
+				83F5AE7A69A527C9F33161A9 /* SplitPanel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21387,7 +21384,6 @@
 				A6C762F31B45C52B00E3C992 /* DVRIndexEntry.m in Sources */,
 				A6FF4AF6246D113800410BA2 /* iTermPosixTTYReplacements.c in Sources */,
 				A6C762E01B45C52B00E3C992 /* PTYTextView.m in Sources */,
-				A62A77C32F987AC9007CAA0B /* SplitPanel.m in Sources */,
 				A62C3B361BCC265F00B5629D /* iTermHostRecordMO+Additions.m in Sources */,
 				A6C7634D1B45C52B00E3C992 /* PTYNoteView.m in Sources */,
 				A6C763CC1B45C52B00E3C992 /* VT100Token.m in Sources */,

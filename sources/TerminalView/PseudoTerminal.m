@@ -48,7 +48,6 @@
 #import "PopupWindow.h"
 #import "PseudoTerminalRestorer.h"
 #import "SessionView.h"
-#import "SplitPanel.h"
 #import "TmuxControllerRegistry.h"
 #import "TmuxDashboardController.h"
 #import "TmuxLayoutParser.h"
