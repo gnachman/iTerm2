@@ -2909,3 +2909,52 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Possible fix:** a nullability unit for the four sites (make the parameters nullable where nil is legitimate, or
   stop the nil earlier).
 - **Found:** 2026-12-20, by the author of the status bar Cancel fix, one queued run at a time.
+
+## A closed settings pane still asserts in `-preferenceDidChangeFromOtherPanel:`, noted 2026-12-28
+
+- **Where:** `-[iTermPreferencesBaseViewController preferenceDidChangeFromOtherPanel:]`,
+  `sources/Settings/iTermPreferencesBaseViewController.m`, near line 1225.
+- **What:** the same root cause as the synthetic getter crash fixed on
+  2026-12-28 (`1-crash-loading-a-settings-panel-calls-a-nil-synthetic-getter`)
+  and the `-updateControlForKey:` guard of upstream a22a3b03e: closing a
+  panel empties `_keyMap` but not `_keys`, and every pane observes
+  `kPreferenceDidChangeFromOtherPanel` with no object filter. A closed pane
+  that is still alive passes the `_keys` check for a key another panel
+  changed, `-infoForKey:` returns nil, and `assert(info)` aborts.
+- **How to see it:** after the fix's `closedGeneralPane()` in
+  `ModernTests/SettingsClosedPanelSyntheticValueTests.swift`, post that
+  notification with the key `kPreferenceKeyMaximumConcurrentTokenExecutionsAutomatic`.
+  Seen by reading the code (the fix's reviewer); not run.
+- **Why not in `bugs/`:** no user scenario keeps a closed pane alive (the
+  fix's author traced the window close: the panel is released and the
+  infos die before another window can load); like the synthetic getter
+  crash it is expected only in a test host that builds several windows in a
+  row, where it would abort the host and stall a whole suite.
+- **Meanwhile:** nothing; a whole-suite stall whose stack ends in this
+  assert points here.
+- **Found:** 2026-12-28, by the reviewer of the synthetic getter fix.
+
+## Test runs stall at teardown after every test has reported, noted 2026-12-28
+
+- **Where:** the test runner, not the app: `tools/run_tests.expect` and
+  `whole_suite.sh` under `suite_guard.py`'s 420-second watchdog.
+- **What:** the night's starting baseline (lane 9, 00:02) reported every
+  test of the suite (19872 passed and the 4 inherited failures, the same
+  set the 05:05 gate's whole suite ran plus that night's three new tests),
+  then went 420 seconds with no event from xcodebuild or any test host and
+  was stopped as stalled at 00:43 (status 124). No test host was running
+  and no crash report was written. Records:
+  `lane-9/tmp/sanitizers/runs/nullability-20261228-000239/stall/` (lost
+  when the lane was reset; the log is `tmp/baseline-night-2026-12-28.log`
+  in the nightly checkout). The same night three authors saw targeted runs
+  whose tests had all reported, most with failures under a mutation, hang
+  in xcodebuild's teardown until the watchdog fired.
+- **Cost:** each such run holds the build queue 7 minutes longer, and a
+  whole suite that stalls this way reads as failed although every test
+  passed or failed on its merits.
+- **Meanwhile:** read the test counts before judging a status 124: a run
+  whose counts are whole stalled at teardown and names no unit. Mutation
+  drivers use `xcodebuild test-without-building` with a `-destination`,
+  or a short `RUN_TESTS_STALL_SECONDS`, so as not to hold the queue.
+- **Found:** 2026-12-28, by the orchestrator, from the baseline's log and
+  the authors' reports.

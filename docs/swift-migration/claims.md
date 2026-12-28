@@ -111,3 +111,8 @@ history is in the `Swift-Port:` commit trailers.
 | `iTermPreferencesSearchEngineResultsWindowController` | light, landed | 2026-12-20 | Landed (night of 2026-12-20, cce1aa93f) after two review rounds, closing checks pending. Not in the sdef. |
 | `iTermStoplightHotbox` | light, landed | 2026-12-20 | Landed (night of 2026-12-20, bb271e473) after two review rounds, closing checks pending. Not in the sdef. |
 
+| `1-crash-loading-a-settings-panel-calls-a-nil-synthetic-getter` | fix | 2026-12-28 | Night of 2026-12-28: landed 87ab19c2f (release note 9b3d3430b), closing checks pending. Also the cause of the closing checks' failure of 2026-12-24. |
+| `EquivalenceClassSet` | light, port | 2026-12-28 | Night of 2026-12-28: landed e96046b83, closing checks pending (gated in one batch of four). |
+| `SplitPanel` | light, port | 2026-12-28 | Night of 2026-12-28: landed f2cdbe052, closing checks pending (gated in one batch of four). Condition 9 settled by decisions.md 2026-12-28 (nib outlets). |
+| `iTermFindPasteboard` | light, port | 2026-12-28 | Night of 2026-12-28: landed 686aa1c3f, closing checks pending (gated in one batch of four). |
+| `inherited-test-failures-2026-12-28` | fix | 2026-12-28 | Night of 2026-12-28: landed 66fd29ed4, closing checks pending (gated in one batch of four). |
