@@ -22,6 +22,12 @@ iTermEventTapMode iTermEventTapModeFor(BOOL allowed,
 // Input Monitoring permission; without it a filtering tap is installed instead. Exposed for testing.
 BOOL iTermEventTapInstallsListenOnly(iTermEventTapMode mode, BOOL hasListenEventAccess);
 
+// A floating hotkey window can receive flagsChanged while another app is active. Match the
+// timestamp AppKit sees so the tap and window copies count as one event (issue 13330).
+NS_INLINE CGEventTapLocation iTermEventTapLocationForListenOnly(BOOL listenOnly) {
+    return listenOnly ? kCGAnnotatedSessionEventTap : kCGHIDEventTap;
+}
+
 // Whether an installed tap (listen-only or filtering) must be torn down to serve `mode`. Losing
 // Input Monitoring permission doesn't by itself replace a listen-only tap. Exposed for testing.
 BOOL iTermEventTapShouldReplaceInstalledTap(iTermEventTapMode mode,

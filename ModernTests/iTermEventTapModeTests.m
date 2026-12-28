@@ -70,6 +70,16 @@
     XCTAssertFalse(iTermEventTapInstallsListenOnly(iTermEventTapModeFilter, NO));
 }
 
+// The HID tap and the floating window can receive different timestamps for the same physical
+// modifier press. The annotated session tap sees the timestamp delivered to the window.
+- (void)testListenOnlyTapUsesAnnotatedSessionForFloatingWindows {
+    XCTAssertEqual(iTermEventTapLocationForListenOnly(YES), kCGAnnotatedSessionEventTap);
+}
+
+- (void)testFilteringTapStaysAtHIDForRemapping {
+    XCTAssertEqual(iTermEventTapLocationForListenOnly(NO), kCGHIDEventTap);
+}
+
 - (void)testOffReplacesAnyTap {
     for (int i = 0; i < 4; i++) {
         XCTAssertTrue(iTermEventTapShouldReplaceInstalledTap(iTermEventTapModeOff, !!(i & 1), !!(i & 2)));

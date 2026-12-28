@@ -503,7 +503,7 @@ static CGEventRef iTermEventTapCallback(CGEventTapProxy proxy,
     assert(!self.isEnabled);
     AppendPinnedDebugLogMessage(@"EventTap",
                                 listenOnly ? @"Register listen-only event tap." : @"Register filtering event tap.");
-    _machPort = CGEventTapCreate(kCGHIDEventTap,
+    _machPort = CGEventTapCreate(iTermEventTapLocationForListenOnly(listenOnly),
                                  kCGTailAppendEventTap,
                                  listenOnly ? kCGEventTapOptionListenOnly : kCGEventTapOptionDefault,
                                  _types,

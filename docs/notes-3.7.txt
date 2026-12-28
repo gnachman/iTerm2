@@ -119,6 +119,9 @@ Improvements:
   follows this setting too.
 
 Bug Fixes:
+- Double-tapping a modifier key again now hides
+  a floating Hotkey Window even when another app
+  is active.
 - In the Minimal theme, the selected tab’s right
   edge was drawn as a double-thick line when it
   was the last tab and every tab fit. Fixed.
