@@ -38,6 +38,9 @@ private final class RecordingTabBarDelegate: NSObject, PSMTabBarControlDelegate 
     func tabViewShowsRichTabContent(_ tabView: NSTabView) -> Bool { false }
     func tabViewShouldDragWindow(_ tabView: NSTabView, event: NSEvent) -> Bool { false }
     func tabViewPointerDidReleaseTabBar(_ tabView: NSTabView) {}
+    // A bar too narrow for its tabs asks for this while it builds its overflow
+    // menu. Nil gives every option its default.
+    func tabView(_ tabView: PSMTabBarControl, valueOfOption option: PSMTabBarControlOptionKey) -> Any? { nil }
 
     func tabView(_ tabView: NSTabView, shouldDrag tabViewItem: NSTabViewItem, fromTabBar tabBarControl: PSMTabBarControl) -> Bool {
         return true
