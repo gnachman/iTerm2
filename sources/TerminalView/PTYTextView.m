@@ -56,7 +56,6 @@
 #import "iTermController.h"
 #import "iTermFindCursorView.h"
 #import "iTermFindOnPageHelper.h"
-#import "iTermFindPasteboard.h"
 #import "iTermImageInfo.h"
 #import "iTermKeyboardHandler.h"
 #import "iTermLaunchServices.h"

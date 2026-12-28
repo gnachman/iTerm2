@@ -81,7 +81,6 @@
 #import "iTermExpressionEvaluator.h"
 #import "iTermFindCursorView.h"
 #import "iTermFindDriver.h"
-#import "iTermFindPasteboard.h"
 #import "iTermFontPanel.h"
 #import "iTermFunctionCallTextFieldDelegate.h"
 #import "iTermGraphEncoder.h"

@@ -65,7 +65,6 @@
 #import "iTermEncoderAdapter.h"
 #import "iTermExpressionEvaluator.h"
 #import "iTermExpressionParser.h"
-#import "iTermFindPasteboard.h"
 #import "iTermFlippedView.h"
 #import "iTermFontPanel.h"
 #import "iTermFunctionCallTextFieldDelegate.h"

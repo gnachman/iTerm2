@@ -106,7 +106,6 @@
 #import "iTermExpressionParser.h"
 #import "iTermFindDriver.h"
 #import "iTermFindOnPageHelper.h"
-#import "iTermFindPasteboard.h"
 #import "iTermGCD.h"
 #import "iTermGraphicSource.h"
 #import "iTermHapticActuator.h"
