@@ -38,6 +38,16 @@ enum AgentRunMode: Equatable {
                 return .headless
             }
             return .undetermined
+        case .grok:
+            // `grok -p` / `--single`, and the file forms of a single turn. A combined short
+            // cluster is not that flag: `-c` is continue.
+            for argument in options where argument.hasPrefix("-") {
+                let flag = argument.split(separator: "=", maxSplits: 1).first.map(String.init) ?? argument
+                if flag == "-p" || flag == "--single" || flag == "--prompt-file" || flag == "--prompt-json" {
+                    return .headless
+                }
+            }
+            return .undetermined
         }
     }
 

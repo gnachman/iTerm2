@@ -19,9 +19,20 @@ enum AgentHookDetail {
     /// excludingID drops the entry whose id matches: a SubagentStop payload
     /// still lists the agent that just stopped as "running".
     ///
-    /// Websocket monitors are not counted (see isWebsocketMonitor).
+    /// Websocket monitors are not counted (see isWebsocketMonitor), and only on the
+    /// `background_tasks` key Claude Code sends. Grok sends `backgroundTasks` and no snake_case
+    /// alias; its monitors are real work the session is paused on, so they count. When both keys
+    /// are present the snake_case one wins.
     static func backgroundTaskCount(_ json: [String: Any], excludingID: String? = nil) -> Int? {
-        guard let value = json["background_tasks"] else {
+        let value: Any
+        let excludeWebsocketMonitors: Bool
+        if let snake = json["background_tasks"] {
+            value = snake
+            excludeWebsocketMonitors = true
+        } else if let camel = json["backgroundTasks"] {
+            value = camel
+            excludeWebsocketMonitors = false
+        } else {
             return nil
         }
         let finishedStatuses: Set<String> = [
@@ -34,7 +45,7 @@ enum AgentHookDetail {
                 if let excludingID, let id = dict["id"] as? String, id == excludingID {
                     return false
                 }
-                if isWebsocketMonitor(dict) {
+                if excludeWebsocketMonitors && isWebsocketMonitor(dict) {
                     return false
                 }
                 if let taskStatus = (dict["status"] as? String)?.lowercased(),
@@ -117,7 +128,8 @@ enum AgentHookDetail {
     /// the change while the agent works.
     ///
     /// Claude Code's file tools and shells count, and so do MCP tools, which may do anything.
-    /// Codex calls its file edit apply_patch and its shell Bash. Anything else, such as Read,
+    /// Codex calls its file edit apply_patch and its shell Bash. Grok's are search_replace,
+    /// write, Delete (and delete) and run_terminal_command. Anything else, such as Read,
     /// Grep, TodoWrite or Task (whose sub-agent's own tool calls run these hooks too), is left
     /// out: a refresh walks the whole tree, and those tools are frequent. A change one of them
     /// makes anyway is picked up by the workgroup's slower poll.
@@ -127,7 +139,8 @@ enum AgentHookDetail {
             return false
         }
         switch toolName {
-        case "Edit", "Write", "MultiEdit", "NotebookEdit", "Bash", "apply_patch":
+        case "Edit", "Write", "MultiEdit", "NotebookEdit", "Bash", "apply_patch",
+             "search_replace", "write", "Delete", "delete", "run_terminal_command":
             return true
         default:
             return toolName.hasPrefix("mcp__")

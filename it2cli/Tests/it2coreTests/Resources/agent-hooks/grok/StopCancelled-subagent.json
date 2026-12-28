@@ -1,0 +1,9 @@
+{
+  "agent_type": "explore",
+  "cwd": "/Users/user/project",
+  "hookEventName": "stop_cancelled",
+  "hook_event_name": "StopCancelled",
+  "reason": "max_turns",
+  "session_id": "11111111-2222-4333-8444-555555555555",
+  "subagentType": "explore"
+}

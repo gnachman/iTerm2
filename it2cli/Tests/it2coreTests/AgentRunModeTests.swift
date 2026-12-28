@@ -21,6 +21,23 @@ final class AgentRunModeTests: XCTestCase {
         XCTAssertEqual(AgentRunMode.classify(agent: .claude, arguments: ["--", "-p"]), .undetermined)
     }
 
+    func testGrokSingleTurnIsHeadless() {
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["-p", "hi"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["--single", "hi"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["--single=hi"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["--prompt-file", "p.txt"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["--prompt-file=p.txt"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["--prompt-json", "p.json"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: []), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["--resume", "abc"]), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["-c"]), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["--continue"]), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["--permission-mode", "plan"]), .undetermined)
+        // -c is continue. A cluster is not the -p flag.
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["-cp", "hi"]), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .grok, arguments: ["--", "-p"]), .undetermined)
+    }
+
     func testCodexExecIsHeadless() {
         XCTAssertEqual(AgentRunMode.classify(agent: .codex, arguments: ["exec", "fix it"]), .headless)
         XCTAssertEqual(AgentRunMode.classify(agent: .codex, arguments: ["e", "fix it"]), .headless)

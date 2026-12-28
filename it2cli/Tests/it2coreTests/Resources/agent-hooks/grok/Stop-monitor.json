@@ -1,0 +1,28 @@
+{
+  "backgroundTasks": [
+    {
+      "description": "watch the build",
+      "id": "s1a2b3c4d",
+      "status": "running",
+      "type": "monitor"
+    },
+    {
+      "command": "echo done",
+      "id": "shell-1",
+      "status": "completed",
+      "type": "shell"
+    }
+  ],
+  "cwd": "/Users/user/project",
+  "hookEventName": "stop",
+  "hook_event_name": "Stop",
+  "last_assistant_message": "Watching the build.",
+  "reason": "end_turn",
+  "sessionCrons": [
+    {
+      "id": "cron-1",
+      "schedule": "every 5 minutes"
+    }
+  ],
+  "session_id": "11111111-2222-4333-8444-555555555555"
+}

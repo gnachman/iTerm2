@@ -1,0 +1,7 @@
+{
+  "cwd": "/Users/user/project",
+  "hookEventName": "stop_cancelled",
+  "hook_event_name": "StopCancelled",
+  "reason": "user_interrupt",
+  "session_id": "11111111-2222-4333-8444-555555555555"
+}

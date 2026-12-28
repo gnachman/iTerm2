@@ -1,0 +1,9 @@
+{
+  "cwd": "/Users/user/project",
+  "hookEventName": "notification",
+  "hook_event_name": "Notification",
+  "message": "Allow run_terminal_command?",
+  "notificationType": "permission_prompt",
+  "notification_type": "permission_prompt",
+  "session_id": "11111111-2222-4333-8444-555555555555"
+}
