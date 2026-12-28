@@ -1844,6 +1844,46 @@ class VT100ScreenTests: XCTestCase {
         XCTAssert(actual.contains("world"), "Expected 'world' in grid: \(actual)")
     }
 
+    func testExpectationMatchesOutputBelowLineOfPreviousExpectation() {
+        let screen = self.screen(width: 20, height: 4)
+        let expect = iTermExpect(dry: true)
+        let first = expect.expectRegularExpression("never",
+                                                   after: nil,
+                                                   deadline: nil,
+                                                   willExpect: nil,
+                                                   completion: nil)
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.updateExpect(from: expect)
+        })
+        screen.inject(Data("old".utf8))
+        screen.waitForQueuedTokensForTesting()
+
+        // With no expectations left, the evaluator doesn't notice the move to a new line.
+        expect.cancelExpectation(first)
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.updateExpect(from: expect)
+        })
+        screen.inject(Data("\r\n".utf8))
+        screen.waitForQueuedTokensForTesting()
+
+        // What a shell echoes when it gets a mouse report it didn't ask for.
+        let matched = XCTestExpectation(description: "Second expectation matched")
+        _ = expect.expectRegularExpression("64;56;31M",
+                                           after: nil,
+                                           deadline: nil,
+                                           willExpect: nil,
+                                           completion: { _ in matched.fulfill() })
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.updateExpect(from: expect)
+        })
+        screen.inject(Data("64;56;31M".utf8))
+        screen.waitForQueuedTokensForTesting()
+        screen.performBlock(joinedThreads: { _, ms, _ in
+            ms.performPeriodicTriggerCheck()
+        })
+        wait(for: [matched], timeout: 10)
+    }
+
     func testGang_expectationExpiredByDeadline() {
         // Tests that when an expectation expires by deadline (not by matching),
         // the gang mechanism still works correctly.
