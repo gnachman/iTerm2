@@ -255,3 +255,6 @@ Bug Fixes:
   set by a program (SGR 58) was drawn brighter
   under bold text than with the GPU renderer.
   Fixed.
+- iTerm2 could crash when a settings window,
+  such as Settings or Edit Session, opened
+  after another one had closed. Fixed.
