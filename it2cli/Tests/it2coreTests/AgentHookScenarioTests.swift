@@ -250,6 +250,8 @@ final class AgentHookScenarioTests: XCTestCase {
             return "/Users/user/.claude/projects/-Users-user-github-cc-status/\(id).jsonl"
         case .codex:
             return "/Users/user/.codex/sessions/2026/09/14/rollout-2026-09-14T13-16-17-\(id).jsonl"
+        case .kimi:
+            return "/Users/user/.kimi-code/sessions/wd_project_0123456789ab/\(id)/agents/main/wire.jsonl"
         }
     }
 
@@ -347,7 +349,14 @@ final class AgentHookScenarioTests: XCTestCase {
                 backend.refusesAgentFlag = flags.contains(.refusesAgentFlag)
                 backend.refusesTreeChangedFlag = flags.contains(.refusesTreeChangedFlag)
                 backend.killAfter = flags.contains(.killAfterOne) ? 1 : nil
-                let agent: AgentKind = fixture.hasPrefix("codex/") ? .codex : .claude
+                let agent: AgentKind
+                if fixture.hasPrefix("codex/") {
+                    agent = .codex
+                } else if fixture.hasPrefix("kimi/") {
+                    agent = .kimi
+                } else {
+                    agent = .claude
+                }
                 var stderr: [String] = []
                 var killed = false
                 do {
@@ -377,6 +386,114 @@ final class AgentHookScenarioTests: XCTestCase {
                 }
             }
         }
+    }
+
+    // MARK: - Kimi
+
+    // Captured from Kimi Code CLI 2.11.1 (paths and IDs scrubbed). Kimi draws its own OSC 9;4
+    // progress ring, like Claude Code, so the hook sends no --progress and arms no expiration.
+    func testKimiPlainTurn() throws {
+        try run("kimi: plain turn", [
+            .hook("kimi/SessionStart",
+                  [Self.setStatus(Self.IDLE, Self.detail(""), ["--background-tasks=0"],
+                                  Self.TURN_CLOSED, boundary: true)]),
+            .expectConversation(nil),
+            .hook("kimi/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("kimi/PreToolUse-Bash", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("kimi/PostToolUse-Bash",
+                  [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN, Self.TREE_CHANGED)]),
+            .hook("kimi/PermissionRequest-Bash",
+                  [Self.setStatus(Self.WAITING, Self.detail("Allow Bash: touch permissao2.txt?"), Self.TURN_OPEN)]),
+            .hook("kimi/PermissionResult-Bash", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("kimi/PostToolUse-Read", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("kimi/Stop",
+                  [Self.setStatus(Self.DONE,
+                                  Self.detail("Comando iniciado em segundo plano (`task_id: bash-mgd1qn6d`). A saída `done-bg` chega automaticamente quando terminar."),
+                                  Self.TURN_CLOSED)]),
+            .expectStatus("done"),
+            .expectTurnOpen(false),
+            .hook("kimi/SessionEnd",
+                  [Self.setStatus(Self.IDLE, Self.detail(""), ["--background-tasks=0"],
+                                  Self.TURN_CLOSED, boundary: true)]),
+            .expectConversation(nil),
+        ])
+    }
+
+    func testKimiTurnStartedReportsTaskTriggeredTurns() throws {
+        try run("kimi: TurnStarted with origin_kind task without UserPromptSubmit", [
+            .hook("kimi/SessionStart",
+                  [Self.setStatus(Self.IDLE, Self.detail(""), ["--background-tasks=0"],
+                                  Self.TURN_CLOSED, boundary: true)]),
+            .hook("kimi/TurnStarted-task", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .expectStatus("working"),
+            .expectTurnOpen(true),
+        ])
+    }
+
+    func testKimiSubagentEventsNeverCloseOrReopenTheMainTurn() throws {
+        try run("kimi: sub-agent TurnStarted, PreToolUse and Stop leave the main turn alone", [
+            .hook("kimi/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("kimi/TurnStarted-subagent", []),
+            .hook("kimi/PreToolUse-subagent", []),
+            .hook("kimi/Stop-subagent", []),
+            .expectStatus("working"),
+            .expectTurnOpen(true),
+        ])
+    }
+
+    func testKimiInterruptAndStopFailureCloseTheTurn() throws {
+        try run("kimi: Esc Interrupt and StopFailure close the main turn", [
+            .hook("kimi/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("kimi/Interrupt", [Self.setStatus(Self.IDLE, Self.detail(""), Self.TURN_CLOSED)]),
+            .expectStatus("idle"),
+            .expectTurnOpen(false),
+            .hook("kimi/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("kimi/StopFailure", [Self.setStatus(Self.ERROR, Self.detail(""), Self.TURN_CLOSED)]),
+            .expectStatus("error"),
+            .expectTurnOpen(false),
+        ])
+    }
+
+    func testKimiSubagentStopReportsResponseOnlyWhenTheMainTurnIsClosed() throws {
+        try run("kimi: SubagentStop while main turn is closed", [
+            .hook("kimi/SessionStart",
+                  [Self.setStatus(Self.IDLE, Self.detail(""), ["--background-tasks=0"],
+                                  Self.TURN_CLOSED, boundary: true)]),
+            .hook("kimi/SubagentStart", []),
+            .hook("kimi/SubagentStop",
+                  [Self.getStatus(),
+                   Self.setStatus(Self.DONE, Self.detail("oi"), Self.IF_TURN_CLOSED)]),
+            .expectStatus("done"),
+            .expectTurnOpen(false),
+        ])
+        try run("kimi: SubagentStop while main turn is open", [
+            .hook("kimi/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("kimi/SubagentStart", []),
+            .hook("kimi/SubagentStop", [Self.getStatus()]),
+            .expectStatus("working"),
+            .expectTurnOpen(true),
+        ])
+    }
+
+    func testKimiStopWithoutResponseClearsDetail() throws {
+        let backend = FakeAgentStatusBackend()
+        let payload: [String: Any] = [
+            "hook_event_name": "Stop",
+            "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+            "agent_id": "main",
+            "response_text": NSNull(),
+        ]
+        let data = try JSONSerialization.data(withJSONObject: payload)
+        try AgentHookHandler.handle(payload: data,
+                                    agent: .kimi,
+                                    environment: Self.environment,
+                                    backend: backend,
+                                    report: { _ in })
+        let writes = backend.calls.filter { $0.first == "set-status" }
+        XCTAssertEqual(writes.count, 1)
+        XCTAssertTrue(writes[0].contains("--status=done"))
+        XCTAssertTrue(writes[0].contains("--detail") || writes[0].contains("--detail="), "got \(writes[0])")
+        XCTAssertFalse(writes[0].contains { $0.hasPrefix("--progress") })
     }
 
     // MARK: - Codex

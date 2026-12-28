@@ -1,0 +1,14 @@
+{
+  "agent_id": "main",
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "hook_event_name": "PostToolUse",
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+  "session_title": "Rode no shell: touch permissao2.txt",
+  "tool_call_id": "tool_WEurVMvqg5NlfEuKKz4Khfp0",
+  "tool_input": {
+    "command": "touch permissao2.txt"
+  },
+  "tool_name": "Bash",
+  "tool_output": "Command executed successfully."
+}

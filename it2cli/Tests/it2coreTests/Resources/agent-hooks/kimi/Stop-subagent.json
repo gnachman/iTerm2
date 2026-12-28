@@ -1,0 +1,21 @@
+{
+  "agent_id": "agent-0",
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "finish_reason": "completed",
+  "first_step_of_turn": true,
+  "hook_event_name": "Stop",
+  "response_text": "oi",
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+  "session_title": "Executar comando em segundo plano",
+  "step": 1,
+  "stop_hook_active": false,
+  "transcript_path": "/Users/user/.kimi-code/sessions/wd_project_0123456789ab/session_972fe8ac-2ba8-41a3-8baf-708383ab821f/agents/main/wire.jsonl",
+  "turn_id": 0,
+  "usage": {
+    "inputCacheCreation": 0,
+    "inputCacheRead": 5120,
+    "inputOther": 2477,
+    "output": 30
+  }
+}

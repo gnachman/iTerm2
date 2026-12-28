@@ -29,6 +29,16 @@ final class AgentRunModeTests: XCTestCase {
         XCTAssertEqual(AgentRunMode.classify(agent: .codex, arguments: ["resume", "abc"]), .undetermined)
     }
 
+    func testKimiPromptModeIsHeadless() {
+        XCTAssertEqual(AgentRunMode.classify(agent: .kimi, arguments: ["-p", "hi"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .kimi, arguments: ["--model", "x", "--prompt", "hi"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .kimi, arguments: ["--prompt=hi"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .kimi, arguments: []), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .kimi, arguments: ["-S", "session_abc", "--auto"]), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .kimi, arguments: ["--continue"]), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .kimi, arguments: ["--", "-p"]), .undetermined)
+    }
+
     // The hook command runs through /bin/sh, so the agent may be the hook's grandparent.
     func testWalksPastTheShellToTheAgent() {
         let table: [pid_t: AgentRunMode.ProcessFacts] = [

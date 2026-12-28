@@ -1,0 +1,14 @@
+{
+  "agent_id": "main",
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "hook_event_name": "UserPromptSubmit",
+  "is_steer": false,
+  "prompt": [
+    {
+      "text": "Rode no shell: touch permissao2.txt",
+      "type": "text"
+    }
+  ],
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f"
+}

@@ -194,9 +194,9 @@ enum AgentHookDetail {
             return condense("Edit: " + files.map { shortPath($0) }.joined(separator: ", "))
         case "update_plan":
             return "Update plan"
-        case "WebFetch":
+        case "WebFetch", "FetchURL":
             let url = (toolInput["url"] as? String) ?? ""
-            return "WebFetch: \(shortURL(url))"
+            return "\(toolName): \(shortURL(url))"
         case "WebSearch":
             let query = (toolInput["query"] as? String) ?? ""
             return "WebSearch: \(query)"

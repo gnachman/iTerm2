@@ -1,0 +1,8 @@
+{
+  "agent_id": "main",
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "hook_event_name": "StopFailure",
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+  "session_title": "Rode no Bash com run_in_background=true o comando: sleep 3 && echo done-bg"
+}
