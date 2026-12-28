@@ -29,9 +29,20 @@ tree in a directory of its own, whose header maps and Swift modules
 replace the capture's (swift_ast_lints.py --build-dir): --build-dir, or
 by default tmp/sanitizers/nullability/Build when it exists, which
 `tools/run_tests.expect -nullability <tests>` has just built when it is
-run first, as the gate and the authors do. Without B, a header added since
-MAIN was built, or a test file naming a class the change adds, cannot be
-compiled, and the files involved are not checked.
+run first, as the gate and the authors do.
+
+A build of another tree gives findings that are not there: on the night
+of 2026-12-28 a gate lane's build, made before the port was applied, still
+declared the ported class in Objective-C, and the type-aware lint reported
+five implicitly unwrapped values. So when Swift files are staged and MAIN
+is another checkout, the type-aware lint runs only when B records, by
+content (built_tree.py, which sanitizer_tests.sh calls around its build),
+that it was built from this checkout's tree as it is now: every Swift
+file, header, module map, project file and build settings file the same,
+staged or not. Otherwise (no B, so MAIN's own build would be read; no
+record, after a build that failed or one made before records; or a file
+that differs) it is not run, the reason and the command to run first are
+printed, and the run ends in ERROR. The other checks run either way.
 
 swift_lints.py's report is printed; swift_ast_lints.py's is read as JSON
 (its exit status 3, a file it could not check, takes precedence over 1, so
@@ -61,9 +72,7 @@ which is exactly one of
   Gate lints: NOT CHECKED (N file(s)), no findings
   Gate lints: ERROR
 Only the first is a pass. NOT CHECKED names each file above it with the
-reason. When the build directory it uses is older than the newest staged
-Swift file, a warning says so before the lints run: the build may not
-know what the change adds, so build first.
+reason.
 
 Usage:
   gate_lints.py --message FILE [--message FILE]... [--capture-root DIR] [--build-dir DIR]
@@ -72,9 +81,10 @@ Usage:
 Exit status: 0 both lints passed; 1 findings (in any lint); 3 no
 findings, but the type-aware lint could not check some file (the gate
 records the files and the reason, and the closing checks lint them after
-the next database refresh); 2 an error (a lint could not run, or a usage
-error). SWIFT_MIGRATION_GATE_LINTS_TOOLS names a directory of stand-ins
-for the two lints, for the tests only. Python 3 standard library only.
+the next database refresh); 2 an error (a lint could not run, the build
+is not of this tree, or a usage error). SWIFT_MIGRATION_GATE_LINTS_TOOLS
+names a directory of stand-ins for the two lints, for the tests only.
+Python 3 standard library only.
 """
 
 import argparse
@@ -84,6 +94,7 @@ import re
 import subprocess
 import sys
 
+import built_tree
 import erased_generics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -202,32 +213,34 @@ def unread_trailer_findings(root, paths):
     return findings
 
 
-def stale_build_warning(root, build_dir):
-    """A one-line warning when the build directory is older than the newest staged Swift file, else None. The
-    build's age is the newest modification time of the directory and its immediate entries."""
+def staged_swift(root):
+    """True when the staged change adds, copies, modifies or renames a Swift file, which the type-aware lint
+    then compiles (a failure to ask git counts as true, so that the build is checked)."""
     p = git(root, 'diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z', '--', '*.swift')
-    if p.returncode != 0:
-        return None
-    newest_path, newest = None, None
-    for path in filter(None, p.stdout.split('\0')):
-        try:
-            mtime = os.path.getmtime(os.path.join(root, path))
-        except OSError:
-            continue
-        if newest is None or mtime > newest:
-            newest_path, newest = path, mtime
-    if newest is None:
-        return None
+    return p.returncode != 0 or bool(p.stdout.strip('\0'))
+
+
+def build_problem(root, build_dir):
+    """Why the type-aware lint cannot use build_dir (None: it has no build of its own) for root's tree, or None
+    when the build's record (built_tree.py) shows it was built from root's tree as it is now, by content, for
+    every file of a kind it reads through the build. Only called when Swift files are staged."""
+    if build_dir is None:
+        return ('this checkout has no nullability build of its own (%s), so the type-aware lint would read the '
+                'main checkout\'s build, which is of another tree' % DEFAULT_BUILD)
     try:
-        built = max([os.path.getmtime(build_dir)] +
-                    [e.stat().st_mtime for e in os.scandir(build_dir)])
-    except OSError:
+        record = built_tree.read_record(build_dir)
+        if record is None:
+            return ('the build %s has no record of the tree it was built from (%s): it predates such records, or '
+                    'its last build failed, was interrupted or ran while the tree changed'
+                    % (build_dir, built_tree.RECORD))
+        changed = built_tree.differences(root, record)
+    except built_tree.TreeError as e:
+        return 'cannot tell which tree the build %s was built from: %s' % (build_dir, e)
+    if not changed:
         return None
-    if built >= newest:
-        return None
-    return ('warning: the build directory %s is older than the staged file %s; build first (for example with '
-            'tools/run_tests.expect -nullability <tests>), or the type-aware lint may not know what the change '
-            'adds' % (build_dir, newest_path))
+    shown = ', '.join(changed[:5]) + (' and %d more' % (len(changed) - 5) if len(changed) > 5 else '')
+    return ('the build %s was built from another tree: %d file(s) it reads differ from this tree now: %s'
+            % (build_dir, len(changed), shown))
 
 
 def run_lint(argv, log, echo=True):
@@ -301,10 +314,9 @@ def main(argv=None):
     build_dir = args.build_dir
     if build_dir is None and capture_root != root and os.path.isdir(os.path.join(root, DEFAULT_BUILD)):
         build_dir = os.path.join(root, DEFAULT_BUILD)
-    if build_dir and capture_root != root:
-        warning = stale_build_warning(root, build_dir)
-        if warning:
-            print(warning)
+    stale = None
+    if capture_root != root and staged_swift(root):
+        stale = build_problem(root, build_dir)
     py = [sys.executable, '-B']
     token_status, _ = run_lint(py + [os.path.join(TOOLS, 'swift_lints.py'), '--repo', root, '--staged'] + which,
                                os.path.join(work, 'swift_lints.log'))
@@ -313,7 +325,15 @@ def main(argv=None):
         ast_argv += ['--capture-root', capture_root]
         if build_dir:
             ast_argv += ['--build-dir', build_dir]
-    ast_status, ast_text = run_lint(ast_argv, os.path.join(work, 'swift_ast_lints.json'), echo=False)
+    if stale:
+        # A report left by an earlier run would describe another change.
+        try:
+            os.remove(os.path.join(work, 'swift_ast_lints.json'))
+        except FileNotFoundError:
+            pass
+        ast_status, ast_text = EXIT_ERROR, ''
+    else:
+        ast_status, ast_text = run_lint(ast_argv, os.path.join(work, 'swift_ast_lints.json'), echo=False)
     summary = ast_summary(ast_text) if ast_status in (0, 1, 3) else None
     if ast_status in (0, 1, 3) and summary is None:
         ast_status = EXIT_ERROR
@@ -330,8 +350,13 @@ def main(argv=None):
     due = erased_generics.due(root, listed)
 
     print()
-    print('Type-aware lints (swift_ast_lints.py; its full report is in %s):'
-          % os.path.join(work, 'swift_ast_lints.json'))
+    if stale:
+        print('Type-aware lints (swift_ast_lints.py): not run, because %s. Its findings would describe that '
+              'tree, not this one. Run the change\'s tests with `tools/run_tests.expect -nullability <tests>` '
+              'in this checkout first, which builds this tree, then run gate_lints.py again.' % stale)
+    else:
+        print('Type-aware lints (swift_ast_lints.py; its full report is in %s):'
+              % os.path.join(work, 'swift_ast_lints.json'))
     for line in findings:
         print(line)
     for line in missing:
@@ -358,7 +383,9 @@ def main(argv=None):
     print('Swift-Port trailers git does not read: %d finding(s)' % len(unread))
     print('swift_lints.py: %s (exit status %d)' % ({0: 'pass', 1: 'findings'}.get(token_status, 'error'),
                                                   token_status))
-    if ast_status not in (0, 1, 3):
+    if stale:
+        print('swift_ast_lints.py: not run (its build is not of this tree; see above)')
+    elif ast_status not in (0, 1, 3):
         print('swift_ast_lints.py: error (exit status %d)' % ast_status)
     else:
         print('swift_ast_lints.py: %d finding(s), %d file(s) not checked (exit status %d)'

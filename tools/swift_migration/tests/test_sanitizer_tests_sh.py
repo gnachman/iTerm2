@@ -62,6 +62,7 @@ COPIED = (
     "test_load_profile.py",
     "build_queue.py",
     "build_queue_take.sh",
+    "built_tree.py",
 )
 
 INTEGER_GROUP = "signed-integer-overflow,implicit-conversion,float-cast-overflow,integer-divide-by-zero,shift,bounds"
@@ -81,6 +82,9 @@ symroot = [a.split("=", 1)[1] for a in args if a.startswith("SYMROOT=")][0]
 macos = os.path.join(symroot, "Development", "iTerm2.app", "Contents", "MacOS")
 os.makedirs(macos, exist_ok=True)
 open(os.path.join(macos, "iTerm2.debug.dylib"), "w").close()
+if args and args[0] == "build-for-testing" and os.environ.get("FAKE_BUILD_STATUS"):
+    print("error: the stand-in build failed")
+    sys.exit(int(os.environ["FAKE_BUILD_STATUS"]))
 if args and args[0] == "test":
     def log_path(variable):
         options = os.environ.get(variable, "")
@@ -193,6 +197,7 @@ class ScriptTestCase(unittest.TestCase):
         env.pop("SIGNED", None)
         env.pop("FAKE_HANG", None)
         env.pop("FAKE_NM_EMPTY", None)
+        env.pop("FAKE_BUILD_STATUS", None)
         env.pop("TEST_RUNNER_ITERM2_SANITIZER_PROBE", None)
         if hang:
             env["FAKE_HANG"] = "1"
@@ -264,6 +269,44 @@ class IntegerModeTests(ScriptTestCase):
         status, out, calls = self.run_script("integer-signs", "--build-only")
         self.assertEqual(status, 2)
         self.assertEqual(calls, [])
+
+
+class BuiltTreeRecordTests(ScriptTestCase):
+    """The record of the tree a build compiled (built_tree.py), which gate_lints.py reads: written after a
+    build that succeeded, and absent after one that failed and after a --no-build run."""
+
+    def setUp(self):
+        super().setUp()
+        for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "start"]):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t"] + args, cwd=self.root,
+                           check=True, stdout=subprocess.DEVNULL)
+        with open(os.path.join(self.root, "New.swift"), "w") as f:
+            f.write("let x = 1\n")
+        self.record_path = os.path.join(self.root, "tmp", "sanitizers", "nullability", "Build", "built-tree.json")
+
+    def head(self):
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, check=True, stdout=subprocess.PIPE,
+                              universal_newlines=True).stdout.strip()
+
+    def test_a_build_that_succeeds_records_its_tree(self):
+        status, out, _ = self.run_script("nullability", "--build-only")
+        self.assertEqual(status, 0, out)
+        with open(self.record_path) as f:
+            record = json.load(f)
+        self.assertEqual(record["head"], self.head())
+        self.assertEqual(list(record["dirty"]), ["New.swift"])
+
+    def test_a_build_that_fails_or_a_no_build_run_leaves_no_record(self):
+        status, out, _ = self.run_script("nullability", "--build-only")
+        self.assertTrue(os.path.exists(self.record_path), out)
+        status, out, _ = self.run_script("nullability", "--build-only", extra_env={"FAKE_BUILD_STATUS": "65"})
+        self.assertEqual(status, 65, out)
+        self.assertFalse(os.path.exists(self.record_path), out)
+        status, out, _ = self.run_script("nullability", "--build-only")
+        self.assertTrue(os.path.exists(self.record_path), out)
+        status, out, _ = self.run_script("nullability", "--no-build", "ModernTests/ProbeTests")
+        self.assertEqual(status, 0, out)
+        self.assertFalse(os.path.exists(self.record_path), out)
 
 
 class CollectTests(ScriptTestCase):

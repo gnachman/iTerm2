@@ -2739,6 +2739,12 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   `iTermParsedExpression` and `iTermPreferencesSearch` ports.
 - **Meanwhile:** the gate's fresh build reruns the lints per unit before
   landing; each of the three passed there.
+- **Changed 2026-12-28:** the nullability build records the tree it
+  compiled, by content (`built_tree.py`), and `gate_lints.py` runs the
+  type-aware lint only on a build of the tree being linted. Such a lane
+  now ends `Gate lints: ERROR` instead of NOT CHECKED, naming the
+  targeted `-nullability` run to make first; a reviewer still needs that
+  run before the type-aware lint checks anything.
 - **Found:** 2026-12-17, by those reviewers.
 
 ## `closing_checks.py` does not check an `annotate` commit's import diff, noted 2026-12-16

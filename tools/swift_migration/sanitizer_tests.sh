@@ -334,6 +334,11 @@
 #                                               and the code database are left
 #                                               alone. Each directory is a full
 #                                               build of the app and its tests.
+#   tmp/sanitizers/<mode>/Build/built-tree.json The tree the last build compiled,
+#                                               by content (built_tree.py), for
+#                                               gate_lints.py; absent after a
+#                                               build that failed and after a
+#                                               --no-build run.
 #   tmp/sanitizers/runs/<mode>-<time>/build.log The xcodebuild build output.
 #   tmp/sanitizers/runs/<mode>-<time>/test.log  The xcodebuild test output, the
 #                                               format test_timing.py reads.
@@ -891,6 +896,13 @@ combined_verdicts() {
         "${integer_count:-?}" "${combined%% *}" > "$RUN_DIR/verdicts.txt"
 }
 
+# The record of the tree the build compiled (built_tree.py), which
+# gate_lints.py reads: removed before anything is built, and written only
+# after a build that succeeded with the tree unchanged. A --no-build run's
+# test step may compile, and its status does not say whether that
+# compile succeeded, so such a run leaves no record. A tree whose state
+# cannot be read (not a git checkout) leaves none either.
+python3 -B "$SAN_HERE/built_tree.py" begin --root "$SAN_ROOT" "$BUILD_DIR/Build" || true
 if [ "$DO_BUILD" = YES ]; then
     san_prepare_catalog
     echo "Building for testing (log: $RUN_DIR/build.log)..."
@@ -902,6 +914,7 @@ if [ "$DO_BUILD" = YES ]; then
         grep -E "error: " "$RUN_DIR/build.log" | head -20 >&2
         exit $STATUS
     fi
+    python3 -B "$SAN_HERE/built_tree.py" end --root "$SAN_ROOT" "$BUILD_DIR/Build" || true
 fi
 
 HOST="$BUILD_DIR/Build/Development/iTerm2.app"

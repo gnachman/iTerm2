@@ -412,16 +412,18 @@ another (the owner, 2026-12-11; [orchestration.md §3](orchestration.md),
    `--message` per unit of a batch), run after step 2 in the same
    checkout, runs `swift_lints.py --staged` and `swift_ast_lints.py
    --staged`, the latter with the lane's own nullability build for its
-   header maps and Swift modules. Only a last line that is exactly
+   header maps and Swift modules. When that build is not of the tree being
+   linted (it records the tree it compiled, by content), the type-aware
+   lint does not run and the tool ends `Gate lints: ERROR`, since a build
+   of another tree gives false findings (the night of 2026-12-28): run
+   step 2 again, then the lints. Only a last line that is exactly
    `Gate lints: PASS` is a pass; findings fail the gate (`Gate lints:
    FAIL (findings)`). The command is refused without `--message`
    (`--not-a-port` for a change that is no unit's), since without it a
    port's new files are not linted as migration files. A file the
    type-aware lint still cannot compile is not a pass: the tool names it
    with the reason (`not checked: ...`) and ends `Gate lints: NOT
-   CHECKED (N file(s)), no findings` (exit 3); if it warned that its
-   build is older than a staged file, build and run it again first;
-   otherwise the gate goes on, and
+   CHECKED (N file(s)), no findings` (exit 3); the gate goes on, and
    the commit message says which files were not checked and why; the
    closing checks lint them after the next database refresh (the owner,
    2026-12-15: gates catch what the closing checks catch).

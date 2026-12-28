@@ -399,9 +399,12 @@ products, and the lane's project file decides which Swift files each
 module compiles. Headers found through the build's header maps, and the
 other targets' Swift modules, come from the main checkout's last build
 unless `--build-dir DIR` names the lane's own (`gate_lints.py` passes the
-lane's `-nullability` build, `tmp/sanitizers/nullability/Build`); without
-it a file that names something newer than that build cannot be compiled
-and is reported as incomplete, which the gate names as not checked.
+lane's `-nullability` build, `tmp/sanitizers/nullability/Build`). That
+build records the tree it compiled, by content (`built_tree.py`); in a
+lane with Swift staged and no such build, or with one of another tree,
+`gate_lints.py` does not run the type-aware lint, says why and ends
+`Gate lints: ERROR`, since a build of another tree gives false findings
+or files it cannot compile.
 `gate_lints.py` also runs `erased_generics.py` on the staged change: a
 type argument of a lightweight generic class dropped by a port is a
 finding, and a listed class that no Objective-C uses is a notice that
