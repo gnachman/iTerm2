@@ -2958,3 +2958,49 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   or a short `RUN_TESTS_STALL_SECONDS`, so as not to hold the queue.
 - **Found:** 2026-12-28, by the orchestrator, from the baseline's log and
   the authors' reports.
+- **Seen again:** the closing checks of 2026-12-28 (05:52 to 07:36 on
+  d9a6732d8): both combined runs stopped with status 124 after their counts
+  were whole (19943 passed, 1 failed, 843 skipped; then 19944 passed, 0
+  failed, 843 skipped; the thread run executed 20789). No sanitizer report
+  was written. The one failure,
+  `PointerPreferencesViewControllerTests.testEachControlWritesItsSetting`,
+  ended its test host at 0.000 s with no report and no crash log, and passed
+  in the second run. Noted by the orchestrator on 2026-12-29.
+
+## `build_queue.py stop` does not reach a test run started in its own session, noted 2026-12-29
+
+- **Where:** `tools/swift_migration/build_queue.py stop`, and drivers under
+  a lane's `tmp/` that start `tools/run_tests.expect`.
+- **What:** stopping a job kills its process group, but `run_tests.expect`
+  starts xcodebuild in a session of its own (and one author's Python driver
+  used `start_new_session`), so xcodebuild and its compilers kept running.
+  Two authors on 2026-12-29 (lanes 2 and 3) killed the leftovers by pid.
+- **Cost:** a stopped job keeps the machine loaded and may keep writing to
+  the lane.
+- **Found:** 2026-12-29, from the authors' reports.
+
+## A `-nullability` run in a lane recompiles all Swift on an unchanged tree, noted 2026-12-29
+
+- **Where:** `tools/run_tests.expect -nullability` in lane 1.
+- **What:** every run compiled about 2850 Swift files and then built again
+  in the test step, with no source change between runs, whether a mutation
+  switch was an environment variable or a file. Evidence:
+  `lane-1/tmp/sanitizers/runs/nullability-20261229-032513` (2851
+  SwiftCompile, 0 CompileC). This contradicts the withdrawn entry
+  “Every -nullability run rebuilds the whole app”, which was measured in
+  lane 4. Not reproduced by the orchestrator.
+- **Cost:** a runtime mutation switch saves no builds there; each author's
+  job took 6 to 10 minutes of build on a machine at load average 100 or
+  more, on top of 25 to 60 minutes of queue wait.
+- **Found:** 2026-12-29, by the `iTermMultiServerMessageBuilder` author.
+
+## `pbxproj_swap.py` has no mode that removes files, noted 2026-12-29
+
+- **What:** deleting the `iTermLRUDictionary` wrapper with no Swift
+  replacement needed a hand-written script
+  (`tmp/resume/2026-12-29/lru-port/pbx_remove.py` in the nightly clone).
+  `erased_generics.py due` also keeps saying an erased class should be made
+  generic again once a deleted class is listed in stage-two.md, with no way
+  to name its replacement.
+- **Found:** 2026-12-29, by the `iTermLRUDictionary` author.
+
