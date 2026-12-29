@@ -46,6 +46,7 @@ protocol ResilientCoordinateHolder: AnyObject {
 @objc(iTermResilientCoordinate)
 class ResilientCoordinate: NSObject {
     fileprivate weak var dataSource: ResilientCoordinateDataSource?
+    fileprivate var registeredGuid: String?
     fileprivate enum Location {
         case coord(VT100GridAbsCoord)
         case fold(mark: WeakBox<FoldMark>, coord: VT100GridCoord)
@@ -75,9 +76,13 @@ class ResilientCoordinate: NSObject {
             // mark's knowledge; the mark's generation includes this one to catch that.
             generation = iTermGenerationNext()
             if case .invalid = location {
-                NotificationCenter.default.removeObserver(self)
+                stopObserving()
             }
         }
+    }
+
+    deinit {
+        stopObserving()
     }
 
     /// Restorable-state generation. Changes whenever the encoded form may have. See
@@ -119,7 +124,7 @@ class ResilientCoordinate: NSObject {
         // before they're meaningful). Skip the observer dance.
         switch location {
         case .coord, .fold, .porthole:
-            observeNotifications(guid: dataSource.rcGuid)
+            startObserving(guid: dataSource.rcGuid)
         case .invalid, .unresolvedCoord, .unresolvedFold, .unresolvedPorthole:
             break
         }
@@ -194,19 +199,21 @@ class ResilientCoordinate: NSObject {
 
 // Private methods
 extension ResilientCoordinate {
-    private func observeNotifications(guid: String) {
-        NotificationCenter.default.addObserver(self,
-                                               selector: #selector(linesDidShift(_:)),
-                                               name: RCNotificationNames.linesShifted,
-                                               object: guid)
-        NotificationCenter.default.addObserver(self,
-                                               selector: #selector(resize(_:)),
-                                               name: RCNotificationNames.resize,
-                                               object: guid)
-        NotificationCenter.default.addObserver(self,
-                                               selector: #selector(didClearFromLineToEnd(_:)),
-                                               name: RCNotificationNames.clearToEnd,
-                                               object: guid)
+    private func startObserving(guid: String) {
+        if registeredGuid == guid {
+            return
+        }
+        stopObserving()
+        registeredGuid = guid
+        ResilientCoordinateRegistry.shared.register(self, forGuid: guid)
+    }
+
+    private func stopObserving() {
+        guard let guid = registeredGuid else {
+            return
+        }
+        registeredGuid = nil
+        ResilientCoordinateRegistry.shared.unregister(id: ObjectIdentifier(self), forGuid: guid)
     }
 
     /// A fold or porthole mark that starts on a kept line moves with its text, and a coordinate
@@ -214,7 +221,7 @@ extension ResilientCoordinate {
     /// `absY` lost its text.
     private func invalidateIfCleared(mark: iTermMark?,
                                      intervalConverterObj: Any?,
-                                     absY: Int,
+                                     absY: Int64,
                                      kept: RCClearToEndNotification.KeptLines?) {
         if let intervalConverterObj, let mark {
             let markAbsCoord = VT100GridAbsCoordRangeByInvokingIntervalConverter(intervalConverterObj, mark)
@@ -451,13 +458,13 @@ extension ResilientCoordinate {
 
 // Notification handlers
 extension ResilientCoordinate {
-    @objc
-    private func didClearFromLineToEnd(_ notification: NSNotification) {
-        guard let absY = notification.userInfo?[RCClearToEndNotification.absYKey] as? Int else {
-            it_fatalError("No absY in user info \(d(notification.userInfo))")
+    internal func handleClearFromLineToEnd(guid: String,
+                                           absY: Int64,
+                                           kept: RCClearToEndNotification.KeptLines?,
+                                           intervalConverter intervalConverterObj: Any?) {
+        guard guid == dataSource?.rcGuid else {
+            return
         }
-        let intervalConverterObj = notification.userInfo?[RCClearToEndNotification.intervalConverterKey]
-        let kept = RCClearToEndNotification.KeptLines(userInfo: notification.userInfo)
         switch location {
         case .coord(let coord):
             if let kept, kept.lines.contains(coord.y) {
@@ -483,19 +490,11 @@ extension ResilientCoordinate {
         }
     }
 
-    @objc
-    private func resize(_ notification: NSNotification) {
-        guard let guid = notification.object as? String else {
-            DLog("Invalid notification object \(d(notification.object))")
-            return
-        }
+    internal func handleResize(guid: String, converter convertObj: Any) {
         guard guid == dataSource?.rcGuid else {
             return
         }
         guard let unsafeCoord else {
-            return
-        }
-        guard let convertObj = notification.userInfo?[RCResizeNotification.convertKey] else {
             return
         }
         let converted: VT100GridAbsCoord
@@ -531,12 +530,13 @@ extension ResilientCoordinate {
         }
     }
 
-    @objc
-    private func linesDidShift(_ notification: NSNotification) {
-        guard let guid = notification.object as? String else {
-            DLog("Invalid notification object \(d(notification.object))")
-            return
-        }
+    internal func handleLinesShifted(guid: String,
+                                     absLine: Int64,
+                                     delta: Int32,
+                                     mark genericMark: iTermMark?,
+                                     reason: iTermLinesShiftedReason,
+                                     replacedRange: Range<Int>?,
+                                     converter converterObj: Any?) {
         guard guid == dataSource?.rcGuid else {
             return
         }
@@ -545,15 +545,6 @@ extension ResilientCoordinate {
         // which create no FoldMark. The shift sub-cases below don't need a
         // mark; the entering-fold / matching-unfold sub-cases do, and they
         // explicitly check for nil before using it.
-        guard let reasonRaw = (notification.userInfo?[LinesShiftedNotification.reasonKey] as? NSNumber)?.intValue,
-              let reason = iTermLinesShiftedReason(rawValue: reasonRaw),
-              let absLine = (notification.userInfo?[LinesShiftedNotification.absLineKey] as? NSNumber)?.int64Value,
-              let delta = (notification.userInfo?[LinesShiftedNotification.deltaKey] as? NSNumber)?.int32Value else {
-            DLog("Bad user info \(d(notification.userInfo))")
-            return
-        }
-        let genericMark = notification.userInfo?[LinesShiftedNotification.markKey] as? iTermMark
-        let converterObj = notification.userInfo?[LinesShiftedNotification.converterKey]
         switch reason {
         case .fold:
             // Reason .fold covers two callers of replaceRange:withLines:.
@@ -564,9 +555,8 @@ extension ResilientCoordinate {
             // can have either sign since the replacement may grow the
             // buffer. Use the posted replacedRange; deriving the range
             // from delta is wrong when the buffer grows.
-            guard let replacedNSRange = (notification.userInfo?[LinesShiftedNotification.replacedRangeKey] as? NSValue)?.rangeValue,
-                  let replacedRange = Range(replacedNSRange) else {
-                DLog("Bad user info \(d(notification.userInfo))")
+            guard let replacedRange else {
+                DLog("Missing replacedRange for .fold shift")
                 return
             }
             if let coord = unsafeCoord {
@@ -610,8 +600,7 @@ extension ResilientCoordinate {
                 return
             }
         case .portholeAdded:
-            if let replacedNSRange = (notification.userInfo?[LinesShiftedNotification.replacedRangeKey] as? NSValue)?.rangeValue,
-               let replacedRange = Range(replacedNSRange),
+            if let replacedRange,
                let portholeMark = genericMark as? PortholeMark {
                 if let coord = unsafeCoord {
                     if replacedRange.contains(Int(coord.y)) {
@@ -640,7 +629,7 @@ extension ResilientCoordinate {
                 } else if let portholeInfo, portholeMark === portholeInfo.0 {
                     // Our porthole was removed
                     guard let converterObj else {
-                        DLog("Missing or invalid converter \(d(notification.userInfo))")
+                        DLog("Missing or invalid converter for portholeRemoved")
                         return
                     }
                     let converted = VT100GridCoordByInvokingConverter(converterObj, portholeInfo.1)
@@ -688,7 +677,7 @@ extension ResilientCoordinate {
         // above, so its case lands in `.coord` here — register.
         switch location {
         case .coord, .fold, .porthole:
-            observeNotifications(guid: dataSource.rcGuid)
+            startObserving(guid: dataSource.rcGuid)
         case .invalid, .unresolvedCoord, .unresolvedFold, .unresolvedPorthole:
             break
         }
@@ -704,10 +693,8 @@ extension ResilientCoordinate {
         if self.dataSource === dataSource {
             return
         }
-        if self.dataSource != nil {
-            NotificationCenter.default.removeObserver(self)
-            self.dataSource = nil
-        }
+        stopObserving()
+        self.dataSource = nil
         bind(to: dataSource)
     }
 
@@ -728,14 +715,14 @@ extension ResilientCoordinate {
             // Now that we have a resolved fold and (likely) a bound
             // dataSource, register observers so future notifications hit.
             if let ds = dataSource {
-                observeNotifications(guid: ds.rcGuid)
+                startObserving(guid: ds.rcGuid)
             }
             return true
         case let .unresolvedPorthole(markGuid: guid, coord: coord):
             guard let portholeMark = portholeMarkLookup(guid) else { return false }
             location = .porthole(mark: .init(portholeMark), coord: coord)
             if let ds = dataSource {
-                observeNotifications(guid: ds.rcGuid)
+                startObserving(guid: ds.rcGuid)
             }
             return true
         default:
