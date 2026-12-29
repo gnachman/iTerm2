@@ -1426,18 +1426,19 @@ final class AgentHookScenarioTests: XCTestCase {
         ])
     }
 
-    func testGrokStopKeepsBackgroundWorkAndCountsMonitors() throws {
-        try run("grok: background work, monitors count, crons do not", [
+    func testGrokStopKeepsBackgroundWorkAndSkipsMonitors() throws {
+        try run("grok: background work counts, persistent monitors and crons do not", [
             .hook("grok/Stop-bg", [Self.setStatus(Self.BACKGROUND, Self.detail("2 background tasks running"),
                                                   ["--background-tasks=2"], Self.TURN_CLOSED)]),
             .expectStatus("background"),
             .expectBackgroundTasks(2),
             .expectTurnOpen(false),
-            // A monitor whose id looks like Claude Code's websocket watch still counts. A finished
-            // shell does not, and sessionCrons are not tasks.
-            .hook("grok/Stop-monitor", [Self.setStatus(Self.BACKGROUND, Self.detail("1 background task running"),
-                                                       ["--background-tasks=1"], Self.TURN_CLOSED)]),
-            .expectBackgroundTasks(1),
+            // Grok monitors are long-lived watches and do not pin the tab at background; a finished
+            // shell and sessionCrons are not counted either.
+            .hook("grok/Stop-monitor", [Self.setStatus(Self.DONE, Self.detail("Watching the build."),
+                                                       ["--background-tasks=0"], Self.TURN_CLOSED)]),
+            .expectStatus("done"),
+            .expectBackgroundTasks(0),
         ])
     }
 
@@ -1616,19 +1617,33 @@ final class AgentHookScenarioTests: XCTestCase {
         XCTAssertEqual(AgentHookDetail.backgroundTaskCount([
             "backgroundTasks": [monitor, finished, runningShell],
             "sessionCrons": [["id": "cron-1", "schedule": "every 5 minutes"]],
-        ]), 2)
+        ]), 1)
         XCTAssertEqual(AgentHookDetail.backgroundTaskCount(["background_tasks": [monitor]]), 0)
         XCTAssertEqual(AgentHookDetail.backgroundTaskCount([
             "background_tasks": [runningShell],
             "backgroundTasks": [monitor],
         ]), 1)
-        for name in ["search_replace", "write", "Delete", "delete", "run_terminal_command"] {
+        for name in ["search_replace", "write", "Delete", "delete", "run_terminal_command",
+                     "agent-mail__send_message", "use_tool", "call_mcp_tool"] {
             XCTAssertTrue(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PostToolUse", json: ["tool_name": name]), name)
+            XCTAssertTrue(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PostToolUse", json: ["toolName": name]), name)
             XCTAssertFalse(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PreToolUse", json: ["tool_name": name]), name)
         }
         for name in ["read_file", "grep", "list_dir"] {
             XCTAssertFalse(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PostToolUse", json: ["tool_name": name]), name)
         }
         XCTAssertTrue(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PostToolUse", json: ["tool_name": "Bash"]))
+        XCTAssertEqual(AgentHookDetail.lastMessageDetail(["lastAssistantMessage": "Done.\n\nNext?"]), "Done. Next?")
+
+        // Open pipe (no EOF) returns the single JSON line without waiting for a timeout.
+        let pipe = Pipe()
+        let line = Data("{\"hook_event_name\":\"Stop\"}\n".utf8)
+        pipe.fileHandleForWriting.write(line)
+        let started = Date()
+        let readBack = IT2Context.readSingleLineFromFD(pipe.fileHandleForReading.fileDescriptor, timeoutMs: 200)
+        XCTAssertEqual(readBack, line)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1.0)
+        pipe.fileHandleForWriting.closeFile()
+        pipe.fileHandleForReading.closeFile()
     }
 }

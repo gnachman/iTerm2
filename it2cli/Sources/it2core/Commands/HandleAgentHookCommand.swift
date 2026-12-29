@@ -31,7 +31,8 @@ struct HandleAgentHook: ParsableCommand, IT2Runnable {
         try CookieAuth.$policy.withValue(.agentHook) {
             let backend = It2AgentStatusBackend(parent: ctx)
             defer { backend.finish() }
-            try AgentHookHandler.handle(payload: ctx.stdin(),
+            let payload = agent == .grok ? (ctx.stdinLine ?? ctx.stdin)() : ctx.stdin()
+            try AgentHookHandler.handle(payload: payload,
                                         agent: agent,
                                         environment: ctx.environment,
                                         originSessionID: ctx.originSessionID,

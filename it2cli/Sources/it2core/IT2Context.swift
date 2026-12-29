@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 
 /// Execution environment handed to each command: where output goes, how to
@@ -47,6 +48,10 @@ struct IT2Context {
     /// is the process's stdin; embedded in iTerm2 it is whatever the remote it2 sent, which is
     /// how a hook's JSON payload reaches `handle-agent-hook`.
     let stdin: () -> Data
+    /// Optional single-line stdin reader for harnesses (such as Grok) that write one JSON line
+    /// and may leave the write end of the pipe open until the hook timeout. When nil, callers fall
+    /// back to `stdin`.
+    var stdinLine: (() -> Data)? = nil
     /// The invocation's environment. For the standalone binary that is the process's; embedded in
     /// iTerm2 it is the allowlisted subset the remote it2 forwarded. Commands read this rather
     /// than `ProcessInfo`, which in-process would be iTerm2's own environment.
@@ -74,6 +79,35 @@ extension IT2Context {
         if !force && !confirm(prompt) {
             throw IT2Error.cancelled
         }
+    }
+
+    /// Read a single newline-terminated JSON line from `fd` without blocking for EOF if the parent
+    /// keeps the write end of the pipe open. Returns whatever arrived before the newline, EOF, or
+    /// `timeoutMs` of idle time.
+    static func readSingleLineFromFD(_ fd: Int32, timeoutMs: Int32 = 200) -> Data {
+        var result = Data()
+        var buffer = [UInt8](repeating: 0, count: 8192)
+        var pfd = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        while true {
+            pfd.revents = 0
+            let ready = poll(&pfd, 1, timeoutMs)
+            if ready <= 0 {
+                break
+            }
+            if (pfd.revents & Int16(POLLIN | POLLHUP)) == 0 {
+                break
+            }
+            let n = read(fd, &buffer, buffer.count)
+            if n <= 0 {
+                break
+            }
+            result.append(contentsOf: buffer[0..<n])
+            if let nl = result.firstIndex(of: UInt8(ascii: "\n")) {
+                result = result[...nl]
+                break
+            }
+        }
+        return Data(result)
     }
 
     /// The context used by the standalone `it2` binary: real stdio plus a
@@ -106,6 +140,13 @@ extension IT2Context {
                 return Data()
             }
             return FileHandle.standardInput.readDataToEndOfFile()
+        },
+        stdinLine: {
+            let fd = FileHandle.standardInput.fileDescriptor
+            if isatty(fd) != 0 {
+                return Data()
+            }
+            return IT2Context.readSingleLineFromFD(fd)
         },
         environment: ProcessInfo.processInfo.environment
     )
