@@ -1,0 +1,9 @@
+{
+  "artifactDirectoryPath": "/Users/user/.gemini/antigravity-cli/brain/11111111-2222-4333-8444-555555555555",
+  "conversationId": "11111111-2222-4333-8444-555555555555",
+  "cwd": "/Users/user/project",
+  "hookEventName": "SessionStart",
+  "modelName": "auto",
+  "transcriptPath": "/Users/user/.gemini/antigravity-cli/brain/11111111-2222-4333-8444-555555555555/.system_generated/logs/transcript.jsonl",
+  "workspacePaths": ["/Users/user/project"]
+}

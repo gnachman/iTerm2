@@ -1,0 +1,11 @@
+{
+  "conversationId": "11111111-2222-4333-8444-555555555555",
+  "cwd": "/Users/user/project",
+  "hookEventName": "PostToolUse",
+  "stepIdx": 6,
+  "toolCall": {
+    "args": {"Path": "/Users/user/project/src/app.rs"},
+    "id": "toolu_02",
+    "name": "edit_file"
+  }
+}

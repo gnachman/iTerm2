@@ -25,11 +25,15 @@ enum AgentHookPalette {
 /// Code with the same payload shape, so one command serves both, but the two differ in what they
 /// report: Codex sends no background_tasks, fires no Stop when a detached sub-agent finishes after
 /// the turn that started it, has an Interrupt hook for Esc where Claude Code has none, and does
-/// not draw the tab's progress ring for itself. The hook configuration says which one it is,
-/// because session-boundary events carry nothing that could tell them apart.
+/// not draw the tab's progress ring for itself. Antigravity CLI (`agy`) is a third path (see
+/// decideAgy): its payloads use camelCase (`hookEventName`, `conversationId`, `toolCall.name`),
+/// start turns with `PreInvocation`, report Stop outcomes through `terminationReason` and
+/// `fullyIdle`, and do not draw an OSC 9;4 progress ring on their own. The hook configuration says
+/// which program it is, because session-boundary events carry nothing that could tell them apart.
 enum AgentKind: String, ExpressibleByArgument, Equatable {
     case claude
     case codex
+    case agy
 }
 
 /// What one hook event says about the session. Every field is optional: an event may change only
@@ -207,7 +211,7 @@ struct AgentStatusUpdate {
 func readAgentHookEvent(_ payload: Data) -> (name: String, json: [String: Any])? {
     guard !payload.isEmpty,
           let json = try? JSONSerialization.jsonObject(with: payload) as? [String: Any],
-          let eventName = json["hook_event_name"] as? String else {
+          let eventName = (json["hook_event_name"] as? String) ?? (json["hookEventName"] as? String) else {
         return nil
     }
     return (eventName, json)
@@ -246,6 +250,9 @@ extension AgentHookRunner {
     ///     same follow-up.
     /// Throws only when the backend does (a hook killed on its timeout, in tests).
     func decide(json: [String: Any]) throws -> AgentStatusUpdate? {
+        if agent == .agy {
+            return decideAgy(json: json)
+        }
         var update = AgentStatusUpdate()
         let isCodex = agent == .codex
         let lastMessage = AgentHookDetail.lastMessageDetail(json)
@@ -633,6 +640,54 @@ extension AgentHookRunner {
             // See AgentStatusUpdate.expiresOnProgressEnd: the ring the hook asks for
             // on Codex's behalf would trip the expiration itself.
             update.expiresOnProgressEnd = false
+        }
+        return update
+    }
+
+    /// Antigravity CLI (`agy`). Event names and fields follow the built-in hooks reference
+    /// shipped with Antigravity CLI 1.6.5 (`agy-customizations/docs/hooks.md`).
+    ///
+    /// How this path differs from Claude Code and Codex CLI:
+    ///   • All keys use camelCase (`hookEventName`, `conversationId`, `toolCall.name`,
+    ///     `terminationReason`, `fullyIdle`).
+    ///   • Turns begin with `PreInvocation` (before every model call in the turn) and may run
+    ///     `PreToolUse`, `PostToolUse`, and `PostInvocation` before `Stop`.
+    ///   • `Stop` carries `terminationReason` (`NO_TOOL_CALL`, `USER_CANCELED`, `ERROR`,
+    ///     `MAX_INVOCATIONS`, `TERMINAL_STEP_TYPE`, `TERMINAL_CUSTOM_HOOK`, `INJECTED_RESPONSE`),
+    ///     optional `error`, and `fullyIdle` (`false` when background tasks or subagents are still
+    ///     running).
+    ///   • `agy` does not draw an OSC 9;4 progress ring itself, so `AgentHookRunner.send` sends
+    ///     `--progress running/stopped` just as on the Codex path.
+    private func decideAgy(json: [String: Any]) -> AgentStatusUpdate? {
+        var update = AgentStatusUpdate()
+        switch eventName {
+        case "SessionStart":
+            update.showIdle(detail: "")
+            update.backgroundTasks = 0
+            update.turnOpen = false
+        case "PreInvocation", "PostInvocation", "PreToolUse", "PostToolUse":
+            update.showWorking(detail: "")
+            update.turnOpen = true
+        case "Stop":
+            let rawError = (json["error"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let reason = (json["terminationReason"] as? String) ?? ""
+            let fullyIdle = (json["fullyIdle"] as? Bool) ?? true
+            if !rawError.isEmpty || reason == "ERROR" {
+                update.showError(detail: AgentHookDetail.condense(rawError))
+                update.backgroundTasks = 0
+            } else if !fullyIdle {
+                update.showBackground(detail: AgentHookDetail.backgroundDetail(count: 1))
+                update.backgroundTasks = 1
+            } else if reason == "USER_CANCELED" {
+                update.showIdle(detail: "")
+                update.backgroundTasks = 0
+            } else {
+                update.showDone(detail: "")
+                update.backgroundTasks = 0
+            }
+            update.turnOpen = false
+        default:
+            return nil
         }
         return update
     }

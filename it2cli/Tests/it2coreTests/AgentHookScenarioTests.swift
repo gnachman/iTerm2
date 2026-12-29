@@ -250,6 +250,8 @@ final class AgentHookScenarioTests: XCTestCase {
             return "/Users/user/.claude/projects/-Users-user-github-cc-status/\(id).jsonl"
         case .codex:
             return "/Users/user/.codex/sessions/2026/09/14/rollout-2026-09-14T13-16-17-\(id).jsonl"
+        case .agy:
+            return "/Users/user/.gemini/antigravity-cli/brain/\(id)/.system_generated/logs/transcript.jsonl"
         }
     }
 
@@ -347,7 +349,9 @@ final class AgentHookScenarioTests: XCTestCase {
                 backend.refusesAgentFlag = flags.contains(.refusesAgentFlag)
                 backend.refusesTreeChangedFlag = flags.contains(.refusesTreeChangedFlag)
                 backend.killAfter = flags.contains(.killAfterOne) ? 1 : nil
-                let agent: AgentKind = fixture.hasPrefix("codex/") ? .codex : .claude
+                let agent: AgentKind = fixture.hasPrefix("codex/") ? .codex
+                    : fixture.hasPrefix("agy/") ? .agy
+                    : .claude
                 var stderr: [String] = []
                 var killed = false
                 do {
@@ -1381,5 +1385,83 @@ final class AgentHookScenarioTests: XCTestCase {
         XCTAssertEqual(reported.count, 2, "got \(reported)")
         XCTAssertEqual(reported.first, "it2: cannot reach iTerm2")
         XCTAssertTrue(reported.last?.contains("exited 2 for SessionStart") == true, "got \(reported)")
+    }
+
+    // MARK: - Antigravity CLI (agy)
+
+    func testAgyPlainTurnAndFileRefresh() throws {
+        try run("agy: session start, turn, mutating edit refreshes git, stop done", [
+            .hook("agy/SessionStart", [Self.setStatus(Self.cIDLE, Self.detail(""), ["--background-tasks=0"],
+                                                      Self.TURN_CLOSED, boundary: true)]),
+            .expectStatus("idle"),
+            .expectConversation(nil),
+            .hook("agy/PreInvocation", [Self.setStatus(Self.cWORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .expectStatus("working"),
+            .expectTurnOpen(true),
+            .hook("agy/PreToolUse", [Self.setStatus(Self.cWORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("agy/PostToolUse-edit_file", [Self.setStatus(Self.cWORKING, Self.detail(""),
+                                                               Self.TURN_OPEN, Self.TREE_CHANGED)]),
+            .hook("agy/PostToolUse-read_file", [Self.setStatus(Self.cWORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("agy/Stop-done", [Self.setStatus(Self.cDONE, Self.detail(""), ["--background-tasks=0"],
+                                                   Self.TURN_CLOSED)]),
+            .expectStatus("done"),
+            .expectBackgroundTasks(0),
+            .expectTurnOpen(false),
+        ])
+    }
+
+    func testAgyStopOutcomes() throws {
+        try run("agy: Stop maps fullyIdle=false to background, USER_CANCELED to idle, ERROR to error", [
+            .hook("agy/PreInvocation", [Self.setStatus(Self.cWORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("agy/Stop-background", [Self.setStatus(Self.cBACKGROUND, Self.detail("1 background task running"),
+                                                         ["--background-tasks=1"], Self.TURN_CLOSED)]),
+            .expectStatus("background"),
+            .expectBackgroundTasks(1),
+            .expectTurnOpen(false),
+            .hook("agy/PreInvocation", [Self.setStatus(Self.cWORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("agy/Stop-canceled", [Self.setStatus(Self.cIDLE, Self.detail(""), ["--background-tasks=0"],
+                                                       Self.TURN_CLOSED)]),
+            .expectStatus("idle"),
+            .expectBackgroundTasks(0),
+            .expectTurnOpen(false),
+            .hook("agy/PreInvocation", [Self.setStatus(Self.cWORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("agy/Stop-error", [Self.setStatus(Self.cERROR, Self.detail("rate limit exceeded"),
+                                                    ["--background-tasks=0"], Self.TURN_CLOSED)]),
+            .expectStatus("error"),
+            .expectBackgroundTasks(0),
+            .expectTurnOpen(false),
+        ])
+    }
+
+    func testAgyFileTools() {
+        for name in ["edit_file", "write_file", "run_command", "replace_file_content",
+                     "multi_replace_file_content", "write_to_file", "call_mcp_tool", "mcp_agent-mail_send"] {
+            let payload: [String: Any] = ["toolCall": ["id": "t1", "name": name]]
+            XCTAssertTrue(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PostToolUse", json: payload), name)
+            XCTAssertFalse(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PreToolUse", json: payload), name)
+        }
+        for name in ["read_file", "search_web", "update_steps"] {
+            let payload: [String: Any] = ["toolCall": ["id": "t1", "name": name]]
+            XCTAssertFalse(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PostToolUse", json: payload), name)
+        }
+    }
+
+    func testAgyHandleAgentHookEmitsEmptyJsonOnStdout() throws {
+        var stdout: [String] = []
+        let ctx = IT2Context(
+            out: { stdout.append($0) },
+            err: { _ in },
+            confirm: { _ in false },
+            makeClient: { throw IT2Error.cancelled },
+            installsSignalHandlers: false,
+            isRemote: false,
+            originIdentifier: nil,
+            originSessionID: nil,
+            stdin: { Data() },
+            environment: [:]
+        )
+        let command = try XCTUnwrap(IT2.parseAsRoot(["handle-agent-hook", "--agent", "agy"]) as? HandleAgentHook)
+        try command.run(ctx)
+        XCTAssertEqual(stdout, ["{}"])
     }
 }

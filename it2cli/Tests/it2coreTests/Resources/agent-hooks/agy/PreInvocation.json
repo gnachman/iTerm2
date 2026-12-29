@@ -1,0 +1,9 @@
+{
+  "conversationId": "11111111-2222-4333-8444-555555555555",
+  "cwd": "/Users/user/project",
+  "hookEventName": "PreInvocation",
+  "initialNumSteps": 4,
+  "invocationNum": 0,
+  "lastUserInput": "Fix the failing unit test",
+  "modelName": "auto"
+}

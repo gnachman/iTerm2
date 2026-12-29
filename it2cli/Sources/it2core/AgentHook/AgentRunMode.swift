@@ -38,6 +38,16 @@ enum AgentRunMode: Equatable {
                 return .headless
             }
             return .undetermined
+        case .agy:
+            // `agy -p`, `--print`, or `--prompt` run a single non-interactive turn.
+            // `-i` / `--prompt-interactive` runs interactively and is not headless.
+            for argument in options where argument.hasPrefix("-") {
+                let flag = argument.split(separator: "=", maxSplits: 1).first.map(String.init) ?? argument
+                if flag == "-p" || flag == "--print" || flag == "--prompt" {
+                    return .headless
+                }
+            }
+            return .undetermined
         }
     }
 

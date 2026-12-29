@@ -101,9 +101,12 @@ enum AgentHookHandler {
         // here, so this costs one more round trip per conversation, not per tool call. A one-off
         // run (claude -p, codex exec) says nothing either way: it is not worth resuming or
         // remembering a browser page for, and it is often started from inside an interactive
-        // agent, whose conversation it must not replace or end.
+        // agent, whose conversation it must not replace or end. Antigravity CLI reports its status
+        // but not its conversation here: iTerm2's AgentConversationRecord accepts claude or codex
+        // only, so an agy conversation id is not offered for resume.
         if let change = AgentConversationChange.from(eventName: event.name, json: event.json),
-           runMode() != .headless {
+           runMode() != .headless,
+           agent != .agy {
             try? runner.noteConversation(change)
         }
         if let statusError {
@@ -181,12 +184,13 @@ final class AgentHookRunner {
         if let textColor = update.textColor {
             statusArgs += shortcutOptionArgs("--text-color", textColor)
         }
-        // Progress ring on the tab (OSC 9;4). Claude Code emits it itself, Codex CLI does not, so
-        // the hook asks iTerm2 to draw it for the session in the same update. Working runs the
-        // ring, and so does background, since work the session started is still running, the
-        // way Claude Code keeps its own spinner going while it waits on background agents.
-        // Waiting and idle stop it, including the stopped state for a permission prompt.
-        if agent == .codex, let status = update.status {
+        // Progress ring on the tab (OSC 9;4). Claude Code emits it itself; Codex CLI and
+        // Antigravity CLI do not, so the hook asks iTerm2 to draw it for the session in the same
+        // update. Working runs the ring, and so does background, since work the session started is
+        // still running, the way Claude Code keeps its own spinner going while it waits on
+        // background agents. Waiting and idle stop it, including the stopped state for a
+        // permission prompt.
+        if (agent == .codex || agent == .agy), let status = update.status {
             let running = status == "working" || status == "background"
             statusArgs += shortcutOptionArgs("--progress", running ? "running" : "stopped")
         }

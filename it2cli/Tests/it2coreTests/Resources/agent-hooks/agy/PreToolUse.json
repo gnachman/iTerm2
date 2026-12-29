@@ -1,0 +1,11 @@
+{
+  "conversationId": "11111111-2222-4333-8444-555555555555",
+  "cwd": "/Users/user/project",
+  "hookEventName": "PreToolUse",
+  "stepIdx": 5,
+  "toolCall": {
+    "args": {"CommandLine": "npm test"},
+    "id": "toolu_01",
+    "name": "run_command"
+  }
+}
