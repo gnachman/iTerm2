@@ -273,3 +273,9 @@ Bug Fixes:
 - Renaming a session from a script to the name
   it already had did nothing while a program’s
   title was shown. Fixed.
+- On Apple silicon, double-tapping a modifier
+  key to hide a hotkey window did nothing when
+  the hotkey window was focused but iTerm2
+  wasn’t the active app, as with a floating
+  hotkey window. This broke in 3.7.11. Issue
+  13330.

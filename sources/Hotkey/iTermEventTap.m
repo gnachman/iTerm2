@@ -560,11 +560,8 @@ error:
     // the app receives it (or defers the report in a way the ledger tracks).
     iTermFlagsChangedLedger *_ledger;
     // While a listen-only tap is installed its reports and the app's receipts can come in any order
-    // and the tap may be dead, so the ledger's counting doesn't work. Instead the tap records what
-    // it reported, the app injects what the tap hasn't reported and records that, and the tap drops
-    // later reports of injected events. Main thread only.
-    iTermRecentEventLog *_reportedEvents;
-    iTermRecentEventLog *_injectedEvents;
+    // and the tap may be dead, so the ledger's counting doesn't work. This pairs them up instead.
+    iTermListenOnlyFlagsChangedPairing *_listenOnlyPairing;
 }
 
 + (instancetype)sharedInstanceCreatingIfNeeded:(BOOL)createIfNeeded {
@@ -588,8 +585,7 @@ error:
     self = [super initWithEventTypes:CGEventMaskBit(kCGEventFlagsChanged)];
     if (self) {
         _ledger = [[iTermFlagsChangedLedger alloc] init];
-        _reportedEvents = [[iTermRecentEventLog alloc] initWithCapacity:16];
-        _injectedEvents = [[iTermRecentEventLog alloc] initWithCapacity:16];
+        _listenOnlyPairing = [[iTermListenOnlyFlagsChangedPairing alloc] init];
         self.remappingDelegate = self;
         __weak __typeof(self) weakSelf = self;
         [iTermFlagsChangedNotification subscribe:self block:^(iTermFlagsChangedNotification * _Nonnull notification) {
@@ -610,9 +606,8 @@ error:
 - (void)flagsDidChange:(iTermFlagsChangedNotification *)notification {
     CGEventRef event = notification.event.CGEvent;
     if (self.installedListenOnly) {
-        if (event && ![_reportedEvents containsEvent:event]) {
+        if (event && [_listenOnlyPairing appShouldReportEvent:event]) {
             DLog(@"Injecting flagsChanged event %@ the listen-only tap hasn't reported", notification.event);
-            [_injectedEvents recordEvent:event];
             [super handleEvent:event ofType:kCGEventFlagsChanged];
         } else {
             DLog(@"NOT injecting flagsChanged event the listen-only tap already reported");
@@ -624,7 +619,7 @@ error:
     const BOOL ledgerSaysInject = [_ledger appReceivedEventShouldInject];
     // A listen-only tap replaced by this filtering tap may have reported the event before the app
     // received it, and the new tap's ledger started from zero.
-    const BOOL reportedByListenOnlyTap = event && [_reportedEvents containsEvent:event];
+    const BOOL reportedByListenOnlyTap = event && [_listenOnlyPairing listenOnlyTapReportedEvent:event];
     if (ledgerSaysInject && !reportedByListenOnlyTap) {
         DLog(@"Injecting flagsChanged event %@ because the tap didn't report it", notification.event);
         [super handleEvent:event ofType:kCGEventFlagsChanged];
@@ -638,13 +633,11 @@ error:
 - (CGEventRef)handleEvent:(CGEventRef)originalEvent ofType:(CGEventType)type {
     if (self.installedListenOnly) {
         // Reporting an event the app already injected would make observers hear it twice, which can
-        // look like a double tap. Injecting rather than waiting for the tap keeps observers working
-        // if the tap has silently stopped, as it may once the app is replaced on disk.
-        if ([_injectedEvents containsEvent:originalEvent]) {
+        // look like a double tap.
+        if (![_listenOnlyPairing tapShouldReportEvent:originalEvent]) {
             DLog(@"Dropping the listen-only tap's report of an already-injected flagsChanged event");
             return originalEvent;
         }
-        [_reportedEvents recordEvent:originalEvent];
         return [super handleEvent:originalEvent ofType:type];
     }
     [_ledger eventTapDidDeliverEvent];

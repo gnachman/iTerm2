@@ -553,7 +553,10 @@
     if (self) {
         // Only events from just before the taps were installed are looked up, so this needs to
         // cover a burst of typing during activation.
-        _handledEvents = [[iTermRecentEventLog alloc] initWithCapacity:64];
+        // The tolerance covers the app's copy of an event being stamped a few milliseconds after
+        // the tap's (measured at 0.3 to 4.3 ms). Lookups don't use up a match, so keep it tight:
+        // a key the tap missed could otherwise match one typed just after it.
+        _handledEvents = [[iTermRecentEventLog alloc] initWithCapacity:64 tolerance:0.01];
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(applicationActiveDidChange:)
                                                      name:iTermApplicationActiveStateDidChangeNotification
