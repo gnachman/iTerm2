@@ -318,3 +318,7 @@ Bug Fixes:
   macOS was slow to list running processes, as
   can happen under heavy load with many tabs
   open. Fixed.
+- With the GPU renderer on, selecting half of a
+  wide character such as a Chinese character
+  highlighted only that half of it. The whole
+  character is now highlighted. Issue 13320.

@@ -1503,10 +1503,22 @@ int iTermGetMetalBackgroundColors(iTermMetalPerFrameState *self,
         // lit the mirror-image cells on right-to-left lines (the highlight landed
         // on empty trailing-space columns at the left). Matches the CoreGraphics
         // path in iTermBackgroundColorRun.m.
-        const BOOL selected = [selectedIndexes containsIndex:logicalX];
+        //
+        // The right half of a double-width character takes its selection and
+        // find-match state from the character's own cell, so a drag that covers
+        // only half of the glyph highlights all of it (or none of it), as the
+        // CoreGraphics path and the text pass below do.
+        int stateX = logicalX;
+        if (ScreenCharIsDWC_RIGHT(line[logicalX])) {
+            while (stateX > 0 &&
+                   (ScreenCharIsDWC_RIGHT(line[stateX]) || ScreenCharIsDWL_SPACER(line[stateX]))) {
+                stateX--;
+            }
+        }
+        const BOOL selected = [selectedIndexes containsIndex:stateX];
         BOOL findMatch = NO;
         if (findMatches && !selected) {
-            findMatch = CheckFindMatchAtIndex(findMatches, logicalX);
+            findMatch = CheckFindMatchAtIndex(findMatches, stateX);
         }
 
         // Background colors
