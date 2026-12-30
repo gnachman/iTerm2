@@ -14619,6 +14619,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
             // knows whether a matching key-up is warranted.
             _injectedKeyEmittedPress = YES;
         }
+        [self watchForUnhandledOptionArrowInData:dataToSend];
         // Broadcast suppression during injection is enforced centrally in
         // -writeTask:encoding:forceEncoding:canBroadcast:reporting:.
         [self writeLatin1EncodedData:dataToSend broadcastAllowed:YES reporting:NO];

@@ -44,6 +44,7 @@
 #import "AtomicHelpers.h"
 #import "iTermAnnouncementView.h"
 #import "iTermAnnouncementViewController.h"
+#import "iTermExpect.h"
 #import "iTermApplicationDelegate.h"
 #import "iTermArrangementKeys.h"
 #import "SmartSelectionController.h"

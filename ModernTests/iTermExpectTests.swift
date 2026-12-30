@@ -15,6 +15,31 @@ final class iTermExpectTests: XCTestCase {
         wait(for: [drained], timeout: 10)
     }
 
+    // Cancelling an expectation cancels its successor, which used to clear its predecessor's
+    // strong reference to it and so free itself while its -cancel was still running.
+    func testCancellingAChainWhoseSuccessorOnlyThePredecessorHolds() {
+        let dry = iTermExpect(dry: true)
+        var head: iTermExpectation?
+        weak var weakTail: iTermExpectation?
+        autoreleasepool {
+            head = dry.expectRegularExpression("^a",
+                                               after: nil,
+                                               deadline: nil,
+                                               willExpect: nil,
+                                               completion: nil)
+            weakTail = dry.expectRegularExpression("^b",
+                                                   after: head,
+                                                   deadline: nil,
+                                                   willExpect: nil,
+                                                   completion: nil)
+        }
+        XCTAssertNotNil(weakTail)
+        dry.cancelExpectation(head!)
+        XCTAssertTrue(head!.hasCompleted)
+        XCTAssertNil(head!.successor)
+        XCTAssertNil(weakTail)
+    }
+
     // F-353: a wet copy of an expectation can be added and then match, and the match complete
     // the original on the main thread, before the main thread runs the willExpect callback the
     // add dispatched. Nothing but the expect object holds the original, so once it completes it

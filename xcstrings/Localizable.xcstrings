@@ -147770,6 +147770,270 @@
         }
       }
     },
+    "AdvancedSetting.noSyncNeverOfferNaturalTextEditingForOptionArrows" : {
+      "comment" : "Advanced setting: noSyncNeverOfferNaturalTextEditingForOptionArrows. Natural Text Editing is the name of a key mapping preset in Settings.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No mostrar la notificació que ofereix carregar les assignacions de tecles Natural Text Editing quan un programa no reconeix ⌥← o ⌥→"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potlačit oznámení nabízející načtení mapování kláves Natural Text Editing, když program nerozpozná ⌥← nebo ⌥→"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undertryk meddelelsen, der tilbyder at indlæse tastetildelingerne Natural Text Editing, når et program ikke genkender ⌥← eller ⌥→"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Benachrichtigung unterdrücken, die anbietet, die Tastenbelegungen „Natural Text Editing“ zu laden, wenn ein Programm ⌥← oder ⌥→ nicht erkennt"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Απόκρυψη της ειδοποίησης που προτείνει τη φόρτωση των αντιστοιχίσεων πλήκτρων Natural Text Editing όταν ένα πρόγραμμα δεν αναγνωρίζει το ⌥← ή το ⌥→"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Suppress the notification offering to load the Natural Text Editing key mappings when a program doesn’t recognize ⌥← or ⌥→"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppress the notification offering to load the Natural Text Editing key mappings when a program doesn’t recognize ⌥← or ⌥→"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppress the notification offering to load the Natural Text Editing key mappings when a program doesn’t recognize ⌥← or ⌥→"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppress the notification offering to load the Natural Text Editing key mappings when a program doesn’t recognize ⌥← or ⌥→"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppress the notification offering to load the Natural Text Editing key mappings when a program doesn’t recognize ⌥← or ⌥→"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppress the notification offering to load the Natural Text Editing key mappings when a program doesn’t recognize ⌥← or ⌥→"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar la notificación que ofrece cargar las asignaciones de teclas Natural Text Editing cuando un programa no reconoce ⌥← o ⌥→"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar la notificación que ofrece cargar las asignaciones de teclas Natural Text Editing cuando un programa no reconoce ⌥← o ⌥→"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar la notificación que ofrece cargar las asignaciones de teclas Natural Text Editing cuando un programa no reconoce ⌥← o ⌥→"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Piilota ilmoitus, joka tarjoaa Natural Text Editing -näppäinmääritysten lataamista, kun ohjelma ei tunnista näppäimiä ⌥← tai ⌥→"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la notification proposant de charger les raccourcis clavier Natural Text Editing lorsqu’un programme ne reconnaît pas ⌥← ou ⌥→"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer la notification proposant de charger les raccourcis clavier Natural Text Editing lorsqu’un programme ne reconnaît pas ⌥← ou ⌥→"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब कोई प्रोग्राम ⌥← या ⌥→ को नहीं पहचानता, तब Natural Text Editing कुंजी मैपिंग लोड करने की पेशकश करने वाली सूचना न दिखाएँ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne prikazuj obavijest koja nudi učitavanje mapiranja tipki Natural Text Editing kada program ne prepozna ⌥← ili ⌥→"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Natural Text Editing billentyű-hozzárendelések betöltését felajánló értesítés elrejtése, amikor egy program nem ismeri fel a ⌥← vagy a ⌥→ billentyűt"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan pemberitahuan yang menawarkan untuk memuat pemetaan tombol Natural Text Editing saat program tidak mengenali ⌥← atau ⌥→"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi la notifica che propone di caricare le mappature dei tasti Natural Text Editing quando un programma non riconosce ⌥← o ⌥→"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プログラムが ⌥← または ⌥→ を認識しないときに Natural Text Editing のキー割り当ての読み込みを提案する通知を表示しない"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프로그램이 ⌥← 또는 ⌥→를 인식하지 못할 때 Natural Text Editing 키 매핑을 불러오도록 제안하는 알림 표시 안 함"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan pemberitahuan yang menawarkan untuk memuatkan pemetaan kekunci Natural Text Editing apabila program tidak mengenali ⌥← atau ⌥→"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Undertrykk varselet som tilbyr å laste inn tastetilordningene Natural Text Editing når et program ikke gjenkjenner ⌥← eller ⌥→"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De melding verbergen die aanbiedt de toetstoewijzingen Natural Text Editing te laden wanneer een programma ⌥← of ⌥→ niet herkent"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nie pokazuj powiadomienia proponującego wczytanie mapowań klawiszy Natural Text Editing, gdy program nie rozpoznaje ⌥← ani ⌥→"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar a notificação que oferece carregar os mapeamentos de teclas Natural Text Editing quando um programa não reconhece ⌥← ou ⌥→"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar a notificação que propõe carregar os mapeamentos de teclas Natural Text Editing quando um programa não reconhece ⌥← ou ⌥→"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascunde notificarea care oferă încărcarea mapărilor de taste Natural Text Editing atunci când un program nu recunoaște ⌥← sau ⌥→"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не показывать уведомление с предложением загрузить раскладку клавиш Natural Text Editing, когда программа не распознаёт ⌥← или ⌥→"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Potlačiť oznámenie ponúkajúce načítanie mapovania klávesov Natural Text Editing, keď program nerozpozná ⌥← alebo ⌥→"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne prikaži obvestila, ki ponuja nalaganje preslikav tipk Natural Text Editing, ko program ne prepozna ⌥← ali ⌥→"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dölj aviseringen som erbjuder att läsa in tangentmappningarna Natural Text Editing när ett program inte känner igen ⌥← eller ⌥→"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อนการแจ้งเตือนที่เสนอให้โหลดการกำหนดปุ่ม Natural Text Editing เมื่อโปรแกรมไม่รู้จัก ⌥← หรือ ⌥→"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir program ⌥← veya ⌥→ tuşunu tanımadığında Natural Text Editing tuş eşlemelerini yüklemeyi öneren bildirimi gizle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не показувати сповіщення з пропозицією завантажити розкладку клавіш Natural Text Editing, коли програма не розпізнає ⌥← або ⌥→"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ẩn thông báo đề nghị tải các ánh xạ phím Natural Text Editing khi một chương trình không nhận ra ⌥← hoặc ⌥→"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当程序唔识 ⌥← 或者 ⌥→ 时，唔再显示建议加载 Natural Text Editing 按键映射嘅通知"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當程式無法辨識 ⌥← 或 ⌥→ 時，不再顯示建議載入 Natural Text Editing 按鍵對應的通知"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当程序无法识别 ⌥← 或 ⌥→ 时，不再显示建议载入 Natural Text Editing 按键映射的通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當程式無法辨識 ⌥← 或 ⌥→ 時，不再顯示建議載入 Natural Text Editing 按鍵對應的通知"
+          }
+        }
+      }
+    },
     "AdvancedSetting.noSyncNeverRemindPrefsChangesLostForFile" : {
       "comment" : "Advanced setting: noSyncNeverRemindPrefsChangesLostForFile",
       "extractionState" : "extracted_with_value",
@@ -680343,7 +680607,7 @@
     },
     "GraphTableTransformer.BadRow" : {
       "comment" : "Error when a restored-state row is malformed. %@ is the row.",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -680607,7 +680871,7 @@
     },
     "GraphTableTransformer.DanglingParentPointer" : {
       "comment" : "Error when a restored-state node references a missing parent. First %@ is the parent id, second is the node id.",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -680871,7 +681135,7 @@
     },
     "GraphTableTransformer.TwoRootsFound" : {
       "comment" : "Error when the restored-state graph has two root nodes.",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -681135,7 +681399,7 @@
     },
     "GraphTableTransformer.WrongNumberOfItems" : {
       "comment" : "Error when a restored-state row has the wrong number of items. %@ is the row.",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -912939,6 +913203,270 @@
         }
       }
     },
+    "PTYSession.KeepStandardOptionArrowKeys" : {
+      "comment" : "Button that keeps sending the standard sequences for Option-Left Arrow and Option-Right Arrow and stops offering to change them in this session",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantén les tecles estàndard"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponechat standardní klávesy"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behold standardtaster"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardtasten beibehalten"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Διατήρηση τυπικών πλήκτρων"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Keep Standard Keys"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Standard Keys"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Standard Keys"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Standard Keys"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Standard Keys"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Standard Keys"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener teclas estándar"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener teclas estándar"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantener teclas estándar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Säilytä vakionäppäimet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver les touches standard"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver les touches standard"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "मानक कुंजियाँ रखें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zadrži standardne tipke"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szabványos billentyűk megtartása"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pertahankan Tombol Standar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantieni tasti standard"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標準のキーのままにする"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "표준 키 유지"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kekalkan Kekunci Standard"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behold standardtaster"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standaardtoetsen behouden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zachowaj standardowe klawisze"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manter teclas padrão"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manter teclas padrão"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Păstrează tastele standard"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оставить стандартные клавиши"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponechať štandardné klávesy"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohrani standardne tipke"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behåll standardtangenter"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้ปุ่มมาตรฐานต่อไป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standart Tuşları Koru"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Залишити стандартні клавіші"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ phím tiêu chuẩn"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留标准按键"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留標準按鍵"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留标准按键"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留標準按鍵"
+          }
+        }
+      }
+    },
     "PTYSession.KeepThisLocale" : {
       "comment" : "Button that keeps the current locale",
       "extractionState" : "extracted_with_value",
@@ -913727,6 +914255,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "進一步了解"
+          }
+        }
+      }
+    },
+    "PTYSession.LoadNaturalTextEditingPreset" : {
+      "comment" : "Button that loads the Natural Text Editing key mapping preset into the session’s profile",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carrega la configuració predefinida"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Načíst předvolbu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indlæs forudindstilling"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorgabe laden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Φόρτωση προεπιλογής"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Load Preset"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load Preset"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load Preset"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load Preset"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load Preset"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load Preset"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargar preajuste"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargar preajuste"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargar preajuste"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lataa esiasetus"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charger le préréglage"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charger le préréglage"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रीसेट लोड करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Učitaj predložak"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Előbeállítás betöltése"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muat Preset"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica preimpostazione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プリセットを読み込む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프리셋 불러오기"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muatkan Praset"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last inn forhåndsinnstilling"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voorinstelling laden"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wczytaj ustawienie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregar predefinição"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregar predefinição"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Încarcă presetarea"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Загрузить пресет"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Načítať predvoľbu"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naloži prednastavitev"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läs in förinställning"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โหลดค่าที่ตั้งไว้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ön Ayarı Yükle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завантажити пресет"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tải cài đặt sẵn"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加载预设"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "載入預設"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "载入预设"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "載入預設"
           }
         }
       }
@@ -917159,6 +917951,270 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開設定（_O）"
+          }
+        }
+      }
+    },
+    "PTYSession.OptionArrowNotRecognized" : {
+      "comment" : "Announcement shown after the user pressed Option-Left Arrow or Option-Right Arrow and the program in the terminal rang the bell and printed garbage instead of moving the cursor by word. Natural Text Editing is the name of a key mapping preset in Settings.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aquest programa no ha reconegut ⌥← ni ⌥→. Voleu carregar les assignacions de tecles Natural Text Editing en aquest perfil perquè es moguin per paraules, com en altres apps del Mac?"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento program nerozpoznal ⌥← ani ⌥→. Načíst do tohoto profilu mapování kláves Natural Text Editing, aby posouvaly kurzor po slovech jako v jiných aplikacích pro Mac?"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette program genkendte ikke ⌥← eller ⌥→. Vil du indlæse tastetildelingerne Natural Text Editing i denne profil, så de flytter ord for ord som i andre Mac-apps?"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Programm hat ⌥← oder ⌥→ nicht erkannt. Die Tastenbelegungen „Natural Text Editing“ in dieses Profil laden, damit sie wie in anderen Mac-Apps wortweise springen?"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αυτό το πρόγραμμα δεν αναγνώρισε το ⌥← ή το ⌥→. Να φορτωθούν οι αντιστοιχίσεις πλήκτρων Natural Text Editing σε αυτό το προφίλ ώστε να μετακινούνται ανά λέξη, όπως σε άλλες εφαρμογές Mac;"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "This program didn’t recognize ⌥← or ⌥→. Load the Natural Text Editing key mappings into this profile so they move by word, like in other Mac apps?"
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This program didn’t recognize ⌥← or ⌥→. Load the Natural Text Editing key mappings into this profile so they move by word, like in other Mac apps?"
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This program didn’t recognize ⌥← or ⌥→. Load the Natural Text Editing key mappings into this profile so they move by word, like in other Mac apps?"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This program didn’t recognize ⌥← or ⌥→. Load the Natural Text Editing key mappings into this profile so they move by word, like in other Mac apps?"
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This program didn’t recognize ⌥← or ⌥→. Load the Natural Text Editing key mappings into this profile so they move by word, like in other Mac apps?"
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This program didn’t recognize ⌥← or ⌥→. Load the Natural Text Editing key mappings into this profile so they move by word, like in other Mac apps?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este programa no ha reconocido ⌥← ni ⌥→. ¿Cargar las asignaciones de teclas Natural Text Editing en este perfil para que se muevan por palabras, como en otras apps de Mac?"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este programa no reconoció ⌥← ni ⌥→. ¿Cargar las asignaciones de teclas Natural Text Editing en este perfil para que se muevan por palabras, como en otras apps de Mac?"
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este programa no reconoció ⌥← ni ⌥→. ¿Cargar las asignaciones de teclas Natural Text Editing en este perfil para que se muevan por palabras, como en otras apps de Mac?"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämä ohjelma ei tunnistanut näppäimiä ⌥← tai ⌥→. Ladataanko Natural Text Editing -näppäinmääritykset tähän profiiliin, jotta ne siirtävät sanoittain kuten muissa Mac-apeissa?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce programme n’a pas reconnu ⌥← ou ⌥→. Charger les raccourcis clavier Natural Text Editing dans ce profil pour qu’ils déplacent mot par mot, comme dans les autres apps Mac ?"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce programme n’a pas reconnu ⌥← ou ⌥→. Charger les raccourcis clavier Natural Text Editing dans ce profil pour qu’ils déplacent mot par mot, comme dans les autres apps Mac?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस प्रोग्राम ने ⌥← या ⌥→ को नहीं पहचाना। क्या इस प्रोफ़ाइल में Natural Text Editing कुंजी मैपिंग लोड करें ताकि वे अन्य Mac ऐप्स की तरह शब्द-दर-शब्द चलें?"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ovaj program nije prepoznao ⌥← ni ⌥→. Učitati mapiranja tipki Natural Text Editing u ovaj profil kako bi se pomicale po riječima, kao u drugim Mac aplikacijama?"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ez a program nem ismerte fel a ⌥← vagy a ⌥→ billentyűt. Betölti a Natural Text Editing billentyű-hozzárendeléseket ebbe a profilba, hogy szavanként lépjenek, mint más Mac-appokban?"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Program ini tidak mengenali ⌥← atau ⌥→. Muat pemetaan tombol Natural Text Editing ke profil ini agar berpindah per kata, seperti di app Mac lainnya?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo programma non ha riconosciuto ⌥← o ⌥→. Caricare le mappature dei tasti Natural Text Editing in questo profilo per spostarsi di parola in parola, come nelle altre app per Mac?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプログラムは ⌥← または ⌥→ を認識しませんでした。他の Mac アプリと同じように単語単位で移動できるよう、このプロファイルに Natural Text Editing のキー割り当てを読み込みますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프로그램이 ⌥← 또는 ⌥→를 인식하지 못했습니다. 다른 Mac 앱처럼 단어 단위로 이동하도록 이 프로파일에 Natural Text Editing 키 매핑을 불러오시겠습니까?"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Program ini tidak mengenali ⌥← atau ⌥→. Muatkan pemetaan kekunci Natural Text Editing ke dalam profil ini supaya ia bergerak mengikut perkataan, seperti dalam app Mac yang lain?"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dette programmet gjenkjente ikke ⌥← eller ⌥→. Vil du laste inn tastetilordningene Natural Text Editing i denne profilen slik at de flytter ord for ord som i andre Mac-apper?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit programma herkende ⌥← of ⌥→ niet. De toetstoewijzingen Natural Text Editing in dit profiel laden zodat ze per woord verplaatsen, zoals in andere Mac-apps?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten program nie rozpoznał ⌥← ani ⌥→. Wczytać do tego profilu mapowania klawiszy Natural Text Editing, aby przesuwały kursor o słowo, jak w innych aplikacjach na Maca?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este programa não reconheceu ⌥← ou ⌥→. Carregar os mapeamentos de teclas Natural Text Editing neste perfil para que movam por palavra, como em outros apps do Mac?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este programa não reconheceu ⌥← nem ⌥→. Carregar os mapeamentos de teclas Natural Text Editing neste perfil para que se movam por palavra, como noutras apps do Mac?"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acest program nu a recunoscut ⌥← sau ⌥→. Încărcați mapările de taste Natural Text Editing în acest profil, ca să se deplaseze cuvânt cu cuvânt, ca în alte aplicații Mac?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта программа не распознала ⌥← или ⌥→. Загрузить в этот профиль раскладку клавиш Natural Text Editing, чтобы они перемещали курсор по словам, как в других приложениях Mac?"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tento program nerozpoznal ⌥← ani ⌥→. Načítať do tohto profilu mapovanie klávesov Natural Text Editing, aby posúvali kurzor po slovách ako v iných aplikáciách pre Mac?"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta program ni prepoznal ⌥← ali ⌥→. Ali želite v ta profil naložiti preslikave tipk Natural Text Editing, da se bodo premikale po besedah kot v drugih aplikacijah za Mac?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det här programmet kände inte igen ⌥← eller ⌥→. Vill du läsa in tangentmappningarna Natural Text Editing i den här profilen så att de flyttar ord för ord som i andra Mac-appar?"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โปรแกรมนี้ไม่รู้จัก ⌥← หรือ ⌥→ ต้องการโหลดการกำหนดปุ่ม Natural Text Editing ลงในโปรไฟล์นี้เพื่อให้เลื่อนทีละคำเหมือนในแอป Mac อื่นๆ หรือไม่"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu program ⌥← veya ⌥→ tuşunu tanımadı. Diğer Mac uygulamalarında olduğu gibi sözcük sözcük ilerlemeleri için Natural Text Editing tuş eşlemeleri bu profile yüklensin mi?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ця програма не розпізнала ⌥← або ⌥→. Завантажити в цей профіль розкладку клавіш Natural Text Editing, щоб вони переміщували курсор по словах, як в інших програмах для Mac?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chương trình này không nhận ra ⌥← hoặc ⌥→. Tải các ánh xạ phím Natural Text Editing vào hồ sơ này để chúng di chuyển theo từng từ như trong các ứng dụng Mac khác?"
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "呢个程序唔识 ⌥← 或者 ⌥→。要唔要将 Natural Text Editing 按键映射加载到呢个描述文件，等佢哋好似其他 Mac App 咁逐个字移动？"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此程式無法辨識 ⌥← 或 ⌥→。要將 Natural Text Editing 按鍵對應載入此描述檔，讓它們像其他 Mac App 一樣逐字移動嗎？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此程序无法识别 ⌥← 或 ⌥→。要将 Natural Text Editing 按键映射载入此描述文件，使其像其他 Mac App 一样按单词移动吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此程式無法辨識 ⌥← 或 ⌥→。要將 Natural Text Editing 按鍵對應載入此描述檔，讓它們像其他 Mac App 一樣逐字移動嗎？"
           }
         }
       }
@@ -960169,7 +961225,7 @@
     },
     "ParsedExpression.InvalidType" : {
       "comment" : "Error when an object has an unsupported type; placeholder is the class",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -960433,7 +961489,7 @@
     },
     "ParsedExpression.UnknownError" : {
       "comment" : "Fallback error description when none is provided",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -1650395,7 +1651451,7 @@
     },
     "StatusBarKnobAction.ConfigureAction" : {
       "comment" : "Button title to configure an action",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {
@@ -1961549,7 +1962605,6 @@
     },
     "WorkgroupBrowserNavigation.RejectedURL" : {
       "comment" : "Error when an agent sets a workgroup browser's URL variable to something that isn't a web address, such as a local file. %1$@ is the value it set. %2$@ is a shell command that starts a local web server; it is not translated.",
-      "extractionState" : "extracted_with_value",
       "localizations" : {
         "ca" : {
           "stringUnit" : {

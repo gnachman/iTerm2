@@ -59,6 +59,12 @@ class PTYSessionSwiftState: NSObject {
     // strongly by it and by the workgroup controller's dict).
     weak var peerPort: PTYSessionPeerPort?
 
+    // Watches for the bell that a program which doesn't understand ⌥← or ⌥→ rings. Its
+    // successor watches for the leftover text the program inserts. See PTYSession+OptionArrow.swift.
+    var optionArrowBellExpectation: iTermExpectation?
+    // The user chose to keep the standard ⌥← and ⌥→ reports, so don't offer again in this session.
+    var declinedNaturalTextEditingOffer = false
+
     // The controller's dict keeps the instance alive
     // for the workgroup's lifetime; sessions never outlive their
     // workgroup (the sessionWillTerminate observer tears the
