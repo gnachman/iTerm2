@@ -826996,7 +826996,7 @@
     },
     "NaggingController.NoShortcut" : {
       "comment" : "No button label; underscore marks the keyboard shortcut key",
-      "extractionState" : "extracted_with_value",
+      "extractionState" : "stale",
       "localizations" : {
         "ca" : {
           "stringUnit" : {

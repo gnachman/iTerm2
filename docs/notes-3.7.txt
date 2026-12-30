@@ -119,6 +119,10 @@ Improvements:
   follows this setting too.
 
 Bug Fixes:
+- After typing a Text Replacement shortcut, the
+  next character could be lost while iTerm2
+  asked whether to apply Text Replacements.
+  Fixed.
 - In the Minimal theme, the selected tab’s right
   edge was drawn as a double-thick line when it
   was the last tab and every tab fit. Fixed.
