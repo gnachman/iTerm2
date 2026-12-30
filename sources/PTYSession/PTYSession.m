@@ -22343,9 +22343,12 @@ static const NSTimeInterval PTYSessionFocusReportBellSquelchTimeIntervalThreshol
     [_directoryTracker asyncCurrentLocalWorkingDirectoryWithCompletion:completion];
 }
 
-// POTENTIALLY SLOW - AVOID CALLING!
 - (NSString *)currentLocalWorkingDirectory {
     return _directoryTracker.currentLocalWorkingDirectory;
+}
+
+- (void)asyncLastLocalWorkingDirectory:(void (^)(NSString *pwd))completion {
+    [_directoryTracker asyncLastLocalWorkingDirectoryWithCompletion:completion];
 }
 
 - (void)screenLogWorkingDirectoryOnAbsoluteLine:(long long)absLine
@@ -26349,6 +26352,17 @@ resolveSymlinksInDirectory:(NSString *)directory
    didChangeLocalDirectory:(NSString *)directory {
     if (directory) {
         _localFileChecker.workingDirectory = directory;
+    }
+}
+
+- (void)directoryTrackerDidLearnLocalDirectory:(iTermSessionDirectoryTracker *)tracker {
+    // State may have been saved without this session's directory. A buried session is saved
+    // with the app's state rather than a window's.
+    NSWindowController<iTermWindowController> *window = [_delegate realParentWindow];
+    if (window) {
+        [window invalidateRestorableState];
+    } else if ([[[iTermBuriedSessions sharedInstance] buriedSessions] containsObject:self]) {
+        [NSApp invalidateRestorableState];
     }
 }
 

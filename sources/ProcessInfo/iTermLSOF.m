@@ -688,48 +688,6 @@ static NSData *iTermReadProcessTable(NSString **failure) {
     return [NSDate dateWithTimeIntervalSince1970:birthday];
 }
 
-+ (NSString *)workingDirectoryOfProcess:(pid_t)pid {
-    DLog(@"Want working directory of process %@ - SYNCHRONOUS METHOD!", @(pid));
-    return [self waitForWorkingDirectory:^(dispatch_queue_t queue, void (^block)(NSString *)) {
-        [self asyncWorkingDirectoryOfProcess:pid queue:queue block:block];
-    }];
-}
-
-+ (NSString *)workingDirectoryOfForegroundShellWithRootPid:(pid_t)rootPid
-                                    foregroundProcessGroup:(pid_t)pgrp {
-    DLog(@"Want working directory of foreground shell under %@ (pgrp %@) - SYNCHRONOUS METHOD!",
-         @(rootPid), @(pgrp));
-    return [self waitForWorkingDirectory:^(dispatch_queue_t queue, void (^block)(NSString *)) {
-        // Not on the walk queue, where other sessions' walks could outlast this wait.
-        [self asyncWorkingDirectoryOfForegroundShellWithRootPid:rootPid
-                                         foregroundProcessGroup:pgrp
-                                                      walkQueue:dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0)
-                                                          queue:queue
-                                                          block:block];
-    }];
-}
-
-+ (NSString *)waitForWorkingDirectory:(void (^ NS_NOESCAPE)(dispatch_queue_t queue,
-                                                            void (^block)(NSString *)))lookup {
-    static dispatch_queue_t queue;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        queue = dispatch_queue_create("com.iterm2.pwd", DISPATCH_QUEUE_SERIAL);
-    });
-    dispatch_group_t group = dispatch_group_create();
-    dispatch_group_enter(group);
-    __block NSString *result = nil;
-    lookup(queue, ^(NSString *pwd) {
-        DLog(@"Got result: %@", pwd);
-        result = pwd;
-        dispatch_group_leave(group);
-    });
-    dispatch_group_wait(group, dispatch_time(DISPATCH_TIME_NOW,
-                                             0.5 * NSEC_PER_SEC));
-    DLog(@"Result is %@", result);
-    return result;
-}
-
 + (BOOL)processNameIsAShell:(NSString *)name {
     static NSSet<NSString *> *shells;
     static dispatch_once_t onceToken;
@@ -826,7 +784,10 @@ static NSData *iTermForegroundShellWalkTable(pid_t pgrp, BOOL hasLiveGroupLeader
     return YES;
 }
 
+// Walk queue only: the walks there share a saved table.
 + (pid_t)foregroundShellPidWithRootPid:(pid_t)rootPid foregroundProcessGroup:(pid_t)pgrp {
+    ITAssertWithMessage(dispatch_get_specific(&iTermForegroundShellWalkQueueKey) != NULL,
+                        @"Foreground shell walk off the walk queue");
     __block BOOL hasLiveGroupLeader = NO;
     return [self foregroundShellPidWithRootPid:rootPid
                         foregroundProcessGroup:pgrp
@@ -845,9 +806,7 @@ static NSData *iTermForegroundShellWalkTable(pid_t pgrp, BOOL hasLiveGroupLeader
                                   processTable:^NSData *{
         const uint64_t start = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
         NSString *failure = nil;
-        NSData *data = (dispatch_get_specific(&iTermForegroundShellWalkQueueKey) ?
-                        iTermForegroundShellWalkTable(pgrp, hasLiveGroupLeader, &failure) :
-                        iTermReadProcessTable(&failure));
+        NSData *data = iTermForegroundShellWalkTable(pgrp, hasLiveGroupLeader, &failure);
         if (!data) {
             DLog(@"Can't read the process table: %@", failure);
             return nil;
@@ -956,26 +915,13 @@ static NSData *iTermForegroundShellWalkTable(pid_t pgrp, BOOL hasLiveGroupLeader
                                    foregroundProcessGroup:(pid_t)pgrp
                                                     queue:(dispatch_queue_t)queue
                                                     block:(void (^)(NSString *pwd))block {
-    [self asyncWorkingDirectoryOfForegroundShellWithRootPid:rootPid
-                                     foregroundProcessGroup:pgrp
-                                                  walkQueue:iTermForegroundShellWalkQueue()
-                                                      queue:queue
-                                                      block:block];
-}
-
-// Walks on the walk queue share tables. Walks on other queues read their own.
-+ (void)asyncWorkingDirectoryOfForegroundShellWithRootPid:(pid_t)rootPid
-                                   foregroundProcessGroup:(pid_t)pgrp
-                                                walkQueue:(dispatch_queue_t)walkQueue
-                                                    queue:(dispatch_queue_t)queue
-                                                    block:(void (^)(NSString *pwd))block {
     if (pgrp <= 0) {
         DLog(@"No foreground process group; reading the root %@", @(rootPid));
         [self asyncWorkingDirectoryOfProcess:rootPid queue:queue block:block];
         return;
     }
     // The walk is a few sysctls, which needn't run on the main thread.
-    dispatch_async(walkQueue, ^{
+    dispatch_async(iTermForegroundShellWalkQueue(), ^{
         const pid_t pid = [self foregroundShellPidWithRootPid:rootPid foregroundProcessGroup:pgrp];
         if (pid <= 0) {
             dispatch_async(queue, ^{

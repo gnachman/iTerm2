@@ -3707,7 +3707,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     return session.tmuxMode == TMUX_NONE && !_layoutLocked && tab != nil && [self.tabs containsObject:tab];
 }
 
-- (void)duplicateSession:(PTYSession *)session offeringHints:(BOOL)offeringHints {
+- (void)duplicateSessionNow:(PTYSession *)session offeringHints:(BOOL)offeringHints {
     if (![self canDuplicateSession:session]) {
         DLog(@"Can't duplicate %@ in %@", session, self);
         return;

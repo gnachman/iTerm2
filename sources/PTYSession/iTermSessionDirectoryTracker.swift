@@ -40,6 +40,10 @@ protocol iTermSessionDirectoryTrackerDelegate: AnyObject {
     func directoryTracker(_ tracker: iTermSessionDirectoryTracker,
                           didChangeLocalDirectory directory: String?)
 
+    /// Called when the local directory becomes known after being unknown. State saved in the
+    /// meantime has no directory, so it should be saved again.
+    func directoryTrackerDidLearnLocalDirectory(_ tracker: iTermSessionDirectoryTracker)
+
     // MARK: - Data Source
 
     /// Returns the process ID for the working directory poller.
@@ -110,6 +114,9 @@ class iTermSessionDirectoryTracker: NSObject {
     @objc private(set) var lastLocalDirectory: String? {
         didSet {
             delegate?.directoryTracker(self, didChangeLocalDirectory: lastLocalDirectory)
+            if oldValue == nil && lastLocalDirectory != nil {
+                delegate?.directoryTrackerDidLearnLocalDirectory(self)
+            }
         }
     }
 
@@ -174,6 +181,19 @@ class iTermSessionDirectoryTracker: NSObject {
 
     /// The working directory poller for shells without integration.
     private var pwdPoller: iTermWorkingDirectoryPoller
+
+    /// Whether currentLocalWorkingDirectory has started a lookup that hasn't finished.
+    private var isLookingUpLocalDirectory = false
+
+    /// How long asyncLastLocalWorkingDirectory waits for a lookup before giving up.
+    static let localDirectoryLookupTimeout: TimeInterval = 0.5
+
+    /// Runs a block after a delay on the main queue. Tests replace it to fire timeouts themselves.
+    var scheduleLookupTimeout: (TimeInterval, @escaping @MainActor () -> Void) -> Void = { delay, block in
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            MainActor.assumeIsolated(block)
+        }
+    }
 
     /// Delegate for notifications and data.
     @objc weak var delegate: (any iTermSessionDirectoryTrackerDelegate)?
@@ -453,28 +473,57 @@ class iTermSessionDirectoryTracker: NSObject {
         }
     }
 
-    /// Get the current local working directory synchronously (SLOW - avoid calling).
+    /// The local working directory the session was last known to be in, without blocking. When
+    /// none is known yet, this starts finding out and returns nil, so a later call can return it.
     @objc
     var currentLocalWorkingDirectory: String? {
-        DLog("\(d(delegate)): Warning! Slow currentLocalWorkingDirectory called")
         if let localDir = lastLocalDirectory {
             // If a shell integration-provided working directory is available, prefer to use it because
-            // it has unresolved symlinks. The path provided by -getWorkingDirectory has expanded symlinks
+            // it has unresolved symlinks. The path the kernel provides has expanded symlinks
             // and isn't what the user expects to see. This was raised in issue 3383. My first fix was
             // to expand symlinks on _lastDirectory and use it if it matches what the kernel reports.
             // That was a bad idea because expanding symlinks is slow on network file systems (Issue 4901).
             // Instead, we'll use _lastDirectory if we believe it's on localhost.
-            // Furthermore, getWorkingDirectory is slow and blocking and it would be better never to call
-            // it.
-            DLog("\(d(delegate)): Using last directory from shell integration: \(localDir)")
+            DLog("\(d(delegate)): Using last local directory \(localDir)")
             return localDir
         }
-        DLog("\(d(delegate)): Last directory is nil, fetching from provider")
-        if let provider = delegate?.directoryTrackerWorkingDirectoryProvider(self) {
-            lastLocalDirectory = provider.getWorkingDirectory
-            lastLocalDirectoryWasPushed = false
+        // Asking the kernel can take minutes when it's slow to list processes (issue 13326), so
+        // don't wait for it. One lookup at a time keeps callers that come often, like saving the
+        // window's state, from piling them up.
+        if !isLookingUpLocalDirectory {
+            DLog("\(d(delegate)): Last local directory is nil; looking it up")
+            isLookingUpLocalDirectory = true
+            updateLocalDirectoryWithCompletion { [weak self] _ in
+                self?.isLookingUpLocalDirectory = false
+            }
         }
-        return lastLocalDirectory
+        return nil
+    }
+
+    /// Like currentLocalWorkingDirectory, but when no directory is known this waits for the
+    /// lookup instead of returning nil. It gives nil if the lookup takes longer than
+    /// localDirectoryLookupTimeout, which it can when the kernel is slow to list processes
+    /// (issue 13326). A late result is still recorded for the next caller.
+    @objc
+    func asyncLastLocalWorkingDirectory(completion: @escaping (String?) -> Void) {
+        if let localDir = lastLocalDirectory {
+            DLog("\(d(delegate)): Using last local directory \(localDir)")
+            completion(localDir)
+            return
+        }
+        DLog("\(d(delegate)): Last local directory is nil; waiting for a lookup")
+        let box = OneShotDirectoryCompletion(completion)
+        updateLocalDirectoryWithCompletion { [weak self] pwd in
+            // A push that arrived during the lookup wins over it, as in didGetWorkingDirectory.
+            box.finish(self?.lastLocalDirectory ?? pwd)
+        }
+        scheduleLookupTimeout(Self.localDirectoryLookupTimeout) { [weak self] in
+            guard box.isPending else {
+                return
+            }
+            DLog("\(d(self?.delegate)): Timed out waiting for the local directory")
+            box.finish(nil)
+        }
     }
 
     // MARK: - Poller Control
@@ -716,6 +765,7 @@ class iTermSessionDirectoryTracker: NSObject {
         provider.getWorkingDirectory { [weak self] pwd in
             MainActor.assumeIsolated {
                 guard let self else {
+                    completion(pwd)
                     return
                 }
                 self.didGetWorkingDirectory(pwd, stale: generation != self.pushGeneration)

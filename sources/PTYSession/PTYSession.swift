@@ -980,13 +980,24 @@ extension PTYSession {
 
     private func createLocalFile(_ createFile: RemoteCommand.CreateFile,
                                  completion: @escaping (String, String) throws -> ()) rethrows {
+        if createFile.filename.hasPrefix("/") {
+            try writeLocalFile(createFile, path: createFile.filename, completion: completion)
+            return
+        }
+        // Once this has returned there's no caller to throw to, as in createRemoteFile. Holding
+        // self (the lookup times out quickly) makes sure the command gets an answer.
+        asyncLastLocalWorkingDirectory { pwd in
+            try? self.writeLocalFile(createFile,
+                                     path: (pwd ?? "/").appending(pathComponent: createFile.filename),
+                                     completion: completion)
+        }
+    }
+
+    private func writeLocalFile(_ createFile: RemoteCommand.CreateFile,
+                                path: String,
+                                completion: (String, String) throws -> ()) rethrows {
         do {
-            let abs = if createFile.filename.hasPrefix("/") {
-                createFile.filename
-            } else {
-                (currentLocalWorkingDirectory ?? "/").appending(pathComponent: createFile.filename)
-            }
-            let fileURL = URL(fileURLWithPath: abs)
+            let fileURL = URL(fileURLWithPath: path)
             try createFile.content.write(to: fileURL,
                                          atomically: false,
                                          encoding: .utf8)

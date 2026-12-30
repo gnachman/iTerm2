@@ -203,6 +203,8 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 - (iTermTabBarOrderController *)tabBarOrderController;
 - (iTermTabBarOrderResult *)tabBarOrderResultForTabs:(NSArray<PTYTab *> *)tabs store:(BOOL)store;
 - (iTermTabBarSearchResult *)tabBarSearchResultForTabs:(NSArray<PTYTab *> *)tabs;
+// -duplicateSession:offeringHints: once the session's local directory has been looked up.
+- (void)duplicateSessionNow:(PTYSession *)session offeringHints:(BOOL)offeringHints NS_SWIFT_NAME(duplicateSessionNow(_:offeringHints:));
 
 @end
 

@@ -744,10 +744,14 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // When the session was first created, carried across restorations.
 @property(nonatomic, readonly) NSDate *originalCreationDate;
 
-// Tries to return the current local working directory without resolving symlinks (possible if
-// shell integration is on). If that can't be done then the current local working directory with
-// symlinks resolved is returned.
+// The local working directory the session was last known to be in, without blocking. It keeps
+// symlinks when shell integration reported it, and has them resolved when it came from the
+// kernel. When none is known yet, this starts finding out and returns nil.
 @property(nonatomic, readonly, nullable) NSString *currentLocalWorkingDirectory;
+
+// Like currentLocalWorkingDirectory, but when no directory is known this waits for the lookup
+// instead of returning nil.
+- (void)asyncLastLocalWorkingDirectory:(void (^)(NSString * _Nullable pwd))completion;
 
 // When the session's requested working directory did not exist at launch (for example, a restored
 // session whose directory was on a drive that is no longer mounted), the launch falls back to the
@@ -761,7 +765,8 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // what it found. Nil for a browser session.
 - (nullable NSString *)knownWorkingDirectory;
 
-// Async version of currentLocalWorkingDirectory.
+// Like asyncLastLocalWorkingDirectory: but uses only a directory verified to be on this Mac, never
+// a pushed path that might be remote.
 - (void)asyncCurrentLocalWorkingDirectory:(void (^)(NSString * _Nullable pwd))completion;
 
 - (void)asyncInitialDirectoryForNewSessionBasedOnCurrentDirectory:(void (^)(NSString * _Nullable pwd))completion;
