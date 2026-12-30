@@ -1023,9 +1023,21 @@ extension PTYTextView {
     // NSTextInputClient. Input methods put their candidate window above this level. Without it,
     // InputMethodKit assumes the utility window level, which puts candidates under a floating
     // hotkey window. NSTextView returns its window's level the same way.
+    // How InputMethodKit uses this was only measured on macOS 27, so on earlier versions
+    // -respondsToSelector: hides it and behavior is as if it were not implemented.
     @objc
     func windowLevel() -> Int {
         return window?.level.rawValue ?? NSWindow.Level.normal.rawValue
+    }
+
+    override open func responds(to aSelector: Selector!) -> Bool {
+        if aSelector == #selector(windowLevel) {
+            if #available(macOS 27, *) {
+                return true
+            }
+            return false
+        }
+        return super.responds(to: aSelector)
     }
 }
 
