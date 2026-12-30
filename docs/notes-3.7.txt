@@ -292,3 +292,7 @@ Bug Fixes:
   hotkey window, or missing when the hotkey
   window was over another app’s full screen
   window. It now appears in front.
+- With GPU rendering on and “Separate background
+  images per pane” off, a background image in a
+  transparent window was drawn twice, with one
+  copy offset from the other. Fixed.

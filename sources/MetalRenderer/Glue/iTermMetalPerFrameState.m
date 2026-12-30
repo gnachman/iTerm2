@@ -909,12 +909,11 @@ ambiguousIsDoubleWidth:(BOOL)ambiguousIsDoubleWidth
 - (vector_float4)processedDefaultBackgroundColor {
     float alpha;
     if (iTermTextIsMonochrome()) {
-        if (_backgroundImage) {
-            alpha = iTermAlphaValueForTopView(1 - _configuration->_renderInputs.transparencyAlpha,
-                                              _configuration->_backgroundImageBlend);
-        } else {
-            alpha = iTermAlphaValueForTopView(1 - _configuration->_renderInputs.transparencyAlpha, 0);
-        }
+        // Blend over the background image whether this renderer draws it (a per-pane image) or the
+        // window's root view does beneath it (a shared image, for which _backgroundImage is nil).
+        // The blend is 0 when there is no image.
+        alpha = iTermAlphaValueForTopView(1 - _configuration->_renderInputs.transparencyAlpha,
+                                          _configuration->_backgroundImageBlend);
     } else {
         // Can assume transparencyAlpha is 1
         alpha = iTermAlphaValueForTopView(0, _configuration->_backgroundImageBlend);

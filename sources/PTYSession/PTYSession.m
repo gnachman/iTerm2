@@ -10625,20 +10625,29 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
 
 #pragma mark iTermMetalGlueDelegate
 
+// The image the GPU renderer draws behind the text. A shared image (one for the whole window) is
+// drawn by the window's root view, which shows through wherever the GPU renderer leaves the
+// background translucent, so a tiled pane's GPU renderer must not draw it too (issue 13316). That
+// depends on the text being monochrome: subpixel antialiasing would need the image drawn in the GPU
+// renderer's own target, and the root view hides the shared image when text isn't monochrome.
+//
+// A floating pane is the exception. It covers the panes beneath it, which the root view's image
+// can't hide, so an opaque float draws its own slice of the shared image. A translucent float has a
+// blur underlay instead, and effectiveBackgroundImage is nil for it.
 - (iTermImageWrapper *)metalGlueBackgroundImage {
     if ([iTermPreferences perPaneBackgroundImage]) {
         return _backgroundImage;
-    } else {
-        return [self.delegate sessionBackgroundImage];
     }
+    ITAssertWithMessage(iTermTextIsMonochrome(),
+                        @"The window draws the shared background image only when text is monochrome");
+    if (self.floatingPane) {
+        return [self effectiveBackgroundImage];
+    }
+    return nil;
 }
 
 - (iTermBackgroundImageMode)metalGlueBackgroundImageMode {
-    if ([iTermPreferences perPaneBackgroundImage]) {
-        return _backgroundImageMode;
-    } else {
-        return [self.delegate sessionBackgroundImageMode];
-    }
+    return [self effectiveBackgroundImageMode];
 }
 
 - (CGFloat)metalGlueBackgroundImageBlend {
@@ -15167,14 +15176,14 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
                       viewRect.size.height / containerBounds.size.height);
 }
 
+// The rect a background image is fit, filled or tiled into. A shared image is drawn across the
+// window's content view by the root view's image view, and textViewRelativeFrame is a fraction of
+// the content view, so a float's slice of the image lines up with the window's copy around it.
 - (CGRect)textViewContainerRect {
     if ([iTermPreferences perPaneBackgroundImage]) {
         return self.view.frame;
     }
-    NSView *container = [self.delegate sessionContainerView:self];
-    return [self.view insetRect:container.bounds
-                        flipped:YES
-         includeBottomStatusBar:![iTermPreferences boolForKey:kPreferenceKeySeparateStatusBarsPerPane]];
+    return self.view.window.contentView.bounds;
 }
 
 // This includes the portion of the metal view that is obscured by the status bar or per-pane title bar.

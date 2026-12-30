@@ -25,6 +25,13 @@ NS_ASSUME_NONNULL_BEGIN
                           screen:(VT100Screen *)screen
                         headroom:(CGFloat)headroom
                        fadeAlpha:(CGFloat)fadeAlpha;
+
+// The same for a frame whose glue has `glueDelegate`, normally the session the text view belongs
+// to (a PTYSession, which is an iTermMetalGlueDelegate), so the frame gets the session's
+// background image and blend as a real frame does. With nil the glue has no delegate.
+- (instancetype)initWithTextView:(PTYTextView *)textView
+                          screen:(VT100Screen *)screen
+                    glueDelegate:(nullable id)glueDelegate;
 - (instancetype)init NS_UNAVAILABLE;
 
 // The number of visible rows the frame holds.
@@ -40,6 +47,16 @@ NS_ASSUME_NONNULL_BEGIN
 
 // The processed background color of the cell under the cursor.
 @property (nonatomic, readonly) vector_float4 cursorCellBackgroundColor;
+
+// Whether the GPU renderer draws a background image behind the text itself.
+@property (nonatomic, readonly) BOOL drawsBackgroundImage;
+
+// The default background color the GPU renderer draws, whose alpha decides how much of what is
+// behind it (a window's shared background image, or the desktop) shows through.
+@property (nonatomic, readonly) vector_float4 processedDefaultBackgroundColor;
+
+// The rect, in points, that the GPU renderer fits, fills or tiles a background image into.
+@property (nonatomic, readonly) CGRect backgroundImageContainerRect;
 
 // Whether the copy-mode cursor is drawn two cells wide.
 @property (nonatomic, readonly) BOOL copyModeCursorDoubleWidth;
