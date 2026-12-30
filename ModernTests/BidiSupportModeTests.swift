@@ -478,6 +478,47 @@ final class BidiSupportModeTests: XCTestCase {
 
     // MARK: - SCP direction
 
+    func testTableColumns() throws {
+        setAdvanced(Self.detectKey, true)
+        let rows: [(String, [Int32])] = [
+            ("│ نام │ مقدار │", [0, 1, 4, 3, 2, 5, 6, 7, 12, 11, 10, 9, 8, 13, 14]),
+            ("│ سرعت PC │", [0, 1, 8, 7, 6, 5, 4, 2, 3, 9, 10]),
+            ("│界│نِم│", [0, 1, 2, 3, 5, 4, 6]),
+            ("│سلام", [0, 4, 3, 2, 1]),
+            ("││نام│", [0, 1, 4, 3, 2, 5]),
+            ("│ (نام) │", [0, 1, 6, 5, 4, 3, 2, 7, 8]),
+            ("│𞤀A│نام│", [0, 2, 1, 3, 6, 5, 4, 7])
+        ]
+        for (text, expected) in rows {
+            let line = screenCharArrayWithDefaultStyle(text, eol: EOL_HARD)
+            let info = try XCTUnwrap(BidiDisplayInfoObjc(line))
+            XCTAssertFalse(info.paragraphIsRTL, text)
+            XCTAssertEqual((0..<info.numberOfCells).map { info.visualForLogical($0) }, expected, text)
+        }
+        let line = screenCharArrayWithDefaultStyle("│ (نام) │", eol: EOL_HARD)
+        let info = try XCTUnwrap(BidiDisplayInfoObjc(line))
+        XCTAssertEqual(info.rtlIndexes, IndexSet(integersIn: 2...6))
+        XCTAssertEqual((0..<info.numberOfCells).filter { info.mirrorsSourceCell($0) }, [2, 6])
+    }
+
+    func testTableLinesRespectDirectionOverrides() {
+        for detect in [true, false] {
+            setAdvanced(Self.detectKey, detect)
+            let text = "│ نام │ مقدار │"
+            let harness = makeHarness()
+            feed(harness, Self.pathLTR + text + "\r\n" + Self.pathRTL + text + "\r\n")
+            populate(harness)
+            XCTAssertEqual(gridBidiInfo(harness, line: 0)?.paragraphIsRTL, false)
+            XCTAssertEqual(gridBidiInfo(harness, line: 1)?.paragraphIsRTL, true)
+            if !detect {
+                let line = screenCharArrayWithDefaultStyle(text, eol: EOL_HARD)
+                let info = BidiDisplayInfoObjc(line)
+                XCTAssertEqual(info?.paragraphIsRTL, false)
+                XCTAssertEqual(info?.rtlIndexes, gridBidiInfo(harness, line: 0)?.rtlIndexes)
+            }
+        }
+    }
+
     func testDefaultIsLeftToRightWhenDetectionIsOff() {
         setAdvanced(Self.detectKey, false)
         defer {

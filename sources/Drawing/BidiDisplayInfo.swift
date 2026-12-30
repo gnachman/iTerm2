@@ -255,20 +255,43 @@ private func replacingNulWithSpace(_ s: NSString) -> NSString {
     return changed ? NSString(characters: buf, length: n) : s
 }
 
-// The base direction: an SCP direction recorded on the line wins; otherwise
-// detect from the first strong character when that setting is on; otherwise
-// left-to-right.
-fileprivate func paragraphIsRTL(_ string: NSString, direction: iTermBidiDirection) -> Bool {
-    switch direction {
-    case .leftToRight:
-        return false
-    case .rightToLeft:
-        return true
-    case .default:
-        return iTermAdvancedSettingsModel.detectParagraphDirection() && detectedParagraphIsRTL(string)
-    @unknown default:
-        return false
+// Split at vertical borders so neutral bars cannot join adjacent RTL runs.
+private let verticalBars = CharacterSet(charactersIn: "│┃┆┇┊┋╎╏║")
+
+private func tableLayout(_ string: NSString, deltas: UnsafePointer<Int32>, count: Int) -> ([Int32], IndexSet, IndexSet, Bool) {
+    var lut = Array(Int32(0)..<Int32(count))
+    var rtl = IndexSet()
+    var mirrored = IndexSet()
+    func cell(_ offset: Int) -> Int {
+        offset == string.length ? count : Int(CellOffsetFromUTF16Offset(Int32(offset), deltas))
     }
+
+    let content = CharacterSet.whitespacesAndNewlines.inverted
+    var start = 0
+    while start < string.length {
+        let rest = NSRange(location: start, length: string.length - start)
+        let bar = string.rangeOfCharacter(from: verticalBars, options: [], range: rest)
+        let end = bar.location == NSNotFound ? string.length : bar.location
+        let segment = NSRange(location: start, length: end - start)
+        start = end + 1
+        let first = string.rangeOfCharacter(from: content, options: [], range: segment)
+        guard first.location != NSNotFound else { continue }
+        let last = string.rangeOfCharacter(from: content, options: .backwards, range: segment)
+        let units = first.location..<NSMaxRange(last)
+        let cells = cell(units.lowerBound)..<cell(units.upperBound)
+        guard !cells.isEmpty, cells.lowerBound >= 0, cells.upperBound <= count else { continue }
+        let text = string.substring(with: NSRange(units)) as NSString
+        // Rebase the cumulative deltas to the segment’s first cell.
+        let local = units.map { deltas[$0] + Int32(units.lowerBound - cells.lowerBound) }
+        let part = layout(text, deltas: local, count: cells.count, paragraphIsRTL: detectedParagraphIsRTL(text))
+        let base = cells.lowerBound
+        for (i, position) in part.lut.enumerated() {
+            lut[base + i] = Int32(base) + position
+        }
+        for i in part.rtlIndexes { rtl.insert(base + i) }
+        for i in part.mirroredIndexes { mirrored.insert(base + i) }
+    }
+    return (lut, rtl, mirrored, false)
 }
 
 // Make a lookup table that maps source cell to display cell.
@@ -276,7 +299,21 @@ fileprivate func makeLookupTable(_ string: NSString,
                                  deltas: UnsafePointer<Int32>,
                                  count: Int,
                                  direction: iTermBidiDirection) -> ([Int32], IndexSet, IndexSet, Bool) {
-    let paragraphIsRTL = paragraphIsRTL(string, direction: direction)
+    // SCP sets the whole row’s direction. Otherwise use the first strong
+    // character per column or line when detection is on, and LTR when off.
+    let detect = direction == .default && iTermAdvancedSettingsModel.detectParagraphDirection()
+    if detect && string.rangeOfCharacter(from: verticalBars).location != NSNotFound {
+        return tableLayout(string, deltas: deltas, count: count)
+    }
+    let rtl = direction == .rightToLeft || (detect && detectedParagraphIsRTL(string))
+    let table = layout(string, deltas: deltas, count: count, paragraphIsRTL: rtl)
+    return (table.lut, table.rtlIndexes, table.mirroredIndexes, rtl)
+}
+
+private func layout(_ string: NSString,
+                    deltas: UnsafePointer<Int32>,
+                    count: Int,
+                    paragraphIsRTL: Bool) -> IntermediateLookupTable {
     // Lay the CTLine out with the same base direction the line is justified
     // with, so justification and the neutrals' resolved positions agree.
     let paragraphStyle = NSMutableParagraphStyle()
@@ -285,12 +322,7 @@ fileprivate func makeLookupTable(_ string: NSString,
                                               attributes: [.paragraphStyle: paragraphStyle])
     // Create a CTLine from the attributed string
     let line = CTLineCreateWithAttributedString(attributedString)
-    let intermediate = IntermediateLookupTable(line: line,
-                                               string: string,
-                                               deltas: deltas,
-                                               count: count)
-
-    return (intermediate.lut, intermediate.rtlIndexes, intermediate.mirroredIndexes, paragraphIsRTL)
+    return IntermediateLookupTable(line: line, string: string, deltas: deltas, count: count)
 }
 
 // A line lays out right-to-left when its first strong directional character is
