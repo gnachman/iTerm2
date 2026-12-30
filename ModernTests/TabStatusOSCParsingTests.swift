@@ -29,6 +29,14 @@ final class TabStatusOSCParsingTests: XCTestCase {
         XCTAssertNil(update.expirationFallback)
     }
 
+    func testCombiningMarkAfterEqualsBelongsToTheValue() {
+        let update = parse("status=\u{20e4}working;detail=\u{0338}a=b")
+        XCTAssertEqual(update.statusPresence, .set)
+        XCTAssertEqual(update.status, "\u{20e4}working")
+        XCTAssertEqual(update.detailPresence, .set)
+        XCTAssertEqual(update.detail, "\u{0338}a=b")
+    }
+
     func testEmptyValueClearsAField() {
         let update = parse("status=;detail=")
         XCTAssertEqual(update.statusPresence, .cleared)
