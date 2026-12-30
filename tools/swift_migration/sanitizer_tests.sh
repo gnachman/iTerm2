@@ -166,15 +166,15 @@
 #                  nullability + integer + tsan in one go?", and to one run of
 #                  the normal suite that also carries the nullability and
 #                  integer checks plus one thread run: "Yes, please do". The
-#                  build is the test plan's normal configuration, exactly as
-#                  tools/run_tests.expect builds the plain whole suite
-#                  (whole_suite.sh runs the nullability mode since
-#                  2026-12-15): the plan's address sanitizer is on, given as
-#                  -enableAddressSanitizer YES and ENABLE_ADDRESS_SANITIZER=YES
-#                  on both steps (build-for-testing does not take it from
-#                  the plan: a build on 2026-11-26 without them linked no
-#                  ASan runtime), with the plan's ASAN_OPTIONS and its other
-#                  settings. Added on top, as
+#                  build is the test plan's normal configuration with the
+#                  address sanitizer on, as tools/run_tests.expect -asan
+#                  builds it (the plan itself has left the address sanitizer
+#                  off since 2026-12-29; whole_suite.sh runs the nullability
+#                  mode since 2026-12-15), given as -enableAddressSanitizer
+#                  YES and ENABLE_ADDRESS_SANITIZER=YES on both steps
+#                  (build-for-testing does not take it from the plan: a
+#                  build on 2026-11-26 without them linked no ASan runtime),
+#                  with the plan's ASAN_OPTIONS and its other settings. Added on top, as
 #                  OTHER_CFLAGS and OTHER_LDFLAGS, both UBSan groups,
 #                  -fsanitize=nullability,<the integer group>, with
 #                  -fsanitize-recover for both: nothing aborts on a UBSan
@@ -398,12 +398,13 @@
 # thread, ENABLE_THREAD_SANITIZER=YES has Xcode compile and link with
 # -fsanitize=thread. The script checks that the app links the runtime.
 #
-# The address sanitizer, which the ModernTests test plan enables, is off in
+# The address sanitizer, which the ModernTests test plan leaves off, is off in
 # every mode but combined (it cannot be combined with the thread sanitizer,
 # and the single-sanitizer modes are cheaper and their reports clearer
-# without it). For combined, the runtime is the ASan runtime the test plan
-# links, with the UBSan handlers in it; -fsanitize=<groups> is still added
-# to OTHER_LDFLAGS, for the targets the plan's setting may not reach.
+# without it). For combined, the runtime is the ASan runtime that
+# -enableAddressSanitizer YES links, with the UBSan handlers in it;
+# -fsanitize=<groups> is still added to OTHER_LDFLAGS, for the targets that
+# setting may not reach.
 #
 # Reading the results: tools/swift_migration/sanitizer_summary.py groups
 # reports by kind and source location and separates the migration's scope
@@ -644,7 +645,7 @@ fi
 
 # What is in force, stated on the console and at the top of summary.txt.
 if [ "$MODE" = combined ]; then
-    IN_FORCE="Address sanitizer: on, as the ModernTests test plan has it for tools/run_tests.expect (-enableAddressSanitizer YES, the plan's ASAN_OPTIONS); a report ends its test host and fails its test, as in the plain suite. Its report goes to reports/ (the runtimes share log_path) and is listed apart."
+    IN_FORCE="Address sanitizer: on, as tools/run_tests.expect -asan has it (-enableAddressSanitizer YES, the plan's ASAN_OPTIONS); a report ends its test host and fails its test, as in the plain suite. Its report goes to reports/ (the runtimes share log_path) and is listed apart."
     IN_FORCE+=$'\n'"Ignore list (C, Objective-C, C++ compiles; the nullability and integer groups only, the address sanitizer instruments every file): $IGNORELIST (the $(san_count_entries "$SAN_IGNORELIST") entries of $SAN_IGNORELIST under one section)."
     IN_FORCE+=$'\n'"UBSan groups: -fsanitize=$SAN_COMBINED_GROUPS, recovering: nothing aborts on a UBSan report, in a whole suite or a targeted run."
     IN_FORCE+=$'\n'"Suppressions: $SAN_NULLABILITY_SUPPRESSIONS ($(san_count_entries "$SAN_NULLABILITY_SUPPRESSIONS") entries)."
@@ -727,8 +728,9 @@ case "$MODE" in
         RUNTIME=none
         ;;
     combined)
-        # The address sanitizer comes from the test plan (and links its
-        # runtime, which holds the UBSan handlers too); the groups are added.
+        # The address sanitizer comes from -enableAddressSanitizer YES (and
+        # links its runtime, which holds the UBSan handlers too); the groups
+        # are added.
         CFLAGS+=" -fsanitize=$SAN_COMBINED_GROUPS -fsanitize-recover=$SAN_COMBINED_GROUPS"
         LDFLAGS+=" -fsanitize=$SAN_COMBINED_GROUPS"
         RUNTIME=asan

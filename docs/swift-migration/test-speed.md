@@ -30,10 +30,11 @@ The time is extremely concentrated:
   `RemoteGitStateParityTests` (44), `TmuxDividerMoverPropertyTests` (34),
   `ProcessCollectionTests` (33, of which one test is 33), and
   `FramerFlowSimulationTests` (27).
-- The suite runs with the address sanitizer: the ModernTests test plan
-  (`ModernTests/ModernTests.xctestplan`) enables it, and sets
+- The suite ran with the address sanitizer: the ModernTests test plan
+  (`ModernTests/ModernTests.xctestplan`) enabled it, and set
   MallocStackLogging and other malloc diagnostics in the test environment.
-  The address sanitizer costs time on every test.
+  The address sanitizer costs time on every test. Since 2026-12-29 the plan
+  leaves it off (decisions.md); `tools/run_tests.expect -asan` turns it on.
 
 Patterns in the test sources that usually mean real time is being spent
 waiting: 265 expectation waits, 230 timeouts of five seconds or more, 64 run
@@ -77,8 +78,8 @@ measures time.
    - *Full suite.* Everything. Run in the gate of light units' commits,
      full units' `port` commits and `tool`, `fix` and `improve` commits
      that change code, and once per session among the closing checks
-     ([lifecycle.md §5](lifecycle.md)), as the combined run (the test
-     plan's address sanitizer with the nullability and integer checks)
+     ([lifecycle.md §5](lifecycle.md)), as the combined run (the address
+     sanitizer with the nullability and integer checks)
      and under the thread sanitizer, and before any push.
    The fast tier is defined by the list of excluded tests in
    `tools/swift_migration/slow_tier.txt`, each with its reason, so the list
@@ -93,8 +94,9 @@ measures time.
    decisions.md). Tests written for the migration are held
    to a stricter standard: no real-time waits, no sleeps, no dependence on
    timing, in line with the project rule that tests must not be flaky.
-5. **The fast tier runs without the address sanitizer.** The full suite keeps
-   it. This trades some detection per commit for speed, and the full suite at
+5. **The fast tier runs without the address sanitizer.** The combined run
+   keeps it. (Since 2026-12-29 a plain `tools/run_tests.expect` run is without
+   it too, unless given `-asan`.) This trades some detection per commit for speed, and the full suite at
    unit close restores the detection before anything is pushed.
 6. **Count the build.** The time from saving a file to seeing a test result
    includes compiling a Swift module of about 940 files as a whole. In the run

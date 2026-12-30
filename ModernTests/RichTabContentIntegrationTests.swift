@@ -51,10 +51,8 @@ final class RichTabContentIntegrationTests: XCTestCase {
     private func waitUntil(_ description: String,
                            file: StaticString = #filePath,
                            line: UInt = #line,
-                           _ condition: @escaping () -> Bool) {
-        let done = expectation(for: NSPredicate { _, _ in condition() }, evaluatedWith: nil)
-        done.expectationDescription = description
-        wait(for: [done], timeout: 5)
+                           _ condition: () -> Bool) {
+        runMainRunLoop(until: description, file: file, line: line, condition)
     }
 
     // A profile of the test's own, so the default profile is never changed.

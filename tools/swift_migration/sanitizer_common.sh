@@ -179,12 +179,11 @@ san_write_sectioned_ignorelist() {
 # to Build/. SHARED_PRECOMPS_DIR must be set as well: in a scheme build it
 # stays in Build/Intermediates.noindex/PrecompiledHeaders even when SYMROOT,
 # OBJROOT and -derivedDataPath are all elsewhere. Index-while-building is
-# off so Xcode's index store is not written. The address sanitizer, which the ModernTests test plan turns on, is
-# turned off both as an xcodebuild option and as a build setting: a build
-# setting on the command line outranks the test plan for every variant.
-# With $2 = plan-asan (the combined mode) both are given as YES instead, the
-# address sanitizer the test plan turns on for tools/run_tests.expect's
-# `xcodebuild test`: build-for-testing does not take it from the plan (on
+# off so Xcode's index store is not written. The address sanitizer, which the ModernTests test plan leaves off, is
+# turned off both as an xcodebuild option and as a build setting anyway: a
+# build setting on the command line outranks the test plan for every variant.
+# With $2 = plan-asan (the combined mode) both are given as YES instead, as
+# tools/run_tests.expect -asan gives them: build-for-testing does not take it from the plan (on
 # 2026-11-26 a combined build without them compiled nothing with
 # -fsanitize=address and linked no ASan runtime), and the two steps must
 # agree or the test step rebuilds. The plan's ASAN_OPTIONS and other

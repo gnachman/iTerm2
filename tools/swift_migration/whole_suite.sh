@@ -10,7 +10,8 @@
 # It runs, from the checkout it is in,
 #   tools/swift_migration/sanitizer_tests.sh nullability --parallel
 # (without --parallel with --serial), the whole suite as
-# `tools/run_tests.expect -parallel -nullability` runs it: the Objective-C,
+# `tools/run_tests.expect -parallel -nullability -all` runs it (every area of
+# tools/test_areas.txt included, changed or not): the Objective-C,
 # C and C++ built with the nullability sanitizer, and the run failing on a
 # report outside docs/swift-migration/nullability-baseline.tsv by the same
 # criterion as the closing checks' combined run (lifecycle.md section 5),

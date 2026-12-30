@@ -758,8 +758,9 @@ run, and said “Yes, please do”.
 
 1. The combined run, which is also the plain whole suite:
    `sanitizer_tests.sh combined --parallel` with no test names. It builds
-   the test plan's normal configuration (the address sanitizer on, as
-   `whole_suite.sh` has it) with both groups compiled in, recovering, and
+   the test plan's normal configuration with the address sanitizer turned
+   on, as `tools/run_tests.expect -asan` has it, with both groups compiled
+   in, recovering, and
    gives three verdicts: the tests, as for the plain suite; nullability,
    failing on a nullability report outside the nullability baseline
    ([nullability.md §7](nullability.md)); and integer,

@@ -603,10 +603,10 @@ class CombinedModeTests(ScriptTestCase):
         (call,) = calls
         args = call["args"]
         self.assertEqual(args[0], "build-for-testing")
-        # The address sanitizer is on, as the test plan has it for
-        # `xcodebuild test`; build-for-testing does not take it from the
-        # plan (a real build on 2026-11-26 linked no ASan runtime without
-        # these), so it is given on both steps.
+        # The address sanitizer is on, as tools/run_tests.expect -asan has
+        # it; build-for-testing does not take it from the plan (a real build
+        # on 2026-11-26 linked no ASan runtime without these), so it is
+        # given on both steps.
         self.assertEqual(SuiteOptionTests.follows(call, "-enableAddressSanitizer"), ["YES"])
         self.assertEqual(self.setting(call, "ENABLE_ADDRESS_SANITIZER"), "YES")
         self.assertEqual(SuiteOptionTests.follows(call, "-enableUndefinedBehaviorSanitizer"), ["NO"])

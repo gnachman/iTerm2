@@ -146,10 +146,9 @@ final class TabBarOrderControllerTests: XCTestCase {
         defer { TabBarOrderController.selectionHoldDuration = saved }
         controller.holdForSelection()
         XCTAssertTrue(controller.isHoldingForSelection)
-        let ended = expectation(for: NSPredicate { [unowned self] _, _ in
-            !self.controller.isHoldingForSelection
-        }, evaluatedWith: nil)
-        wait(for: [ended], timeout: 5)
+        runMainRunLoop(until: "the hold to end") {
+            !controller.isHoldingForSelection
+        }
     }
 
     // The pointer can leave without an exit, as when another window comes

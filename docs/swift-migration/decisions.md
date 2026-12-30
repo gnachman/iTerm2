@@ -27,6 +27,8 @@ same commit as the change.
 | A temporary copy of a function may live in the test target only, with a distinctive marker | So that all of them can be found and proven gone at the end |
 | Large files are ported a few methods at a time | Delete-and-replace in one commit does not work for files with hundreds of methods |
 | The fast test tier runs without the address sanitizer | Speed; the full suite keeps it |
+| Since 2026-12-29 the ModernTests test plan leaves the address sanitizer off; `tools/run_tests.expect -asan` and the combined run turn it on | It made every test several times slower, and its second build of the app was partly recompiled on every run even with nothing changed. The combined run in the closing checks still has it |
+| `tools/run_tests.expect` with no test name leaves out the slow test areas of `tools/test_areas.txt` that a change does not touch (2026-12-29); `-all` runs them, and `whole_suite.sh` and the closing checks always run everything | Tests such as the settings parity check are slow and only a change to their own code can break them |
 | No single test should take anywhere near 114 seconds; the slowest tests are fixed | About 20 minutes for a serial run is too long for this project |
 | How Swift reaches each ivar is decided case by case | The cost of a property can be too high for some code |
 | Raw ivar accessors are named `ivar_foo` for the ivar `_foo` | The natural name is often taken by an accessor that does something else, which is dangerously misleading |

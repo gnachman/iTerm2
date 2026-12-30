@@ -71,8 +71,8 @@ The four failures are build-environment effects, not sanitizer reports:
 expects the normal build directory; see `bugs.md`),
 `PromptMarkExcludedSubrangeTests.test_codable_foldRC_deadWeakBox_encodesAsInvalid`,
 `ResilientCoordinateTests.test_dict_invalid_shapeMatchesCodable` (both fail
-in every sanitizer mode, where the address sanitizer the test plan normally
-enables is off and object lifetimes differ), and
+in every sanitizer mode, where the address sanitizer is off and
+object lifetimes differ), and
 `WeakReferenceTests.testTwoWeakReferencesToSameObjectBothNullify` (thread
 mode only; the same pattern: an object still alive after its last strong
 reference is dropped, since the thread sanitizer instruments Swift

@@ -130,7 +130,13 @@ final class TerminalWindowTestFixture {
     /// holds references to it, so it is left for the next test's first
     /// fixture. One a test still holds on to is given up on after a while
     /// rather than waited for forever.
-    private static func waitForClosedWindowsToBeFreed() {
+    ///
+    /// This runs as each test starts, before its setUp, as well as before
+    /// each fixture is made. A setUp that changes a setting before making its
+    /// fixture would otherwise reach a closed window that is not yet freed,
+    /// through the notification the change posts, and put it in the new
+    /// test's autorelease pool, where it would live until that test ended.
+    fileprivate static func waitForClosedWindowsToBeFreed() {
         let finished = testsFinished
         let deadline = Date(timeIntervalSinceNow: 5)
         while closedWindows.contains(where: { $0.testsFinishedBefore < finished && $0.window != nil }) &&
@@ -221,6 +227,10 @@ final class TerminalWindowTestFixture {
 /// earlier test (which should be freed by now) from one closed in the
 /// current test (which can't be freed until the test ends).
 private final class TestFinishCounter: NSObject, XCTestObservation {
+    func testCaseWillStart(_ testCase: XCTestCase) {
+        TerminalWindowTestFixture.waitForClosedWindowsToBeFreed()
+    }
+
     func testCaseDidFinish(_ testCase: XCTestCase) {
         TerminalWindowTestFixture.testsFinished += 1
     }

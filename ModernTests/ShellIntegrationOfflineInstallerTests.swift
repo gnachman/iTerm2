@@ -123,11 +123,7 @@ private class FakeShellIntegrationTerminal: NSObject, iTermShellIntegrationWindo
             dryExpect.resetDirty()
             wetExpect = (dryExpect.copy() as! iTermExpect)
         }
-        let drained = XCTestExpectation(description: "Main queue drained")
-        DispatchQueue.main.async {
-            drained.fulfill()
-        }
-        testCase.wait(for: [drained], timeout: 10)
+        drainMainQueue()
         let completions = deferredMatchCompletions
         deferredMatchCompletions.removeAll()
         for completion in completions {

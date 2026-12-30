@@ -183,9 +183,7 @@ final class ProfilesTextPageTests: XCTestCase {
             button.performClick(nil)
             // Closing animates; wait for it to finish (the delegate hears it closed) rather than
             // for a set time.
-            let closed = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !button.hasPopover },
-                                                   object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 10), .completed)
+            runMainRunLoop(until: "the popover to close", timeout: 10) { !button.hasPopover }
         }
 
         let presets = try XCTUnwrap(try node(controller, "text.blinkPresets") as? CursorBlinkPresetsButton)
