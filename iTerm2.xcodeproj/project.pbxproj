@@ -2227,8 +2227,7 @@
 		B297A1C8FCFF66D3089227DA /* PTYTab+TmuxZoom.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5DC033BDDCE42C557058BBD /* PTYTab+TmuxZoom.swift */; };
 		352A26340787A7E479F84FCC /* iTermSwiftyStringGraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31FBA75D38E0A6F553C7E5C5 /* iTermSwiftyStringGraph.swift */; };
 		B2915D79643C98147130E9F4 /* EscapeSequenceColorState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 747E89910F391C0F775CE5E6 /* EscapeSequenceColorState.swift */; };
-		A638D2A1222230A3001CD688 /* iTermDirectedGraph.h in Headers */ = {isa = PBXBuildFile; fileRef = A638D29F222230A3001CD688 /* iTermDirectedGraph.h */; };
-		A638D2A2222230A3001CD688 /* iTermDirectedGraph.m in Sources */ = {isa = PBXBuildFile; fileRef = A638D2A0222230A3001CD688 /* iTermDirectedGraph.m */; };
+		87CCD2EC9B5F8134F2E86872 /* iTermDirectedGraph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F1DB5914253F4CC5A54CF85 /* iTermDirectedGraph.swift */; };
 		A639358B21023BDB00A16D1C /* iTermStatusBarGraphicComponent.h in Headers */ = {isa = PBXBuildFile; fileRef = A639358921023BDB00A16D1C /* iTermStatusBarGraphicComponent.h */; };
 		A639358C21023BDB00A16D1C /* iTermStatusBarGraphicComponent.m in Sources */ = {isa = PBXBuildFile; fileRef = A639358A21023BDB00A16D1C /* iTermStatusBarGraphicComponent.m */; };
 		A63935952103FD8B00A16D1C /* iTermMemoryUtilization.h in Headers */ = {isa = PBXBuildFile; fileRef = A63935932103FD8B00A16D1C /* iTermMemoryUtilization.h */; };
@@ -7149,8 +7148,7 @@
 		A63821EE229E50CD005D74BE /* Warning@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; path = "Warning@2x.png"; sourceTree = "<group>"; };
 		627040E995B37E1BAEA0F947 /* iTermStatusIndicatingTextFieldCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusIndicatingTextFieldCell.swift; sourceTree = "<group>"; };
 		31FBA75D38E0A6F553C7E5C5 /* iTermSwiftyStringGraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermSwiftyStringGraph.swift; sourceTree = "<group>"; };
-		A638D29F222230A3001CD688 /* iTermDirectedGraph.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermDirectedGraph.h; sourceTree = "<group>"; };
-		A638D2A0222230A3001CD688 /* iTermDirectedGraph.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermDirectedGraph.m; sourceTree = "<group>"; };
+		8F1DB5914253F4CC5A54CF85 /* iTermDirectedGraph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermDirectedGraph.swift; sourceTree = "<group>"; };
 		A639358921023BDB00A16D1C /* iTermStatusBarGraphicComponent.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarGraphicComponent.h; sourceTree = "<group>"; };
 		A639358A21023BDB00A16D1C /* iTermStatusBarGraphicComponent.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarGraphicComponent.m; sourceTree = "<group>"; };
 		A63935932103FD8B00A16D1C /* iTermMemoryUtilization.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermMemoryUtilization.h; sourceTree = "<group>"; };
@@ -11593,8 +11591,7 @@
 				5357E41D22682B2100FE5A55 /* CPParser+Cache.m */,
 				5312269820CB1D3A004831C6 /* iTermBuiltInFunctions.h */,
 				5312269920CB1D3A004831C6 /* iTermBuiltInFunctions.m */,
-				A638D29F222230A3001CD688 /* iTermDirectedGraph.h */,
-				A638D2A0222230A3001CD688 /* iTermDirectedGraph.m */,
+				8F1DB5914253F4CC5A54CF85 /* iTermDirectedGraph.swift */,
 				531E71EE22290BA000915960 /* iTermExpressionEvaluator.h */,
 				531E71EF22290BA000915960 /* iTermExpressionEvaluator.m */,
 				530AB8A920B2013000D2AA08 /* iTermExpressionParser.h */,
@@ -16691,7 +16688,6 @@
 				A665C1D0243A606C00F623F0 /* iTermRequestCookieCommand.h in Headers */,
 				A6EB2043223EC54E00E928C3 /* ini.h in Headers */,
 				A61A85A124F1A70500B03880 /* iTermGlobalSearchWindowController.h in Headers */,
-				A638D2A1222230A3001CD688 /* iTermDirectedGraph.h in Headers */,
 				A68AC8F31F05C0860023A216 /* NSBundle+iTerm.h in Headers */,
 				A630118D20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.h in Headers */,
 				A64DE9AA237A8555002E390C /* iTermFakeWindowTitleLabel.h in Headers */,
@@ -20322,7 +20318,7 @@
 				A6F7D4BD2E037B4B0065D09C /* iTermBrowserSettingsHandler.swift in Sources */,
 				A61E0C4B2D5AA78700D4633A /* ChatViewController.swift in Sources */,
 				A643B7F22DA88CF500EF918E /* PathMark.swift in Sources */,
-				A638D2A2222230A3001CD688 /* iTermDirectedGraph.m in Sources */,
+				87CCD2EC9B5F8134F2E86872 /* iTermDirectedGraph.swift in Sources */,
 				A6E20AF921FF9E1600D7CB3E /* iTermInstantReplayWindowController.m in Sources */,
 				A6A3D1972816676700C0C9E0 /* FileExtensionDB.swift in Sources */,
 				A63B924D2F05CC2100591B9E /* ExpressionBindableView.swift in Sources */,
