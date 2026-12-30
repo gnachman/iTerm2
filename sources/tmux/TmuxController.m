@@ -235,6 +235,9 @@ static const NSTimeInterval kTmuxServerLocalityRetryWindow = 10;
     NSMutableDictionary<NSNumber *, NSValue *> *_windowSizes;  // window -> NSValue cell size
     // Refuses size requests made in response to layout changes when they ping-pong.
     iTermTmuxResizeOscillationGuard *_resizeOscillationGuard;
+    // Tabs passed to -adjustWindowSizeIfNeededSoonForTab: whose adjustment hasn't run yet.
+    NSMutableOrderedSet<PTYTab *> *_tabsAwaitingWindowSizeAdjustment;
+    iTermIdempotentOperationJoiner *_windowSizeAdjustmentJoiner;
     // window id -> iTermTmuxPaneBorderStatus boxed as NSNumber. Absent means off. See issue 12925.
     // Refreshed from list-windows (attach, reconnect, and runtime relists). tmux sends no
     // notification when pane-border-status is toggled mid-session, so a change is not reflected
@@ -397,6 +400,8 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
 
         _windowSizes = [[NSMutableDictionary alloc] init];
         _resizeOscillationGuard = [[iTermTmuxResizeOscillationGuard alloc] init];
+        _tabsAwaitingWindowSizeAdjustment = [[NSMutableOrderedSet alloc] init];
+        _windowSizeAdjustmentJoiner = [iTermIdempotentOperationJoiner asyncJoiner:dispatch_get_main_queue()];
         _paneBorderStatusByWindow = [[NSMutableDictionary alloc] init];
         _borderlessPanes = [[NSMutableSet alloc] init];
         _panesInLayouts = [[NSMutableSet alloc] init];
@@ -608,6 +613,36 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
 
     DLog(@"adjustWindowSizeIfNeededForTabs: Tab's root splitter is oversize. Fit layout to windows");
     [self fitLayoutToWindowsInResponseToLayoutChange:YES];
+}
+
+- (void)adjustWindowSizeIfNeededSoonForTab:(PTYTab *)tab {
+    [_tabsAwaitingWindowSizeAdjustment addObject:tab];
+    __weak __typeof(self) weakSelf = self;
+    [_windowSizeAdjustmentJoiner setNeedsUpdateWithBlock:^{
+        [weakSelf adjustWindowSizeIfNeededForTabsAwaitingAdjustment];
+    }];
+}
+
+- (void)cancelWindowSizeAdjustmentForTab:(PTYTab *)tab {
+    [_tabsAwaitingWindowSizeAdjustment removeObject:tab];
+}
+
+- (void)adjustWindowSizeIfNeededForTabsAwaitingAdjustment {
+    NSArray<PTYTab *> *tabs = [_tabsAwaitingWindowSizeAdjustment.array copy];
+    [_tabsAwaitingWindowSizeAdjustment removeAllObjects];
+    if (detached_ || !gateway_) {
+        DLog(@"Not adjusting window sizes for batched layout changes: detached");
+        return;
+    }
+    // A tab may have closed, or its window may have gone, since its layout changed.
+    NSArray<PTYTab *> *liveTabs = [tabs filteredArrayUsingBlock:^BOOL(PTYTab *tab) {
+        return [self window:tab.tmuxWindow] == tab;
+    }];
+    DLog(@"Adjust window sizes for %@ of %@ batched tabs", @(liveTabs.count), @(tabs.count));
+    if (liveTabs.count == 0) {
+        return;
+    }
+    [self adjustWindowSizeIfNeededForTabs:liveTabs];
 }
 
 - (void)sessionChangedTo:(NSString *)newSessionName sessionId:(int)sessionid {
@@ -1625,10 +1660,25 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
     [self setClientSize:size];
 }
 
+// Dragging a window's edge resizes it many times. Telling tmux each new size for every tmux window
+// in it makes tmux resize all of them and send a layout for each, which iTerm2 then applies, so
+// with many tabs a drag froze the app (issue 13321). Only the selected tab is on screen during the
+// drag, so the others keep their size in tmux until it ends. That keeps their contents consistent
+// with their size for anything that reads them in the meantime. PseudoTerminal tells tmux the
+// window's size again when the drag ends and when the selection changes during it.
+- (BOOL)sizeOfTabWaitsForLiveResize:(PTYTab *)tab {
+    NSWindowController<iTermWindowController> *term = tab.realParentWindow;
+    return term.liveResizing && term.currentTab != tab;
+}
+
 - (void)variableSizeWindowDidResize:(NSWindowController<iTermWindowController> *)term {
     DLog(@"Window %@ did resize. Updating tmux tabs", term);
     [self setWindowSizes:[term.tabs mapWithBlock:^iTermTuple<NSString *, NSValue *> *(PTYTab *tab) {
         if (!tab.tmuxTab || tab.tmuxController != self) {
+            return nil;
+        }
+        if ([self sizeOfTabWaitsForLiveResize:tab]) {
+            DLog(@"Not sizing hidden tab %@ until the live resize ends", tab);
             return nil;
         }
         return [iTermTuple tupleWithObject:[NSString stringWithInt:tab.tmuxWindow]
@@ -1729,6 +1779,10 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
     [self setWindowSizes:[_windowStates.allKeys mapWithBlock:^iTermTuple<NSString *, NSValue *> *(NSNumber *windowNumber) {
         iTermTmuxWindowState *state = _windowStates[windowNumber];
         PTYTab *tab = state.tab;
+        if (tab && [self sizeOfTabWaitsForLiveResize:tab]) {
+            DLog(@"Not fitting hidden tab %@ until the live resize ends", tab);
+            return nil;
+        }
         NSValue *sizeValue = [NSValue valueWithSize:tab.tmuxSize];
         if (inResponseToLayoutChange &&
             ![_windowSizes[windowNumber] isEqual:sizeValue] &&

@@ -8357,6 +8357,10 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     }
 }
 
+- (id)unbridgedProfile {
+    return _profile;
+}
+
 - (Profile *)justProfile {
     return _profile ?: @{};
 }
@@ -12481,9 +12485,12 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     if (result && only) {
         if (possiblyTransientUnzoom) {
             DLog(@"Refresh the layout of window %d rather than fitting the window to a possibly transient unzoom", windowId);
+            // An adjustment asked for by an earlier layout change would measure this one. Another
+            // tab's adjustment in the same batch still measures every window, this one included.
+            [_tmuxController cancelWindowSizeAdjustmentForTab:tab];
             [_tmuxController refreshLayoutOfWindow:windowId];
         } else {
-            [_tmuxController adjustWindowSizeIfNeededForTabs:@[ tab ]];
+            [_tmuxController adjustWindowSizeIfNeededSoonForTab:tab];
         }
     }
     return result;

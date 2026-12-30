@@ -1385,6 +1385,10 @@ ITERM_WEAKLY_REFERENCEABLE
     return _contentView.shouldShowToolbelt;
 }
 
+- (BOOL)liveResizing {
+    return liveResize_;
+}
+
 - (BOOL)windowIsResizing {
     const BOOL result = togglingFullScreen_ || liveResize_ || togglingLionFullScreen_ || exitingLionFullscreen_ || zooming_;
     DLog(@"togglingFullScreen=%@ liveResize=%@ togglingLionFullscreen=%@ exitingLionFullscreen=%@ zooming=%@ DISPOSITION=%@ self=%@",
@@ -8003,6 +8007,9 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     }
 
     liveResize_ = NO;
+    // During the drag tmux was told only the selected tab's size (see
+    // -[TmuxController variableSizeWindowDidResize:]). Tell it the rest now.
+    [self notifyTmuxOfWindowResize];
     BOOL wasZooming = zooming_;
     RLog(@"set zooming=NO");
     zooming_ = NO;
@@ -8033,13 +8040,13 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         case PSMTab_LeftTab:
         case PSMTab_RightTab:
         case PSMTab_BottomTab:
-            RLog(@"side or bottom tabbar - return NO");
+            DLog(@"side or bottom tabbar - return NO");
             return NO;
 
         case PSMTab_TopTab:
             if ([iTermPreferences boolForKey:kPreferenceKeyFlashTabBarInFullscreen] &&
                 ![iTermPreferences boolForKey:kPreferenceKeyShowFullscreenTabBar]) {
-                RLog(@"kPreferenceKeyFlashTabBarInFullscreen && !kPreferenceKeyShowFullscreenTabBar - return NO");
+                DLog(@"kPreferenceKeyFlashTabBarInFullscreen && !kPreferenceKeyShowFullscreenTabBar - return NO");
                 return NO;
             }
             if (@available(macOS 13.0, *)) {
@@ -8055,7 +8062,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
                 }
             } else {
                 if ([iTermPreferences boolForKey:kPreferenceKeyShowFullscreenTabBar]) {
-                    RLog(@"macOS 11 + kPreferenceKeyShowFullscreenTabBar - return NO");
+                    DLog(@"macOS 11 + kPreferenceKeyShowFullscreenTabBar - return NO");
                     // This prevents a shadow from being drawn between the tabbar and the rest of the window.
                     // When the tabbar is hidden, it must be a titlebar accessory vc or else you'd never see it.
                     // The only downside I see is that when you reveal the titlebar it overlaps the tabbar
@@ -8065,7 +8072,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
             }
             break;
     }
-    RLog(@"return YES");
+    DLog(@"return YES");
     return YES;
 }
 
@@ -8092,29 +8099,29 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 }
 
 - (BOOL)tabBarShouldBeAccessory {
-    RLog(@"%@", self);
+    DLog(@"%@", self);
     if (!(self.window.styleMask & NSWindowStyleMaskTitled)) {
         // You get an assertion if you try to add an accessory to an untitled window.
-        RLog(@"NO - window not titled");
+        DLog(@"NO - window not titled");
         return NO;
     }
     if (!exitingLionFullscreen_) {
-        RLog(@"!exitingLionFullscreen");
+        DLog(@"!exitingLionFullscreen");
         const BOOL assumeFullScreen = (self.lionFullScreen || togglingLionFullScreen_);
         if (assumeFullScreen) {
-            RLog(@"tabBarShouldBeAccessory - assuming full screen, should=%@", @([self shouldMoveTabBarToTitlebarAccessoryInLionFullScreen]));
+            DLog(@"tabBarShouldBeAccessory - assuming full screen, should=%@", @([self shouldMoveTabBarToTitlebarAccessoryInLionFullScreen]));
             return [self shouldMoveTabBarToTitlebarAccessoryInLionFullScreen];
         }
     }
     if (!self.tabBarShouldBeVisibleEvenWhenOnLoan) {
-        RLog(@"NO - tab bar should not be visible");
+        DLog(@"NO - tab bar should not be visible");
         return NO;
     }
     switch ((PSMTabPosition)[iTermPreferences intForKey:kPreferenceKeyTabPosition]) {
         case PSMTab_LeftTab:
         case PSMTab_RightTab:
         case PSMTab_BottomTab:
-            RLog(@"NO - tabs not on top");
+            DLog(@"NO - tabs not on top");
             return NO;
 
         case PSMTab_TopTab:
@@ -8123,7 +8130,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     switch ((iTermPreferencesTabStyle)[iTermPreferences intForKey:kPreferenceKeyTabStyle]) {
         case TAB_STYLE_MINIMAL:
         case TAB_STYLE_COMPACT:
-            RLog(@"NO - minimal or compact");
+            DLog(@"NO - minimal or compact");
             return NO;
 
         case TAB_STYLE_AUTOMATIC:
@@ -8152,11 +8159,11 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         case WINDOW_TYPE_COMPACT_MAXIMIZED:
         case WINDOW_TYPE_COMPACT_CENTERED:
         case WINDOW_TYPE_TRADITIONAL_FULL_SCREEN:
-            RLog(@"NO - effective window type is %@ (windowType=%@)", @(effectiveWindowType), @(self.windowType));
+            DLog(@"NO - effective window type is %@ (windowType=%@)", @(effectiveWindowType), @(self.windowType));
             return NO;
 
         case WINDOW_TYPE_LION_FULL_SCREEN:
-            RLog(@"lion full screen. return %@", @(!exitingLionFullscreen_));
+            DLog(@"lion full screen. return %@", @(!exitingLionFullscreen_));
             return !exitingLionFullscreen_;
 
         case WINDOW_TYPE_NORMAL:
@@ -8170,13 +8177,13 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
                 // windows would otherwise keep the tab bar in the content view,
                 // giving them a mismatched tab bar background and a titlebar
                 // separator line.
-                RLog(@"YES - macOS 26 with effective window type %@ (windowType=%@)", @(effectiveWindowType), @(self.windowType));
+                DLog(@"YES - macOS 26 with effective window type %@ (windowType=%@)", @(effectiveWindowType), @(self.windowType));
                 return YES;
             }
             if (![iTermAdvancedSettingsModel allowTabbarInTitlebarAccessoryBigSur]) {
                 return NO;
             }
-            RLog(@"YES - normal, accessory, or maximized");
+            DLog(@"YES - normal, accessory, or maximized");
             return YES;
     }
     assert(NO);
@@ -8749,6 +8756,11 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     [[iTermFindPasteboard sharedInstance] updateObservers:nil internallyGenerated:NO];
     [self updateBackgroundImage];
     [_contentView setCurrentSessionAlpha:self.currentSession.textview.transparencyAlpha];
+    if (liveResize_) {
+        // During a drag tmux is told only the selected tab's size, so the newly selected tab
+        // (chosen by a script, or because the selected tab closed) needs its size.
+        [self notifyTmuxOfWindowResize];
+    }
     [tab didSelectTab];
     [[NSNotificationCenter defaultCenter] postNotificationName:iTermSelectedTabDidChange object:tab];
     RLog(@"Finished");
@@ -15133,6 +15145,10 @@ typedef NS_ENUM(NSUInteger, PseudoTerminalTabSizeExclusion) {
                     continue;
                 }
                 break;
+        }
+        if (![self tabShouldSizeWindow:tab]) {
+            DLog(@"Ignoring %@ during a live resize", tab);
+            continue;
         }
         NSSize tabSize = [tab currentSize];
         PtyLog(@"The natural size of this tab is %@", NSStringFromSize(tabSize));

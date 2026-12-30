@@ -160,7 +160,7 @@ final class RightGutterPanelRegistryNullabilityTests: XCTestCase {
     // dictionary in its place.
     func testWidthProviderReceivesNilProfile() {
         let registry = iTermRightGutterPanelRegistry()
-        var receivedProfiles: [[AnyHashable: Any]?] = []
+        var receivedProfiles: [NSDictionary?] = []
         registry.registerPanelType("nullability-test",
                                    factory: { iTermClippingsGutterPanel() },
                                    widthProvider: { profile, _ in
@@ -169,7 +169,7 @@ final class RightGutterPanelRegistryNullabilityTests: XCTestCase {
         })
         XCTAssertEqual(registry.totalWidth(forProfile: nil, session: nil), 7)
         XCTAssertEqual(receivedProfiles.count, 1)
-        XCTAssertNil(receivedProfiles.first ?? [:])
+        XCTAssertNil(receivedProfiles.first ?? NSDictionary())
     }
 
     // The two width providers the app registers ignore the profile, and with

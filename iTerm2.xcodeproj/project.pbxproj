@@ -828,6 +828,7 @@
 		49A6E4091211CC6000D9AD6F /* Compatability.h in Headers */ = {isa = PBXBuildFile; fileRef = 49A6E4081211CC6000D9AD6F /* Compatability.h */; };
 		4AC9BC704041CFB559C88F06 /* PasswordArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1E6B34FBF5075643CC4A2EA /* PasswordArchive.swift */; };
 		4B25D583F3931EC4D3DF19FC /* cloak-page-world.js in Resources */ = {isa = PBXBuildFile; fileRef = ED1DEABF73F84ABCF9B2FDC8 /* cloak-page-world.js */; };
+		4B711C7C5635B0BA3A7D5351 /* PseudoTerminal+LiveResize.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C53384953BA62243962EA0 /* PseudoTerminal+LiveResize.swift */; };
 		4BAE1603D66D8CBD7BFE6351 /* CompanionChatMuteRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F9C3B6CCF4E64C392DA6F3 /* CompanionChatMuteRegistry.swift */; };
 		4BC1E97CEA4441CF9390DD52 /* MenuTips.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 904AE312A0E0489899D9ECB8 /* MenuTips.xcassets */; };
 		4C08EA2FFA5673DB5492E9BA /* TabGroupContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E50E3D76EA1600E5CAFEF61 /* TabGroupContent.swift */; };
@@ -1607,6 +1608,7 @@
 		A61E513C2F98971E00EB2B55 /* MiniPasteView.xib in Resources */ = {isa = PBXBuildFile; fileRef = 705DD5B6A3854B0EA7321B38 /* MiniPasteView.xib */; };
 		A61E51442F98978000EB2B55 /* iTermTriggersPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = A61E51422F98978000EB2B55 /* iTermTriggersPanel.xib */; };
 		E9E3CD3BA2477F9CCD923F3F /* SmartSelectionPanel.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33BCB115982F45985A8A2999 /* SmartSelectionPanel.xib */; };
+		EA8D86D9155E3D21CD3A3473 /* TmuxController+LiveResize.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B01251367669F630EFC52F8 /* TmuxController+LiveResize.swift */; };
 		6D8B9D4CF2AE8607F4E129A7 /* WindowArrangementsEditor.xib in Resources */ = {isa = PBXBuildFile; fileRef = 34334D291A50E70244AFE698 /* WindowArrangementsEditor.xib */; };
 		CF5F94C09BBE039B8080DBA9 /* PointerBindingsEditor.xib in Resources */ = {isa = PBXBuildFile; fileRef = 720F218B7415FC5095038893 /* PointerBindingsEditor.xib */; };
 		8D009B1A1A5C0CA6AD8A54A8 /* iTermAdvancedSettingsViewController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 18841DBD2C9ED449B96D37F6 /* iTermAdvancedSettingsViewController.xib */; };
@@ -5311,6 +5313,7 @@
 		050FCFD5E698A9CAE4373D9F /* stem_UTF_8_swedish.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_swedish.h; sourceTree = "<group>"; };
 		9F6EDD263F4DD3C8259E3437 /* stem_UTF_8_turkish.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_turkish.c; sourceTree = "<group>"; };
 		D1A67751F8E0BD635878AABF /* stem_UTF_8_turkish.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_turkish.h; sourceTree = "<group>"; };
+		D1C53384953BA62243962EA0 /* PseudoTerminal+LiveResize.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "PseudoTerminal+LiveResize.swift"; sourceTree = "<group>"; };
 		2BFBE189DFA7197C6BDD0122 /* stem_UTF_8_ukrainian.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = stem_UTF_8_ukrainian.c; sourceTree = "<group>"; };
 		5620C74F3D168C1EA9FF59DF /* stem_UTF_8_ukrainian.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = stem_UTF_8_ukrainian.h; sourceTree = "<group>"; };
 		E67C1E3B510BD822D120230A /* MediaVectors.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MediaVectors.swift; path = "Companion/Android/tools/media-goldens/MediaVectors.swift"; sourceTree = SOURCE_ROOT; };
@@ -6817,6 +6820,7 @@
 		A62A78102F987C07007CAA0B /* IntervalTree.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = IntervalTree.h; sourceTree = "<group>"; };
 		A62A78112F987C07007CAA0B /* IntervalTree.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = IntervalTree.m; sourceTree = "<group>"; };
 		5A5CE79E4E16DECF846CF520 /* iTermMinimumSubsequenceMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermMinimumSubsequenceMatcher.swift; sourceTree = "<group>"; };
+		5B01251367669F630EFC52F8 /* TmuxController+LiveResize.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "TmuxController+LiveResize.swift"; sourceTree = "<group>"; };
 		A62A781A2F987C34007CAA0B /* AATree.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AATree.h; sourceTree = "<group>"; };
 		A62A781B2F987C34007CAA0B /* AATree.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AATree.m; sourceTree = "<group>"; };
 		A62A781C2F987C34007CAA0B /* AATreeNode.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AATreeNode.h; sourceTree = "<group>"; };
@@ -12612,6 +12616,7 @@
 				4D27BBD03DC3BECC565825C3 /* TmuxTitleFormat.swift */,
 				5FD16FD03F5A2A3653FC41E8 /* TmuxScrolledLinesTracker.swift */,
 				CC895797006FEA33A5ED9718 /* TmuxZoomedFloat.swift */,
+				5B01251367669F630EFC52F8 /* TmuxController+LiveResize.swift */,
 			);
 			path = tmux;
 			sourceTree = "<group>";
@@ -13864,6 +13869,7 @@
 				F942380A00CF6F8EFD954912 /* FontChangeLayoutMemory.swift */,
 				A5DC033BDDCE42C557058BBD /* PTYTab+TmuxZoom.swift */,
 				1344CB23F4B601943BE45735 /* PseudoTerminal+TabFocus.swift */,
+				D1C53384953BA62243962EA0 /* PseudoTerminal+LiveResize.swift */,
 			);
 			path = TerminalView;
 			sourceTree = "<group>";
@@ -21223,6 +21229,8 @@
 				EFFB9C195A57EF40850EA2A5 /* PTYSession+OptionArrow.swift in Sources */,
 				BB472B70C957B9BFD6E8F7A1 /* GlobalSearchResultBudget.swift in Sources */,
 				C9F077BA641853D2167288BD /* DefaultAppLookupCoordinator.swift in Sources */,
+				4B711C7C5635B0BA3A7D5351 /* PseudoTerminal+LiveResize.swift in Sources */,
+				EA8D86D9155E3D21CD3A3473 /* TmuxController+LiveResize.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -126,6 +126,8 @@
 @property(nonatomic, readonly) BOOL shouldShowToolbelt;
 @property(nonatomic, readonly) NSArray *tabs;
 @property(nonatomic, readonly) BOOL windowIsResizing;
+// YES between the start and end of a live resize, such as dragging the window's edge.
+@property(nonatomic, readonly) BOOL liveResizing;
 @property(nonatomic, readonly) BOOL closing;
 // When YES, the window’s layout is frozen (no adding/closing/reordering/moving
 // of tabs or panes). See -[PseudoTerminal toggleLayoutLocked:].

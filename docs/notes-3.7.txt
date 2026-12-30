@@ -46,6 +46,9 @@ New Features:
   classic Settings window.
 
 Improvements:
+- Resizing a window that shows many tmux windows
+  as tabs is much faster. With a few dozen tabs
+  it used to freeze iTerm2 for seconds.
 - Tabs use less CPU when their title is set
   again without changing, as when a program
   sends the same title again, or its job or

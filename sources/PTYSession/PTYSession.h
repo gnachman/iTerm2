@@ -588,6 +588,11 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // assigned yet. For Swift call sites that just want to look up keys.
 @property(nonatomic, readonly) Profile *justProfile;
 
+// The profile, typed id so Swift doesn't bridge it. Reading -profile from Swift copies every key
+// into a Swift dictionary. For Swift code on hot paths that only passes the profile on to an API
+// taking NSDictionary, such as iTermRightGutterPanelRegistry.
+@property(nonatomic, readonly, nullable) id unbridgedProfile;
+
 // Return the address book that the session was originally created with.
 @property(nonatomic, readonly, nullable) Profile *originalProfile;
 

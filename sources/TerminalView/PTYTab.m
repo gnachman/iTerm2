@@ -5885,7 +5885,13 @@ static NSString *const PTYTabParseTreeRightExtraKey = @"iTerm2RightExtra";
 
     RLog(@"openTabWithTmuxLayout: rootSize=%@ window frame before=%@",
          NSStringFromSize(rootSize), NSStringFromRect([[term window] frame]));
-    [term lazyFitWindowToTabSize:rootSize cellSize:[self cellSizeForBookmark:profile]];
+    if ([tmuxController tabsShouldSizeWindow:term]) {
+        [term lazyFitWindowToTabSize:rootSize cellSize:[self cellSizeForBookmark:profile]];
+    } else {
+        // During a drag the new window takes the window's size; tmux learns it when the drag ends
+        // or the tab is selected.
+        DLog(@"openTabWithTmuxLayout: not fitting the window to the new tab during a live resize");
+    }
     DLog(@"openTabWithTmuxLayout: window frame after=%@", NSStringFromRect([[term window] frame]));
     // Now we can make an arrangement and restore it.
     NSDictionary *arrangement = [PTYTab arrangementForDecoratedTmuxParseTree:parseTree
