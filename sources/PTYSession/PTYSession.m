@@ -3308,7 +3308,12 @@ ITERM_WEAKLY_REFERENCEABLE
     DLog(@"Set session %@ to %@", self, VT100GridSizeDescription(size));
     DLog(@"Before, range of visible lines is %@", VT100GridRangeDescription(_textview.rangeOfVisibleLines));
 
+    const VT100GridSize gridSizeBefore = _screen.size;
     [_screen setSize:size];
+    // The screen ignores a request for the size it already has. Re-applying a tmux layout does
+    // that to every pane whenever another pane becomes active (issue 13313).
+    const BOOL gridSizeChanged = !VT100GridSizeEquals(gridSizeBefore, _screen.size);
+    DLog(@"gridSizeChanged=%@", @(gridSizeChanged));
     // Sync so that we'll have an updated model as we go forward so that, for example, tail find
     // will be sane.
     [self sync];
@@ -3317,7 +3322,10 @@ ITERM_WEAKLY_REFERENCEABLE
                                      viewSize:_screen.viewSize
                                   scaleFactor:self.backingScaleFactor];
     }
-    [_textview clearHighlights:NO];
+    if (gridSizeChanged) {
+        // Text reflowed, so the search results are in the wrong places.
+        [_textview clearHighlights:NO];
+    }
     [_textview updatePortholeFrames];
     [[_delegate realParentWindow] invalidateRestorableState];
     __weak __typeof(self) weakSelf = self;
@@ -3329,8 +3337,9 @@ ITERM_WEAKLY_REFERENCEABLE
                                                     iTermVariableKeySessionRows: @(_screen.height) }];
 
     // For non-live resizes (zoom, programmatic, etc.), refresh search immediately.
-    // For live resizes, windowDidEndLiveResize: will handle it.
-    if (!self.textview.window.inLiveResize) {
+    // For live resizes, windowDidEndLiveResize: will handle it. When the size didn't change the
+    // results are still valid, and refreshing would scroll to the first one.
+    if (gridSizeChanged && !self.textview.window.inLiveResize) {
         [self refreshSearchIfActiveScrollingToFirstResult:YES];
     }
 }

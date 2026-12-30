@@ -145,6 +145,10 @@ Bug Fixes:
   tab of the last tmux window and made it tmux’s
   current window. It now selects the tab of the
   window that was current in tmux.
+- In tmux integration, a split pane showing
+  Find results jumped back to the first result
+  whenever another pane became active, even if
+  you had scrolled away from it.
 - it2 session set-var --peer-name reported
   success when it set a workgroup browser’s URL
   to something the browser can’t show, such as
