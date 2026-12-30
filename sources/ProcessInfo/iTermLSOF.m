@@ -11,7 +11,7 @@
 #import "DebugLogging.h"
 #import "iTermMalloc.h"
 #import "iTermPidInfoClient.h"
-#import "iTermProcessCache.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermSyntheticConfParser.h"
 #import "NSArray+iTerm.h"
 #import "NSStringITerm.h"
@@ -645,31 +645,6 @@ static NSData *iTermReadProcessTable(NSString **failure) {
             kp.kp_proc.p_comm];
 }
 
-// This is a stunningly brittle hack. Find the child of parentPid with the
-// oldest start time. This relies on undocumented APIs, but short of forking
-// ps, I can't see another way to do it.
-+ (pid_t)pidOfFirstChildOf:(pid_t)parentPid {
-    DLog(@"Want to find first child of process %@", @(parentPid));
-    iTermProcessInfo *parentInfo = [[iTermProcessCache sharedInstance] processInfoForPid:parentPid];
-    if (!parentInfo) {
-        RLog(@"Forcing a synchronous update of the process cache");
-        [[iTermProcessCache sharedInstance] updateSynchronously];
-        parentInfo = [[iTermProcessCache sharedInstance] processInfoForPid:parentPid];
-    }
-    if (!parentInfo) {
-        RLog(@"No parent with pid %@", @(parentPid));
-        return -1;
-    }
-    iTermProcessInfo *firstChild = [parentInfo.children minWithBlock:^NSComparisonResult(iTermProcessInfo *obj1, iTermProcessInfo *obj2) {
-        return [obj1.startTime compare:obj2.startTime];
-    }];
-    if (!firstChild) {
-        RLog(@"Process is childless");
-        return -1;
-    }
-    return firstChild.processID;
-}
-
 + (NSDate *)startTimeForProcess:(pid_t)pid {
     DLog(@"Want start time for %@", @(pid));
     struct proc_taskallinfo taskAllInfo;
@@ -962,7 +937,9 @@ static NSData *iTermForegroundShellWalkTable(pid_t pgrp, BOOL hasLiveGroupLeader
             // the eldest child below, so log the miss at DLog. Only a real
             // give-up (no child to fall back to) is worth an RLog.
             DLog(@"Failed to get working directory of %@; will attempt fallback", @(pid));
-            pid_t childPid = [self pidOfFirstChildOf:pid];
+            // This runs on the caller's queue, often the main queue, so it must not read the
+            // whole process table, which can stall for minutes (issue 13326).
+            pid_t childPid = [[iTermEldestChildProcessFinder sharedInstance] eldestChildOf:pid];
             if (childPid <= 0) {
                 RLog(@"Failed to get working directory of %@ and it has no child to fall back to. Giving up.", @(pid));
                 block(nil);

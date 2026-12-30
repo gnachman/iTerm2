@@ -131,7 +131,6 @@ typedef struct {
 // for them to finish. Exposed for tests.
 + (BOOL)setForegroundShellWalkTableReader:(NSData *(^)(NSString **failure))reader
                                     clock:(uint64_t (^)(void))clock;
-+ (pid_t)pidOfFirstChildOf:(pid_t)parentPid;
 + (NSDate *)startTimeForProcess:(pid_t)pid;
 + (id<iTermProcessDataSource>)processDataSource;
 

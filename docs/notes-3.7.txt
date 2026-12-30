@@ -314,3 +314,7 @@ Bug Fixes:
   matches, resizing a window could hang iTerm2
   for minutes, even after the Find Globally
   window was closed. Fixed.
+- iTerm2 could stop responding for minutes when
+  macOS was slow to list running processes, as
+  can happen under heavy load with many tabs
+  open. Fixed.
