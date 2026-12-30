@@ -335,7 +335,8 @@ useNativePowerlineGlyphs:NO
                                 @"real \"دنیا\"\n"
                                 @"  run {0, 2} CTForegroundColor=cgcolor(1.000,0.000,0.000,1.000) NSFont=font(Menlo-Regular 11.0) NSLigature=0 NSParagraphStyle=NSMutableParagraphStyle NSStrikethrough=0 NSUnderline=0 NSWritingDirection=(3) iTermAntiAliasAttribute=1 iTermBoldAttribute=0 iTermDrawInCellIndexAttribute=[7,6,5,4] iTermFaintAttribute=0 iTermFakeBoldAttribute=0 iTermFakeItalicAttribute=0 iTermHasUnderlineColorAttribute=0 iTermIsBoxDrawingAttribute=0 iTermMetalFontIDAttribute=idOfNSFont iTermOverlineAttribute=0 iTermSourceCellIndexAttribute=[5,6,7,8] iTermSourceColumnsAttribute={5, 4} iTermUnderlineColorAttribute=(0,0,0,0)\n"
                                 @"  run {2, 2} CTForegroundColor=cgcolor(1.000,1.000) NSFont=font(Menlo-Regular 11.0) NSLigature=0 NSParagraphStyle=NSMutableParagraphStyle NSStrikethrough=0 NSUnderline=0 NSWritingDirection=(3) iTermAntiAliasAttribute=1 iTermBoldAttribute=0 iTermDrawInCellIndexAttribute=[7,6,5,4] iTermFaintAttribute=0 iTermFakeBoldAttribute=0 iTermFakeItalicAttribute=0 iTermHasUnderlineColorAttribute=0 iTermIsBoxDrawingAttribute=0 iTermMetalFontIDAttribute=idOfNSFont iTermOverlineAttribute=0 iTermSourceCellIndexAttribute=[5,6,7,8] iTermSourceColumnsAttribute={5, 4} iTermUnderlineColorAttribute=(0,0,0,0)\n"
-                                @"cheap \"خوب\" CTForegroundColor=cgcolor(1.000,1.000) NSFont=font(Menlo-Regular 11.0) NSLigature=0 NSParagraphStyle=NSMutableParagraphStyle NSStrikethrough=0 NSUnderline=0 NSWritingDirection=(3) iTermAntiAliasAttribute=1 iTermBoldAttribute=0 iTermDrawInCellIndexAttribute=[2,1,0] iTermFaintAttribute=0 iTermFakeBoldAttribute=0 iTermFakeItalicAttribute=0 iTermHasUnderlineColorAttribute=0 iTermIsBoxDrawingAttribute=0 iTermMetalFontIDAttribute=idOfNSFont iTermOverlineAttribute=0 iTermSourceCellIndexAttribute=[10,11,12] iTermSourceColumnsAttribute={10, 3} iTermUnderlineColorAttribute=(0,0,0,0)"];
+                                @"real \"خوب\"\n"
+                                @"  run {0, 3} CTForegroundColor=cgcolor(1.000,1.000) NSFont=font(Menlo-Regular 11.0) NSLigature=0 NSParagraphStyle=NSMutableParagraphStyle NSStrikethrough=0 NSUnderline=0 NSWritingDirection=(3) iTermAntiAliasAttribute=1 iTermBoldAttribute=0 iTermDrawInCellIndexAttribute=[2,1,0] iTermFaintAttribute=0 iTermFakeBoldAttribute=0 iTermFakeItalicAttribute=0 iTermHasUnderlineColorAttribute=0 iTermIsBoxDrawingAttribute=0 iTermMetalFontIDAttribute=idOfNSFont iTermOverlineAttribute=0 iTermSourceCellIndexAttribute=[10,11,12] iTermSourceColumnsAttribute={10, 3} iTermUnderlineColorAttribute=(0,0,0,0)"];
 }
 
 // A combining accent, an emoji with a skin tone modifier, and ASCII.
@@ -371,6 +372,25 @@ useNativePowerlineGlyphs:NO
     [self assertDescription:DescribeString(builder.attributedString) equals:
                                 @"real \"क्या\"\n"
                                 @"  run {0, 4} color=red iTermDrawInCellIndexAttribute=[3,3,4,4] iTermSourceCellIndexAttribute=[3,3,4,4] iTermSourceColumnsAttribute={3, 2}"];
+}
+
+- (void)testZippyRTLShaping {
+    for (NSString *text in @[ @"سلام", @"éЖ", @"éЖسلام" ]) {
+        iTermMutableAttributedStringBuilder *builder = [self newMutableBuilder];
+        [builder setAttributes:@{}];
+        for (int i = 0; i < (int)text.length; i++) {
+            unichar code = [text characterAtIndex:i];
+            [builder appendCharacter:code rtl:(code >= 0x0600 && code <= 0x06ff) sourceCell:i drawInCell:i];
+        }
+        builder.endColumn = text.length;
+        id result = builder.attributedString;
+        if ([text isEqualToString:@"éЖ"]) {
+            XCTAssertTrue([result isKindOfClass:[iTermCheapAttributedString class]]);
+        } else {
+            XCTAssertTrue([result isKindOfClass:[NSAttributedString class]], @"%@", text);
+            XCTAssertEqualObjects([NSAttributedString castFrom:result].string, text);
+        }
+    }
 }
 
 // ASCII appended character by character makes a cheap string carrying the same attributes.

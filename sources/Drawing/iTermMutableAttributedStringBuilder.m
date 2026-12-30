@@ -312,6 +312,8 @@ NSString *const iTermDrawInCellIndexAttribute = @"iTermDrawInCellIndexAttribute"
         _characterData = [[NSMutableData alloc] initWithCapacity:20];
     }
     if (rtl) {
+        // Direct glyph lookup skips contextual shaping.
+        _canUseFastPath = NO;
         [_rtlIndexes addIndex:_string.length + _characterData.length / sizeof(unichar)];
     }
     [_characterData appendBytes:&code length:sizeof(unichar)];
