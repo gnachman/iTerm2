@@ -8,6 +8,7 @@
 #import "ProfileModelWrapper.h"
 #import "DebugLogging.h"
 #import "NSArray+iTerm.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @implementation ProfileModelWrapper {
     ProfileModel* underlyingModel;

@@ -160,7 +160,6 @@
 		1D0318291A42563A00932107 /* iTermImageWell.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D0318261A42563A00932107 /* iTermImageWell.h */; };
 		1D0407CDA3FDA90AD58B370C /* ClaudeCodeIt2Reachability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D1FAA30B9E1DF7E39B6D083 /* ClaudeCodeIt2Reachability.swift */; };
 		1D06A052134CDBF800C414EF /* iTermSemanticHistoryController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D06A051134CDBF800C414EF /* iTermSemanticHistoryController.h */; };
-		1D06E7D314BC04510097C0ED /* ProfileTableRow.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D06E7D114BC04510097C0ED /* ProfileTableRow.h */; };
 		1D06E7D714BC04E20097C0ED /* ProfileModelWrapper.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D06E7D514BC04E20097C0ED /* ProfileModelWrapper.h */; };
 		1D06E7DB14BC05DB0097C0ED /* ProfileTableView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D06E7D914BC05DB0097C0ED /* ProfileTableView.h */; };
 		1D085F8616F02E7400B7FCE9 /* PasteContext.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D085F8416F02E7400B7FCE9 /* PasteContext.h */; };
@@ -469,7 +468,6 @@
 		1D6ED94C19AEA20D005A7799 /* VT100CSIParser.h in Headers */ = {isa = PBXBuildFile; fileRef = A6A13AAF18C33ED300B241ED /* VT100CSIParser.h */; };
 		1D6ED94D19AEA20D005A7799 /* VT100Screen.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D407A3214BABE8700BD5035 /* VT100Screen.h */; };
 		1D6ED95019AEA20D005A7799 /* VT100Terminal.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D407A3314BABE8700BD5035 /* VT100Terminal.h */; };
-		1D6ED95119AEA20D005A7799 /* ProfileTableRow.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D06E7D114BC04510097C0ED /* ProfileTableRow.h */; };
 		1D6ED95219AEA20D005A7799 /* ProfileModelWrapper.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D06E7D514BC04E20097C0ED /* ProfileModelWrapper.h */; };
 		1D6ED95319AEA20D005A7799 /* ProfileTableView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D06E7D914BC05DB0097C0ED /* ProfileTableView.h */; };
 		1D6ED95419AEA20D005A7799 /* ToolCapturedOutputView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB83955192E9A610037E548 /* ToolCapturedOutputView.h */; };
@@ -3558,7 +3556,7 @@
 		A6C763881B45C52B00E3C992 /* ProfileListView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D6C50A61226EEFB00E0AA3E /* ProfileListView.m */; };
 		A6C763891B45C52B00E3C992 /* ProfileModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DCF3E8D122419D200AD56F1 /* ProfileModel.m */; };
 		A6C7638A1B45C52B00E3C992 /* ProfileModelWrapper.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D06E7D614BC04E20097C0ED /* ProfileModelWrapper.m */; };
-		A6C7638B1B45C52B00E3C992 /* ProfileTableRow.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D06E7D214BC04510097C0ED /* ProfileTableRow.m */; };
+		1C163FC42990B20BA757E992 /* ProfileTableRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 827AF64645A71AB3A5410F41 /* ProfileTableRow.swift */; };
 		A6C7638C1B45C52B00E3C992 /* ProfileTableView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D06E7DA14BC05DB0097C0ED /* ProfileTableView.m */; };
 		A6C7638D1B45C52B00E3C992 /* ProfileTagsView.m in Sources */ = {isa = PBXBuildFile; fileRef = A6057C031878CD30004A60AF /* ProfileTagsView.m */; };
 		A6C7638E1B45C52B00E3C992 /* iTermShellHistoryController.m in Sources */ = {isa = PBXBuildFile; fileRef = A6057C0D187BC4C3004A60AF /* iTermShellHistoryController.m */; };
@@ -5438,8 +5436,7 @@
 		5B9ECA367B01C38573082B93 /* DirectoriesPopup.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DirectoriesPopup.swift; sourceTree = "<group>"; };
 		1D06A04F134CDBED00C414EF /* iTermSemanticHistoryController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermSemanticHistoryController.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D06A051134CDBF800C414EF /* iTermSemanticHistoryController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = iTermSemanticHistoryController.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D06E7D114BC04510097C0ED /* ProfileTableRow.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ProfileTableRow.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D06E7D214BC04510097C0ED /* ProfileTableRow.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ProfileTableRow.m; sourceTree = "<group>"; tabWidth = 4; };
+		827AF64645A71AB3A5410F41 /* ProfileTableRow.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ProfileTableRow.swift; sourceTree = "<group>"; };
 		1D06E7D514BC04E20097C0ED /* ProfileModelWrapper.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ProfileModelWrapper.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D06E7D614BC04E20097C0ED /* ProfileModelWrapper.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ProfileModelWrapper.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D06E7D914BC05DB0097C0ED /* ProfileTableView.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ProfileTableView.h; sourceTree = "<group>"; tabWidth = 4; };
@@ -13651,8 +13648,7 @@
 				1D06E7D514BC04E20097C0ED /* ProfileModelWrapper.h */,
 				1D06E7D614BC04E20097C0ED /* ProfileModelWrapper.m */,
 				A6D7E0702C1B5FB1007D0A37 /* ProfileStyleSearchEngine.swift */,
-				1D06E7D114BC04510097C0ED /* ProfileTableRow.h */,
-				1D06E7D214BC04510097C0ED /* ProfileTableRow.m */,
+				827AF64645A71AB3A5410F41 /* ProfileTableRow.swift */,
 				1D06E7D914BC05DB0097C0ED /* ProfileTableView.h */,
 				1D06E7DA14BC05DB0097C0ED /* ProfileTableView.m */,
 				A6057C021878CD30004A60AF /* ProfileTagsView.h */,
@@ -16117,7 +16113,6 @@
 				1D6ED94D19AEA20D005A7799 /* VT100Screen.h in Headers */,
 				1D468BC11B056CD600226083 /* iTermProfileSearchToken.h in Headers */,
 				1D6ED95019AEA20D005A7799 /* VT100Terminal.h in Headers */,
-				1D6ED95119AEA20D005A7799 /* ProfileTableRow.h in Headers */,
 				1D6ED95219AEA20D005A7799 /* ProfileModelWrapper.h in Headers */,
 				1D6ED95319AEA20D005A7799 /* ProfileTableView.h in Headers */,
 				1D6ED95419AEA20D005A7799 /* ToolCapturedOutputView.h in Headers */,
@@ -16425,7 +16420,6 @@
 				1D407A4414BABE8700BD5035 /* VT100Screen.h in Headers */,
 				A60BD9131B3913F6007D7F11 /* iTermTextViewAccessibilityHelper.h in Headers */,
 				1D407A4514BABE8700BD5035 /* VT100Terminal.h in Headers */,
-				1D06E7D314BC04510097C0ED /* ProfileTableRow.h in Headers */,
 				A6B3A7431AC89DED008E8D4E /* NSCharacterSet+iTerm.h in Headers */,
 				1D06E7D714BC04E20097C0ED /* ProfileModelWrapper.h in Headers */,
 				1D06E7DB14BC05DB0097C0ED /* ProfileTableView.h in Headers */,
@@ -21227,6 +21221,7 @@
 				EA8D86D9155E3D21CD3A3473 /* TmuxController+LiveResize.swift in Sources */,
 				08847E23F40CF5AC5D56A751 /* EldestChildProcessFinder.swift in Sources */,
 				E07E8C36456014C9647108BC /* PTYSession+StatusNotification.swift in Sources */,
+				1C163FC42990B20BA757E992 /* ProfileTableRow.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21315,7 +21310,6 @@
 				A6CEC10C1DCE8146009F4FD2 /* GPBExtensionInternals.m in Sources */,
 				A6DC8156285CF45C0050788C /* GPBFieldMask.pbobjc.m in Sources */,
 				A6C763E01B45C6DD00E3C992 /* PSMTabBarControl.m in Sources */,
-				A6C7638B1B45C52B00E3C992 /* ProfileTableRow.m in Sources */,
 				A6FF4AF7246D113C00410BA2 /* iTermClientServerProtocol.c in Sources */,
 				A6C763171B45C52B00E3C992 /* iTermMouseCursor.m in Sources */,
 				A6C762BD1B45C52B00E3C992 /* NSPasteboard+iTerm.m in Sources */,

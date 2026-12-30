@@ -37,7 +37,6 @@
 #import "PTYSession.h"
 #import "ProfileModel.h"
 #import "ProfileModelWrapper.h"
-#import "ProfileTableRow.h"
 #import "ProfileTableView.h"
 #import "ProfileTagsView.h"
 #import "iTerm2SharedARC-Swift.h"
