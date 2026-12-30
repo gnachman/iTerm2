@@ -1228,7 +1228,12 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
         return;
     }
     PreferenceInfo *info = [self infoForKey:key];
-    assert(info);
+    if (!info) {
+        // Controls are unregistered when the settings window closes, but this view controller
+        // lives on and still hears about settings that change.
+        DLog(@"No control for %@", key);
+        return;
+    }
     if (!info.deferUpdate) {
         [self updateValueForInfo:info];
     }
