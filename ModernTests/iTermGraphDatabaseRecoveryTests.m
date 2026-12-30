@@ -7,7 +7,9 @@
 //
 
 #import <XCTest/XCTest.h>
+#import <sqlite3.h>
 
+#import "FMDatabase.h"
 #import "iTermGraphDatabase.h"
 #import "iTermGraphDeltaEncoder.h"
 #import "iTermGraphEncoder.h"
@@ -18,20 +20,122 @@
 
 #pragma mark - Failure-injection wrapper
 
+@interface iTermGraphDBRecoveryTest_FailingResultSet : FMResultSet
+- (instancetype)initWithInner:(FMResultSet *)inner
+            failAfterRowCount:(NSUInteger)rowsBeforeFailure
+                        error:(NSError *)error;
+@end
+
+@implementation iTermGraphDBRecoveryTest_FailingResultSet {
+    FMResultSet *_inner;
+    NSUInteger _rowsRemaining;
+    NSError *_stepError;
+}
+
+- (instancetype)initWithInner:(FMResultSet *)inner
+            failAfterRowCount:(NSUInteger)rowsBeforeFailure
+                        error:(NSError *)error {
+    self = [super init];
+    if (self) {
+        _inner = inner;
+        _rowsRemaining = rowsBeforeFailure;
+        _stepError = error;
+    }
+    return self;
+}
+
+- (BOOL)next {
+    return [self nextWithError:nil];
+}
+
+- (BOOL)nextWithError:(NSError * _Nullable __autoreleasing *)outErr {
+    if (_rowsRemaining == 0) {
+        if (outErr) {
+            *outErr = _stepError;
+        }
+        return NO;
+    }
+    _rowsRemaining -= 1;
+    return [_inner nextWithError:outErr];
+}
+
+- (NSString *)stringForColumn:(NSString *)columnName {
+    return [_inner stringForColumn:columnName];
+}
+
+- (long long)longLongIntForColumn:(NSString *)columnName {
+    return [_inner longLongIntForColumn:columnName];
+}
+
+- (NSData *)dataForColumn:(NSString *)columnName {
+    return [_inner dataForColumn:columnName];
+}
+
+- (BOOL)boolForColumn:(NSString *)columnName {
+    return [_inner boolForColumn:columnName];
+}
+
+- (void)close {
+    [_inner close];
+    _inner = nil;
+    [super close];
+}
+
+@end
+
 // Subclass of the real SQLite-backed iTermDatabase that can be told to fail
-// its next `transaction:` call. Forcing transaction: to return NO without
-// running the block is the simplest way to make iTermGraphDatabase's save
-// return NO, which sends trySaveEncoder: down its recovery branch.
+// its next `transaction:` call or inject query/step errors on the Node load query.
 @interface iTermGraphDBRecoveryTest_FailableDatabase : iTermSqliteDatabaseImpl
 @property (nonatomic, assign) BOOL failNextTransaction;
 @property (nonatomic, assign) BOOL didUnlink;
+@property (nonatomic, strong, nullable) NSError *nodeQueryError;
+@property (nonatomic, strong, nullable) NSError *nodeStepError;
+@property (nonatomic, assign) NSUInteger rowsBeforeStepError;
 @end
 
-@implementation iTermGraphDBRecoveryTest_FailableDatabase
+@implementation iTermGraphDBRecoveryTest_FailableDatabase {
+    NSError *_injectedLastError;
+}
 
 - (void)unlink {
     _didUnlink = YES;
     [super unlink];
+}
+
+- (NSError *)lastError {
+    return _injectedLastError ?: [super lastError];
+}
+
+- (id<iTermDatabaseResultSet> _Nullable)executeQuery:(NSString *)sql, ... {
+    if ([sql containsString:@"FROM Node"] && ![sql containsString:@"WHERE rowid"]) {
+        if (_nodeQueryError) {
+            _injectedLastError = _nodeQueryError;
+            return nil;
+        }
+        if (_nodeStepError) {
+            FMResultSet *rs = (FMResultSet *)[super executeQuery:sql];
+            if (!rs) {
+                return nil;
+            }
+            return [[iTermGraphDBRecoveryTest_FailingResultSet alloc] initWithInner:rs
+                                                                  failAfterRowCount:_rowsBeforeStepError
+                                                                              error:_nodeStepError];
+        }
+    }
+    if ([sql containsString:@"?"]) {
+        NSMutableArray *arguments = [NSMutableArray array];
+        va_list args;
+        va_start(args, sql);
+        for (NSUInteger i = 0; i < sql.length; i++) {
+            if ([sql characterAtIndex:i] == '?') {
+                id arg = va_arg(args, id);
+                [arguments addObject:arg ?: [NSNull null]];
+            }
+        }
+        va_end(args);
+        return [super executeQuery:sql withNonOptionalArguments:arguments error:nil];
+    }
+    return [super executeQuery:sql];
 }
 
 - (BOOL)transaction:(BOOL (^ NS_NOESCAPE)(void))block {
@@ -173,7 +277,8 @@
                           [nilPaths componentsJoinedByString:@", "]);
 }
 
-- (void)reopenWithSQLiteSetup:(void (^ _Nullable)(iTermSqliteDatabaseImpl *db))setup {
+- (void)reopenWithSQLiteSetup:(void (^ _Nullable)(iTermSqliteDatabaseImpl *db))setup
+                  configureDB:(void (^ _Nullable)(iTermGraphDBRecoveryTest_FailableDatabase *db))configureDB {
     id<iTermDatabase> currentDB = _gdb.db ?: _db;
     _gdb = nil;
     _db = nil;
@@ -189,39 +294,185 @@
     }
 
     _db = [[iTermGraphDBRecoveryTest_FailableDatabase alloc] initWithURL:_url];
+    if (configureDB) {
+        configureDB(_db);
+    }
     _gdb = [[iTermGraphDatabase alloc] initWithDatabase:_db];
     XCTAssertNotNil(_gdb, @"Failed to reopen iTermGraphDatabase");
     [_gdb waitUntilReady];
 }
 
-// If SELECT ... FROM Node fails to prepare (executeQuery: returns nil), load:error: must report
-// the error so startup runs recovery instead of silently treating the database as empty.
-- (void)testFailedNodeQueryTriggersRecovery {
+- (void)reopenWithSQLiteSetup:(void (^ _Nullable)(iTermSqliteDatabaseImpl *db))setup {
+    [self reopenWithSQLiteSetup:setup configureDB:nil];
+}
+
+// Corruption errors when preparing the Node query (SQLITE_CORRUPT, SQLITE_NOTADB,
+// SQLITE_FORMAT, and extended corruption codes) must trigger startup recovery.
+- (void)testCorruptionErrorOnNodeQueryTriggersRecovery {
+    NSArray<NSNumber *> *corruptionCodes = @[
+        @(SQLITE_CORRUPT),
+        @(SQLITE_NOTADB),
+        @(SQLITE_FORMAT),
+        @(SQLITE_CORRUPT | (1 << 8)),
+    ];
+    for (NSNumber *code in corruptionCodes) {
+        [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+            [encoder encodeString:@"before" forKey:@"marker"];
+        } completion:nil];
+        XCTAssertNotNil(_gdb.record);
+
+        NSError *injected = [NSError errorWithDomain:@"FMDatabase"
+                                                code:code.integerValue
+                                            userInfo:@{ NSLocalizedDescriptionKey: @"corrupt database" }];
+        [self reopenWithSQLiteSetup:nil configureDB:^(iTermGraphDBRecoveryTest_FailableDatabase *db) {
+            db.nodeQueryError = injected;
+        }];
+
+        XCTAssertTrue(_db.didUnlink, @"Expected recovery for SQLite code %@", code);
+        XCTAssertEqual(_gdb.epoch, 1, @"Expected epoch bump for SQLite code %@", code);
+        XCTAssertNil(_gdb.record);
+
+        [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+            [encoder encodeString:@"after" forKey:@"marker"];
+        } completion:nil];
+        [self reopenWithSQLiteSetup:nil];
+        XCTAssertFalse(_db.didUnlink);
+        XCTAssertEqualObjects([_gdb.record stringWithKey:@"marker"], @"after");
+    }
+}
+
+// A corruption error surfaced mid-scan by sqlite3_step must trigger startup recovery
+// instead of returning a truncated graph.
+- (void)testCorruptionStepErrorDuringNodeLoadTriggersRecovery {
     [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
-        [encoder encodeString:@"before" forKey:@"marker"];
+        [encoder encodeString:@"saved" forKey:@"marker"];
+        [encoder encodeChildWithKey:@"child"
+                         identifier:@"c1"
+                         generation:1
+                              block:^BOOL(iTermGraphEncoder * _Nonnull sub) {
+            [sub encodeString:@"leaf" forKey:@"v"];
+            return YES;
+        }];
     } completion:nil];
     XCTAssertNotNil(_gdb.record);
 
-    [self reopenWithSQLiteSetup:^(iTermSqliteDatabaseImpl *db) {
-        XCTAssertTrue([db executeUpdate:@"ALTER TABLE Node RENAME COLUMN data TO unavailable"]);
+    NSError *injected = [NSError errorWithDomain:@"FMDatabase"
+                                            code:SQLITE_CORRUPT
+                                        userInfo:@{ NSLocalizedDescriptionKey: @"database disk image is malformed" }];
+    [self reopenWithSQLiteSetup:nil configureDB:^(iTermGraphDBRecoveryTest_FailableDatabase *db) {
+        db.rowsBeforeStepError = 1;
+        db.nodeStepError = injected;
     }];
 
-    XCTAssertTrue(_db.didUnlink, @"A failed Node query should trigger startup recovery");
+    XCTAssertTrue(_db.didUnlink, @"A corruption step error mid-load should trigger startup recovery");
     XCTAssertEqual(_gdb.epoch, 1);
     XCTAssertNil(_gdb.record);
 
     [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
-        [encoder encodeString:@"after" forKey:@"marker"];
+        [encoder encodeString:@"recovered" forKey:@"marker"];
     } completion:nil];
     [self reopenWithSQLiteSetup:nil];
     XCTAssertFalse(_db.didUnlink);
-    XCTAssertEqualObjects([_gdb.record stringWithKey:@"marker"], @"after");
+    XCTAssertEqualObjects([_gdb.record stringWithKey:@"marker"], @"recovered");
 }
 
-// If stepping the Node query fails after reading the root row (SQLITE_TOOBIG on row 2),
-// load:error: must surface the step error and trigger recovery rather than silently returning a
-// truncated graph.
-- (void)testStepErrorDuringNodeLoadTriggersRecovery {
+// Temporary or non-corruption errors from executeQuery: (SQLITE_BUSY, SQLITE_LOCKED,
+// SQLITE_IOERR, SQLITE_NOMEM, SQLITE_INTERRUPT, SQLITE_ERROR) must not delete the
+// database file: startup proceeds without restoring, ignores saves, and leaves the
+// saved state intact for the next launch.
+- (void)testTemporaryNodeQueryErrorsPreserveDatabase {
+    [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+        [encoder encodeString:@"saved" forKey:@"marker"];
+    } completion:nil];
+    XCTAssertNotNil(_gdb.record);
+
+    NSArray<NSNumber *> *transientCodes = @[
+        @(SQLITE_BUSY),
+        @(SQLITE_LOCKED),
+        @(SQLITE_IOERR),
+        @(SQLITE_NOMEM),
+        @(SQLITE_INTERRUPT),
+        @(SQLITE_ERROR),
+    ];
+    for (NSNumber *code in transientCodes) {
+        NSError *injected = [NSError errorWithDomain:@"FMDatabase"
+                                                code:code.integerValue
+                                            userInfo:@{ NSLocalizedDescriptionKey: @"temporary query error" }];
+        [self reopenWithSQLiteSetup:nil configureDB:^(iTermGraphDBRecoveryTest_FailableDatabase *db) {
+            db.nodeQueryError = injected;
+        }];
+
+        XCTAssertFalse(_db.didUnlink, @"Must not unlink database for SQLite code %@", code);
+        XCTAssertEqual(_gdb.epoch, 0, @"Must not recover for SQLite code %@", code);
+        XCTAssertNil(_gdb.record, @"Must start without restoring for SQLite code %@", code);
+        XCTAssertNil(_gdb.db, @"Database handle should be closed and dropped after non-corruption load failure");
+
+        // Subsequent saves and housekeeping must leave the on-disk database untouched.
+        [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+            [encoder encodeString:@"overwritten" forKey:@"marker"];
+        } completion:nil];
+        [_gdb doHousekeeping];
+        [_gdb.thread dispatchSync:^(id state) {}];
+
+        [self reopenWithSQLiteSetup:nil];
+        XCTAssertFalse(_db.didUnlink);
+        XCTAssertEqualObjects([_gdb.record stringWithKey:@"marker"], @"saved",
+                              @"Original saved state must survive non-corruption query error %@", code);
+    }
+}
+
+// Temporary or non-corruption errors mid-scan from nextWithError: must neither return
+// a partial graph nor delete the saved database file.
+- (void)testTemporaryStepErrorsDuringNodeLoadPreserveDatabase {
+    [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+        [encoder encodeString:@"saved" forKey:@"marker"];
+        [encoder encodeChildWithKey:@"child"
+                         identifier:@"c1"
+                         generation:1
+                              block:^BOOL(iTermGraphEncoder * _Nonnull sub) {
+            [sub encodeString:@"leaf" forKey:@"v"];
+            return YES;
+        }];
+    } completion:nil];
+    XCTAssertNotNil(_gdb.record);
+
+    NSArray<NSNumber *> *transientCodes = @[
+        @(SQLITE_BUSY),
+        @(SQLITE_LOCKED),
+        @(SQLITE_IOERR),
+        @(SQLITE_NOMEM),
+        @(SQLITE_INTERRUPT),
+        @(SQLITE_TOOBIG),
+    ];
+    for (NSNumber *code in transientCodes) {
+        NSError *injected = [NSError errorWithDomain:@"FMDatabase"
+                                                code:code.integerValue
+                                            userInfo:@{ NSLocalizedDescriptionKey: @"temporary step error" }];
+        [self reopenWithSQLiteSetup:nil configureDB:^(iTermGraphDBRecoveryTest_FailableDatabase *db) {
+            db.rowsBeforeStepError = 1;
+            db.nodeStepError = injected;
+        }];
+
+        XCTAssertFalse(_db.didUnlink, @"Must not unlink database for step SQLite code %@", code);
+        XCTAssertEqual(_gdb.epoch, 0, @"Must not recover for step SQLite code %@", code);
+        XCTAssertNil(_gdb.record, @"Must not publish a partial graph on step error %@", code);
+        XCTAssertNil(_gdb.db);
+
+        [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+            [encoder encodeString:@"overwritten" forKey:@"marker"];
+        } completion:nil];
+
+        [self reopenWithSQLiteSetup:nil];
+        XCTAssertFalse(_db.didUnlink);
+        XCTAssertEqualObjects([_gdb.record stringWithKey:@"marker"], @"saved");
+        iTermEncoderGraphRecord *child = [_gdb.record childRecordWithKey:@"child" identifier:@"c1"];
+        XCTAssertEqualObjects([child stringWithKey:@"v"], @"leaf");
+    }
+}
+
+// End-to-end real SQLite step error (SQLITE_TOOBIG on row 2 via zeroblob) must also
+// report the error, refuse a truncated restore, and preserve the database file.
+- (void)testRealSQLiteStepErrorPreservesDatabase {
     [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
         [encoder encodeString:@"saved" forKey:@"marker"];
     } completion:nil];
@@ -244,16 +495,29 @@
             @"generation, large_data FROM Backing"]);
     }];
 
-    XCTAssertTrue(_db.didUnlink, @"A step error mid-load should trigger startup recovery");
+    XCTAssertFalse(_db.didUnlink, @"SQLITE_TOOBIG should leave the database file intact");
+    XCTAssertEqual(_gdb.epoch, 0);
+    XCTAssertNil(_gdb.record, @"Must not return a truncated graph after real SQLITE_TOOBIG");
+    XCTAssertNil(_gdb.db);
+}
+
+// Existing structural graph corruption reported by iTermGraphTableTransformer
+// (such as two root rows) must continue to trigger startup recovery.
+- (void)testGraphTransformerCorruptionStillTriggersRecovery {
+    [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
+        [encoder encodeString:@"saved" forKey:@"marker"];
+    } completion:nil];
+    XCTAssertNotNil(_gdb.record);
+
+    [self reopenWithSQLiteSetup:^(iTermSqliteDatabaseImpl *db) {
+        XCTAssertTrue([db executeUpdate:
+            @"INSERT INTO Node (key, identifier, parent, data, generation, large_data) "
+            @"VALUES ('', 'duplicate-root', 0, X'', 0, NULL)"]);
+    }];
+
+    XCTAssertTrue(_db.didUnlink, @"Graph transformer corruption should still trigger recovery");
     XCTAssertEqual(_gdb.epoch, 1);
     XCTAssertNil(_gdb.record);
-
-    [_gdb updateSynchronously:YES block:^(iTermGraphEncoder * _Nonnull encoder) {
-        [encoder encodeString:@"recovered" forKey:@"marker"];
-    } completion:nil];
-    [self reopenWithSQLiteSetup:nil];
-    XCTAssertFalse(_db.didUnlink);
-    XCTAssertEqualObjects([_gdb.record stringWithKey:@"marker"], @"recovered");
 }
 
 @end
