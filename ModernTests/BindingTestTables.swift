@@ -161,6 +161,7 @@ enum BindingTestTables {
             "checkIfExecutableRegularFile:searchPaths:withReply:",
             "statFile:withReply:",
             "resolvePathOfDirectory:withReply:",
+            "fetchDefaultApplicationForURL:withReply:",
             "runShellScript:shell:mode:environment:withReply:",
             "findCompletionsWithPrefix:inDirectories:pwd:maxCount:executable:withReply:",
             "requestGitStateForPath:gitBase:timeout:includeDiffStats:completion:",

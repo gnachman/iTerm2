@@ -131,6 +131,9 @@ Bug Fixes:
   next character could be lost while iTerm2
   asked whether to apply Text Replacements.
   Fixed.
+- Holding ⌘ over a link to a file on a network
+  share that had stopped responding could hang
+  iTerm2 for good. Fixed.
 - In the Minimal theme, the selected tab’s right
   edge was drawn as a double-thick line when it
   was the last tab and every tab fit. Fixed.
