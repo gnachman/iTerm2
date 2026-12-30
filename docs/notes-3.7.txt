@@ -122,6 +122,9 @@ Improvements:
   moving by word, iTerm2 offers to load the
   Natural Text Editing key mappings into the
   profile.
+- Find Globally keeps up to 10,000 matches per
+  session, so a search with a huge number of
+  matches no longer uses gigabytes of memory.
 
 Bug Fixes:
 - After typing a Text Replacement shortcut, the
@@ -301,3 +304,7 @@ Bug Fixes:
   images per pane” off, a background image in a
   transparent window was drawn twice, with one
   copy offset from the other. Fixed.
+- After a Find Globally search with many
+  matches, resizing a window could hang iTerm2
+  for minutes, even after the Find Globally
+  window was closed. Fixed.

@@ -4711,6 +4711,7 @@
 		BA92EFE30108CC1ED8491814 /* ChatBlobAssembler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4836A8DAE973FFD820A3513A /* ChatBlobAssembler.swift */; };
 		BAB8E604926AFC857A54E5AC /* PTYTab+PeerStandIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E4A5029F2B6F18783F937E4 /* PTYTab+PeerStandIn.swift */; };
 		BB3599576D131056222AF693 /* PSMTabDragSessionDriver.m in Sources */ = {isa = PBXBuildFile; fileRef = D5B22C5FAF61770FD55AD000 /* PSMTabDragSessionDriver.m */; };
+		BB472B70C957B9BFD6E8F7A1 /* GlobalSearchResultBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E508AB2F8776083652544304 /* GlobalSearchResultBudget.swift */; };
 		BB4ECCB6C145CDE401FE7EE7 /* CompanionPluginTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16244DB19048FCA0614235A6 /* CompanionPluginTransport.swift */; };
 		BB726B526C82C8637D27DE57 /* ProfilesColorsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAFA6FA0C7DE64A8F2D50306 /* ProfilesColorsViews.swift */; };
 		BB8ABCBE01767CE8D529581F /* ClaudeCodeRemoteConnectionFacts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 455A915DA551BA62B103AE45 /* ClaudeCodeRemoteConnectionFacts.swift */; };
@@ -9295,6 +9296,7 @@
 		E3C1692FB633AACA44AD2625 /* WorkgroupUsageToolbarItem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WorkgroupUsageToolbarItem.swift; sourceTree = "<group>"; };
 		E3D60A34C9AD908B6B9843F6 /* EmbeddedPanelLayout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EmbeddedPanelLayout.swift; sourceTree = "<group>"; };
 		E4FCBB8A80DB478BBE9D21E5 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/MinimalFindView.xib; sourceTree = "<group>"; };
+		E508AB2F8776083652544304 /* GlobalSearchResultBudget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GlobalSearchResultBudget.swift; sourceTree = "<group>"; };
 		E5255A7A21B4425481DC8012 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/TmuxDashboard.xib; sourceTree = "<group>"; };
 		E536BF48B5378DD941B1851D /* TahoeSelectedTabEdges@2x.png */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = image.png; name = "TahoeSelectedTabEdges@2x.png"; path = "images/TahoeSelectedTabEdges@2x.png"; sourceTree = "<group>"; };
 		E6270F746A06950D2A3CE637 /* iTermUndoCloseMigrationWarning.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermUndoCloseMigrationWarning.swift; sourceTree = "<group>"; };
@@ -11519,6 +11521,7 @@
 				A61A859E24F1A70500B03880 /* iTermGlobalSearchWindowController.h */,
 				A61A859F24F1A70500B03880 /* iTermGlobalSearchWindowController.m */,
 				4B31765750466DA47BB71E5C /* PTYSession+GlobalSearch.swift */,
+				E508AB2F8776083652544304 /* GlobalSearchResultBudget.swift */,
 			);
 			path = GlobalSearch;
 			sourceTree = "<group>";
@@ -21214,6 +21217,7 @@
 				457F55CFC411D5110093C7EC /* PopupWindow.swift in Sources */,
 				AB895CA81A14387010CE3C8A /* iTermViewBridgeWindowAttacher.swift in Sources */,
 				EFFB9C195A57EF40850EA2A5 /* PTYSession+OptionArrow.swift in Sources */,
+				BB472B70C957B9BFD6E8F7A1 /* GlobalSearchResultBudget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

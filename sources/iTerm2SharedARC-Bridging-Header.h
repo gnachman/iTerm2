@@ -75,6 +75,8 @@
 #import "iTermShellIntegrationWindowController.h"
 #import "iTermGitPoller.h"
 #import "iTermGitState.h"
+#import "iTermGlobalSearchEngine.h"
+#import "iTermGlobalSearchEngineCursor.h"
 #import "iTermGitStringMaker.h"
 #import "iTermHistogram.h"
 #import "iTermImage+ImageWithData.h"

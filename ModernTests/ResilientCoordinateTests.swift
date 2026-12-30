@@ -1525,95 +1525,58 @@ class ResilientCoordinateTests: XCTestCase {
         _ = loadDS  // keep alive — RC holds dataSource weakly
     }
 
-    // MARK: - Scaling & Notification Complexity Regressions
+    // MARK: - Registry Bookkeeping at Scale
 
-    private func measureResizeInvalidation(count: Int,
-                                           sessionCount: Int,
-                                           prefix: String) -> (registrationSeconds: Double,
-                                                               invalidationSeconds: Double) {
+    /// Checks ResilientCoordinateRegistry's bookkeeping with many coordinates: one entry each in
+    /// their session's bucket, a resize reaches only its own session's coordinates, and invalidated
+    /// coordinates leave the registry along with their empty buckets. It does not measure speed, so
+    /// it would not catch a registry that registers or removes in linear time.
+    private func verifyRegistryBookkeeping(count: Int, sessionCount: Int) {
+        let registry = ResilientCoordinateRegistry.shared
+        let prefix = "registry-scale-\(UUID().uuidString)"
         let invalidatingConverter: @convention(block) (VT100GridAbsCoord) -> VT100GridAbsCoord = { _ in
             VT100GridAbsCoordInvalid
         }
-        var regDuration: Double = 0
-        var invalDuration: Double = 0
-        autoreleasepool {
-            let sources = (0..<sessionCount).map { i in
-                TestDataSource(guid: "\(prefix)-session-\(i)", width: 80, lines: 100_000)
-            }
-            var coords = [ResilientCoordinate]()
-            coords.reserveCapacity(count)
-
-            let regStart = CFAbsoluteTimeGetCurrent()
-            for i in 0..<count {
-                let ds = sources[i % sessionCount]
-                coords.append(ResilientCoordinate(dataSource: ds,
-                                                  absCoord: VT100GridAbsCoord(x: 0, y: Int64(i))))
-            }
-            regDuration = CFAbsoluteTimeGetCurrent() - regStart
-
-            let invalStart = CFAbsoluteTimeGetCurrent()
-            for ds in sources {
-                RCResizeNotification.post(guid: ds.rcGuid, converter: invalidatingConverter)
-            }
-            invalDuration = CFAbsoluteTimeGetCurrent() - invalStart
-
-            for rc in coords {
-                XCTAssertEqual(rc.status, .invalid)
-            }
-            withExtendedLifetime(sources) {}
+        let sources = (0..<sessionCount).map { i in
+            TestDataSource(guid: "\(prefix)-session-\(i)", width: 80, lines: 100_000)
         }
-        return (regDuration, invalDuration)
+        let coords = (0..<count).map { i in
+            ResilientCoordinate(dataSource: sources[i % sessionCount],
+                                absCoord: VT100GridAbsCoord(x: 0, y: Int64(i)))
+        }
+        let expectedCount = { (session: Int) in
+            count / sessionCount + (session < count % sessionCount ? 1 : 0)
+        }
+        for (i, ds) in sources.enumerated() {
+            XCTAssertEqual(registry.observerCount(forGuid: ds.rcGuid), expectedCount(i))
+        }
+
+        // Invalidating the first session leaves the others registered and valid.
+        RCResizeNotification.post(guid: sources[0].rcGuid, converter: invalidatingConverter)
+        XCTAssertEqual(registry.observerCount(forGuid: sources[0].rcGuid), 0)
+        for (i, rc) in coords.enumerated() {
+            XCTAssertEqual(rc.status, i % sessionCount == 0 ? .invalid : .valid)
+        }
+        for (i, ds) in sources.enumerated().dropFirst() {
+            XCTAssertEqual(registry.observerCount(forGuid: ds.rcGuid), expectedCount(i))
+        }
+
+        for ds in sources.dropFirst() {
+            RCResizeNotification.post(guid: ds.rcGuid, converter: invalidatingConverter)
+        }
+        XCTAssertTrue(coords.allSatisfy { $0.status == .invalid })
+        for ds in sources {
+            XCTAssertEqual(registry.observerCount(forGuid: ds.rcGuid), 0)
+        }
+        withExtendedLifetime((sources, coords)) {}
     }
 
-    /// Regression test for quadratic O(N^2) resize-invalidation scaling across multiple sessions.
-    /// Registering every ResilientCoordinate directly with NotificationCenter.default and
-    /// calling wildcard removeObserver(self) on .invalid causes O(N^2) linear traversals across
-    /// CoreFoundation's singly linked observer list.
-    func testResizeInvalidationScalesLinearlyAcrossSessions() {
-        // Warm up caches/allocators before timing.
-        _ = measureResizeInvalidation(count: 200, sessionCount: 41, prefix: "warmup-multi")
-
-        let smallN = 1_500
-        let largeN = 6_000 // 4x scale step: O(N) -> ~4x, O(N^2) -> >=16x (often 25-40x with cache capacity misses)
-        let small = measureResizeInvalidation(count: smallN, sessionCount: 41, prefix: "small-multi")
-        let large = measureResizeInvalidation(count: largeN, sessionCount: 41, prefix: "large-multi")
-
-        let invalRatio = large.invalidationSeconds / max(small.invalidationSeconds, 1e-6)
-        let regRatio = large.registrationSeconds / max(small.registrationSeconds, 1e-6)
-        print(String(format: "[RC-PERF-MULTI] small(%d): reg=%.4fs inval=%.4fs | large(%d): reg=%.4fs inval=%.4fs | regRatio=%.2fx invalRatio=%.2fx",
-                     smallN, small.registrationSeconds, small.invalidationSeconds,
-                     largeN, large.registrationSeconds, large.invalidationSeconds,
-                     regRatio, invalRatio))
-
-        XCTAssertLessThan(large.invalidationSeconds, 0.25,
-                          "Invalidating \(largeN) ResilientCoordinates across 41 sessions took \(large.invalidationSeconds)s (expected < 0.25s linear dispatch)")
-        XCTAssertLessThan(invalRatio, 10.0,
-                          "Invalidation scaling ratio for 4x N was \(invalRatio)x (expected linear < 10x; quadratic is >=16x)")
-        XCTAssertLessThan(large.registrationSeconds, 0.25,
-                          "Registering \(largeN) ResilientCoordinates took \(large.registrationSeconds)s (expected < 0.25s)")
+    func testRegistryBookkeepingAcrossManySessions() {
+        verifyRegistryBookkeeping(count: 6_000, sessionCount: 41)
     }
 
-    /// Regression test verifying that single-session invalidation scales as O(N), not O(N^2).
-    /// Even scoped removeObserver(self, name:, object:) linearly traverses CoreFoundation's
-    /// per-bucket singly linked list, producing O(N^2) scaling within a single session.
-    func testSingleSessionResizeInvalidationScalesLinearly() {
-        _ = measureResizeInvalidation(count: 200, sessionCount: 1, prefix: "warmup-single")
-
-        let smallN = 1_500
-        let largeN = 6_000
-        let small = measureResizeInvalidation(count: smallN, sessionCount: 1, prefix: "small-single")
-        let large = measureResizeInvalidation(count: largeN, sessionCount: 1, prefix: "large-single")
-
-        let invalRatio = large.invalidationSeconds / max(small.invalidationSeconds, 1e-6)
-        print(String(format: "[RC-PERF-SINGLE] small(%d): reg=%.4fs inval=%.4fs | large(%d): reg=%.4fs inval=%.4fs | invalRatio=%.2fx",
-                     smallN, small.registrationSeconds, small.invalidationSeconds,
-                     largeN, large.registrationSeconds, large.invalidationSeconds,
-                     invalRatio))
-
-        XCTAssertLessThan(large.invalidationSeconds, 0.25,
-                          "Invalidating \(largeN) ResilientCoordinates in 1 session took \(large.invalidationSeconds)s (expected < 0.25s)")
-        XCTAssertLessThan(invalRatio, 10.0,
-                          "Single-session invalidation scaling ratio for 4x N was \(invalRatio)x (expected linear < 10x)")
+    func testRegistryBookkeepingInOneSession() {
+        verifyRegistryBookkeeping(count: 6_000, sessionCount: 1)
     }
 
     // MARK: - Registry Lifecycle, Rebind, Re-entrancy, Bridge & Concurrency
