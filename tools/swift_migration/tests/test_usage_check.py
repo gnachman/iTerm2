@@ -7,8 +7,16 @@ fixtures/usage_check/real_2026-11-20.txt is the verbatim output of
 `claude /usage 2>&1` on the build machine on 2026-11-20 (Claude Code
 2.1.329), and fixtures/usage_check/real_2026-12-11.txt is the same on
 2026-12-11, when the "all models" line had gained " · day N of 7" before
-the reset time. Every other input is written in the test, in the shapes that
-Claude Code's own formatter produces: "<title>: <N>% used" followed by
+the reset time. real_2026-12-29_fullscreen.bin and
+real_2026-12-29_classic.bin are the raw bytes that `claude /usage` (Claude
+Code 2.1.337) wrote to a 60 by 120 pseudo-terminal on 2026-12-29 up to the
+moment the usage check would have read the figures, once with the
+fullscreen renderer and once with the classic one. In both captures the
+personal details (the home directory and checkout path, the host name in
+the window title, and the plan name) were replaced with neutral stand-ins;
+every escape sequence and the usage figures are as captured. Every other
+input is written in the test, in the shapes that Claude Code's own
+formatter produces: "<title>: <N>% used" followed by
 " · resets <date>" when a reset time is known, where the date is
 "Mon D at H[:MM]am|pm", with ", YYYY" after the day when the reset falls
 in another year than the current one, and " (<IANA zone>)" at the end.
@@ -26,6 +34,7 @@ Saturday 2026-11-14 at 12pm. Nov 15 2026 is a Sunday.
 import io
 import os
 import shutil
+import signal
 import stat
 import subprocess
 import sys
@@ -691,6 +700,276 @@ class RunCommandTest(TempFileMixin, unittest.TestCase):
                                    os.path.join(self.tmp, 'no-such-claude'),
                                    '--now', '2026-11-19T01:00', '--tz', LA])
         self.assertEqual(code, 2)
+
+
+# The interactive screen that `claude /usage` draws on a terminal, in the
+# shape of Claude Code 2.1.337's classic renderer on 2026-12-29: words
+# placed by column (CSI G), colours, a window title (OSC 0), saved and
+# restored cursor, keyboard mode queries, a block for one model after the
+# "all models" block, and the session scan that never ends.
+SCREEN = (
+    '\x1b7\x1b8\x1b[<u\x1b[>5u\x1b]0;Claude Code\x07\x1b(B'
+    '\x1b[2C\x1b[1B\x1b[1mSettings\x1b[13G\x1b[22mStatus\x1b[30G Usage \r\r\n'
+    '\x1b[3G\x1b[1mCurrent\x1b[11Gweek\x1b[16G(all\x1b[21Gmodels)\x1b[22m\r\r\n'
+    '\x1b[3G\x1b[48;2;69;92;115m\u2588\u2588\u2588\u2588\u2588\u2588      '
+    '\x1b[38;2;255;255;255m\u2503\x1b[38;2;153;204;255m      \x1b[54G'
+    '\x1b[39m\x1b[49m12%\x1b[58Gused\r\r\n'
+    '\x1b[3G\x1b[38;2;153;153;153mResets\x1b[10GJan\x1b[14G2,\x1b[17G2027'
+    '\x1b[22Gat\x1b[25G12pm\x1b[30G(America/Los_Angeles)\x1b[52G\u00b7'
+    '\x1b[54Gday\x1b[58G4\x1b[60Gof\x1b[63G7\x1b[39m\r\r\n\r\r\n'
+    '\x1b[3G\x1b[1mCurrent\x1b[11Gweek\x1b[16G(Fable)\x1b[22m\r\r\n'
+    '\x1b[3G\u258c      \u2503      \x1b[54G1%\x1b[58Gused\r\r\n'
+    '\x1b[3GResets\x1b[10GJan\x1b[14G2,\x1b[17G2027\x1b[22Gat\x1b[25G12pm'
+    '\x1b[30G(America/Los_Angeles)\r\r\n\r\r\n'
+    '\x1b[3G\u00b7\x1b[5GScanning\x1b[14Glocal\x1b[20Gsessions\u2026\r\r\n'
+    '\x1b[3G\u2190/\u2192\x1b[7Gto\x1b[10Gswitch\x1b[17G\u00b7\x1b[19GEsc'
+    '\x1b[23Gto\x1b[26Gclose\x1b[39m\r\r\n\x1b[30C\x1b[29A\x1b]9;4;0;\x07')
+# Read on Tue 2026-12-29 at 9pm: the reset is Sat Jan 2, 2027 at 12pm, so
+# the previous one was Sat Dec 26 at 12pm; midnights Dec 27 to 29 are
+# 3/7 = 42.9%, and 12 < 42.9.
+SCREEN_NOW = '2026-12-29T21:00'
+
+
+class CleanTerminalTest(unittest.TestCase):
+    def test_columns_become_spaces_and_moves_become_lines(self):
+        text = uc.clean_terminal(b'a\x1b[5Gb\x1b[2Cc\x1b[1Ad\x1b[3;4He')
+        self.assertEqual(text, 'a b c\nd\ne')
+
+    def test_colours_osc_and_charsets_are_removed(self):
+        text = uc.clean_terminal(b'\x1b[1;38;2;1;2;3mx\x1b[m\x1b(By'
+                                 b'\x1b]0;title\x07z\x1b]8;;u\x1b\\w')
+        self.assertEqual(text, 'xy\nz\nw')
+
+    def test_carriage_returns_and_private_sequences(self):
+        text = uc.clean_terminal(b'a\r\r\nb\rc\x1b[<u\x1b[>4;2md\x1b7e\x07')
+        self.assertEqual(text, 'a\n\nb\nc\nd\ne')
+
+
+class ScreenParseTest(unittest.TestCase):
+    def test_screen_reads_the_all_models_block(self):
+        reading = uc.parse_usage(uc.clean_terminal(SCREEN.encode('utf-8')))
+        self.assertEqual((reading.used_percent, reading.month, reading.day,
+                          reading.year, reading.hour, reading.zone),
+                         (12, 1, 2, 2027, 12, LA))
+
+    def test_heading_without_reset_is_not_read(self):
+        text = 'Current week (all models)\n  ███ ┃ 12% used\n'
+        with self.assertRaisesRegex(uc.UsageError, 'reset time'):
+            uc.parse_usage(text)
+
+    def test_reset_from_the_next_block_is_not_borrowed(self):
+        text = ('Current week (all models)\n 12%% used\n\n'
+                'Current week (Fable)\n 1%% used\n'
+                'Resets Jan 2, 2027 at 12pm (%s)\n' % LA)
+        with self.assertRaisesRegex(uc.UsageError, 'reset time'):
+            uc.parse_usage(text)
+
+    def test_screen_drawn_twice_with_different_figures(self):
+        block = ('Current week (all models)\n %d%% used\n'
+                 'Resets Jan 2, 2027 at 12pm (%s)\n')
+        with self.assertRaisesRegex(uc.UsageError, 'more than one'):
+            uc.parse_usage(block % (12, LA) + block % (13, LA))
+        self.assertEqual(
+            uc.parse_usage(block % (12, LA) + block % (12, LA)).used_percent,
+            12)
+
+    def test_one_line_form_is_preferred(self):
+        text = (week_line(54, 'Nov 21 at 12pm (%s)' % LA)
+                + 'Current week (all models)\n 12% used\n')
+        self.assertEqual(uc.parse_usage(text).used_percent, 54)
+
+
+class RunScreenTest(TempFileMixin, unittest.TestCase):
+    """--run on a pseudo-terminal, with a stub that draws the screen."""
+
+    def stub(self, after):
+        screen = os.path.join(self.tmp, 'screen')
+        with open(screen, 'w', encoding='utf-8') as fh:
+            fh.write(SCREEN)
+        self.pidfile = os.path.join(self.tmp, 'pid')
+        path = os.path.join(self.tmp, 'claude')
+        with open(path, 'w') as fh:
+            fh.write('#!/bin/sh\necho $$ > %s\n'
+                     '[ -t 1 ] || { echo "not a terminal"; exit 4; }\n'
+                     'cat %s\n%s' % (self.pidfile, screen, after))
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+        return path
+
+    def pid(self):
+        with open(self.pidfile) as fh:
+            return int(fh.read())
+
+    def check_figures(self, code, out, err):
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('used: 12%', out)
+        self.assertIn('3 of 7 local midnights', out)
+        self.assertIn('next reset 2027-01-02 12:00 PST', out)
+
+    def test_screen_that_never_exits_is_read_and_killed(self):
+        # The stub stays at the session scan for ten minutes. The check
+        # must read the figures from the screen and kill the stub, not wait
+        # for its timeout of 600 seconds.
+        stub = self.stub('exec sleep 600\n')
+        started = time.monotonic()
+        code, out, err = run_main(['--run', '--claude', stub, '--timeout',
+                                   '600', '--now', SCREEN_NOW, '--tz', LA])
+        self.check_figures(code, out, err)
+        self.assertLess(time.monotonic() - started, 300)
+        self.assertTrue(wait_for(lambda: not alive(self.pid())))
+
+    def test_lingering_killed_process_is_not_waited_for(self):
+        # A killed claude can linger in the exiting state for hours. Here
+        # every wait for it times out at once, as such a process would at
+        # the end of the bound; the check must still answer.
+        stub = self.stub('exec sleep 600\n')
+        timeouts = []
+
+        def never_reaped(proc, timeout=None):
+            timeouts.append(timeout)
+            raise subprocess.TimeoutExpired(proc.args, timeout)
+
+        with mock.patch.object(subprocess.Popen, 'wait', never_reaped):
+            code, out, err = run_main(['--run', '--claude', stub, '--timeout',
+                                       '600', '--now', SCREEN_NOW, '--tz', LA])
+        self.check_figures(code, out, err)
+        self.assertTrue(timeouts)
+        self.assertTrue(all(t is not None and t <= uc.REAP_SECONDS
+                            for t in timeouts), timeouts)
+        # The stub was killed. Reap it here, unless the subprocess module
+        # already has when it cleans up abandoned children.
+        pid = self.pid()
+
+        def reaped():
+            try:
+                return os.waitpid(pid, os.WNOHANG)[0] == pid
+            except ChildProcessError:
+                return True
+
+        self.assertTrue(wait_for(reaped))
+
+    def test_screen_then_exit_is_read(self):
+        stub = self.stub('exit 0\n')
+        code, out, err = run_main(['--run', '--claude', stub, '--timeout',
+                                   '600', '--now', SCREEN_NOW, '--tz', LA])
+        self.check_figures(code, out, err)
+
+    def test_nothing_printed_times_out(self):
+        path = os.path.join(self.tmp, 'claude')
+        self.pidfile = os.path.join(self.tmp, 'pid')
+        with open(path, 'w') as fh:
+            fh.write('#!/bin/sh\necho $$ > %s\nexec sleep 600\n'
+                     % self.pidfile)
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+        code, out, err = run_main(['--run', '--claude', path, '--timeout',
+                                   '2', '--now', SCREEN_NOW, '--tz', LA])
+        self.assertEqual(code, 2, out + err)
+        self.assertIn('timed out after 2.0 seconds', out)
+        self.assertTrue(wait_for(lambda: not alive(self.pid())))
+
+    def test_error_screen_that_exits(self):
+        path = os.path.join(self.tmp, 'claude')
+        with open(path, 'w') as fh:
+            fh.write('#!/bin/sh\nprintf "\\033[1mError: not logged in'
+                     '\\033[0m\\r\\n"\nexit 0\n')
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+        code, out, err = run_main(['--run', '--claude', path, '--now',
+                                   SCREEN_NOW, '--tz', LA])
+        self.assertEqual(code, 2, out + err)
+        self.assertIn('reports an error', out)
+        self.assertIn('not logged in', out)
+
+    def test_error_screen_that_hangs_is_answered_at_once(self):
+        # An error line makes the usage unknown whatever follows it, so
+        # the check stops reading there instead of waiting for its timeout
+        # of 600 seconds, and kills the command.
+        path = os.path.join(self.tmp, 'claude')
+        self.pidfile = os.path.join(self.tmp, 'pid')
+        with open(path, 'w') as fh:
+            fh.write('#!/bin/sh\necho $$ > %s\n'
+                     'printf "Error: not logged in\\r\\n"\n'
+                     'exec sleep 600\n' % self.pidfile)
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+        started = time.monotonic()
+        code, out, err = run_main(['--run', '--claude', path, '--timeout',
+                                   '600', '--now', SCREEN_NOW, '--tz', LA])
+        self.assertEqual(code, 2, out + err)
+        self.assertIn('reports an error', out)
+        self.assertIn('not logged in', out)
+        self.assertLess(time.monotonic() - started, 300)
+        self.assertTrue(wait_for(lambda: not alive(self.pid())))
+
+    def test_reset_line_cut_before_its_zone_is_not_read(self):
+        # The screen arrives only up to "12pm", with the zone still to
+        # come. Read as it stands, the reset would be taken in the local
+        # zone; the check must wait for the line to end instead.
+        cut = SCREEN.index('\x1b[30G(America')
+        screen = os.path.join(self.tmp, 'screen')
+        with open(screen, 'w', encoding='utf-8') as fh:
+            fh.write(SCREEN[:cut])
+        path = os.path.join(self.tmp, 'claude')
+        with open(path, 'w') as fh:
+            fh.write('#!/bin/sh\ncat %s\nexec sleep 600\n' % screen)
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+        code, out, err = run_main(['--run', '--claude', path, '--timeout',
+                                   '2', '--now', SCREEN_NOW, '--tz', 'UTC'])
+        self.assertEqual(code, 2, out + err)
+        self.assertIn('timed out', out)
+
+    def test_real_fullscreen_and_classic_screens(self):
+        for name in ('fullscreen', 'classic'):
+            fixture = os.path.join(FIXTURES, 'real_2026-12-29_%s.bin' % name)
+            path = os.path.join(self.tmp, 'claude-' + name)
+            with open(path, 'w') as fh:
+                fh.write('#!/bin/sh\ncat %s\nexec sleep 600\n' % fixture)
+            os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+            code, out, err = run_main(['--run', '--claude', path, '--timeout',
+                                       '600', '--now', SCREEN_NOW, '--tz',
+                                       LA])
+            with self.subTest(name):
+                self.check_figures(code, out, err)
+
+    def test_sigterm_while_unreadable_screen_keeps_arriving(self):
+        # The stub draws a heading with no figures without end, so the
+        # check is parsing when the signal arrives. The signal must still
+        # kill the command and end the check with exit status 2.
+        self.pidfile = os.path.join(self.tmp, 'pid')
+        path = os.path.join(self.tmp, 'claude')
+        with open(path, 'w') as fh:
+            fh.write('#!/bin/sh\necho $$ > %s\n'
+                     'while :; do printf "Current week (all models)\\r\\n";'
+                     ' done\n' % self.pidfile)
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+        proc = subprocess.Popen([sys.executable, '-B', TOOL, '--run',
+                                 '--claude', path, '--timeout', '600',
+                                 '--now', SCREEN_NOW, '--tz', LA],
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT,
+                                universal_newlines=True)
+        try:
+            self.assertTrue(wait_for(lambda: os.path.exists(self.pidfile)
+                                     and os.path.getsize(self.pidfile) > 0))
+            pid = self.pid()
+            started = time.monotonic()
+            proc.terminate()
+            out, _ = proc.communicate(timeout=120)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.communicate()
+        self.assertEqual(proc.returncode, 2, out)
+        self.assertIn('received signal %d' % signal.SIGTERM, out)
+        self.assertTrue(wait_for(lambda: not alive(pid)), 'child %d left' % pid)
+        self.assertLess(time.monotonic() - started, 60)
+
+    def test_early_exit_without_usage(self):
+        path = os.path.join(self.tmp, 'claude')
+        with open(path, 'w') as fh:
+            fh.write('#!/bin/sh\necho "Welcome"\nexit 0\n')
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+        code, out, err = run_main(['--run', '--claude', path, '--now',
+                                   SCREEN_NOW, '--tz', LA])
+        self.assertEqual(code, 2, out + err)
+        self.assertIn('no "Current week (all models)" line', out)
 
 
 class ScriptEntryTest(unittest.TestCase):

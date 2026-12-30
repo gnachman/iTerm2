@@ -324,7 +324,7 @@ are enough.
 first unattended night is the one-unit night of 2026-11-23. Until several
 nights have run, treat the mechanism as unproven.
 
-- *Reading usage.* Running `claude /usage` from a shell prints the figures as
+- *Reading usage.* Running `claude /usage` from a shell printed the figures as
   text, without an interactive session. The owner confirmed this on
   2026-11-18; the output included:
 
@@ -341,6 +341,11 @@ nights have run, treat the mechanism as unproven.
   treats usage as unknown and stops. `tools/swift_migration/usage_check.py
   --run` does this: exit status 0 means another agent may start, 1 that
   usage is at or above tonight's ceiling, and 2 that usage is unknown.
+  Since 2026-12-29 the command no longer finishes without a terminal, so
+  `usage_check.py --run` runs it on a pseudo-terminal and reads the same
+  figures from its interactive screen, where the heading “Current week
+  (all models)”, the “N% used” and the “Resets” time are separate lines
+  (decisions.md, 2026-12-29).
 - *Per-model lines.* The whole run uses Opus, for the orchestrator as well as
   the author and reviewer subagents. Lines for other models, such as the
   Fable line above, are not relevant and are ignored. Only the "all models"
