@@ -616,6 +616,9 @@ placeholderLinesOfHiddenScreen:(iTermKittyLineSet *)placeholderLinesOfHiddenScre
 // Use this when rendering to an offscreen bitmap where the delegate's geometry is different.
 - (void)configureForOffscreenRenderingWithFrame:(NSRect)frame
                                     visibleRect:(NSRect)visibleRect;
+- (void)configureForOffscreenRenderingWithFrame:(NSRect)frame
+                                    visibleRect:(NSRect)visibleRect
+                                   boundingRect:(NSRect)boundingRect;
 
 @end
 

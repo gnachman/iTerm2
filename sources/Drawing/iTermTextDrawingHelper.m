@@ -206,6 +206,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
 
     NSSize _scrollViewContentSize;
     NSRect _scrollViewDocumentVisibleRect;
+    NSRect _offscreenBoundingRect;
     BOOL _offscreen;
 
     // Pattern for background stripes
@@ -387,7 +388,7 @@ static CGFloat iTermTextDrawingHelperAlphaValueForDefaultBackgroundColor(BOOL ha
     [self drawRanges:ranges
                count:numRowsInRect
               origin:boundingCoordRange.start
-        boundingRect:_scrollViewDocumentVisibleRect
+        boundingRect:_offscreen ? _offscreenBoundingRect : _scrollViewDocumentVisibleRect
         visibleLines:visibleLines
        virtualOffset:virtualOffset];
 
@@ -5668,15 +5669,26 @@ static CGRect iTermHDRTextGlyphBounds(CTFontRef font,
 
 - (void)configureForOffscreenRenderingWithFrame:(NSRect)frame
                                     visibleRect:(NSRect)visibleRect {
+    [self configureForOffscreenRenderingWithFrame:frame
+                                      visibleRect:visibleRect
+                                     boundingRect:visibleRect];
+}
+
+- (void)configureForOffscreenRenderingWithFrame:(NSRect)frame
+                                    visibleRect:(NSRect)visibleRect
+                                   boundingRect:(NSRect)boundingRect {
     _offscreen = YES;
     _frame = frame;
     _visibleRectExcludingTopMargin = visibleRect;
-    _visibleRectIncludingTopMargin = visibleRect;
+    _visibleRectIncludingTopMargin = boundingRect;
     // Add margins to content size so rangeOfVisibleRows calculates correctly
-    // (it subtracts topBottomMargins * 2 from content height)
+    // (it subtracts topBottomMargins * 2 from content height). Size from
+    // visibleRect rather than frame so padded offscreen renders still count
+    // only the requested rows.
     const CGFloat margins = [iTermPreferences topBottomMargins] * 2;
-    _scrollViewContentSize = NSMakeSize(frame.size.width, frame.size.height + margins);
+    _scrollViewContentSize = NSMakeSize(visibleRect.size.width, visibleRect.size.height + margins);
     _scrollViewDocumentVisibleRect = visibleRect;
+    _offscreenBoundingRect = boundingRect;
     _preferSpeedToFullLigatureSupport = [iTermAdvancedSettingsModel preferSpeedToFullLigatureSupport];
     _lowFiCombiningMarks = [iTermAdvancedSettingsModel lowFiCombiningMarks];
 

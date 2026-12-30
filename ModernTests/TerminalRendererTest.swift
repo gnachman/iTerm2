@@ -147,6 +147,199 @@ class TerminalRendererTest: XCTestCase {
         try assertMarginsMatchFill(domImage, label: "dominant-margin")
     }
 
+    func testPaddedPreviewDrawsBackgroundImageInMargins() throws {
+        let marginKey = kPreferenceKeyTopBottomMargins
+        let savedMargin = iTermPreferences.object(forKey: marginKey)
+        let margin: Int32 = 10
+        iTermPreferences.setInt(margin, forKey: marginKey)
+        defer { iTermPreferences.setObject(savedMargin, forKey: marginKey) }
+
+        let profile = try XCTUnwrap(ProfileModel.sharedInstance()?.defaultProfile())
+        let guid = try XCTUnwrap(profile[KEY_GUID] as? String)
+        let (session, _) = try TerminalRenderer.makeSession(rows: 3,
+                                                            columns: 20,
+                                                            profileGUID: guid,
+                                                            data: Data("\r\n\r\nComplete".utf8))
+        let view = try XCTUnwrap(session.textview)
+        let fill = NSColor(calibratedRed: 1, green: 0, blue: 1, alpha: 1)
+
+        // End-to-end 10pt padded preview keeps final-row glyphs and expected height.
+        let preview = try XCTUnwrap(view.renderImage(withLines: NSRange(location: 0, length: 3),
+                                                     includeMargins: true,
+                                                     backgroundColor: fill,
+                                                     showCursor: false))
+        XCTAssertEqual(preview.size.height, 3 * view.lineHeight + 2 * CGFloat(margin))
+        let previewBitmap = try XCTUnwrap(preview.representations.first as? NSBitmapImageRep)
+        let previewScale = CGFloat(previewBitmap.pixelsHigh) / preview.size.height
+        let previewLastY = previewBitmap.pixelsHigh - Int((CGFloat(margin) + view.lineHeight / 2) * previewScale)
+        let previewBg = previewBitmap.colorAt(x: previewBitmap.pixelsWide - 1, y: previewLastY)
+        XCTAssertTrue((0..<previewBitmap.pixelsWide).contains { previewBitmap.colorAt(x: $0, y: previewLastY) != previewBg },
+                      "Missing final-row glyphs in 10pt padded preview")
+
+        // Verify that offscreen rendering gives drawingHelperDrawBackgroundImageInRect:
+        // and drawAccessoriesInRect: the full padded contentRect (covering both 10pt
+        // top and bottom margins) while rangeOfVisibleRows stays narrowed to lineRect
+        // so the last row still renders.
+        final class SnapshotHostView: NSView {
+            var block: (() -> Void)?
+            override func draw(_ dirtyRect: NSRect) {
+                block?()
+            }
+        }
+        final class RecordingDelegate: NSObject, iTermTextDrawingHelperDelegate {
+            let screen: VT100Screen
+            let viewFrame: NSRect
+            let font = PTYFontInfo(font: NSFont.userFixedPitchFont(ofSize: 12)!)
+            var backgroundImageRects: [NSRect] = []
+            private var keptLines = [ScreenCharArray]()
+
+            init(screen: VT100Screen, frame: NSRect) {
+                self.screen = screen
+                self.viewFrame = frame
+            }
+
+            func drawingHelperDrawBackgroundImage(in rect: NSRect,
+                                                  blendDefaultBackground: Bool,
+                                                  virtualOffset: CGFloat) {
+                backgroundImageRects.append(rect)
+                NSColor(calibratedRed: 0, green: 1, blue: 1, alpha: 1).set()
+                let shifted = NSRect(x: rect.origin.x,
+                                     y: rect.origin.y - virtualOffset,
+                                     width: rect.size.width,
+                                     height: rect.size.height)
+                shifted.fill(using: .sourceOver)
+            }
+            func drawingHelperMark(onLine line: Int32) -> (any VT100ScreenMarkReading)? { nil }
+            func drawingHelperLine(at line: Int32) -> UnsafePointer<screen_char_t> {
+                let sca = screen.screenCharArray(forLine: line)
+                keptLines.append(sca)
+                return sca.line
+            }
+            func drawingHelperLine(atScreenIndex line: Int32) -> UnsafePointer<screen_char_t> {
+                let sca = screen.screenCharArray(atScreenIndex: line)
+                keptLines.append(sca)
+                return sca.line
+            }
+            func drawingHelperCharactersWithNotes(onLine line: Int32) -> [Any]? { nil }
+            func drawingHelperUpdateFindCursorView() {}
+            func drawingHelperTimestamp(forLine line: Int32) -> Date? { nil }
+            func drawingHelperColor(forCode theIndex: Int32,
+                                    green: Int32,
+                                    blue: Int32,
+                                    colorMode theMode: ColorMode,
+                                    bold isBold: Bool,
+                                    faint isFaint: Bool,
+                                    isBackground: Bool) -> NSColor? {
+                return isBackground ? NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 1) : .white
+            }
+            func drawingHelperFont(forChar ch: UniChar,
+                                   isComplex: Bool,
+                                   renderBold: UnsafeMutablePointer<ObjCBool>,
+                                   renderItalic: UnsafeMutablePointer<ObjCBool>,
+                                   remapped: UnsafeMutablePointer<UTF32Char>) -> PTYFontInfo {
+                renderBold.pointee = false
+                renderItalic.pointee = false
+                return font
+            }
+            func drawingHelperMatches(onLine line: Int32) -> Data? { nil }
+            func drawingHelperDidFindRunOfAnimatedCellsStarting(at coord: VT100GridCoord, ofLength length: Int32) {}
+            func drawingHelperLabelForDropTarget(onLine line: Int32) -> String? { nil }
+            func textDrawingHelperVisibleRectExcludingTopMargin() -> NSRect { viewFrame }
+            func textDrawingHelperVisibleRectIncludingTopMargin() -> NSRect { viewFrame }
+            func drawingHelperExternalAttributes(onLine lineNumber: Int32) -> (any iTermExternalAttributeIndexReading)? {
+                return screen.externalAttributeIndex(forLine: lineNumber)
+            }
+            func drawingHelperMetadata(onLine lineNumber: Int32) -> iTermImmutableMetadata {
+                return screen.metadata(onLine: lineNumber)
+            }
+            func frame() -> NSRect { viewFrame }
+            func enclosingScrollView() -> NSScrollView? { nil }
+            func drawingHelperShouldPadBackgrounds(_ padding: UnsafeMutablePointer<NSSize>) -> Bool { false }
+            func drawingHelperTerminalButtons() -> [TerminalButton] { [] }
+            func absCoord(for button: TerminalButton) -> VT100GridAbsCoord { VT100GridAbsCoord(x: 0, y: 0) }
+            func drawingHelperBidiInfo(forLine line: Int32) -> BidiDisplayInfoObjc? { nil }
+            func drawingHelperIsFirstLine(ofBlock line: Int32) -> Bool { false }
+            func drawingHelperSlideAnimationInProgress() -> Bool { false }
+        }
+
+        let imageWidth = view.frame.size.width
+        let vmargin = CGFloat(margin)
+        let imageHeight = 3 * view.lineHeight + 2 * vmargin
+        let virtualOffset = -vmargin
+        var contentRect = NSRect(x: 0, y: virtualOffset, width: imageWidth, height: imageHeight)
+        let lineRect = contentRect.insetBy(dx: 0, dy: vmargin)
+        let scale: CGFloat = 2.0
+        let rep = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: Int(imageWidth * scale),
+            pixelsHigh: Int(imageHeight * scale),
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .calibratedRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0))
+        rep.size = NSSize(width: imageWidth, height: imageHeight)
+
+        let helper = iTermTextDrawingHelper()
+        let recorder = RecordingDelegate(screen: session.screen,
+                                         frame: NSRect(x: 0, y: 0, width: imageWidth, height: imageHeight))
+        helper.delegate = recorder
+        helper.cellSize = NSSize(width: view.charWidth, height: view.lineHeight)
+        helper.cellSizeWithoutSpacing = NSSize(width: view.charWidthWithoutSpacing, height: view.lineHeight)
+        helper.gridSize = VT100GridSizeMake(session.screen.width(), session.screen.height())
+        helper.numberOfLines = session.screen.numberOfLines()
+        helper.numberOfScrollbackLines = session.screen.numberOfScrollbackLines()
+        helper.colorMap = view.colorMap
+        helper.fontTable = view.fontTable
+        helper.fontProvider = view.fontTable.fontProvider
+        helper.hasBackgroundImage = true
+        helper.blend = 1.0
+        helper.isRetina = true
+        helper.antiAliasedShift = 0.5
+        helper.configureForOffscreenRendering(withFrame: NSRect(x: 0, y: 0, width: imageWidth, height: imageHeight),
+                                              visibleRect: lineRect,
+                                              boundingRect: contentRect)
+
+        // Drive drawTextViewContent inside snapshotOfRect so iterm_takingSnapshot is true
+        // and the background-image pass runs.
+        let host = SnapshotHostView(frame: NSRect(x: 0, y: 0, width: 1, height: 1))
+        host.block = {
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            let transform = NSAffineTransform()
+            transform.translateX(by: 0, yBy: imageHeight)
+            transform.scaleX(by: 1, yBy: -1)
+            transform.concat()
+            helper.drawTextViewContent(in: contentRect,
+                                       rectsPtr: &contentRect,
+                                       rectCount: 1,
+                                       virtualOffset: virtualOffset)
+            fill.set()
+            NSRect(x: 0, y: 0, width: imageWidth, height: imageHeight).fill(using: .destinationOver)
+            NSGraphicsContext.restoreGraphicsState()
+        }
+        _ = host.it_snapshot()
+
+        XCTAssertEqual(recorder.backgroundImageRects.count, 1)
+        XCTAssertEqual(recorder.backgroundImageRects.first, contentRect,
+                       "Background image must receive full contentRect including margins")
+        let inset = Int(vmargin * scale)
+        let midX = rep.pixelsWide / 2
+        for edge in [0, inset / 2, inset - 1, rep.pixelsHigh - inset, rep.pixelsHigh - inset / 2, rep.pixelsHigh - 1] {
+            let pixel = try XCTUnwrap(rep.colorAt(x: midX, y: edge)?.usingColorSpace(.genericRGB))
+            XCTAssertEqual(pixel.redComponent, 0, accuracy: 0.02, "margin y=\(edge) got \(pixel)")
+            XCTAssertEqual(pixel.greenComponent, 1, accuracy: 0.02, "margin y=\(edge) got \(pixel)")
+            XCTAssertEqual(pixel.blueComponent, 1, accuracy: 0.02, "margin y=\(edge) got \(pixel)")
+        }
+        let lastRowY = rep.pixelsHigh - Int((vmargin + view.lineHeight / 2) * scale)
+        let rowBg = rep.colorAt(x: rep.pixelsWide - 1, y: lastRowY)
+        XCTAssertTrue((0..<rep.pixelsWide).contains { rep.colorAt(x: $0, y: lastRowY) != rowBg },
+                      "Final row glyphs must still render when padded preview has a background image")
+        withExtendedLifetime(recorder) {}
+    }
+
     func testLegacyRender() throws {
         try renderAndVerify(gpu: false, filename: "terminal_legacy_test.png")
     }
