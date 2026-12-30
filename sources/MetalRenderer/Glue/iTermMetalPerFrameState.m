@@ -25,7 +25,6 @@
 #import "iTermData.h"
 #import "iTermExternalAttributeIndex.h"
 #import "iTermImageInfo.h"
-#import "iTermLRUDictionary.h"
 #import "iTermRowOutputCache.h"
 #import "iTermMarkRenderer.h"
 #import "iTermMetalPerFrameStateConfiguration.h"
@@ -1274,13 +1273,13 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromNSAttributedString(iTermCachedGlyph
     // Shared by every session's per-frame state. A lookup reorders the cache by recency, so this
     // relies on all per-frame state being built on the one Metal queue (see ENABLE_PRIVATE_QUEUE in
     // iTermMetalDriver), which also keeps an eviction from freeing a line another session is using.
-    static iTermLRUDictionary<iTermAttributedStringProxy *, id> *cache;
+    static iTermSwiftErasedGeneric(iTermUntypedLRUDictionary, iTermAttributedStringProxy *, id) *cache;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        cache = [[iTermLRUDictionary alloc] initWithMaximumSize:10000];
+        cache = [[iTermUntypedLRUDictionary alloc] initWithMaximumSize:10000];
     });
     iTermAttributedStringProxy *proxy = [iTermAttributedStringProxy withAttributedString:attributedString];
-    CTLineRef lineRef = (__bridge CTLineRef)cache[proxy];
+    CTLineRef lineRef = (__bridge CTLineRef)[cache objectForKey:proxy];
     if (lineRef == nil) {
         lineRef = CTLineCreateWithAttributedString((CFAttributedStringRef)attributedString);
         [cache addObjectWithKey:proxy

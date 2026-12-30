@@ -1740,7 +1740,6 @@
 		A62A77F12F987BDB007CAA0B /* LRUDictionary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A77E42F987BDB007CAA0B /* LRUDictionary.swift */; };
 		A62A77F22F987BDB007CAA0B /* Interval+Additions.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A77CE2F987BDB007CAA0B /* Interval+Additions.m */; };
 		A62A77F32F987BDB007CAA0B /* RangeMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A77E72F987BDB007CAA0B /* RangeMap.swift */; };
-		A62A77F42F987BDB007CAA0B /* iTermLRUDictionary.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A77DA2F987BDB007CAA0B /* iTermLRUDictionary.m */; };
 		A62A77F52F987BDB007CAA0B /* iTermLegacyAtomicMutableArrayOfWeakObjects.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A77D82F987BDB007CAA0B /* iTermLegacyAtomicMutableArrayOfWeakObjects.m */; };
 		A62A77F62F987BDB007CAA0B /* Bijection.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A77C92F987BDB007CAA0B /* Bijection.swift */; };
 		A62A77F72F987BDB007CAA0B /* GridCoordArray.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A77CC2F987BDB007CAA0B /* GridCoordArray.swift */; };
@@ -1755,7 +1754,6 @@
 		A62A78002F987BDB007CAA0B /* AtomicMutableArrayOfWeakObjects.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A77C82F987BDB007CAA0B /* AtomicMutableArrayOfWeakObjects.swift */; };
 		A62A78012F987BDB007CAA0B /* TilingChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62A77E92F987BDB007CAA0B /* TilingChecker.swift */; };
 		A62A78022F987BDB007CAA0B /* iTermOrderedDictionary.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77DE2F987BDB007CAA0B /* iTermOrderedDictionary.h */; };
-		A62A78032F987BDB007CAA0B /* iTermLRUDictionary.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77D92F987BDB007CAA0B /* iTermLRUDictionary.h */; };
 		A62A78042F987BDB007CAA0B /* iTermTuple.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77E12F987BDB007CAA0B /* iTermTuple.h */; };
 		A62A78052F987BDB007CAA0B /* iTermIntervalTreeObserver.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77D52F987BDB007CAA0B /* iTermIntervalTreeObserver.h */; };
 		A62A78062F987BDB007CAA0B /* iTermMutableOrderedSet.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A77DB2F987BDB007CAA0B /* iTermMutableOrderedSet.h */; };
@@ -6800,8 +6798,6 @@
 		A62A77D62F987BDB007CAA0B /* iTermIntervalTreeObserver.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermIntervalTreeObserver.m; sourceTree = "<group>"; };
 		A62A77D72F987BDB007CAA0B /* iTermLegacyAtomicMutableArrayOfWeakObjects.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermLegacyAtomicMutableArrayOfWeakObjects.h; sourceTree = "<group>"; };
 		A62A77D82F987BDB007CAA0B /* iTermLegacyAtomicMutableArrayOfWeakObjects.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermLegacyAtomicMutableArrayOfWeakObjects.m; sourceTree = "<group>"; };
-		A62A77D92F987BDB007CAA0B /* iTermLRUDictionary.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermLRUDictionary.h; sourceTree = "<group>"; };
-		A62A77DA2F987BDB007CAA0B /* iTermLRUDictionary.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermLRUDictionary.m; sourceTree = "<group>"; };
 		A62A77DB2F987BDB007CAA0B /* iTermMutableOrderedSet.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermMutableOrderedSet.h; sourceTree = "<group>"; };
 		A62A77DC2F987BDB007CAA0B /* iTermMutableOrderedSet.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermMutableOrderedSet.m; sourceTree = "<group>"; };
 		A62A77DD2F987BDB007CAA0B /* iTermMutableOrderedSet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermMutableOrderedSet.swift; sourceTree = "<group>"; };
@@ -11443,8 +11439,6 @@
 				A62A77D62F987BDB007CAA0B /* iTermIntervalTreeObserver.m */,
 				A62A77D72F987BDB007CAA0B /* iTermLegacyAtomicMutableArrayOfWeakObjects.h */,
 				A62A77D82F987BDB007CAA0B /* iTermLegacyAtomicMutableArrayOfWeakObjects.m */,
-				A62A77D92F987BDB007CAA0B /* iTermLRUDictionary.h */,
-				A62A77DA2F987BDB007CAA0B /* iTermLRUDictionary.m */,
 				5A5CE79E4E16DECF846CF520 /* iTermMinimumSubsequenceMatcher.swift */,
 				A62A77DB2F987BDB007CAA0B /* iTermMutableOrderedSet.h */,
 				A62A77DC2F987BDB007CAA0B /* iTermMutableOrderedSet.m */,
@@ -16681,7 +16675,6 @@
 				A6EC47CD21ED96F2000E1321 /* iTermLaunchExperienceController.h in Headers */,
 				537C4FD8227BE18B00B292E2 /* iTermSecureKeyboardEntryController.h in Headers */,
 				A62A78022F987BDB007CAA0B /* iTermOrderedDictionary.h in Headers */,
-				A62A78032F987BDB007CAA0B /* iTermLRUDictionary.h in Headers */,
 				A62A78042F987BDB007CAA0B /* iTermTuple.h in Headers */,
 				A62A78052F987BDB007CAA0B /* iTermIntervalTreeObserver.h in Headers */,
 				A62A78062F987BDB007CAA0B /* iTermMutableOrderedSet.h in Headers */,
@@ -19947,7 +19940,6 @@
 				A62A77F12F987BDB007CAA0B /* LRUDictionary.swift in Sources */,
 				A62A77F22F987BDB007CAA0B /* Interval+Additions.m in Sources */,
 				A62A77F32F987BDB007CAA0B /* RangeMap.swift in Sources */,
-				A62A77F42F987BDB007CAA0B /* iTermLRUDictionary.m in Sources */,
 				A62A77F52F987BDB007CAA0B /* iTermLegacyAtomicMutableArrayOfWeakObjects.m in Sources */,
 				A62A77F62F987BDB007CAA0B /* Bijection.swift in Sources */,
 				A62A77F72F987BDB007CAA0B /* GridCoordArray.swift in Sources */,
