@@ -130,6 +130,11 @@ Improvements:
   matches no longer uses gigabytes of memory.
 
 Bug Fixes:
+- Session status changes posted Notification
+  Center alerts even when the profile’s
+  “Notification Center alerts” setting was
+  turned off, and ignored “Suppress alerts from
+  active session.” Fixed.
 - After typing a Text Replacement shortcut, the
   next character could be lost while iTerm2
   asked whether to apply Text Replacements.

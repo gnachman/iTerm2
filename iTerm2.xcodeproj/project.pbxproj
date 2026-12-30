@@ -4869,6 +4869,7 @@
 		DF93E577C867F721A8F84CB7 /* iTermTabGroupContiguity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 842E85C7646AD1CE30E147AD /* iTermTabGroupContiguity.swift */; };
 		DFD374B25802C2E7C25B95F0 /* AILiveOllamaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EC03AC4196A9AA446D5A176 /* AILiveOllamaTests.swift */; };
 		E0674A4A31C8440A9DF370CD /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = E85C9259B4BF4E83BBC22D64 /* InfoPlist.xcstrings */; };
+		E07E8C36456014C9647108BC /* PTYSession+StatusNotification.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0DB8B38563BFAE1B4AE769C /* PTYSession+StatusNotification.swift */; };
 		E150F42CDFEA057CC83BD2B6 /* OwnedFileDescriptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F6A75C3A685499244178687 /* OwnedFileDescriptor.swift */; };
 		E1AACECC4A5DF35DA9D75110 /* PseudoTerminal+TabNumbers.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7CFC81B75B6A1A52B6F59BF /* PseudoTerminal+TabNumbers.swift */; };
 		E23AD13BC2AF859FAC3A4570 /* WindowSpaceRestorer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB22AD43668A143EC6C2F9A2 /* WindowSpaceRestorer.swift */; };
@@ -6466,6 +6467,7 @@
 		A07263500827075018158DEC /* iTermWorkgroupToolbarItem.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = iTermWorkgroupToolbarItem.swift; sourceTree = "<group>"; };
 		A073973D14C768E400786414 /* ColorsMenuItemView.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ColorsMenuItemView.h; sourceTree = "<group>"; tabWidth = 4; };
 		A073973F14C7694600786414 /* ColorsMenuItemView.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ColorsMenuItemView.m; sourceTree = "<group>"; tabWidth = 4; };
+		A0DB8B38563BFAE1B4AE769C /* PTYSession+StatusNotification.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "PTYSession+StatusNotification.swift"; sourceTree = "<group>"; };
 		A0F7E9B034221DCA29222383 /* TerminalRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TerminalRenderer.swift; sourceTree = "<group>"; };
 		A1B19743799E1009AC26E7F4 /* Conductor+IT2.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "Conductor+IT2.swift"; sourceTree = "<group>"; };
 		A1BB418B558347D1B429286E /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/iTermMiniSearchFieldViewController.xib; sourceTree = "<group>"; };
@@ -13911,6 +13913,7 @@
 				1DEE273D541DEABA95701DAB /* PTYSession+CloneState.swift */,
 				A30E79ACF34C3AA765EB6FF5 /* PTYSession+TmuxRestore.swift */,
 				FCE8FC7D329D9B828BE4CBE0 /* PTYSession+OptionArrow.swift */,
+				A0DB8B38563BFAE1B4AE769C /* PTYSession+StatusNotification.swift */,
 			);
 			path = PTYSession;
 			sourceTree = "<group>";
@@ -21235,6 +21238,7 @@
 				4B711C7C5635B0BA3A7D5351 /* PseudoTerminal+LiveResize.swift in Sources */,
 				EA8D86D9155E3D21CD3A3473 /* TmuxController+LiveResize.swift in Sources */,
 				08847E23F40CF5AC5D56A751 /* EldestChildProcessFinder.swift in Sources */,
+				E07E8C36456014C9647108BC /* PTYSession+StatusNotification.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

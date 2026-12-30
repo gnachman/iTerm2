@@ -1605,6 +1605,10 @@ webViewConfiguration:(nullable WKWebViewConfiguration *)webViewConfiguration
 // settings ask for one. Exposed so tests can observe which changes reach it.
 - (void)maybePostTabStatusNotificationWithPreviousStatusText:(nullable NSString *)previousStatusText;
 
+// Whether the profile asks to suppress alerts in the active session and this
+// session is the one the user is looking at.
+- (BOOL)notificationsSuppressed;
+
 // Shows a notification about one OSC 7501 record. Exposed so tests can observe
 // which record changes reach it.
 - (void)postProgramStatusNotificationWithDescription:(NSString *)description;

@@ -29879,12 +29879,7 @@ static NSString *IT2AuthorizationAnnouncementIdentifier(NSString *guid) {
 }
 
 - (void)postProgramStatusNotificationWithDescription:(NSString *)description {
-    [[iTermNotificationController sharedInstance]
-        notify:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.SessionNameNotificationTitle", nil, [NSBundle mainBundle], @"Session \u201c%@\u201d", @"Notification title naming a session; placeholder is the session name"), [[self name] removingHTMLFromTabTitleIfNeeded]]
-        withDescription:description
-        windowIndex:[self screenWindowIndex]
-        tabIndex:[self screenTabIndex]
-        viewIndex:[self screenViewIndex]];
+    [self postStatusNotificationWithDescription:description];
 }
 
 - (void)screenReportProgramStatusReports:(NSArray<iTermProgramStatusReport *> *)reports {
@@ -29949,12 +29944,7 @@ static NSString *IT2AuthorizationAnnouncementIdentifier(NSString *guid) {
     if (![[iTermStatusPrioritySettings shared] shouldNotifyFor:newStatusText]) {
         return;
     }
-    [[iTermNotificationController sharedInstance]
-        notify:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.SessionNameNotificationTitle", nil, [NSBundle mainBundle], @"Session \u201c%@\u201d", @"Notification title naming a session; placeholder is the session name"), [[self name] removingHTMLFromTabTitleIfNeeded]]
-        withDescription:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.StatusChangedDescription", nil, [NSBundle mainBundle], @"Status changed to \u201c%@\u201d", @"Notification description reporting a status change; placeholder is the new status"), newStatusText]
-        windowIndex:[self screenWindowIndex]
-        tabIndex:[self screenTabIndex]
-        viewIndex:[self screenViewIndex]];
+    [self postStatusNotificationWithDescription:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.StatusChangedDescription", nil, [NSBundle mainBundle], @"Status changed to \u201c%@\u201d", @"Notification description reporting a status change; placeholder is the new status"), newStatusText]];
 }
 
 - (void)clearTabStatus {
