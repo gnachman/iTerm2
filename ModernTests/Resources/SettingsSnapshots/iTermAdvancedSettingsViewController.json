@@ -3912,6 +3912,16 @@
       "displayName" : "Advanced Preferences…",
       "identifier" : "Advanced Preferences",
       "keywordPhrases" : [
+        "Suppress the notification offering to load the Natural Text Editing key mappings when a program doesn’t recognize ⌥← or ⌥→",
+        "Warnings",
+        "Warnings"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Advanced Preferences…",
+      "identifier" : "Advanced Preferences",
+      "keywordPhrases" : [
         "Suppress the notification that a restored session’s profile no longer exists?",
         "Warnings",
         "Warnings"
