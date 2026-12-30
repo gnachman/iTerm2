@@ -553,6 +553,11 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     // to profile except for these keys.
     NSMutableSet *_overriddenFields;
 
+    // The format of the session's own name (an overridden KEY_NAME) that -profileNameDidChangeTo:
+    // last saw. A reload that leaves it alone must not replace a title a program set since. nil when
+    // the session has no name of its own, or when its name must be shown again.
+    NSString *_appliedLocalNameFormat;
+
     // Stores the profile color values that existed before any escape sequence modified them.
     // Key is the profile key (e.g., "Foreground Color" or "Foreground Color (Dark)").
     // Value is the color dictionary value from the profile.
@@ -1395,6 +1400,7 @@ ITERM_WEAKLY_REFERENCEABLE
     [_colorFgBgVariable release];
     [_profile release];
     [_overriddenFields release];
+    [_appliedLocalNameFormat release];
     [_preEscapeSequenceColors release];
     [_colorKeysToRestoreWithSeparateColorsSetting release];
     _pasteHelper.delegate = nil;
@@ -2117,6 +2123,7 @@ ITERM_WEAKLY_REFERENCEABLE
             }
             [aSession.variablesScope setValue:variables[key] forVariableNamed:key];
         }
+        [aSession noteLocalNameIsShown];
         aSession.textview.badgeLabel = aSession.badgeLabel;
     }
     // (The saved foreground-job ancestry was recorded earlier in +sessionFromArrangement:, before
@@ -3692,8 +3699,14 @@ ITERM_WEAKLY_REFERENCEABLE
 - (void)profileNameDidChangeTo:(NSString *)name {
     NSString *nameFormat = [iTermSubstitutedProfileName formatForName:name profile:_profile];
     NSString *autoNameFormat = [self.variablesScope valueForVariableName:iTermVariableKeySessionAutoNameFormat] ?: nameFormat;
-    const BOOL isChangeToLocalName = (self.isDivorced &&
-                                      [_overriddenFields containsObject:KEY_NAME]);
+    const BOOL hasLocalName = (self.isDivorced &&
+                               [_overriddenFields containsObject:KEY_NAME]);
+    // Every profile reload comes here, such as one for a font size change. Only a local name that
+    // differs from the one seen before is a rename. See issue 13329.
+    const BOOL isChangeToLocalName = (hasLocalName &&
+                                      ![NSObject object:nameFormat isEqualToObject:_appliedLocalNameFormat]);
+    DLog(@"profileNameDidChangeTo:%@ hasLocalName=%@ applied=%@", nameFormat, @(hasLocalName), _appliedLocalNameFormat);
+    [self noteLocalNameFormat:hasLocalName ? nameFormat : nil];
     const BOOL haveAutoNameFormatOverride = ([self.variablesScope valueForVariableName:iTermVariableKeySessionIconName] != nil ||
                                              [self.variablesScope valueForVariableName:iTermVariableKeySessionTriggerName] != nil);
     if (isChangeToLocalName || !haveAutoNameFormatOverride) {
@@ -7814,9 +7827,25 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     _titleDirty = YES;
 }
 
+- (void)noteLocalNameFormat:(NSString *)nameFormat {
+    [_appliedLocalNameFormat autorelease];
+    _appliedLocalNameFormat = [nameFormat copy];
+}
+
+// For a session whose own name is already shown, or was before its variables were restored, so the
+// next reload is no rename. A restored session and a new split pane are such sessions.
+- (void)noteLocalNameIsShown {
+    if (self.isDivorced && [_overriddenFields containsObject:KEY_NAME]) {
+        [self noteLocalNameFormat:[iTermSubstitutedProfileName formatForName:self.profile[KEY_NAME]
+                                                                     profile:_profile]];
+    }
+}
+
 - (void)resetIconName {
     DLog(@"Reset icon name");
     [self.variablesScope setValue:nil forVariableNamed:iTermVariableKeySessionIconName];
+    // Show the session's own name again, if it has one, even over a trigger-set title.
+    [self noteLocalNameFormat:nil];
     [self profileNameDidChangeTo:self.profile[KEY_NAME]];
     [self resetSessionNameTitleComponents];
 }
@@ -9902,6 +9931,8 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
     [_overriddenFields removeAllObjects];
     [_overriddenFields addObjectsFromArray:parent->_overriddenFields.allObjects];
     DLog(@"%@: Set overridden fields from %@: %@", self, parent, _overriddenFields);
+    // The parent's profile, with its name, was this session's before it was divorced.
+    [self noteLocalNameIsShown];
 
     [ProfileModel log:[NSString stringWithFormat:@"DIVORCE_INHERIT: session=%p currentGUID=%@ parentGUID=%@ inheritedOverriddenFields=%@ KEY_GUID_in_overriddenFields=%d originalProfileGUID=%@",
                        self,
@@ -27553,7 +27584,7 @@ static NSError *PTYSessionBrowserEvalJSError(NSInteger code, NSString *message) 
 
 - (void)setNameWithCompletion:(void (^)(id, NSError *))completion
                          name:(NSString *)name  {
-    [self setSessionSpecificProfileValues:@{ KEY_NAME: name ?: @""}];
+    [self setLocalName:name];
     completion(nil, nil);
 }
 

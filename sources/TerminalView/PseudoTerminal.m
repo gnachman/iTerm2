@@ -17498,8 +17498,7 @@ static BOOL iTermApproximatelyEqualRects(NSRect lhs, NSRect rhs, double epsilon)
 }
 
 - (void)setName:(NSString *)theSessionName forSession:(PTYSession *)aSession {
-    [aSession didInitializeSessionWithName:theSessionName];
-    [aSession setSessionSpecificProfileValues:@{ KEY_NAME: theSessionName }];
+    [aSession setLocalName:theSessionName];
 }
 
 // Reset all state associated with the terminal.

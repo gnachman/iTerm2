@@ -4327,3 +4327,18 @@ extension PTYSession {
         tmuxDetach()
     }
 }
+
+// MARK: - Renaming
+
+extension PTYSession {
+    // Renames the session for itself alone, as Edit Session, Workgroups, the Python API's set_name,
+    // and AppleScript do, and shows the name in place of any title a program set. A rename that
+    // changes no profile value, such as to the name it already has, reloads nothing, so show the
+    // name here. Issue 13329.
+    @objc(setLocalName:)
+    func setLocalName(_ name: String?) {
+        setSessionSpecificProfileValues([KEY_NAME: name ?? ""])
+        variablesScope.autoNameFormat = SubstitutedProfileName.format(forName: profile?[KEY_NAME] as? String,
+                                                                      profile: profile)
+    }
+}

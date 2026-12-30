@@ -265,3 +265,11 @@ Bug Fixes:
 - iTerm2 could crash when a settings window,
   such as Settings or Edit Session, opened
   after another one had closed. Fixed.
+- In a session given its own name, such as with
+  Edit Session, a Workgroup, or a script, a
+  title set by a program was replaced by the
+  session’s name when you changed the font size
+  or another setting of the session. Fixed.
+- Renaming a session from a script to the name
+  it already had did nothing while a program’s
+  title was shown. Fixed.
