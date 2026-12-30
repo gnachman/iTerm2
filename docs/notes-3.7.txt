@@ -289,4 +289,6 @@ Bug Fixes:
   13330.
 - The candidate window of an input method, such
   as Pinyin, was hidden behind a floating
-  hotkey window. It now appears in front.
+  hotkey window, or missing when the hotkey
+  window was over another app’s full screen
+  window. It now appears in front.
