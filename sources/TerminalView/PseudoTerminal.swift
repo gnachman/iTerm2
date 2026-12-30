@@ -49,6 +49,32 @@ extension PseudoTerminal {
                                            ownScreenUsableFrames: ownScreenUsableFrames)
     }
 
+    // The smallest frame size that fits every tab's minimum size and the window decorations.
+    @objc var minimumWindowFrameSize: NSSize {
+        var contentMinimum = NSSize.zero
+        for tab in tabs() ?? [] {
+            let minTabSize = tab.minSize()
+            contentMinimum.width = max(contentMinimum.width, minTabSize.width)
+            contentMinimum.height = max(contentMinimum.height, minTabSize.height)
+        }
+        let decorationSize = windowDecorationSize()
+        let internalDecorationSize = currentSession()?.view?.internalDecorationSize ?? .zero
+        contentMinimum.width += decorationSize.width + internalDecorationSize.width
+        contentMinimum.height += decorationSize.height + internalDecorationSize.height
+        return SetWindowFrameRequest.minimumFrameSize(contentMinimum: contentMinimum,
+                                                      windowMinSize: window?.minSize ?? .zero,
+                                                      styleMask: window?.styleMask ?? [])
+    }
+
+    // The frame size to use when the system tiles the window. It isn't snapped to the character
+    // grid, so that the window fills its tile.
+    @objc(frameSizeForTilingWithProposedSize:)
+    func frameSizeForTiling(proposedSize: NSSize) -> NSSize {
+        let minimumSize = minimumWindowFrameSize
+        return NSSize(width: max(proposedSize.width, minimumSize.width),
+                      height: max(proposedSize.height, minimumSize.height))
+    }
+
     // Set the session's profile dictionary and initialize its screen and name. Sets the
     // window title to the session's name. If size is not nil then the session is initialized to fit
     // a view of that size; otherwise the size is derived from the existing window if there is already

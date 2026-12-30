@@ -7021,8 +7021,9 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         return proposedFrameSize;
     }
     if (self.ptyWindow.it_resizingForTiling) {
-        RLog(@"Accepting proposal (resizing for tiling)");
-        return proposedFrameSize;
+        const NSSize tiledFrameSize = [self frameSizeForTilingWithProposedSize:proposedFrameSize];
+        RLog(@"Resizing for tiling to %@", NSStringFromSize(tiledFrameSize));
+        return tiledFrameSize;
     }
     if (self.windowType == WINDOW_TYPE_MAXIMIZED || self.windowType == WINDOW_TYPE_COMPACT_MAXIMIZED) {
         RLog( @"Blocking resize" );
@@ -13653,20 +13654,7 @@ static CGFloat iTermDimmingAmount(PSMTabBarControl *tabView) {
 // keep the window at least its minimum size, no bigger than the screens, and
 // reachable on a screen.
 - (void)windowSetFrame:(NSRect)frame {
-    NSSize minSize = NSZeroSize;
-    for (PTYTab *tab in self.tabs) {
-        const NSSize minTabSize = [tab minSize];
-        minSize.width = MAX(minSize.width, minTabSize.width);
-        minSize.height = MAX(minSize.height, minTabSize.height);
-    }
-    const NSSize decorationSize = [self windowDecorationSize];
-    const NSSize internalDecorationSize = self.currentSession.view.internalDecorationSize;
-    minSize.width += decorationSize.width + internalDecorationSize.width;
-    minSize.height += decorationSize.height + internalDecorationSize.height;
-    minSize = [iTermSetWindowFrameRequest minimumFrameSizeForContentMinimum:minSize
-                                                              windowMinSize:self.window.minSize
-                                                                  styleMask:self.window.styleMask];
-
+    const NSSize minSize = self.minimumWindowFrameSize;
     NSArray<NSValue *> *screenFrames = [[NSScreen screens] mapWithBlock:^id _Nullable(NSScreen *screen) {
         return [NSValue valueWithRect:screen.visibleFrame];
     }];
