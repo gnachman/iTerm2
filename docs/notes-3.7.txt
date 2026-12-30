@@ -279,3 +279,6 @@ Bug Fixes:
   wasn’t the active app, as with a floating
   hotkey window. This broke in 3.7.11. Issue
   13330.
+- The candidate window of an input method, such
+  as Pinyin, was hidden behind a floating
+  hotkey window. It now appears in front.

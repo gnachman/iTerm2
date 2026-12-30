@@ -1020,6 +1020,16 @@ extension PTYTextView: NSViewContentSelectionInfo {
 }
 
 extension PTYTextView {
+    // NSTextInputClient. Input methods put their candidate window above this level. Without it,
+    // InputMethodKit assumes the utility window level, which puts candidates under a floating
+    // hotkey window. NSTextView returns its window's level the same way.
+    @objc
+    func windowLevel() -> Int {
+        return window?.level.rawValue ?? NSWindow.Level.normal.rawValue
+    }
+}
+
+extension PTYTextView {
     @objc(swiftValidateMenuItem:)
     func swiftValidate(menuItem item: NSMenuItem) -> Bool {
         if let valid = validateAdvancedCopy(menuItem: item) {
