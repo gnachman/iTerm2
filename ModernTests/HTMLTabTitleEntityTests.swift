@@ -2,7 +2,7 @@
 //  HTMLTabTitleEntityTests.swift
 //  iTerm2
 //
-//  With HTML tab titles on, the &lt; and &amp; entities must be decoded
+//  With HTML titles set to Always, the &lt; and &amp; entities must be decoded
 //  whether or not the title also contains a formatting tag.
 //
 
@@ -14,12 +14,12 @@ final class HTMLTabTitleEntityTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        saved = iTermPreferences.object(forKey: kPreferenceKeyHTMLTabTitles)
-        iTermPreferences.setBool(true, forKey: kPreferenceKeyHTMLTabTitles)
+        saved = iTermUserDefaults.userDefaults().object(forKey: kPreferenceKeyTabTitleHTMLMode)
+        iTermPreferences.setInteger(PSMHTMLTitleMode.HTML.rawValue, forKey: kPreferenceKeyTabTitleHTMLMode)
     }
 
     override func tearDown() {
-        iTermPreferences.setObject(saved, forKey: kPreferenceKeyHTMLTabTitles)
+        iTermPreferences.setObject(saved, forKey: kPreferenceKeyTabTitleHTMLMode)
         super.tearDown()
     }
 

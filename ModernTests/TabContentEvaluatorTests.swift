@@ -37,7 +37,8 @@ final class TabContentEvaluatorTests: XCTestCase {
         var style = TabContentLineStyle.userAddedDefault
         style.text = format
         configure(&style)
-        return ResolvedTabContentLine(slotIdentifier: id, size: size, format: format, style: style)
+        return ResolvedTabContentLine(slotIdentifier: id, size: size, format: format, style: style,
+                                      htmlMode: style.markup.htmlMode(tabTitles: .plainText))
     }
 
     private func waitForTexts(_ expected: [String],

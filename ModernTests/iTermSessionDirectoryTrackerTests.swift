@@ -18,6 +18,7 @@ class MockDirectoryTrackerDelegate: NSObject, @preconcurrency iTermSessionDirect
     var createMarkDirectory: String?
     var didChangeLocalDirectoryCalled = false
     var lastChangedLocalDirectory: String?
+    var didLearnLocalDirectoryCount = 0
     var processID: pid_t = 1234
     var environmentPWD: String?
     var isInSoftAlternateScreenMode = false
@@ -53,6 +54,10 @@ class MockDirectoryTrackerDelegate: NSObject, @preconcurrency iTermSessionDirect
                           didChangeLocalDirectory directory: String?) {
         didChangeLocalDirectoryCalled = true
         lastChangedLocalDirectory = directory
+    }
+
+    func directoryTrackerDidLearnLocalDirectory(_ tracker: iTermSessionDirectoryTracker) {
+        didLearnLocalDirectoryCount += 1
     }
 
     func directoryTrackerProcessID(_ tracker: iTermSessionDirectoryTracker) -> pid_t {
@@ -97,27 +102,23 @@ class MockDirectoryTrackerDelegate: NSObject, @preconcurrency iTermSessionDirect
         createMarkDirectory = nil
         didChangeLocalDirectoryCalled = false
         lastChangedLocalDirectory = nil
+        didLearnLocalDirectoryCount = 0
     }
 }
 
 @MainActor
 @objc class MockWorkingDirectoryProvider: NSObject, @preconcurrency iTermWorkingDirectoryProvider {
-    var syncResult: String?
     var asyncResult: String?
     var asyncDelay: TimeInterval = 0
-    var getWorkingDirectoryCalled = false
     var getWorkingDirectoryAsyncCalled = false
+    var getWorkingDirectoryAsyncCallCount = 0
     /// When set, async requests wait in deferredCompletions until the test runs them.
     var deferCompletions = false
     var deferredCompletions: [(String?) -> Void] = []
 
-    @objc var getWorkingDirectory: String? {
-        getWorkingDirectoryCalled = true
-        return syncResult
-    }
-
     @objc func getWorkingDirectory(completion: @escaping (String?) -> Void) {
         getWorkingDirectoryAsyncCalled = true
+        getWorkingDirectoryAsyncCallCount += 1
         if deferCompletions {
             deferredCompletions.append(completion)
             return
@@ -165,6 +166,8 @@ final class iTermSessionDirectoryTrackerTests: XCTestCase, @preconcurrency iTerm
         mockScope = iTermVariableScope()
         mockScope.add(variables, toScopeNamed: nil)
         tracker = iTermSessionDirectoryTracker(variablesScope: mockScope)
+        // Lookup timeouts fire only when a test fires them.
+        tracker.scheduleLookupTimeout = { _, _ in }
         mockDelegate = MockDirectoryTrackerDelegate()
         tracker.delegate = mockDelegate
     }
@@ -1194,34 +1197,235 @@ final class iTermSessionDirectoryTrackerTests: XCTestCase, @preconcurrency iTerm
         XCTAssertFalse(tracker.lastLocalDirectoryWasPushed)
     }
 
-    func testCurrentLocalWorkingDirectory_Sync_ReturnsCachedValue() {
+    func testCurrentLocalWorkingDirectory_ReturnsCachedValueWithoutLookup() {
         // Given
         tracker.setLastDirectory("/Users/cached", remote: false, pushed: true)
         let provider = MockWorkingDirectoryProvider()
+        provider.deferCompletions = true
         mockDelegate.workingDirectoryProvider = provider
+        let lookupsBefore = provider.getWorkingDirectoryAsyncCallCount
 
         // When
         let result = tracker.currentLocalWorkingDirectory
 
         // Then
         XCTAssertEqual(result, "/Users/cached")
-        XCTAssertFalse(provider.getWorkingDirectoryCalled)
+        XCTAssertEqual(provider.getWorkingDirectoryAsyncCallCount, lookupsBefore)
     }
 
-    func testCurrentLocalWorkingDirectory_Sync_FetchesWhenNil() {
-        // Given
+    // Issue 13326: the lookup could block for minutes when the kernel was slow to list processes.
+    func testCurrentLocalWorkingDirectory_ReturnsNilWithoutBlockingWhenNil() {
+        // Given: a lookup that doesn't finish until the test says so.
         let provider = MockWorkingDirectoryProvider()
-        provider.syncResult = "/Users/fetched"
+        provider.deferCompletions = true
         mockDelegate.workingDirectoryProvider = provider
 
         // When
-        let result = tracker.currentLocalWorkingDirectory
+        let first = tracker.currentLocalWorkingDirectory
+        let second = tracker.currentLocalWorkingDirectory
+
+        // Then: both return at once, and only one lookup starts.
+        XCTAssertNil(first)
+        XCTAssertNil(second)
+        XCTAssertEqual(provider.deferredCompletions.count, 1)
+
+        // When the lookup finishes, a later call returns what it found.
+        provider.deferredCompletions.removeFirst()("/Users/fetched")
+        XCTAssertEqual(tracker.currentLocalWorkingDirectory, "/Users/fetched")
+        XCTAssertFalse(tracker.lastLocalDirectoryWasPushed)
+    }
+
+    func testCurrentLocalWorkingDirectory_StartsNewLookupAfterOneFindsNothing() {
+        // Given
+        let provider = MockWorkingDirectoryProvider()
+        provider.deferCompletions = true
+        mockDelegate.workingDirectoryProvider = provider
+        XCTAssertNil(tracker.currentLocalWorkingDirectory)
+        provider.deferredCompletions.removeFirst()(nil)
+
+        // When
+        XCTAssertNil(tracker.currentLocalWorkingDirectory)
 
         // Then
+        XCTAssertEqual(provider.deferredCompletions.count, 1)
+    }
+
+    // A window's state saved while the directory was unknown has an empty one. Learning it must
+    // let the window save again.
+    func testLearningLocalDirectoryTellsDelegate() {
+        // Given
+        let provider = MockWorkingDirectoryProvider()
+        provider.deferCompletions = true
+        mockDelegate.workingDirectoryProvider = provider
+        XCTAssertNil(tracker.currentLocalWorkingDirectory)
+        XCTAssertEqual(mockDelegate.didLearnLocalDirectoryCount, 0)
+
+        // When
+        provider.deferredCompletions.removeFirst()("/Users/fetched")
+
+        // Then
+        XCTAssertEqual(mockDelegate.didLearnLocalDirectoryCount, 1)
+    }
+
+    func testChangingKnownLocalDirectoryDoesNotTellDelegateItWasLearned() {
+        // Given
+        tracker.setLastDirectory("/Users/first", remote: false, pushed: true)
+        XCTAssertEqual(mockDelegate.didLearnLocalDirectoryCount, 1)
+
+        // When
+        tracker.setLastDirectory("/Users/second", remote: false, pushed: true)
+
+        // Then
+        XCTAssertEqual(mockDelegate.didLearnLocalDirectoryCount, 1)
+    }
+
+    func testLookupFindingNothingDoesNotTellDelegateItWasLearned() {
+        // Given
+        let provider = MockWorkingDirectoryProvider()
+        provider.deferCompletions = true
+        mockDelegate.workingDirectoryProvider = provider
+        XCTAssertNil(tracker.currentLocalWorkingDirectory)
+
+        // When
+        provider.deferredCompletions.removeFirst()(nil)
+
+        // Then
+        XCTAssertEqual(mockDelegate.didLearnLocalDirectoryCount, 0)
+    }
+
+    func testAsyncLastLocalWorkingDirectory_UsesCachedValueImmediately() {
+        // Given
+        tracker.setLastDirectory("/Users/cached", remote: false, pushed: true)
+        let provider = MockWorkingDirectoryProvider()
+        provider.deferCompletions = true
+        mockDelegate.workingDirectoryProvider = provider
+        let lookupsBefore = provider.getWorkingDirectoryAsyncCallCount
+
+        // When
+        var result: String?
+        var called = false
+        tracker.asyncLastLocalWorkingDirectory { pwd in
+            called = true
+            result = pwd
+        }
+
+        // Then
+        XCTAssertTrue(called)
+        XCTAssertEqual(result, "/Users/cached")
+        XCTAssertEqual(provider.getWorkingDirectoryAsyncCallCount, lookupsBefore)
+    }
+
+    func testAsyncLastLocalWorkingDirectory_WaitsForLookupWhenNil() {
+        // Given
+        let provider = MockWorkingDirectoryProvider()
+        provider.deferCompletions = true
+        mockDelegate.workingDirectoryProvider = provider
+
+        // When
+        var result: String?
+        var called = false
+        tracker.asyncLastLocalWorkingDirectory { pwd in
+            called = true
+            result = pwd
+        }
+
+        // Then
+        XCTAssertFalse(called)
+        provider.deferredCompletions.removeFirst()("/Users/fetched")
+        XCTAssertTrue(called)
         XCTAssertEqual(result, "/Users/fetched")
-        XCTAssertTrue(provider.getWorkingDirectoryCalled)
         XCTAssertEqual(tracker.lastLocalDirectory, "/Users/fetched")
-        XCTAssertFalse(tracker.lastLocalDirectoryWasPushed)
+    }
+
+    // Issue 13326: a lookup can take minutes when the kernel is slow to list processes. The
+    // caller gets nil after the timeout, as the synchronous lookup this replaced did.
+    func testAsyncLastLocalWorkingDirectory_GivesUpAfterTimeout() {
+        // Given: a lookup that never finishes and a timer the test fires.
+        let provider = MockWorkingDirectoryProvider()
+        provider.deferCompletions = true
+        mockDelegate.workingDirectoryProvider = provider
+        var timers: [(TimeInterval, @MainActor () -> Void)] = []
+        tracker.scheduleLookupTimeout = { delay, block in
+            timers.append((delay, block))
+        }
+        var results: [String?] = []
+        tracker.asyncLastLocalWorkingDirectory { pwd in
+            results.append(pwd)
+        }
+        XCTAssertEqual(timers.count, 1)
+        XCTAssertEqual(timers.first?.0, iTermSessionDirectoryTracker.localDirectoryLookupTimeout)
+        XCTAssertTrue(results.isEmpty)
+
+        // When
+        timers.removeFirst().1()
+
+        // Then: nil once, and a late lookup result doesn't call the completion again.
+        XCTAssertEqual(results, [nil])
+        provider.deferredCompletions.removeFirst()("/Users/late")
+        XCTAssertEqual(results, [nil])
+        // The late result is still recorded for the next caller.
+        XCTAssertEqual(tracker.lastLocalDirectory, "/Users/late")
+    }
+
+    func testAsyncLastLocalWorkingDirectory_LookupBeforeTimeoutWins() {
+        // Given
+        let provider = MockWorkingDirectoryProvider()
+        provider.deferCompletions = true
+        mockDelegate.workingDirectoryProvider = provider
+        var timers: [@MainActor () -> Void] = []
+        tracker.scheduleLookupTimeout = { _, block in
+            timers.append(block)
+        }
+        var results: [String?] = []
+        tracker.asyncLastLocalWorkingDirectory { pwd in
+            results.append(pwd)
+        }
+
+        // When
+        provider.deferredCompletions.removeFirst()("/Users/fetched")
+        timers.removeFirst()()
+
+        // Then
+        XCTAssertEqual(results, ["/Users/fetched"])
+    }
+
+    // When the tracker goes away during a lookup, a waiting caller still gets an answer.
+    func testAsyncLastLocalWorkingDirectory_CompletesAfterTrackerIsFreed() {
+        // Given
+        let provider = MockWorkingDirectoryProvider()
+        provider.deferCompletions = true
+        mockDelegate.workingDirectoryProvider = provider
+        var results: [String?] = []
+        tracker.asyncLastLocalWorkingDirectory { pwd in
+            results.append(pwd)
+        }
+
+        // When
+        weak var weakTracker = tracker
+        tracker = nil
+        XCTAssertNil(weakTracker)
+        provider.deferredCompletions.removeFirst()("/Users/fetched")
+
+        // Then
+        XCTAssertEqual(results, ["/Users/fetched"])
+    }
+
+    func testAsyncLastLocalWorkingDirectory_PushDuringLookupWins() {
+        // Given
+        let provider = MockWorkingDirectoryProvider()
+        provider.deferCompletions = true
+        mockDelegate.workingDirectoryProvider = provider
+        var result: String?
+        tracker.asyncLastLocalWorkingDirectory { pwd in
+            result = pwd
+        }
+
+        // When: shell integration reports a directory before the lookup finishes.
+        tracker.setLastDirectory("/Users/pushed", remote: false, pushed: true)
+        provider.deferredCompletions.removeFirst()("/Users/polled")
+
+        // Then
+        XCTAssertEqual(result, "/Users/pushed")
     }
 
     func testAsyncInitialDirectory_NoConductor_UsesLocalDirectory() {

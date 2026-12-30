@@ -178,7 +178,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                                                          graphic: nil,
                                                          orientation: .verticalOrientation,
                                                          fontSize: fontSize,
-                                                         parseHTML: false,
+                                                         htmlMode: .plainText,
                                                          puaFontProvider: nil))
         let titleHeight = sample.boundingRect(with: NSSize(width: 1000, height: 1000)).height
         let inkHeight = stackedLabelMetrics(titleHeight: titleHeight).inkHeight
@@ -572,7 +572,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
     }
     
     private struct TitleOptions {
-        var parseHTML = false
+        var htmlMode = PSMHTMLTitleMode.plainText
         var puaFontProvider: PSMPUAFontProvider?
     }
 
@@ -583,9 +583,16 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         guard let tabBar else {
             return TitleOptions()
         }
-        let parseHTML = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.htmlTabTitles) as? NSNumber
+        let htmlMode = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.htmlTitleMode) as? NSNumber
         let puaFontProvider = tabBar.delegate?.tabView?(tabBar, valueOfOption: PSMTabBarControlOptionKey.puaFontProvider) as? PSMPUAFontProvider
-        return TitleOptions(parseHTML: parseHTML?.boolValue ?? false, puaFontProvider: puaFontProvider)
+        return TitleOptions(htmlMode: PSMTitleMarkup.mode(rawValue: htmlMode?.intValue ?? 0),
+                            puaFontProvider: puaFontProvider)
+    }
+
+    // The cell's title and subtitle (empty if it has none) as drawn on
+    // their own lines.
+    private static func lines(of cell: PSMTabBarCell, mode: PSMHTMLTitleMode) -> [String] {
+        return PSMTitleMarkup.lines(title: cell.stringValue, subtitle: cell.subtitleString ?? "", mode: mode)
     }
 
     @objc func cachedTitleInputs(forTabCell cell: PSMTabBarCell) -> PSMCachedTitleInputs {
@@ -596,23 +603,24 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
         let graphic = tab?.psmTabGraphic?()
 
         return PSMCachedTitleInputs(
-            title: cell.stringValue,
+            title: Self.lines(of: cell, mode: options.htmlMode)[0],
             truncationStyle: cell.truncationStyle,
             color: textColor(for: cell),
             graphic: graphic,
             orientation: _orientation,
             fontSize: fontSize,
-            parseHTML: options.parseHTML,
+            htmlMode: options.htmlMode,
             puaFontProvider: options.puaFontProvider
         )
     }
     
     @objc func cachedSubtitleInputs(forTabCell cell: PSMTabBarCell) -> PSMCachedTitleInputs? {
-        guard let subtitle = cell.subtitleString else {
+        guard cell.subtitleString != nil else {
             return nil
         }
 
         let options = titleOptions
+        let subtitle = Self.lines(of: cell, mode: options.htmlMode)[1]
         let color = textColor(for: cell)
 
         var subtitleColor: NSColor
@@ -630,7 +638,7 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
             graphic: nil,
             orientation: _orientation,
             fontSize: subtitleFontSize,
-            parseHTML: options.parseHTML,
+            htmlMode: options.htmlMode,
             puaFontProvider: options.puaFontProvider
         )
     }
@@ -3089,8 +3097,8 @@ class PSMTahoeTabStyle: NSObject, PSMTabStyle {
                     let drawString: NSAttributedString
                     if compactPinned {
                         // For pinned tabs, show only the first character.
-                        let title = cachedTitle.inputs.title
-                        let firstChar = title.isEmpty ? "" : String(title.prefix(1))
+                        let firstChar = PSMTitleMarkup.firstCharacter(for: cachedTitle.inputs.title,
+                                                                      mode: cachedTitle.inputs.htmlMode)
                         let fullString = cachedTitle.attributedStringForcingLeftAlignment(
                             true,
                             truncatedForWidth: resolved.frame.size.width)

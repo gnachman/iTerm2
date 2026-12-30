@@ -51,9 +51,16 @@ private final class WriteCapturingSession: PTYSession {
     }
 
     var adoptedJobQuestions = 0
-    override func userAgreesToResumeSSHIntegrationInAdoptedJob() -> Bool {
+    // Overrides agreesToResumeSSHIntegration for an adopted job.
+    var adoptedJobChoice: iTermResumeSSHIntegrationChoice?
+    override func userChoiceToResumeSSHIntegrationInAdoptedJob() -> iTermResumeSSHIntegrationChoice {
         adoptedJobQuestions += 1
-        return agreesToResumeSSHIntegration
+        return adoptedJobChoice ?? (agreesToResumeSSHIntegration ? .resume : .dontResume)
+    }
+
+    var endSSHClientProcessesCount = 0
+    override func endSSHClientProcesses() {
+        endSSHClientProcessesCount += 1
     }
 
     var pretendsJobHasSSHClient = false
@@ -69,6 +76,20 @@ private final class WriteCapturingSession: PTYSession {
     override func userTrustsSSHArgumentsSavedByEarlierVersion(_ sshArgs: String) -> Bool {
         earlierVersionQuestions.append(sshArgs)
         return trustsSSHArgumentsSavedByEarlierVersion
+    }
+
+    // How the user answers about a nested connection's arguments, and what they were shown.
+    var trustsNestedSSHArguments = false
+    var nestedQuestions = [(sshArgs: String, host: String)]()
+    override func userTrustsNestedSSHArguments(_ sshArgs: String, onHost host: String) -> Bool {
+        nestedQuestions.append((sshArgs, host))
+        return trustsNestedSSHArguments
+    }
+
+    // Each explanation that the host won't be reconnected: whether it blamed an outdated it2ssh.
+    var hostWontBeReconnectedExplanations = [Bool]()
+    override func showSSHHostWontBeReconnectedWarning(it2sshIsOutdated: Bool) {
+        hostWontBeReconnectedExplanations.append(it2sshIsOutdated)
     }
 }
 
@@ -441,6 +462,32 @@ final class SSHAbandonedConductorRecoveryTests: XCTestCase {
         assertRecoveryNotStarted()
     }
 
+    // F-vm2-08: an it2ssh that isn't resumed ignores typing, so the user may end it instead.
+    func testFramerOutputInAdoptedJobEndsTheConnectionWhenTheUserChoosesTo() {
+        session.showOrphanAnnouncement()
+        session.pretendsJobHasSSHClient = true
+        session.adoptedJobChoice = .endConnection
+        send(autopollReport(id: "9001"))
+        runMainQueue()
+        XCTAssertEqual(session.adoptedJobQuestions, 1)
+        XCTAssertEqual(session.endSSHClientProcessesCount, 1)
+        send(autopollReport(id: "9002"))
+        runMainQueue()
+        XCTAssertEqual(session.adoptedJobQuestions, 1, "doesn't ask again")
+        assertRecoveryNotStarted()
+    }
+
+    // Don’t Resume leaves the connection alone: the output may have been printed by a plain ssh.
+    func testFramerOutputInAdoptedJobDoesNotEndTheConnectionWhenTheUserDeclines() {
+        session.showOrphanAnnouncement()
+        session.pretendsJobHasSSHClient = true
+        session.adoptedJobChoice = .dontResume
+        send(autopollReport(id: "9001"))
+        runMainQueue()
+        XCTAssertEqual(session.endSSHClientProcessesCount, 0)
+        assertRecoveryNotStarted()
+    }
+
     // With no ssh client in the job, nothing there can be framer output, so don't ask.
     func testFramerOutputInAdoptedJobWithoutSSHDoesNotAsk() {
         session.showOrphanAnnouncement()
@@ -686,6 +733,172 @@ final class SSHAbandonedConductorRecoveryTests: XCTestCase {
         XCTAssertFalse(commandLine.contains("evil"), commandLine)
     }
 
+    // MARK: - Nested connections
+
+    // base64 “-oProxyCommand=sh x”
+    private let forgedNestedArgs = "LW9Qcm94eUNvbW1hbmQ9c2ggeA=="
+
+    // A local it2ssh's connection to example.com, framing, and in it a nested hook. With no
+    // secret server on the remote, no nested it2ssh can bind its arguments, and any program on a
+    // host reached from there by plain ssh can print a hook like this one.
+    private func connectNested(_ sshArgs: String, uniqueID: String = "777") throws -> (root: Conductor, nested: Conductor) {
+        let rootArgs = "ZXhhbXBsZS5jb20="
+        let root = try connect(token: try bindLocally(sshArgs: rootArgs), sshArgs: rootArgs)
+        frame(root)
+        send(osc134("%output out1 100 -1 0") +
+             session.screen.sshHookForTesting("\(uniqueID) Ym9vbA== - \(sshArgs)") +
+             osc134("%end out1"))
+        let nested = try XCTUnwrap(session.conductor)
+        XCTAssertEqual(nested.clientUniqueID, uniqueID)
+        XCTAssertTrue(nested.parent === root)
+        return (root, nested)
+    }
+
+    // Duplicate Session, duplicated tabs and workgroup peers replay the chain, running each
+    // nested connection's arguments on the host before it. A forged one's -oProxyCommand would
+    // run on example.com, so without the user's consent the sequence stops before it.
+    func testForgedNestedHopIsNotReplayedWithoutConsent() throws {
+        let (root, nested) = try connectNested(forgedNestedArgs)
+        XCTAssertFalse(nested.localOrigin)
+        XCTAssertFalse(nested.argumentsMayBeReplayed)
+        let sequence = try XCTUnwrap(session.sshCommandLineSequence)
+        XCTAssertEqual(sequence.map(\.sshargs), [root.sshargs])
+        XCTAssertTrue(sequence.allSatisfy(\.argumentsTrusted))
+        XCTAssertFalse(session.sshChainIsFullyReplayable)
+        XCTAssertTrue(session.nestedQuestions.isEmpty, "only asking paths ask")
+    }
+
+    func testNestedHopIsReplayedWhenTheUserAgrees() throws {
+        let (root, nested) = try connectNested(forgedNestedArgs)
+        session.trustsNestedSSHArguments = true
+        session.settleUnconfirmedSSHHopsAskingUser()
+        XCTAssertEqual(session.nestedQuestions.count, 1)
+        XCTAssertEqual(session.nestedQuestions.first?.sshArgs, nested.sshargs)
+        XCTAssertEqual(session.nestedQuestions.first?.host, "example.com")
+        XCTAssertEqual(session.sshCommandLineSequence?.map(\.sshargs), [root.sshargs, nested.sshargs])
+        XCTAssertTrue(session.sshChainIsFullyReplayable)
+        session.settleUnconfirmedSSHHopsAskingUser()
+        XCTAssertEqual(session.nestedQuestions.count, 1, "asks once")
+    }
+
+    func testDecliningANestedHopGivesTheOutermostHostOnly() throws {
+        let (root, nested) = try connectNested(forgedNestedArgs)
+        session.settleUnconfirmedSSHHopsAskingUser()
+        XCTAssertEqual(session.nestedQuestions.count, 1)
+        XCTAssertEqual(nested.argumentsConfirmedByUser, false)
+        XCTAssertEqual(session.sshCommandLineSequence?.map(\.sshargs), [root.sshargs])
+        session.settleUnconfirmedSSHHopsAskingUser()
+        XCTAssertEqual(session.nestedQuestions.count, 1, "the answer is kept")
+        // A workgroup peer would run its command on example.com instead, so it isn't made.
+        XCTAssertNil(WorkgroupRemoteHost.forLeader(session))
+    }
+
+    // The user's answer is saved with the connection; state saved without it, as by an earlier
+    // version, is unconfirmed.
+    func testNestedHopConfirmationIsSavedAndMissingMeansUnconfirmed() throws {
+        let (_, nested) = try connectNested(forgedNestedArgs)
+        session.trustsNestedSSHArguments = true
+        session.settleUnconfirmedSSHHopsAskingUser()
+        let json = try XCTUnwrap(nested.jsonValue)
+        let restored = try XCTUnwrap(Conductor.create(json, delegate: restoringDelegate))
+        XCTAssertNotNil(restored.parent)
+        XCTAssertTrue(restored.argumentsMayBeReplayed)
+
+        var dictionary = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        XCTAssertNotNil(dictionary.removeValue(forKey: "argumentsConfirmedByUser"))
+        let old = String(decoding: try JSONSerialization.data(withJSONObject: dictionary), as: UTF8.self)
+        let restoredOld = try XCTUnwrap(Conductor.create(old, delegate: restoringDelegate))
+        XCTAssertNil(restoredOld.argumentsConfirmedByUser)
+        XCTAssertFalse(restoredOld.argumentsMayBeReplayed)
+    }
+
+    // Jumps saved in an arrangement by an earlier version don't say whether they're trusted, so
+    // none is replayed, and none after an untrusted one is.
+    func testUntrustedSavedJumpsAreNotReplayed() throws {
+        let rootArgs = "ZXhhbXBsZS5jb20="
+        let root = try connect(token: try bindLocally(sshArgs: rootArgs), sshArgs: rootArgs)
+        let old = try XCTUnwrap(SSHReconnectionInfoObjC(
+            serialized: Data(#"{"sshargs":"-oProxyCommand=sh x","boolargs":""}"#.utf8)))
+        XCTAssertFalse(old.argumentsTrusted)
+        let trusted = SSHReconnectionInfoObjC(SSHReconnectionInfo(sshargs: "minipc", initialDirectory: nil,
+                                                                  boolargs: "", argumentsTrusted: true))
+        root.startJumping(to: [old, trusted])
+        XCTAssertNil(root.myJump)
+        XCTAssertTrue(root.subsequentJumps.isEmpty)
+    }
+
+    func testTrustedSavedJumpsAreReplayedUpToTheFirstUntrustedOne() throws {
+        let rootArgs = "ZXhhbXBsZS5jb20="
+        let root = try connect(token: try bindLocally(sshArgs: rootArgs), sshArgs: rootArgs)
+        let trusted = SSHReconnectionInfoObjC(SSHReconnectionInfo(sshargs: "minipc", initialDirectory: nil,
+                                                                  boolargs: "", argumentsTrusted: true))
+        let untrusted = SSHReconnectionInfoObjC(SSHReconnectionInfo(sshargs: "evil", initialDirectory: nil,
+                                                                    boolargs: ""))
+        root.startJumping(to: [trusted, untrusted, trusted])
+        XCTAssertEqual(root.myJump?.sshargs, "minipc")
+        XCTAssertTrue(root.subsequentJumps.isEmpty)
+    }
+
+    // The connection a trusted jump makes may be replayed too, so duplicating a duplicate doesn't
+    // ask again. Only the one with the jump's arguments, and only once.
+    func testConnectionMadeByATrustedJumpIsConfirmed() throws {
+        let rootArgs = "ZXhhbXBsZS5jb20="
+        let root = try connect(token: try bindLocally(sshArgs: rootArgs), sshArgs: rootArgs)
+        frame(root)
+        root.lastJump = SSHReconnectionInfo(sshargs: "minipc", initialDirectory: nil,
+                                            boolargs: "bool", argumentsTrusted: true)
+        send(osc134("%output out1 100 -1 0") +
+             session.screen.sshHookForTesting("777 Ym9vbA== - bWluaXBj") +
+             osc134("%end out1"))
+        let nested = try XCTUnwrap(session.conductor)
+        XCTAssertTrue(nested.parent === root)
+        XCTAssertEqual(nested.sshargs, "minipc")
+        XCTAssertTrue(nested.argumentsMayBeReplayed)
+        XCTAssertNil(root.lastJump)
+    }
+
+    func testConnectionWithOtherArgumentsThanTheJumpIsNotConfirmed() throws {
+        let rootArgs = "ZXhhbXBsZS5jb20="
+        let root = try connect(token: try bindLocally(sshArgs: rootArgs), sshArgs: rootArgs)
+        frame(root)
+        root.lastJump = SSHReconnectionInfo(sshargs: "minipc", initialDirectory: nil,
+                                            boolargs: "bool", argumentsTrusted: true)
+        send(osc134("%output out1 100 -1 0") +
+             session.screen.sshHookForTesting("777 Ym9vbA== - \(forgedNestedArgs)") +
+             osc134("%end out1"))
+        let nested = try XCTUnwrap(session.conductor)
+        XCTAssertFalse(nested.argumentsMayBeReplayed)
+    }
+
+    // A workgroup host saved with a nested hop that wasn't trusted asks before running it.
+    func testWorkgroupHostWithUntrustedNestedHopIsConfirmed() throws {
+        WorkgroupRemoteHost.forgetAnswersForTesting()
+        defer { WorkgroupRemoteHost.forgetAnswersForTesting() }
+        let hops = [SSHReconnectionInfo(sshargs: "example.com", initialDirectory: nil, boolargs: "", argumentsTrusted: true),
+                    SSHReconnectionInfo(sshargs: "-oProxyCommand=sh x", initialDirectory: nil, boolargs: "")]
+        let declined = WorkgroupRemoteHost(hops: hops, directory: nil, sshConfig: nil)
+        XCTAssertFalse(declined.confirmHops(asking: session))
+        XCTAssertFalse(declined.confirmHops(asking: session))
+        XCTAssertEqual(session.nestedQuestions.map(\.sshArgs), ["-oProxyCommand=sh x"])
+        XCTAssertEqual(session.nestedQuestions.map(\.host), ["example.com"])
+
+        WorkgroupRemoteHost.forgetAnswersForTesting()
+        session.trustsNestedSSHArguments = true
+        let agreed = WorkgroupRemoteHost(hops: hops, directory: nil, sshConfig: nil)
+        XCTAssertTrue(agreed.confirmHops(asking: session))
+        XCTAssertEqual(agreed.hops.map { $0.argumentsTrusted }, [true, true])
+    }
+
+    // The answer reaches the retrospective log without the arguments.
+    func testNestedHopDecisionIsLoggedWithoutArguments() throws {
+        let secret = "secret-\(UUID().uuidString)"
+        _ = try connectNested(Data("-oProxyCommand=\(secret)".utf8).base64EncodedString())
+        session.settleUnconfirmedSSHHopsAskingUser()
+        let log = iTermRetrospectiveLogString() ?? ""
+        XCTAssertTrue(log.contains("User decided whether nested SSH Integration connection"), log)
+        XCTAssertFalse(log.contains(secret))
+    }
+
     // A workgroup host saved by an earlier version, which didn't check where the leader's it2ssh
     // ran, is confirmed with the user before its first hop runs here.
     func testWorkgroupHostSavedByEarlierVersionIsConfirmed() throws {
@@ -696,28 +909,28 @@ final class SSHAbandonedConductorRecoveryTests: XCTestCase {
         var saved = try XCTUnwrap(current.dictionaryValue)
         XCTAssertEqual(saved["confirmed"] as? Bool, true)
         let restored = try XCTUnwrap(WorkgroupRemoteHost(dictionary: saved, leader: nil))
-        XCTAssertTrue(restored.confirmFirstHop(asking: session))
+        XCTAssertTrue(restored.confirmHops(asking: session))
         XCTAssertEqual(session.earlierVersionQuestions, [], "saved by this version: no question")
 
         WorkgroupRemoteHost.forgetAnswersForTesting()
         defer { WorkgroupRemoteHost.forgetAnswersForTesting() }
         saved.removeValue(forKey: "confirmed")
         let old = try XCTUnwrap(WorkgroupRemoteHost(dictionary: saved, leader: nil))
-        XCTAssertFalse(old.confirmFirstHop(asking: session))
+        XCTAssertFalse(old.confirmHops(asking: session))
         XCTAssertEqual(session.earlierVersionQuestions.count, 1)
         // Relaunching, and the other hosts restored with the same first hop, keep the answer.
-        XCTAssertFalse(old.confirmFirstHop(asking: session))
+        XCTAssertFalse(old.confirmHops(asking: session))
         let sibling = try XCTUnwrap(WorkgroupRemoteHost(dictionary: saved, leader: nil))
-        XCTAssertFalse(sibling.confirmFirstHop(asking: session))
+        XCTAssertFalse(sibling.confirmHops(asking: session))
         XCTAssertEqual(session.earlierVersionQuestions.count, 1, "asked once")
 
         WorkgroupRemoteHost.forgetAnswersForTesting()
         session.trustsSSHArgumentsSavedByEarlierVersion = true
         let agreed = try XCTUnwrap(WorkgroupRemoteHost(dictionary: saved, leader: nil))
-        XCTAssertTrue(agreed.confirmFirstHop(asking: session))
+        XCTAssertTrue(agreed.confirmHops(asking: session))
         XCTAssertEqual(agreed.dictionaryValue?["confirmed"] as? Bool, true)
         let agreedSibling = try XCTUnwrap(WorkgroupRemoteHost(dictionary: saved, leader: nil))
-        XCTAssertTrue(agreedSibling.confirmFirstHop(asking: session))
+        XCTAssertTrue(agreedSibling.confirmHops(asking: session))
         XCTAssertEqual(session.earlierVersionQuestions.count, 2)
     }
 
@@ -750,6 +963,143 @@ final class SSHAbandonedConductorRecoveryTests: XCTestCase {
         let conductor = try connect(token: token, sshArgs: "ZXhhbXBsZS5jb20=")
         XCTAssertFalse(conductor.localOrigin)
         XCTAssertNil(session.sshCommandLineSequence)
+    }
+
+    // MARK: - Telling the user why a split is local
+
+    // F-vm2-01: Split Pane with an it2ssh from 3.7.10 opened a local shell without a word. Say
+    // why, and how to fix it, once per connection.
+    func testSplitOfConnectionByOutdatedIt2sshIsExplainedOnce() throws {
+        let token = "local-\(UUID().uuidString)"
+        try XCTUnwrap(SecretServer.instance).addSecretForTesting(token)
+        let conductor = try connect(token: token, sshArgs: "ZXhhbXBsZS5jb20=")
+        XCTAssertTrue(conductor.it2sshDidNotBindArguments)
+        XCTAssertFalse(splitRunsSSH)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [true])
+        XCTAssertFalse(splitRunsSSH)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [true], "once")
+    }
+
+    // F-vm2-05: a workgroup member of such a session silently didn't open.
+    func testWorkgroupPeerOfConnectionByOutdatedIt2sshIsExplained() throws {
+        let token = "local-\(UUID().uuidString)"
+        try XCTUnwrap(SecretServer.instance).addSecretForTesting(token)
+        let conductor = try connect(token: token, sshArgs: "ZXhhbXBsZS5jb20=")
+        frame(conductor)
+        // What a workgroup's split and tab members check before they spawn.
+        XCTAssertTrue(session.refusesWorkgroupPeerBecauseHostIsUnreachable(), "still refused")
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [true])
+        XCTAssertTrue(session.refusesWorkgroupPeerBecauseHostIsUnreachable())
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [true], "once")
+    }
+
+    // Clicking a peer of such a session in the mode switcher did nothing visible.
+    func testActivatingRefusedPeerOfConnectionByOutdatedIt2sshIsExplained() throws {
+        let token = "local-\(UUID().uuidString)"
+        try XCTUnwrap(SecretServer.instance).addSecretForTesting(token)
+        let conductor = try connect(token: token, sshArgs: "ZXhhbXBsZS5jb20=")
+        frame(conductor)
+        let refused = iTermPromise<PTYSession> { seal in
+            seal.reject(iTermError("refused"))
+        }
+        let port = PTYSessionPeerPort(peers: ["ROOT": iTermPromise(value: session), "P1": refused],
+                                      activeSessionIdentifier: "ROOT",
+                                      leaderIdentifier: "ROOT")
+        defer { port.invalidate() }
+        XCTAssertFalse(port.activate(identifier: "P1"))
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [true])
+    }
+
+    func testWorkgroupPeerOfLocalConnectionIsNotRefused() throws {
+        let sshArgs = "ZXhhbXBsZS5jb20="
+        let conductor = try connect(token: try bindLocally(sshArgs: sshArgs), sshArgs: sshArgs)
+        frame(conductor)
+        XCTAssertFalse(session.refusesWorkgroupPeerBecauseHostIsUnreachable())
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [])
+    }
+
+    func testSplitOfConnectionNotMadeHereIsExplained() throws {
+        let conductor = try connect(token: "forged", sshArgs: "ZXhhbXBsZS5jb20=")
+        XCTAssertFalse(conductor.it2sshDidNotBindArguments)
+        XCTAssertFalse(splitRunsSSH)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [false])
+    }
+
+    func testSplitOfLocalConnectionIsNotExplained() throws {
+        let sshArgs = "ZXhhbXBsZS5jb20="
+        let conductor = try connect(token: try bindLocally(sshArgs: sshArgs), sshArgs: sshArgs)
+        XCTAssertFalse(conductor.it2sshDidNotBindArguments)
+        XCTAssertTrue(splitRunsSSH)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [])
+    }
+
+    // Saying Don't Connect is the user's own choice, so it isn't explained to them.
+    func testDecliningToTrustEarlierVersionIsNotAlsoExplained() throws {
+        let sshArgs = "ZXhhbXBsZS5jb20="
+        let conductor = try connect(token: try bindLocally(sshArgs: sshArgs), sshArgs: sshArgs)
+        conductor.forgetLocalOriginForTesting()
+        XCTAssertFalse(splitRunsSSH)
+        XCTAssertEqual(session.earlierVersionQuestions.count, 1)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [])
+    }
+
+    func testExplanationStateSurvivesSaving() throws {
+        let token = "local-\(UUID().uuidString)"
+        try XCTUnwrap(SecretServer.instance).addSecretForTesting(token)
+        let conductor = try connect(token: token, sshArgs: "ZXhhbXBsZS5jb20=")
+        _ = splitRunsSSH
+        let restored = try XCTUnwrap(Conductor.create(try XCTUnwrap(conductor.jsonValue), delegate: restoringDelegate))
+        XCTAssertTrue(restored.it2sshDidNotBindArguments)
+        XCTAssertTrue(restored.userWasToldHostWontBeReconnected)
+        XCTAssertFalse(restored.localOrigin)
+    }
+
+    // MARK: - Splitting a divorced session
+
+    // A title from the remote (vim's, or a Debian prompt's) divorces the session, and with
+    // useDivorcedProfileToSplit (on by default) a split used the divorced profile as is.
+    private func divorce() {
+        if session.profile == nil {
+            session.profile = ProfileModel.sharedInstance().defaultBookmark()
+        }
+        session.setSessionSpecificProfileValues([KEY_TITLE_COMPONENTS: iTermTitleComponents.sessionName.rawValue])
+        XCTAssertTrue(session.isDivorced)
+        addTeardownBlock { [session] in
+            if let session, session.isDivorced, let guid = session.profile?[KEY_GUID] as? String {
+                ProfileModel.sessionsInstance().removeProfile(withGuid: guid)
+            }
+        }
+    }
+
+    // F-vm2-22: a divorced session to a host its it2ssh reached here splits to that host.
+    func testSplitOfDivorcedSessionGoesToTheHost() throws {
+        let sshArgs = "ZXhhbXBsZS5jb20="
+        _ = try connect(token: try bindLocally(sshArgs: sshArgs), sshArgs: sshArgs)
+        divorce()
+        XCTAssertTrue(splitRunsSSH)
+        XCTAssertEqual(session.profileForSplit()?[KEY_TITLE_COMPONENTS] as? UInt,
+                       iTermTitleComponents.sessionName.rawValue,
+                       "still the divorced profile")
+    }
+
+    // F-vm2-03: after an upgrade, a connection 3.7.10 made asks before reconnecting, even once
+    // vim has set the title. It went local without asking.
+    func testSplitOfDivorcedSessionSavedByEarlierVersionAsks() throws {
+        let sshArgs = "ZXhhbXBsZS5jb20="
+        let conductor = try connect(token: try bindLocally(sshArgs: sshArgs), sshArgs: sshArgs)
+        conductor.forgetLocalOriginForTesting()
+        divorce()
+        session.trustsSSHArgumentsSavedByEarlierVersion = true
+        XCTAssertTrue(splitRunsSSH)
+        XCTAssertEqual(session.earlierVersionQuestions.count, 1)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [])
+    }
+
+    func testSplitOfDivorcedSessionNotMadeHereStaysLocal() throws {
+        _ = try connect(token: "forged", sshArgs: "ZXhhbXBsZS5jb20=")
+        divorce()
+        XCTAssertFalse(splitRunsSSH)
+        XCTAssertEqual(session.hostWontBeReconnectedExplanations, [false])
     }
 
     // Recovery rebuilds the connection from what the framer reports, which iTerm2 can't check.

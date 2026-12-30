@@ -19,16 +19,28 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSString *query;
 @property (nonatomic, readonly, copy) void (^handler)(PTYSession * _Nullable, NSArray<id<iTermGlobalSearchResultProtocol>> * _Nullable, double);
 @property (nonatomic, readonly, copy) NSArray<PTYSession *> *sessions;
+// The most matches kept for each session.
+@property (nonatomic, readonly) NSInteger limitPerSession;
 
 - (instancetype)initWithQuery:(NSString *)query
                      sessions:(NSArray<PTYSession *> *)sessions
                          mode:(iTermFindMode)mode
                       handler:(void (^)(PTYSession * _Nullable session,
-                                        NSArray<id<iTermGlobalSearchResultProtocol>> * _Nullableresults,
-                                        double))handler NS_DESIGNATED_INITIALIZER;
+                                        NSArray<id<iTermGlobalSearchResultProtocol>> * _Nullable results,
+                                        double))handler;
+- (instancetype)initWithQuery:(NSString *)query
+                     sessions:(NSArray<PTYSession *> *)sessions
+                          mode:(iTermFindMode)mode
+               limitPerSession:(NSInteger)limitPerSession
+                       handler:(void (^)(PTYSession * _Nullable session,
+                                         NSArray<id<iTermGlobalSearchResultProtocol>> * _Nullable results,
+                                         double))handler NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 
 - (void)stop;
+
+// Whether some of the session's matches were left out because it has more than the limit.
+- (BOOL)resultsWereTruncatedForSession:(PTYSession *)session;
 
 @end
 

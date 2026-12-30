@@ -2468,20 +2468,20 @@ final class AITitleWindowDegradeTests: XCTestCase {
     }
 }
 
-// With “Support basic HTML tags in tab titles” on, tab and pane titles render the
-// tags, but the native window title is plain text, so every window-title source
-// must arrive with its tags stripped.
+// With HTML titles set to Always, tab and pane titles render the tags, but the
+// native window title is plain text, so every window-title source must arrive
+// with its tags stripped.
 final class WindowTitleHTMLTests: XCTestCase {
-    private var savedHTMLTabTitles = false
+    private var savedHTMLMode: Any?
 
     override func setUp() {
         super.setUp()
-        savedHTMLTabTitles = iTermPreferences.bool(forKey: kPreferenceKeyHTMLTabTitles)
-        iTermPreferences.setBool(true, forKey: kPreferenceKeyHTMLTabTitles)
+        savedHTMLMode = iTermUserDefaults.userDefaults().object(forKey: kPreferenceKeyTabTitleHTMLMode)
+        iTermPreferences.setInteger(PSMHTMLTitleMode.HTML.rawValue, forKey: kPreferenceKeyTabTitleHTMLMode)
     }
 
     override func tearDown() {
-        iTermPreferences.setBool(savedHTMLTabTitles, forKey: kPreferenceKeyHTMLTabTitles)
+        iTermPreferences.setObject(savedHTMLMode, forKey: kPreferenceKeyTabTitleHTMLMode)
         super.tearDown()
     }
 

@@ -10,7 +10,8 @@
 # It runs, from the checkout it is in,
 #   tools/swift_migration/sanitizer_tests.sh nullability --parallel
 # (without --parallel with --serial), the whole suite as
-# `tools/run_tests.expect -parallel -nullability` runs it: the Objective-C,
+# `tools/run_tests.expect -parallel -nullability -all` runs it (every area of
+# tools/test_areas.txt included, changed or not): the Objective-C,
 # C and C++ built with the nullability sanitizer, and the run failing on a
 # report outside docs/swift-migration/nullability-baseline.tsv by the same
 # criterion as the closing checks' combined run (lifecycle.md section 5),
@@ -48,6 +49,13 @@
 #               baseline (orchestration.md section 1, step 4), which runs
 #               beside the authors' queued builds.
 #   -h, --help  Print this text.
+#
+# The result goes into the closing checks' ledger: sanitizer_tests.sh,
+# asked by SWIFT_MIGRATION_RECORD_WHOLE_SUITE=1, records it as a whole_suite
+# record by the content of the checkout's index (closing_ledger.py's
+# header), unless the checkout's files are not its index. So a gate's whole
+# suite on its assembled tree and a starting baseline both let a later
+# session skip its starting baseline on the same code.
 #
 # The script prints its pid first, so that a caller that runs it in the
 # background can wait for it with a bound:
@@ -94,4 +102,5 @@ done
 SANITIZER="${WHOLE_SUITE_SANITIZER_TESTS:-$HERE/sanitizer_tests.sh}"
 cd "$ROOT" || exit 2
 echo "whole_suite.sh: pid $$"
+export SWIFT_MIGRATION_RECORD_WHOLE_SUITE=1
 exec "$SANITIZER" nullability ${PARALLEL[@]+"${PARALLEL[@]}"} ${PASS[@]+"${PASS[@]}"}

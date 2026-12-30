@@ -974,6 +974,39 @@ static int RawNumLines(LineBuffer* buffer, int width) {
                                  generation:(out int64_t * _Nullable)generation
                               mutationCount:(out int64_t * _Nullable)mutationCount
                                   remainder:(out int * _Nullable)remainderOut {
+    return [self screenCharArrayForLine:line
+                                  width:width
+                               paddedTo:paddedSize
+                         eligibleForDWC:eligibleForDWC
+                    deriveLineAttribute:YES
+                             generation:generation
+                          mutationCount:mutationCount
+                              remainder:remainderOut];
+}
+
+- (ScreenCharArray *)screenCharArrayForLine:(int)line
+                                      width:(int)width
+                                   paddedTo:(int)paddedSize
+                             eligibleForDWC:(BOOL)eligibleForDWC
+                        deriveLineAttribute:(BOOL)deriveLineAttribute {
+    return [self screenCharArrayForLine:line
+                                  width:width
+                               paddedTo:paddedSize
+                         eligibleForDWC:eligibleForDWC
+                    deriveLineAttribute:deriveLineAttribute
+                             generation:NULL
+                          mutationCount:NULL
+                              remainder:NULL];
+}
+
+- (ScreenCharArray *)screenCharArrayForLine:(int)line
+                                      width:(int)width
+                                   paddedTo:(int)paddedSize
+                             eligibleForDWC:(BOOL)eligibleForDWC
+                        deriveLineAttribute:(BOOL)deriveLineAttribute
+                                 generation:(out int64_t * _Nullable)generation
+                              mutationCount:(out int64_t * _Nullable)mutationCount
+                                  remainder:(out int * _Nullable)remainderOut {
     int remainder = 0;
     LineBlock *block = [_lineBlocks blockContainingLineNumber:line width:width remainder:&remainder];
     if (!block) {
@@ -993,7 +1026,39 @@ static int RawNumLines(LineBuffer* buffer, int width) {
     return [block screenCharArrayForWrappedLineWithWrapWidth:width
                                                      lineNum:remainder
                                                     paddedTo:paddedSize
-                                              eligibleForDWC:eligibleForDWC];
+                                              eligibleForDWC:eligibleForDWC
+                                         deriveLineAttribute:deriveLineAttribute];
+}
+
+- (void)enumerateEOLsOfLinesInRange:(NSRange)range
+                              width:(int)width
+                              block:(void (^ NS_NOESCAPE)(int, int, BOOL *))block {
+    if (range.length == 0 || width < 1) {
+        return;
+    }
+    int remainder = 0;
+    const NSInteger first = [_lineBlocks indexOfBlockContainingLineNumber:range.location
+                                                                    width:width
+                                                                remainder:&remainder];
+    if (first == NSNotFound) {
+        return;
+    }
+    __block NSUInteger left = range.length;
+    for (NSInteger i = first; i < _lineBlocks.count && left > 0; i++) {
+        const BOOL finished = [_lineBlocks[i] enumerateEOLsOfWrappedLinesFrom:remainder
+                                                                        width:width
+                                                                        block:^(int eol, int length, BOOL *stop) {
+            block(eol, length, stop);
+            left -= 1;
+            if (left == 0) {
+                *stop = YES;
+            }
+        }];
+        if (!finished) {
+            return;
+        }
+        remainder = 0;
+    }
 }
 
 - (BOOL)getGeneration:(out int64_t *)generation

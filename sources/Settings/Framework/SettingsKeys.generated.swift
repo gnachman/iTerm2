@@ -68,7 +68,6 @@ extension GlobalKey where Value == Bool {
     static var hideTabNumber: Self { Self("HideTabNumber") }
     static var hotkey: Self { Self("Hotkey") }
     static var hotkeyMigratedFromSingleToMulti: Self { Self("HotkeyMigratedFromSingleToMulti") }
-    static var htmlTabTitles: Self { Self("HTMLTabTitles") }
     static var languageAgnosticKeyBindings: Self { Self("LanguageAgnosticKeyBindings") }
     static var loadPrefsFromCustomFolder: Self { Self("LoadPrefsFromCustomFolder") }
     static var maxVertically: Self { Self("MaxVertically") }
@@ -182,6 +181,7 @@ extension GlobalKey where Value == Int {
     static var switchTabModifier: Self { Self("SwitchTabModifier") }
     static var switchWindowModifier: Self { Self("SwitchWindowModifier") }
     static var tabStyleWithAutomaticOption: Self { Self("TabStyleWithAutomaticOption") }
+    static var tabTitleHTMLMode: Self { Self("TabTitleHTMLMode") }
     static var tabTransform: Self { Self("TabTransform") }
     static var tabViewType: Self { Self("TabViewType") }
     static var terminalMargin: Self { Self("TerminalMargin") }

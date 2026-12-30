@@ -4920,6 +4920,9 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
     } else if ([key isEqualToString:@"it2sshBind"]) {
         if ([_delegate terminalIsTrusted]) {
             [_delegate terminalBindSSHIntegrationSecret:value];
+        } else {
+            // SSH Integration won't start, so it2ssh would wait forever. Only say why.
+            [_delegate terminalRefuseSSHIntegrationBinding:value];
         }
     } else if ([key isEqualToString:@"SendConductor"]) {
         if ([_delegate terminalIsTrusted]) {
@@ -5063,7 +5066,7 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
     static NSString *const thenPrefix = @"then-";
     VT100TabStatusUpdate *fallback = nil;
     for (NSString *kvString in tokens) {
-        NSRange eqRange = [kvString rangeOfString:@"="];
+        NSRange eqRange = [kvString rangeOfString:@"=" options:NSLiteralSearch];
         NSString *key;
         NSString *value;
         if (eqRange.location == NSNotFound) {

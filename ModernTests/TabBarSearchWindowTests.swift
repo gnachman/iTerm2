@@ -51,10 +51,11 @@ final class TabBarSearchWindowTests: XCTestCase {
         super.tearDown()
     }
 
-    private func waitUntil(_ description: String, _ condition: @escaping () -> Bool) {
-        let done = expectation(for: NSPredicate { _, _ in condition() }, evaluatedWith: nil)
-        done.expectationDescription = description
-        wait(for: [done], timeout: 5)
+    private func waitUntil(_ description: String,
+                           file: StaticString = #filePath,
+                           line: UInt = #line,
+                           _ condition: () -> Bool) {
+        runMainRunLoop(until: description, file: file, line: line, condition)
     }
 
     private func findTabBar(in view: NSView) -> PSMTabBarControl? {

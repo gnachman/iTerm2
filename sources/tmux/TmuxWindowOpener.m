@@ -648,7 +648,7 @@ static int OctalValue(const char *bytes) {
         [tabToUpdate_ setTmuxLayout:parseTree
                       visibleLayout:visibleParseTree
                      tmuxController:controller_
-                             zoomed:@NO];
+                             zoomed:_zoomed];
         [tabToUpdate_ setPerTabSettings:_perTabSettings[widStr]];
         if ([tabToUpdate_ updatedTmuxLayoutRequiresAdjustment]) {
             RLog(@"layout requires adjustment! fit the layout to windows");

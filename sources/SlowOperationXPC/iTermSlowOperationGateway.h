@@ -58,6 +58,18 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)resolvePathOfDirectory:(NSString *)directory
                     completion:(void (^)(NSString * _Nullable resolved))completion;
 
+// The app LaunchServices would open `url` with. Use this rather than
+// -[NSWorkspace URLForApplicationToOpenURL:] for a file URL: for one of those,
+// LaunchServices reads the file's extended attributes, which never returns on a
+// hung network mount. The completion runs exactly once, on the main queue, with
+// nil if no app can open it, the service isn't ready or fails mid-call, or the
+// lookup times out, or a later request for another URL replaces it before it
+// starts. pidinfo runs one lookup at a time, starting the latest request when the
+// running lookup returns or has run for a second, so a hung lookup strands at most
+// one thread a second.
+- (void)fetchDefaultApplicationForURL:(NSURL *)url
+                           completion:(void (^)(NSURL * _Nullable appURL))completion;
+
 - (void)asyncGetInfoForProcess:(int)pid
                         flavor:(int)flavor
                            arg:(uint64_t)arg

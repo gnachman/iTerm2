@@ -101,6 +101,26 @@
                  bidiLUT:(const int *)bidiLUT
               bidiLUTLen:(int)bidiLUTLen
            lineAttribute:(iTermLineAttribute)lineAttribute {
+    return [self buildRLEsForLine:line
+                            width:width
+                          results:results
+                       maxResults:maxResults
+                          bidiLUT:bidiLUT
+                       bidiLUTLen:bidiLUTLen
+                    lineAttribute:lineAttribute
+                  selectedIndexes:nil
+                      findMatches:nil];
+}
+
+- (int)buildRLEsForLine:(const screen_char_t *)line
+                   width:(int)width
+                 results:(iTermTestBackgroundRLE *)results
+                 maxResults:(int)maxResults
+                 bidiLUT:(const int *)bidiLUT
+              bidiLUTLen:(int)bidiLUTLen
+           lineAttribute:(iTermLineAttribute)lineAttribute
+         selectedIndexes:(NSIndexSet *)selectedIndexes
+             findMatches:(NSData *)findMatches {
     iTermMetalBackgroundColorRLE *rles =
         calloc(width, sizeof(iTermMetalBackgroundColorRLE));
     int maxVisual = width;
@@ -127,7 +147,7 @@
     int count = iTermGetMetalBackgroundColors(
         (iTermMetalPerFrameState *)mockSelf,
         line, rles, attributes, unprocessed,
-        width, nil, nil,
+        width, selectedIndexes, findMatches,
         (id<iTermColorMapReading>)mockColorMap,
         nil,
         (iTermBidiDisplayInfo *)mockBidi,

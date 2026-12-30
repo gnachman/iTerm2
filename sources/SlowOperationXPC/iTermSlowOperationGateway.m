@@ -139,6 +139,12 @@ typedef void (^iTermRecentBranchFetchCallback)(NSArray<NSString *> *);
                                                  argumentIndex:0
                                                        ofReply:YES];
 
+    // For fetchDefaultApplicationForURL:withReply:
+    [_connectionToService.remoteObjectInterface setClasses:[NSSet setWithObject:[NSURL class]]
+                                                   forSelector:@selector(fetchDefaultApplicationForURL:withReply:)
+                                                 argumentIndex:0
+                                                       ofReply:YES];
+
     // For runShellScript:shell:mode:environment:withReply: (reply block: NSData *output, NSData *error, int status)
     [_connectionToService.remoteObjectInterface setClasses:[NSSet setWithArray:@[[NSData class], [NSNumber class]]]
                                                    forSelector:@selector(runShellScript:shell:mode:environment:withReply:)
@@ -259,18 +265,22 @@ typedef void (^iTermRecentBranchFetchCallback)(NSArray<NSString *> *);
     }];
 }
 
-// Delivers exactly once so callers can tell an outstanding request from a dropped
-// one; the error handler covers the reply block being dropped (see runScript:).
-- (void)resolvePathOfDirectory:(NSString *)directory
-                    completion:(void (^)(NSString * _Nullable))completion {
+// Calls `request` with a proxy and a block that delivers its reply to `completion`, which runs
+// exactly once, on the main queue, so callers can tell an outstanding request from a dropped one.
+// It gets nil if the service isn't ready or the call fails; the error handler covers the reply
+// block being dropped (see runScript:).
+- (void)requestDeliveringOnce:(void (^)(id _Nullable value))completion
+                      request:(void (^)(id<pidinfoProtocol> proxy,
+                                        void (^deliver)(id _Nullable value)))request {
     if (!self.ready) {
+        DLog(@"Not ready");
         dispatch_async(dispatch_get_main_queue(), ^{
             completion(nil);
         });
         return;
     }
     __block atomic_flag delivered = ATOMIC_FLAG_INIT;
-    void (^deliver)(NSString * _Nullable) = ^(NSString * _Nullable value) {
+    void (^deliver)(id _Nullable) = ^(id _Nullable value) {
         if (atomic_flag_test_and_set(&delivered)) {
             return;
         }
@@ -280,10 +290,29 @@ typedef void (^iTermRecentBranchFetchCallback)(NSArray<NSString *> *);
     };
     id<pidinfoProtocol> proxy =
         [_connectionToService remoteObjectProxyWithErrorHandler:^(NSError *error) {
+            DLog(@"Request failed: %@", error);
             deliver(nil);
         }];
-    [proxy resolvePathOfDirectory:directory withReply:^(NSString *resolved) {
-        deliver(resolved);
+    request(proxy, deliver);
+}
+
+- (void)resolvePathOfDirectory:(NSString *)directory
+                    completion:(void (^)(NSString * _Nullable))completion {
+    [self requestDeliveringOnce:completion
+                        request:^(id<pidinfoProtocol> proxy, void (^deliver)(id _Nullable)) {
+        [proxy resolvePathOfDirectory:directory withReply:^(NSString *resolved) {
+            deliver(resolved);
+        }];
+    }];
+}
+
+- (void)fetchDefaultApplicationForURL:(NSURL *)url
+                           completion:(void (^)(NSURL * _Nullable appURL))completion {
+    [self requestDeliveringOnce:completion
+                        request:^(id<pidinfoProtocol> proxy, void (^deliver)(id _Nullable)) {
+        [proxy fetchDefaultApplicationForURL:url withReply:^(NSURL *appURL) {
+            deliver(appURL);
+        }];
     }];
 }
 

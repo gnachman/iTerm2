@@ -222,16 +222,21 @@ NSString *const iTermExternalAttributeBlockIDDelimiter = @"\uf8ff";
 }
 
 - (iTermLineAttribute)uniformLineAttribute {
+    // The answer is single width unless every attribute has the same other line attribute, so stop
+    // at the first attribute that rules that out. Attributes that aren't about the line, such as
+    // hyperlinks and underline colors, are single width, so a line full of them is settled by the
+    // first one looked at. The order doesn't matter, so there's no need to sort the keys.
     __block iTermLineAttribute result = iTermLineAttributeSingleWidth;
     __block BOOL first = YES;
-    [self enumerateValuesInRange:NSMakeRange(0, NSUIntegerMax)
-                           block:^(NSRange range, iTermExternalAttribute *attr) {
-        if (first) {
-            result = attr.lineAttribute;
-            first = NO;
-        } else if (attr.lineAttribute != result) {
+    [_attributes enumerateKeysAndObjectsUsingBlock:^(NSNumber *key, iTermExternalAttribute *attr, BOOL *stop) {
+        const iTermLineAttribute lineAttribute = attr.lineAttribute;
+        if (lineAttribute == iTermLineAttributeSingleWidth || (!first && lineAttribute != result)) {
             result = iTermLineAttributeSingleWidth;
+            *stop = YES;
+            return;
         }
+        result = lineAttribute;
+        first = NO;
     }];
     return result;
 }

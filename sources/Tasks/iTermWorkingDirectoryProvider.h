@@ -9,12 +9,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// Protocol for synchronous/async working directory fetching.
+/// Protocol for working directory fetching.
 /// PTYTask implements this.
 @protocol iTermWorkingDirectoryProvider <NSObject>
-
-/// Get working directory synchronously (slow - avoid).
-@property (atomic, readonly, nullable) NSString *getWorkingDirectory;
 
 /// Get working directory asynchronously.
 - (void)getWorkingDirectoryWithCompletion:(void (^)(NSString * _Nullable pwd))completion;

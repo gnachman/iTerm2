@@ -628,7 +628,8 @@ final class PSMTabRichAccessoryPlacementTests: XCTestCase {
                                               layout: .defaultLayout,
                                               lineLimit: nil,
                                               overrides: nil,
-                                              subtitleFormat: "")
+                                              subtitleFormat: "",
+                                              tabTitleHTMLMode: .plainText)
         let tahoe = PSMTahoeTabStyle()
         // The cell is 1pt shorter than its row, its background is inset 3pt
         // more, and the lines get 2pt more above and below.

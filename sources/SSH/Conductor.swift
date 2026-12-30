@@ -109,6 +109,13 @@ class Conductor: NSObject, SSHIdentityProvider {
         var framerVersion: Int?
         // See Conductor.localOrigin. nil when saved by a version that didn't record it.
         var localOrigin: Bool? = false
+        // See Conductor.it2sshDidNotBindArguments.
+        var it2sshDidNotBindArguments = false
+        // See Conductor.userWasToldHostWontBeReconnected.
+        var userWasToldHostWontBeReconnected = false
+        // See Conductor.argumentsConfirmedByUser. nil when not asked, or saved by a version that
+        // didn't record it.
+        var argumentsConfirmedByUser: Bool?
 
         init(sshargs: String,
              varsToSend: [String: String],
@@ -165,6 +172,8 @@ class Conductor: NSObject, SSHIdentityProvider {
                modifiedVars, modifiedCommandArgs, clientVars, shouldInjectShellIntegration,
                homeDirectory, shell, pythonversion, uname, terminalConfiguration,
                discoveredHostname, it2Proxy, flowMayBeOn, framerVersion, localOrigin,
+               it2sshDidNotBindArguments, userWasToldHostWontBeReconnected,
+               argumentsConfirmedByUser,
                // Legacy, decode-only: the committed HEAD schema persisted the it2 proxy as
                // these two separate scalar keys before they were folded into it2Proxy. Kept
                // so init(from:) can migrate an old blob; encode() never writes them.
@@ -201,6 +210,10 @@ class Conductor: NSObject, SSHIdentityProvider {
                 framerVersion = (try? container.decode(Int?.self, forKey: .framerVersion)) ?? nil
                 // Saved by a version that didn't record it: unknown, which the user may settle.
                 localOrigin = try? container.decode(Bool.self, forKey: .localOrigin)
+                it2sshDidNotBindArguments = (try? container.decode(Bool.self, forKey: .it2sshDidNotBindArguments)) ?? false
+                userWasToldHostWontBeReconnected = (try? container.decode(Bool.self, forKey: .userWasToldHostWontBeReconnected)) ?? false
+                // Saved by a version that didn't record it: not confirmed, so not replayed.
+                argumentsConfirmedByUser = try? container.decode(Bool.self, forKey: .argumentsConfirmedByUser)
                 if let proxy = try? container.decode(IT2ProxyState.self, forKey: .it2Proxy) {
                     it2Proxy = proxy
                 } else {
@@ -247,6 +260,9 @@ class Conductor: NSObject, SSHIdentityProvider {
             try container.encode(flowMayBeOn, forKey: .flowMayBeOn)
             try container.encode(framerVersion, forKey: .framerVersion)
             try container.encodeIfPresent(localOrigin, forKey: .localOrigin)
+            try container.encode(it2sshDidNotBindArguments, forKey: .it2sshDidNotBindArguments)
+            try container.encode(userWasToldHostWontBeReconnected, forKey: .userWasToldHostWontBeReconnected)
+            try container.encodeIfPresent(argumentsConfirmedByUser, forKey: .argumentsConfirmedByUser)
         }
     }
     let guid = UUID().uuidString
@@ -316,6 +332,43 @@ class Conductor: NSObject, SSHIdentityProvider {
     /// known. It isn't local until the user says to trust it.
     @objc var localOriginUnknown: Bool {
         return restorableState.localOrigin == nil
+    }
+    /// Not local because an it2ssh on this Mac got the token but bound no arguments to it, as an
+    /// it2ssh from before binding doesn't (or its binding didn't get through tmux, or the host
+    /// changed the arguments). Only says what to tell the user; it never makes a connection local.
+    /// Recovery doesn't carry it, so a recovered connection gets the general explanation.
+    @objc var it2sshDidNotBindArguments: Bool {
+        get { restorableState.it2sshDidNotBindArguments }
+        set { restorableState.it2sshDidNotBindArguments = newValue }
+    }
+    /// The user knows this connection's host won't be reconnected from this Mac: they were told,
+    /// or they said not to when asked about a connection an earlier version saved.
+    @objc var userWasToldHostWontBeReconnected: Bool {
+        get { restorableState.userWasToldHostWontBeReconnected }
+        set { restorableState.userWasToldHostWontBeReconnected = newValue }
+    }
+    /// For a nested connection, whose arguments no it2ssh on this Mac bound: whether the user
+    /// agreed to run them again on the host it is nested in, as Duplicate Session and workgroup
+    /// peers replay it. nil until asked. Any program on a host reached by plain ssh from a
+    /// connected host can print a nested it2ssh= and hook of its choosing, so its arguments (an
+    /// -oProxyCommand, say) mustn't run there unless the user recognizes them.
+    var argumentsConfirmedByUser: Bool? {
+        get { restorableState.argumentsConfirmedByUser }
+        set { restorableState.argumentsConfirmedByUser = newValue }
+    }
+    /// This connection's arguments may run again where they ran before: an it2ssh on this Mac
+    /// bound them, or the user agreed to them. For the outermost connection only localOrigin
+    /// counts (see PTYSession.settleUnknownSSHOriginAskingUser).
+    @objc var argumentsMayBeReplayed: Bool {
+        if localOrigin {
+            return true
+        }
+        return parent != nil && argumentsConfirmedByUser == true
+    }
+    /// For a nested connection: the user agreed to replaying its arguments. Not for state that
+    /// survives restarts; see argumentsConfirmedByUser.
+    @objc func userDidConfirmArguments() {
+        argumentsConfirmedByUser = true
     }
     /// As if restored from a version that didn't record localOrigin. Only for tests.
     func forgetLocalOriginForTesting() {
@@ -583,6 +636,8 @@ class Conductor: NSObject, SSHIdentityProvider {
 
     // If non-nil, a jump that I haven't done yet.
     var myJump: SSHReconnectionInfo?
+    // The jump I did last, until the connection it made hooks (see takeJumpMatching).
+    var lastJump: SSHReconnectionInfo?
     var suggestionCache = SuggestionCache()
     @objc var environmentVariables = [String: String]()
     static var downloadSemaphore = {
@@ -995,7 +1050,35 @@ extension Conductor {
     @objc var reconnectionInfo: SSHReconnectionInfoObjC {
         return SSHReconnectionInfoObjC(SSHReconnectionInfo(sshargs: sshargs,
                                                            initialDirectory: currentDirectory ?? initialDirectory,
-                                                           boolargs: boolArgs))
+                                                           boolargs: boolArgs,
+                                                           argumentsTrusted: argumentsMayBeReplayed))
+    }
+
+    /// The connections from the outermost to `innermost`.
+    static func chain(endingAt innermost: Conductor) -> [Conductor] {
+        var result = [Conductor]()
+        var current: Conductor? = innermost
+        while let conductor = current {
+            result.insert(conductor, at: 0)
+            current = conductor.parent
+        }
+        return result
+    }
+
+    /// The ssh arguments that reach `innermost` again, outermost first, as far as they may be
+    /// replayed: up to the last connection whose arguments may run again (see
+    /// argumentsMayBeReplayed). nil when the outermost connection's may not.
+    @objc(replayableSequenceEndingAt:)
+    static func replayableSequence(endingAt innermost: Conductor) -> [SSHReconnectionInfoObjC]? {
+        let chain = chain(endingAt: innermost)
+        guard chain[0].argumentsMayBeReplayed else {
+            return nil
+        }
+        let replayable = chain.prefix { $0.argumentsMayBeReplayed }
+        if replayable.count < chain.count {
+            DLogMain("Won't replay \(chain.count - replayable.count) of \(chain.count) nested SSH Integration connections: their arguments weren't confirmed")
+        }
+        return replayable.map { $0.reconnectionInfo }
     }
 
     enum FileSubcommand: Codable, Equatable {
@@ -2003,16 +2086,45 @@ extension Conductor {
         getshell()
     }
 
+    /// Starts, then replays `jumps` from here: the first runs on this host, the rest on the hosts
+    /// it leads to. Each one replayed runs ssh arguments on a remote host, so only those up to the
+    /// first untrusted one are (see SSHReconnectionInfo.argumentsTrusted). That covers every
+    /// replay: Duplicate Session, duplicated tabs and windows, workgroup peers, and arrangements,
+    /// including ones saved by an earlier version, whose jumps aren't trusted.
     @objc(startJumpingTo:) func startJumping(to jumps: [SSHReconnectionInfoObjC]) {
         precondition(!jumps.isEmpty)
-        myJump = jumps.first!.state
-        subsequentJumps = Array(jumps.dropFirst().map { $0.state })
+        let replayable = SSHReconnectionInfo.replayablePrefix(jumps.map(\.state))
+        if replayable.count < jumps.count {
+            RLog("Not replaying \(jumps.count - replayable.count) of \(jumps.count) SSH Integration jumps whose arguments weren't confirmed")
+        }
+        guard let first = replayable.first else {
+            start()
+            return
+        }
+        myJump = first
+        subsequentJumps = Array(replayable.dropFirst())
         start()
     }
 
+    /// Whether a connection just nested in this one, with these arguments, is the one this
+    /// connection's last jump made. Its arguments were trusted to be replayed, so the new
+    /// connection's may be replayed too, and duplicating it doesn't ask again. Only once.
+    @objc(takeJumpMatchingSSHArgs:boolArgs:)
+    func takeJumpMatching(sshargs: String, boolArgs: String) -> Bool {
+        defer {
+            lastJump = nil
+        }
+        guard let lastJump, lastJump.argumentsTrusted == true else {
+            return false
+        }
+        return lastJump.sshargs == sshargs && lastJump.boolargs == boolArgs
+    }
+
+    // Objective-C callers often pass a path from scpPathForFile:onLine:, which is nil when the
+    // line's host is unknown or is this Mac, so the path is optional.
     @objc(canTransferFilesTo:)
-    func canTransferFilesTo(_ path: SCPPath) -> Bool {
-        guard framing else {
+    func canTransferFilesTo(_ path: SCPPath?) -> Bool {
+        guard let path, framing else {
             return false
         }
         return sshIdentity.matches(host: path.hostname,
@@ -2157,20 +2269,40 @@ extension Conductor {
 
     private var jumpScript: String {
         defer {
+            lastJump = myJump
             myJump = nil
         }
         let path = Bundle(for: Conductor.self).path(forResource: "utilities/it2ssh", ofType: nil)!
         let it2ssh = try! String(contentsOfFile: path)
-        let code = """
-        #!/usr/bin/env bash
-        rm $SELF
-        unset SELF
+        return Self.jumpScript(it2ssh: it2ssh,
+                               injectShellIntegration: shouldInjectShellIntegration,
+                               sshargs: myJump!.sshargs)
+    }
+
+    /// The framer runs this with /bin/sh and conductor.sh sources it, so it must be POSIX sh: on
+    /// Debian and Ubuntu /bin/sh is dash. it2ssh is a bash script, so it goes to bash as an
+    /// argument (stdin stays the terminal, which it2ssh reads). `sshargs` is already quoted for
+    /// bash and goes in the bash code unchanged.
+    nonisolated static func jumpScript(it2ssh: String, injectShellIntegration: Bool, sshargs: String) -> String {
+        let bashCode = """
         it2ssh_wrapper() {
         \(it2ssh)
         }
-        it2ssh_wrapper \(shouldInjectShellIntegration ? "" : "--no-shell-integration ")\(myJump!.sshargs)
+        it2ssh_wrapper \(injectShellIntegration ? "" : "--no-shell-integration ")\(sshargs)
+
         """
-        return code
+        let quoted = "'" + bashCode.replacingOccurrences(of: "'", with: #"'\''"#) + "'"
+        return """
+        #!/bin/sh
+        rm "$SELF"
+        unset SELF
+        if ! command -v bash >/dev/null 2>&1; then
+            echo "iTerm2 SSH Integration: bash is needed to continue to the next host, but it was not found on this host." >&2
+            exit 1
+        fi
+        exec bash -c \(quoted) it2ssh_jump
+
+        """
     }
 
     private func jumpWithEval() {

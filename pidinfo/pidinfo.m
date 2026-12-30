@@ -14,6 +14,7 @@
 #import "iTermOpenDirectory.h"
 #import "iTermPathFinder.h"
 #import "pidinfo-Swift.h"
+#import <CoreServices/CoreServices.h>
 #include <dirent.h>
 #include <fcntl.h>
 #include <libproc.h>
@@ -58,6 +59,7 @@
     // Directory path -> when each running resolution of it began (system uptime). Guarded by
     // @synchronized on itself.
     NSMutableDictionary<NSString *, NSMutableArray<NSNumber *> *> *_directoryResolutionStarts;
+    iTermDefaultAppLookupCoordinator *_defaultAppLookups;
 }
 
 - (instancetype)init {
@@ -65,6 +67,10 @@
     if (self) {
         _queue = dispatch_queue_create("com.iterm2.pidinfo", DISPATCH_QUEUE_CONCURRENT);
         _directoryResolutionStarts = [NSMutableDictionary dictionary];
+        __weak __typeof(self) weakSelf = self;
+        _defaultAppLookups = [[iTermDefaultAppLookupCoordinator alloc] initWithStartLookup:^(NSURL *url, NSInteger token) {
+            [weakSelf performDefaultAppLookupForURL:url token:token];
+        }];
     }
     return self;
 }
@@ -556,6 +562,34 @@ static DrainResult DrainFDNonBlocking(int fd, NSMutableData * _Nullable sink) {
             return;
         }
         reply(resolved);
+    }];
+}
+
+// For a file URL, LaunchServices reads the file's extended attributes (its own Open With
+// choice), which never returns if the file is on a hung network mount. Issue 13327. See
+// iTermDefaultAppLookupCoordinator for how that is kept from burning threads quickly.
+- (void)fetchDefaultApplicationForURL:(NSURL *)url
+                            withReply:(void (^)(NSURL * _Nullable appURL))reply {
+    [_defaultAppLookups requestLookupForURL:url reply:reply];
+}
+
+- (void)performDefaultAppLookupForURL:(NSURL *)url token:(NSInteger)token {
+    iTermDefaultAppLookupCoordinator *lookups = _defaultAppLookups;
+    [self performRiskyBlock:^(BOOL shouldPerform, BOOL (^ _Nullable completion)(void)) {
+        if (!shouldPerform) {
+            // The watchdog gave up. A later request starts a new lookup.
+            [lookups answerRepliesForURL:url withAppURL:nil];
+            return;
+        }
+        // kLSRolesAll matches -[NSWorkspace URLForApplicationToOpenURL:].
+        NSURL *appURL = CFBridgingRelease(LSCopyDefaultApplicationURLForURL((__bridge CFURLRef)url,
+                                                                            kLSRolesAll,
+                                                                            NULL));
+        [lookups finishLookupWithToken:token];
+        if (!completion()) {
+            return;
+        }
+        [lookups answerRepliesForURL:url withAppURL:appURL];
     }];
 }
 

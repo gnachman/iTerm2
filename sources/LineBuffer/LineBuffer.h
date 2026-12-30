@@ -112,6 +112,21 @@ NS_ASSUME_NONNULL_BEGIN
                               mutationCount:(out int64_t * _Nullable)mutationCount
                                   remainder:(out int * _Nullable)remainder;
 
+// When deriveLineAttribute is NO, the metadata's line attribute is not derived from the external
+// attributes. Use that when only the characters and the EOL are needed.
+- (ScreenCharArray *)screenCharArrayForLine:(int)line
+                                      width:(int)width
+                                   paddedTo:(int)paddedSize
+                             eligibleForDWC:(BOOL)eligibleForDWC
+                        deriveLineAttribute:(BOOL)deriveLineAttribute;
+
+// Calls block with the EOL and length of each wrapped line in range, in order, as
+// -screenCharArrayForLine:width:paddedTo:-1 eligibleForDWC:NO would give them, but finds only the
+// first one from the start of its block. Setting *stop ends the enumeration.
+- (void)enumerateEOLsOfLinesInRange:(NSRange)range
+                              width:(int)width
+                              block:(void (^ NS_NOESCAPE)(int eol, int length, BOOL *stop))block;
+
 // Returns the generation and mutation counter of the block containing wrapped
 // line |line|, plus the wrapped-line offset within that block. Together they
 // uniquely identify the content of a scrollback line for the per-row draw cache

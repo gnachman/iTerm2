@@ -147,7 +147,7 @@ final class PSMTabRichContentLayoutTests: XCTestCase {
 
     private func html(_ text: String) -> PSMTabRichLine {
         return PSMTabRichLine(text: text, scale: 1, bold: false, italic: false, color: nil, secondary: false,
-                              lineBreakMode: .byTruncatingTail, collapsesWhenEmpty: true, maximumLines: 1, html: true)
+                              lineBreakMode: .byTruncatingTail, collapsesWhenEmpty: true, maximumLines: 1, htmlMode: .HTML)
     }
 
     // Markup with no text in it, as when a job line's values are all empty,

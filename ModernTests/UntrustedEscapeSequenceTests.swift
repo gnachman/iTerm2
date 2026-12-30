@@ -22,6 +22,11 @@ private final class TrustSpyDelegate: SpyingScreenDelegate {
     // What conductor.sh would be told to repeat in its hook.
     private(set) var sshHookNonces = [String]()
     private(set) var beginFramerRecoveryCount = 0
+    private(set) var refusedLocalIt2sshCount = 0
+
+    override func screenDidRefuseSSHIntegrationForLocalIt2ssh() {
+        refusedLocalIt2sshCount += 1
+    }
 
     override func screenWillBeginSSHIntegration() {
         willBeginSSHIntegrationCount += 1
@@ -118,8 +123,8 @@ final class UntrustedEscapeSequenceTests: XCTestCase {
     }
 
     /// Binding needs a live secret, but an untrusted terminal mustn't take part in SSH
-    /// Integration at all.
-    func testIt2sshBindIsIgnoredWhenUntrusted() throws {
+    /// Integration at all. The secret is used up rather than bound, so nothing can claim it.
+    func testIt2sshBindDoesNotBindWhenUntrusted() throws {
         let server = try XCTUnwrap(SecretServer.instance)
         let secret = "untrusted-\(UUID().uuidString)"
         let key = "key-\(UUID().uuidString)"
@@ -127,7 +132,7 @@ final class UntrustedEscapeSequenceTests: XCTestCase {
         server.addBindKeyForTesting(key)
         let (harness, _) = makeHarness(trusted: false)
         _ = sendAndWaitForCursorReport(harness, osc1337("it2sshBind=\(key) \(secret) uniqueid Ym9vbA== ZXhhbXBsZS5jb20="))
-        XCTAssertEqual(server.claim(secret, arguments: "uniqueid Ym9vbA== ZXhhbXBsZS5jb20="), .claimed)
+        XCTAssertEqual(server.claim(secret, arguments: "uniqueid Ym9vbA== ZXhhbXBsZS5jb20="), .invalid)
     }
 
     /// The control: a trusted terminal binds.
@@ -140,6 +145,46 @@ final class UntrustedEscapeSequenceTests: XCTestCase {
         let (harness, _) = makeHarness(trusted: true)
         _ = sendAndWaitForCursorReport(harness, osc1337("it2sshBind=\(key) \(secret) uniqueid Ym9vbA== ZXhhbXBsZS5jb20="))
         XCTAssertEqual(server.claim(secret, arguments: "uniqueid Ym9vbA== ZXhhbXBsZS5jb20="), .claimedWithBoundArguments)
+    }
+
+    /// F-vm2-02: with SSH Integration off, it2ssh used to hang with no word why. Its binding,
+    /// whose key never leaves this Mac, shows it2ssh really ran here, so the session can say so.
+    func testUntrustedIt2sshBindFromThisMacIsReported() throws {
+        let server = try XCTUnwrap(SecretServer.instance)
+        let secret = "untrusted-\(UUID().uuidString)"
+        let key = "key-\(UUID().uuidString)"
+        server.addSecretForTesting(secret)
+        server.addBindKeyForTesting(key)
+        let (harness, delegate) = makeHarness(trusted: false)
+        _ = sendAndWaitForCursorReport(harness, osc1337("it2sshBind=\(key) \(secret) uniqueid Ym9vbA== ZXhhbXBsZS5jb20="))
+        XCTAssertEqual(delegate.refusedLocalIt2sshCount, 1)
+        // Printed again, as by `cat`, it says nothing: the key and secret are used up.
+        _ = sendAndWaitForCursorReport(harness, osc1337("it2sshBind=\(key) \(secret) uniqueid Ym9vbA== ZXhhbXBsZS5jb20="))
+        XCTAssertEqual(delegate.refusedLocalIt2sshCount, 1)
+        XCTAssertEqual(delegate.willBeginSSHIntegrationCount, 0)
+    }
+
+    /// Printed text can't know a bind key, so a forged binding says nothing.
+    func testUntrustedForgedIt2sshBindIsNotReported() throws {
+        let server = try XCTUnwrap(SecretServer.instance)
+        let secret = "untrusted-\(UUID().uuidString)"
+        server.addSecretForTesting(secret)
+        let (harness, delegate) = makeHarness(trusted: false)
+        _ = sendAndWaitForCursorReport(harness, osc1337("it2sshBind=guessed \(secret) uniqueid Ym9vbA== ZXhhbXBsZS5jb20="))
+        _ = sendAndWaitForCursorReport(harness, osc1337("it2sshBind=malformed"))
+        XCTAssertEqual(delegate.refusedLocalIt2sshCount, 0)
+    }
+
+    /// The control: when trusted, SSH Integration runs, so there's nothing to report.
+    func testTrustedIt2sshBindIsNotReported() throws {
+        let server = try XCTUnwrap(SecretServer.instance)
+        let secret = "trusted-\(UUID().uuidString)"
+        let key = "key-\(UUID().uuidString)"
+        server.addSecretForTesting(secret)
+        server.addBindKeyForTesting(key)
+        let (harness, delegate) = makeHarness(trusted: true)
+        _ = sendAndWaitForCursorReport(harness, osc1337("it2sshBind=\(key) \(secret) uniqueid Ym9vbA== ZXhhbXBsZS5jb20="))
+        XCTAssertEqual(delegate.refusedLocalIt2sshCount, 0)
     }
 
     // MARK: - DCS 2000p (SSH conductor hook)

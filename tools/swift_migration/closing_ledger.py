@@ -19,7 +19,8 @@ Usage:
         (--verdict VERDICT | --exit-status N) --log FILE --rev REV
         [--rev-range A..B] [--started TIME] [--ended TIME]
         [--tests-executed N] [--outside-baseline N] [--tests-verdict pass|fail]
-        [--run-dir DIR] [--note TEXT]
+        [--run-dir DIR] [--note TEXT] [--worktree CODE]
+  closing_ledger.py [--ledger FILE] [--root DIR] worktree-code
   closing_ledger.py [--ledger FILE] path
 
 The ledger. One append-only file of JSON lines, outside every checkout, so
@@ -39,8 +40,10 @@ past runs: a record is a check that ran, by closing_checks.py or by a person
 who names its log with --log.
 
 A record: v (the format, 1), check, verdict, commit (the commit checked; for
-a range check its last commit), tree (that commit's tree), code (the code
-fingerprint, below), subject (the commit's subject), rev_range (range checks
+a range check its last commit), tree (that commit's tree, or null for a
+whole suite recorded by an index that is no commit's tree), code (the code
+fingerprint, below), suite_code (the suite fingerprint, below; absent in
+records made before 2026-12-28), subject (the commit's subject), rev_range (range checks
 only: "A..B", A excluded), counts (whatever the check reports:
 tests_executed, outside_baseline, tests_verdict for a suite, warnings for a
 build), started and ended (local ISO 8601 times), ended_epoch (the same
@@ -59,7 +62,9 @@ The checks:
     x86_64        the x86_64 build, with no compiler warning
     refresh       codedb/refresh.sh
     whole_suite   whole_suite.sh, the whole suite with the nullability
-                  sanitizer (the starting baseline; not a closing check)
+                  sanitizer (the starting baseline and the gate's whole
+                  suite, each recorded by the run itself; not a closing
+                  check)
   Per commit, for kind=port commits only, judged by the commit's hash or,
   failing that, by its patch-id (git patch-id --stable of the commit's own
   change, stored in the record), so that a port rebased, reworded or
@@ -112,6 +117,18 @@ the owner's checkout even before its commits arrive there. The build machine
 (Xcode, macOS) is not part of the key: every checkout here is on one
 machine.
 
+The suite fingerprint, by which only baseline-on-record judges, is the code
+fingerprint without the iOS companion app's own files as well
+(SUITE_IGNORED_PREFIXES: Companion/iTerm2Companion/, its .xcodeproj/, its
+Tests/, Companion/tools/ and Companion/docs/). The Mac app's project names none of them and
+the tests read none of them; the rest of Companion/ counts (the Mac app
+builds the CompanionCore package, and ModernTests compiles and reads files
+under Companion/Android/). Should the Mac app's project
+(iTerm2.xcodeproj/project.pbxproj) ever name iTerm2Companion,
+Companion/tools or Companion/docs, those files count again. The owner, 2026-12-28: the night's
+baseline ran because an upstream commit had changed only the companion
+app's version.
+
 status [REV] (default HEAD) prints, for REV's code, each closing check as
 passed, FAILED, not run, stalled or error, with the commit it ran on (and
 "same code" when that commit is not REV), then the lints, then the commits
@@ -139,9 +156,12 @@ stalled or error); 2 usage or environment error.
 baseline-on-record [REV] exits 0 when a whole suite passed on REV's code
 with no nullability report outside the baseline, printing the record, and
 1 when none did, so a night may skip its starting baseline (proposal 3). 2
-on error. The latest whole run on the code decides: a whole_suite or
+on error. A record is on REV's code when its suite fingerprint is REV's or
+its code fingerprint is (a record made before the suite fingerprint has
+only the latter). The latest whole run on the code decides: a whole_suite or
 combined record that ended with a verdict (pass or fail; never stalled or
-error), which counts only when the verdict is pass. A combined run whose
+error, which neither count nor cancel), which counts only when the verdict
+is pass. A combined run whose
 tests passed but whose nullability verdict failed does not count: since
 2026-12-15 the gate's whole suite fails on such a report, so a night that
 skipped its baseline would fail its first gate on a report it inherited.
@@ -163,6 +183,22 @@ file in ModernTests/, PerformanceTests/ or sources/. A per-commit lint
 checks (warning_survey, swift_interface) are never recorded by
 hand. Exit status 0 when written, 2 for a
 usage error or a refusal.
+
+record --check whole_suite --worktree CODE is the record a whole suite run
+through whole_suite.sh makes of itself (sanitizer_tests.sh, asked by
+SWIFT_MIGRATION_RECORD_WHOLE_SUITE=1), not one a person makes: the record's
+code fingerprints are those of the checkout's index (the same as a commit's
+with the same files), so that the gate's whole suite on its assembled tree,
+staged in the full-suite lane and not yet committed, counts for the commits
+that land that tree. CODE is what worktree-code printed when the run
+started; when the index no longer has that code, or the files are no
+longer the index, the verdict is error. commit is the checkout's HEAD
+(--rev, default HEAD), for a person to read.
+
+worktree-code prints the code fingerprint of the checkout's index, or
+fails (2) naming why the files are not the index: a tracked file changed
+and not staged, an untracked file in ModernTests/, PerformanceTests/ or
+sources/, or an unmerged entry.
 
 path prints the ledger's path.
 
@@ -201,6 +237,19 @@ DOCUMENT_EXTENSIONS = ('.md', '.txt')
 # first one as well.
 READ_DOCUMENTS = ('docs/swift-migration/reflective-sites.md', 'docs/swift-migration/hot-paths.md',
                   'docs/swift-migration/reserved.md')
+# The iOS companion app's own Xcode project, sources, tests, tools and
+# release notes. The
+# Mac app's project names none of them, and the tests read none of them, so
+# the suite fingerprint (the baseline's) leaves them out. The rest of
+# Companion/ counts: the Mac app builds the CompanionCore package, and
+# ModernTests compiles a file from Companion/Android/tools and reads the
+# Android golden files.
+SUITE_IGNORED_PREFIXES = ('Companion/iTerm2Companion/', 'Companion/iTerm2Companion.xcodeproj/',
+                          'Companion/iTerm2CompanionTests/', 'Companion/tools/', 'Companion/docs/')
+# If the Mac app's project ever names one of these, the paths above count
+# again, because the build could then read them.
+MAC_PROJECT = 'iTerm2.xcodeproj/project.pbxproj'
+SUITE_IGNORED_NAMES = (b'iTerm2Companion', b'Companion/tools', b'Companion/docs')
 
 TREE_CHECKS = ('combined', 'thread', 'x86_64', 'refresh')
 COMMIT_CHECKS = ('swift_lints', 'swift_ast_lints')
@@ -278,10 +327,72 @@ def resolve(root, rev):
 def code_fingerprint(root, rev):
     """The SHA-256 of rev's tree entries other than the documents, read as a
     stream from git ls-tree."""
-    digest = hashlib.sha256()
+    return digest_entries(['git', '-C', root, 'ls-tree', '-r', '-z', '--full-tree', rev], root, False,
+                          lambda entry: entry)[0]
+
+
+def fingerprints(root, rev):
+    """(code, suite code) of rev: the code fingerprint, and the suite
+    fingerprint, which also leaves out the companion app's own files unless
+    the Mac app's project names them."""
+    ignore = not mentions(root, '%s:%s' % (rev, MAC_PROJECT), SUITE_IGNORED_NAMES)
+    return digest_entries(['git', '-C', root, 'ls-tree', '-r', '-z', '--full-tree', rev], root, ignore,
+                          lambda entry: entry)
+
+
+def worktree_fingerprints(root):
+    """(code, suite code) of the checkout's index, which are those of a commit
+    with the same files, for a run that tested files not yet committed.
+    Raises LedgerError when the index is not what a build or a test sees:
+    a tracked file changed and not staged, an untracked file where the build
+    compiles every file, or an unmerged entry."""
+    top = git(root, 'rev-parse', '--show-toplevel').strip()
+    problems = ['changed and not staged %s' % path
+                for path in git(top, 'diff', '--name-only', '-z').split('\0') if path]
+    problems += [p for p in dirty(top) if p.startswith('untracked ')]
+    if problems:
+        raise LedgerError('the files in %s are not its index: %s' % (top, ', '.join(problems[:10])))
+
+    def as_tree_entry(entry):
+        # git ls-files -s prints "mode object stage\tpath"; git ls-tree
+        # prints "mode type object\tpath", the form the fingerprint hashes.
+        meta, tab, path = entry.partition(b'\t')
+        mode, obj, stage = meta.split(b' ')
+        if stage != b'0':
+            raise LedgerError('%s has an unmerged entry: %s' % (top, path.decode('utf-8', 'replace')))
+        kind = b'commit' if mode == b'160000' else b'blob'
+        return b'%s %s %s\t%s' % (mode, kind, obj, path)
+    ignore = not mentions(top, ':%s' % MAC_PROJECT, SUITE_IGNORED_NAMES)
+    return digest_entries(['git', '-C', top, 'ls-files', '-s', '-z'], top, ignore, as_tree_entry)
+
+
+def mentions(root, blob, names):
+    """Whether the blob git names by blob (absent counts as not) holds any
+    of names, read as a stream."""
     env = dict(os.environ, GIT_OPTIONAL_LOCKS='0')
-    with subprocess.Popen(['git', '-C', root, 'ls-tree', '-r', '-z', '--full-tree', rev],
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env) as proc:
+    longest = max(len(n) for n in names)
+    with subprocess.Popen(['git', '-C', root, 'cat-file', 'blob', blob], stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, env=env) as proc:
+        tail = b''
+        found = False
+        while not found:
+            chunk = proc.stdout.read(1 << 16)
+            if not chunk:
+                break
+            window = tail + chunk
+            found = any(n in window for n in names)
+            tail = window[-longest:]
+        proc.stdout.close()
+    return found
+
+
+def digest_entries(argv, root, ignore_companion, to_tree_entry):
+    """(code, suite code): the SHA-256 of the tree entries argv prints, other
+    than the documents, and the same without the companion app's own files
+    when ignore_companion. Read as a stream."""
+    code, suite = hashlib.sha256(), hashlib.sha256()
+    env = dict(os.environ, GIT_OPTIONAL_LOCKS='0')
+    with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env) as proc:
         pending = b''
         while True:
             chunk = proc.stdout.read(1 << 16)
@@ -291,15 +402,20 @@ def code_fingerprint(root, rev):
             entries = pending.split(b'\0')
             pending = entries.pop()
             for entry in entries:
-                _, _, path = entry.partition(b'\t')
-                if not is_document(path.decode('utf-8', 'surrogateescape')):
-                    digest.update(entry + b'\0')
+                entry = to_tree_entry(entry)
+                _, _, raw = entry.partition(b'\t')
+                path = raw.decode('utf-8', 'surrogateescape')
+                if is_document(path):
+                    continue
+                code.update(entry + b'\0')
+                if not (ignore_companion and path.startswith(SUITE_IGNORED_PREFIXES)):
+                    suite.update(entry + b'\0')
         err = proc.stderr.read()
     if proc.returncode != 0:
-        raise LedgerError('git ls-tree %s failed in %s: %s' % (rev, root, err.decode(errors='replace').strip()))
+        raise LedgerError('%s failed in %s: %s' % (' '.join(argv[3:]), root, err.decode(errors='replace').strip()))
     if pending:
-        raise LedgerError('git ls-tree %s ended in the middle of an entry' % rev)
-    return digest.hexdigest()
+        raise LedgerError('%s ended in the middle of an entry' % ' '.join(argv[3:]))
+    return code.hexdigest(), suite.hexdigest()
 
 
 # The directories where Xcode compiles every file, tracked or not
@@ -349,7 +465,11 @@ def record_moment(record):
 
 
 def make_record(root, check, verdict, rev='HEAD', rev_range=None, counts=None, started=None, ended=None,
-                log=None, run_dir=None, source='closing_checks.py', note=None, seconds=None):
+                log=None, run_dir=None, source='closing_checks.py', note=None, seconds=None, worktree=None):
+    """A record of check on rev, or, with worktree (a whole suite only), on
+    the checkout's index: worktree is the code worktree-code printed when
+    the run started, and when the index no longer has that code the verdict
+    becomes error."""
     if check not in CHECKS:
         raise LedgerError('unknown check %r; the checks are %s' % (check, ', '.join(CHECKS)))
     if verdict not in VERDICTS:
@@ -372,9 +492,26 @@ def make_record(root, check, verdict, rev='HEAD', rev_range=None, counts=None, s
         rev_range = '%s..%s' % (a, b)
         commit = b
     ended = ended or now_iso()
+    tree = git(root, 'rev-parse', '%s^{tree}' % commit).strip()
+    if worktree is None:
+        code, suite_code = fingerprints(root, commit)
+    else:
+        if check != 'whole_suite':
+            raise LedgerError('only a whole suite is recorded by the content of a checkout\'s index')
+        try:
+            code, suite_code = worktree_fingerprints(root)
+        except LedgerError as e:
+            code, suite_code = worktree, None
+            verdict, note = 'error', 'the checkout changed while the suite ran: %s' % e
+        if code != worktree:
+            code, suite_code = worktree, None
+            verdict, note = 'error', 'the checkout\'s index changed while the suite ran'
+        if verdict != 'error' and code != fingerprints(root, commit)[0]:
+            # The files tested are not a commit's tree.
+            tree = None
+            note = note or 'the checkout\'s index, with changes not committed on top of the commit'
     record = {'ended_epoch': moment(ended), 'v': FORMAT, 'check': check, 'verdict': verdict, 'commit': commit,
-              'tree': git(root, 'rev-parse', '%s^{tree}' % commit).strip(),
-              'code': code_fingerprint(root, commit),
+              'tree': tree, 'code': code, 'suite_code': suite_code,
               'subject': git(root, 'log', '-1', '--format=%s', commit).strip(),
               'rev_range': rev_range, 'counts': dict(counts or {}), 'started': started or ended, 'ended': ended,
               'seconds': seconds, 'checkout': os.path.realpath(root), 'log': log, 'run_dir': run_dir,
@@ -559,10 +696,13 @@ class Index:
         self.by_code = {}
         self.by_commit = {}
         self.by_patch = {}
+        self.by_suite_code = {}
         for r in records:
             check = r.get('check')
             if check in TREE_CHECKS or check == 'whole_suite':
                 self.by_code.setdefault((check, r.get('code')), []).append(r)
+                if r.get('suite_code'):
+                    self.by_suite_code.setdefault((check, r['suite_code']), []).append(r)
             elif check in COMMIT_CHECKS:
                 self.by_commit.setdefault((check, r.get('commit')), []).append(r)
                 if r.get('patch_id'):
@@ -595,15 +735,19 @@ class Index:
                 records += [r for r in self.by_patch.get((check, pid), []) if r.get('commit') != commit.sha]
         return self.decide(records)
 
-    def baseline(self, code):
-        """The record showing a whole suite passed on code with no nullability report outside the baseline, or
-        None. The latest whole_suite or combined record that ended with a verdict (pass or fail, never stalled or
-        error) decides, and counts only when its verdict is pass: a combined run whose tests passed but whose
-        nullability verdict failed would leave the next gate's whole suite failing on what it inherited. A later
-        failure cancels an earlier pass."""
+    def baseline(self, code, suite_code=None):
+        """The record showing a whole suite passed on the same code with no nullability report outside the
+        baseline, or None. A record is on the same code when its suite code is suite_code or its code is code (the
+        same code always has the same suite code, and a record made before the suite fingerprint has only its
+        code). The latest whole_suite or combined
+        record that ended with a verdict (pass or fail, never stalled or error) decides, and counts only when its
+        verdict is pass: a combined run whose tests passed but whose nullability verdict failed would leave the
+        next gate's whole suite failing on what it inherited. A later failure cancels an earlier pass."""
         runs = []
         for check in ('whole_suite', 'combined'):
-            for i, r in enumerate(self.by_code.get((check, code), [])):
+            same = list(self.by_code.get((check, code), []))
+            same += [r for r in self.by_suite_code.get((check, suite_code), []) if r.get('code') != code]
+            for i, r in enumerate(same):
                 if r.get('verdict') not in ('pass', 'fail'):
                     continue
                 passed = r.get('verdict') == 'pass'
@@ -793,6 +937,9 @@ def main(argv):
     sp.add_argument('--tests-verdict', choices=('pass', 'fail'))
     sp.add_argument('--run-dir')
     sp.add_argument('--note')
+    sp.add_argument('--worktree', metavar='CODE', help='a whole suite run on the checkout\'s index, whose code '
+                    'worktree-code printed when the run started')
+    sub.add_parser('worktree-code')
     sub.add_parser('path')
     try:
         args = parser.parse_args(argv)
@@ -817,10 +964,17 @@ def main(argv):
                       'checkout; run closing_checks.py --only %s, which checks that and records the result'
                       % (args.check, args.check), file=sys.stderr)
                 return EXIT_USAGE
-            if args.rev is None:
+            if args.worktree is not None and args.check != 'whole_suite':
+                print('error: --worktree records a whole suite only', file=sys.stderr)
+                return EXIT_USAGE
+            if args.worktree is not None:
+                # The run's own record (sanitizer_tests.sh): the code is the
+                # index's, checked against the code at the run's start.
+                args.rev = args.rev or 'HEAD'
+            elif args.rev is None:
                 print('error: --rev must name the commit the check ran on', file=sys.stderr)
                 return EXIT_USAGE
-            if args.check == 'whole_suite':
+            if args.check == 'whole_suite' and args.worktree is None:
                 head = resolve(root, 'HEAD')
                 if resolve(root, args.rev) != head:
                     print('error: a whole_suite record is made in the checkout that ran it, right after it '
@@ -855,10 +1009,15 @@ def main(argv):
                 counts['exit_status'] = args.exit_status
             record = make_record(root, args.check, verdict, rev=args.rev, rev_range=args.rev_range, counts=counts,
                                  started=parse_time(args.started), ended=parse_time(args.ended),
-                                 log=os.path.abspath(args.log), run_dir=args.run_dir, source='by hand',
-                                 note=args.note)
+                                 log=os.path.abspath(args.log), run_dir=args.run_dir,
+                                 source='by hand' if args.worktree is None else 'whole_suite.sh', note=args.note,
+                                 worktree=args.worktree)
             append(path, record)
-            print('recorded %s %s on %s in %s' % (args.check, verdict, record['commit'][:10], path))
+            print('recorded %s %s on %s in %s%s' % (args.check, record['verdict'], record['commit'][:10], path,
+                                                    ' (%s)' % record['note'] if record.get('note') else ''))
+            return 0
+        if args.command == 'worktree-code':
+            print(worktree_fingerprints(root)[0])
             return 0
         bad = []
         index = Index(read_records(path, bad=bad))
@@ -870,7 +1029,7 @@ def main(argv):
             if head is None:
                 print('error: %s names no commit' % args.rev, file=sys.stderr)
                 return EXIT_USAGE
-            found = index.baseline(code_fingerprint(root, head))
+            found = index.baseline(*fingerprints(root, head))
             if found is None:
                 print('no plain whole suite has passed on the code of %s: run the baseline' % head[:10])
                 return 1

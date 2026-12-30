@@ -166,15 +166,15 @@
 #                  nullability + integer + tsan in one go?", and to one run of
 #                  the normal suite that also carries the nullability and
 #                  integer checks plus one thread run: "Yes, please do". The
-#                  build is the test plan's normal configuration, exactly as
-#                  tools/run_tests.expect builds the plain whole suite
-#                  (whole_suite.sh runs the nullability mode since
-#                  2026-12-15): the plan's address sanitizer is on, given as
-#                  -enableAddressSanitizer YES and ENABLE_ADDRESS_SANITIZER=YES
-#                  on both steps (build-for-testing does not take it from
-#                  the plan: a build on 2026-11-26 without them linked no
-#                  ASan runtime), with the plan's ASAN_OPTIONS and its other
-#                  settings. Added on top, as
+#                  build is the test plan's normal configuration with the
+#                  address sanitizer on, as tools/run_tests.expect -asan
+#                  builds it (the plan itself has left the address sanitizer
+#                  off since 2026-12-29; whole_suite.sh runs the nullability
+#                  mode since 2026-12-15), given as -enableAddressSanitizer
+#                  YES and ENABLE_ADDRESS_SANITIZER=YES on both steps
+#                  (build-for-testing does not take it from the plan: a
+#                  build on 2026-11-26 without them linked no ASan runtime),
+#                  with the plan's ASAN_OPTIONS and its other settings. Added on top, as
 #                  OTHER_CFLAGS and OTHER_LDFLAGS, both UBSan groups,
 #                  -fsanitize=nullability,<the integer group>, with
 #                  -fsanitize-recover for both: nothing aborts on a UBSan
@@ -310,6 +310,12 @@
 #   Environment:
 #     SIGNED=1      Build signed, as for tools/run_tests.expect. The default is
 #                   unsigned, also as for tools/run_tests.expect.
+#     SWIFT_MIGRATION_RECORD_WHOLE_SUITE=1
+#                   Set by whole_suite.sh: a nullability whole suite (no TEST
+#                   names, no --skip, no --collect) records its result in the
+#                   closing checks' ledger by the content of the checkout's
+#                   index (closing_ledger.py record --worktree), unless the
+#                   checkout's files are not its index.
 #
 # Examples:
 #   tools/swift_migration/sanitizer_tests.sh nullability --probe ModernTests/SanitizerProbeTests
@@ -334,6 +340,11 @@
 #                                               and the code database are left
 #                                               alone. Each directory is a full
 #                                               build of the app and its tests.
+#   tmp/sanitizers/<mode>/Build/built-tree.json The tree the last build compiled,
+#                                               by content (built_tree.py), for
+#                                               gate_lints.py; absent after a
+#                                               build that failed and after a
+#                                               --no-build run.
 #   tmp/sanitizers/runs/<mode>-<time>/build.log The xcodebuild build output.
 #   tmp/sanitizers/runs/<mode>-<time>/test.log  The xcodebuild test output, the
 #                                               format test_timing.py reads.
@@ -387,12 +398,13 @@
 # thread, ENABLE_THREAD_SANITIZER=YES has Xcode compile and link with
 # -fsanitize=thread. The script checks that the app links the runtime.
 #
-# The address sanitizer, which the ModernTests test plan enables, is off in
+# The address sanitizer, which the ModernTests test plan leaves off, is off in
 # every mode but combined (it cannot be combined with the thread sanitizer,
 # and the single-sanitizer modes are cheaper and their reports clearer
-# without it). For combined, the runtime is the ASan runtime the test plan
-# links, with the UBSan handlers in it; -fsanitize=<groups> is still added
-# to OTHER_LDFLAGS, for the targets the plan's setting may not reach.
+# without it). For combined, the runtime is the ASan runtime that
+# -enableAddressSanitizer YES links, with the UBSan handlers in it;
+# -fsanitize=<groups> is still added to OTHER_LDFLAGS, for the targets that
+# setting may not reach.
 #
 # Reading the results: tools/swift_migration/sanitizer_summary.py groups
 # reports by kind and source location and separates the migration's scope
@@ -633,7 +645,7 @@ fi
 
 # What is in force, stated on the console and at the top of summary.txt.
 if [ "$MODE" = combined ]; then
-    IN_FORCE="Address sanitizer: on, as the ModernTests test plan has it for tools/run_tests.expect (-enableAddressSanitizer YES, the plan's ASAN_OPTIONS); a report ends its test host and fails its test, as in the plain suite. Its report goes to reports/ (the runtimes share log_path) and is listed apart."
+    IN_FORCE="Address sanitizer: on, as tools/run_tests.expect -asan has it (-enableAddressSanitizer YES, the plan's ASAN_OPTIONS); a report ends its test host and fails its test, as in the plain suite. Its report goes to reports/ (the runtimes share log_path) and is listed apart."
     IN_FORCE+=$'\n'"Ignore list (C, Objective-C, C++ compiles; the nullability and integer groups only, the address sanitizer instruments every file): $IGNORELIST (the $(san_count_entries "$SAN_IGNORELIST") entries of $SAN_IGNORELIST under one section)."
     IN_FORCE+=$'\n'"UBSan groups: -fsanitize=$SAN_COMBINED_GROUPS, recovering: nothing aborts on a UBSan report, in a whole suite or a targeted run."
     IN_FORCE+=$'\n'"Suppressions: $SAN_NULLABILITY_SUPPRESSIONS ($(san_count_entries "$SAN_NULLABILITY_SUPPRESSIONS") entries)."
@@ -716,8 +728,9 @@ case "$MODE" in
         RUNTIME=none
         ;;
     combined)
-        # The address sanitizer comes from the test plan (and links its
-        # runtime, which holds the UBSan handlers too); the groups are added.
+        # The address sanitizer comes from -enableAddressSanitizer YES (and
+        # links its runtime, which holds the UBSan handlers too); the groups
+        # are added.
         CFLAGS+=" -fsanitize=$SAN_COMBINED_GROUPS -fsanitize-recover=$SAN_COMBINED_GROUPS"
         LDFLAGS+=" -fsanitize=$SAN_COMBINED_GROUPS"
         RUNTIME=asan
@@ -891,6 +904,47 @@ combined_verdicts() {
         "${integer_count:-?}" "${combined%% *}" > "$RUN_DIR/verdicts.txt"
 }
 
+# The record of the tree the build compiled (built_tree.py), which
+# gate_lints.py reads: removed before anything is built, and written only
+# after a build that succeeded with the tree unchanged. A --no-build run's
+# test step may compile, and its status does not say whether that
+# compile succeeded, so such a run leaves no record. A tree whose state
+# cannot be read (not a git checkout) leaves none either.
+python3 -B "$SAN_HERE/built_tree.py" begin --root "$SAN_ROOT" "$BUILD_DIR/Build" || true
+
+# A nullability whole suite started by whole_suite.sh, which sets
+# SWIFT_MIGRATION_RECORD_WHOLE_SUITE=1, records its result in the closing
+# checks' ledger (closing_ledger.py record --worktree), so that a later
+# session may skip its starting baseline on the same code. The code is that
+# of the checkout's index, taken here, before the build, and checked again
+# when the record is made: a change while the run went on makes the record
+# an error, which counts for nothing. Nothing is recorded for a checkout
+# whose files are not its index, for a run that did not build first, or for
+# anything but the whole suite with no test names, no --skip and no
+# --collect.
+LEDGER_CODE=""
+LEDGER_STARTED=""
+if [ "${SWIFT_MIGRATION_RECORD_WHOLE_SUITE:-}" = 1 ] && [ "$MODE" = nullability ] && [ ${#TESTS[@]} -eq 0 ] \
+        && [ ${#SKIPS[@]} -eq 0 ] && [ "$COLLECT" = NO ] && [ "$DO_BUILD" = YES ] && [ "$DO_TEST" = YES ]; then
+    if LEDGER_CODE=$(python3 -B "$SAN_HERE/closing_ledger.py" --root "$SAN_ROOT" worktree-code); then
+        LEDGER_STARTED=$(date +%Y-%m-%dT%H:%M:%S)
+    else
+        LEDGER_CODE=""
+        echo "warning: this whole suite's result will not be recorded in the closing checks' ledger (above)" >&2
+    fi
+fi
+# Records the run's exit status $1 in the ledger when the run is to be
+# recorded; a failure to record is reported and changes no exit status.
+record_whole_suite() {
+    [ -n "$LEDGER_CODE" ] || return 0
+    local executed
+    executed=$(sed -n 's/^Tests executed: \([0-9][0-9]*\) .*/\1/p' "$RUN_DIR/summary.txt" 2>/dev/null | head -1)
+    python3 -B "$SAN_HERE/closing_ledger.py" --root "$SAN_ROOT" record --check whole_suite --exit-status "$1" \
+        --log "$RUN_DIR/summary.txt" --run-dir "$RUN_DIR" --started "$LEDGER_STARTED" --worktree "$LEDGER_CODE" \
+        ${executed:+--tests-executed "$executed"} \
+        || echo "warning: this whole suite's result was not recorded in the closing checks' ledger" >&2
+}
+
 if [ "$DO_BUILD" = YES ]; then
     san_prepare_catalog
     echo "Building for testing (log: $RUN_DIR/build.log)..."
@@ -902,6 +956,7 @@ if [ "$DO_BUILD" = YES ]; then
         grep -E "error: " "$RUN_DIR/build.log" | head -20 >&2
         exit $STATUS
     fi
+    python3 -B "$SAN_HERE/built_tree.py" end --root "$SAN_ROOT" "$BUILD_DIR/Build" || true
 fi
 
 HOST="$BUILD_DIR/Build/Development/iTerm2.app"
@@ -946,6 +1001,7 @@ if [ "$STATUS" -eq 124 ] && [ -f "$RUN_DIR/stall/stall.txt" ]; then
       echo "The sanitizer summary was not made. The reports written before the stall are in $REPORTS:"
       echo "  python3 -B tools/swift_migration/sanitizer_summary.py $REPORTS"; } > "$RUN_DIR/summary.txt"
     echo "error: the test step stalled and was stopped by the watchdog (status 124); see $RUN_DIR/summary.txt and $RUN_DIR/stall/" >&2
+    record_whole_suite 124
     exit 124
 fi
 
@@ -1006,4 +1062,5 @@ fi
 if [ "$STATUS" -eq 0 ] && [ "$SUMMARY_STATUS" -ne 0 ]; then
     STATUS=1
 fi
+record_whole_suite "$STATUS"
 exit $STATUS

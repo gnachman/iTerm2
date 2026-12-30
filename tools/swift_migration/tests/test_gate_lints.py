@@ -106,19 +106,154 @@ class GateLintsTests(unittest.TestCase):
         self.assertIn('--not-a-port', self.args('swift_lints.py'))
         self.assertIn('--not-a-port', self.args('swift_ast_lints.py'))
 
-    def test_a_build_older_than_a_staged_file_is_warned_about(self):
-        build = os.path.join(self.lane, 'tmp', 'sanitizers', 'nullability', 'Build')
-        os.makedirs(build)
-        os.utime(build, (1000000000, 1000000000))
-        with open(os.path.join(self.lane, 'New.swift'), 'w') as f:
-            f.write('let x = 1\n')
+    def write(self, path, text):
+        os.makedirs(os.path.dirname(os.path.join(self.lane, path)) or self.lane, exist_ok=True)
+        with open(os.path.join(self.lane, path), 'w') as f:
+            f.write(text)
+
+    def build_dir(self):
+        return os.path.join(self.lane, 'tmp', 'sanitizers', 'nullability', 'Build')
+
+    def record_build(self, change_during_build=None):
+        """Records the lane's tree in its nullability build as sanitizer_tests.sh does around a build that
+        succeeds; change_during_build, when given, runs between the two steps. Returns end's output."""
+        tool = os.path.join(os.path.dirname(HERE), 'built_tree.py')
+        for step in ('begin', 'end'):
+            p = subprocess.run([sys.executable, '-B', tool, step, '--root', self.lane, self.build_dir()],
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
+            self.assertEqual(p.returncode, 0, p.stdout)
+            if step == 'begin' and change_during_build:
+                change_during_build()
+        return p.stdout
+
+    def assert_stale_build_error(self, out, status, *named):
+        """The run ends in ERROR, without running the type-aware lint, naming why and what to run first."""
+        self.assertEqual(status, 2, out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: ERROR'), out)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, 'swift_ast_lints.py.args')), out)
+        self.assertTrue(os.path.exists(os.path.join(self.tmp, 'swift_lints.py.args')), out)
+        self.assertIn('tools/run_tests.expect -nullability', out)
+        self.assertIn('swift_ast_lints.py: not run', out)
+        for text in named:
+            self.assertIn(text, out)
+
+    def test_a_build_made_before_the_change_is_an_error_and_its_lint_does_not_run(self):
+        # The night of 2026-12-28: the gate lane's build predated the port, so the type-aware lint, reading the
+        # ported class's Objective-C declaration from that build, gave findings that were not there.
+        self.record_build()
+        self.write('New.swift', 'let x = 1\n')
         self.git(self.lane, 'add', 'New.swift')
+        findings = ast_report(findings=[('New.swift', 1)])
+        status, out = self.run_script(STUB_AST_STATUS='1', STUB_AST_OUT=findings)
+        self.assert_stale_build_error(out, status, self.build_dir(), 'New.swift')
+        self.assertNotIn('integer-init-nonliteral', out)
+
+    def test_a_build_of_a_tree_without_a_header_is_an_error(self):
+        # A reviewer's lane of the same night: its build was made while another port had deleted a header, which
+        # the lane's tree has again, so the lint's compile could not find it.
+        self.write('sources/Foo.h', '@interface Foo : NSObject\n@end\n')
+        self.git(self.lane, 'add', 'sources/Foo.h')
+        self.git(self.lane, 'commit', '-q', '-m', 'Foo')
+        self.write('New.swift', 'let x = 1\n')
+        self.git(self.lane, 'add', 'New.swift')
+        os.remove(os.path.join(self.lane, 'sources', 'Foo.h'))
+        self.record_build()
+        self.git(self.lane, 'checkout', '--', 'sources/Foo.h')
+        status, out = self.run_script()
+        self.assert_stale_build_error(out, status, 'sources/Foo.h')
+
+    def test_a_header_changed_since_the_build_is_an_error(self):
+        self.write('New.swift', 'let x = 1\n')
+        self.write('sources/Foo.h', '@interface Foo : NSObject\n@end\n')
+        self.git(self.lane, 'add', 'New.swift', 'sources/Foo.h')
+        self.record_build()
+        self.write('sources/Foo.h', '@interface Foo : NSObject\n@property (nonatomic) int x;\n@end\n')
+        status, out = self.run_script()
+        self.assert_stale_build_error(out, status, 'sources/Foo.h')
+
+    def test_a_commit_since_the_build_that_changes_a_header_is_an_error(self):
+        # A gate retried after master moved: the lane keeps its ignored build, and its record, across the reset,
+        # but the new HEAD changed a header that build compiled.
+        self.write('sources/Foo.h', '@interface Foo : NSObject\n@end\n')
+        self.git(self.lane, 'add', 'sources/Foo.h')
+        self.git(self.lane, 'commit', '-q', '-m', 'Foo')
+        self.write('New.swift', 'let x = 1\n')
+        self.git(self.lane, 'add', 'New.swift')
+        self.record_build()
+        self.write('sources/Foo.h', '@interface Foo : NSObject\n@property (nonatomic) int x;\n@end\n')
+        self.git(self.lane, 'commit', '-q', '-m', 'Foo gains x', '--', 'sources/Foo.h')
+        status, out = self.run_script()
+        self.assert_stale_build_error(out, status, 'sources/Foo.h')
+
+    def test_a_build_of_this_tree_is_used_whatever_the_times(self):
+        # Which tree a build compiled is decided by content: the build directory's times and the staged files'
+        # times play no part.
+        self.write('New.swift', 'let x = 1\n')
+        self.git(self.lane, 'add', 'New.swift')
+        self.record_build()
+        for entry in [self.build_dir()] + [e.path for e in os.scandir(self.build_dir())]:
+            os.utime(entry, (1000000000, 1000000000))
+        os.utime(os.path.join(self.lane, 'New.swift'), (4000000000, 4000000000))
         status, out = self.run_script()
         self.assertEqual(status, 0, out)
-        self.assertIn('warning: the build directory %s is older than the staged file New.swift' % build, out)
-        os.utime(build, None)
-        status, out = self.run_script()
         self.assertNotIn('warning:', out)
+        args = self.args('swift_ast_lints.py')
+        self.assertEqual(args[args.index('--build-dir') + 1], self.build_dir())
+        self.assertTrue(out.rstrip().endswith('Gate lints: PASS'), out)
+
+    def test_a_change_to_a_file_the_build_does_not_read_keeps_the_build(self):
+        self.write('New.swift', 'let x = 1\n')
+        self.git(self.lane, 'add', 'New.swift')
+        self.record_build()
+        self.write('docs/swift-migration/units/New.md', '# New\n')
+        self.git(self.lane, 'add', 'docs/swift-migration/units/New.md')
+        status, out = self.run_script()
+        self.assertEqual(status, 0, out)
+        self.assertTrue(out.rstrip().endswith('Gate lints: PASS'), out)
+
+    def test_a_build_with_no_record_is_an_error(self):
+        # A build made before records existed, or one whose last build failed or was interrupted.
+        self.write('New.swift', 'let x = 1\n')
+        self.git(self.lane, 'add', 'New.swift')
+        os.makedirs(self.build_dir())
+        status, out = self.run_script()
+        self.assert_stale_build_error(out, status, 'no record')
+
+    def test_a_lane_without_a_build_is_an_error_when_swift_is_staged(self):
+        # The type-aware lint would read the main checkout's build, which is of another tree.
+        self.write('New.swift', 'let x = 1\n')
+        self.git(self.lane, 'add', 'New.swift')
+        status, out = self.run_script()
+        self.assert_stale_build_error(out, status, 'has no nullability build of its own')
+
+    def test_a_tree_changed_during_the_build_leaves_no_record(self):
+        self.write('New.swift', 'let x = 1\n')
+        self.git(self.lane, 'add', 'New.swift')
+        out = self.record_build(change_during_build=lambda: self.write('New.swift', 'let x = 2\n'))
+        self.assertIn('the tree changed during the build', out)
+        self.assertFalse(os.path.exists(os.path.join(self.build_dir(), 'built-tree.json')))
+        status, out = self.run_script()
+        self.assert_stale_build_error(out, status, 'no record')
+
+    def test_a_record_survives_a_commit_of_the_tree_it_was_made_from(self):
+        # A lane whose HEAD moved to a commit holding part of the built change still has the content the build
+        # compiled, so the build still fits; a file added since does not.
+        self.write('Old.swift', 'let y = 1\n')
+        self.git(self.lane, 'add', 'Old.swift')
+        self.git(self.lane, 'commit', '-q', '-m', 'Old')
+        self.write('New.swift', 'let x = 1\n')
+        self.write('Old.swift', 'let y = 2\n')
+        self.git(self.lane, 'add', 'New.swift', 'Old.swift')
+        self.record_build()
+        self.git(self.lane, 'commit', '-q', '-m', 'New', '--', 'New.swift')
+        status, out = self.run_script()
+        self.assertEqual(status, 0, out)
+        for name in ('swift_lints.py.args', 'swift_ast_lints.py.args'):
+            os.remove(os.path.join(self.tmp, name))
+        self.write('Other.swift', 'let z = 1\n')
+        self.git(self.lane, 'add', 'Other.swift')
+        status, out = self.run_script()
+        self.assert_stale_build_error(out, status, 'Other.swift')
 
     def test_the_trailers_of_every_message_make_one_message(self):
         first = self.message('a.txt', 'Port Foo to Swift\n\nBody.\n\nSwift-Port: Foo kind=port\n')

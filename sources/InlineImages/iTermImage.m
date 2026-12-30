@@ -43,6 +43,12 @@ static const CGFloat kMaxDimension = 10000;
     return image;
 }
 
++ (instancetype)imageWithNativeImage:(NSImage *)nativeImage pixelSize:(NSSize)pixelSize {
+    iTermImage *image = [self imageWithNativeImage:nativeImage];
+    image.size = pixelSize;
+    return image;
+}
+
 + (instancetype)imageWithCompressedData:(NSData *)compressedData {
     char *bytes = (char *)compressedData.bytes;
     if (compressedData.length > 2 &&

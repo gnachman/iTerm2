@@ -162,7 +162,7 @@ final class AppModel {
     }
 
     var phase: Phase = .launch
-    var selectedTab: AppTab = .chats {
+    var selectedTab: AppTab = .sessions {
         didSet {
             guard oldValue != selectedTab else { return }
             // A TabView keeps both tabs' bars mounted and does NOT fire the hidden
@@ -1526,13 +1526,13 @@ final class AppModel {
         // createChat against the just-unpaired Mac.
         pendingChatResolution.values.forEach { $0.cancel() }
         pendingChatResolution = [:]
-        // Cancel dictation directly: setting selectedTab = .chats below is a no-op
-        // (and skips its tab-change side effect) when already on .chats, which
+        // Cancel dictation directly: setting selectedTab = .sessions below is a no-op
+        // (and skips its tab-change side effect) when already on .sessions, which
         // would leave the mic recording through the teardown transition.
         dictation.cancelActive()
         navigationPath = []
         sessionsPath = []
-        selectedTab = .chats
+        selectedTab = .sessions
         pairingError = nil
         phase = .scanning
     }
@@ -1644,7 +1644,7 @@ final class AppModel {
                                             : Self.firstPairHandshakeTimeout,
                                         requireConfirmation: !isReconnect)
                     showReconnectProblem(for: nil)
-                    pairingStatus = "Loading chats"
+                    pairingStatus = "Loading…"
                     companionLog("Pairing succeeded; loading home")
                     try await loadHome()
                     companionLog(phase == .home ? "Home loaded" : "Pairing finished without loading home (phase: \(phase))")
@@ -2247,11 +2247,10 @@ final class AppModel {
         try await refreshLists()
         navigationPath = []
         if phase != .home {
-            // Arriving from pairing (not a pull-to-refresh): start clean. Land on
-            // Sessions rather than Chats when AI is off, so the user opens on a
-            // useful tab instead of the disabled chat surface.
+            // Arriving from pairing (not a pull-to-refresh): start clean on the
+            // Sessions tab, which works whether or not AI is on.
             sessionsPath = []
-            selectedTab = aiAvailable ? .chats : .sessions
+            selectedTab = .sessions
         }
         phase = .home
         // A reply-notification tap during launch was deferred (the nav paths
@@ -2781,6 +2780,21 @@ final class AppModel {
         guard !didRevealSessionKeyboard else { return }
         didRevealSessionKeyboard = true
         UserDefaults.standard.set(true, forKey: Self.revealedSessionKeyboardKey)
+    }
+
+    private static let sessionComposerCorrectsTextKey = "SessionComposerCorrectsText"
+
+    /// Whether the session composer autocorrects and spell-checks while typing. Off by
+    /// default because the composer usually holds shell commands or code; a toggle in
+    /// the composer's bar turns it on for prose (such as a message to an agent).
+    /// Persisted so the choice sticks across launches.
+    private(set) var sessionComposerCorrectsText =
+        UserDefaults.standard.bool(forKey: AppModel.sessionComposerCorrectsTextKey)
+
+    func setSessionComposerCorrectsText(_ value: Bool) {
+        guard value != sessionComposerCorrectsText else { return }
+        sessionComposerCorrectsText = value
+        UserDefaults.standard.set(value, forKey: Self.sessionComposerCorrectsTextKey)
     }
 
     /// Sessions the user chose "Not Now" for this app run, so a decline isn't re-asked

@@ -126,6 +126,8 @@
 @property(nonatomic, readonly) BOOL shouldShowToolbelt;
 @property(nonatomic, readonly) NSArray *tabs;
 @property(nonatomic, readonly) BOOL windowIsResizing;
+// YES between the start and end of a live resize, such as dragging the window's edge.
+@property(nonatomic, readonly) BOOL liveResizing;
 @property(nonatomic, readonly) BOOL closing;
 // When YES, the window’s layout is frozen (no adding/closing/reordering/moving
 // of tabs or panes). See -[PseudoTerminal toggleLayoutLocked:].
@@ -263,6 +265,9 @@
 // Fit the window to exactly fit a tab of the given size. Returns true if the
 // window was resized.
 - (BOOL)fitWindowToTabSize:(NSSize)tabSize;
+// The frame -fitWindowToTabSize: would give the window, or all NaN if it can't fit the window to a
+// tab. Not purely a query: in full screen it fits the tabs to the window instead.
+- (NSRect)frameFittingWindowToTabSize:(NSSize)tabSize;
 - (void)lazyFitWindowToTabSize:(NSSize)tabSize cellSize:(NSSize)cellSize;
 
 // Return the index of a tab or NSNotFound.

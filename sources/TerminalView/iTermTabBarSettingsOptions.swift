@@ -52,8 +52,8 @@ final class TabBarSettingsOptions: NSObject {
             return iTermAdvancedSettingsModel.customTabBarFontSize()
         case .attachedToTitleBar:
             return attachedToTitleBar(preferredStyle: preferredStyle, tabPosition: tabPosition)
-        case .htmlTabTitles:
-            return iTermPreferences.bool(forKey: kPreferenceKeyHTMLTabTitles)
+        case .htmlTitleMode:
+            return iTermPreferences.tabTitleHTMLMode.rawValue
         case .minimalNonSelectedColoredTabAlpha:
             return iTermAdvancedSettingsModel.minimalDeslectedColoredTabAlpha()
         case .lightModeInactiveTabDarkness:

@@ -38,19 +38,6 @@ final class TmuxScrolledLinesTracker: NSObject {
     private var lastScreenTop: Int64 = 0
     private var lastWidth: Int32 = 0
 
-    // A count tmux reported for a size the pane will be resized to, as when a pane zoomed in tmux
-    // is loaded at its unzoomed size and then zoomed. Growing to that size brings back as many
-    // lines as fit, as when the count is unknown, which gives tmux's screen when tmux's screen
-    // has something on its last row. The count is taken after that resize, if nothing scrolled
-    // first.
-    private struct PendingCount {
-        var count: Int
-        var screenTop: Int64
-        var width: Int32
-        var height: Int32
-    }
-    private var pending: PendingCount?
-
     // tmux's scroll-on-clear option for this pane. tmux before 3.3 has no option and behaves
     // as though it were on, which is also the default.
     @objc var scrollOnClear = true
@@ -63,17 +50,13 @@ final class TmuxScrolledLinesTracker: NSObject {
     // Takes the value tmux gives for #{history_scrolled} when attaching, a count for tmux's main
     // screen at `tmuxSize`, as of the screen top iTerm2 has after loading the pane at
     // `loadedSize`. tmux versions without the format give nothing, and then the count is unknown.
-    // So is a count for another size, except that a pane zoomed in tmux is loaded at its unzoomed
-    // size and zoomed afterwards: its count is kept until then (see PendingCount). It is only
-    // kept when tmux's pane is at least as large, so that any line tmux scrolls before the zoom
-    // also scrolls in iTerm2 and drops it.
-    @objc(setCountFromFormatValue:screenTop:loadedSize:tmuxSize:zoomed:)
+    // So is a count for another size. A pane zoomed in tmux is loaded at its zoomed size even
+    // though its window opens unzoomed, so its count is for the loaded size.
+    @objc(setCountFromFormatValue:screenTop:loadedSize:tmuxSize:)
     func setCount(fromFormatValue value: String?,
                   screenTop: Int64,
                   loadedSize: VT100GridSize,
-                  tmuxSize: VT100GridSize,
-                  zoomed: Bool) {
-        pending = nil
+                  tmuxSize: VT100GridSize) {
         count = nil
         lastScreenTop = screenTop
         lastWidth = loadedSize.width
@@ -84,10 +67,6 @@ final class TmuxScrolledLinesTracker: NSObject {
         if VT100GridSizeEquals(loadedSize, tmuxSize) {
             DLog("tmux reports \(tmuxCount) scrolled lines")
             count = tmuxCount
-        } else if zoomed && tmuxSize.width >= loadedSize.width && tmuxSize.height >= loadedSize.height {
-            DLog("tmux reports \(tmuxCount) scrolled lines for the zoomed size \(tmuxSize.width)x\(tmuxSize.height)")
-            pending = PendingCount(count: tmuxCount, screenTop: screenTop,
-                                   width: tmuxSize.width, height: tmuxSize.height)
         } else {
             DLog("tmux reports \(tmuxCount) scrolled lines for \(tmuxSize.width)x\(tmuxSize.height), not the loaded \(loadedSize.width)x\(loadedSize.height)")
         }
@@ -97,7 +76,6 @@ final class TmuxScrolledLinesTracker: NSObject {
     @objc func forget() {
         DLog("Forget the count of scrolled lines")
         count = nil
-        pending = nil
     }
 
     // Lines that scroll in the alternate screen go into iTerm2's history but not tmux's, so the
@@ -105,7 +83,6 @@ final class TmuxScrolledLinesTracker: NSObject {
     // main screen is back.
     @objc(alternateScreenWillShowWithScreenTop:width:)
     func alternateScreenWillShow(screenTop: Int64, width: Int32) {
-        pending = nil
         catchUp(screenTop: screenTop, width: width)
     }
 
@@ -186,20 +163,8 @@ final class TmuxScrolledLinesTracker: NSObject {
                 historyRows: Int32,
                 historyRowsAtNewWidth: Int32,
                 row: (Int32, UnsafeMutablePointer<Int32>, UnsafeMutablePointer<ObjCBool>) -> Bool) -> Int64 {
-        let pending = self.pending
-        self.pending = nil
         catchUp(screenTop: screenTop, width: oldWidth)
         guard var count else {
-            if let pending {
-                if pending.screenTop == screenTop && pending.width == newWidth && pending.height == newHeight {
-                    // Growing to the size of tmux's count brings back as many lines as fit,
-                    // which gives tmux's screen, and then the count is tmux's.
-                    DLog("Resizing to the size tmux reported \(pending.count) scrolled lines for")
-                    self.count = pending.count
-                } else {
-                    DLog("Drop the count tmux reported for \(pending.width)x\(pending.height): resizing to \(newWidth)x\(newHeight), and the screen top moved from \(pending.screenTop) to \(screenTop)")
-                }
-            }
             return -1
         }
         // tmux's count never exceeds its history, so neither can what a grow brings back.

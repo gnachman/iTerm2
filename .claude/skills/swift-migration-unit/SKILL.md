@@ -135,8 +135,12 @@ Check the budget before each subagent and each gate run, on every path
 (`orchestration.md` §3 step 1; `workflow.md` §4). On every path, authors
 run only a plain build and the unit's tests with `-nullability`
 (`tools/run_tests.expect -nullability <tests>`, ending in `Verdict:
-PASS`), then `gate_lints.py --message <message>` before they hand back,
-and after a small edit rerun only what it touches. Every
+PASS`), their mutations with `tools/swift_migration/mutation_run.py`
+(one build, one test run per mutation, a record ending in `Mutation run:
+PASS`, whose path and verdict line the hand-back gives and the reviewer
+reads; `lifecycle.md` §3, the mutation bullet), then `gate_lints.py
+--message <message>` before they hand back, and after a small edit rerun
+only what it touches. Every
 build and test, theirs and your gate's, is run as
 `tools/swift_migration/build_queue.py start [--shared] -- COMMAND`
 (`--shared` for authors' and reviewers' lane builds and targeted tests,
@@ -158,9 +162,10 @@ without it.
    system's door), sees them pass against the Objective-C, breaks each
    method's body once behind a scratch switch read at run time and sees
    every test fail in one build, running the tests per break without
-   rebuilding (break a body by returning a wrong value, never by
-   crashing, and check that each test's failure is its own method's wrong
-   result; `lifecycle.md` §3), snapshots,
+   rebuilding, by `mutation_run.py` with its `--expect` pairing (break a
+   body by returning a wrong value, never by crashing, and check that
+   each test's failure is its own method's wrong result; `lifecycle.md`
+   §3), snapshots,
    ports, runs `pbxproj_swap.py`, snapshots again, and returns one change
    with the unit notes for the commit message and the exact
    `pbxproj_swap.py` command it ran; nothing more (about 15 to

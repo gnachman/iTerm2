@@ -789,11 +789,9 @@ final class SettingsWindowTests: XCTestCase {
 
     private func settle(_ controller: SettingsWindowController, rows: [String],
                         file: StaticString = #filePath, line: UInt = #line) {
-        let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+        runMainRunLoop(until: "rows \(rows), but they are \(controller.sidebar.rows)",
+                       timeout: 10, file: file, line: line) {
             controller.sidebar.rows == rows && controller.sidebar.rowsAreFullHeight
-        }, object: nil)
-        if XCTWaiter.wait(for: [done], timeout: 10) != .completed {
-            XCTFail("Rows are \(controller.sidebar.rows)", file: file, line: line)
         }
     }
 

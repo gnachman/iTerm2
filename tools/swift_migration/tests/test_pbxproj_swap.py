@@ -12,7 +12,6 @@ being replaced.
 
 import io
 import os
-import random
 import re
 import sys
 import tempfile
@@ -127,7 +126,7 @@ def changed_lines(old, new):
 
 class SwapTests(unittest.TestCase):
     def swap(self, text=FIXTURE, h='Things/Foo.h', **kw):
-        return pbxproj_swap.swap(text, 'Things/Foo.m', h, 'Things/Foo.swift', rng=random.Random(1), **kw)
+        return pbxproj_swap.swap(text, 'Things/Foo.m', h, 'Things/Foo.swift', **kw)
 
     def test_replaces_the_m_and_removes_the_h(self):
         new = self.swap()
@@ -264,8 +263,7 @@ class EditorAttributeTests(unittest.TestCase):
     def swap(self, text, notes=None, **kw):
         if notes is not None:
             kw['notes'] = notes
-        return pbxproj_swap.swap(text, 'Things/Foo.m', 'Things/Foo.h', 'Things/Foo.swift',
-                                 rng=random.Random(1), **kw)
+        return pbxproj_swap.swap(text, 'Things/Foo.m', 'Things/Foo.h', 'Things/Foo.swift', **kw)
 
     def swift_ref(self, new):
         lines = [l for l in new.split('\n') if '/* Foo.swift */ = {isa = PBXFileReference;' in l]
@@ -378,8 +376,7 @@ class HeaderInSourcesTests(unittest.TestCase):
     def swap(self, text, notes=None, **kw):
         if notes is not None:
             kw['notes'] = notes
-        return pbxproj_swap.swap(text, 'Things/Foo.m', 'Things/Foo.h', 'Things/Foo.swift',
-                                 rng=random.Random(1), **kw)
+        return pbxproj_swap.swap(text, 'Things/Foo.m', 'Things/Foo.h', 'Things/Foo.swift', **kw)
 
     def refusal(self, text, **kw):
         with self.assertRaises(pbxproj_swap.Refusal) as cm:
@@ -574,7 +571,7 @@ class MoveTests(unittest.TestCase):
         self.assertEqual(changed_lines(text, new), ([FOO_M_ENTRY], [FOO_M_ENTRY]))
 
     def test_composes_with_swap(self):
-        new = pbxproj_swap.swap(self.move(), 'Things/Foo.m', 'Things/Foo.h', 'Things/Foo.swift', rng=random.Random(1))
+        new = pbxproj_swap.swap(self.move(), 'Things/Foo.m', 'Things/Foo.h', 'Things/Foo.swift')
         self.assertRegex(new, r'FFFFFFFFFFFFFFFFFFFFFFFF /\* Sources \*/ = \{\n\t\t\tisa = PBXSourcesBuildPhase;\n'
                               r'\t\t\tbuildActionMask = 2147483647;\n\t\t\tfiles = \(\n'
                               r'\t\t\t\t[0-9A-F]{24} /\* Foo.swift in Sources \*/,\n\t\t\t\);')
@@ -679,7 +676,7 @@ class AddTests(unittest.TestCase):
     .m. Nothing of the .m changes."""
 
     def add(self, text=FIXTURE, m='Things/Foo.m', swift='Things/FooPart.swift', **kw):
-        return pbxproj_swap.add_beside(text, m, swift, rng=random.Random(1), **kw)
+        return pbxproj_swap.add_beside(text, m, swift, **kw)
 
     def refusal(self, text=FIXTURE, **kw):
         with self.assertRaises(pbxproj_swap.Refusal) as cm:
@@ -848,9 +845,132 @@ class AddTests(unittest.TestCase):
 
     def test_composes_with_swap_of_another_file(self):
         new = self.add()
-        new = pbxproj_swap.swap(new, 'Things/Baz.m', None, 'Things/Baz.swift', rng=random.Random(2))
+        new = pbxproj_swap.swap(new, 'Things/Baz.m', None, 'Things/Baz.swift')
         self.assertIn('FooPart.swift in Sources', new)
         self.assertIn('Baz.swift in Sources', new)
+
+
+def new_ids(old, new):
+    """The 24-hex identifiers in new that are not in old, in order of first appearance."""
+    seen = []
+    for ident in re.findall(r'\b[0-9A-F]{24}\b', new):
+        if ident not in old and ident not in seen:
+            seen.append(ident)
+    return seen
+
+
+class DeterministicIdTests(unittest.TestCase):
+    """The same change made to the same project text gives the same bytes on every run and on
+    every machine, so that a swap made again (in another checkout, or when a batch of units is
+    assembled again) gives a project file identical to the first."""
+
+    def swap(self, text=FIXTURE, m='Things/Foo.m', h='Things/Foo.h', swift='Things/Foo.swift', **kw):
+        return pbxproj_swap.swap(text, m, h, swift, **kw)
+
+    def add(self, text=FIXTURE, **kw):
+        return pbxproj_swap.add_beside(text, 'Things/Foo.m', 'Things/FooPart.swift', **kw)
+
+    def test_same_swap_twice_gives_identical_text(self):
+        self.assertEqual(self.swap(), self.swap())
+        self.assertEqual(self.swap(h=None), self.swap(h=None))
+
+    def test_ids_do_not_depend_on_the_process(self):
+        # The identifiers are pinned, so a change to how they are derived (or a derivation that
+        # depends on something other than the change, such as Python's per-process string hash)
+        # shows up here rather than as a project file that differs between two machines.
+        # The build file's identifier is the first 24 hex digits, in upper case, of the SHA-256 of
+        # PBXBuildFile, Foo.swift and DDDDDDDDDDDDDDDDDDDDDDDD (the App target's Sources phase) joined
+        # by NUL bytes, and the file reference's is that of PBXFileReference and Foo.swift, as
+        # `printf 'PBXFileReference\0Foo.swift' | shasum -a 256` gives them.
+        new = self.swap()
+        self.assertEqual(new_ids(FIXTURE, new), ['88450519E9AA1D13B063A43E', 'BA4C74DE6CD61946A8514E9D'])
+
+    def test_ids_do_not_depend_on_how_the_paths_are_spelled(self):
+        self.assertEqual(self.swap(m='./Things/Foo.m', h='./Things/Foo.h', swift='./Things/Foo.swift'), self.swap())
+        self.assertEqual(self.swap(m='/elsewhere/Things/Foo.m', h=None, swift='/elsewhere/Things/Foo.swift'),
+                         self.swap(h=None))
+
+    def test_same_swap_in_every_target_twice_gives_identical_text(self):
+        text = with_other_files(FIXTURE, '\t\t\t\t123412341234123412341234 /* Foo.m in Sources */,')
+        text = with_build_file(text, '\t\t123412341234123412341234 /* Foo.m in Sources */ = {isa = PBXBuildFile; '
+                                     'fileRef = 444444444444444444444444 /* Foo.m */; };')
+        first = self.swap(text, all_targets=True)
+        self.assertEqual(first, self.swap(text, all_targets=True))
+        # One file reference and two build files, all different.
+        self.assertEqual(len(new_ids(text, first)), 3)
+
+    def test_an_id_already_in_the_project_is_not_reused(self):
+        # A file ported, reverted by hand and ported again may leave the identifier the first port
+        # derived somewhere in the project. The swap then derives another, the same on every run.
+        first = self.swap()
+        taken = new_ids(FIXTURE, first)
+        text = FIXTURE.replace('\trootObject', '\tstray = (%s);\n\trootObject' % ', '.join(taken))
+        again = self.swap(text)
+        self.assertEqual(again, self.swap(text))
+        fresh = new_ids(text, again)
+        self.assertEqual(len(fresh), 2)
+        for ident in fresh:
+            self.assertNotIn(ident, taken)
+        # Apart from the identifiers and the stray line, the change is the same.
+        self.assertEqual(changed_lines(text, again)[1], [
+            line.replace(taken[0], fresh[0]).replace(taken[1], fresh[1]) for line in changed_lines(FIXTURE, first)[1]])
+
+    def test_two_files_get_different_ids_whichever_is_swapped_first(self):
+        foo_then_baz = self.swap(self.swap(), m='Things/Baz.m', h=None, swift='Things/Baz.swift')
+        baz_alone = self.swap(m='Things/Baz.m', h=None, swift='Things/Baz.swift')
+        baz_then_foo = self.swap(baz_alone)
+        foo_ids = new_ids(FIXTURE, self.swap())
+        baz_ids = new_ids(FIXTURE, baz_alone)
+        self.assertEqual(len(set(foo_ids + baz_ids)), 4)
+        # Each file's identifiers are the same whether or not the other was swapped first, so a
+        # unit's swap made again on top of other units' gives the identifiers its author's had.
+        self.assertEqual(foo_then_baz, baz_then_foo)
+        self.assertEqual(set(new_ids(FIXTURE, baz_then_foo)), set(baz_ids + foo_ids))
+
+    def test_add_beside_twice_gives_identical_text(self):
+        self.assertEqual(self.add(), self.add())
+        text = with_other_files(FIXTURE, '\t\t\t\t121212121212121212121212 /* Qux.swift in Sources */,')
+        both = self.add(text, targets=['App', 'Other'])
+        self.assertEqual(both, self.add(text, targets=['Other', 'App']))
+        self.assertEqual(len(new_ids(text, both)), 3)
+
+    def test_add_beside_to_two_appended_targets_ignores_their_order(self):
+        # Neither Other nor Third compiles Foo.m, so both build files are appended to the end of
+        # the PBXBuildFile section, in an order that must not depend on the order of the targets.
+        text = with_other_files(FIXTURE, '\t\t\t\t121212121212121212121212 /* Qux.swift in Sources */,')
+        text = text.replace('/* End PBXNativeTarget section */',
+                            '\t\tABABABABABABABABABABABAB /* Third */ = {\n\t\t\tisa = PBXNativeTarget;\n'
+                            '\t\t\tbuildPhases = (\n\t\t\t\tCDCDCDCDCDCDCDCDCDCDCDCD /* Sources */,\n\t\t\t);\n'
+                            '\t\t\tname = Third;\n\t\t};\n/* End PBXNativeTarget section */')
+        text = text.replace('/* End PBXSourcesBuildPhase section */',
+                            '\t\tCDCDCDCDCDCDCDCDCDCDCDCD /* Sources */ = {\n\t\t\tisa = PBXSourcesBuildPhase;\n'
+                            '\t\t\tbuildActionMask = 2147483647;\n\t\t\tfiles = (\n'
+                            '\t\t\t\t131313131313131313131313 /* Quux.swift in Sources */,\n\t\t\t);\n'
+                            '\t\t\trunOnlyForDeploymentPostprocessing = 0;\n\t\t};\n'
+                            '/* End PBXSourcesBuildPhase section */')
+        both = self.add(text, targets=['Other', 'Third'])
+        self.assertEqual(len(new_ids(text, both)), 3)
+        self.assertEqual(both, self.add(text, targets=['Third', 'Other']))
+
+    def test_move_then_swap_twice_gives_identical_text(self):
+        moved = pbxproj_swap.move_to_target(FIXTURE, 'Things/Foo.m', 'App', 'Other')
+        self.assertEqual(moved, pbxproj_swap.move_to_target(FIXTURE, 'Things/Foo.m', 'App', 'Other'))
+        self.assertEqual(self.swap(moved), self.swap(moved))
+
+    def test_main_writes_identical_files(self):
+        outputs = []
+        for _ in range(2):
+            with tempfile.TemporaryDirectory() as d:
+                path = os.path.join(d, 'project.pbxproj')
+                with open(path, 'w') as f:
+                    f.write(FIXTURE)
+                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                    status = pbxproj_swap.main(['--project', path, '--m', 'Things/Foo.m', '--h', 'Things/Foo.h',
+                                                '--swift', 'Things/Foo.swift'])
+                self.assertEqual(status, 0)
+                with open(path) as f:
+                    outputs.append(f.read())
+        self.assertEqual(outputs[0], outputs[1])
 
 
 class MainTests(unittest.TestCase):
@@ -1153,8 +1273,7 @@ class RemoveHeaderTests(unittest.TestCase):
 
     def test_composes_with_swap(self):
         text = with_header_only()
-        after_swap = pbxproj_swap.swap(text, 'Things/Foo.m', 'Things/Foo.h', 'Things/Foo.swift',
-                                       rng=random.Random(1))
+        after_swap = pbxproj_swap.swap(text, 'Things/Foo.m', 'Things/Foo.h', 'Things/Foo.swift')
         self.assertIn('Foo+Tests.h', after_swap)
         after_remove = pbxproj_swap.remove_header(after_swap, 'Things/Foo+Tests.h')
         self.assertNotIn('Foo+Tests.h', after_remove)

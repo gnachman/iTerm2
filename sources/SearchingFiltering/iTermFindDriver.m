@@ -14,7 +14,6 @@
 #import "NSStringITerm.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermFindPasteboard.h"
 #import "iTermSearchHistory.h"
 #import "iTermTuple.h"
 #import "iTermUserDefaults.h"

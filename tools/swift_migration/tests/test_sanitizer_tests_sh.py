@@ -62,6 +62,7 @@ COPIED = (
     "test_load_profile.py",
     "build_queue.py",
     "build_queue_take.sh",
+    "built_tree.py",
 )
 
 INTEGER_GROUP = "signed-integer-overflow,implicit-conversion,float-cast-overflow,integer-divide-by-zero,shift,bounds"
@@ -81,6 +82,9 @@ symroot = [a.split("=", 1)[1] for a in args if a.startswith("SYMROOT=")][0]
 macos = os.path.join(symroot, "Development", "iTerm2.app", "Contents", "MacOS")
 os.makedirs(macos, exist_ok=True)
 open(os.path.join(macos, "iTerm2.debug.dylib"), "w").close()
+if args and args[0] == "build-for-testing" and os.environ.get("FAKE_BUILD_STATUS"):
+    print("error: the stand-in build failed")
+    sys.exit(int(os.environ["FAKE_BUILD_STATUS"]))
 if args and args[0] == "test":
     def log_path(variable):
         options = os.environ.get(variable, "")
@@ -193,6 +197,7 @@ class ScriptTestCase(unittest.TestCase):
         env.pop("SIGNED", None)
         env.pop("FAKE_HANG", None)
         env.pop("FAKE_NM_EMPTY", None)
+        env.pop("FAKE_BUILD_STATUS", None)
         env.pop("TEST_RUNNER_ITERM2_SANITIZER_PROBE", None)
         if hang:
             env["FAKE_HANG"] = "1"
@@ -264,6 +269,44 @@ class IntegerModeTests(ScriptTestCase):
         status, out, calls = self.run_script("integer-signs", "--build-only")
         self.assertEqual(status, 2)
         self.assertEqual(calls, [])
+
+
+class BuiltTreeRecordTests(ScriptTestCase):
+    """The record of the tree a build compiled (built_tree.py), which gate_lints.py reads: written after a
+    build that succeeded, and absent after one that failed and after a --no-build run."""
+
+    def setUp(self):
+        super().setUp()
+        for args in (["init", "-q"], ["add", "-A"], ["commit", "-q", "-m", "start"]):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t"] + args, cwd=self.root,
+                           check=True, stdout=subprocess.DEVNULL)
+        with open(os.path.join(self.root, "New.swift"), "w") as f:
+            f.write("let x = 1\n")
+        self.record_path = os.path.join(self.root, "tmp", "sanitizers", "nullability", "Build", "built-tree.json")
+
+    def head(self):
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, check=True, stdout=subprocess.PIPE,
+                              universal_newlines=True).stdout.strip()
+
+    def test_a_build_that_succeeds_records_its_tree(self):
+        status, out, _ = self.run_script("nullability", "--build-only")
+        self.assertEqual(status, 0, out)
+        with open(self.record_path) as f:
+            record = json.load(f)
+        self.assertEqual(record["head"], self.head())
+        self.assertEqual(list(record["dirty"]), ["New.swift"])
+
+    def test_a_build_that_fails_or_a_no_build_run_leaves_no_record(self):
+        status, out, _ = self.run_script("nullability", "--build-only")
+        self.assertTrue(os.path.exists(self.record_path), out)
+        status, out, _ = self.run_script("nullability", "--build-only", extra_env={"FAKE_BUILD_STATUS": "65"})
+        self.assertEqual(status, 65, out)
+        self.assertFalse(os.path.exists(self.record_path), out)
+        status, out, _ = self.run_script("nullability", "--build-only")
+        self.assertTrue(os.path.exists(self.record_path), out)
+        status, out, _ = self.run_script("nullability", "--no-build", "ModernTests/ProbeTests")
+        self.assertEqual(status, 0, out)
+        self.assertFalse(os.path.exists(self.record_path), out)
 
 
 class CollectTests(ScriptTestCase):
@@ -560,10 +603,10 @@ class CombinedModeTests(ScriptTestCase):
         (call,) = calls
         args = call["args"]
         self.assertEqual(args[0], "build-for-testing")
-        # The address sanitizer is on, as the test plan has it for
-        # `xcodebuild test`; build-for-testing does not take it from the
-        # plan (a real build on 2026-11-26 linked no ASan runtime without
-        # these), so it is given on both steps.
+        # The address sanitizer is on, as tools/run_tests.expect -asan has
+        # it; build-for-testing does not take it from the plan (a real build
+        # on 2026-11-26 linked no ASan runtime without these), so it is
+        # given on both steps.
         self.assertEqual(SuiteOptionTests.follows(call, "-enableAddressSanitizer"), ["YES"])
         self.assertEqual(self.setting(call, "ENABLE_ADDRESS_SANITIZER"), "YES")
         self.assertEqual(SuiteOptionTests.follows(call, "-enableUndefinedBehaviorSanitizer"), ["NO"])
@@ -875,6 +918,108 @@ class StallAndLockTests(ScriptTestCase):
         lock.release()
         self.assertEqual(p.wait(timeout=120), 0, text())
         self.assertEqual([c["args"][0] for c in self.calls()], ["build-for-testing", "test"])
+
+
+class WholeSuiteLedgerTests(ScriptTestCase):
+    """A nullability whole suite started by whole_suite.sh (which sets
+    SWIFT_MIGRATION_RECORD_WHOLE_SUITE=1) records its result in the closing
+    checks' ledger by the content of the checkout's index, so that a later
+    session may skip its starting baseline on the same code. The temporary
+    root is made a throwaway repository here, with the owner's git
+    configuration ignored, and the ledger is a file in the test's temporary
+    directory."""
+
+    GIT_ENV = {"GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1",
+               "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "test@example.invalid",
+               "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "test@example.invalid"}
+
+    def setUp(self):
+        super().setUp()
+        shutil.copy2(os.path.join(TOOLS, "closing_ledger.py"), os.path.join(self.root, "tools", "swift_migration"))
+        with open(os.path.join(self.root, ".gitignore"), "w") as f:
+            f.write("/tmp/\n")
+        self.git("init", "-q", "-b", "master")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "Start")
+        self.ledger = os.path.join(self.tmp, "state", "ledger.jsonl")
+
+    def git(self, *args):
+        env = dict(os.environ, **self.GIT_ENV)
+        return subprocess.run(["git", "-C", self.root] + list(args), env=env, check=True,
+                              stdout=subprocess.PIPE, universal_newlines=True).stdout.strip()
+
+    def run_recorded(self, *args, record="1", **kw):
+        extra = {"SWIFT_MIGRATION_CLOSING_LEDGER": self.ledger}
+        if record:
+            extra["SWIFT_MIGRATION_RECORD_WHOLE_SUITE"] = record
+        return self.run_script(*args, extra_env=extra, **kw)
+
+    def records(self):
+        if not os.path.exists(self.ledger):
+            return []
+        with open(self.ledger) as f:
+            return [json.loads(line) for line in f]
+
+    def code(self):
+        import sys
+        if TOOLS not in sys.path:
+            sys.path.insert(0, TOOLS)
+        import closing_ledger
+        return closing_ledger.code_fingerprint(self.root, "HEAD")
+
+    def test_a_passing_whole_suite_records_a_pass_on_the_checkout_code(self):
+        status, out, _ = self.run_recorded("nullability", "--parallel")
+        self.assertEqual(status, 0, out)
+        (rec,) = self.records()
+        self.assertEqual((rec["check"], rec["verdict"], rec["source"]), ("whole_suite", "pass", "whole_suite.sh"))
+        self.assertEqual(rec["code"], self.code())
+        self.assertEqual(rec["counts"]["tests_executed"], 1)
+        self.assertTrue(rec["log"].endswith("summary.txt"), rec["log"])
+
+    def test_a_staged_change_is_recorded_by_its_content(self):
+        # The gate's assembled tree in the full-suite lane is staged, not committed.
+        with open(os.path.join(self.root, "sources", "New.m"), "w") as f:
+            f.write("int n;\n")
+        self.git("add", "-A")
+        status, out, _ = self.run_recorded("nullability", "--parallel")
+        self.assertEqual(status, 0, out)
+        (rec,) = self.records()
+        self.assertEqual(rec["verdict"], "pass")
+        self.git("commit", "-q", "-m", "Land it")
+        self.assertEqual(rec["code"], self.code())
+
+    def test_failed_tests_record_a_failure(self):
+        status, out, _ = self.run_recorded("nullability", "--parallel", test_status=65)
+        self.assertEqual(status, 65, out)
+        self.assertEqual([r["verdict"] for r in self.records()], ["fail"])
+
+    def test_a_stall_records_a_stall(self):
+        status, out, _ = self.run_recorded("nullability", "--stall-seconds", "2", hang=True)
+        self.assertEqual(status, 124, out)
+        self.assertEqual([r["verdict"] for r in self.records()], ["stalled"])
+
+    def test_an_unstaged_change_records_nothing(self):
+        with open(os.path.join(self.root, "sources", "Localizable.xcstrings"), "a") as f:
+            f.write("\n")
+        with open(os.path.join(self.root, "xcstrings", "Localizable.xcstrings"), "a") as f:
+            f.write("\n")
+        status, out, _ = self.run_recorded("nullability", "--parallel")
+        self.assertEqual(status, 0, out)
+        self.assertEqual(self.records(), [])
+        self.assertIn("will not be recorded in the closing checks' ledger", out)
+
+    def test_only_a_whole_suite_run_for_whole_suite_sh_is_recorded(self):
+        for args, record in ((("nullability", "--parallel"), ""),
+                             (("nullability", "ModernTests/ProbeTests"), "1"),
+                             (("nullability", "ModernTests"), "1"),
+                             (("nullability", "--skip", "ModernTests/SlowTests"), "1"),
+                             (("nullability", "--collect"), "1"),
+                             (("nullability", "--parallel", "--no-build"), "1"),
+                             (("integer", "--parallel"), "1")):
+            with self.subTest(args=args, record=record):
+                status, out, _ = self.run_recorded(*args, record=record)
+                self.assertEqual(status, 0, out)
+                self.assertEqual(self.records(), [])
 
 
 class SanitizerAppJobsTests(ScriptTestCase):

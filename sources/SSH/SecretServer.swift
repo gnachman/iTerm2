@@ -72,7 +72,7 @@ class SecretServer: NSObject {
         } catch {
             // Tokens still work, but no it2ssh can bind, so no connection is local: Duplicate
             // Session, Split Pane, Clone Session and workgroup peers won't reconnect.
-            RLog("Can’t serve bind keys at \(bindKeySocketURL.path): \(error). SSH Integration connections won’t be reconnected from this Mac.")
+            RLog("Can’t serve bind keys at \(redacted: bindKeySocketURL.path): \(error). SSH Integration connections won’t be reconnected from this Mac.")
         }
     }
 
@@ -106,6 +106,22 @@ class SecretServer: NSObject {
                 return false
             }
             boundArguments[secret] = arguments
+            return true
+        }
+    }
+
+    /// For an it2ssh whose SSH Integration won't start, such as when the terminal isn't trusted.
+    /// Uses up `secret` and `key`, if both were given out here and are unused, which proves it2ssh
+    /// on this Mac printed them: the key never leaves this Mac. Returns whether they were.
+    @objc(forgoSecret:key:)
+    func forgo(_ secret: String, key: String) -> Bool {
+        return mutex.sync {
+            guard secrets.contains(secret), bindKeys.contains(key) else {
+                return false
+            }
+            secrets.remove(secret)
+            bindKeys.remove(key)
+            boundArguments.removeValue(forKey: secret)
             return true
         }
     }

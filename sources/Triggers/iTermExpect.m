@@ -121,7 +121,14 @@
 }
 
 - (void)cancel {
-    [_successor cancel];
+    // The predecessor may hold the only strong reference to self. Keep self alive until this
+    // returns, since clearing the predecessor's reference below would otherwise free it.
+    NS_VALID_UNTIL_END_OF_SCOPE iTermExpectation *const strongSelf = self;
+    // Take the successor before cancelling it. Its -cancel clears our reference to it, which
+    // would otherwise free it in the middle of that call.
+    iTermExpectation *successor = _successor;
+    _successor = nil;
+    [successor cancel];
     _predecessor.successor = nil;
     _hasCompleted = YES;
     _completion = nil;

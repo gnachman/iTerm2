@@ -1,17 +1,33 @@
 #!/usr/bin/expect --
 
 if {$argc < 1} {
-    puts "Usage: run_tests.expect \[-nullability\] \[-parallel\] <test-name> ..."
+    puts "Usage: run_tests.expect \[-nullability\] \[-parallel\] \[-workers N\] \[-asan\] \[-all\] <test-name> ..."
     puts "Example: run_tests.expect ModernTests/iTermScriptFunctionCallTest/testSignature"
     puts ""
-    puts "  -parallel   Run test classes across two worker processes."
-    puts "              Faster (roughly 90s -> 55s for the whole suite), but"
+    puts "  -parallel   Run test classes across worker processes (four unless"
+    puts "              -workers says otherwise). Much faster for the whole"
+    puts "              suite, but"
     puts "              xcodebuild then prints only the NAME of a failing test:"
     puts "              no file, no line, no assertion message. Use it for a"
     puts "              quick check when you do not expect failures, and re-run"
     puts "              without it to find out why something failed."
     puts ""
     puts "              With -parallel and no test name, the whole suite runs."
+    puts "              Slow tests in an area of tools/test_areas.txt are left"
+    puts "              out unless the branch or working tree changes a file"
+    puts "              under the area's paths; the run says which areas it"
+    puts "              left out. Naming a test always runs it."
+    puts ""
+    puts "  -all        With no test name: run every area of"
+    puts "              tools/test_areas.txt, changed or not."
+    puts ""
+    puts "  -workers N  With -parallel: use N worker processes instead of four."
+    puts ""
+    puts "  -asan       Build and run with the address sanitizer. It is off by"
+    puts "              default because it makes every test slower and keeps a"
+    puts "              second build of the whole app (Build/Variant-ASan) that"
+    puts "              Xcode recompiles in part on every run. Not with"
+    puts "              -nullability, whose modes set the sanitizers themselves."
     puts ""
     puts "  -nullability"
     puts "              Build and run the same tests with the nullability"
@@ -28,19 +44,38 @@ if {$argc < 1} {
     exit 1
 }
 
-# -parallel and -nullability anywhere in the arguments; everything else is a
-# test name.
+# -parallel, -workers N, -asan and -nullability anywhere in the arguments;
+# everything else is a test name.
 set parallel NO
 set nullability NO
+set asan NO
+set run_all_areas NO
+set workers 4
 set test_names {}
-foreach arg $argv {
+for {set i 0} {$i < $argc} {incr i} {
+    set arg [lindex $argv $i]
     if {$arg eq "-parallel" || $arg eq "--parallel"} {
         set parallel YES
     } elseif {$arg eq "-nullability" || $arg eq "--nullability"} {
         set nullability YES
+    } elseif {$arg eq "-asan" || $arg eq "--asan"} {
+        set asan YES
+    } elseif {$arg eq "-all" || $arg eq "--all"} {
+        set run_all_areas YES
+    } elseif {$arg eq "-workers" || $arg eq "--workers"} {
+        incr i
+        set workers [lindex $argv $i]
+        if {![string is integer -strict $workers] || $workers < 1} {
+            puts stderr "error: -workers needs a positive whole number"
+            exit 1
+        }
     } else {
         lappend test_names $arg
     }
+}
+if {$asan eq "YES" && $nullability eq "YES"} {
+    puts stderr "error: -asan cannot be combined with -nullability"
+    exit 1
 }
 
 # No -only-testing flags at all means the whole suite, which is the point of
@@ -50,11 +85,21 @@ foreach test_name $test_names {
     lappend only_testing_flags -only-testing:$test_name
 }
 
-# Cap parallel workers at 2. Left to itself xcodebuild starts one per core,
-# and the test hosts together exhaust the machine's memory.
+# Cap parallel workers (four unless -workers says otherwise). Left to itself
+# xcodebuild starts one per core. A test host takes up to about a gigabyte,
+# and several agents often run tests at once, so each run takes a share of
+# the machine rather than all of it. On a quiet machine the whole suite runs
+# fastest with about twelve; past that the CPU is the limit.
 set parallel_flags {}
 if {$parallel eq "YES"} {
-    set parallel_flags {-parallel-testing-worker-count 2 -maximum-parallel-testing-workers 2}
+    set parallel_flags [list -parallel-testing-worker-count $workers -maximum-parallel-testing-workers $workers]
+}
+
+# The test plan leaves the address sanitizer off; -asan turns it on, as both an
+# xcodebuild option and a build setting so every target gets it.
+set asan_flags {}
+if {$asan eq "YES"} {
+    set asan_flags {-enableAddressSanitizer YES ENABLE_ADDRESS_SANITIZER=YES}
 }
 # If xcodebuild prints nothing for this long, the run is treated as hung: what
 # each test host was doing is saved by report_test_stall.sh and the run is
@@ -94,6 +139,113 @@ if {!([info exists env(ITERM2_AI_LIVE_KEEP_CONFIG)] && $env(ITERM2_AI_LIVE_KEEP_
     if {![catch {exec git rev-parse --show-toplevel} repo_root]} {
         file delete -force [file join [string trim $repo_root] .iterm2-ai-live.json]
     }
+}
+
+# Areas (tools/test_areas.txt, which explains them): a run of the whole suite
+# leaves out an area's slow tests unless a file under one of the area's paths
+# differs from the merge base with origin/master, counting uncommitted and
+# untracked files. -all runs every area; naming tests leaves areas alone.
+proc read_areas {path} {
+    set areas {}
+    set channel [open $path]
+    set lines [split [read $channel] "\n"]
+    close $channel
+    foreach line $lines {
+        set line [string trim $line]
+        if {$line eq "" || [string index $line 0] eq "#"} {
+            continue
+        }
+        set words [regexp -all -inline {\S+} $line]
+        set name [lindex $words 0]
+        set tests {}
+        set paths {}
+        set into ""
+        foreach word [lrange $words 1 end] {
+            if {$word eq "tests:" || $word eq "paths:"} {
+                set into $word
+            } elseif {$into eq "tests:"} {
+                lappend tests $word
+            } elseif {$into eq "paths:"} {
+                lappend paths $word
+            } else {
+                error "in $path, area $name: \"$word\" is not after tests: or paths:"
+            }
+        }
+        if {[llength $tests] == 0 || [llength $paths] == 0} {
+            error "in $path, area $name needs both tests: and paths:"
+        }
+        lappend areas [list $name $tests $paths]
+    }
+    return $areas
+}
+
+proc changed_files {} {
+    if {[catch {exec git merge-base HEAD origin/master} base]} {
+        set base HEAD
+    }
+    set files [split [exec git diff --name-only [string trim $base]] "\n"]
+    foreach file [split [exec git ls-files --others --exclude-standard] "\n"] {
+        lappend files $file
+    }
+    return $files
+}
+
+# The names of the tests the areas leave out, and what to say about it.
+set area_skips {}
+set area_report {}
+if {[llength $test_names] == 0} {
+    set areas_path [file join $script_dir test_areas.txt]
+    if {[catch {read_areas $areas_path} areas]} {
+        puts stderr "error: $areas"
+        exit 1
+    }
+    if {$run_all_areas eq "YES"} {
+        lappend area_report "Areas: running every area of tools/test_areas.txt (-all)."
+    } elseif {[catch {changed_files} changed]} {
+        lappend area_report "Areas: running every area, because git could not list the changed files: $changed"
+    } else {
+        foreach area $areas {
+            lassign $area name tests paths
+            set cause ""
+            foreach file $changed {
+                foreach prefix $paths {
+                    if {$file ne "" && [string first $prefix $file] == 0} {
+                        set cause $file
+                        break
+                    }
+                }
+                if {$cause ne ""} {
+                    break
+                }
+            }
+            set classes {}
+            foreach test $tests {
+                lappend classes [file tail $test]
+            }
+            if {$cause eq ""} {
+                lappend area_skips {*}$tests
+                lappend area_report "Areas: left out $name ([join $classes {, }]): nothing changed under [join $paths {, }]. Pass -all to run it."
+            } else {
+                lappend area_report "Areas: running $name ([join $classes {, }]) because $cause changed."
+            }
+        }
+    }
+}
+proc print_area_report {} {
+    global area_report
+    foreach line $area_report {
+        send_user "$line\n"
+    }
+}
+print_area_report
+# Say it again at the end, beside the result, where it's read.
+exit -onexit {
+    send_user "\n"
+    print_area_report
+}
+set skip_testing_flags {}
+foreach test $area_skips {
+    lappend skip_testing_flags -skip-testing:$test
 }
 
 proc kill_tree {pid} {
@@ -178,7 +330,7 @@ proc names_that_ran_nothing {} {
 # repeating the test result and the verdict, which otherwise sit above the
 # report summary, so that the last two lines answer whether it passed.
 proc run_with_nullability_sanitizer {} {
-    global script_dir parallel test_names executed_count unparsed_names env
+    global script_dir parallel workers test_names executed_count unparsed_names env area_skips
     set sanitizer [file join $script_dir swift_migration sanitizer_tests.sh]
     if {![file executable $sanitizer]} {
         puts stderr "error: -nullability needs $sanitizer, which is missing or not executable"
@@ -186,10 +338,13 @@ proc run_with_nullability_sanitizer {} {
     }
     set command [list $sanitizer nullability]
     if {$parallel eq "YES"} {
-        lappend command --parallel
+        lappend command --parallel --workers $workers
     }
     if {[info exists env(RUN_TESTS_STALL_SECONDS)]} {
         lappend command --stall-seconds $env(RUN_TESTS_STALL_SECONDS)
+    }
+    foreach test $area_skips {
+        lappend command --skip $test
     }
     lappend command {*}$test_names
 
@@ -281,7 +436,7 @@ if {$nullability eq "YES"} {
     run_with_nullability_sanitizer
 }
 
-spawn xcodebuild test -project iTerm2.xcodeproj -scheme ModernTests {*}$only_testing_flags -parallel-testing-enabled $parallel {*}$parallel_flags {*}$signing_flags
+spawn xcodebuild test -project iTerm2.xcodeproj -scheme ModernTests {*}$only_testing_flags {*}$skip_testing_flags -parallel-testing-enabled $parallel {*}$parallel_flags {*}$asan_flags {*}$signing_flags
 set spawned_pid [exp_pid]
 
 proc cleanup_and_exit {code} {

@@ -283,8 +283,14 @@ Do these every time a session begins, before anything else.
       light or full commit's own whole suite is judged and before a
       closing check's failure is judged, to tell a failure the session
       caused from one it inherited. It is not recorded in the ledger by
-      hand: only what the closing checks recorded themselves (a combined
-      run that passed counts) lets a later session skip it.
+      hand: a `whole_suite.sh` run records itself, by the content of the
+      checkout's index, when it built and ran the whole suite on a
+      checkout whose files are its index (a build failure, an
+      interruption or a lock refusal records nothing), so the baseline
+      and each gate's whole suite on its assembled tree count, as does a
+      combined run the closing checks recorded. "The same code" here leaves out the iOS companion app's
+      own files as well as the documents (`closing_ledger.py`'s header,
+      the suite fingerprint; the owner, 2026-12-28).
    6. **Lanes.** `nightly_start.sh` released lanes left held by a dead
       session after the refresh; a free lane is reset to the new `HEAD`
       when it is next acquired. A lane you still hold from before is
@@ -518,12 +524,13 @@ of every kind and path, ports and bug fixes alike. The tool is
 - *Why a tool, and what it guarantees.* Your index holds every staged
   unit's change at once, so a file two units change (the bridging header,
   which most ports edit, and the project file) holds both units' hunks
-  there, and `pbxproj_swap.py` chooses its identifiers at random on every
-  run. `batch_gate.py` therefore builds each unit's step from that unit's
+  there. `batch_gate.py` therefore builds each unit's step from that unit's
   own saved patch, in a temporary index, makes each project-file swap
   again on a copy, records a tree per unit, and commits each unit from its
   tree: each commit holds exactly what its unit's commit would hold alone,
-  and the last commit's tree is the tree gated. It touches your index,
+  and the last commit's tree is the tree gated. `pbxproj_swap.py` derives
+  its new identifiers from the file names and targets, so a swap made
+  again, and an assembly made again, gives the same bytes. It touches your index,
   your working tree and HEAD only in `land`, `abandon`, `cleanup`,
   `replace` and `drop`; it refuses, changing nothing, when a precondition
   fails, and it never overwrites a change in your working tree that your
@@ -886,7 +893,7 @@ heavy job is a whole-suite run, any suite run under a sanitizer, a full or
   with load averages of 88 to 177. A job is exclusive, running alone,
   unless it is started with `--shared`, which authors and reviewers use
   for builds and targeted test runs in their own lanes (and scripts that
-  run only those, such as a mutation driver) and nothing else; shared
+  run only those, such as `mutation_run.py`) and nothing else; shared
   jobs run two at a time at night (`SWIFT_MIGRATION_NIGHTLY=1`) and one
   at a time by day, two of one lane never together, and an exclusive
   job waits for running shared ones while nothing queued behind it
@@ -1099,8 +1106,9 @@ Give it:
 - What it runs (the owner, 2026-12-10 and 2026-12-15; decisions.md):
   only a plain build (`tools/build.sh`) and the unit's tests with the
   nullability sanitizer (`tools/run_tests.expect -nullability <tests>`,
-  ending in `Verdict: PASS`), plus the mutation runs and snapshots
-  its path calls for, each started with `build_queue.py start --shared --` and
+  ending in `Verdict: PASS`), plus the mutation runs
+  (`tools/swift_migration/mutation_run.py`, [lifecycle.md §3](lifecycle.md))
+  and snapshots its path calls for, each started with `build_queue.py start --shared --` and
   waited for with `build_queue.py wait JOB` in the foreground, repeated
   while it exits 86, never by ending its turn to wait for a notification
   (section 3, "Heavy jobs and the machine"); a job it must end, a
@@ -1120,8 +1128,8 @@ Give it:
   ([translation-rules.md §9](translation-rules.md)), the
   commands it ran with their results (for a project-file change, the
   exact `pbxproj_swap.py` command, which you give to `batch_gate.py save
-  --swap`), the proposed commit message with its trailer, and anything it
-  was unsure about.
+  --swap`), the proposed commit message with its trailer, the mutation
+  record's path and verdict line, and anything it was unsure about.
 The standing instructions are in the agent definition
 (`.claude/agents/migration-author.md`). Send findings back verbatim.
 

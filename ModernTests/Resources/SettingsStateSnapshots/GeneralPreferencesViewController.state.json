@@ -5,7 +5,6 @@
       "NSButton “Browse” browseScriptsFolder:",
       "NSButton “Save Now” pushToCustomFolder:",
       "key:API Authentication Method",
-      "key:CheckTestRelease",
       "key:CustomScriptsFolder",
       "key:MaximumConcurrentTokenExecutions",
       "key:NoSyncNeverRemindPrefsChangesLostForFile_selection",

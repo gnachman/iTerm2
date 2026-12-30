@@ -94,7 +94,7 @@
 # Xcode's own coverage (-enableCodeCoverage YES with CLANG_ENABLE_CODE_COVERAGE)
 # is not used and is turned off: with it xcodebuild chooses where profiles go
 # and merges them into its result bundle, which these tools do not read. The
-# address sanitizer, which the test plan turns on, is off. Products and
+# address sanitizer is off. Products and
 # intermediates go to tmp/coverage/Build/, never Build/.
 #
 # Where profiles go: the test host gets

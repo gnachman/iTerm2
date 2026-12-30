@@ -182,4 +182,69 @@ final class iTermBackgroundColorRLEBuilderTests: XCTestCase {
         XCTAssertEqual(r[1].origin, 5)
         XCTAssertEqual(r[1].count, 1)
     }
+
+    // MARK: - Double-width characters (issue 13320)
+
+    // Builds a line holding 你 (a double-width character and its DWC_RIGHT)
+    // in cells 0 and 1, followed by spaces.
+    private func buildDWCRLEs(width: Int,
+                              selected: IndexSet = [],
+                              findMatches: Set<Int> = []) -> [RLE] {
+        var line = [screen_char_t](repeating: screen_char_t(), count: width)
+        line[0].code = 0x4F60  // 你
+        ScreenCharSetDWC_RIGHT(&line[1])
+        for i in 2..<width {
+            line[i].code = 0x20
+        }
+        var matchBytes = [UInt8](repeating: 0, count: (width + 7) / 8)
+        for i in findMatches {
+            matchBytes[i / 8] |= UInt8(1 << (i % 8))
+        }
+        let matches = findMatches.isEmpty ? nil : Data(matchBytes)
+        let helper = iTermBackgroundColorRLETestHelper()
+        var results = [iTermTestBackgroundRLE](repeating: iTermTestBackgroundRLE(), count: width)
+        let count = helper.buildRLEs(forLine: &line, width: Int32(width),
+                                     results: &results, maxResults: Int32(width),
+                                     bidiLUT: nil, bidiLUTLen: 0,
+                                     lineAttribute: .singleWidth,
+                                     selectedIndexes: selected,
+                                     findMatches: matches)
+        return (0..<Int(count)).map { i in
+            RLE(origin: Int(results[i].origin),
+                count: Int(results[i].count),
+                logicalOrigin: Int(results[i].logicalOrigin))
+        }
+    }
+
+    // Dragging across the left half of 你 selects only cell 0. Both halves
+    // of the glyph must get the selection background, as they do in the
+    // CoreGraphics renderer (iTermBackgroundColorRun.m backs a DWC_RIGHT up
+    // to its character before testing the selection).
+    func testSelectingLeftHalfOfDWCHighlightsBothHalves() {
+        let r = buildDWCRLEs(width: 4, selected: [0])
+        XCTAssertEqual(r.count, 2)
+        XCTAssertEqual(r[0].origin, 0)
+        XCTAssertEqual(r[0].count, 2, "Selected run should cover both halves of the DWC")
+        XCTAssertEqual(r[1].origin, 2)
+        XCTAssertEqual(r[1].count, 2)
+    }
+
+    // A DWC_RIGHT selected without its character is not highlighted, matching
+    // both the CoreGraphics renderer and the GPU text pass, which unselects it.
+    func testSelectingOnlyRightHalfOfDWCHighlightsNeitherHalf() {
+        let r = buildDWCRLEs(width: 4, selected: [1])
+        XCTAssertEqual(r.count, 1, "Nothing should be highlighted")
+        XCTAssertEqual(r[0].origin, 0)
+        XCTAssertEqual(r[0].count, 4)
+    }
+
+    // Find matches go through the same path and must cover both halves too.
+    func testFindMatchOnDWCHighlightsBothHalves() {
+        let r = buildDWCRLEs(width: 4, findMatches: [0])
+        XCTAssertEqual(r.count, 2)
+        XCTAssertEqual(r[0].origin, 0)
+        XCTAssertEqual(r[0].count, 2, "Match run should cover both halves of the DWC")
+        XCTAssertEqual(r[1].origin, 2)
+        XCTAssertEqual(r[1].count, 2)
+    }
 }

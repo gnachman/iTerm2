@@ -177,6 +177,9 @@ static void iTermInstallCrashOnExceptionHook(void) {
 - (void)it_windowDidOrderOnScreen:(NSNotification *)notification {
     RLog(@"windowDidOrderOnScreen");
     NSObject *object = notification.object;
+    if ([object isKindOfClass:[NSWindow class]]) {
+        [iTermViewBridgeWindowAttacher windowDidOrderOnScreen:(NSWindow *)object];
+    }
     if ([NSStringFromClass(object.class) isEqualToString:@"NSPanelViewBridge"]) {
         _it_imeOpen = YES;
         [[NSNotificationCenter defaultCenter] postNotificationName:iTermApplicationInputMethodEditorDidOpen object:nil];
@@ -186,6 +189,9 @@ static void iTermInstallCrashOnExceptionHook(void) {
 - (void)it_windowDidOrderOffScreen:(NSNotification *)notification {
     RLog(@"windowDidOrderOffScreen");
     NSObject *object = notification.object;
+    if ([object isKindOfClass:[NSWindow class]]) {
+        [iTermViewBridgeWindowAttacher windowDidOrderOffScreen:(NSWindow *)object];
+    }
     if ([NSStringFromClass(object.class) isEqualToString:@"NSPanelViewBridge"]) {
         _it_imeOpen = NO;
         [[NSNotificationCenter defaultCenter] postNotificationName:iTermApplicationInputMethodEditorDidClose object:nil];

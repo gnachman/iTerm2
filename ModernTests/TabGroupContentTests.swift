@@ -32,7 +32,7 @@ final class TabGroupContentTests: XCTestCase {
                       "statusColor": statusColor,
                       "iterm2.escape_html(string: jobName?)": EscapeHTMLBuiltInFunction.escape(job),
                       "iterm2.escape_html(string: status?)": EscapeHTMLBuiltInFunction.escape(status)]
-        return TabContentResolver.resolve(layout: layout, overrides: overrides, profileSubtitleFormat: "sub").map {
+        return TabContentResolver.resolve(layout: layout, overrides: overrides, profileSubtitleFormat: "sub", tabTitleHTMLMode: .plainText).map {
             EvaluatedTabContentLine(line: $0) { source in
                 // Stand in for evaluation: replace each \(name) with its value.
                 var text = source

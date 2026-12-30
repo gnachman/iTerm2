@@ -536,6 +536,147 @@ class BaselineTests(LedgerTestCase):
         self.repo.commit('Code')
         self.assertEqual(self.cli('baseline-on-record')[0], 1)
 
+    def test_a_stalled_run_does_not_cancel_an_earlier_pass(self):
+        # A stalled or failed-to-start run says nothing about the tests, so the outright pass before it stands.
+        self.record('whole_suite', 'pass', ended='2026-12-13T01:00:00')
+        self.record('whole_suite', 'stalled', ended='2026-12-13T02:00:00')
+        self.record('combined', 'error', ended='2026-12-13T03:00:00')
+        self.assertEqual(self.cli('baseline-on-record')[0], 0)
+
+
+class SuiteCodeTests(LedgerTestCase):
+    """The baseline is judged by the suite fingerprint, which leaves out the
+    iOS companion app's own project, sources, tests, tools and release
+    notes as well as the documents: the Mac build and the tests read none of them (the night of
+    2026-12-28 ran a baseline because an upstream commit had changed only
+    the companion app's version)."""
+
+    def companion_bump(self):
+        self.repo.write('Companion/iTerm2Companion.xcodeproj/project.pbxproj', 'MARKETING_VERSION = 1.6\n')
+        self.repo.write('Companion/tools/generate_companion_project.rb', 'VERSION = "1.6"\n')
+        self.repo.write('Companion/iTerm2Companion/AppView.swift', 'let version = "1.6"\n')
+        self.repo.write('Companion/iTerm2CompanionTests/AppViewTests.swift', 'let tested = "1.6"\n')
+        self.repo.write('Companion/docs/notes.txt', 'Version 1.6\n')
+        return self.repo.commit('Bump Companion marketing version to 1.6')
+
+    def test_a_companion_app_only_commit_keeps_the_baseline(self):
+        self.record('whole_suite', 'pass')
+        self.companion_bump()
+        status, out = self.cli('baseline-on-record')
+        self.assertEqual(status, 0, out)
+
+    def test_a_companion_app_only_commit_still_owes_the_closing_checks(self):
+        # Only the baseline uses the narrower fingerprint; the closing checks keep theirs.
+        self.record_all()
+        self.companion_bump()
+        self.assertIn('combined: not run', self.cli('status')[1])
+
+    def test_companion_files_the_mac_build_or_the_tests_read_still_count(self):
+        # The Mac app builds the CompanionCore package, and ModernTests reads the Android golden files and compiles
+        # a file from Companion/Android/tools.
+        for path in ('Companion/CompanionCore/Sources/CompanionProtocol/Wire.swift',
+                     'Companion/Android/wire/src/test/resources/golden/messages.json',
+                     'Companion/Android/tools/media-goldens/MediaVectors.swift',
+                     'Companion/PushRelay/relay.go', 'Companion/iTerm2CompanionX/A.swift',
+                     'Companion/fastlane/Fastfile', 'Companion/docsx/a.txt'):
+            with self.subTest(path=path):
+                self.record('whole_suite', 'pass')
+                self.repo.write(path, 'changed %s\n' % path)
+                self.repo.commit('Change %s' % path)
+                self.assertEqual(self.cli('baseline-on-record')[0], 1)
+
+    def test_companion_paths_the_mac_project_names_still_count(self):
+        # Once the Mac project refers to the companion app's files, they can be in the build.
+        self.repo.write('iTerm2.xcodeproj/project.pbxproj', 'path = ../Companion/iTerm2Companion/Shared.swift;\n')
+        self.repo.commit('Share a file with the companion app')
+        self.record('whole_suite', 'pass')
+        self.repo.write('Companion/iTerm2Companion/Shared.swift', 'let shared = 2\n')
+        self.repo.commit('Change the shared file')
+        self.assertEqual(self.cli('baseline-on-record')[0], 1)
+
+    def test_a_later_failure_on_the_same_suite_code_cancels_the_pass(self):
+        self.record('whole_suite', 'pass', ended='2026-12-13T01:00:00')
+        self.companion_bump()
+        self.record('whole_suite', 'fail', ended='2026-12-13T02:00:00')
+        git(self.repo.root, 'reset', '-q', '--hard', 'HEAD~1')
+        self.assertEqual(self.cli('baseline-on-record')[0], 1)
+
+    def test_a_record_made_before_the_suite_fingerprint_counts_by_its_code(self):
+        rec = cl.make_record(self.repo.root, 'whole_suite', 'pass', log=self.log)
+        del rec['suite_code']
+        cl.append(self.ledger, rec)
+        self.assertEqual(self.cli('baseline-on-record')[0], 0)
+
+
+class WorktreeRecordTests(LedgerTestCase):
+    """A whole suite run on a checkout whose index holds changes not yet
+    committed (the gate's assembled tree in the full-suite lane) is recorded
+    by the content of that index."""
+
+    def test_the_index_fingerprints_equal_the_commit_fingerprints(self):
+        self.repo.write('sources/Z.m', 'int z;\n')
+        self.repo.write('docs/swift-migration/claims.md', 'staged document\n')
+        git(self.repo.root, 'add', '-A')
+        staged = cl.worktree_fingerprints(self.repo.root)
+        self.repo.commit('Land it')
+        self.assertEqual(staged, cl.fingerprints(self.repo.root, 'HEAD'))
+
+    def test_unstaged_changes_and_new_compiled_files_are_refused(self):
+        self.repo.write('sources/A.m', 'int unstaged;\n')
+        with self.assertRaises(cl.LedgerError):
+            cl.worktree_fingerprints(self.repo.root)
+        git(self.repo.root, 'add', 'sources/A.m')
+        cl.worktree_fingerprints(self.repo.root)
+        self.repo.write('ModernTests/Stray.swift', 'let x = 1\n')
+        with self.assertRaises(cl.LedgerError):
+            cl.worktree_fingerprints(self.repo.root)
+        status, out = self.cli('worktree-code')
+        self.assertEqual(status, cl.EXIT_USAGE, out)
+        self.assertIn('ModernTests/Stray.swift', out)
+
+    def assembled(self):
+        """Stages a change, as lane_clone.py acquire --apply-patch does, and
+        returns the code worktree-code prints for it."""
+        self.repo.write('sources/B.m', 'int assembled;\n')
+        git(self.repo.root, 'add', '-A')
+        status, out = self.cli('worktree-code')
+        self.assertEqual(status, 0, out)
+        return out.strip()
+
+    def test_a_pass_on_an_assembled_tree_counts_once_it_lands(self):
+        code = self.assembled()
+        status, out = self.cli('record', '--check', 'whole_suite', '--exit-status', '0', '--log', self.log,
+                               '--worktree', code)
+        self.assertEqual(status, 0, out)
+        (rec,) = list(cl.read_records(self.ledger))
+        self.assertEqual(rec['commit'], git(self.repo.root, 'rev-parse', 'HEAD'))
+        self.assertIsNone(rec['tree'])
+        self.assertEqual(self.cli('baseline-on-record')[0], 1)
+        self.repo.commit('Port B')
+        self.repo.write('docs/swift-migration/claims.md', 'B landed\n')
+        self.repo.commit('Record B')
+        status, out = self.cli('baseline-on-record')
+        self.assertEqual(status, 0, out)
+
+    def test_a_tree_that_changed_while_the_suite_ran_is_an_error(self):
+        code = self.assembled()
+        self.repo.write('sources/C.m', 'int later;\n')
+        git(self.repo.root, 'add', '-A')
+        status, out = self.cli('record', '--check', 'whole_suite', '--exit-status', '0', '--log', self.log,
+                               '--worktree', code)
+        self.assertEqual(status, 0, out)
+        (rec,) = list(cl.read_records(self.ledger))
+        self.assertEqual(rec['verdict'], 'error')
+        self.repo.commit('Land both')
+        self.assertEqual(self.cli('baseline-on-record')[0], 1)
+
+    def test_only_a_whole_suite_is_recorded_by_its_worktree(self):
+        code = self.assembled()
+        status, out = self.cli('record', '--check', 'swift_lints', '--verdict', 'waived', '--note', 'n',
+                               '--log', self.log, '--worktree', code)
+        self.assertEqual(status, cl.EXIT_USAGE, out)
+        self.assertEqual(list(cl.read_records(self.ledger)), [])
+
 
 class LedgerLocationTests(unittest.TestCase):
     def test_environment_overrides_the_default(self):

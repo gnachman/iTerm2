@@ -44,6 +44,7 @@
 #import "AtomicHelpers.h"
 #import "iTermAnnouncementView.h"
 #import "iTermAnnouncementViewController.h"
+#import "iTermExpect.h"
 #import "iTermApplicationDelegate.h"
 #import "iTermArrangementKeys.h"
 #import "SmartSelectionController.h"
@@ -65,7 +66,6 @@
 #import "iTermEncoderAdapter.h"
 #import "iTermExpressionEvaluator.h"
 #import "iTermExpressionParser.h"
-#import "iTermFindPasteboard.h"
 #import "iTermFlippedView.h"
 #import "iTermFontPanel.h"
 #import "iTermFunctionCallTextFieldDelegate.h"
@@ -75,6 +75,8 @@
 #import "iTermShellIntegrationWindowController.h"
 #import "iTermGitPoller.h"
 #import "iTermGitState.h"
+#import "iTermGlobalSearchEngine.h"
+#import "iTermGlobalSearchEngineCursor.h"
 #import "iTermGitStringMaker.h"
 #import "iTermHistogram.h"
 #import "iTermImage+ImageWithData.h"
@@ -358,7 +360,6 @@
 #import "iTermSwipeState+Private.h"
 
 // Headers exposed so the ModernTests Swift ports of the legacy iTerm2XCTests can reach them.
-#import "EquivalenceClassSet.h"
 #import "NSArray+iTerm.h"
 #import "NSDictionary+Profile.h"
 #import "NSURL+iTerm.h"

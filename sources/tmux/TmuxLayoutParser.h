@@ -25,6 +25,7 @@ extern NSString *kLayoutDictXOffsetKey;   // X position. String. Use -intValue.
 extern NSString *kLayoutDictYOffsetKey;   // Y position. String. Use -intValue.
 extern NSString *kLayoutDictWindowPaneKey;  // window pane number (leaf nodes only)
 extern NSString *kLayoutDictZIndexKey;      // Floating leaves only. NSNumber. 0 is the front.
+extern NSString *kLayoutDictActiveKey;      // Leaves only, in JSON layouts. @YES on tmux's active pane, else absent.
 
 // These values are filled in by other classes:
 extern NSString *kLayoutDictPixelWidthKey;

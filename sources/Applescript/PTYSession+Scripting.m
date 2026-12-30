@@ -1,6 +1,7 @@
 #import "PTYSession+Scripting.h"
 
 #import "DebugLogging.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermProfilePreferences.h"
 #import "iTermVariableScope.h"
 #import "iTermVariableScope+Session.h"
@@ -445,7 +446,7 @@
 }
 
 - (void)setName:(NSString *)name {
-    [self setSessionSpecificProfileValues:@{ KEY_NAME: name ?: @"" }];
+    [self setLocalName:name];
 }
 
 #pragma mark ANSI Colors

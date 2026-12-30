@@ -9,7 +9,6 @@
 #import "iTermBackgroundColorView.h"
 #import "iTermDropDownFindViewController.h"
 #import "iTermFindDriver.h"
-#import "iTermFindPasteboard.h"
 #import "iTermGenericStatusBarContainer.h"
 #import "iTermImageView.h"
 #import "iTermIntervalTreeObserver.h"

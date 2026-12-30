@@ -64,7 +64,7 @@ final class TabContentModelTests: XCTestCase {
     func testBuiltInDefaults() {
         let lines = TabContentResolver.resolve(layout: .defaultLayout,
                                                overrides: nil,
-                                               profileSubtitleFormat: "")
+                                               profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(lines.count, 4)
 
         XCTAssertEqual(lines[0].format, "\\(tab.title)")
@@ -85,24 +85,85 @@ final class TabContentModelTests: XCTestCase {
     // in the color its program gave it. Its values are escaped so they can't
     // be read as markup. Other built-in lines are plain text.
     func testJobLineDefaultsToHTML() {
-        let lines = TabContentResolver.resolve(layout: .defaultLayout, overrides: nil, profileSubtitleFormat: "")
-        XCTAssertEqual(lines.map(\.style.html), [false, false, false, true])
+        let lines = TabContentResolver.resolve(layout: .defaultLayout, overrides: nil, profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
+        XCTAssertEqual(lines.map(\.style.markup), [.tabTitles, .plainText, .plainText, .html])
+        XCTAssertEqual(lines.map(\.htmlMode), [.plainText, .plainText, .plainText, .HTML])
         XCTAssertEqual(lines[3].format,
                        "\\(iterm2.escape_html(string: jobName?)) <font color=\"\\(statusColor)\">\\(iterm2.escape_html(string: status?))</font>")
-        XCTAssertFalse(TabContentLineStyle.userAddedDefault.html)
+        XCTAssertEqual(TabContentLineStyle.userAddedDefault.markup, .plainText)
     }
 
     func testHTMLOverride() {
         let lines = TabContentResolver.resolve(layout: .defaultLayout,
                                                overrides: [TabContentSlot.directoryID: ["html": true],
                                                            TabContentSlot.jobID: ["html": false]],
-                                               profileSubtitleFormat: "")
-        XCTAssertTrue(lines[2].style.html)
-        XCTAssertFalse(lines[3].style.html)
+                                               profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
+        XCTAssertEqual(lines[2].style.markup, .html)
+        XCTAssertEqual(lines[3].style.markup, .plainText)
+    }
+
+    // The title line reads markup the way the classic tab title does, so it
+    // follows Settings > Appearance > Tabs > HTML titles.
+    func testTitleLineFollowsTheTabTitleSetting() {
+        for mode in [PSMHTMLTitleMode.plainText, .HTML, .autoDetect] {
+            let lines = TabContentResolver.resolve(layout: .defaultLayout, overrides: nil, profileSubtitleFormat: "",
+                                                   tabTitleHTMLMode: mode)
+            XCTAssertEqual(lines[0].htmlMode, mode)
+            XCTAssertEqual(EvaluatedTabContentLine(line: lines[0], values: []).richLine.htmlMode, mode)
+            XCTAssertEqual(lines[2].htmlMode, .plainText, "other lines keep their own format")
+            XCTAssertEqual(lines[3].htmlMode, .HTML)
+        }
+    }
+
+    // A profile that chose a format for the title line keeps it.
+    func testTitleLineFormatChosenByTheProfileWins() {
+        for (fields, expected) in [(["html": false], PSMHTMLTitleMode.plainText), (["html": true], .HTML)] {
+            let lines = TabContentResolver.resolve(layout: .defaultLayout,
+                                                   overrides: [TabContentSlot.titleID: fields],
+                                                   profileSubtitleFormat: "",
+                                                   tabTitleHTMLMode: .autoDetect)
+            XCTAssertEqual(lines[0].htmlMode, expected)
+        }
+    }
+
+    // Any line can follow the tab title setting, and that wins over html.
+    func testAnyLineCanFollowTheTabTitleSetting() {
+        let lines = TabContentResolver.resolve(layout: .defaultLayout,
+                                               overrides: [TabContentSlot.directoryID: ["markup": "tabTitles", "html": true]],
+                                               profileSubtitleFormat: "",
+                                               tabTitleHTMLMode: .autoDetect)
+        XCTAssertEqual(lines[2].style.markup, .tabTitles)
+        XCTAssertEqual(lines[2].htmlMode, .autoDetect)
+    }
+
+    // In auto-detect, only text between <html> and </html> is markup, so a
+    // title like a < b shows as written.
+    func testAutoDetectRichTitle() {
+        let lines = TabContentResolver.resolve(layout: .defaultLayout, overrides: nil, profileSubtitleFormat: "",
+                                               tabTitleHTMLMode: .autoDetect)
+        let plain = EvaluatedTabContentLine(line: lines[0]) { _ in "a < b" }.richLine
+        XCTAssertEqual(plain.visibleText, "a < b")
+        let marked = EvaluatedTabContentLine(line: lines[0]) { _ in "x <html><b>y</b></html>" }.richLine
+        XCTAssertEqual(marked.visibleText, "x y")
+        let bold = marked.attributedText(attributes: [.font: NSFont.systemFont(ofSize: 12)])
+        let font = bold.attribute(.font, at: 2, effectiveRange: nil) as? NSFont
+        XCTAssertTrue(font?.fontDescriptor.symbolicTraits.contains(.bold) ?? false)
+    }
+
+    // A change to the tab title setting makes a different configuration, so
+    // windows reload their tabs' content.
+    func testConfigurationIncludesTheTabTitleSetting() {
+        func configuration(_ mode: PSMHTMLTitleMode) -> TabContentConfiguration {
+            return TabContentConfiguration(enabled: true, layout: .defaultLayout, lineLimit: nil, overrides: nil,
+                                           subtitleFormat: "", tabTitleHTMLMode: mode)
+        }
+        XCTAssertEqual(configuration(.autoDetect), configuration(.autoDetect))
+        XCTAssertNotEqual(configuration(.autoDetect), configuration(.plainText))
+        XCTAssertEqual(configuration(.HTML).resolvedLines[0].htmlMode, .HTML)
     }
 
     func testRichLineCarriesHTML() {
-        let lines = TabContentResolver.resolve(layout: .defaultLayout, overrides: nil, profileSubtitleFormat: "")
+        let lines = TabContentResolver.resolve(layout: .defaultLayout, overrides: nil, profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         let job = EvaluatedTabContentLine(line: lines[3], values: [])
         XCTAssertTrue(job.richLine.html)
         XCTAssertFalse(EvaluatedTabContentLine(line: lines[2], values: []).richLine.html)
@@ -114,7 +175,7 @@ final class TabContentModelTests: XCTestCase {
     func testSubtitleLineDefaultsToProfileSubtitle() {
         let lines = TabContentResolver.resolve(layout: .defaultLayout,
                                                overrides: nil,
-                                               profileSubtitleFormat: "\\(user.ticket)")
+                                               profileSubtitleFormat: "\\(user.ticket)", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(lines[1].format, "\\(user.ticket)")
     }
 
@@ -123,7 +184,7 @@ final class TabContentModelTests: XCTestCase {
             TabContentSlot.directoryID: ["text": "\\(hostname)", "bold": true]]
         let lines = TabContentResolver.resolve(layout: .defaultLayout,
                                                overrides: overrides,
-                                               profileSubtitleFormat: "")
+                                               profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(lines[2].format, "\\(hostname)")
         XCTAssertTrue(lines[2].style.bold)
         // Not overridden, so still the built-in default for this line.
@@ -135,7 +196,7 @@ final class TabContentModelTests: XCTestCase {
         let overrides: [String: Any] = [TabContentSlot.subtitleID: ["text": "custom"]]
         let lines = TabContentResolver.resolve(layout: .defaultLayout,
                                                overrides: overrides,
-                                               profileSubtitleFormat: "from profile")
+                                               profileSubtitleFormat: "from profile", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(lines[1].format, "custom")
     }
 
@@ -145,7 +206,7 @@ final class TabContentModelTests: XCTestCase {
         let layout = TabContentLayout(slots: [TabContentSlot(identifier: "user.1", size: .small)])
         let lines = TabContentResolver.resolve(layout: layout,
                                                overrides: nil,
-                                               profileSubtitleFormat: "")
+                                               profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(lines.count, 1)
         XCTAssertEqual(lines[0].format, "")
         XCTAssertTrue(lines[0].style.collapsesWhenEmpty)
@@ -158,7 +219,7 @@ final class TabContentModelTests: XCTestCase {
             TabContentSlot(identifier: TabContentSlot.titleID, size: .small)])
         let lines = TabContentResolver.resolve(layout: layout,
                                                overrides: nil,
-                                               profileSubtitleFormat: "")
+                                               profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(lines.map(\.slotIdentifier), [TabContentSlot.jobID, TabContentSlot.titleID])
         XCTAssertEqual(lines.map(\.size), [.large, .small])
     }
@@ -171,7 +232,7 @@ final class TabContentModelTests: XCTestCase {
                                      "italic": true]]
         let lines = TabContentResolver.resolve(layout: .defaultLayout,
                                                overrides: overrides,
-                                               profileSubtitleFormat: "")
+                                               profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         let resolved = try? XCTUnwrap(lines[0].style.color)
         XCTAssertEqual(resolved?.usingColorSpace(.sRGB)?.redComponent ?? 0, 1, accuracy: 0.01)
         XCTAssertEqual(lines[0].style.truncation, .start)
@@ -188,7 +249,7 @@ final class TabContentModelTests: XCTestCase {
             fields["separateColors"] = separate
             return TabContentResolver.resolve(layout: .defaultLayout,
                                               overrides: [TabContentSlot.titleID: fields],
-                                              profileSubtitleFormat: "")[0].style
+                                              profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)[0].style
         }
         let separate = resolved(separate: true)
         XCTAssertEqual(separate.darkColor?.usingColorSpace(.sRGB)?.blueComponent ?? 0, 1, accuracy: 0.01)
@@ -201,7 +262,7 @@ final class TabContentModelTests: XCTestCase {
         let noLight: [String: Any] = ["darkColor": blue.dictionaryValue, "separateColors": true]
         XCTAssertNil(TabContentResolver.resolve(layout: .defaultLayout,
                                                 overrides: [TabContentSlot.titleID: noLight],
-                                                profileSubtitleFormat: "")[0].style.darkColor)
+                                                profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)[0].style.darkColor)
     }
 
     // The tab bar gets both colors and picks one as it draws.
@@ -211,7 +272,7 @@ final class TabContentModelTests: XCTestCase {
         let fields: [String: Any] = ["color": red.dictionaryValue, "darkColor": blue.dictionaryValue, "separateColors": true]
         let line = TabContentResolver.resolve(layout: .defaultLayout,
                                               overrides: [TabContentSlot.titleID: fields],
-                                              profileSubtitleFormat: "")[0]
+                                              profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)[0]
         let rich = EvaluatedTabContentLine(line: line, values: []).richLine(text: "x")
         XCTAssertEqual(rich.darkColor?.usingColorSpace(.sRGB)?.blueComponent ?? 0, 1, accuracy: 0.01)
     }
@@ -224,7 +285,7 @@ final class TabContentModelTests: XCTestCase {
             TabContentSlot.jobID: "not a dictionary"]
         let lines = TabContentResolver.resolve(layout: .defaultLayout,
                                                overrides: overrides,
-                                               profileSubtitleFormat: "")
+                                               profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(lines[0].format, "\\(tab.title)")
         XCTAssertTrue(lines[0].style.bold)
         XCTAssertEqual(lines[0].style.truncation, .end)
@@ -425,7 +486,7 @@ final class TabContentModelTests: XCTestCase {
         let layout = TabContentLayout(slots: [TabContentSlot(identifier: "a", size: .small, maximumLines: 2)])
         let resolved = TabContentResolver.resolve(layout: layout,
                                                   overrides: ["a": ["text": "x"]],
-                                                  profileSubtitleFormat: "")
+                                                  profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(resolved[0].maximumLines, 2)
         let evaluated = EvaluatedTabContentLine(line: resolved[0]) { _ in "one\ntwo" }
         XCTAssertEqual(evaluated.richLine.maximumLines, 2)
@@ -435,14 +496,14 @@ final class TabContentModelTests: XCTestCase {
 
     func testSingleLineFlattensLineBreaks() {
         let layout = TabContentLayout(slots: [TabContentSlot(identifier: "a", size: .small)])
-        let resolved = TabContentResolver.resolve(layout: layout, overrides: ["a": ["text": "x"]], profileSubtitleFormat: "")
+        let resolved = TabContentResolver.resolve(layout: layout, overrides: ["a": ["text": "x"]], profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(EvaluatedTabContentLine(line: resolved[0]) { _ in "one\ntwo" }.text, "one two")
     }
 
     // Blank lines would use up a wrapping line's few lines with nothing.
     func testWrappingLineDropsBlankLines() {
         let layout = TabContentLayout(slots: [TabContentSlot(identifier: "a", size: .small, maximumLines: 3)])
-        let resolved = TabContentResolver.resolve(layout: layout, overrides: ["a": ["text": "x"]], profileSubtitleFormat: "")
+        let resolved = TabContentResolver.resolve(layout: layout, overrides: ["a": ["text": "x"]], profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(EvaluatedTabContentLine(line: resolved[0]) { _ in "\n\n one\n\n\ntwo \n" }.text, "one\ntwo")
         XCTAssertTrue(EvaluatedTabContentLine(line: resolved[0]) { _ in "\n \n" }.richLine.isBlank)
     }
@@ -451,8 +512,8 @@ final class TabContentModelTests: XCTestCase {
     // separators.
     // In an HTML line that wraps, a row that's only markup is blank too.
     func testWrappingHTMLLineDropsRowsOfOnlyMarkup() {
-        var line = ResolvedTabContentLine(slotIdentifier: "x", size: .small, format: "", style: .userAddedDefault, maximumLines: 3)
-        line.style.html = true
+        let line = ResolvedTabContentLine(slotIdentifier: "x", size: .small, format: "", style: .userAddedDefault, maximumLines: 3,
+                                          htmlMode: .HTML)
         let evaluated = EvaluatedTabContentLine(line: line, values: [])
         XCTAssertEqual(evaluated.flattened("a\n<font color=\"\"></font>\nb"), "a\n<font color=\"\"></font>b")
     }
@@ -460,8 +521,8 @@ final class TabContentModelTests: XCTestCase {
     // Tags in a dropped row still apply: its markup joins the next row, or the
     // previous one at the end.
     func testWrappingHTMLLineKeepsTheMarkupOfDroppedRows() {
-        var line = ResolvedTabContentLine(slotIdentifier: "x", size: .small, format: "", style: .userAddedDefault, maximumLines: 3)
-        line.style.html = true
+        let line = ResolvedTabContentLine(slotIdentifier: "x", size: .small, format: "", style: .userAddedDefault, maximumLines: 3,
+                                          htmlMode: .HTML)
         let evaluated = EvaluatedTabContentLine(line: line, values: [])
         XCTAssertEqual(evaluated.flattened("<font color=\"#f00\">\nline1\nline2</font>"),
                        "<font color=\"#f00\">line1\nline2</font>")
@@ -471,7 +532,7 @@ final class TabContentModelTests: XCTestCase {
 
     func testWrappingLineTreatsEveryKindOfLineBreakAlike() {
         let layout = TabContentLayout(slots: [TabContentSlot(identifier: "a", size: .small, maximumLines: 3)])
-        let resolved = TabContentResolver.resolve(layout: layout, overrides: ["a": ["text": "x"]], profileSubtitleFormat: "")
+        let resolved = TabContentResolver.resolve(layout: layout, overrides: ["a": ["text": "x"]], profileSubtitleFormat: "", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(EvaluatedTabContentLine(line: resolved[0]) { _ in "a\r\n\r\nb\u{2028}c" }.text, "a\nb\nc")
     }
 }
