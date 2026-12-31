@@ -58,6 +58,8 @@
 
 #import "iTermCharacterWidth.h"
 
+NSString *const kTagRestrictionOperator = @"tag:";
+
 BOOL iTermObjectIsEqualToString(id object, NSString *string) {
     if (!string && (!object || [object isKindOfClass:[NSString class]])) {
         return NO;
