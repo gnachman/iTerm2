@@ -36,6 +36,11 @@ void iTermClientServerProtocolMessageEnsureSpace(iTermClientServerProtocolMessag
 
 void iTermClientServerProtocolMessageFree(iTermClientServerProtocolMessage *message);
 
+// Returns how many messages iTermClientServerProtocolMessageInitialize has set up on the calling thread that
+// iTermClientServerProtocolMessageFree has not yet freed. Tests use it to find code that leaks a message's
+// buffer.
+long iTermClientServerProtocolLiveMessageCountOnCurrentThread(void);
+
 int iTermClientServerProtocolParseTaggedInt(iTermClientServerProtocolMessageParser *parser,
                                             void *out,
                                             size_t size,

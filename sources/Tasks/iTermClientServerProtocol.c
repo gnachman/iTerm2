@@ -31,7 +31,16 @@ typedef enum iTermClientServerProtocolError {
     iTermClientServerProtocolErrorOutOfSpace
 } iTermClientServerProtocolError;
 
+// The number of messages initialized on this thread whose buffers have not been freed yet. Each thread keeps
+// its own count, so a test that initializes and frees messages on one thread sees only its own.
+static __thread long iTermClientServerProtocolLiveMessageCount;
+
+long iTermClientServerProtocolLiveMessageCountOnCurrentThread(void) {
+    return iTermClientServerProtocolLiveMessageCount;
+}
+
 void iTermClientServerProtocolMessageInitialize(iTermClientServerProtocolMessage *message) {
+    iTermClientServerProtocolLiveMessageCount += 1;
     memset(message, 0, sizeof(*message));
     message->ioVectors[0].iov_base = malloc(ITERM_MULTISERVER_BUFFER_SIZE);
     message->ioVectors[0].iov_len = ITERM_MULTISERVER_BUFFER_SIZE;
@@ -58,6 +67,10 @@ void iTermClientServerProtocolMessageEnsureSpace(iTermClientServerProtocolMessag
 }
 
 void iTermClientServerProtocolMessageFree(iTermClientServerProtocolMessage *message) {
+    // Freeing a message zeroes it, so only the first free of an initialized message lowers the count.
+    if (message->valid == ITERM_MULTISERVER_MAGIC) {
+        iTermClientServerProtocolLiveMessageCount -= 1;
+    }
     free(message->ioVectors[0].iov_base);
     memset(message, 0, sizeof(*message));
 }
