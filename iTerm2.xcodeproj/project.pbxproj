@@ -350,7 +350,6 @@
 		1D6ED8B419AEA20D005A7799 /* NSPopUpButton+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DF8006D18F34CAB00722B35 /* NSPopUpButton+iTerm.h */; };
 		1D6ED8B519AEA20D005A7799 /* iTermOpenQuicklyWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = A69B4582196F8EA100F5444D /* iTermOpenQuicklyWindowController.h */; };
 		1D6ED8B619AEA20D005A7799 /* PTYWindow+Scripting.h in Headers */ = {isa = PBXBuildFile; fileRef = A6C7DE51199F3087001E5C75 /* PTYWindow+Scripting.h */; };
-		1D6ED8B719AEA20D005A7799 /* PasswordTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DABA03119253FEA00A228D8 /* PasswordTrigger.h */; };
 		1D6ED8B819AEA20D005A7799 /* AppearancePreferencesViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E7138C18F26A91008D94DD /* AppearancePreferencesViewController.h */; };
 		1D6ED8BA19AEA20D005A7799 /* PasteboardHistory.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D7C187F1275D22900461E55 /* PasteboardHistory.h */; };
 		1D6ED8BB19AEA20D005A7799 /* NSDateFormatterExtras.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D7C1D1012772ECC00461E55 /* NSDateFormatterExtras.h */; };
@@ -609,7 +608,6 @@
 		1DA8117E13CEA30A00CCA89A /* FontSizeEstimator.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DA8117C13CEA30A00CCA89A /* FontSizeEstimator.h */; };
 		1DA9AEEA14A51CA000BEB37B /* TmuxSessionsTable.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DA9AEE814A51CA000BEB37B /* TmuxSessionsTable.h */; };
 		1DAAE593180FAD9A0061611B /* Sparkle.framework in CopyFiles */ = {isa = PBXBuildFile; fileRef = F6E2DED70AE2F67200D20B3B /* Sparkle.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		1DABA03319253FEA00A228D8 /* PasswordTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DABA03119253FEA00A228D8 /* PasswordTrigger.h */; };
 		1DAED99212EDF923005E49ED /* iTermSearchField.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DAED99012EDF923005E49ED /* iTermSearchField.h */; };
 		1DB40A401B1FDC75005B83C7 /* NoColor.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DB40A3E1B1FDC75005B83C7 /* NoColor.png */; };
 		1DB40A411B1FDC75005B83C7 /* NoColor@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DB40A3F1B1FDC75005B83C7 /* NoColor@2x.png */; };
@@ -1021,7 +1019,7 @@
 		2A6FAC4580139EFAF81494F3 /* iTermTmuxSessionObject.swift in Sources */ = {isa = PBXBuildFile; fileRef = 262C13A5258564D22C163B8E /* iTermTmuxSessionObject.swift */; };
 		53E9DFE0220D518E0070C9C0 /* AlertTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D9DCC15142D7FC10016228A /* AlertTrigger.m */; };
 		5802469C6BF2E6283918400F /* CoprocessTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = B724386CC5355DEF51A6DFBC /* CoprocessTrigger.swift */; };
-		53E9DFE2220D52730070C9C0 /* PasswordTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DABA03219253FEA00A228D8 /* PasswordTrigger.m */; };
+		B2DEA4C5E4AF1B82148DF1AB /* PasswordTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2035AB768991F8ABBFE28BE4 /* PasswordTrigger.swift */; };
 		AF7192A4CA119FD79D9278E9 /* ScriptTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF0CDACD256281F5B841973 /* ScriptTrigger.swift */; };
 		BF836095D85C473062F7C440 /* SendTextTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1BBC57F71266F6A8702D38B /* SendTextTrigger.swift */; };
 		CB3A3FC11B75ACB8163D7662 /* SetDirectoryTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F20379A6544AA15CFF1B37 /* SetDirectoryTrigger.swift */; };
@@ -5628,8 +5626,7 @@
 		1DA8117D13CEA30A00CCA89A /* FontSizeEstimator.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = FontSizeEstimator.m; sourceTree = "<group>"; tabWidth = 4; };
 		1DA9AEE814A51CA000BEB37B /* TmuxSessionsTable.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = TmuxSessionsTable.h; sourceTree = "<group>"; tabWidth = 4; };
 		1DA9AEE914A51CA000BEB37B /* TmuxSessionsTable.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TmuxSessionsTable.m; sourceTree = "<group>"; tabWidth = 4; };
-		1DABA03119253FEA00A228D8 /* PasswordTrigger.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = PasswordTrigger.h; sourceTree = "<group>"; tabWidth = 4; };
-		1DABA03219253FEA00A228D8 /* PasswordTrigger.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = PasswordTrigger.m; sourceTree = "<group>"; tabWidth = 4; };
+		2035AB768991F8ABBFE28BE4 /* PasswordTrigger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PasswordTrigger.swift; sourceTree = "<group>"; };
 		1DAED99012EDF923005E49ED /* iTermSearchField.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = iTermSearchField.h; sourceTree = "<group>"; tabWidth = 4; };
 		1DAED99112EDF923005E49ED /* iTermSearchField.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermSearchField.m; sourceTree = "<group>"; tabWidth = 4; };
 		1DB40A3E1B1FDC75005B83C7 /* NoColor.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = NoColor.png; path = images/NoColor.png; sourceTree = "<group>"; };
@@ -12628,7 +12625,7 @@
 				33F512C9886DC1CC0F7FD33E /* iTermShellPromptTrigger.swift */,
 				7EBB59DC228E8F4238C46F8D /* iTermUserNotificationTrigger.swift */,
 				E28959654342C38C05610DFA /* MarkTrigger.swift */,
-				1DABA03219253FEA00A228D8 /* PasswordTrigger.m */,
+				2035AB768991F8ABBFE28BE4 /* PasswordTrigger.swift */,
 				A667C263277A3B29006B4DEF /* PTYTriggerEvaluator.h */,
 				A667C264277A3B29006B4DEF /* PTYTriggerEvaluator.m */,
 				A68CB8582E3FC40A002531F5 /* ReaderModeBrowserTrigger.swift */,
@@ -12645,7 +12642,6 @@
 				1D9DCBFD142D7BA60016228A /* Trigger.m */,
 				1D9DCC08142D7F300016228A /* BounceTrigger.h */,
 				1D3BBD6914759D6C00FAB389 /* HighlightTrigger.h */,
-				1DABA03119253FEA00A228D8 /* PasswordTrigger.h */,
 				1D9DCBFC142D7BA60016228A /* Trigger.h */,
 				B23866DFB3D15427C93C0849 /* EnterWorkgroupTrigger.swift */,
 				E9D218FDCACCEF2DA820B7D4 /* ExitWorkgroupTrigger.swift */,
@@ -15897,7 +15893,6 @@
 				1D6ED8B419AEA20D005A7799 /* NSPopUpButton+iTerm.h in Headers */,
 				1D6ED8B519AEA20D005A7799 /* iTermOpenQuicklyWindowController.h in Headers */,
 				1D6ED8B619AEA20D005A7799 /* PTYWindow+Scripting.h in Headers */,
-				1D6ED8B719AEA20D005A7799 /* PasswordTrigger.h in Headers */,
 				1D6ED8B819AEA20D005A7799 /* AppearancePreferencesViewController.h in Headers */,
 				1D6ED8BA19AEA20D005A7799 /* PasteboardHistory.h in Headers */,
 				1D6ED8BB19AEA20D005A7799 /* NSDateFormatterExtras.h in Headers */,
@@ -16194,7 +16189,6 @@
 				A69B4585196F8EA100F5444D /* iTermOpenQuicklyWindowController.h in Headers */,
 				A6C7DE52199F3087001E5C75 /* PTYWindow+Scripting.h in Headers */,
 				A66A1FA81A3A207900F4A3A7 /* iTermWindowShortcutLabelTitlebarAccessoryViewController.h in Headers */,
-				1DABA03319253FEA00A228D8 /* PasswordTrigger.h in Headers */,
 				1DA76A1F1B308AD000CB272A /* iTermTipCardViewController.h in Headers */,
 				A6E7138E18F26A91008D94DD /* AppearancePreferencesViewController.h in Headers */,
 				A67F57CB1B0930CA00B4F135 /* iTermFileDescriptorClient.h in Headers */,
@@ -19683,7 +19677,7 @@
 				04B547115598C33199DC079E /* NSString+CommonAdditions.swift in Sources */,
 				A6405C092D7E4771007A6A39 /* iTermImageWell.m in Sources */,
 				A65B1C482D2478B800F5A740 /* NSString+iTerm.swift in Sources */,
-				53E9DFE2220D52730070C9C0 /* PasswordTrigger.m in Sources */,
+				B2DEA4C5E4AF1B82148DF1AB /* PasswordTrigger.swift in Sources */,
 				A6AE58E52E84936000762C1D /* iTermBrowserPluginFinder.swift in Sources */,
 				5370678721C9D2780088D0F3 /* SIGPartialInputStream.m in Sources */,
 				626535C078BBB4CC33457C9D /* iTermStatusBarStableLayoutAlgorithm.swift in Sources */,

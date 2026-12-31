@@ -25,7 +25,6 @@
 #import "NSWorkspace+iTerm.h"
 #import "iTermWarning.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
-#import "PasswordTrigger.h"
 #import "ProfileModel.h"
 #import "Trigger.h"
 #import <ColorPicker/ColorPicker.h>
