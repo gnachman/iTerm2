@@ -24,7 +24,6 @@
 #import "NSJSONSerialization+iTerm.h"
 #import "NSObject+iTerm.h"
 #import "NSStringITerm.h"
-#import "NSTimer+iTerm.h"
 
 #import <CoreParse/CoreParse.h>
 

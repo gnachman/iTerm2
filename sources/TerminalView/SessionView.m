@@ -25,7 +25,6 @@
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"
 #import "NSDate+iTerm.h"
-#import "NSTimer+iTerm.h"
 #import "NSView+iTerm.h"
 #import "NSView+RecursiveDescription.h"
 #import "MovePaneController.h"

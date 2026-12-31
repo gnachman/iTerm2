@@ -11,7 +11,7 @@
 #import "iTermVariables.h"
 #import "iTermVariableScope+Session.h"
 #import "NSStringITerm.h"
-#import "NSTimer+iTerm.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "TmuxGateway.h"
 
 @implementation iTermTmuxOptionMonitor {

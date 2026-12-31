@@ -9,7 +9,6 @@
 #import "iTermUpdateCadenceController.h"
 
 #import "DebugLogging.h"
-#import "NSTimer+iTerm.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermHistogram.h"

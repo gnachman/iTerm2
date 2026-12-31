@@ -9,7 +9,6 @@
 
 #import "NSArray+iTerm.h"
 
-#import "NSTimer+iTerm.h"
 #import "PTYSession.h"
 #import "SearchResult.h"
 #import "VT100Screen.h"

@@ -9,7 +9,7 @@
 #import "iTermRateLimitedUpdate.h"
 
 #import "DebugLogging.h"
-#import "NSTimer+iTerm.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermGCD.h"
 #import "iTermGCDTimer.h"
 #import "iTermUserDefaults.h"

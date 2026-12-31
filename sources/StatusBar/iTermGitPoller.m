@@ -12,7 +12,7 @@
 #import "iTermGitPollWorker.h"
 #import "iTermGitState.h"
 #import "iTermRateLimitedUpdate.h"
-#import "NSTimer+iTerm.h"
+#import "iTerm2SharedARC-Swift.h"
 
 NS_ASSUME_NONNULL_BEGIN
 

@@ -28,7 +28,6 @@
 #import "NSImage+iTerm.h"
 #import "NSStringITerm.h"
 #import "NSObject+iTerm.h"
-#import "NSTimer+iTerm.h"
 #import "PTYSession.h"
 #import "PseudoTerminal.h"
 #import "RegexKitLite.h"

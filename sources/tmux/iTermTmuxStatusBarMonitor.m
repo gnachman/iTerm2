@@ -10,7 +10,6 @@
 #import "DebugLogging.h"
 #import "iTermVariableScope.h"
 #import "NSStringITerm.h"
-#import "NSTimer+iTerm.h"
 #import "TmuxGateway.h"
 #import "iTermTmuxOptionMonitor.h"
 #import "RegexKitLite.h"

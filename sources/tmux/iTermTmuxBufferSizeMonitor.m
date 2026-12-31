@@ -10,7 +10,7 @@
 #import "DebugLogging.h"
 #import "iTermTmuxOptionMonitor.h"
 #import "NSArray+iTerm.h"
-#import "NSTimer+iTerm.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "TmuxController.h"
 
 @interface iTermTmuxBufferSizeDataPoint : NSObject

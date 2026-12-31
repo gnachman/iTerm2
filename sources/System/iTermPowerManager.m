@@ -10,7 +10,6 @@
 #import "iTermPreferences.h"
 #import "iTermPublisher.h"
 #import "NSArray+iTerm.h"
-#import "NSTimer+iTerm.h"
 
 #import <IOKit/ps/IOPowerSources.h>
 #import <stdatomic.h>

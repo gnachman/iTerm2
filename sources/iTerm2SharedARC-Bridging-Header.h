@@ -261,7 +261,6 @@
 #import "NSStringITerm.h"
 #import "NSTableView+iTerm.h"
 #import "NSTextField+iTerm.h"
-#import "NSTimer+iTerm.h"
 #import "NSURL+IDN.h"
 #import "NSView+RecursiveDescription.h"
 #import "NSView+iTerm.h"

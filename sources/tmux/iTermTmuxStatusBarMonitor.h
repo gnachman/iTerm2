@@ -7,8 +7,6 @@
 
 #import <Foundation/Foundation.h>
 
-#import "NSTimer+iTerm.h"
-
 @class TmuxGateway;
 @class iTermVariableScope;
 
