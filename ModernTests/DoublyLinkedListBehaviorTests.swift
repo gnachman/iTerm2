@@ -4,7 +4,7 @@
 //
 //  Ported from the legacy iTermDoublyLinkedListTests.m. Exercises the ObjC
 //  iTermDoublyLinkedList (distinct from the Swift DoublyLinkedList covered by
-//  DoublyLinkedListTests.swift).
+//  DoublyLinkedListTests.swift) and the IntrusiveDoublyLinkedList it forwards to.
 //
 
 import XCTest
@@ -189,6 +189,17 @@ final class DoublyLinkedListBehaviorTests: XCTestCase {
         XCTAssertNil(second?.dllPrevious)
     }
 
+    // Objective-C can set an entry's list directly. The entry then reports that list until it is
+    // set to nil.
+    func testSettingTheListOfAnEntry() {
+        let dll = iTermDoublyLinkedList()  // SWIFT-MIGRATION-GENERIC: iTermDoublyLinkedList<NSNumber>
+        let entry = makeEntry(1)
+        entry.dll = dll
+        XCTAssertTrue(entry.dll === dll)
+        entry.dll = nil
+        XCTAssertNil(entry.dll)
+    }
+
     // An entry holds its list weakly, so the list goes away while one of its entries lives on.
     func testEntryDoesNotKeepItsListAlive() {
         weak var weakList: iTermDoublyLinkedList?  // SWIFT-MIGRATION-GENERIC: iTermDoublyLinkedList<NSNumber>
@@ -201,5 +212,138 @@ final class DoublyLinkedListBehaviorTests: XCTestCase {
         }
         XCTAssertNil(weakList)
         XCTAssertNil(entry.dll)
+        // The list the entry refers to internally goes away with the Objective-C list. If the
+        // entry held it strongly, the list and its entries would keep each other alive.
+        XCTAssertNil(entry.dllList)
+    }
+}
+
+// A node with an integer value, for testing IntrusiveDoublyLinkedList through its Swift interface.
+private final class TestNode: IntrusiveDoublyLinkedListNode {
+    let value: Int
+    weak var dllList: IntrusiveDoublyLinkedList<TestNode>?
+    var dllNext: TestNode?
+    weak var dllPrevious: TestNode?
+
+    init(_ value: Int) {
+        self.value = value
+    }
+}
+
+final class IntrusiveDoublyLinkedListTests: XCTestCase {
+    // More nodes than any test's list holds. A walk that gets this far stops, so that links that
+    // form a cycle make the test fail instead of hang.
+    private static let walkLimit = 10
+
+    // The values of the list's nodes from first to last, following the next links.
+    private func forwardValues(_ list: IntrusiveDoublyLinkedList<TestNode>) -> [Int] {
+        var result = [Int]()
+        var node = list.first
+        while let current = node {
+            result.append(current.value)
+            if result.count > Self.walkLimit {
+                // The links form a cycle.
+                break
+            }
+            node = current.dllNext
+        }
+        return result
+    }
+
+    // The values of the list's nodes from last to first, following the previous links.
+    private func backwardValues(_ list: IntrusiveDoublyLinkedList<TestNode>) -> [Int] {
+        var result = [Int]()
+        var node = list.last
+        while let current = node {
+            result.append(current.value)
+            if result.count > Self.walkLimit {
+                // The links form a cycle.
+                break
+            }
+            node = current.dllPrevious
+        }
+        return result
+    }
+
+    // Builds a list holding `values` in order, by prepending them in reverse.
+    private func makeList(_ values: [Int]) -> (IntrusiveDoublyLinkedList<TestNode>, [TestNode]) {
+        let list = IntrusiveDoublyLinkedList<TestNode>()
+        let nodes = values.map { TestNode($0) }
+        for node in nodes.reversed() {
+            list.prepend(node)
+        }
+        return (list, nodes)
+    }
+
+    func testPrependMakesTheNodeFirstAndLinksBothWays() {
+        let list = IntrusiveDoublyLinkedList<TestNode>()
+        XCTAssertNil(list.first)
+        XCTAssertNil(list.last)
+        XCTAssertEqual(list.count, 0)
+
+        let third = TestNode(3)
+        let second = TestNode(2)
+        let first = TestNode(1)
+        list.prepend(third)
+        list.prepend(second)
+        list.prepend(first)
+
+        XCTAssertEqual(list.count, 3)
+        XCTAssertTrue(list.first === first)
+        XCTAssertTrue(list.last === third)
+        XCTAssertEqual(forwardValues(list), [1, 2, 3])
+        XCTAssertEqual(backwardValues(list), [3, 2, 1])
+        XCTAssertTrue(first.dllList === list)
+        XCTAssertTrue(second.dllList === list)
+        XCTAssertTrue(third.dllList === list)
+    }
+
+    func testRemoveJoinsTheNeighborsOfAMiddleNode() {
+        let (list, nodes) = makeList([1, 2, 3])
+
+        list.remove(nodes[1])
+
+        XCTAssertEqual(list.count, 2)
+        XCTAssertEqual(forwardValues(list), [1, 3])
+        XCTAssertEqual(backwardValues(list), [3, 1])
+    }
+
+    func testRemovingTheEndsMovesFirstAndLast() {
+        let (list, nodes) = makeList([1, 2, 3])
+
+        list.remove(nodes[0])
+        XCTAssertTrue(list.first === nodes[1])
+        XCTAssertTrue(list.last === nodes[2])
+
+        list.remove(nodes[2])
+        XCTAssertTrue(list.first === nodes[1])
+        XCTAssertTrue(list.last === nodes[1])
+        XCTAssertEqual(list.count, 1)
+        XCTAssertEqual(forwardValues(list), [2])
+        XCTAssertEqual(backwardValues(list), [2])
+
+        list.remove(nodes[1])
+        XCTAssertNil(list.first)
+        XCTAssertNil(list.last)
+        XCTAssertEqual(list.count, 0)
+    }
+
+    // A removed node is in no list and has no links, so it can be prepended again, which is how a
+    // cache moves the node it just read to the front.
+    func testRemovedNodeCanBePrependedAgain() {
+        let (list, nodes) = makeList([1, 2, 3])
+
+        list.remove(nodes[1])
+        // Prepending a node that still records a list or a link stops the process, so the test
+        // stops here instead when the removal left one behind.
+        guard nodes[1].dllList == nil, nodes[1].dllNext == nil, nodes[1].dllPrevious == nil else {
+            XCTFail("The removed node still records a list or a link")
+            return
+        }
+        list.prepend(nodes[1])
+
+        XCTAssertEqual(list.count, 3)
+        XCTAssertEqual(forwardValues(list), [2, 1, 3])
+        XCTAssertEqual(backwardValues(list), [3, 1, 2])
     }
 }
