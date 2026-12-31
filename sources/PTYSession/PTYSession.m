@@ -1155,7 +1155,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         };
         _hiddenRedrawLimiter = [[iTermHiddenRedrawLimiter alloc] init];
         _hiddenRedrawLimiter.draw = ^(NSRect rect) {
-            [weakSelf redrawNowInRect:rect];
+            [weakSelf.view requestRedrawInRect:rect];
         };
 
         _keystrokeSubscriptions = [[NSMutableDictionary alloc] init];
@@ -16738,6 +16738,18 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 
 - (void)textViewNeedsDisplayInRect:(NSRect)rect {
     DLog(@"text view needs display in rect %@", NSStringFromRect(rect));
+    // An empty rect means the whole view. Only a whole-view request updates these, since they
+    // depend only on session-level state (porthole/annotation/nav-shortcut presence, useMetal,
+    // browser indicators) that a partial-rect invalidation can't change. Anything that does
+    // change that state funnels through the empty-rect path or calls these updaters directly
+    // (e.g. -textViewDidAddOrRemovePorthole). They are not drawing, so they are not delayed
+    // when the draw is.
+    if (NSIsEmptyRect(rect)) {
+        [self updateWrapperAlphaForMetalEnabled:_view.useMetal];
+        if (self.isBrowserSession) {
+            [_textview configureIndicatorsHelperWithRightMargin:0];
+        }
+    }
     // A hidden window (see iTermWindowVisibility) gets requests regardless of the update cadence
     // (every cursor move from -screenCursorDidMoveToLine: lands here), and each one costs a legacy
     // draw or a whole Metal frame. It can still be on screen in Mission Control, Dock thumbnails
@@ -16746,36 +16758,12 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
         DLog(@"Capping redraw in hidden window for %@", self);
         // The Companion stream watches lastRedrawRequestedAt to know when to send a frame, so it
         // is updated now even though the draw waits.
-        [_view noteRedrawRequested];
+        _view.lastRedrawRequestedAt = [NSDate it_timeSinceBoot];
         [_hiddenRedrawLimiter requestRedrawInRect:rect];
         return;
     }
     // Draws now, with anything still waiting from when the window was hidden.
     [_hiddenRedrawLimiter drawNowInRect:rect];
-}
-
-// An empty rect means the whole view.
-- (void)redrawNowInRect:(NSRect)rect {
-    if (NSIsEmptyRect(rect)) {
-        [self requestRedraw];
-        return;
-    }
-    // Skip -updateWrapperAlphaForMetalEnabled: and
-    // -configureIndicatorsHelperWithRightMargin: on the partial-rect path.
-    // Both depend only on session-level state (porthole/annotation/nav-shortcut
-    // presence, useMetal, browser indicators) — none of which a partial-rect
-    // invalidation can change. Anything that does change that state already
-    // funnels through the empty-rect / -requestRedraw path or calls those
-    // updaters directly (e.g. -textViewDidAddOrRemovePorthole).
-    [_view requestRedrawInRect:rect];
-}
-
-- (void)requestRedraw {
-    [_view requestRedraw];
-    [self updateWrapperAlphaForMetalEnabled:_view.useMetal];
-    if (self.isBrowserSession) {
-        [_textview configureIndicatorsHelperWithRightMargin:0];
-    }
 }
 
 - (BOOL)textViewShouldDrawRect {
@@ -29037,7 +29025,7 @@ getOptionKeyBehaviorLeft:(iTermOptionKeyBehavior *)left
 
 - (void)toggleBufferInput {
     _buffering = !_buffering;
-    [self requestRedraw];
+    [_textview requestDelegateRedraw];
     if (!_screen.sendingIsBlocked && !_buffering) {
         [self sendDataQueue];
     }

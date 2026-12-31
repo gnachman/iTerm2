@@ -260,8 +260,10 @@ typedef NS_ENUM(NSUInteger, iTermSessionViewFindDriver) {
 // Monotonic time (it_timeSinceBoot) of the most recent redraw request. Bumped
 // for any visual change that needs a repaint, including ones that don't change
 // grid content (selection, cursor, hover). The companion live streamer polls
-// this to know when to emit a new frame.
-@property (nonatomic, readonly) NSTimeInterval lastRedrawRequestedAt;
+// this to know when to emit a new frame. PTYSession also sets it for a redraw
+// that is requested now but drawn later, as when a hidden window's redraws are
+// capped.
+@property (nonatomic) NSTimeInterval lastRedrawRequestedAt;
 // Subset of actualRightExtra that is reserved for right-gutter panel views
 // (the rest is the timestamp slot, if any). Used to position timestamps at
 // the inner edge of the panel area.
@@ -322,12 +324,10 @@ typedef NS_ENUM(NSUInteger, iTermSessionViewFindDriver) {
 + (void)windowDidResize;
 
 - (void)requestRedraw;
-// Partial redraw for the legacy renderer. `rect` is in the legacy view's coordinate space.
+// Partial redraw for the legacy renderer. `rect` is in the legacy view's coordinate space; an
+// empty rect means the whole view, as with -requestRedraw.
 // The Metal path always redraws its full drawable; the rect is only honored for the legacy view.
 - (void)requestRedrawInRect:(NSRect)rect;
-// Updates lastRedrawRequestedAt for a redraw that is requested now but drawn later, as when a
-// hidden window's redraws are capped.
-- (void)noteRedrawRequested;
 
 - (void)setDimmed:(BOOL)isDimmed;
 - (void)setBackgroundDimmed:(BOOL)backgroundDimmed;

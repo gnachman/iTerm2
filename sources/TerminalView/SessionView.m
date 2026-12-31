@@ -1123,11 +1123,11 @@ NSString *const SessionViewWasSelectedForInspectionNotification = @"SessionViewW
     [_legacyView setNeedsDisplay:YES];
 }
 
-- (void)noteRedrawRequested {
-    _lastRedrawRequestedAt = [NSDate it_timeSinceBoot];
-}
-
 - (void)requestRedrawInRect:(NSRect)rect {
+    if (NSIsEmptyRect(rect)) {
+        [self requestRedraw];
+        return;
+    }
     _lastRedrawRequestedAt = [NSDate it_timeSinceBoot];
     if (_useMetal) {
         [_metalView setNeedsDisplay:YES];

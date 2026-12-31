@@ -33,8 +33,9 @@ final class HiddenRedrawLimiter: NSObject {
     private var lastDraw: TimeInterval?
     private let clock: () -> TimeInterval
     /// Sets the one wake-up to come after the given delay, replacing any earlier one. When it
-    /// comes, wakeDidFire() must be called.
-    private let setWake: (TimeInterval) -> Void
+    /// comes, wakeDidFire() must be called. nil to use `timer`.
+    private let setWakeOverride: ((TimeInterval) -> Void)?
+    /// Made on the first wake-up, since most sessions are never in a hidden window.
     private var timer: DispatchSourceTimer?
 
     @objc override convenience init() {
@@ -43,34 +44,51 @@ final class HiddenRedrawLimiter: NSObject {
 
     /// Uses the real clock and a timer on the main queue.
     convenience init(minimumInterval: TimeInterval) {
-        let timer = DispatchSource.makeTimerSource(queue: .main)
         self.init(minimumInterval: minimumInterval,
                   clock: { ProcessInfo.processInfo.systemUptime },
-                  setWake: { delay in
-                      // As the cadence timer does for slow cadences, allow 10% of the period
-                      // so the system can combine timer wake-ups. The draw is never early.
-                      let leeway = DispatchTimeInterval.microseconds(Int(min(delay * 0.1, 1) * 1_000_000))
-                      timer.schedule(deadline: .now() + delay, leeway: leeway)
-                  })
-        self.timer = timer
-        timer.setEventHandler { [weak self] in
-            self?.wakeDidFire()
-        }
-        timer.activate()
+                  setWakeOverride: nil)
     }
 
     /// Tests pass their own clock and a `setWake` that lets them call wakeDidFire() when they
     /// choose, instead of waiting on real time.
-    init(minimumInterval: TimeInterval,
-         clock: @escaping () -> TimeInterval,
-         setWake: @escaping (TimeInterval) -> Void) {
+    convenience init(minimumInterval: TimeInterval,
+                     clock: @escaping () -> TimeInterval,
+                     setWake: @escaping (TimeInterval) -> Void) {
+        self.init(minimumInterval: minimumInterval, clock: clock, setWakeOverride: setWake)
+    }
+
+    private init(minimumInterval: TimeInterval,
+                 clock: @escaping () -> TimeInterval,
+                 setWakeOverride: ((TimeInterval) -> Void)?) {
         self.minimumInterval = minimumInterval
         self.clock = clock
-        self.setWake = setWake
+        self.setWakeOverride = setWakeOverride
     }
 
     deinit {
         timer?.cancel()
+    }
+
+    private func setWake(_ delay: TimeInterval) {
+        if let setWakeOverride {
+            setWakeOverride(delay)
+            return
+        }
+        let timer = self.timer ?? makeTimer()
+        // As the cadence timer does for slow cadences, allow 10% of the period so the system can
+        // combine timer wake-ups. The draw is never early.
+        let leeway = DispatchTimeInterval.microseconds(Int(min(delay * 0.1, 1) * 1_000_000))
+        timer.schedule(deadline: .now() + delay, leeway: leeway)
+    }
+
+    private func makeTimer() -> DispatchSourceTimer {
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.setEventHandler { [weak self] in
+            self?.wakeDidFire()
+        }
+        timer.activate()
+        self.timer = timer
+        return timer
     }
 
     /// For a hidden window: draws `rect` now if the last draw was at least `minimumInterval` ago,
