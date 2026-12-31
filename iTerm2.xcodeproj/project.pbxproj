@@ -3994,8 +3994,7 @@
 		A6E16C7424A8696D00C6DB06 /* WindowCorner_BigSur.png in Resources */ = {isa = PBXBuildFile; fileRef = A6E16C6E24A8696D00C6DB06 /* WindowCorner_BigSur.png */; };
 		A6E180E623D2E182003C4EB1 /* CoreParse.framework in CopyFiles */ = {isa = PBXBuildFile; fileRef = 530AB89820AFF21200D2AA08 /* CoreParse.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A6E180E723D2E2B2003C4EB1 /* CoreParse.framework in CopyFiles */ = {isa = PBXBuildFile; fileRef = 530AB89820AFF21200D2AA08 /* CoreParse.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		A6E180EA23D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E180E823D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.h */; };
-		A6E180EB23D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.m in Sources */ = {isa = PBXBuildFile; fileRef = A6E180E923D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.m */; };
+		E23936AE99FEB097AAD97E3C /* iTermMouseReportingFrustrationDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63AD7CD85CCBD0E7A994E1AD /* iTermMouseReportingFrustrationDetector.swift */; };
 		A6E1881D2A535EBB00416B1A /* ToastWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D085FA116F138A000B7FCE9 /* ToastWindowController.m */; };
 		A6E20AF921FF9E1600D7CB3E /* iTermInstantReplayWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = A61B66CE18D51EAC009AC9D5 /* iTermInstantReplayWindowController.m */; };
 		A6E21CF92255CA4A0036C49D /* NSMutableAttributedString+iTerm.m in Sources */ = {isa = PBXBuildFile; fileRef = A60014F518550F3900CE38D8 /* NSMutableAttributedString+iTerm.m */; };
@@ -8415,8 +8414,7 @@
 		A6E16C6624A866F300C6DB06 /* WindowCorner_BigSur@2x.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = "WindowCorner_BigSur@2x.png"; path = "images/WindowCorner_BigSur@2x.png"; sourceTree = SOURCE_ROOT; };
 		A6E16C6D24A8696D00C6DB06 /* WindowCornerFull_BigSur.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = WindowCornerFull_BigSur.png; path = images/WindowCornerFull_BigSur.png; sourceTree = SOURCE_ROOT; };
 		A6E16C6E24A8696D00C6DB06 /* WindowCorner_BigSur.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = WindowCorner_BigSur.png; path = images/WindowCorner_BigSur.png; sourceTree = SOURCE_ROOT; };
-		A6E180E823D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermMouseReportingFrustrationDetector.h; sourceTree = "<group>"; };
-		A6E180E923D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermMouseReportingFrustrationDetector.m; sourceTree = "<group>"; };
+		63AD7CD85CCBD0E7A994E1AD /* iTermMouseReportingFrustrationDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermMouseReportingFrustrationDetector.swift; sourceTree = "<group>"; };
 		A6E180EC23D5375F003C4EB1 /* pidinfo.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = pidinfo.entitlements; sourceTree = "<group>"; };
 		A6E2A6152B86D6F700EC6070 /* SlownessDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlownessDetector.swift; sourceTree = "<group>"; };
 		A6E2A6192B8D619A00EC6070 /* iTermCharacterBuffer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermCharacterBuffer.h; sourceTree = "<group>"; };
@@ -14859,8 +14857,7 @@
 				A6A802E8226ED20800BC70DC /* iTermPrintGuard.m */,
 				7903F7C3C050FC79A56EBD88 /* iTermAltScreenMouseScrollInferrer.swift */,
 				3D7ACB40B7F2DABAD6D8C4F3 /* iTermMetaFrustrationDetector.swift */,
-				A6E180E823D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.h */,
-				A6E180E923D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.m */,
+				63AD7CD85CCBD0E7A994E1AD /* iTermMouseReportingFrustrationDetector.swift */,
 				53C1CC1876665E69B48938C9 /* iTermColorSuggester.swift */,
 				D3AF14EAAED648847DC07313 /* iTermWindowOcclusionChangeMonitor.swift */,
 			);
@@ -16634,7 +16631,6 @@
 				A63493F823F2685A0047C31B /* iTermPromise.h in Headers */,
 				A6F718CE2266E71E0053488E /* iTermUserDefaults.h in Headers */,
 				A673A62A23A2096B00869A95 /* iTermNaggingController.h in Headers */,
-				A6E180EA23D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.h in Headers */,
 				A67C44E7211E24F6004EDB1C /* PSMMinimalTabStyle.h in Headers */,
 				A65B0400278CAA4600CD889E /* VT100ScreenMutableState+Resizing.h in Headers */,
 				A6F718BE226597700053488E /* PTYTextView+Private.h in Headers */,
@@ -20177,7 +20173,7 @@
 				A66F52B22105ABCA00571168 /* iTermStatusBarAttributedTextComponent.m in Sources */,
 				E22E934DF7478CEB26F25BA2 /* iTermStatusBarSearchFieldComponent.swift in Sources */,
 				A6866B2723C6623E00ACD94C /* SCPFile.m in Sources */,
-				A6E180EB23D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.m in Sources */,
+				E23936AE99FEB097AAD97E3C /* iTermMouseReportingFrustrationDetector.swift in Sources */,
 				A6481650228FD240008E7E0C /* iTermWeakProxy.m in Sources */,
 				A6CC7F60274ECFEB0060C3C2 /* NSProcessInfo+iTerm.swift in Sources */,
 				A6EA071A24EA043600DD6E17 /* NSURL+iTerm.m in Sources */,

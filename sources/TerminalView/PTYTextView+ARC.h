@@ -9,7 +9,7 @@
 
 #import "iTermSnippetsModel.h"
 #import "iTermTextViewContextMenuHelper.h"
-#import "iTermMouseReportingFrustrationDetector.h"
+#import "PTYMouseHandler.h"
 #import "iTermURLActionHelper.h"
 #import "VT100GridTypes.h"
 #import "iTermSelectionExtraction.h"

@@ -30,7 +30,6 @@
 #import <objc/runtime.h>
 
 #import "iTermAdvancedSettingsModel.h"
-#import "iTermMouseReportingFrustrationDetector.h"
 #import "iTermSelectionScrollHelper.h"
 #import "iTermUserDefaults.h"
 #import "PTYMouseHandler.h"

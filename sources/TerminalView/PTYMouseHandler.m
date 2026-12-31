@@ -14,7 +14,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermController.h"
 #import "iTermImageInfo.h"
-#import "iTermMouseReportingFrustrationDetector.h"
 #import "iTermPreferences.h"
 #import "iTermSelection.h"
 #import "iTermSelectionScrollHelper.h"
