@@ -13,8 +13,15 @@
 //  records what it is asked, so no password manager window opens.
 //
 
+import ColorPicker
 import XCTest
 @testable import iTerm2SharedARC
+
+/// Receives the parameter popup's action. The tests read the popup directly, so it does nothing.
+private final class PasswordTriggerTestParameterController: NSObject, iTermTriggerParameterController {
+    func parameterPopUpButtonDidChange(_ sender: Any) {}
+    func settingPickerDidChange(_ picker: ProfileBoolSettingPickerView) {}
+}
 
 /// Records each trigger that tells its delegate that its parameter's options changed.
 private final class PasswordTriggerTestDelegate: NSObject, iTermTriggerDelegate {
@@ -251,13 +258,18 @@ final class PasswordTriggerTests: XCTestCase {
         XCTAssertEqual(trigger.index(for: NSNumber(value: 0)), -1)
     }
 
-    // Names that differ only in case keep the order the password manager gave them.
-    func testIndexForObjectKeepsTheOrderOfNamesEqualIgnoringCase() throws {
-        setCachedAccountNames(["Work", "work", "WORK"])
+    // Names that differ only in case are counted in the order the settings UI's popup lists
+    // them.
+    func testIndexForObjectCountsNamesEqualIgnoringCaseInThePopupOrder() throws {
+        let names = ["Work", "work", "WORK"]
+        setCachedAccountNames(names)
         let trigger = try trigger()
-        XCTAssertEqual(trigger.index(for: "Work"), 0)
-        XCTAssertEqual(trigger.index(for: "work"), 1)
-        XCTAssertEqual(trigger.index(for: "WORK"), 2)
+        let popupOrder = try popup(for: trigger, value: nil).itemTitles
+        XCTAssertEqual(popupOrder.sorted(), names.sorted())
+        for (index, name) in popupOrder.enumerated() {
+            XCTAssertEqual(trigger.index(for: name), index, name)
+            XCTAssertEqual(trigger.object(at: index) as? String, name)
+        }
     }
 
     // The object at each popup index is the account name there; an index outside the list has
@@ -315,6 +327,77 @@ final class PasswordTriggerTests: XCTestCase {
         let name: String? = iTermPasswordManagerDidLoadAccounts
         NotificationCenter.default.post(name: NSNotification.Name(try XCTUnwrap(name)), object: nil)
         XCTAssertEqual(delegate.changedTriggers.filter { $0 === trigger }.count, 2)
+    }
+
+    // MARK: - Choosing an account in the settings UI
+
+    /// The popup the settings UI makes for a trigger's parameter, selecting `value`'s item.
+    private func popup(for trigger: Trigger, value: Any?) throws -> NSPopUpButton {
+        var delegate: AnyObject?
+        let view = TriggerController.viewForParameter(for: trigger,
+                                                      size: NSSize(width: 320, height: 21),
+                                                      value: value,
+                                                      receiver: PasswordTriggerTestParameterController(),
+                                                      interpolatedStrings: false,
+                                                      tableView: NSTableView(),
+                                                      // SWIFT-MIGRATION-SHIM: TriggerController is Objective-C and returns the parameter's delegate through an out parameter.
+                                                      delegateOut: &delegate,
+                                                      wellFactory: { frame, _ in
+            // A popup parameter has no color wells, so this is never called.
+            guard let well = CPKColorWell(frame: frame, colorSpace: NSColorSpace.it_default()) else {
+                it_fatalError("CPKColorWell could not be made")
+            }
+            return well
+        })
+        return try XCTUnwrap(view as? NSPopUpButton)
+    }
+
+    /// Account names as password managers give them: the duplicate is two accounts with the same
+    /// title and user, and two names are equal ignoring case.
+    private let accountNamesWithDuplicates = ["A - u", "A - u", "B - v", "GitHub", "github", "bank", "Zed"]
+
+    // When the user picks a popup item, the trigger editor sets the trigger's parameter to the
+    // object at the picked item's index of the trigger the popup was made for. The stored account
+    // must be the picked item's title, so every account can be chosen. The placeholder item is
+    // stored as itself and reads as an empty parameter.
+    private func checkPickingEachItem(of trigger: Trigger, value: Any?, file: StaticString = #filePath, line: UInt = #line) throws {
+        let button = try popup(for: trigger, value: value)
+        for index in 0..<button.numberOfItems {
+            button.selectItem(at: index)
+            trigger.param = trigger.object(at: button.indexOfSelectedItem)
+            let title = try XCTUnwrap(button.titleOfSelectedItem)
+            XCTAssertEqual(trigger.param as? String, title == placeholder ? "" : title,
+                           "item \(index)", file: file, line: line)
+        }
+    }
+
+    func testPickingEachPopupItemStoresThatItemsAccount() throws {
+        setCachedAccountNames(accountNamesWithDuplicates)
+        let trigger = try trigger()
+        let button = try popup(for: trigger, value: nil)
+        XCTAssertEqual(Set(button.itemTitles), Set(accountNamesWithDuplicates))
+        XCTAssertEqual(button.numberOfItems, Set(accountNamesWithDuplicates).count)
+        try checkPickingEachItem(of: trigger, value: nil)
+    }
+
+    // When the trigger editor shows a trigger that stores an account, its popup selects that
+    // account's item.
+    func testEditingATriggerSelectsItsStoredAccount() throws {
+        setCachedAccountNames(accountNamesWithDuplicates)
+        for name in Set(accountNamesWithDuplicates) {
+            let button = try popup(for: try trigger(parameter: name), value: name)
+            XCTAssertEqual(button.titleOfSelectedItem, name)
+        }
+    }
+
+    // With no account names loaded, the popup offers the stored account and the placeholder.
+    // Editing selects the stored account, and picking either item stores that item.
+    func testPickingWithNoLoadedAccounts() throws {
+        setCachedAccountNames(nil)
+        let button = try popup(for: try trigger(parameter: "work"), value: "work")
+        XCTAssertEqual(Set(button.itemTitles), ["work", placeholder])
+        XCTAssertEqual(button.titleOfSelectedItem, "work")
+        try checkPickingEachItem(of: try trigger(parameter: "work"), value: "work")
     }
 
     // MARK: - Performing the action

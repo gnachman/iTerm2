@@ -102,24 +102,45 @@ class PasswordTrigger: Trigger {
         return set
     }
 
-    // The account names in the order the popup's indexes count in.
-    @objc private func sortedAccountNames() -> [String] {
-        return accountNames.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    // The popup's items, keyed and titled by account name, in an NSMutableDictionary filled in
+    // the account names' order. A name the password manager gave more than once is one item,
+    // since the account name is the stored parameter. The settings UI lists the items sorted by
+    // title, and two names equal ignoring case then keep this dictionary's key order, which for
+    // an NSDictionary is the same every time it is filled in the same order. A Swift
+    // dictionary's key order depends on a hash seed chosen per process, so this stays an
+    // NSDictionary.
+    private func popupItems() -> NSMutableDictionary {
+        let items = NSMutableDictionary()
+        for name in accountNames {
+            items[name] = name
+        }
+        return items
+    }
+
+    // The account names in the order the settings UI lists the popup's items, which is the
+    // order the popup's indexes count in. The sort is the one Trigger's
+    // -objectsSortedByValueInDict: uses, applied to the dictionary itself so that its key order
+    // decides between names equal ignoring case. That method is not called here because Swift
+    // imports its parameter as a Swift dictionary, and bridging to one loses the key order.
+    private func popupAccountNames() -> [String] {
+        let selector = #selector(NSString.localizedCaseInsensitiveCompare(_:))
+        return popupItems().keysSortedByValue(using: selector).compactMap { $0 as? String }
     }
 
     // The popup index of an account name, or -1 for an object that is not one. Names are compared
     // by their UTF-16 code units, as -[NSString isEqual:] compares them, so a decomposed accented
     // name does not match a precomposed one, where Swift's == would match them.
     override func index(for object: Any) -> Int {
-        return sortedAccountNames().firstIndex { ($0 as NSString).isEqual(object) } ?? -1
+        return popupAccountNames().firstIndex { ($0 as NSString).isEqual(object) } ?? -1
     }
 
     // The account name at a popup index, or nil for an index outside the list.
     override func object(at index: Int) -> Any? {
-        guard index >= 0, index < accountNames.count else {
+        let names = popupAccountNames()
+        guard names.indices.contains(index) else {
             return nil
         }
-        return sortedAccountNames()[index]
+        return names[index]
     }
 
     // The items keyed and titled by account name; the popup uses groupedMenuItemsForPopupButton.
@@ -132,18 +153,11 @@ class PasswordTrigger: Trigger {
         return result
     }
 
-    // The popup's items, built as an NSMutableDictionary filled in the account names' order.
-    // The settings UI lists the items sorted by title, and two names equal ignoring case then
-    // keep this dictionary's key order, which for an NSDictionary is the same on every launch.
-    // A Swift dictionary's key order depends on a hash seed chosen per process, so the popup
-    // gets this object, not the bridged result of menuItemsForPoupupButton.
+    // The popup gets the NSDictionary itself, not the bridged result of
+    // menuItemsForPoupupButton, so that its key order is the one the popup's indexes count in.
     override func groupedMenuItemsForPopupButton() -> [Any]? {
         addUnlockToAccountNamesIfNeeded()
-        let items = NSMutableDictionary()
-        for name in accountNames {
-            items[name] = name
-        }
-        return [items]
+        return [popupItems()]
     }
 
     override func performAction(withCapturedStrings strings: [String],

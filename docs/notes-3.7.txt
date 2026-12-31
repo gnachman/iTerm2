@@ -366,3 +366,8 @@ Bug Fixes:
   profile’s triggers when a Highlight Text or
   Highlight Line trigger had only one of its
   colors set. Fixed.
+- Choosing an account for an Open Password
+  Manager trigger could save a different
+  account when two accounts had the same name
+  or names differing only in case, and some
+  accounts could not be chosen. Fixed.
