@@ -23,9 +23,21 @@ the order of work.
   are the last things to move, not the first. This rule is what prevents a
   cycle where a header needs an enum that lives in the generated header that
   depends on that header.
+- **A C function that Objective-C calls can move to Swift** with
+  `@_cdecl("Name")` on the Swift function, keeping its C declaration in the
+  Objective-C header marked `NS_REFINED_FOR_SWIFT`, so Swift callers resolve
+  to the Swift function and not to the imported `__Name`. The declaration
+  stays exactly as it was apart from the macro. An object returned from the
+  Swift function reaches C autoreleased (+0), as from an unannotated C
+  function. Precedents: `iTermSystemLogImpl` (DebugLogging.h,
+  SwiftDebugLogging.swift) and `iTermShortEventPhasesString`
+  (iTermScrollWheelStateMachine, 2026-12-31).
 - **Objective-C cannot subclass a Swift class.** A class with Objective-C
   subclasses (87 of them) is ported after all of its subclasses, or the tree
-  moves together. Swift can subclass Objective-C, so leaf-first always works.
+  moves together. Swift can subclass Objective-C, so leaf-first works, with
+  one exception: a subclass of a specialized Objective-C lightweight generic
+  class (`@interface Foo : iTermPublisher<NSNumber *>`) that Objective-C
+  names waits for its generic superclass (traps.md).
 - **Objective-C categories on a Swift class** work for `@objc` classes but
   cannot see Swift-only members. A class with categories in other files has
   those categories ported first or in the same unit.

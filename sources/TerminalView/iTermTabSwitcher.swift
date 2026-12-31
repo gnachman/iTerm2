@@ -110,7 +110,7 @@ final class iTermTabSwitcherItem: NSObject {
         }
 
         // The path variable is what shell integration or the last directory poll reported. Unlike
-        // currentLocalWorkingDirectory it never blocks to ask the process.
+        // currentLocalWorkingDirectory it never starts a lookup.
         directory = (session?.genericScope.value(forVariableName: iTermVariableKeySessionPath) as? String)
             .flatMap { Self.nonEmpty(Self.singleLine(($0 as NSString).abbreviatingWithTildeInPath)) }
         if let host = session?.currentHost, !host.isLocalhost {

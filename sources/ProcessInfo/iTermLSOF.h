@@ -78,7 +78,6 @@ typedef struct {
 // (not matched / likely exited), a matched-but-empty comm (mid-exec), and the case
 // where the name is readable again (the original failure was transient).
 + (NSString *)nameFailureDiagnosisForPid:(pid_t)pid;
-+ (NSString *)workingDirectoryOfProcess:(pid_t)pid;
 + (void)asyncWorkingDirectoryOfProcess:(pid_t)pid
                                  queue:(dispatch_queue_t)queue
                                  block:(void (^)(NSString *pwd))block;
@@ -109,8 +108,6 @@ typedef struct {
                                    foregroundProcessGroup:(pid_t)pgrp
                                                     queue:(dispatch_queue_t)queue
                                                     block:(void (^)(NSString *pwd))block;
-+ (NSString *)workingDirectoryOfForegroundShellWithRootPid:(pid_t)rootPid
-                                    foregroundProcessGroup:(pid_t)pgrp;
 // Whether a process name (as the kernel or process cache reports it, maybe "-zsh") is an
 // interactive shell.
 + (BOOL)processNameIsAShell:(NSString *)name;
@@ -134,7 +131,6 @@ typedef struct {
 // for them to finish. Exposed for tests.
 + (BOOL)setForegroundShellWalkTableReader:(NSData *(^)(NSString **failure))reader
                                     clock:(uint64_t (^)(void))clock;
-+ (pid_t)pidOfFirstChildOf:(pid_t)parentPid;
 + (NSDate *)startTimeForProcess:(pid_t)pid;
 + (id<iTermProcessDataSource>)processDataSource;
 

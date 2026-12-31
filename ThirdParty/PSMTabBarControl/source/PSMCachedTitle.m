@@ -7,6 +7,7 @@
 
 #import "PSMCachedTitle.h"
 #import "NSAttributedString+PSM.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @implementation PSMCachedTitleInputs
 
@@ -16,7 +17,7 @@
                       graphic:(NSImage *)graphic
                   orientation:(PSMTabBarOrientation)orientation
                      fontSize:(CGFloat)fontSize
-                    parseHTML:(BOOL)parseHTML
+                     htmlMode:(PSMHTMLTitleMode)htmlMode
               puaFontProvider:(id<PSMPUAFontProvider>)puaFontProvider {
     assert(title);
     self = [super init];
@@ -27,16 +28,16 @@
         _graphic = graphic;
         _orientation = orientation;
         _fontSize = fontSize;
-        _parseHTML = parseHTML;
+        _htmlMode = htmlMode;
         _puaFontProvider = puaFontProvider;
     }
     return self;
 }
 
 - (NSString *)description {
-    return [NSString stringWithFormat:@"<%@: %p title=%@ trunc=%@ color=%@ graphic=%@ orientation=%@ fontSize=%@ parseHTML=%@ puaFontProvider=%@>",
+    return [NSString stringWithFormat:@"<%@: %p title=%@ trunc=%@ color=%@ graphic=%@ orientation=%@ fontSize=%@ htmlMode=%@ puaFontProvider=%@>",
             NSStringFromClass([self class]), self, self.title, @(self.truncationStyle),
-            self.color, self.graphic, @(self.orientation), @(self.fontSize), @(_parseHTML), _puaFontProvider];
+            self.color, self.graphic, @(self.orientation), @(self.fontSize), @(_htmlMode), _puaFontProvider];
 }
 
 - (BOOL)isEqual:(id)obj {
@@ -65,7 +66,7 @@
     if (other->_fontSize != _fontSize) {
         return NO;
     }
-    if (other->_parseHTML != _parseHTML) {
+    if (other->_htmlMode != _htmlMode) {
         return NO;
     }
     if (other->_puaFontProvider != _puaFontProvider) {
@@ -134,17 +135,15 @@ NSAttributedString *PSMApplyPUAFonts(NSAttributedString *attributedString,
     return result ?: attributedString;
 }
 
-NSArray<NSFont *> *PSMResolvedPUAFonts(NSString *string, BOOL parseHTML, id<PSMPUAFontProvider> provider) {
+NSArray<NSFont *> *PSMResolvedPUAFonts(NSString *string, PSMHTMLTitleMode htmlMode, id<PSMPUAFontProvider> provider) {
     if (!provider || string.length == 0) {
         return @[];
     }
-    // Scan the string that actually renders. When HTML parsing is on the renderer
-    // applies PUA fonts to the decoded text (tags stripped, entities resolved),
-    // so decode the same way here; otherwise the raw markup and the rendered text
-    // could contain different PUA code points.
-    if (parseHTML) {
-        string = [NSAttributedString newAttributedStringWithHTML:string attributes:@{}].string;
-    }
+    // Scan the string that actually renders. When the title is HTML the
+    // renderer applies PUA fonts to the decoded text (tags stripped, entities
+    // resolved), so decode the same way here; otherwise the raw markup and the
+    // rendered text could contain different PUA code points.
+    string = [PSMTitleMarkup visibleTextFor:string mode:htmlMode];
     NSMutableArray<NSFont *> *fonts = [NSMutableArray array];
     // Mirror the scan in PSMApplyPUAFonts: same 256 UTF-16 unit limit and
     // surrogate-pair handling, so the resolved fonts line up with what renders.
@@ -224,14 +223,9 @@ NSArray<NSFont *> *PSMResolvedPUAFonts(NSString *string, BOOL parseHTML, id<PSMP
     NSDictionary *attributes = @{ NSFontAttributeName: font,
                                   NSForegroundColorAttributeName: _inputs.color,
                                   NSParagraphStyleAttributeName: truncatingTailParagraphStyle };
-    NSAttributedString *textAttributedString = nil;
-    if (_inputs.parseHTML) {
-        textAttributedString = [NSAttributedString newAttributedStringWithHTML:_inputs.title
-                                                                    attributes:attributes];
-    } else {
-        textAttributedString = [[NSAttributedString alloc] initWithString:_inputs.title
-                                                               attributes:attributes];
-    }
+    NSAttributedString *textAttributedString = [PSMTitleMarkup attributedStringFor:_inputs.title
+                                                                              mode:_inputs.htmlMode
+                                                                        attributes:attributes];
 
     // Apply PUA fonts to Private Use Area characters if a font provider is available
     if (_inputs.puaFontProvider) {

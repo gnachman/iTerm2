@@ -1674,10 +1674,50 @@ static NSRange NSRangeFromBounds(NSInteger lowerBound, NSInteger upperBound) {
 }
 
 - (ScreenCharArray *)screenCharArrayForLine:(int)line {
+    return [self screenCharArrayForLine:line deriveLineAttribute:YES];
+}
+
+- (void)enumerateEOLsOfLinesInRange:(NSRange)range block:(void (^ NS_NOESCAPE)(int))block {
+    const int width = self.width;
+    const NSInteger numLinesInLineBuffer = [self.linebuffer numLinesWithWidth:self.currentGrid.size.width];
+    __block NSInteger line = range.location;
+    const NSInteger end = NSMaxRange(range);
+    if (line < numLinesInLineBuffer) {
+        // See -screenCharArrayForLine:deriveLineAttribute:, which pads the last line of the
+        // scrollback and so can change its EOL.
+        const BOOL eligibleForDWC = [self gridTopIsDWCEligible];
+        const NSInteger count = MIN(end, numLinesInLineBuffer) - line;
+        [self.linebuffer enumerateEOLsOfLinesInRange:NSMakeRange(line, count)
+                                               width:width
+                                               block:^(int eol, int length, BOOL *stop) {
+            if (line == numLinesInLineBuffer - 1 && eligibleForDWC && eol == EOL_SOFT && length < width) {
+                block(EOL_DWC);
+            } else {
+                block(eol);
+            }
+            line += 1;
+        }];
+    }
+    for (; line < end; line++) {
+        block([self screenCharArrayIgnoringLineAttributeForLine:line].eol);
+    }
+}
+
+- (ScreenCharArray *)screenCharArrayIgnoringLineAttributeForLine:(int)line {
+    return [self screenCharArrayForLine:line deriveLineAttribute:NO];
+}
+
+// A grid row's external attributes cover only that row, so deriving its line attribute is cheap
+// and grid rows always get it.
+- (ScreenCharArray *)screenCharArrayForLine:(int)line deriveLineAttribute:(BOOL)deriveLineAttribute {
     const NSInteger numLinesInLineBuffer = [self.linebuffer numLinesWithWidth:self.currentGrid.size.width];
     if (line < numLinesInLineBuffer) {
         const BOOL eligibleForDWC = (line == numLinesInLineBuffer - 1) && [self gridTopIsDWCEligible];
-        return [self.linebuffer screenCharArrayForLine:line width:self.width paddedTo:self.width eligibleForDWC:eligibleForDWC];
+        return [self.linebuffer screenCharArrayForLine:line
+                                                 width:self.width
+                                              paddedTo:self.width
+                                        eligibleForDWC:eligibleForDWC
+                                   deriveLineAttribute:deriveLineAttribute];
     }
     return [self screenCharArrayAtScreenIndex:line - numLinesInLineBuffer];
 }

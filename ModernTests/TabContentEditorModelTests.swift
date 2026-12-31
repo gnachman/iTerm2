@@ -25,15 +25,38 @@ final class TabContentEditorModelTests: XCTestCase {
     func testHTMLIsAProfileOverride() {
         let model = makeModel()
         let directory = index(model, TabContentSlot.directoryID)
-        model.setHTML(true, at: directory)
+        model.setMarkup(.html, at: directory)
         XCTAssertEqual(model.overrides[TabContentSlot.directoryID]?["html"] as? Bool, true)
-        XCTAssertTrue(model.lines[directory].style.html)
-        model.setHTML(false, at: directory)
+        XCTAssertEqual(model.lines[directory].style.markup, .html)
+        model.setMarkup(.plainText, at: directory)
         XCTAssertNil(model.overrides[TabContentSlot.directoryID])
 
         let job = index(model, TabContentSlot.jobID)
-        model.setHTML(true, at: job)
+        model.setMarkup(.html, at: job)
         XCTAssertNil(model.overrides[TabContentSlot.jobID], "the job line is HTML by default")
+    }
+
+    // Following the tab title setting is stored as markup, and replaces html
+    // so the two can't disagree. The title line follows it by default.
+    func testFollowingTheTabTitleSettingIsAProfileOverride() {
+        let model = makeModel()
+        let directory = index(model, TabContentSlot.directoryID)
+        model.setMarkup(.html, at: directory)
+        model.setMarkup(.tabTitles, at: directory)
+        XCTAssertEqual(model.overrides[TabContentSlot.directoryID] as NSDictionary?,
+                       ["markup": "tabTitles"] as NSDictionary)
+        XCTAssertEqual(model.lines[directory].style.markup, .tabTitles)
+        model.setMarkup(.plainText, at: directory)
+        XCTAssertNil(model.overrides[TabContentSlot.directoryID])
+
+        let title = index(model, TabContentSlot.titleID)
+        XCTAssertEqual(model.lines[title].style.markup, .tabTitles)
+        model.setMarkup(.plainText, at: title)
+        XCTAssertEqual(model.overrides[TabContentSlot.titleID] as NSDictionary?, ["html": false] as NSDictionary)
+        XCTAssertEqual(model.lines[title].style.markup, .plainText)
+        model.setMarkup(.tabTitles, at: title)
+        XCTAssertNil(model.overrides[TabContentSlot.titleID])
+        XCTAssertFalse(model.isCustomized(at: title))
     }
 
     // The preview stands in for escaped values and the status color too.
@@ -57,7 +80,7 @@ final class TabContentEditorModelTests: XCTestCase {
         let model = makeModel(overrides: [TabContentSlot.directoryID: ["bold": true]])
         let expected = TabContentResolver.resolve(layout: .defaultLayout,
                                                   overrides: [TabContentSlot.directoryID: ["bold": true]],
-                                                  profileSubtitleFormat: "\\(session.name)")
+                                                  profileSubtitleFormat: "\\(session.name)", tabTitleHTMLMode: .plainText)
         XCTAssertEqual(model.lines.map(\.style.text), expected.map(\.style.text))
         XCTAssertEqual(model.lines.map(\.style.bold), expected.map(\.style.bold))
     }
@@ -84,7 +107,7 @@ final class TabContentEditorModelTests: XCTestCase {
         model.setCollapsesWhenEmpty(false, at: i)
         let resolved = TabContentResolver.resolve(layout: model.layout,
                                                   overrides: model.overrides,
-                                                  profileSubtitleFormat: model.subtitleFormat)[i]
+                                                  profileSubtitleFormat: model.subtitleFormat, tabTitleHTMLMode: .plainText)[i]
         XCTAssertEqual(resolved.style.text, "\\(user.x)")
         XCTAssertTrue(resolved.style.italic)
         XCTAssertEqual(resolved.style.truncation, .start)

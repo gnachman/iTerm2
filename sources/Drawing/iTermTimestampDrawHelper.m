@@ -33,10 +33,16 @@ static NSDateFormatter *sDateFormatterCache[iTermTimestampFormatterTypeCount];
 static iTermCache<NSNumber *, NSString *> *sTimestampStringCache[iTermTimestampFormatterTypeCount];
 static id sLocaleChangeObserver;
 
+// The string caches are emptied rather than released because only the
+// dispatch_once in iTermTimestampDrawHelperInitializeIfNeeded creates them.
+// Emptying also leaves the static pointers unchanged while other threads, such
+// as the Metal renderer's, read them; each cache guards its contents with its
+// own queue.
 static void iTermTimestampDrawHelperInvalidateCache(void) {
+    DLog(@"Locale changed. Clearing timestamp formatters and strings.");
     for (int i = 0; i < iTermTimestampFormatterTypeCount; i++) {
         sDateFormatterCache[i] = nil;
-        sTimestampStringCache[i] = nil;
+        [sTimestampStringCache[i] removeAllObjects];
     }
 }
 
@@ -406,6 +412,14 @@ static NSString *iTermTimestampDrawHelperGetCachedString(NSTimeInterval roundedT
     }
 
     return iTermTimestampDrawHelperGetCachedFormatter(type);
+}
+
++ (NSString *)cachedStringForTestingWithDate:(NSDate *)timestamp now:(NSTimeInterval)now {
+    iTermTimestampDrawHelperInitializeIfNeeded();
+    const NSTimeInterval timeSinceReference = round(timestamp.timeIntervalSinceReferenceDate);
+    const iTermTimestampFormatterType type =
+        iTermTimestampFormatterTypeForTimeDelta(timeSinceReference - now);
+    return sTimestampStringCache[type][@(timeSinceReference)];
 }
 
 - (NSString *)relativeStringForTimestamp:(NSTimeInterval)timestamp {

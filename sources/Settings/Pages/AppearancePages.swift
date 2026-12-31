@@ -366,14 +366,18 @@ final class AppearanceTabsPage: SettingsPage {
                                                   comment: "Checkbox: tabs widen to fill the tab bar"),
                           .stretchTabsToFillBar)
                     .onChange(AppearanceChange.refresh),
-                .checkbox(LocalizedStringResource("Settings.Appearance.Tabs.HTMLTitles",
-                                                  defaultValue: "Support basic HTML tags in tab titles",
-                                                  comment: "Checkbox: tab titles can use simple HTML tags such as bold"),
-                          .htmlTabTitles)
-                    .toolTip(LocalizedStringResource("Settings.Appearance.Tabs.HTMLTitlesToolTip",
-                                                     defaultValue: "The following tags are recognized: <u>, <i>, and <b>. You can also use &lt; and &amp;.",
-                                                     comment: "Tooltip of the checkbox that allows HTML in tab titles. Keep the tags and entities as they are."))
-                    .onChange(AppearanceChange.refresh),
+                .row(LocalizedStringResource("Settings.Appearance.Tabs.HTMLTitlesLabel",
+                                             defaultValue: "HTML titles:",
+                                             comment: "Label of the menu of when titles are read as simple HTML (with tags such as bold)"),
+                     .popup(.tabTitleHTMLMode, [
+                        .item(LocalizedStringResource("Settings.Appearance.Tabs.HTMLTitlesNever", defaultValue: "Never", comment: "HTML titles: every title is shown as written"), tag: 0),
+                        .item(LocalizedStringResource("Settings.Appearance.Tabs.HTMLTitlesAlways", defaultValue: "Always", comment: "HTML titles: every title is read as simple HTML"), tag: 1),
+                        .item(LocalizedStringResource("Settings.Appearance.Tabs.HTMLTitlesWrapped", defaultValue: "Only between <html> and </html>", comment: "HTML titles: only the parts of a title between these two tags are read as HTML. Keep <html> and </html> as they are."), tag: 2),
+                     ])
+                        .toolTip(LocalizedStringResource("Settings.Appearance.Tabs.HTMLTitlesToolTip",
+                                                         defaultValue: "The following tags are recognized: <u>, <i>, and <b>. You can also use &lt; and &amp;.",
+                                                         comment: "Tooltip of the menu of when titles are read as simple HTML. Keep the tags and entities as they are."))
+                        .onChange(AppearanceChange.refresh)),
             ]),
             .section(LocalizedStringResource("Settings.Appearance.Tabs.Behavior",
                                              defaultValue: "Behavior",

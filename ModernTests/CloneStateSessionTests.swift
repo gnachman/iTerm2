@@ -61,7 +61,7 @@ final class CloneStateSessionTests: XCTestCase {
         return "\u{1b}]1337;CloneState=\(token):\(key):\(state)\u{07}"
     }
 
-    private let hook = "\u{1b}P2000p0 boolargs -\n"
+    private var hook: String { session.screen.sshHookForTesting("boolargs -") }
 
     private func frame(channel: Int, _ body: String) -> String {
         func osc134(_ payload: String) -> String {

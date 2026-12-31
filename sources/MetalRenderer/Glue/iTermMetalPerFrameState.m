@@ -25,7 +25,6 @@
 #import "iTermData.h"
 #import "iTermExternalAttributeIndex.h"
 #import "iTermImageInfo.h"
-#import "iTermLRUDictionary.h"
 #import "iTermRowOutputCache.h"
 #import "iTermMarkRenderer.h"
 #import "iTermMetalPerFrameStateConfiguration.h"
@@ -909,12 +908,11 @@ ambiguousIsDoubleWidth:(BOOL)ambiguousIsDoubleWidth
 - (vector_float4)processedDefaultBackgroundColor {
     float alpha;
     if (iTermTextIsMonochrome()) {
-        if (_backgroundImage) {
-            alpha = iTermAlphaValueForTopView(1 - _configuration->_renderInputs.transparencyAlpha,
-                                              _configuration->_backgroundImageBlend);
-        } else {
-            alpha = iTermAlphaValueForTopView(1 - _configuration->_renderInputs.transparencyAlpha, 0);
-        }
+        // Blend over the background image whether this renderer draws it (a per-pane image) or the
+        // window's root view does beneath it (a shared image, for which _backgroundImage is nil).
+        // The blend is 0 when there is no image.
+        alpha = iTermAlphaValueForTopView(1 - _configuration->_renderInputs.transparencyAlpha,
+                                          _configuration->_backgroundImageBlend);
     } else {
         // Can assume transparencyAlpha is 1
         alpha = iTermAlphaValueForTopView(0, _configuration->_backgroundImageBlend);
@@ -1275,13 +1273,13 @@ NS_INLINE int iTermGlyphKeyEmitDecomposedFromNSAttributedString(iTermCachedGlyph
     // Shared by every session's per-frame state. A lookup reorders the cache by recency, so this
     // relies on all per-frame state being built on the one Metal queue (see ENABLE_PRIVATE_QUEUE in
     // iTermMetalDriver), which also keeps an eviction from freeing a line another session is using.
-    static iTermLRUDictionary<iTermAttributedStringProxy *, id> *cache;
+    static iTermSwiftErasedGeneric(iTermUntypedLRUDictionary, iTermAttributedStringProxy *, id) *cache;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        cache = [[iTermLRUDictionary alloc] initWithMaximumSize:10000];
+        cache = [[iTermUntypedLRUDictionary alloc] initWithMaximumSize:10000];
     });
     iTermAttributedStringProxy *proxy = [iTermAttributedStringProxy withAttributedString:attributedString];
-    CTLineRef lineRef = (__bridge CTLineRef)cache[proxy];
+    CTLineRef lineRef = (__bridge CTLineRef)[cache objectForKey:proxy];
     if (lineRef == nil) {
         lineRef = CTLineCreateWithAttributedString((CFAttributedStringRef)attributedString);
         [cache addObjectWithKey:proxy
@@ -1504,10 +1502,22 @@ int iTermGetMetalBackgroundColors(iTermMetalPerFrameState *self,
         // lit the mirror-image cells on right-to-left lines (the highlight landed
         // on empty trailing-space columns at the left). Matches the CoreGraphics
         // path in iTermBackgroundColorRun.m.
-        const BOOL selected = [selectedIndexes containsIndex:logicalX];
+        //
+        // The right half of a double-width character takes its selection and
+        // find-match state from the character's own cell, so a drag that covers
+        // only half of the glyph highlights all of it (or none of it), as the
+        // CoreGraphics path and the text pass below do.
+        int stateX = logicalX;
+        if (ScreenCharIsDWC_RIGHT(line[logicalX])) {
+            while (stateX > 0 &&
+                   (ScreenCharIsDWC_RIGHT(line[stateX]) || ScreenCharIsDWL_SPACER(line[stateX]))) {
+                stateX--;
+            }
+        }
+        const BOOL selected = [selectedIndexes containsIndex:stateX];
         BOOL findMatch = NO;
         if (findMatches && !selected) {
-            findMatch = CheckFindMatchAtIndex(findMatches, logicalX);
+            findMatch = CheckFindMatchAtIndex(findMatches, stateX);
         }
 
         // Background colors

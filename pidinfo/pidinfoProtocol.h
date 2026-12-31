@@ -40,6 +40,11 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)resolvePathOfDirectory:(NSString *)directory
                      withReply:(void (^)(NSString * _Nullable resolved))reply;
 
+// The app LaunchServices would open `url` with, or nil if there is none or the lookup timed out.
+// For a file URL this reads the file's extended attributes, which can hang on a network mount.
+- (void)fetchDefaultApplicationForURL:(NSURL *)url
+                            withReply:(void (^)(NSURL * _Nullable appURL))reply;
+
 // Runs a single-command `script` in `shell`. `mode` picks which startup files
 // run (see iTermShellRunMode): bare for the fast path when the exported
 // environment suffices (SSH_AUTH_SOCK); interactive for variables set in the rc

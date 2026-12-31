@@ -251,6 +251,8 @@ typedef struct {
     // Connections whose framer output must not start recovery because they were
     // abandoned (F-354, F-459).
     iTermFramerRecoveryRefusals *_framerRecoveryRefusals;
+
+    iTermSSHHookExpectations *_sshHookExpectations;
 }
 
 // A file whose payload is being discarded does not count: there is no download to abort.
@@ -519,6 +521,13 @@ static const int kMaxScreenRows = 4096;
     if (userInitiated || controlSequence) {
         [_delegate terminalRemoveProgramStatusRecords];
     }
+}
+
+- (iTermSSHHookExpectations *)sshHookExpectations {
+    if (!_sshHookExpectations) {
+        _sshHookExpectations = [[iTermSSHHookExpectations alloc] init];
+    }
+    return _sshHookExpectations;
 }
 
 - (void)refuseFramerRecoveryForChildrenOfConductorAtDepth:(int)parentDepth
@@ -2994,7 +3003,10 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
         case XTERMCC_FRAMER_WRAPPER:
             switch (self.framerRecoveryMode) {
                 case VT100TerminalFramerRecoveryModeNone:
-                    if ([self framerRecoveryIsRefusedForChildrenOfConductorAtDepth:token.sshInfo.valid ? token.sshInfo.depth : -1]) {
+                    if (![delegate terminalIsTrusted]) {
+                        // Recovery types a request into the shell.
+                        DLog(@"Ignore framer output because the terminal is not trusted");
+                    } else if ([self framerRecoveryIsRefusedForChildrenOfConductorAtDepth:token.sshInfo.valid ? token.sshInfo.depth : -1]) {
                         // An abandoned connection's ssh client is still printing its framer's
                         // output. Recovering would type into the shell that owns the tty, so
                         // ignore it like any other unrecognized OSC.
@@ -3093,6 +3105,11 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             break;
         }
         case XTERMCC_REPORT_WIN_POS: {
+            // With the window's pixel size, this tells what ReportWindowFrame does.
+            if (![delegate terminalIsTrusted]) {
+                DLog(@"Refuse to report the window position because the terminal is not trusted");
+                break;
+            }
             NSPoint topLeft = [delegate terminalWindowTopLeftPixelCoordinate];
             NSString *s = [NSString stringWithFormat:@"\033[3;%d;%dt",
                            (int)topLeft.x, (int)topLeft.y];
@@ -3100,6 +3117,10 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             break;
         }
         case XTERMCC_REPORT_WIN_PIX_SIZE: {
+            if (![delegate terminalIsTrusted]) {
+                DLog(@"Refuse to report the window size because the terminal is not trusted");
+                break;
+            }
             // TODO: Some kind of adjustment for panes?
             NSString *s = [NSString stringWithFormat:@"\033[4;%d;%dt",
                            [delegate terminalWindowHeightInPixels],
@@ -3351,10 +3372,23 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
             // shell that owns the tty (F-459). An orphaned ssh client that still prints at
             // this depth could start recovery again after a new connection hooks, but that
             // requires it to outlive the new connection's setup.
-            if (_framerRecoveryRefusals &&
-                ![_framerRecoveryRefusals shouldAcceptHookAsChildOfConductorAtDepth:parentDepth
-                                                                    clientUniqueID:[iTermFramerRecoveryRefusals clientUniqueIDFromHookParameters:token.string]]) {
-                RLog(@"Ignore a hook from an abandoned connection at parent depth %d", parentDepth);
+            // Untrusted output must not start a conductor either: it writes commands to the shell.
+            // Nor may a hook that doesn't repeat what this session sent conductor.sh, as printed
+            // text can make it too (ANT-2026-8TEA19M4).
+            const BOOL untrusted = ![delegate terminalIsTrusted];
+            const BOOL unexpected = !untrusted && ![self.sshHookExpectations takeHookWithParameters:token.string ?: @""];
+            if (untrusted ||
+                unexpected ||
+                (_framerRecoveryRefusals &&
+                 ![_framerRecoveryRefusals shouldAcceptHookAsChildOfConductorAtDepth:parentDepth
+                                                                     clientUniqueID:[iTermFramerRecoveryRefusals clientUniqueIDFromHookParameters:token.string]])) {
+                if (untrusted) {
+                    RLog(@"Ignore an SSH hook because the terminal is not trusted");
+                } else if (unexpected) {
+                    RLog(@"Ignore an SSH hook that this session's conductor.sh didn't make, or that changed what it was sent");
+                } else {
+                    RLog(@"Ignore a hook from an abandoned connection at parent depth %d", parentDepth);
+                }
                 NSString *dcsID = [iTermFramerRecoveryRefusals dcsIDFromHookParameters:token.string];
                 if (dcsID.length) {
                     // If it hooked the parser, the output that follows belongs to the shell.
@@ -3888,8 +3922,30 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
 }
 
 - (NSString *)decrqssSGR {
-    NSArray<NSString *> *codes = [[VT100Terminal sgrCodesForGraphicRendition:graphicRendition_].array sortedArrayUsingSelector:@selector(compare:)];
-    return [codes componentsJoinedByString:@";"];
+    // graphicRendition_ has its colors as given, even when SGR 7 is on.
+    NSArray<NSString *> *codes = [VT100Terminal sgrCodesForGraphicRendition:graphicRendition_
+                                                      colorsSwappedForReverse:NO].array;
+    // Sort by the code before any subparameters. A dual-mode color (38, 48 or 58 with 12 or 13) is
+    // reported as its fallback followed by the dual-mode code, and the last one wins on replay, so
+    // it moves with the code before it rather than sorting on its own (91 sorts after 38:13).
+    NSMutableArray<NSMutableArray<NSString *> *> *groups = [NSMutableArray array];
+    for (NSString *code in codes) {
+        NSArray<NSString *> *subparameters = [code componentsSeparatedByString:@":"];
+        const BOOL isDualMode = (subparameters.count > 1 &&
+                                 ([subparameters[1] isEqualToString:@"12"] ||
+                                  [subparameters[1] isEqualToString:@"13"]));
+        if (isDualMode && groups.count > 0) {
+            [groups.lastObject addObject:code];
+        } else {
+            [groups addObject:[NSMutableArray arrayWithObject:code]];
+        }
+    }
+    NSArray<NSArray<NSString *> *> *sorted =
+        [groups sortedArrayWithOptions:NSSortStable
+                       usingComparator:^NSComparisonResult(NSArray<NSString *> *lhs, NSArray<NSString *> *rhs) {
+        return [[lhs.firstObject componentsSeparatedByString:@":"].firstObject compare:[rhs.firstObject componentsSeparatedByString:@":"].firstObject];
+    }];
+    return [[sorted flattenedArray] componentsJoinedByString:@";"];
 }
 
 - (NSString *)decrqssDECSCL {
@@ -3988,16 +4044,20 @@ static BOOL VT100TokenIsTmux(VT100Token *token) {
 + (NSOrderedSet<NSString *> *)sgrCodesForCharacter:(screen_char_t)c
                                 externalAttributes:(iTermExternalAttribute *)ea {
     VT100GraphicRendition g = VT100GraphicRenditionFromCharacter(&c, ea);
-    return [self sgrCodesForGraphicRendition:g];
+    // A cell's colors were already exchanged when it was written with SGR 7 on.
+    return [self sgrCodesForGraphicRendition:g colorsSwappedForReverse:YES];
 }
 
-+ (NSOrderedSet<NSString *> *)sgrCodesForGraphicRendition:(VT100GraphicRendition)original {
+// When `colorsSwappedForReverse` is YES, fg and bg in `original` were exchanged because of SGR 7
+// (as in a cell), so they are swapped back to report the colors that were given.
++ (NSOrderedSet<NSString *> *)sgrCodesForGraphicRendition:(VT100GraphicRendition)original
+                                   colorsSwappedForReverse:(BOOL)colorsSwappedForReverse {
     NSMutableOrderedSet<NSString *> *result = [NSMutableOrderedSet orderedSet];
     [result addObject:@"0"];  // for xterm compatibility. Also makes esctest happy.
 
     // This has fg and bg swapped if needed, otherwise it's just a copy.
     VT100GraphicRendition graphicRendition = original;
-    if (graphicRendition.reversed) {
+    if (graphicRendition.reversed && colorsSwappedForReverse) {
         graphicRendition.fgColorCode = original.bgColorCode;
         graphicRendition.fgGreen = original.bgGreen;
         graphicRendition.fgBlue = original.bgBlue;
@@ -4752,7 +4812,7 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
             [_delegate terminalSetWindowFrame:frame.rectValue];
         }
     } else if ([key isEqualToString:@"ReportWindowFrame"]) {
-        if ([_delegate terminalShouldSendReport:YES]) {
+        if ([_delegate terminalIsTrusted] && [_delegate terminalShouldSendReport:YES]) {
             const NSRect f = [_delegate terminalWindowFrameInPoints];
             NSString *s = [NSString stringWithFormat:@"\033]1337;WindowFrame=%@;%@;%@;%@\033\\",
                            VT100TerminalCompactFloat(NSMinX(f)),
@@ -4852,9 +4912,22 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
             [_delegate terminalUpdateEnv:value];
         }
     } else if ([key isEqualToString:@"it2ssh"]) {
-        [_delegate terminalBeginSSHIntegeration:value];
+        // Starting SSH integration holds the user's keystrokes until the conductor runs, and
+        // SendConductor types it into the shell.
+        if ([_delegate terminalIsTrusted]) {
+            [_delegate terminalBeginSSHIntegeration:value];
+        }
+    } else if ([key isEqualToString:@"it2sshBind"]) {
+        if ([_delegate terminalIsTrusted]) {
+            [_delegate terminalBindSSHIntegrationSecret:value];
+        } else {
+            // SSH Integration won't start, so it2ssh would wait forever. Only say why.
+            [_delegate terminalRefuseSSHIntegrationBinding:value];
+        }
     } else if ([key isEqualToString:@"SendConductor"]) {
-        [_delegate terminalSendConductor:value];
+        if ([_delegate terminalIsTrusted]) {
+            [_delegate terminalSendConductor:value];
+        }
     } else if ([key isEqualToString:@"EndSSH"]) {
         if ([_delegate terminalIsTrusted] && value.length > 0) {
             [_delegate terminalEndSSH:value];
@@ -4993,7 +5066,7 @@ static NSString *VT100TerminalCompactFloat(CGFloat value) {
     static NSString *const thenPrefix = @"then-";
     VT100TabStatusUpdate *fallback = nil;
     for (NSString *kvString in tokens) {
-        NSRange eqRange = [kvString rangeOfString:@"="];
+        NSRange eqRange = [kvString rangeOfString:@"=" options:NSLiteralSearch];
         NSString *key;
         NSString *value;
         if (eqRange.location == NSNotFound) {
@@ -6194,7 +6267,7 @@ static iTermPromise<NSNumber *> *VT100TerminalPromiseOfDECRPMSettingFromBoolean(
         case 1015:
             return VT100TerminalPromiseOfDECRPMSettingFromBoolean(self.mouseFormat == MOUSE_FORMAT_URXVT);
 
-        case 10016:
+        case 1016:
             return VT100TerminalPromiseOfDECRPMSettingFromBoolean(self.mouseFormat == MOUSE_FORMAT_SGR_PIXEL);
 
         case 1036:

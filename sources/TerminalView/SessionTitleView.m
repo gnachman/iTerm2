@@ -13,7 +13,6 @@
 #import "iTermPreferences.h"
 #import "iTermStatusBarViewController.h"
 #import "NSAppearance+iTerm.h"
-#import "NSAttributedString+PSM.h"
 #import "NSColor+iTerm.h"
 #import "NSImage+iTerm.h"
 #import "NSStringITerm.h"
@@ -291,21 +290,16 @@ static const CGFloat kLockButtonSize = 14;
 
 - (void)updateTitle {
     NSString *titleString = [self titleString];
-    const BOOL parseHTML = [iTermPreferences boolForKey:kPreferenceKeyHTMLTabTitles];
-    if (_puaFontProvider || parseHTML) {
+    const PSMHTMLTitleMode htmlMode = [iTermPreferences tabTitleHTMLMode];
+    if (_puaFontProvider || htmlMode != PSMHTMLTitleModePlainText) {
         NSFont *font = [NSFont systemFontOfSize:[NSFont smallSystemFontSize]];
         NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle alloc] init];
         paragraphStyle.lineBreakMode = NSLineBreakByTruncatingTail;
         NSDictionary *attributes = @{NSFontAttributeName: font,
                                      NSParagraphStyleAttributeName: paragraphStyle};
-        NSAttributedString *attributedTitle;
-        if (parseHTML) {
-            attributedTitle = [NSAttributedString newAttributedStringWithHTML:titleString
-                                                                   attributes:attributes];
-        } else {
-            attributedTitle = [[NSAttributedString alloc] initWithString:titleString
-                                                              attributes:attributes];
-        }
+        NSAttributedString *attributedTitle = [PSMTitleMarkup attributedStringFor:titleString
+                                                                             mode:htmlMode
+                                                                       attributes:attributes];
         if (_puaFontProvider) {
             attributedTitle = PSMApplyPUAFonts(attributedTitle,
                                                _puaFontProvider,

@@ -9,7 +9,7 @@
 #import "iTermController.h"
 #import "iTermOrderedDictionary.h"
 #import "iTermPreferences.h"
-#import "iTermPreviousState.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermProfilePreferences.h"
 #import "iTermShortcutInputView.h"
 #import "iTermSystemVersion.h"

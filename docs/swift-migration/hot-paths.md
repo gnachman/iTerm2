@@ -79,7 +79,6 @@ to those.
 | `iTermImageCache` | Its one user, `+[iTermBoxDrawingBezierCurveFactory imageForPDFNamed:cellSize:antialiased:color:]`, looks it up for every Powerline or custom box-drawing cell drawn: per cell and per frame from `iTermTextDrawingHelper` on the main thread, and from the Metal renderer's glyph rasterization (`iTermRegularCharacterSource`) on the Metal driver's private queue, so one shared instance is used from two threads | 2026-11-27 |
 | `iTermMutableOrderedSet` | Per visible line, so hot by the test above (with `iTermOrderedSet`, in the same files): `-[PTYTextView updateDirtyRects:haveScrolled:]`, run by every `-refresh` (the display timer, 60 times a second by default), sends `removeSearchResultsInRange:` to `iTermFindOnPageHelper` for each dirty line. While a search has results, each send does one or two binary searches in this set, with a comparator call per step, on the main thread | 2026-12-10 |
 | `iTermFindOnPageHelper` | Per visible line, so hot by the test above: the same loop in `-[PTYTextView updateDirtyRects:haveScrolled:]` sends it `removeHighlightsInRange:` and `removeSearchResultsInRange:` once for each dirty line of every refresh (and once for the whole range when everything is dirty) | 2026-12-12 |
-| `iTermDoublyLinkedList`, `iTermDoublyLinkedListEntry` | Real work per call from per-frame code, by the test above: it is the recency list of `iTermCache`, which the timestamp drawing (`iTermTimestampDrawHelper.m`), the search (`iTermCoreSearch.m`) and the Metal renderer (`iTermASCIITexture.m`, `PillBackgroundRenderer.swift`) use, and each cache access unlinks and relinks an entry. Found by the orchestrator’s check before an author, so nothing was authored | 2026-12-16 |
 | `DVREncoder` | Real work per call from per-frame code, by the test above: `-[PTYTextView updateDirtyRects:haveScrolled:]`, run by every `-refresh`, sends `-[VT100Screen saveToDvr:]` (PTYTextView.m 2992), which sends `-[DVR appendFrame:...]` and so `-[DVREncoder appendFrame:...]`, diffing each screen line against the previous frame. Found by the orchestrator of the nightly run while choosing units. | 2026-12-16 |
 
 No longer listed, by the test above (2026-12-12): `MovingAverage`, listed
@@ -112,6 +111,16 @@ class is a 44-line wrapper that forwards every call to the Swift
 run in Swift. The wrapper is deleted and its one user calls the Swift
 class directly, with a before-and-after timing of the per-line call in
 the commit message (decisions.md, 2026-12-19; claims.md).
+
+No longer listed (2026-12-30, the owner's answer): `iTermDoublyLinkedList`
+and `iTermDoublyLinkedListEntry`, listed on 2026-12-16 as the recency list
+of `iTermCache`, which the timestamp drawing, the search and the Metal
+renderer use. Each cache access unlinks and relinks one entry: a few
+pointer stores with no loop, I/O or allocation, the “Reached once per
+line, but simple” case. The unit is ported on the light path with a
+before-and-after timing of `iTermCache`'s per-access cost (a hit, and a
+set that evicts) in the commit message (decisions.md, 2026-12-30;
+claims.md).
 
 Not hot, by the same test (2026-12-12), and so ported on the ordinary
 path, each with its per-refresh cost shown in its dossier:

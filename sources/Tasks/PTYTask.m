@@ -214,19 +214,8 @@ static void HandleSigChld(int n) {
     return pgrp;
 }
 
-// Both report the directory of the shell the user is in, which may be nested below this task's
+// Reports the directory of the shell the user is in, which may be nested below this task's
 // process. See iTermLSOF.
-- (NSString *)getWorkingDirectory {
-    DLog(@"Want working directory of %@ - SYNCHRONOUS", @(self.pid));
-    // A tmux client's pid is 0: it has no process of its own on this Mac.
-    if (self.pid <= 0) {
-        DLog(@"Want to use the kernel to get the working directory but pid = %@", @(self.pid));
-        return nil;
-    }
-    return [iTermLSOF workingDirectoryOfForegroundShellWithRootPid:self.pid
-                                            foregroundProcessGroup:self.foregroundProcessGroup];
-}
-
 - (void)getWorkingDirectoryWithCompletion:(void (^)(NSString *pwd))completion {
     DLog(@"Want working directory of %@ - async", @(self.pid));
     // A tmux client's pid is 0: it has no process of its own on this Mac.

@@ -144,7 +144,10 @@ class iTermRightGutterController: NSObject, iTermRightGutterPanelDelegate, iTerm
         // populated (e.g., during arrangement restore in tmux -CC). Skip
         // until the profile is in place; SessionView.updateLayout will
         // re-fire once setProfile: lands.
-        guard let profile = session.profile else {
+        // unbridgedProfile, not profile: reading profile from Swift copies
+        // the whole dictionary, and this runs for every session on each
+        // layout pass.
+        guard let profile = session.unbridgedProfile as? NSDictionary else {
             return
         }
         syncPanels(forSession: session, profile: profile)
@@ -173,7 +176,7 @@ class iTermRightGutterController: NSObject, iTermRightGutterPanelDelegate, iTerm
         guard let sessionView = sessionView,
               let session = sessionView.delegate as? PTYSession,
               let view = session.view,
-              session.profile != nil else {
+              session.unbridgedProfile != nil else {
             return
         }
         if view.actualRightExtra != session.desiredRightExtra() {
@@ -185,9 +188,9 @@ class iTermRightGutterController: NSObject, iTermRightGutterPanelDelegate, iTerm
 
     // MARK: - Sync
 
-    // `profile` is `Profile` in ObjC, which is a preprocessor #define for
-    // NSDictionary that Swift can't see — Swift bridges it to a Dictionary.
-    private func syncPanels(forSession session: PTYSession, profile: [AnyHashable: Any]) {
+    // `profile` stays an NSDictionary so it isn't copied into a Swift
+    // Dictionary; the registry's width providers take NSDictionary.
+    private func syncPanels(forSession session: PTYSession, profile: NSDictionary) {
         let registry = iTermRightGutterPanelRegistry.sharedInstance()
         let desired = registry.enabledPanelIdentifiers(forProfile: profile, session: session)
         if desired == panelIdentifiers {
@@ -387,7 +390,7 @@ class iTermRightGutterController: NSObject, iTermRightGutterPanelDelegate, iTerm
         guard let sessionView = sessionView,
               let session = sessionView.delegate as? PTYSession,
               let view = session.view,
-              session.profile != nil else {
+              session.unbridgedProfile != nil else {
             return
         }
         if view.actualRightExtra != session.desiredRightExtra() {

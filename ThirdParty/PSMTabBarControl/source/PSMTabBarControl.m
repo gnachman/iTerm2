@@ -84,7 +84,7 @@ PSMTabBarControlOptionKey PSMTabBarControlOptionFontSizeOverride =
 PSMTabBarControlOptionKey PSMTabBarControlOptionMinimalSelectedTabUnderlineProminence = @"PSMTabBarControlOptionMinimalSelectedTabUnderlineProminence";
 PSMTabBarControlOptionKey PSMTabBarControlOptionDragEdgeHeight = @"PSMTabBarControlOptionDragEdgeHeight";
 PSMTabBarControlOptionKey PSMTabBarControlOptionAttachedToTitleBar = @"PSMTabBarControlOptionAttachedToTitleBar";
-PSMTabBarControlOptionKey PSMTabBarControlOptionHTMLTabTitles = @"PSMTabBarControlOptionHTMLTabTitles";
+PSMTabBarControlOptionKey PSMTabBarControlOptionHTMLTitleMode = @"PSMTabBarControlOptionHTMLTitleMode";
 PSMTabBarControlOptionKey PSMTabBarControlOptionMinimalNonSelectedColoredTabAlpha = @"PSMTabBarControlOptionMinimalNonSelectedColoredTabAlpha";
 PSMTabBarControlOptionKey PSMTabBarControlOptionTextColor = @"PSMTabBarControlOptionTextColor";
 PSMTabBarControlOptionKey PSMTabBarControlOptionLightModeInactiveTabDarkness = @" PSMTabBarControlOptionLightModeInactiveTabDarkness";
@@ -4385,7 +4385,9 @@ typedef struct {
                     [overflowMenu insertItemWithTitle:@"FIRST" action:nil keyEquivalent:@"" atIndex:0];
                 }
             }
-            NSString *title = [[cell attributedStringValue] string] ?: @"";
+            const PSMHTMLTitleMode htmlMode = [PSMTitleMarkup modeForRawValue:[[self.delegate tabView:self valueOfOption:PSMTabBarControlOptionHTMLTitleMode] integerValue]];
+            NSString *title = [PSMTitleMarkup visibleTextFor:[[cell attributedStringValue] string] ?: @""
+                                                        mode:htmlMode];
             menuItem = [[NSMenuItem alloc] initWithTitle:title action:@selector(overflowMenuAction:) keyEquivalent:@""];
             [menuItem setTarget:self];
             [menuItem setRepresentedObject:[cell representedObject]];

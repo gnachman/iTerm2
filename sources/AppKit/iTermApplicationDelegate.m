@@ -101,7 +101,6 @@
 #import "iTermProfilesWindowController.h"
 #import "iTermPromptOnCloseReason.h"
 #import "iTermPythonRuntimeDownloader.h"
-#import "iTermQuickLookController.h"
 #import "iTermRecordingCodec.h"
 #import "iTermRemotePreferences.h"
 #import "iTermRemotePreferences.h"
@@ -733,7 +732,7 @@ static NSModalResponse iTermCompareRenderingRunModal(id self, SEL _cmd) {
 - (void)updateMaximizePaneMenuItem {
     PseudoTerminal *term = [[iTermController sharedInstance] currentTerminal];
     iTermFloatingPaneView *floatingPane = [term.currentTab floatingPaneForSession:term.currentSession];
-    const BOOL maximized = floatingPane ? floatingPane.isMaximized : [term.currentTab hasMaximizedPane];
+    const BOOL maximized = floatingPane ? floatingPane.showsAsMaximized : [term.currentTab hasMaximizedPane];
     [maximizePane setState:maximized ? NSControlStateValueOn : NSControlStateValueOff];
 }
 

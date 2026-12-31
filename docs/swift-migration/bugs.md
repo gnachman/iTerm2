@@ -109,7 +109,11 @@ Fixed 2026-12-12 (“Make the attributed string builder tests independent of tes
   outside the queue from 05:30 to 06:26, using a whole core and writing a
   log of over 1 GB, until the author found and killed it.
 - **Meanwhile:** after stopping a job whose script starts sessions, look
-  for processes whose paths are in the lane.
+  for processes whose paths are in the lane. Since 2026-12-28 mutations
+  run in `mutation_run.py`, which passes the stop on: its test run's
+  `suite_guard.py` kills xcodebuild's group and the test hosts, and the
+  tool kills what is left after 30 seconds (its unit test stops a job
+  whose xcodebuild hangs and checks that the hung process is gone).
 - **Found:** 2026-12-11, by the author of `iTermSwipeTracker`.
 
 ## Nullability reports that failed the closing checks of 2026-12-11
@@ -1384,6 +1388,12 @@ tests in `ShellIntegrationOfflineTcshFromZshInstallerTests` and its subclasses.
   ports and a test commit, none touching password managers);
   `vm.swapusage` showed 18.4 GB of 19.5 GB in use, with other lanes
   building. It was run alone three times and the whole suite again.
+- **Again 2026-12-31:** the KeePassXC test failed once (30.305 s, its
+  30-second wait) in the gate's whole suite for night batch 19 (the
+  trigger.input fix and the iTermUserNotificationTrigger port, neither
+  touching password managers); `vm.swapusage` showed 32.0 GB of 32.8 GB
+  in use, with author lanes building. Run alone it passed (4 tests); the
+  whole suite was run again.
 - **Why it depends on timing:** the test holds one session's executor
   paused, sends five bytes to a second session marked as a background
   session, and then loops calling `sync()` until the ledger has counted
@@ -2739,6 +2749,12 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   `iTermParsedExpression` and `iTermPreferencesSearch` ports.
 - **Meanwhile:** the gate's fresh build reruns the lints per unit before
   landing; each of the three passed there.
+- **Changed 2026-12-28:** the nullability build records the tree it
+  compiled, by content (`built_tree.py`), and `gate_lints.py` runs the
+  type-aware lint only on a build of the tree being linted. Such a lane
+  now ends `Gate lints: ERROR` instead of NOT CHECKED, naming the
+  targeted `-nullability` run to make first; a reviewer still needs that
+  run before the type-aware lint checks anything.
 - **Found:** 2026-12-17, by those reviewers.
 
 ## `closing_checks.py` does not check an `annotate` commit's import diff, noted 2026-12-16
@@ -2909,3 +2925,166 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Possible fix:** a nullability unit for the four sites (make the parameters nullable where nil is legitimate, or
   stop the nil earlier).
 - **Found:** 2026-12-20, by the author of the status bar Cancel fix, one queued run at a time.
+
+## A closed settings pane still asserts in `-preferenceDidChangeFromOtherPanel:`, noted 2026-12-28
+
+- **Where:** `-[iTermPreferencesBaseViewController preferenceDidChangeFromOtherPanel:]`,
+  `sources/Settings/iTermPreferencesBaseViewController.m`, near line 1225.
+- **What:** the same root cause as the synthetic getter crash fixed on
+  2026-12-28 (`1-crash-loading-a-settings-panel-calls-a-nil-synthetic-getter`)
+  and the `-updateControlForKey:` guard of upstream a22a3b03e: closing a
+  panel empties `_keyMap` but not `_keys`, and every pane observes
+  `kPreferenceDidChangeFromOtherPanel` with no object filter. A closed pane
+  that is still alive passes the `_keys` check for a key another panel
+  changed, `-infoForKey:` returns nil, and `assert(info)` aborts.
+- **How to see it:** after the fix's `closedGeneralPane()` in
+  `ModernTests/SettingsClosedPanelSyntheticValueTests.swift`, post that
+  notification with the key `kPreferenceKeyMaximumConcurrentTokenExecutionsAutomatic`.
+  Seen by reading the code (the fix's reviewer); not run.
+- **Why not in `bugs/`:** no user scenario keeps a closed pane alive (the
+  fix's author traced the window close: the panel is released and the
+  infos die before another window can load); like the synthetic getter
+  crash it is expected only in a test host that builds several windows in a
+  row, where it would abort the host and stall a whole suite.
+- **Meanwhile:** nothing; a whole-suite stall whose stack ends in this
+  assert points here.
+- **Found:** 2026-12-28, by the reviewer of the synthetic getter fix.
+
+## Test runs stall at teardown after every test has reported, noted 2026-12-28
+
+- **Where:** the test runner, not the app: `tools/run_tests.expect` and
+  `whole_suite.sh` under `suite_guard.py`'s 420-second watchdog.
+- **What:** the night's starting baseline (lane 9, 00:02) reported every
+  test of the suite (19872 passed and the 4 inherited failures, the same
+  set the 05:05 gate's whole suite ran plus that night's three new tests),
+  then went 420 seconds with no event from xcodebuild or any test host and
+  was stopped as stalled at 00:43 (status 124). No test host was running
+  and no crash report was written. Records:
+  `lane-9/tmp/sanitizers/runs/nullability-20261228-000239/stall/` (lost
+  when the lane was reset; the log is `tmp/baseline-night-2026-12-28.log`
+  in the nightly checkout). The same night three authors saw targeted runs
+  whose tests had all reported, most with failures under a mutation, hang
+  in xcodebuild's teardown until the watchdog fired.
+- **Cost:** each such run holds the build queue 7 minutes longer, and a
+  whole suite that stalls this way reads as failed although every test
+  passed or failed on its merits.
+- **Meanwhile:** read the test counts before judging a status 124: a run
+  whose counts are whole stalled at teardown and names no unit. Mutation
+  runs use `mutation_run.py`, which stops xcodebuild 30 seconds after the
+  top-level suite has reported and keeps the results, with a note in its
+  record; its first real run, on 2026-12-28, met one such stall (14 of 18
+  tests failing under one mutation; the host had exited and xcodebuild
+  printed nothing more for 150 seconds).
+- **Found:** 2026-12-28, by the orchestrator, from the baseline's log and
+  the authors' reports.
+- **Seen again:** the closing checks of 2026-12-28 (05:52 to 07:36 on
+  d9a6732d8): both combined runs stopped with status 124 after their counts
+  were whole (19943 passed, 1 failed, 843 skipped; then 19944 passed, 0
+  failed, 843 skipped; the thread run executed 20789). No sanitizer report
+  was written. The one failure,
+  `PointerPreferencesViewControllerTests.testEachControlWritesItsSetting`,
+  ended its test host at 0.000 s with no report and no crash log, and passed
+  in the second run. Noted by the orchestrator on 2026-12-29.
+
+## `build_queue.py stop` does not reach a test run started in its own session, noted 2026-12-29
+
+- **Where:** `tools/swift_migration/build_queue.py stop`, and drivers under
+  a lane's `tmp/` that start `tools/run_tests.expect`.
+- **What:** stopping a job kills its process group, but `run_tests.expect`
+  starts xcodebuild in a session of its own (and one author's Python driver
+  used `start_new_session`), so xcodebuild and its compilers kept running.
+  Two authors on 2026-12-29 (lanes 2 and 3) killed the leftovers by pid.
+- **Cost:** a stopped job keeps the machine loaded and may keep writing to
+  the lane.
+- **Found:** 2026-12-29, from the authors' reports.
+
+## A `-nullability` run in a lane recompiles all Swift on an unchanged tree, noted 2026-12-29
+
+- **Where:** `tools/run_tests.expect -nullability` in lane 1.
+- **What:** every run compiled about 2850 Swift files and then built again
+  in the test step, with no source change between runs, whether a mutation
+  switch was an environment variable or a file. Evidence:
+  `lane-1/tmp/sanitizers/runs/nullability-20261229-032513` (2851
+  SwiftCompile, 0 CompileC). This contradicts the withdrawn entry
+  “Every -nullability run rebuilds the whole app”, which was measured in
+  lane 4. Not reproduced by the orchestrator.
+- **Cost:** a runtime mutation switch saves no builds there; each author's
+  job took 6 to 10 minutes of build on a machine at load average 100 or
+  more, on top of 25 to 60 minutes of queue wait.
+- **Found:** 2026-12-29, by the `iTermMultiServerMessageBuilder` author.
+
+## `pbxproj_swap.py` has no mode that removes files, noted 2026-12-29
+
+- **What:** deleting the `iTermLRUDictionary` wrapper with no Swift
+  replacement needed a hand-written script
+  (`tmp/resume/2026-12-29/lru-port/pbx_remove.py` in the nightly clone).
+  `erased_generics.py due` also keeps saying an erased class should be made
+  generic again once a deleted class is listed in stage-two.md, with no way
+  to name its replacement.
+- **Found:** 2026-12-29, by the `iTermLRUDictionary` author.
+
+
+## The snapshot comparison flags NSFastEnumeration's forced q for Q, noted 2026-12-30
+
+- **What:** `compare_runtime_snapshots.sh` reports a DIFFERENCE for
+  `-countByEnumeratingWithState:objects:count:` when a class that adopts
+  NSFastEnumeration is ported: the return value and the `count:` argument
+  are encoded `q` instead of `Q`. Swift imports NSUInteger as Int there, so
+  every Swift adopter gets `q`; the register and the bits are the same, and
+  both an Objective-C for-in and a Swift `NSFastEnumerationIterator` read
+  the same value. The comparison exits 1, so the port cannot pass it.
+- **Fix:** accept `Q` to `q` for that selector only, at the return value
+  and the third argument, with every other part of the encoding identical.
+- **Found:** 2026-12-30, by the `PopupModel` author; its reviewer
+  confirmed the difference is harmless.
+
+## `mutation_run.py` blames a test when its `--out` directory is reused, noted 2026-12-30
+
+- **Where:** `tools/swift_migration/mutation_run.py`, run a second time with
+  the same `--out` directory.
+- **What:** xcodebuild refuses to write over the earlier run's result
+  bundle (`Existing file at -resultBundlePath ...`, exit status 64), and the
+  tool then reports the baseline as `INVALID (xcodebuild exited with status
+  64; failed with the switch off: <a test>)`, naming a test that failed in
+  the earlier run, apparently read from the stale log. The run itself never
+  started the test host.
+- **Reproduce:** run it twice with the same `--out DIR`, the first run
+  with a failing baseline.
+- **Meanwhile:** give each run a fresh `--out` directory (or the default).
+- **Found:** 2026-12-30, by the `iTermPythonArgumentParser` author.
+
+## `gate_lints.py` lints a fix's Swift as ported code when a port is in the same batch, noted 2026-12-30
+
+- **Where:** `tools/swift_migration/gate_lints.py --staged`, given several
+  `--message` files at once, as `batch_gate.py`'s gate step does for a batch.
+- **What:** with one `kind=port` message among them, every Swift file the
+  staged change adds counts as a migration file and is linted whole, and
+  every changed line of another Swift file is linted as a ported line, even
+  when the file belongs to a `kind=fix` unit of the same batch. A fix whose
+  own lints passed (with its own message) then fails at the gate: batch 11
+  failed on three implicitly unwrapped `ProfileModel.sharedInstance()` in
+  a fix's test, and batch 15 on six of those and two force unwraps in a
+  fix's new test file and one changed line of `ProfileListActions.swift`.
+- **Reproduce:** stage a fix that adds a Swift test using
+  `ProfileModel.sharedInstance()` unbound together with any port, and run
+  the gate lints with both messages.
+- **Meanwhile:** gate fixes and ports in separate batches, or have fix
+  authors satisfy the port lints as well.
+- **Fix:** decide per unit: lint each unit's paths under its own message.
+- **Found:** 2026-12-30, by the night orchestrator, at the gate of batches
+  11 and 15.
+
+## `gate_lints.py` reports ERROR in a fresh lane before a build, noted 2026-12-30
+
+- **What:** the type-aware lints read the build's index, so in a lane that
+  has not built since it was made they end in ERROR rather than linting.
+- **Meanwhile:** build once before running the gate lints.
+- **Found:** 2026-12-30, by the night orchestrator.
+
+## +[NSColor colorPreservingColorspaceFromString:] is declared nonnull but returns nil
+
+- **Where:** `sources/Categories/NSColor+iTerm.h` declares it nonnull (inside NS_ASSUME_NONNULL); the implementation returns nil when a part of the string names no color.
+- **What:** a wrong annotation, not a bug a user sees. iTermHighlightLineTrigger's `-sanitize` reaches the nil return when one of its two colors is unset (common in triggers the Python API reads), so the Objective-C call trips the nullability sanitizer and Swift callers must bind the result as `NSColor?` (nullability.md section 6) to read nil reliably.
+- **Suggested fix:** annotate the return `_Nullable` in its own commit and check its callers; the iTermHighlightLineTrigger port compiles unchanged either way.
+- **Found:** 2026-12-31, by the author of the iTermHighlightLineTrigger port; not yet fixed.
+

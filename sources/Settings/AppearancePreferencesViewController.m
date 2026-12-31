@@ -75,7 +75,8 @@ NSString *const iTermProcessTypeDidChangeNotification = @"iTermProcessTypeDidCha
 
     IBOutlet NSButton *_stretchTabsToFillBar;
     IBOutlet NSButton *_scrollableSideTabBar;
-    IBOutlet NSButton *_htmlTabTitles;
+    IBOutlet NSPopUpButton *_htmlTabTitles;
+    IBOutlet NSTextField *_htmlTabTitlesLabel;
     IBOutlet NSButton *_showTabSwitcherWhenCyclingTabs;
 
     // Show window number in title bar.
@@ -362,9 +363,9 @@ NSString *const iTermProcessTypeDidChangeNotification = @"iTermProcessTypeDidCha
     info.onChange = ^() { [weakSelf postRefreshNotification]; };
 
     info = [self defineControl:_htmlTabTitles
-                           key:kPreferenceKeyHTMLTabTitles
-                   relatedView:nil
-                          type:kPreferenceInfoTypeCheckbox];
+                           key:kPreferenceKeyTabTitleHTMLMode
+                   relatedView:_htmlTabTitlesLabel
+                          type:kPreferenceInfoTypePopup];
     info.onChange = ^() { [weakSelf postRefreshNotification]; };
 
     [self defineControl:_showTabSwitcherWhenCyclingTabs

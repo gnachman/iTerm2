@@ -196,10 +196,10 @@ final class iTermLayoutMutator: NSObject, LayoutMutator {
         // directory mode entirely. Forcing the value we computed restores
         // the profile-honoring behavior without any prompt.
         //
-        // Evaluation may be async, but the session and its view already
-        // exist, so the attach phase that runs right after we return does
-        // not depend on the shell having launched yet.
-        let oldPWD = reference.currentLocalWorkingDirectory ?? ""
+        // Looking up the reference's directory and evaluation may be
+        // async, but the session and its view already exist, so the attach
+        // phase that runs right after we return does not depend on the
+        // shell having launched yet.
 
         // Run the command the way the user would type it: wrapped in a
         // login shell so their interactive PATH, aliases, and dotfiles are
@@ -216,6 +216,12 @@ final class iTermLayoutMutator: NSObject, LayoutMutator {
         // Launch the shell in a fully-resolved directory, forced so the
         // canPrompt:false short-circuit in the factory doesn't drop it.
         func launch(inDirectory pwd: String) {
+            // endTransaction terminates a minted session the plan never adopted. That can happen
+            // while the directory is being looked up, and a terminated session gets no shell.
+            guard !newSession.exited else {
+                DLog("Not launching \(guid): it was terminated before its directory was known")
+                return
+            }
             let request = iTermSessionAttachOrLaunchRequest(
                 session: newSession,
                 canPrompt: false,
@@ -236,20 +242,23 @@ final class iTermLayoutMutator: NSObject, LayoutMutator {
             factory.attachOrLaunch(with: request)
         }
 
-        if let initialDirectory = iTermInitialDirectory(fromProfile: profile,
-                                                        objectType: .paneObject) {
-            initialDirectory.evaluate(withOldPWD: oldPWD,
-                                      scope: newSession.genericScope,
-                                      substitutions: nil) { [initialDirectory] pwd in
-                // Keep initialDirectory alive across the async evaluation
-                // (evaluate does not retain itself; cf. iTermSessionFactory).
-                _ = initialDirectory
-                launch(inDirectory: pwd ?? oldPWD)
+        reference.asyncLastLocalWorkingDirectory { referencePWD in
+            let oldPWD = referencePWD ?? ""
+            if let initialDirectory = iTermInitialDirectory(fromProfile: profile,
+                                                            objectType: .paneObject) {
+                initialDirectory.evaluate(withOldPWD: oldPWD,
+                                          scope: newSession.genericScope,
+                                          substitutions: nil) { [initialDirectory] pwd in
+                    // Keep initialDirectory alive across the async evaluation
+                    // (evaluate does not retain itself; cf. iTermSessionFactory).
+                    _ = initialDirectory
+                    launch(inDirectory: pwd ?? oldPWD)
+                }
+            } else {
+                // No profile directory object (unexpected): best-effort recycle
+                // of the neighbor's directory.
+                launch(inDirectory: oldPWD)
             }
-        } else {
-            // No profile directory object (unexpected): best-effort recycle
-            // of the neighbor's directory.
-            launch(inDirectory: oldPWD)
         }
 
         return guid

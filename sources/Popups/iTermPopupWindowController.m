@@ -11,8 +11,7 @@
 #import "NSView+iTerm.h"
 #import "NSWindow+PSM.h"
 #import "PopupEntry.h"
-#import "PopupModel.h"
-#import "PopupWindow.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "SolidColorView.h"
 #import "VT100Screen.h"
 

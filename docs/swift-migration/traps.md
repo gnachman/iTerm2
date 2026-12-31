@@ -352,6 +352,13 @@ Each entry says:
   nothing under ARC, before or with the change that bridges it.
 - **Found in:** ToolJobs, the port (`-[iTermJobTreeViewController
   processInfoProvider]`).
+- **Also:** a header with some nullability annotations but not all fails
+  the bridging-header build on `-Wnullability-completeness`, an error here.
+  To bridge it for a characterization run against the Objective-C, wrap
+  the import in the bridging header with `#pragma clang diagnostic ignored
+  "-Wnullability-completeness"` (scratch only, reverted with the port), or
+  complete the header's annotations in an `annotate` commit first. Found in
+  iTermStatusBarView (2026-12-31).
 
 ### Swift requires an optional initializer of an Objective-C protocol
 
@@ -691,3 +698,56 @@ Each entry says:
   commit message names.
 - **Found in:** iTermStatusBarLayoutAlgorithm, the dossier's probe and the
   port (2026-12-18).
+
+### `import Quartz` breaks an unrelated file's override
+
+- **Pattern:** a ported class needs a Quick Look panel type
+  (`QLPreviewPanel`, `QLPreviewPanelDataSource`) and the Objective-C got
+  it from `#import <Quartz/Quartz.h>`.
+- **Naive port:** `import Quartz` in the Swift file. Quartz brings in
+  ImageKit, whose informal protocol adds `isSelectable: Bool` to every
+  NSObject; that becomes visible across the whole iTerm2SharedARC module,
+  and `iTermOpenPanel.swift`'s `isSelectable` override stops compiling
+  (“cannot override a property with type 'Bool'”).
+- **Write instead:** `import QuickLookUI`, which declares the panel types
+  without ImageKit.
+- **Found in:** iTermQuickLookController, the port's first mutation build
+  (2026-12-30).
+
+### A Swift subclass of a specialized Objective-C lightweight generic class is left out of the generated header
+
+- **Pattern:** `@interface Foo : iTermPublisher<NSNumber *>`, and
+  Objective-C code names `Foo` (sends it a class method, declares a
+  variable of its type).
+- **Naive port:** `@objc(Foo) class Foo: iTermPublisher<NSNumber>`. The
+  runtime still registers the class under its name (`NSClassFromString`
+  finds it), but `iTerm2SharedARC-Swift.h` leaves it out, so Objective-C
+  that names it stops compiling, and Swift refuses `@objc` on any member
+  typed as `Foo` (“cannot be represented in Objective-C”). A member typed
+  as the generic superclass is accepted.
+- **Write instead:** port the generic superclass first, or leave the
+  subclass in Objective-C; a file holding it and other classes can move
+  the others alone (`pbxproj_swap.py --add-swift`).
+- **Found in:** iTermCPUUtilization, whose `iTermLocalCPUUtilizationPublisher`
+  stays in Objective-C (2026-12-30); a probe confirmed it.
+
+### A no-copy NSString read into a Swift String is copied
+
+**Pattern:** an Objective-C property returns an NSString made with `-initWithBytesNoCopy:...freeWhenDone:NO` over memory its owner frees (iTermStringLine's `stringValue`, made by CharArrayToString), and the caller stores it past the owner's life.
+
+**Naive port:** `stringLine.stringValue ?? ""` in Swift, described as passing the same string. Bridging a non-owning NSString to a Swift String calls CFStringCreateCopy, which copies its characters, so the Swift holds valid text where the Objective-C held a dangling string: a behaviour difference (here an accidental bug fix).
+
+**Write instead:** fix the Objective-C first in its own `fix` commit (copy where the string leaves the owner's life), then port; or, if the Objective-C is not fixed first, declare the difference in the port's message with a probe. A test that releases the owner before checking catches it on either side.
+
+**Found in:** iTermRPCTrigger (2026-12-31).
+
+
+### Splitting a Swift String at a separator follows grapheme clusters
+
+**Pattern:** the Objective-C splits text with `-componentsSeparatedByString:` (a space, " | ", a comma), and the text can come from a user or a program.
+
+**Naive port:** `text.components(separatedBy: " ")` on a native Swift `String`. That method splits between whole characters, so a separator that forms one grapheme cluster with its neighbour is not a split point: a space followed by U+200D (zero-width joiner) or a spacing mark such as U+093E, or a Prepend character (U+0600 to U+0605, U+06DD) followed by a space. NSString splits there on UTF-16 units. Strings Foundation made still go through NSString's own split when bridged, so the difference shows only for Swift-native strings, which makes it depend on where the caller's string came from. A combining mark after the separator stops the split in both.
+
+**Write instead:** `(text as NSString).components(separatedBy: separator)`, with a comment naming the joiner case, and a test with `"a \u{200D}b"` from a Swift caller.
+
+**Found in:** iTermProfileSearchToken and iTermStatusBarLayout(tmux) (2026-12-31).

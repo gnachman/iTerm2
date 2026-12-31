@@ -1092,7 +1092,7 @@
       "displayName" : "Advanced Preferences…",
       "identifier" : "Advanced Preferences",
       "keywordPhrases" : [
-        "Disable potentially insecure escape sequences.\nSome features of iTerm2 expand the surface area for security issues. Consider turning this on when viewing untrusted content. The following custom escape sequences will be disabled: RemoteHost, StealFocus, CurrentDir, SetProfile, CopyToClipboard, EndCopy, File, SetBackgroundImageFile, OSC 6’s proxy icon-changing feature. The following DEC sequences are disabled: DECRQCRA. The following xterm extensions are disabled: Window Title Reporting, Icon Title Reporting. This will break displaying inline images, file download, some shell integration features, and other features.",
+        "Disable potentially insecure escape sequences.\nSome features of iTerm2 expand the surface area for security issues. Consider turning this on when viewing untrusted content. The following custom escape sequences will be disabled: RemoteHost, StealFocus, CurrentDir, SetProfile, CopyToClipboard, EndCopy, File, SetBackgroundImageFile, ReportWindowFrame, ReportScreenFrames, it2ssh, SendConductor, OSC 134, OSC 6’s proxy icon-changing feature. The following DEC sequences are disabled: DECRQCRA. The following xterm extensions are disabled: Window Title Reporting, Icon Title Reporting, Window Position Reporting, Window Size Reporting. This will break displaying inline images, file download, some shell integration features, and other features. SSH integration (it2ssh) is also turned off.",
         "General",
         "General"
       ],
@@ -3912,6 +3912,16 @@
       "displayName" : "Advanced Preferences…",
       "identifier" : "Advanced Preferences",
       "keywordPhrases" : [
+        "Suppress the notification offering to load the Natural Text Editing key mappings when a program doesn’t recognize ⌥← or ⌥→",
+        "Warnings",
+        "Warnings"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Advanced Preferences…",
+      "identifier" : "Advanced Preferences",
+      "keywordPhrases" : [
         "Suppress the notification that a restored session’s profile no longer exists?",
         "Warnings",
         "Warnings"
@@ -4513,6 +4523,16 @@
       "identifier" : "Advanced Preferences",
       "keywordPhrases" : [
         "Use Sequoia-style tabs in Tahoe and later?",
+        "Tabs",
+        "Tabs"
+      ],
+      "profileTypes" : 3
+    },
+    {
+      "displayName" : "Advanced Preferences…",
+      "identifier" : "Advanced Preferences",
+      "keywordPhrases" : [
+        "Use Tahoe-style tabs on macOS 27 and later?",
         "Tabs",
         "Tabs"
       ],

@@ -1,9 +1,14 @@
 """Tests for iterm2.triggers module."""
 
+import pytest
+
+from iterm2.color import Color
 from iterm2.triggers import (
     Trigger,
     AlertTrigger,
     BellTrigger,
+    HighlightLineTrigger,
+    HighlightTrigger,
     decode_trigger,
     MatchType,
     EventTrigger,
@@ -134,6 +139,101 @@ class TestDecodeTrigger:
         }
         trigger = decode_trigger(encoded)
         assert trigger.enabled is False
+
+
+class TestHighlightLineTriggerRoundTrip:
+    """Tests that a Highlight Line trigger keeps its kind through decode and encode."""
+
+    def test_decode_and_encode_keeps_highlight_line(self):
+        """A profile stores a Highlight Line trigger under the action name
+        iTermHighlightLineTrigger with a parameter of the form
+        {text color,background color}. Decoding it must give a
+        HighlightLineTrigger, and encoding it back must give the same action
+        name and parameter, so that a script that reads a profile's triggers
+        and writes them back does not turn the trigger into a Highlight Text
+        trigger, which highlights only the matched text."""
+        encoded = {
+            "action": "iTermHighlightLineTrigger",
+            "regex": "error",
+            "parameter": "{#ff0000,#0000ff}",
+            "partial": False,
+            "disabled": False,
+        }
+        trigger = decode_trigger(encoded)
+        assert isinstance(trigger, HighlightLineTrigger)
+        assert trigger.text_color.hex == "#ff0000"
+        assert trigger.background_color.hex == "#0000ff"
+
+        reencoded = trigger.encode
+        assert reencoded["action"] == "iTermHighlightLineTrigger"
+        assert reencoded["parameter"] == "{#ff0000,#0000ff}"
+        assert reencoded["regex"] == "error"
+
+
+class TestHighlightTriggerUnsetColor:
+    """Tests that a Highlight Text or Highlight Line trigger with a color that
+    is not set decodes, and encodes back to the parameter it came from.
+
+    iTerm2 writes a color that is not set as an empty part of the
+    {text color,background color} parameter, so a trigger with only a text
+    color has the parameter {#ff0000,}. A trigger made in the Add Trigger
+    window before a color is chosen is saved with the parameter "". iTerm2
+    reads an empty part, and a parameter that is not two parts in braces, as
+    no color."""
+
+    ACTIONS = [
+        ("HighlightTrigger", HighlightTrigger),
+        ("iTermHighlightLineTrigger", HighlightLineTrigger),
+    ]
+
+    @pytest.mark.parametrize("action,cls", ACTIONS)
+    def test_text_color_only(self, action, cls):
+        trigger = decode_trigger(
+            {"action": action, "regex": "x", "parameter": "{#ff0000,}"}
+        )
+        assert isinstance(trigger, cls)
+        assert trigger.text_color.hex == "#ff0000"
+        assert trigger.background_color is None
+        assert trigger.encode["parameter"] == "{#ff0000,}"
+
+    @pytest.mark.parametrize("action,cls", ACTIONS)
+    def test_background_color_only(self, action, cls):
+        trigger = decode_trigger(
+            {"action": action, "regex": "x", "parameter": "{,#0000ff}"}
+        )
+        assert isinstance(trigger, cls)
+        assert trigger.text_color is None
+        assert trigger.background_color.hex == "#0000ff"
+        assert trigger.encode["parameter"] == "{,#0000ff}"
+
+    @pytest.mark.parametrize("action,cls", ACTIONS)
+    def test_empty_parameter(self, action, cls):
+        trigger = decode_trigger({"action": action, "regex": "x", "parameter": ""})
+        assert isinstance(trigger, cls)
+        assert trigger.text_color is None
+        assert trigger.background_color is None
+        assert trigger.encode["parameter"] == ""
+
+    @pytest.mark.parametrize("action,cls", ACTIONS)
+    def test_missing_parameter(self, action, cls):
+        """decode_trigger reads a missing parameter as "". iTerm2 never saves
+        a highlight trigger without a parameter, but it would read a missing
+        one as white text on red. This checks only that decoding does not
+        raise and that encoding writes "" back, which iTerm2 reads as no
+        colors."""
+        trigger = decode_trigger({"action": action, "regex": "x"})
+        assert isinstance(trigger, cls)
+        assert trigger.text_color is None
+        assert trigger.background_color is None
+        assert trigger.encode["parameter"] == ""
+
+    @pytest.mark.parametrize("action,cls", ACTIONS)
+    def test_setting_a_color_writes_the_unset_one_as_empty(self, action, cls):
+        trigger = decode_trigger(
+            {"action": action, "regex": "x", "parameter": "{#ff0000,}"}
+        )
+        trigger.text_color = Color(0, 255, 0)
+        assert trigger.encode["parameter"] == "{#00ff00,}"
 
 
 # Event-based trigger tests

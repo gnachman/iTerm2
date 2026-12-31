@@ -51,6 +51,10 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
     private var terminalAccessory: KeyboardAccessoryInputView?
     private var composerAccessory: ComposerAccessoryInputView?
 
+    /// Whether the composer autocorrects and spell-checks. Pass-through never does:
+    /// every keystroke goes straight to the session, so it always wants raw keys.
+    private(set) var composerCorrectsText = false
+
     /// Hint shown in the (otherwise empty) composer so it doesn't read as a blank slab.
     private let placeholderLabel: UILabel = {
         let label = UILabel()
@@ -66,27 +70,42 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
         isEditable = true
         addSubview(placeholderLabel)
         applyPassthroughStyling()
-        // A terminal wants raw keys without "helpful" transforms: no autocorrect, no
-        // inline prediction, no autocapitalizing the first letter of a command, and no
-        // smart quote/dash substitution that would turn -- into an en dash or " into a
-        // curly quote. Keep keyboardType at .default (not .asciiCapable) so non-ASCII
-        // input methods (Chinese, Japanese, Korean, etc.) remain selectable; disabling
-        // autocorrection and inline prediction still suppresses the predictive bar on
-        // Latin keyboards.
-        keyboardType = .default
-        autocorrectionType = .no
-        inlinePredictionType = .no
-        autocapitalizationType = .none
-        spellCheckingType = .no
-        smartQuotesType = .no
-        smartDashesType = .no
-        smartInsertDeleteType = .no
+        applyTextTraits(correcting: false)
         delegate = self
         ensureTextBeforeCaret()
     }
 
     required init?(coder: NSCoder) {
         it_fatalError("init(coder:) is not supported")
+    }
+
+    /// A terminal wants the raw keys, so without correction every "helpful" transform
+    /// is off: no autocorrect, no autocapitalizing the first letter of a command, and
+    /// no smart quote/dash substitution that would turn -- into an en dash or " into a
+    /// curly quote, and no inline prediction. With
+    /// correction (composer only, for prose) the keyboard's defaults apply.
+    private func applyTextTraits(correcting: Bool) {
+        // Keep keyboardType at .default (not .asciiCapable) so non-ASCII input methods
+        // (Chinese, Japanese, Korean, etc.) remain selectable. Disabling autocorrection
+        // and inline prediction still suppresses the predictive bar on Latin keyboards.
+        keyboardType = .default
+        autocorrectionType = correcting ? .yes : .no
+        inlinePredictionType = correcting ? .default : .no
+        autocapitalizationType = correcting ? .sentences : .none
+        spellCheckingType = correcting ? .yes : .no
+        smartQuotesType = correcting ? .yes : .no
+        smartDashesType = correcting ? .yes : .no
+        smartInsertDeleteType = correcting ? .yes : .no
+    }
+
+    /// Turn the composer's autocorrection and spell checking on or off. Takes effect
+    /// right away when the composer is open, otherwise the next time it opens.
+    func setComposerCorrectsText(_ value: Bool) {
+        guard value != composerCorrectsText else { return }
+        composerCorrectsText = value
+        guard mode == .composer else { return }
+        applyTextTraits(correcting: value)
+        reloadInputViews()
     }
 
     /// Build both accessory bars and install the terminal one. Called once by the canvas
@@ -97,7 +116,8 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
                           dictationToken: UUID,
                           onComposerSend: @escaping () -> Void,
                           onComposerClose: @escaping () -> Void,
-                          onComposerMic: @escaping () -> Void) {
+                          onComposerMic: @escaping () -> Void,
+                          onComposerToggleCorrection: @escaping () -> Void) {
         self.controller = controller
         let terminal = KeyboardAccessoryInputView(controller: controller)
         terminalAccessory = terminal
@@ -112,7 +132,8 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
         // The composer bar is built up front and swapped in when the composer opens.
         composerAccessory = ComposerAccessoryInputView(
             model: model, dictationToken: dictationToken,
-            onSend: onComposerSend, onClose: onComposerClose, onMic: onComposerMic)
+            onSend: onComposerSend, onClose: onComposerClose, onMic: onComposerMic,
+            onToggleCorrection: onComposerToggleCorrection)
     }
 
     /// Type the draft to the session (no trailing newline), returning whether anything
@@ -176,6 +197,7 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
         guard mode == .passthrough else { return }
         mode = .composer
         applyComposerStyling()
+        applyTextTraits(correcting: composerCorrectsText)
         inputAccessoryView = composerAccessory
         reloadInputViews()
         updatePlaceholderVisibility()
@@ -193,6 +215,7 @@ final class CompanionKeyboardInputView: UITextView, UITextViewDelegate {
         mode = .passthrough
         ensureTextBeforeCaret()
         applyPassthroughStyling()
+        applyTextTraits(correcting: false)
         inputAccessoryView = terminalAccessory
         reloadInputViews()
         updatePlaceholderVisibility()
@@ -460,10 +483,12 @@ final class ComposerAccessoryInputView: UIInputView, UIInputViewAudioFeedback {
          dictationToken: UUID,
          onSend: @escaping () -> Void,
          onClose: @escaping () -> Void,
-         onMic: @escaping () -> Void) {
+         onMic: @escaping () -> Void,
+         onToggleCorrection: @escaping () -> Void) {
         host = UIHostingController(rootView: SessionComposerAccessory(
             model: model, dictationToken: dictationToken,
-            onSend: onSend, onClose: onClose, onMic: onMic))
+            onSend: onSend, onClose: onClose, onMic: onMic,
+            onToggleCorrection: onToggleCorrection))
         super.init(frame: CGRect(x: 0, y: 0, width: 0, height: SessionComposerAccessory.height),
                    inputViewStyle: .default)
         allowsSelfSizing = true
@@ -512,8 +537,8 @@ struct ComposerGlassBackground: View {
     }
 }
 
-/// The composer's button bar: Close (keeps the draft), the on-device (Whisper) mic, and
-/// Send (types the draft to the session, no trailing newline). The coordinator owns the
+/// The composer's button bar: Close (keeps the draft), the on-device (Whisper) mic, the
+/// autocorrection switch, and Send (types the draft to the session, no trailing newline). The coordinator owns the
 /// dictation lifecycle; this bar renders the mic state from the shared controller and
 /// reports taps.
 struct SessionComposerAccessory: View {
@@ -524,6 +549,7 @@ struct SessionComposerAccessory: View {
     let onSend: () -> Void
     let onClose: () -> Void
     let onMic: () -> Void
+    let onToggleCorrection: () -> Void
 
     /// This composer owns the dictation cycle (vs. a chat's bar, which shares the same
     /// recorder), so only then does the mic read as listening.
@@ -543,6 +569,8 @@ struct SessionComposerAccessory: View {
 
             micButton
 
+            correctionButton
+
             Spacer(minLength: 8)
 
             // Send is the one prominent action: a filled accent circle (like Messages),
@@ -561,6 +589,20 @@ struct SessionComposerAccessory: View {
         .padding(.vertical, 7)
         .glassEffect(.regular, in: Capsule())
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+    }
+
+    /// Switches autocorrection and spell checking: off suits shell commands and code,
+    /// on suits prose. Drawn in the accent color while on.
+    private var correctionButton: some View {
+        let on = model.sessionComposerCorrectsText
+        return Button(action: onToggleCorrection) {
+            Image(systemName: "textformat.abc.dottedunderline")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                .frame(width: 30, height: 30)
+        }
+        .accessibilityLabel("Autocorrect")
+        .accessibilityValue(on ? "On" : "Off")
     }
 
     @ViewBuilder private var micButton: some View {

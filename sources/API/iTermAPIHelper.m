@@ -45,7 +45,6 @@
 #import "iTermPreferences.h"
 #import "iTermProfileModelJournal.h"
 #import "iTermProfilePreferences.h"
-#import "iTermPythonArgumentParser.h"
 #import "iTermScriptConsole.h"
 #import "iTermScriptFunctionCall.h"
 #import "iTermScriptHistory.h"
@@ -1770,15 +1769,17 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
         handler(response);
         return;
     }
-    NSData *png = [session screenshotPNGData];
-    if (!png) {
-        response.status = ITMScreenshotResponse_Status_InternalError;
+    // A browser session's picture is made asynchronously.
+    [session requestScreenshotPNGData:^(NSData *png) {
+        if (!png) {
+            response.status = ITMScreenshotResponse_Status_InternalError;
+            handler(response);
+            return;
+        }
+        response.status = ITMScreenshotResponse_Status_Ok;
+        response.png = png;
         handler(response);
-        return;
-    }
-    response.status = ITMScreenshotResponse_Status_Ok;
-    response.png = png;
-    handler(response);
+    }];
 }
 
 - (void)apiServerGetPrompt:(ITMGetPromptRequest *)request
@@ -2365,6 +2366,23 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
 
         case ITMSetProfilePropertyRequest_Target_OneOfCase_GuidList: {
             setter = ^ITMSetProfilePropertyResponse_Status(id object, NSArray<iTermTuple<NSString *, id> *> *assignments) {
+                // Every value is checked before any is set, so a request with one value of the
+                // wrong type changes nothing. Storing such a value in a shared profile (a string
+                // where Tags expects a list of strings, for example) makes later readers of the
+                // profile raise an exception. A key with no validation block is set as given,
+                // because scripts can still send such keys: profile.py's set_sync_title, for
+                // example, sends the deprecated Sync Title.
+                NSDictionary<NSString *, BOOL (^)(id)> *validationBlocks = [iTermProfilePreferences validationBlocks];
+                for (iTermTuple<NSString *, id> *assignment in assignments) {
+                    NSString *key = assignment.firstObject;
+                    id value = assignment.secondObject;
+                    if (validationBlocks[key] && ![iTermProfilePreferences valueIsLegal:value forKey:key]) {
+                        RLog(@"Value %@ is not legal for key %@", RLogRedact(value, @"[value]"), key);
+                        [entry addOutput:[NSString stringWithFormat:@"Value %@ is not legal type for key %@\n", value, key]
+                              completion:^{}];
+                        return ITMSetProfilePropertyResponse_Status_RequestMalformed;
+                    }
+                }
                 Profile *profile = object;
                 for (iTermTuple<NSString *, id> *assignment in assignments) {
                     [iTermProfilePreferences setObject:assignment.secondObject

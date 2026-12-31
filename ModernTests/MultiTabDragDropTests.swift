@@ -150,10 +150,9 @@ final class MultiTabDragDropTests: XCTestCase {
         for (i, tab) in all.enumerated() {
             tab.titleOverride = "alpha \(i)"
         }
-        let titled = expectation(for: NSPredicate { _, _ in
+        runMainRunLoop(until: "every tab titled") {
             all.allSatisfy { $0.tabViewItem?.label.contains("alpha") == true }
-        }, evaluatedWith: nil)
-        wait(for: [titled], timeout: 5)
+        }
         // Every tab matches, so the search hides none of them.
         let accessory = try XCTUnwrap(try tabBar().topAccessoryView)
         let field = try XCTUnwrap(accessory.subviews.compactMap { $0 as? NSSearchField }.first)

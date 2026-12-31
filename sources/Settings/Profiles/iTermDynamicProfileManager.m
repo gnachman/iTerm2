@@ -507,7 +507,7 @@
 
 // JSON null means a value is absent. Left in, it can't be stored in user defaults ("Attempt to
 // insert non-property list object") or used where code expects a value of the key's type.
-static id iTermDynamicProfileByRemovingNulls(id object) {
+id iTermDynamicProfileByRemovingNulls(id object) {
     if ([object isKindOfClass:[NSDictionary class]]) {
         NSMutableDictionary *result = [NSMutableDictionary dictionary];
         [(NSDictionary *)object enumerateKeysAndObjectsUsingBlock:^(id key, id value, BOOL *stop) {
@@ -542,6 +542,15 @@ static id iTermDynamicProfileByRemovingNulls(id object) {
                            filename]
                      file:filename];
         [result removeObjectForKey:KEY_KEYBOARD_MAP];
+    }
+    // ProfileModel copies Tags as an array when the profile is added, which raises for any other
+    // type, and code that reads tags expects each one to be a string.
+    id tags = result[KEY_TAGS];
+    if (tags && ![iTermProfilePreferences valueIsLegal:tags forKey:KEY_TAGS]) {
+        [self reportError:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"DynamicProfiles.TagsNotArrayOfStrings", nil, [NSBundle mainBundle], @"In Dynamic Profiles file %@, the “Tags” of a profile is not an array of strings, so it was ignored.", @"Error shown when a dynamic profile's Tags value is not an array of strings; %@ is the file name"),
+                           filename]
+                     file:filename];
+        [result removeObjectForKey:KEY_TAGS];
     }
     return result;
 }

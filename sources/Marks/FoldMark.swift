@@ -188,64 +188,138 @@ public class SavedIntervalTreeObject: NSObject {
         start = startRC
         end = endRC
     }
+}
 
-    private func absLineForVerticalAdvance(baseLine: Int64,
-                                           rc: ReflowableCoordinate,
-                                           extractor: iTermTextExtractor) -> Int64 {
-        var sum = Int64(baseLine)
-        for _ in 0..<rc.verticalAdvance {
-            let n = extractor.rowCountForRawLineEncompassing(withAbsY: sum)
-            sum += Int64(max(0, n))
-        }
-        return sum
+/// Converts saved objects' reflowable coordinates to absolute coordinates on restored lines that
+/// begin at `baseLine`. Use one placer for all the objects restored onto the same lines. It reads
+/// the EOLs of the restored rows in growing batches, only as far as the objects need, and keeps a
+/// running count of their cells, so placing each object is a binary search.
+@objc(iTermSavedIntervalTreeObjectPlacer)
+final class SavedIntervalTreeObjectPlacer: NSObject {
+    private let dataSource: iTermTextDataSource
+    private let baseLine: Int64
+    // One past the last absolute line the data source holds.
+    private let endAbsLine: Int64
+    // The number of cells in a row, less one when it ends with a split double-width character.
+    private let width: Int64
+    // cellsBefore[k] is the number of cells in the first k rows read.
+    private var cellsBefore: [Int64] = [0]
+    // rawLineStarts[i] is the row, counted from baseLine, on which the text after i hard EOLs
+    // begins, for the rows read.
+    private var rawLineStarts: [Int] = [0]
+    private var batchSize = 256
+    private static let maxBatchSize = 65536
+
+    @objc init(baseLine: Int64, dataSource: iTermTextDataSource) {
+        self.dataSource = dataSource
+        self.baseLine = baseLine
+        endAbsLine = dataSource.totalScrollbackOverflow() + Int64(dataSource.numberOfLines())
+        width = Int64(max(1, dataSource.width()))
     }
 
-    private func horizontalAdvanceToScreenCoord(startY: Int64,
-                                                rc: ReflowableCoordinate,
-                                                extractor: iTermTextExtractor,
-                                                open: Bool) -> VT100GridAbsCoord {
-        var y = startY
-        var remaining = rc.horizontalAdvance
-        while true {
-            let length = extractor.cellCountInWrappedLine(withAbsY: y)
-            guard length <= remaining else {
-                break
-            }
-            if open && remaining == length {
-                // Let the half-open end of the interval extend past the last cell.
-                break
-            }
-            remaining -= length
-            y += 1
-        }
-        return VT100GridAbsCoord(x: remaining, y: y)
+    @objc(absCoordRangeForSavedObject:)
+    func absCoordRange(for saved: SavedIntervalTreeObject) -> VT100GridAbsCoordRange {
+        return VT100GridAbsCoordRange(start: absCoord(saved.start, open: false),
+                                      end: absCoord(saved.end, open: true))
     }
 
-    private func absCoord(_ rc: ReflowableCoordinate,
-                          baseLine: Int64,
-                          extractor: iTermTextExtractor,
+    private var rowsRead: Int {
+        return cellsBefore.count - 1
+    }
+
+    // Reads the EOLs of the next batch of rows. Returns false when there are none left.
+    private func readMoreRows() -> Bool {
+        let first = baseLine + Int64(rowsRead)
+        guard first < endAbsLine else {
+            return false
+        }
+        let count = Int(min(Int64(batchSize), endAbsLine - first))
+        batchSize = min(batchSize * 2, Self.maxBatchSize)
+        let before = rowsRead
+        forEachEOL(from: first, count: count) { eol in
+            cellsBefore.append(cellsBefore[cellsBefore.count - 1] + (eol == EOL_DWC ? width - 1 : width))
+            if eol == EOL_HARD {
+                rawLineStarts.append(rowsRead)
+            }
+        }
+        return rowsRead > before
+    }
+
+    private func forEachEOL(from absY: Int64, count: Int, _ body: (Int32) -> Void) {
+        let overflow = dataSource.totalScrollbackOverflow()
+        // Lines that have scrolled away can't be read. Each counts as a one-row line.
+        let goneCount = Int(max(0, min(Int64(count), overflow - absY)))
+        for _ in 0..<goneCount {
+            body(EOL_HARD)
+        }
+        guard count > goneCount else {
+            return
+        }
+        let range = NSRange(location: Int(absY - overflow) + goneCount, length: count - goneCount)
+        if let enumerate = dataSource.enumerateEOLsOfLines(in:block:) {
+            enumerate(range, body)
+            return
+        }
+        for y in range.lowerBound..<range.upperBound {
+            let line = Int32(y)
+            let sca = dataSource.screenCharArrayIgnoringLineAttribute?(forLine: line) ??
+                dataSource.screenCharArray(forLine: line)
+            body(sca.eol)
+        }
+    }
+
+    // The row, counted from baseLine, on which the text after `verticalAdvance` hard EOLs begins.
+    private func row(forVerticalAdvance verticalAdvance: Int32) -> Int64 {
+        let index = Int(max(0, verticalAdvance))
+        while rawLineStarts.count <= index && readMoreRows() {
+        }
+        if index < rawLineStarts.count {
+            return Int64(rawLineStarts[index])
+        }
+        // Past the last line every raw line is one row, so there's nothing to read or remember.
+        // This keeps a damaged saved coordinate from costing time or memory. The last raw line
+        // known either begins after the last row, and so is one row long, or runs to the last row.
+        let lastStart = rawLineStarts[rawLineStarts.count - 1]
+        let nextStart = lastStart == rowsRead ? rowsRead + 1 : rowsRead
+        return Int64(nextStart) + Int64(index - rawLineStarts.count)
+    }
+
+    // Takes whole rows off `horizontalAdvance`, from the row on which the raw line begins, while
+    // it is at least a row long. For the half-open end of an interval, a remainder of exactly one
+    // row stays on that row so the end can extend past its last cell.
+    private func absCoord(_ rc: SavedIntervalTreeObject.ReflowableCoordinate,
                           open: Bool) -> VT100GridAbsCoord {
-        // Find the y with the raw line we want.
-        let startY = absLineForVerticalAdvance(baseLine: baseLine,
-                                               rc: rc,
-                                               extractor: extractor)
-        return horizontalAdvanceToScreenCoord(startY: startY,
-                                              rc: rc,
-                                              extractor: extractor,
-                                              open: open)
+        let start = row(forVerticalAdvance: rc.verticalAdvance)
+        let target = Int64(rc.horizontalAdvance)
+        guard start <= Int64(rowsRead) else {
+            return coordPastLastLine(row: start, remaining: target, open: open)
+        }
+        let s = Int(start)
+        let cellsAtStart = cellsBefore[s]
+        // Row k ends at cellsBefore[k + 1]. The coordinate is on the first row from `s` that ends
+        // past the target or, for an open end, at it.
+        let endsBeforeTarget = { (end: Int64) in
+            let cells = end - cellsAtStart
+            return open ? cells < target : cells <= target
+        }
+        while endsBeforeTarget(cellsBefore[cellsBefore.count - 1]) && readMoreRows() {
+        }
+        let r = cellsBefore[(s + 1)...].binarySearch(predicate: endsBeforeTarget) - 1
+        if r < rowsRead {
+            return VT100GridAbsCoord(x: Int32(target - (cellsBefore[r] - cellsAtStart)),
+                                     y: baseLine + Int64(r))
+        }
+        return coordPastLastLine(row: Int64(rowsRead),
+                                 remaining: target - (cellsBefore[rowsRead] - cellsAtStart),
+                                 open: open)
     }
 
-    @objc
-    func absCoordRange(baseLine: Int64,
-                       extractor: iTermTextExtractor) -> VT100GridAbsCoordRange {
-        return VT100GridAbsCoordRange(start: absCoord(start,
-                                                      baseLine: baseLine,
-                                                      extractor: extractor,
-                                                      open: false),
-                                      end: absCoord(end,
-                                                    baseLine: baseLine,
-                                                    extractor: extractor,
-                                                    open: true))
+    // Past the last line every row holds `width` cells, so there's nothing to read or remember.
+    // This keeps a damaged saved coordinate from costing time or memory.
+    private func coordPastLastLine(row: Int64, remaining: Int64, open: Bool) -> VT100GridAbsCoord {
+        let extraRows = max(0, open ? (remaining - 1) / width : remaining / width)
+        return VT100GridAbsCoord(x: Int32(remaining - extraRows * width),
+                                 y: baseLine + row + extraRows)
     }
 }
 

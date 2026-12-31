@@ -20,6 +20,7 @@
 #import <unistd.h>
 
 #import "MultiServerTestHarness.h"
+#import "iTermFileDescriptorMultiClient+MRR.h"
 #import "iTermFileDescriptorServerShared.h"
 
 // Whether it has terminated and is waiting for its parent to wait on it.
@@ -108,6 +109,16 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
         waited = waitpid(pid, NULL, 0);
     } while (waited == -1 && errno == EINTR);
     return waited == pid ? n : kSelectChildFailed;
+}
+
+// The number the next new descriptor would get, or -1 on failure. It doesn't allocate memory, so a child of
+// a multithreaded process can call it.
+static int LowestFreeFileDescriptor(void) {
+    const int fd = open("/dev/null", O_RDONLY | O_CLOEXEC);
+    if (fd >= 0) {
+        close(fd);
+    }
+    return fd;
 }
 
 @interface MultiServerHardeningTests : XCTestCase
@@ -297,6 +308,80 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     XCTAssertFalse(connection.children.firstObject.terminated);
     XCTAssertTrue([connection.children.firstObject echoes]);
     XCTAssertEqual([MultiServerTestServer numberOfFileDescriptorsInProcess:_server.pid], count);
+}
+
+// Checked in the test process, because a new server hasn't been started yet and checking its descriptors
+// would miss these leaks. The calls run in a child so that no other thread can open or close a descriptor
+// meanwhile. A descriptor gets the lowest free number, so a leaked socket would change it.
+- (void)testFailedBindReleasesTheSocket {
+    NSString *path = [_directory stringByAppendingPathComponent:@"d/s"];
+    const char *fileSystemPath = path.fileSystemRepresentation;
+    const pid_t pid = fork();
+    if (pid == 0) {
+        // The child has only this thread, so it must stay away from Objective-C and anything else that might
+        // wait for a lock another thread held. On failure the bind function only closes, logs with FDLog(),
+        // which returns early unless debug logging is on, and restores the umask.
+        const int before = LowestFreeFileDescriptor();
+        int failures = 0;
+        for (int i = 0; i < 16; i++) {
+            if (iTermFileDescriptorServerSocketBindListen(fileSystemPath) == -1) {
+                failures++;
+            }
+        }
+        const int after = LowestFreeFileDescriptor();
+        _exit(before >= 0 && after == before && failures == 16 ? 0 : 1);
+    }
+    XCTAssertGreaterThan(pid, 0);
+    int status = 0;
+    pid_t waited;
+    do {
+        waited = waitpid(pid, &status, 0);
+    } while (waited == -1 && errno == EINTR);
+    XCTAssertEqual(waited, pid);
+    XCTAssertTrue(WIFEXITED(status));
+    XCTAssertEqual(WEXITSTATUS(status), 0);
+}
+
+- (void)testFailedBindReleasesTheLock {
+    // The parent directory exists, so the lock succeeds. A directory in the socket's place
+    // then prevents the bind.
+    NSString *path = [_directory stringByAppendingPathComponent:@"s"];
+    XCTAssertTrue([[NSFileManager defaultManager] createDirectoryAtPath:path
+                                           withIntermediateDirectories:NO
+                                                            attributes:nil
+                                                                 error:nil]);
+    const iTermUnixDomainSocketConnectResult result = iTermCreateConnectedUnixDomainSocket(path, NO);
+    XCTAssertFalse(result.ok);
+    XCTAssertEqual(result.listenFD, -1);
+    XCTAssertEqual(result.connectedFD, -1);
+    XCTAssertEqual(result.acceptedFD, -1);
+    XCTAssertEqual(result.readFD, -1);
+    XCTAssertEqual(result.lockFD, -1);
+
+    NSString *lockPath = [path stringByAppendingString:@".lock"];
+    const int lock = [self closeAtTearDown:iTermAcquireAdvisoryLock(lockPath.fileSystemRepresentation)];
+    XCTAssertGreaterThanOrEqual(lock, 0);
+}
+
+- (void)testRetryAfterAnotherOwnerReleasesTheSocketLock {
+    NSString *path = [_directory stringByAppendingPathComponent:@"s"];
+    NSString *lockPath = [path stringByAppendingString:@".lock"];
+    const int lock = [self closeAtTearDown:iTermAcquireAdvisoryLock(lockPath.fileSystemRepresentation)];
+    XCTAssertGreaterThanOrEqual(lock, 0);
+    XCTAssertFalse(iTermCreateConnectedUnixDomainSocket(path, NO).ok);
+    [self closeNow:lock];
+
+    const iTermUnixDomainSocketConnectResult result = iTermCreateConnectedUnixDomainSocket(path, YES);
+    XCTAssertTrue(result.ok);
+    [self closeAtTearDown:result.lockFD];
+    [self closeAtTearDown:result.connectedFD];
+    [self closeAtTearDown:result.acceptedFD];
+    XCTAssertEqual(result.listenFD, -1);
+    XCTAssertEqual(result.readFD, result.connectedFD);
+    XCTAssertEqual(write(result.acceptedFD, "x", 1), 1);
+    char byte = 0;
+    XCTAssertEqual(recv(result.readFD, &byte, 1, MSG_DONTWAIT), 1);
+    XCTAssertEqual(byte, 'x');
 }
 
 // A connection waits to be accepted even after its client hangs up. While the queue is full, connect() fails,

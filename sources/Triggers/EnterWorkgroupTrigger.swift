@@ -90,6 +90,17 @@ class EnterWorkgroupTrigger: Trigger {
         return dict
     }
 
+    override var placeholderForEmptyPopup: String? {
+        return Self.noWorkgroupsPlaceholder
+    }
+
+    // Shared with EnterWorkgroupBrowserTrigger.
+    static var noWorkgroupsPlaceholder: String {
+        return String(localized: "Trigger.EnterWorkgroup.NoWorkgroups",
+                      defaultValue: "No workgroups. Add one in “\(SettingsPathReference.workgroups.path)”.",
+                      comment: "Shown as the only, disabled, item of the workgroup menu of an Enter Workgroup trigger when there are no workgroups. %@ is the path to a place in Settings, such as “Settings › Workgroups”, shown verbatim. Use words that take the grammatical case themselves so the path needn’t change form.")
+    }
+
     override func index(for object: Any?) -> Int {
         guard let dict = menuItemsForPoupupButton() else { return -1 }
         return objectsSortedByValue(inDict: dict).firstIndex { obj in

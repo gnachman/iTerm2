@@ -9,9 +9,9 @@
 
 #import "DebugLogging.h"
 #import "PSMCachedTitle.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermPreferences.h"
-#import "NSAttributedString+PSM.h"
 #import "NSImage+iTerm.h"
 #import "NSTextField+iTerm.h"
 
@@ -36,14 +36,9 @@
 
 + (NSAttributedString *)attributedStringForWindowTitleLabelWithString:(NSString *)title
                                                            attributes:(NSDictionary *)attributes {
-    if ([iTermPreferences boolForKey:kPreferenceKeyHTMLTabTitles]) {
-        return [NSAttributedString newAttributedStringWithHTML:title ?: @""
-                                                    attributes:attributes];
-
-    } else {
-        return [[NSAttributedString alloc] initWithString:title ?: @""
-                                               attributes:attributes];
-    }
+    return [PSMTitleMarkup attributedStringFor:title ?: @""
+                                          mode:[iTermPreferences tabTitleHTMLMode]
+                                    attributes:attributes];
 }
 
 + (NSTextAttachment *)iconTextAttachmentForWindowTitleLabelWithImage:(NSImage *)icon

@@ -14,6 +14,12 @@ typedef NS_ENUM(NSUInteger, iTermDynamicProfileFileType) {
     kDynamicProfileFileTypePropertyList,
 };
 
+// Returns a copy of `object` without any NSNull, at any depth: a dictionary loses each key whose
+// value is NSNull and an array each NSNull element, and their dictionaries and arrays are copied
+// the same way. Returns nil when `object` is itself NSNull, and any other object unchanged. Used
+// on profiles read from JSON, where null means a value is absent and user defaults can't store it.
+FOUNDATION_EXTERN id iTermDynamicProfileByRemovingNulls(id object);
+
 @interface iTermDynamicProfileManager : NSObject
 
 + (instancetype)sharedInstance;

@@ -58,6 +58,9 @@ final class DefaultWorkgroupSessionSpawner: WorkgroupSessionSpawner {
         guard let windowController =
                 parent.delegate?.realParentWindow() as? PseudoTerminal
             else { return nil }
+        guard !MainActor.assumeIsolated({ parent.refusesWorkgroupPeerBecauseHostIsUnreachable() }) else {
+            return nil
+        }
         let remoteHost = MainActor.assumeIsolated { parent.remoteHostForNewWorkgroupPeer }
         guard let profile = Self.resolveProfile(config: config, remoteHost: remoteHost) else { return nil }
         let factory = windowController.sessionFactory!
@@ -87,6 +90,9 @@ final class DefaultWorkgroupSessionSpawner: WorkgroupSessionSpawner {
         guard let windowController =
                 parent.delegate?.realParentWindow() as? PseudoTerminal
             else { return nil }
+        guard !MainActor.assumeIsolated({ parent.refusesWorkgroupPeerBecauseHostIsUnreachable() }) else {
+            return nil
+        }
         let remoteHost = MainActor.assumeIsolated { parent.remoteHostForNewWorkgroupPeer }
         guard let profile = Self.resolveProfile(config: config, remoteHost: remoteHost) else { return nil }
         let factory = windowController.sessionFactory!

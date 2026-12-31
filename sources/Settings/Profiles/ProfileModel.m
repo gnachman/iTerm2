@@ -35,7 +35,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermProfileModelJournal.h"
-#import "iTermProfileSearchToken.h"
 #import "iTermUserDefaults.h"
 
 NSString *const kReloadAddressBookNotification = @"iTermReloadAddressBook";
@@ -595,7 +594,7 @@ static NSInteger gLessLoggingCount;
         int i = [[sorted objectAtIndex:j] intValue];
         assert(i >= 0);
 
-        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self identifier:nil]];
+        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self index:i identifier:nil]];
         [ProfileModel log:[NSString stringWithFormat:@"%@: Remove bookmark with guid %@",
                            self,
                            bookmarks_[i][KEY_GUID]]];
@@ -610,7 +609,7 @@ static NSInteger gLessLoggingCount;
 - (void)removeBookmarkAtIndex:(int)i {
     RLog(@"Remove profile at index %d", i);
     assert(i >= 0);
-    [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self identifier:nil]];
+    [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self index:i identifier:nil]];
     [ProfileModel log:[NSString stringWithFormat:@"%@: Remove bookmark with guid %@",
                        self,
                        bookmarks_[i][KEY_GUID]]];
@@ -690,7 +689,7 @@ static BOOL iTermProfileArrayFieldDiffers(Profile *a, Profile *b, NSString *key)
     Profile* before = [bookmarks_ objectAtIndex:i];
     BOOL needJournal = [self bookmark:bookmark differsJournalablyFrom:before];
     if (needJournal) {
-        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self identifier:nil]];
+        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self index:i identifier:nil]];
     }
     // The stack trace exists to diagnose profiles landing in the wrong ProfileModel, which only
     // happens when the GUID changes. Replacing a profile with a new version of itself (as escape
@@ -1016,7 +1015,14 @@ static BOOL iTermProfileArrayFieldDiffers(Profile *a, Profile *b, NSString *key)
     if (j == NSNotFound) {
         return;
     }
+    const int sourceRow = [self indexOfProfileWithGuid:guid];
     [self moveGuid:guid toRow:j];
+    if ([self indexOfProfileWithGuid:guid] != sourceRow) {
+        // -moveGuid:toRow: records the move in the journal without posting
+        // it. Post it now so the Profiles menu shows the profile at its
+        // saved place.
+        [self postChangeNotification];
+    }
 }
 
 - (NSInteger)desiredIndexFor:(NSString *)guid using:(NSArray<NSString *> *)order {
@@ -1082,6 +1088,21 @@ static BOOL iTermProfileArrayFieldDiffers(Profile *a, Profile *b, NSString *key)
                         guid,
                         @(destinationRow)]];
     [bookmarks_ insertObject:bookmark atIndex:destinationRow];
+    if (destinationRow != sourceRow) {
+        // Record the move as a removal at the old index followed by an
+        // addition at the new one, so that a menu replaying the journal puts
+        // the profile's item at its new place. The caller posts the journal.
+        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE
+                                                           bookmark:bookmark
+                                                              model:self
+                                                              index:sourceRow
+                                                         identifier:nil]];
+        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_ADD
+                                                           bookmark:bookmark
+                                                              model:self
+                                                              index:destinationRow
+                                                         identifier:nil]];
+    }
     [bookmark release];
 }
 

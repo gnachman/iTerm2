@@ -96,8 +96,8 @@ final class iTermRightGutterPanelRegistryTests: XCTestCase {
     // session, which may be nil.
     func testWidthProvidersReceiveTheProfile() {
         let registry = iTermRightGutterPanelRegistry()
-        var totalProfiles: [[AnyHashable: Any]?] = []
-        var enabledProfiles: [[AnyHashable: Any]?] = []
+        var totalProfiles: [NSDictionary?] = []
+        var enabledProfiles: [NSDictionary?] = []
         var sessionWasNil: [Bool] = []
         var recordInto = 0
         registry.registerPanelType("a",
@@ -120,6 +120,28 @@ final class iTermRightGutterPanelRegistryTests: XCTestCase {
         XCTAssertEqual(enabledProfiles.count, 1)
         XCTAssertEqual(enabledProfiles.first??["Name"] as? String, "second")
         XCTAssertEqual(sessionWasNil, [true, true])
+    }
+
+    // Objective-C callers pass a session's profile, a dictionary of hundreds
+    // of keys, every time a layout budget is computed. The width providers
+    // must get that same object, not a Swift copy of it: copying every key on
+    // each call made resizing a window with many tmux tabs freeze (issue
+    // 13321).
+    func testWidthProvidersGetTheCallersDictionaryWithoutACopy() {
+        let registry = iTermRightGutterPanelRegistry()
+        var received: [NSDictionary?] = []
+        registry.registerPanelType("a",
+                                   factory: { FakeRightGutterPanel(identifier: "a", maker: "") },
+                                   widthProvider: { profile, _ in
+            received.append(profile)
+            return 1
+        })
+        let profile = NSMutableDictionary(dictionary: ["Name": "mutable"])
+        _ = registry.totalWidth(forProfile: profile, session: nil)
+        _ = registry.enabledPanelIdentifiers(forProfile: profile, session: nil)
+        XCTAssertEqual(received.count, 2)
+        XCTAssertTrue(received[0] === profile)
+        XCTAssertTrue(received[1] === profile)
     }
 
     // A panel is made only when asked for, by its own factory, and a new one

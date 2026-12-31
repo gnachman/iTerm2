@@ -11,7 +11,6 @@
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarPlaceholderComponent.h"
 #import "iTermStatusBarUnreadCountController.h"
-#import "iTermStatusBarView.h"
 #import "iTermVariableScope.h"
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"

@@ -26,6 +26,13 @@ typedef NS_ENUM(NSUInteger, iTermGlobalSearchEngineCursorPass) {
 - (PTYSession *)session;
 - (id<iTermGlobalSearchEngineCursorProtocol> _Nullable)instanceForNextPass;
 - (long long)approximateLinesSearched;
+
+// The most results the next call to drainFully: or consumeAvailable: should produce. Cursors that
+// can stop early use it to skip building results that would be thrown away.
+@property (nonatomic) NSUInteger maxResults;
+
+// Stops any search still running in the background. The cursor produces nothing afterward.
+- (void)cancel;
 @end
 
 @interface iTermGlobalSearchEngineCursor: NSObject<iTermGlobalSearchEngineCursorProtocol>
@@ -36,7 +43,7 @@ typedef NS_ENUM(NSUInteger, iTermGlobalSearchEngineCursorPass) {
 @property (nonatomic) iTermFindMode mode;
 @property (nonatomic) BOOL currentScreenIsAlternate;
 @property (nonatomic, readonly) long long expectedLines;
-@property (nonatomic, copy) void (^willPause)(iTermGlobalSearchEngineCursor *);
+@property (nonatomic, copy, nullable) void (^willPause)(iTermGlobalSearchEngineCursor *);
 
 - (instancetype)initWithQuery:(NSString *)query
                          mode:(iTermFindMode)mode
@@ -53,9 +60,11 @@ typedef NS_ENUM(NSUInteger, iTermGlobalSearchEngineCursorPass) {
 @property (nonatomic) iTermFindMode mode;
 @property (nonatomic, readonly) long long expectedLines;
 
+// The fold search starts right away, so it takes its first allowance here.
 - (instancetype)initWithQuery:(NSString *)query
                          mode:(iTermFindMode)mode
-                      session:(PTYSession *)session;
+                      session:(PTYSession *)session
+                   maxResults:(NSUInteger)maxResults;
 - (instancetype)init NS_UNAVAILABLE;
 @end
 

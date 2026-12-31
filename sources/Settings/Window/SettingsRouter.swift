@@ -155,29 +155,51 @@ final class SettingsRouter: NSObject {
         guard let controller = newWindowIfMade,
               let place = controller.selectedPlace,
               case .page(let page) = place.content,
-              let setting = firstClassicSetting(on: page) else {
+              let location = classicLocation(of: page,
+                                             profileGuid: controller.profileGuid,
+                                             classicSettings: classicSettingKeys()) else {
             showSettings()
             return
         }
-        switch setting.scope {
-        case .profile:
-            guard let guid = controller.profileGuid else {
-                showSettings()
-                return
-            }
-            openClassic(at: .inProfile(guid, .setting(setting.name)))
-        case .global:
-            openClassic(at: .setting(setting.name))
-        }
+        openClassic(at: location)
     }
 
-    /// The first of a page's settings that the classic window has (some, such as AI's, are kept
-    /// elsewhere or edited by a sheet there).
-    private static func firstClassicSetting(on page: SettingsPage.Type) -> SettingReference? {
+    /// The keys of the settings the classic window has controls for.
+    private static func classicSettingKeys() -> Set<String> {
         // Its settings are known once its window is loaded.
         _ = sharedPanel.window
-        let known = Set(sharedPanel.allSettings().map(\.info.key))
-        return page.init().define().editedSettings.first { known.contains($0.name) }
+        return Set(sharedPanel.allSettings().map(\.info.key))
+    }
+
+    /// Where a page of the new window is in the classic window: its own place there if it names
+    /// one, or else the first of its settings that the classic window has (some, such as AI's,
+    /// are kept elsewhere or edited by a sheet there). Nil if neither, or if it's in a profile
+    /// and no profile is chosen.
+    static func classicLocation(of page: SettingsPage.Type,
+                                profileGuid: String?,
+                                classicSettings: Set<String>) -> SettingsClassicLocation? {
+        let key: String
+        let scope: SettingReference.Scope
+        if let searchKey = page.classicSearchKey {
+            key = searchKey
+            scope = page.scope
+        } else if let setting = page.init().define().editedSettings.first(where: { classicSettings.contains($0.name) }) {
+            // A profile page can have a global setting too (Text's bidi), so it's the setting's.
+            key = setting.name
+            scope = setting.scope
+        } else {
+            DLog("No place in the classic window for \(page.identifier)")
+            return nil
+        }
+        switch scope {
+        case .global:
+            return .setting(key)
+        case .profile:
+            guard let profileGuid else {
+                return nil
+            }
+            return .inProfile(profileGuid, .setting(key))
+        }
     }
 
     /// Shows Settings in front of other apps' windows too.

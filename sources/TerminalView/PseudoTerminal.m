@@ -44,11 +44,8 @@
 #import "PTYTextView.h"
 #import "PTYWindow.h"
 #import "PasteboardHistory.h"
-#import "PopupModel.h"
-#import "PopupWindow.h"
 #import "PseudoTerminalRestorer.h"
 #import "SessionView.h"
-#import "SplitPanel.h"
 #import "TmuxControllerRegistry.h"
 #import "TmuxDashboardController.h"
 #import "TmuxLayoutParser.h"
@@ -81,7 +78,6 @@
 #import "iTermExpressionEvaluator.h"
 #import "iTermFindCursorView.h"
 #import "iTermFindDriver.h"
-#import "iTermFindPasteboard.h"
 #import "iTermFontPanel.h"
 #import "iTermFunctionCallTextFieldDelegate.h"
 #import "iTermGraphEncoder.h"
@@ -101,7 +97,6 @@
 #import "iTermProfilePreferences.h"
 #import "iTermProfilesWindowController.h"
 #import "iTermPromptOnCloseReason.h"
-#import "iTermQuickLookController.h"
 #import "iTermRateLimitedUpdate.h"
 #import "iTermRecordingCodec.h"
 #import "iTermRestorableStateController.h"
@@ -1386,6 +1381,10 @@ ITERM_WEAKLY_REFERENCEABLE
 
 - (BOOL)shouldShowToolbelt {
     return _contentView.shouldShowToolbelt;
+}
+
+- (BOOL)liveResizing {
+    return liveResize_;
 }
 
 - (BOOL)windowIsResizing {
@@ -3706,7 +3705,7 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     return session.tmuxMode == TMUX_NONE && !_layoutLocked && tab != nil && [self.tabs containsObject:tab];
 }
 
-- (void)duplicateSession:(PTYSession *)session offeringHints:(BOOL)offeringHints {
+- (void)duplicateSessionNow:(PTYSession *)session offeringHints:(BOOL)offeringHints {
     if (![self canDuplicateSession:session]) {
         DLog(@"Can't duplicate %@ in %@", session, self);
         return;
@@ -3716,8 +3715,16 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     NSArray<iTermSSHReconnectionInfo *> *pendingJumps = nil;
     Profile *original = [[profile copy] autorelease];
     BOOL forceOldCWD = NO;
+    // Nil when the connection's it2ssh didn't run here: then this duplicates a local session.
     if (session.sshIdentity) {
-        NSArray<iTermSSHReconnectionInfo *> *sequence = session.sshCommandLineSequence;
+        // Also asks about nested connections, whose arguments would run on a remote host.
+        [session settleUnconfirmedSSHHopsAskingUser];
+    }
+    NSArray<iTermSSHReconnectionInfo *> *sequence = session.sshIdentity ? session.sshCommandLineSequence : nil;
+    if (session.sshIdentity && !sequence) {
+        [session explainWhySSHHostWontBeReconnected];
+    }
+    if (sequence.count > 0) {
         if ([profile[KEY_CUSTOM_COMMAND] isEqualToString:kProfilePreferenceCommandTypeSSHValue]) {
             // SSH command type
             if (sequence[0].initialDirectory) {
@@ -3728,7 +3735,9 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
             // Local session in which the user ran it2ssh. Change to ssh profile to first host.
             assert(sequence.count > 0);
             profile[KEY_CUSTOM_COMMAND] = kProfilePreferenceCommandTypeSSHValue;
-            profile[KEY_COMMAND_LINE] = sequence[0].sshargs;
+            // The command line is an interpolated string, but these are ssh arguments to take
+            // literally. They came back from the remote conductor.
+            profile[KEY_COMMAND_LINE] = [sequence[0].sshargs stringByEscapingForInterpolatedString];
             if (sequence[0].initialDirectory) {
                 profile[KEY_CUSTOM_DIRECTORY] = @"Yes";
                 profile[KEY_WORKING_DIRECTORY] = [iTermExpressionParser directoryForLiteralPath:sequence[0].initialDirectory];
@@ -3737,7 +3746,8 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
         pendingJumps = sequence;
         // TOOD: Should specify a pwd for each host along the way. This will do the wrong thing if
         // there are jump hosts.
-        NSString *pwd = session.variablesScope.path;
+        // Only when the whole chain is replayed: otherwise it's a directory on another host.
+        NSString *pwd = session.sshChainIsFullyReplayable ? session.variablesScope.path : nil;
         if (pwd) {
             profile[KEY_CUSTOM_DIRECTORY] = kProfilePreferenceInitialDirectoryCustomValue;
             // This setting is an interpolated string but the path should be taken literally.
@@ -7995,6 +8005,9 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     }
 
     liveResize_ = NO;
+    // During the drag tmux was told only the selected tab's size (see
+    // -[TmuxController variableSizeWindowDidResize:]). Tell it the rest now.
+    [self notifyTmuxOfWindowResize];
     BOOL wasZooming = zooming_;
     RLog(@"set zooming=NO");
     zooming_ = NO;
@@ -8025,13 +8038,13 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         case PSMTab_LeftTab:
         case PSMTab_RightTab:
         case PSMTab_BottomTab:
-            RLog(@"side or bottom tabbar - return NO");
+            DLog(@"side or bottom tabbar - return NO");
             return NO;
 
         case PSMTab_TopTab:
             if ([iTermPreferences boolForKey:kPreferenceKeyFlashTabBarInFullscreen] &&
                 ![iTermPreferences boolForKey:kPreferenceKeyShowFullscreenTabBar]) {
-                RLog(@"kPreferenceKeyFlashTabBarInFullscreen && !kPreferenceKeyShowFullscreenTabBar - return NO");
+                DLog(@"kPreferenceKeyFlashTabBarInFullscreen && !kPreferenceKeyShowFullscreenTabBar - return NO");
                 return NO;
             }
             if (@available(macOS 13.0, *)) {
@@ -8047,7 +8060,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
                 }
             } else {
                 if ([iTermPreferences boolForKey:kPreferenceKeyShowFullscreenTabBar]) {
-                    RLog(@"macOS 11 + kPreferenceKeyShowFullscreenTabBar - return NO");
+                    DLog(@"macOS 11 + kPreferenceKeyShowFullscreenTabBar - return NO");
                     // This prevents a shadow from being drawn between the tabbar and the rest of the window.
                     // When the tabbar is hidden, it must be a titlebar accessory vc or else you'd never see it.
                     // The only downside I see is that when you reveal the titlebar it overlaps the tabbar
@@ -8057,7 +8070,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
             }
             break;
     }
-    RLog(@"return YES");
+    DLog(@"return YES");
     return YES;
 }
 
@@ -8084,29 +8097,29 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 }
 
 - (BOOL)tabBarShouldBeAccessory {
-    RLog(@"%@", self);
+    DLog(@"%@", self);
     if (!(self.window.styleMask & NSWindowStyleMaskTitled)) {
         // You get an assertion if you try to add an accessory to an untitled window.
-        RLog(@"NO - window not titled");
+        DLog(@"NO - window not titled");
         return NO;
     }
     if (!exitingLionFullscreen_) {
-        RLog(@"!exitingLionFullscreen");
+        DLog(@"!exitingLionFullscreen");
         const BOOL assumeFullScreen = (self.lionFullScreen || togglingLionFullScreen_);
         if (assumeFullScreen) {
-            RLog(@"tabBarShouldBeAccessory - assuming full screen, should=%@", @([self shouldMoveTabBarToTitlebarAccessoryInLionFullScreen]));
+            DLog(@"tabBarShouldBeAccessory - assuming full screen, should=%@", @([self shouldMoveTabBarToTitlebarAccessoryInLionFullScreen]));
             return [self shouldMoveTabBarToTitlebarAccessoryInLionFullScreen];
         }
     }
     if (!self.tabBarShouldBeVisibleEvenWhenOnLoan) {
-        RLog(@"NO - tab bar should not be visible");
+        DLog(@"NO - tab bar should not be visible");
         return NO;
     }
     switch ((PSMTabPosition)[iTermPreferences intForKey:kPreferenceKeyTabPosition]) {
         case PSMTab_LeftTab:
         case PSMTab_RightTab:
         case PSMTab_BottomTab:
-            RLog(@"NO - tabs not on top");
+            DLog(@"NO - tabs not on top");
             return NO;
 
         case PSMTab_TopTab:
@@ -8115,7 +8128,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     switch ((iTermPreferencesTabStyle)[iTermPreferences intForKey:kPreferenceKeyTabStyle]) {
         case TAB_STYLE_MINIMAL:
         case TAB_STYLE_COMPACT:
-            RLog(@"NO - minimal or compact");
+            DLog(@"NO - minimal or compact");
             return NO;
 
         case TAB_STYLE_AUTOMATIC:
@@ -8144,11 +8157,11 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
         case WINDOW_TYPE_COMPACT_MAXIMIZED:
         case WINDOW_TYPE_COMPACT_CENTERED:
         case WINDOW_TYPE_TRADITIONAL_FULL_SCREEN:
-            RLog(@"NO - effective window type is %@ (windowType=%@)", @(effectiveWindowType), @(self.windowType));
+            DLog(@"NO - effective window type is %@ (windowType=%@)", @(effectiveWindowType), @(self.windowType));
             return NO;
 
         case WINDOW_TYPE_LION_FULL_SCREEN:
-            RLog(@"lion full screen. return %@", @(!exitingLionFullscreen_));
+            DLog(@"lion full screen. return %@", @(!exitingLionFullscreen_));
             return !exitingLionFullscreen_;
 
         case WINDOW_TYPE_NORMAL:
@@ -8162,13 +8175,13 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
                 // windows would otherwise keep the tab bar in the content view,
                 // giving them a mismatched tab bar background and a titlebar
                 // separator line.
-                RLog(@"YES - macOS 26 with effective window type %@ (windowType=%@)", @(effectiveWindowType), @(self.windowType));
+                DLog(@"YES - macOS 26 with effective window type %@ (windowType=%@)", @(effectiveWindowType), @(self.windowType));
                 return YES;
             }
             if (![iTermAdvancedSettingsModel allowTabbarInTitlebarAccessoryBigSur]) {
                 return NO;
             }
-            RLog(@"YES - normal, accessory, or maximized");
+            DLog(@"YES - normal, accessory, or maximized");
             return YES;
     }
     assert(NO);
@@ -8565,6 +8578,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     // doesn't keep going in the background.
     [[[self currentSession] textview] aboutToHide];
     [self.currentTab willDeselectTab];
+    [self forgetFocusInTabLeftByTabView:tabView];
 
     if ([[autocompleteView window] isVisible]) {
         [autocompleteView close];
@@ -8740,6 +8754,11 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     [[iTermFindPasteboard sharedInstance] updateObservers:nil internallyGenerated:NO];
     [self updateBackgroundImage];
     [_contentView setCurrentSessionAlpha:self.currentSession.textview.transparencyAlpha];
+    if (liveResize_) {
+        // During a drag tmux is told only the selected tab's size, so the newly selected tab
+        // (chosen by a script, or because the selected tab closed) needs its size.
+        [self notifyTmuxOfWindowResize];
+    }
     [tab didSelectTab];
     [[NSNotificationCenter defaultCenter] postNotificationName:iTermSelectedTabDidChange object:tab];
     RLog(@"Finished");
@@ -12616,6 +12635,9 @@ deferringExpansion:(BOOL)deferExpansion {
     if (members.count == 0) {
         return;
     }
+    for (PTYTab *tab in members) {
+        [tab settleUnconfirmedSSHHopsAskingUser];
+    }
     NSDictionary *arrangement = [self arrangementWithTabs:members
                                         includingContents:NO
                                      representsThisWindow:NO];
@@ -15122,6 +15144,10 @@ typedef NS_ENUM(NSUInteger, PseudoTerminalTabSizeExclusion) {
                 }
                 break;
         }
+        if (![self tabShouldSizeWindow:tab]) {
+            DLog(@"Ignoring %@ during a live resize", tab);
+            continue;
+        }
         NSSize tabSize = [tab currentSize];
         PtyLog(@"The natural size of this tab is %@", NSStringFromSize(tabSize));
         if (tabSize.width > maxTabSize.width) {
@@ -16204,6 +16230,11 @@ static BOOL iTermApproximatelyEqualRects(NSRect lhs, NSRect rhs, double epsilon)
             [self refreshTerminal:nil];
         });
         return;
+    }
+    if (aNotification) {
+        // A settings change, such as to how tab titles read HTML, can change
+        // what rich tab content shows. This calls back with nil if it does.
+        [self reloadTabContentConfiguration];
     }
     const BOOL hideTabBarSuppressedDuringDrag = [iTermPreferences hideTabBarSuppressedDuringDrag];
     const BOOL tabDragBegan = hideTabBarSuppressedDuringDrag && !_sawHideTabBarSuppressedDuringDrag;
@@ -17481,8 +17512,7 @@ static BOOL iTermApproximatelyEqualRects(NSRect lhs, NSRect rhs, double epsilon)
 }
 
 - (void)setName:(NSString *)theSessionName forSession:(PTYSession *)aSession {
-    [aSession didInitializeSessionWithName:theSessionName];
-    [aSession setSessionSpecificProfileValues:@{ KEY_NAME: theSessionName }];
+    [aSession setLocalName:theSessionName];
 }
 
 // Reset all state associated with the terminal.
@@ -18403,9 +18433,13 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 }
 
 - (NSDictionary *)arrangementForDuplicateWindow {
+    NSArray<PTYTab *> *tabs = [self tabsToEncodeExcludingTmux:NO];
+    for (PTYTab *tab in tabs) {
+        [tab settleUnconfirmedSSHHopsAskingUser];
+    }
     // The copy is a different window, so it must not take this one's Lock Location. Locked to
     // this window's frame, it would open on top of it and snap back there when moved.
-    return [self arrangementWithTabs:[self tabsToEncodeExcludingTmux:NO]
+    return [self arrangementWithTabs:tabs
                    includingContents:NO
                 representsThisWindow:NO];
 }
@@ -18511,6 +18545,7 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
     if (!theTab) {
         theTab = [self currentTab];
     }
+    [theTab settleUnconfirmedSSHHopsAskingUser];
     NSDictionary *arrangement = [self arrangementWithTabs:@[ theTab ]
                                         includingContents:NO
                                      representsThisWindow:NO];
@@ -19648,6 +19683,11 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 
 - (void)tabDidChangeTmuxLayout:(PTYTab *)tab {
     [self setWindowTitle];
+    if (tab == self.currentTab && [[iTermController sharedInstance] currentTerminal] == self) {
+        // tmux zooms and unzooms in a layout change, after Maximize Pane has already updated
+        // its menu item.
+        [[iTermApplication.sharedApplication delegate] updateMaximizePaneMenuItem];
+    }
 }
 
 - (void)tabRemoveTab:(PTYTab *)tab {

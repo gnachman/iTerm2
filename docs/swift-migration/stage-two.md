@@ -63,3 +63,18 @@ backquotes.
   (`sources/DataStructuresAlgorithms/iTermChangeTrackingDictionary.swift`)
 - `iTermBijection<Left, Right>`
   (`sources/DataStructuresAlgorithms/iTermBijection.swift`)
+- `iTermUntypedLRUDictionary<KeyType, ValueType>`
+  (`sources/DataStructuresAlgorithms/LRUDictionary.swift`). Once no
+  Objective-C uses it, its users hold the generic Swift
+  `LRUDictionary<Key, Value>` in the same file instead.
+- `iTermLRUDictionary<KeyType, ValueType>`: the Objective-C generic
+  wrapper of `iTermUntypedLRUDictionary`, deleted on 2026-12-29
+  (decisions.md, 2026-12-19). Its users' type arguments are recorded
+  under `iTermUntypedLRUDictionary` above; it is listed only because
+  `erased_generics.py lint` requires every removed generic `@interface`
+  to be named here, and its entry goes with that one's.
+- `iTermDirectedGraph<T>` (`sources/Language/iTermDirectedGraph.swift`)
+- `iTermDoublyLinkedList<T>`
+  (`sources/DataStructuresAlgorithms/iTermDoublyLinkedList.swift`)
+- `iTermDoublyLinkedListEntry<T>`
+  (`sources/DataStructuresAlgorithms/iTermDoublyLinkedList.swift`)

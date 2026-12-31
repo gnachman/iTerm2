@@ -77,6 +77,46 @@ final class PSMTahoeTallTabShapeTests: XCTestCase {
     private let cornerX = 2
     private let cornerY = 12
 
+    func testTahoeOverrideRestoresRegularTabsFromMacOS26() throws {
+        guard #available(macOS 27, *) else {
+            throw XCTSkip("The system tab style changed in macOS 27")
+        }
+        func regularStyle() -> PSMTabStyle {
+            return iTermTheme.sharedInstance().tabStyle(preferredStyle: .TAB_STYLE_AUTOMATIC,
+                                                        delegate: nil,
+                                                        effectiveAppearance: NSAppearance(named: .darkAqua)!)
+        }
+        pinAdvancedSetting("UseSequoiaStyleTabs", to: false)
+        pinAdvancedSetting("UseTahoeStyleTabs", to: nil)
+        let dark = try XCTUnwrap(regularStyle() as? PSMTahoeDarkTabStyle)
+        let bar = attach(dark, richContent: false)
+        bar.drawsAsIfInActiveWindow = true
+        bar.insets = NSEdgeInsets(top: 0, left: 16, bottom: 0, right: 8)
+        XCTAssertFalse(dark.leftMarginFollowsInsets())
+        XCTAssertFalse(PSMTahoeTabStyle.drawsDropShadow)
+        XCTAssertLessThan(dark.backgroundColorSelected(true, highlightAmount: 0).redComponent,
+                          PSMTahoeDarkTabStyle.backgroundColor.redComponent)
+
+        withAdvancedSetting("UseTahoeStyleTabs", true) {
+            // In 3.7.9 the ends were semicircles and the selected tab was lighter than the bar.
+            XCTAssertEqual(dark.pillEndLength(for: pill), pill.height / 2)
+            XCTAssertTrue(dark.leftMarginFollowsInsets())
+            XCTAssertEqual(dark.leftMarginForTabBarControl(), 18)
+            XCTAssertEqual(dark.rightMarginForTabBarControl(withOverflow: false, addTabButton: false), 2)
+            XCTAssertTrue(PSMTahoeTabStyle.drawsDropShadow)
+            XCTAssertEqual(dark.backgroundColorSelected(true, highlightAmount: 0),
+                           NSColor(displayP3Red: 98 / 255, green: 100 / 255, blue: 102 / 255, alpha: 1))
+            XCTAssertEqual(dark.textColorDefaultSelected(false, backgroundColor: nil, windowIsMainAndAppIsActive: true),
+                           NSColor(displayP3Red: 126 / 255, green: 128 / 255, blue: 129 / 255, alpha: 1))
+            XCTAssertEqual(PSMTahoeTabStyle().backgroundColorSelected(true, highlightAmount: 0),
+                           NSColor(white: 0.97, alpha: 1))
+            withAdvancedSetting("UseSequoiaStyleTabs", true) {
+                XCTAssertTrue(regularStyle() is PSMDarkTabStyle)
+            }
+        }
+        XCTAssertFalse(dark.leftMarginFollowsInsets())
+    }
+
     // The dark style draws a selected tab's chrome with images of a pill's
     // ends. They must take the tab's rounded rectangle shape, not stretch
     // into a stadium over it.

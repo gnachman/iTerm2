@@ -548,8 +548,12 @@ static const CGFloat PSMTabBarProgressBarFadeHeight = 6;
     }
 }
 
+- (PSMHTMLTitleMode)htmlTitleMode {
+    return [PSMTitleMarkup modeForRawValue:[[_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionHTMLTitleMode] integerValue]];
+}
+
 - (PSMCachedTitleInputs *)cachedTitleInputsForTabCell:(PSMTabBarCell *)cell {
-    const BOOL parseHTML = [[_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionHTMLTabTitles] boolValue];
+    const PSMHTMLTitleMode htmlMode = [self htmlTitleMode];
     id<PSMPUAFontProvider> puaFontProvider = [_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionPUAFontProvider];
     // When the style can't draw a separate subtitle line (short bar / single-line
     // style), fold subtitleString into the title so its content still shows,
@@ -557,6 +561,8 @@ static const CGFloat PSMTabBarProgressBarFadeHeight = 6;
     NSString *title = cell.stringValue;
     if (!self.supportsMultiLineLabels && cell.subtitleString.length > 0 && [self foldsSubtitleIntoTitle]) {
         title = [NSString stringWithFormat:@"%@ %@", cell.stringValue, cell.subtitleString];
+    } else if (cell.subtitleString) {
+        title = [PSMTitleMarkup linesForTitle:cell.stringValue subtitle:cell.subtitleString mode:htmlMode][0];
     }
     PSMCachedTitleInputs *inputs = [[PSMCachedTitleInputs alloc] initWithTitle:title
                                                                truncationStyle:cell.truncationStyle
@@ -564,7 +570,7 @@ static const CGFloat PSMTabBarProgressBarFadeHeight = 6;
                                                                        graphic:[(id)[(NSTabViewItem *)[cell representedObject] identifier] psmTabGraphic]
                                                                    orientation:_orientation
                                                                       fontSize:self.fontSize
-                                                                     parseHTML:parseHTML
+                                                                      htmlMode:htmlMode
                                                                puaFontProvider:puaFontProvider];
     return inputs;
 }
@@ -579,7 +585,7 @@ static const CGFloat PSMTabBarProgressBarFadeHeight = 6;
     if (!cell.subtitleString) {
         return nil;
     }
-    const BOOL parseHTML = [[_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionHTMLTabTitles] boolValue];
+    const PSMHTMLTitleMode htmlMode = [self htmlTitleMode];
     id<PSMPUAFontProvider> puaFontProvider = [_tabBar.delegate tabView:_tabBar valueOfOption:PSMTabBarControlOptionPUAFontProvider];
     NSColor *color = [self textColorForCell:cell];
     NSColor *subtitleColor = nil;
@@ -590,13 +596,14 @@ static const CGFloat PSMTabBarProgressBarFadeHeight = 6;
     if (!subtitleColor) {
         subtitleColor = [color colorWithAlphaComponent:color.alphaComponent * 0.7];
     }
-    PSMCachedTitleInputs *inputs = [[PSMCachedTitleInputs alloc] initWithTitle:cell.subtitleString ?: @""
+    NSString *subtitle = [PSMTitleMarkup linesForTitle:cell.stringValue subtitle:cell.subtitleString mode:htmlMode][1];
+    PSMCachedTitleInputs *inputs = [[PSMCachedTitleInputs alloc] initWithTitle:subtitle
                                                                truncationStyle:cell.truncationStyle
                                                                          color:subtitleColor
                                                                        graphic:nil
                                                                    orientation:_orientation
                                                                       fontSize:self.subtitleFontSize
-                                                                     parseHTML:parseHTML
+                                                                      htmlMode:htmlMode
                                                                puaFontProvider:puaFontProvider];
     return inputs;
 }
@@ -1102,12 +1109,8 @@ const void *PSMTabStyleDarkColorKey = "dark";
         NSAttributedString *attributedString;
         if (compactPinned) {
             // Show only the first character to keep the tab compact.
-            NSString *title = cachedTitle.inputs.title;
-            NSString *firstChar = @"";
-            if (title.length > 0) {
-                NSRange range = [title rangeOfComposedCharacterSequenceAtIndex:0];
-                firstChar = [title substringWithRange:range];
-            }
+            NSString *firstChar = [PSMTitleMarkup firstCharacterFor:cachedTitle.inputs.title
+                                                               mode:cachedTitle.inputs.htmlMode];
             NSAttributedString *fullString = [cachedTitle attributedStringForcingLeftAlignment:YES
                                                                              truncatedForWidth:labelRect.size.width];
             NSDictionary *attrs = fullString.length > 0

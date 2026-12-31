@@ -7,7 +7,7 @@
 
 #import "iTermStatusBarMemoryUtilizationComponent.h"
 
-#import "iTermMemoryUtilization.h"
+#import "iTerm2SharedARC-Swift.h"
 
 #import "NSDictionary+iTerm.h"
 #import "NSImage+iTerm.h"

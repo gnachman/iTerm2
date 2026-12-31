@@ -21,6 +21,16 @@ final class CompanionWatchedSessionsTests: XCTestCase {
         XCTAssertFalse(session.isVisibleForDeferredDiff)
     }
 
+    /// The cadence controller reads this to keep a streamed session updating quickly.
+    func testIsStreamingToCompanionFollowsTheRegistry() throws {
+        let session = try XCTUnwrap(PTYSession(synthetic: false))
+        XCTAssertFalse(session.isStreamingToCompanion)
+        CompanionWatchedSessions.add(session)
+        XCTAssertTrue(session.isStreamingToCompanion)
+        CompanionWatchedSessions.remove(guid: session.guid)
+        XCTAssertFalse(session.isStreamingToCompanion)
+    }
+
     /// Two phones can watch one session. It stays watched until both stop.
     func testWatchedUntilEveryStreamEnds() throws {
         let session = try XCTUnwrap(PTYSession(synthetic: false))

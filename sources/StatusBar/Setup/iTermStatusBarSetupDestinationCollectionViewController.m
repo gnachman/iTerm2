@@ -8,7 +8,6 @@
 #import "iTermStatusBarSetupDestinationCollectionViewController.h"
 
 #import "DebugLogging.h"
-#import "iTermStatusBarSetupCollectionViewItem.h"
 #import "iTermStatusBarSetupKnobsViewController.h"
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarTextComponent.h"

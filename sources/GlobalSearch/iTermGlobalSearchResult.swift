@@ -185,6 +185,14 @@ class iTermGlobalSearchFoldGroup: NSObject, iTermGlobalSearchResultProtocol {
         resultsStorage.append(result)
     }
 
+    // A group for the same fold with only its first `count` results. The snippet, which gives
+    // the number of matches in the fold, is kept.
+    func prefix(_ count: Int) -> iTermGlobalSearchFoldGroup {
+        let group = iTermGlobalSearchFoldGroup(session: session, snippet: snippet)
+        group.resultsStorage = Array(resultsStorage.prefix(count))
+        return group
+    }
+
     // Revealing the group reveals its first result.
     @objc func reveal(withState state: NSMutableDictionary, completion: @escaping (NSRect) -> Void) {
         if let first = resultsStorage.first {
@@ -277,5 +285,24 @@ private extension PTYTextView {
             return window?.convertToScreen(convert(frame(for: coord), to: nil)) ?? .zero
         }
         return screenRect(coordRange.start).union(screenRect(coordRange.end))
+    }
+}
+
+// The last row under a session whose matches went over the limit, saying that some are not shown.
+// It is not a result and can't be selected.
+@objc(iTermGlobalSearchTruncationNotice)
+class GlobalSearchTruncationNotice: NSObject {
+    @objc let limit: Int
+
+    @objc(initWithLimit:)
+    init(limit: Int) {
+        self.limit = limit
+        super.init()
+    }
+
+    @objc var text: String {
+        return String(localized: "GlobalSearch.ResultsTruncated",
+                      defaultValue: "Only \(limit) matches are shown for this session.",
+                      comment: "Last row under a session in the Find Globally window when the session has more matches than the window keeps. The number is the limit on matches per session.")
     }
 }

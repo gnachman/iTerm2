@@ -184,7 +184,12 @@ typedef struct {
               KEY_AWDS_TAB_DIRECTORY, KEY_AWDS_PANE_OPTION, KEY_AWDS_PANE_DIRECTORY,
               KEY_NORMAL_FONT, KEY_NON_ASCII_FONT, KEY_FONT_CONFIG, KEY_KEYBOARD_MAP,
               KEY_TOUCHBAR_MAP, KEY_DYNAMIC_PROFILE_PARENT_NAME, KEY_DYNAMIC_PROFILE_PARENT_GUID,
-              KEY_DYNAMIC_PROFILE_FILENAME, KEY_DYNAMIC_PROFILE_REWRITABLE, KEY_DYNAMIC_PROFILE ];
+              KEY_DYNAMIC_PROFILE_FILENAME, KEY_DYNAMIC_PROFILE_REWRITABLE, KEY_DYNAMIC_PROFILE,
+              // The badge's font, size and margins have no fixed default. When the
+              // profile has no value, +computedObjectDictionary computes one from an
+              // advanced setting.
+              KEY_BADGE_TOP_MARGIN, KEY_BADGE_RIGHT_MARGIN, KEY_BADGE_MAX_WIDTH,
+              KEY_BADGE_MAX_HEIGHT, KEY_BADGE_FONT ];
 }
 + (NSArray<NSString *> *)allKeys {
     return [self.defaultValueMap.allKeys arrayByAddingObjectsFromArray:self.keysWithoutDefaultValues];
@@ -309,7 +314,7 @@ static NSString *const iTermBindingOwnerPalette = @"palette";
                              KEY_DYNAMIC_PROFILE_FILENAME, KEY_TMUX_PANE_TITLE,
                              KEY_SUBTITLE, KEY_CUSTOM_LOCALE, KEY_INITIAL_URL, KEY_BELL_SOUND,
                              KEY_BROWSER_EXTENSIONS_ROOT,
-                             KEY_PROGRESS_BAR_COLOR_SCHEME];
+                             KEY_PROGRESS_BAR_COLOR_SCHEME, KEY_BADGE_FONT];
 
         NSArray *color = @[ KEY_FOREGROUND_COLOR, KEY_BACKGROUND_COLOR, KEY_BOLD_COLOR,
                             KEY_LINK_COLOR, KEY_MATCH_COLOR, KEY_SELECTION_COLOR, KEY_SELECTED_TEXT_COLOR,
@@ -508,6 +513,9 @@ static NSString *const iTermBindingOwnerPalette = @"palette";
             KEY_CURSOR_BLINK_FADE_OUT_CURVE,
             KEY_CURSOR_BLINK_VISIBLE_DWELL,
             KEY_CURSOR_BLINK_HIDDEN_DWELL,
+
+            KEY_BADGE_TOP_MARGIN, KEY_BADGE_RIGHT_MARGIN,
+            KEY_BADGE_MAX_WIDTH, KEY_BADGE_MAX_HEIGHT,
 
             KEY_PROFILE_TYPE_PHONY
         ];
@@ -742,6 +750,11 @@ static NSString *const iTermBindingOwnerPalette = @"palette";
             KEY_CUSTOM_DIRECTORY:                                   @"Initial directory type: Home, Custom, Recycle, or Advanced",
             KEY_WORKING_DIRECTORY:                                  @"Custom initial working directory path",
             KEY_BADGE_FORMAT:                                       @"Text template for the badge overlay",
+            KEY_BADGE_FONT:                                         @"Font of the badge overlay",
+            KEY_BADGE_TOP_MARGIN:                                   @"Space above the badge overlay, in points",
+            KEY_BADGE_RIGHT_MARGIN:                                 @"Space to the right of the badge overlay, in points",
+            KEY_BADGE_MAX_WIDTH:                                    @"Largest width of the badge overlay, as a fraction of the session’s width",
+            KEY_BADGE_MAX_HEIGHT:                                   @"Largest height of the badge overlay, as a fraction of the session’s height",
             KEY_SUBTITLE:                                           @"Subtitle shown below profile name in Open Quickly",
             KEY_INITIAL_URL:                                        @"Initial URL for Browser profile type",
             KEY_SSH_CONFIG:                                         @"SSH connection configuration dictionary",

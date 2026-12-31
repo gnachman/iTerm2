@@ -32,7 +32,7 @@
 #import "NSFileManager+iTerm.h"
 #import "NSStringITerm.h"
 #import "PasteboardHistory.h"
-#import "PopupModel.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermController.h"
 #import "iTermPreferences.h"

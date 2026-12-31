@@ -172,6 +172,14 @@ extern NSString *const kTmuxControllerDidChangeHiddenWindows;
          visibleLayout:(NSString *)visibleLayout
                 zoomed:(NSNumber *)zoomed;
 - (void)adjustWindowSizeIfNeededForTabs:(NSArray<PTYTab *> *)tabs;
+// Like adjustWindowSizeIfNeededForTabs: for one tab, but done later on the main queue, together
+// with every other tab passed here by then. Resizing a native window that holds N tmux windows as
+// tabs brings N layout changes, and fitting the windows measures all of them, so adjusting after
+// each one cost N * N (issue 13321). Each tmux line is handled in its own main-queue block, so the
+// adjustment runs after the lines already queued; a burst split across reads may take a few.
+- (void)adjustWindowSizeIfNeededSoonForTab:(PTYTab *)tab;
+// Withdraws a request made with adjustWindowSizeIfNeededSoonForTab: that hasn't run yet.
+- (void)cancelWindowSizeAdjustmentForTab:(PTYTab *)tab;
 
 - (void)sessionChangedTo:(NSString *)newSessionName sessionId:(int)sessionid;
 - (void)sessionsChanged;

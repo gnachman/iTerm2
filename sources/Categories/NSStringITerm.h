@@ -70,6 +70,8 @@ int decode_utf8_char(const unsigned char * restrict datap,
                      int * restrict result);
 #endif
 
+extern NSString *const kTagRestrictionOperator;
+
 @interface NSString (iTerm)
 
 @property (nonatomic, readonly) NSString *jsonEncodedString;

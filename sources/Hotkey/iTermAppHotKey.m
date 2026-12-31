@@ -3,7 +3,6 @@
 #import "DebugLogging.h"
 #import "iTermController.h"
 #import "iTermPreferences.h"
-#import "iTermPreviousState.h"
 #import "iTermShortcutInputView.h"
 #import "NSTextField+iTerm.h"
 #import "iTerm2SharedARC-Swift.h"

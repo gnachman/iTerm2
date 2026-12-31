@@ -383,6 +383,9 @@ static id gAltOpenAllRepresentedObject;
     NSArray *journal = [journalDict objectForKey:@"array"];
     NSMutableDictionary<NSString *, NSNumber *> *results = [NSMutableDictionary dictionary];
     for (BookmarkJournalEntry *e in journal) {
+        // Each profile item's tag is its profile's index in the model, so
+        // the tags move with the indexes this entry changes.
+        [self updateTagsOfProfileItemsInMenu:menu startingAtItem:skip forJournalEntry:e];
         switch (e.action) {
             case JOURNAL_ADD: {
                 NSString *shortcut = [self.class applyAddJournalEntry:e toMenu:menu startingAtItem:skip params:params];

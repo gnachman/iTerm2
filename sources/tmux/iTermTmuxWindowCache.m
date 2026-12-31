@@ -9,7 +9,6 @@
 
 #import "iTerm2SharedARC-Swift.h"
 #import "NSArray+iTerm.h"
-#import "TSVParser.h"
 #import "TmuxController.h"
 #import "TmuxControllerRegistry.h"
 

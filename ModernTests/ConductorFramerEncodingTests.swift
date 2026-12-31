@@ -22,7 +22,7 @@ final class ConductorFramerEncodingTests: XCTestCase {
     private func framerDecode(_ wire: String) -> (commands: [[String]], leftover: [String]) {
         var commands = [[String]]()
         var args = [String]()
-        var lines = wire.components(separatedBy: "\n")
+        var lines = wire.framerTTYLines
         // The wire ends with a newline, so the final component is the empty text
         // after it, not a line framer.py reads.
         if lines.last == "" {
@@ -59,8 +59,14 @@ final class ConductorFramerEncodingTests: XCTestCase {
         let (commands, leftover) = framerDecode(wire)
         XCTAssertEqual(commands, [expected], file: file, line: line)
         XCTAssertEqual(leftover, [], file: file, line: line)
-        for physicalLine in wire.components(separatedBy: "\n") {
-            XCTAssertLessThanOrEqual(physicalLine.count, 129, file: file, line: line)
+        // What the tty delivers is at most 128 characters plus the backslash. Every line
+        // that isn't blank begins with the prefix that keeps a shell from running what's
+        // already on its command line.
+        let prefix = Conductor.lineSafetyPrefix
+        for physicalLine in wire.components(separatedBy: "\n") where !physicalLine.isEmpty {
+            XCTAssertTrue(physicalLine.hasPrefix(prefix), "\(physicalLine.debugDescription)",
+                          file: file, line: line)
+            XCTAssertLessThanOrEqual(physicalLine.count, prefix.count + 129, file: file, line: line)
         }
     }
 

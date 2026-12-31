@@ -18,9 +18,10 @@ NS_ASSUME_NONNULL_BEGIN
 
 // The URL-like string ⌘-click detects at `coord`, including the same forward-window extension the
 // asynchronous ⌘-click path applies. This is the synchronous URL-extraction core of
-// -urlActionForURLLike (capture the prefix/suffix around the click, extend past the capture window
-// if the run reaches its edge, then pull the URL-like substring out of the joined text) with none of
-// the scheme guessing or openability probing that follows. Returns nil if no URL is found.
+// -urlActionForURLLikeWithCompletion: (capture the prefix/suffix around the click, extend past
+// the capture window if the run reaches its edge, then pull the URL-like substring out of the
+// joined text) with none of the scheme guessing or openability probing that follows. Returns nil
+// if no URL is found.
 + (nullable NSString *)urlLikeStringAtCoord:(VT100GridCoord)coord
                         respectHardNewlines:(BOOL)respectHardNewlines
                                   extractor:(iTermTextExtractor *)extractor

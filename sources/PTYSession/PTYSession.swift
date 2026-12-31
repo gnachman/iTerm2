@@ -59,6 +59,12 @@ class PTYSessionSwiftState: NSObject {
     // strongly by it and by the workgroup controller's dict).
     weak var peerPort: PTYSessionPeerPort?
 
+    // Watches for the bell that a program which doesn't understand ⌥← or ⌥→ rings. Its
+    // successor watches for the leftover text the program inserts. See PTYSession+OptionArrow.swift.
+    var optionArrowBellExpectation: iTermExpectation?
+    // The user chose to keep the standard ⌥← and ⌥→ reports, so don't offer again in this session.
+    var declinedNaturalTextEditingOffer = false
+
     // The controller's dict keeps the instance alive
     // for the workgroup's lifetime; sessions never outlive their
     // workgroup (the sessionWillTerminate observer tears the
@@ -974,13 +980,24 @@ extension PTYSession {
 
     private func createLocalFile(_ createFile: RemoteCommand.CreateFile,
                                  completion: @escaping (String, String) throws -> ()) rethrows {
+        if createFile.filename.hasPrefix("/") {
+            try writeLocalFile(createFile, path: createFile.filename, completion: completion)
+            return
+        }
+        // Once this has returned there's no caller to throw to, as in createRemoteFile. Holding
+        // self (the lookup times out quickly) makes sure the command gets an answer.
+        asyncLastLocalWorkingDirectory { pwd in
+            try? self.writeLocalFile(createFile,
+                                     path: (pwd ?? "/").appending(pathComponent: createFile.filename),
+                                     completion: completion)
+        }
+    }
+
+    private func writeLocalFile(_ createFile: RemoteCommand.CreateFile,
+                                path: String,
+                                completion: (String, String) throws -> ()) rethrows {
         do {
-            let abs = if createFile.filename.hasPrefix("/") {
-                createFile.filename
-            } else {
-                (currentLocalWorkingDirectory ?? "/").appending(pathComponent: createFile.filename)
-            }
-            let fileURL = URL(fileURLWithPath: abs)
+            let fileURL = URL(fileURLWithPath: path)
             try createFile.content.write(to: fileURL,
                                          atomically: false,
                                          encoding: .utf8)
@@ -2329,6 +2346,13 @@ extension PTYSession {
         return WorkgroupRemoteHost.forLeader(self) ?? restoredRemoteHostForNewPeers
     }
 
+    /// This session is on a host whose ssh arguments may not run here (its it2ssh didn't run on
+    /// this Mac), so a peer can't be made there. It mustn't run on this Mac instead.
+    @MainActor
+    var workgroupPeerHostIsUnreachable: Bool {
+        return WorkgroupRemoteHost.leaderIsOnRemoteHost(self) && WorkgroupRemoteHost.forLeader(self) == nil
+    }
+
     /// What a workgroup peer runs to execute `shellCommand`: through the user's login shell on
     /// this Mac, or, for a peer of a leader on a remote host, through SSH Integration on that
     /// host, in the leader's directory there. Every launch and relaunch of a peer's program goes
@@ -2340,6 +2364,11 @@ extension PTYSession {
     func workgroupPeerLaunchCommand(_ shellCommand: String) -> String? {
         guard let remote = workgroupRemoteHost else {
             return shellCommand.isEmpty ? nil : ITAddressBookMgr.commandByWrapping(inLoginShell: shellCommand)
+        }
+        guard MainActor.assumeIsolated({ remote.confirmHops(asking: self) }) else {
+            // Running it here instead would break the promise above, so run nothing.
+            RLog("PTYSession[\(guid)]: workgroup peer's host wasn't confirmed, so it runs nothing")
+            return "/usr/bin/false"
         }
         let directory = MainActor.assumeIsolated { remote.currentDirectory }
         let plan = remote.launchPlan(remoteCommand: shellCommand, directory: directory)
@@ -2617,9 +2646,21 @@ extension PTYSession {
         if delegate?.sessionBelongsToVisibleTab() ?? false {
             return true
         }
+        return isStreamingToCompanion
+    }
+
+    // Whether the companion app is streaming this session to a phone.
+    @objc var isStreamingToCompanion: Bool {
         return MainActor.assumeIsolated {
             CompanionWatchedSessions.contains(self)
         }
+    }
+
+    // Called when the companion app starts or stops streaming this session. A streamed session
+    // keeps a faster cadence even when the Mac is not showing it, so the phone's video stays smooth.
+    @objc func companionStreamingDidChange() {
+        DLog("Companion streaming changed for \(self): \(isStreamingToCompanion)")
+        cadenceController.changeCadenceIfNeeded()
     }
 
     // Called when a .diff session may have become visible (a peer swapped
@@ -2666,6 +2707,11 @@ extension PTYSession {
             withDelegate { [weak self] delegate in
                 guard let self else {
                     seal.reject(iTermError("Session terminated"))
+                    return
+                }
+                if self.workgroupPeerHostIsUnreachable {
+                    RLog("Won't make a workgroup peer of \(self.guid): its host can't be reached again from this Mac")
+                    seal.reject(iTermError("This session’s SSH connection wasn’t made by it2ssh on this Mac, so iTerm2 can’t open another session on its host."))
                     return
                 }
                 // Read once: it decides both where the peer runs (workgroupRemoteHost, below)
@@ -3969,5 +4015,359 @@ extension PTYSession {
             return false
         }
         return (originalProfile[KEY_NAME] as? String) != (justProfile[KEY_NAME] as? String)
+    }
+}
+
+// MARK: - SSH Integration recovery
+extension PTYSession {
+    /// Framer output arrived in this tmux pane, which has no SSH Integration connection. It may
+    /// be an it2ssh that was running when tmux attached, but printed text can say the same thing,
+    /// and resuming types into the pane, so only the user can decide.
+    @objc func userAgreesToResumeSSHIntegrationInTmuxPane() -> Bool {
+        let selection = iTermWarning.show(
+            withTitle: String(localized: "PTYSession.ResumeSSHIntegrationInTmuxPane",
+                              defaultValue: "This tmux pane printed output from SSH Integration, but iTerm2 has no SSH Integration connection in it. If you ran it2ssh in this pane before tmux attached, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the pane, so don’t resume.",
+                              comment: "Body of a warning shown when a tmux pane prints SSH Integration output that iTerm2 cannot match to a connection it knows"),
+            actions: [String(localized: "PTYSession.ResumeSSHIntegrationButton",
+                             defaultValue: "Resume",
+                             comment: "Button that resumes SSH Integration in a tmux pane"),
+                      String(localized: "PTYSession.DontResumeSSHIntegrationButton",
+                             defaultValue: "Don’t Resume",
+                             comment: "Button that declines to resume SSH Integration in a tmux pane")],
+            accessory: nil,
+            identifier: nil,
+            silenceable: .kiTermWarningTypePersistent,
+            heading: String(localized: "PTYSession.ResumeSSHIntegrationHeading",
+                            defaultValue: "Resume SSH Integration?",
+                            comment: "Heading of a warning asking whether to resume SSH Integration in a tmux pane"),
+            window: view?.window)
+        return selection == .kiTermWarningSelection0
+    }
+
+    /// Framer output arrived in a job adopted after iTerm2 restarted, with nothing saved about it,
+    /// and an ssh client runs in it. It may be an it2ssh, but printed text can say the same thing,
+    /// and resuming types into the session, so only the user can decide. An it2ssh that isn't
+    /// resumed ignores typing, so the user may end it instead (F-vm2-08).
+    @objc func userChoiceToResumeSSHIntegrationInAdoptedJob() -> iTermResumeSSHIntegrationChoice {
+        let selection = iTermWarning.show(
+            withTitle: String(localized: "PTYSession.ResumeSSHIntegrationInAdoptedJobOrEnd",
+                              defaultValue: "This session printed output from SSH Integration, but iTerm2 saved nothing about an SSH Integration connection in it before it restarted. If you ran it2ssh in this session, resuming brings the connection back. Otherwise, the output may have been printed to trick iTerm2 into typing into the session, so don’t resume.\n\nAn it2ssh connection that isn’t resumed won’t respond to typing. To close it instead, choose End Connection.",
+                              comment: "Body of a warning shown when a session that iTerm2 found running after a restart prints SSH Integration output that iTerm2 cannot match to a connection it knows. “End Connection” is the title of one of the buttons."),
+            actions: [String(localized: "PTYSession.ResumeSSHIntegrationButton",
+                             defaultValue: "Resume",
+                             comment: "Button that resumes SSH Integration in a tmux pane"),
+                      String(localized: "PTYSession.EndSSHConnectionButton",
+                             defaultValue: "End Connection",
+                             comment: "Button that ends the ssh connection running in a session, by stopping its it2ssh and ssh processes"),
+                      String(localized: "PTYSession.DontResumeSSHIntegrationButton",
+                             defaultValue: "Don’t Resume",
+                             comment: "Button that declines to resume SSH Integration in a tmux pane")],
+            accessory: nil,
+            identifier: nil,
+            silenceable: .kiTermWarningTypePersistent,
+            heading: String(localized: "PTYSession.ResumeSSHIntegrationHeading",
+                            defaultValue: "Resume SSH Integration?",
+                            comment: "Heading of a warning asking whether to resume SSH Integration in a tmux pane"),
+            window: view?.window)
+        switch selection {
+        case .kiTermWarningSelection0:
+            return .resume
+        case .kiTermWarningSelection1:
+            return .endConnection
+        default:
+            return .dontResume
+        }
+    }
+
+    /// Stops the it2ssh connections running in this session (each it2ssh and its ssh), for a
+    /// connection the user decided can't be used. The shell they ran in, if any, gets the
+    /// terminal back.
+    @objc func endSSHClientProcesses() {
+        let root = shell.pid
+        guard root > 0 else {
+            return
+        }
+        let pids = SSHClientProcessLocator.shared.it2sshConnectionPIDs(amongDescendantsOf: root)
+        RLog("End the it2ssh connection processes \(pids) under \(root)")
+        for pid in pids {
+            kill(pid, SIGTERM)
+        }
+    }
+
+    /// The announcement's text. An SSH profile runs it2ssh for the user, so its session is told
+    /// to open the profile again rather than to run it2ssh again.
+    static func sshIntegrationOffForIt2sshMessage(launchedBySSHProfile: Bool) -> String {
+        if launchedBySSHProfile {
+            return String(localized: "PTYSession.SSHIntegrationOffForSSHProfile",
+                          defaultValue: "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so this SSH profile can’t finish connecting and this session will stop responding to typing. End the connection, or turn that setting off and open the profile again.",
+                          comment: "Shown in a session started from an SSH profile while the advanced setting “Disable potentially insecure escape sequences” is on, which turns SSH Integration off.")
+        }
+        return String(localized: "PTYSession.SSHIntegrationOffForIt2ssh",
+                      defaultValue: "SSH Integration is off because “Disable potentially insecure escape sequences” is on in Settings > Advanced, so it2ssh can’t finish connecting and this session will stop responding to typing. End the connection to get your shell back, or turn that setting off and run it2ssh again.",
+                      comment: "Shown in a session where it2ssh was run while the advanced setting “Disable potentially insecure escape sequences” is on, which turns SSH Integration off.")
+    }
+
+    /// it2ssh on this Mac started in this session, but SSH Integration is off because the terminal
+    /// isn't trusted. it2ssh's command on the host then waits forever for the conductor with the
+    /// keyboard off, so say why and offer a way out (F-vm2-02). `launchedBySSHProfile` is true
+    /// when the session's own command is an SSH profile's it2ssh, which the user didn't type.
+    @objc func announceSSHIntegrationIsOffForIt2ssh(launchedBySSHProfile: Bool) {
+        let identifier = "SSHIntegrationOffForIt2ssh"
+        if hasAnnouncement(withIdentifier: identifier) {
+            return
+        }
+        let title = Self.sshIntegrationOffForIt2sshMessage(launchedBySSHProfile: launchedBySSHProfile)
+        let endConnection = String(localized: "PTYSession.EndSSHConnectionButton",
+                                   defaultValue: "End Connection",
+                                   comment: "Button that ends the ssh connection running in a session, by stopping its it2ssh and ssh processes")
+        guard let announcement = iTermAnnouncementViewController.announcement(withTitle: title,
+                                                                                style: .kiTermAnnouncementViewStyleWarning,
+                                                                                withActions: [endConnection],
+                                                                                completion: { [weak self] selection in
+            if selection == 0 {
+                self?.endSSHClientProcesses()
+            }
+        }) else {
+            return
+        }
+        queueAnnouncement(announcement, identifier: identifier)
+    }
+}
+
+/// How the user answered the question about resuming SSH Integration in an adopted job.
+@objc enum iTermResumeSSHIntegrationChoice: Int {
+    case resume
+    case endConnection
+    case dontResume
+}
+
+extension PTYSession {
+    /// Call before running this session's ssh arguments again on this Mac, as Duplicate Session,
+    /// Split Pane, Clone Session and workgroup peers do. A connection restored from a version that
+    /// didn't record whether its it2ssh ran here is asked about once; the answer is kept. After
+    /// this, Conductor.localOrigin says whether the arguments may run here.
+    @objc func settleUnknownSSHOriginAskingUser() {
+        guard var outermost = conductor else {
+            return
+        }
+        while let parent = outermost.parent {
+            outermost = parent
+        }
+        guard outermost.localOriginUnknown else {
+            return
+        }
+        outermost.localOrigin = userTrustsSSHArgumentsSavedByEarlierVersion(
+            Self.visibleSSHArguments(outermost.sshargs))
+        // Declining is the answer; don't also explain it.
+        outermost.userWasToldHostWontBeReconnected = !outermost.localOrigin
+        // Not private: localOrigin is a Bool.
+        RLog("User decided an SSH Integration connection saved by an earlier version is local: \(outermost.localOrigin)")
+    }
+
+    /// Call before replaying this session's whole chain of SSH Integration connections, as
+    /// Duplicate Session, duplicated tabs and windows and workgroup peers do. No it2ssh on this
+    /// Mac bound a nested connection's arguments: the host it's nested in sent them, and any
+    /// program on a host reached from there by plain ssh can forge them. Replaying them runs them
+    /// on that host, so the user is asked about each one not yet confirmed, outermost first, and
+    /// the answer is kept. After this, sshCommandLineSequence stops before the first connection
+    /// the user declined. Split Pane connects only to the outermost host, so it doesn't call this.
+    @objc func settleUnconfirmedSSHHopsAskingUser() {
+        settleUnknownSSHOriginAskingUser()
+        guard let innermost = conductor else {
+            return
+        }
+        let chain = Conductor.chain(endingAt: innermost)
+        guard chain[0].localOrigin else {
+            return
+        }
+        for (i, hop) in chain.enumerated().dropFirst() {
+            if hop.argumentsMayBeReplayed {
+                continue
+            }
+            if hop.argumentsConfirmedByUser == false {
+                // Declined before: replay stops here without asking again.
+                return
+            }
+            let host = Self.visibleSSHArguments(chain[i - 1].sshIdentity.compactDescription)
+            let answer = userTrustsNestedSSHArguments(Self.visibleSSHArguments(hop.sshargs), onHost: host)
+            hop.argumentsConfirmedByUser = answer
+            RLog("User decided whether nested SSH Integration connection \(i) of \(chain.count - 1) in \(guid) may be replayed: \(answer)")
+            if !answer {
+                return
+            }
+        }
+    }
+
+    /// Whether every connection in this session's chain may be replayed, so a workgroup peer
+    /// reaches the same host as its leader rather than one it leads through.
+    @objc var sshChainIsFullyReplayable: Bool {
+        guard let innermost = conductor else {
+            return false
+        }
+        return Conductor.chain(endingAt: innermost).allSatisfy { $0.argumentsMayBeReplayed }
+    }
+
+    /// The question settleUnconfirmedSSHHopsAskingUser asks. `sshArgs` would run as it2ssh’s
+    /// arguments on `host`; both are already made visible (see visibleSSHArguments).
+    @objc func userTrustsNestedSSHArguments(_ sshArgs: String, onHost host: String) -> Bool {
+        let selection = iTermWarning.show(
+            withTitle: String(localized: "PTYSession.TrustNestedSSHArguments",
+                              defaultValue: "This session has an SSH Integration connection made from \(host). Its ssh arguments came from that host, not from this Mac, so a malicious program could have chosen them. To reconnect, iTerm2 would run this on \(host):\n\nit2ssh \(sshArgs)\n\nOnly connect if you recognize these arguments. Otherwise new sessions connect only as far as that host.",
+                              comment: "Body of a warning before iTerm2 replays a nested SSH Integration connection, as Duplicate Session does. The first and second arguments are the same host, where the command runs, such as user@example.com. The third is the ssh arguments. “it2ssh” is a command name; don’t translate it."),
+            actions: [String(localized: "PTYSession.TrustNestedSSHArgumentsButton",
+                             defaultValue: "Connect",
+                             comment: "Default button that lets iTerm2 run it2ssh with a nested SSH Integration connection’s arguments on the host it is nested in, rebuilding the whole chain of connections"),
+                      String(localized: "PTYSession.DontTrustNestedSSHArgumentsButton",
+                             defaultValue: "Stop at Previous Host",
+                             comment: "Button that stops iTerm2 from running a nested SSH Integration connection’s arguments; new sessions connect only as far as the host it is nested in")],
+            accessory: nil,
+            identifier: nil,
+            silenceable: .kiTermWarningTypePersistent,
+            heading: String(localized: "PTYSession.TrustNestedSSHArgumentsHeading",
+                            defaultValue: "Connect to Nested Host Again?",
+                            comment: "Heading of a warning before iTerm2 replays a nested SSH Integration connection, whose ssh arguments came from a remote host"),
+            window: view?.window)
+        return selection == .kiTermWarningSelection0
+    }
+
+    /// Call when Duplicate Session, Split Pane or a workgroup peer won't go to this session's SSH
+    /// Integration host because its ssh arguments may not run on this Mac. Otherwise the new
+    /// session is quietly on this Mac, or the peer quietly doesn't open. Tells the user why, once
+    /// per connection.
+    @objc func explainWhySSHHostWontBeReconnected() {
+        guard var outermost = hostConductor else {
+            return
+        }
+        while let parent = outermost.parent {
+            outermost = parent
+        }
+        guard !outermost.localOrigin,
+              !outermost.localOriginUnknown,
+              !outermost.userWasToldHostWontBeReconnected else {
+            return
+        }
+        outermost.userWasToldHostWontBeReconnected = true
+        RLog("Explaining that the host of \(guid) won't be reconnected; it2ssh didn't bind its arguments: \(outermost.it2sshDidNotBindArguments)")
+        showSSHHostWontBeReconnectedWarning(it2sshIsOutdated: outermost.it2sshDidNotBindArguments)
+    }
+
+    /// For a workgroup split or tab: true, having told the user why, when this leader's host
+    /// can't be reached again from this Mac. The peer mustn't run on this Mac instead.
+    @MainActor
+    func refusesWorkgroupPeerBecauseHostIsUnreachable() -> Bool {
+        guard workgroupPeerHostIsUnreachable else {
+            return false
+        }
+        RLog("Won't make a workgroup peer of \(guid): its host can't be reached again from this Mac")
+        explainWhySSHHostWontBeReconnected()
+        return true
+    }
+
+    /// What explainWhySSHHostWontBeReconnected shows. `it2sshIsOutdated`: an it2ssh on this Mac
+    /// made the connection but bound no arguments, as one from before 3.7.11 doesn't (nor does a
+    /// current one whose binding tmux didn't pass through, nor one whose host changed them).
+    @objc func showSSHHostWontBeReconnectedWarning(it2sshIsOutdated: Bool) {
+        let body = if it2sshIsOutdated {
+            String(localized: "PTYSession.SSHHostWontBeReconnectedOutdatedIt2ssh",
+                   defaultValue: "This session’s SSH Integration connection was probably made by an it2ssh from an earlier version of iTerm2, or by one run inside tmux, so iTerm2 can’t confirm which ssh arguments it ran. iTerm2 won’t run them again, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo fix this, use the it2ssh that comes with iTerm2 instead of an older copy such as ~/.iterm2/it2ssh, then connect again. Choosing iTerm2 > Install Shell Integration and then Internet-Free Install updates that copy. In tmux, turn on allow-passthrough.",
+                   comment: "Body of a warning shown when a new session can’t be opened on the host of an SSH Integration connection because it2ssh didn’t prove its arguments, usually because it is outdated. “Internet-Free Install” is a button in the Install Shell Integration window. allow-passthrough is a tmux option name; don’t translate it.")
+        } else {
+            String(localized: "PTYSession.SSHHostWontBeReconnectedNotFromThisMac",
+                   defaultValue: "This session’s SSH Integration connection wasn’t made by an it2ssh on this Mac, so a remote host may have chosen its ssh arguments. iTerm2 won’t run them here, so Split Pane, Duplicate Session and workgroup peers won’t connect to that host.\n\nTo open sessions on that host, connect to it with it2ssh on this Mac.",
+                   comment: "Body of a warning shown when a new session can’t be opened on the host of an SSH Integration connection because the connection wasn’t made by it2ssh on this Mac")
+        }
+        iTermWarning.show(
+            withTitle: body,
+            actions: [iTermLocalizedOK()],
+            accessory: nil,
+            identifier: nil,
+            silenceable: .kiTermWarningTypePersistent,
+            heading: String(localized: "PTYSession.SSHHostWontBeReconnectedHeading",
+                            defaultValue: "Can’t Reconnect to This Host",
+                            comment: "Heading of a warning shown when iTerm2 won’t open a new session on the host of an SSH Integration connection"),
+            window: view?.window)
+    }
+
+    /// `sshArgs` as they may be shown to the user. A host may have chosen them, so newlines,
+    /// other controls and invisible formatting (such as bidi overrides) are shown as escapes
+    /// rather than laying out text of its own in the dialog.
+    static func visibleSSHArguments(_ sshArgs: String) -> String {
+        return sshArgs.unicodeScalars.map { scalar -> String in
+            switch scalar.properties.generalCategory {
+            case .control, .format, .lineSeparator, .paragraphSeparator, .surrogate, .privateUse, .unassigned:
+                return String(format: "\\u{%04X}", scalar.value)
+            default:
+                return String(scalar)
+            }
+        }.joined()
+    }
+
+    /// The question settleUnknownSSHOriginAskingUser asks.
+    @objc func userTrustsSSHArgumentsSavedByEarlierVersion(_ sshArgs: String) -> Bool {
+        let selection = iTermWarning.show(
+            withTitle: String(localized: "PTYSession.TrustSSHArgumentsSavedByEarlierVersion",
+                              defaultValue: "An earlier version of iTerm2 made this SSH Integration connection and didn’t record whether its ssh arguments came from this Mac. A malicious host could have chosen them. Only connect again if you recognize these arguments:\n\n\(sshArgs)",
+                              comment: "Body of a warning before iTerm2 runs ssh with arguments that an earlier version saved for an SSH Integration connection. The argument is the ssh arguments."),
+            actions: [String(localized: "PTYSession.TrustSSHArgumentsButton",
+                             defaultValue: "Connect Again",
+                             comment: "Button that lets iTerm2 run ssh again with the arguments an earlier version saved"),
+                      String(localized: "PTYSession.DontTrustSSHArgumentsButton",
+                             defaultValue: "Don’t Connect",
+                             comment: "Button that stops iTerm2 from ever running ssh with the arguments an earlier version saved; the new session is local instead")],
+            accessory: nil,
+            identifier: nil,
+            silenceable: .kiTermWarningTypePersistent,
+            heading: String(localized: "PTYSession.TrustSSHArgumentsHeading",
+                            defaultValue: "Connect to This Host Again?",
+                            comment: "Heading of a warning before iTerm2 runs ssh with arguments an earlier version saved"),
+            window: view?.window)
+        return selection == .kiTermWarningSelection0
+    }
+}
+
+extension PTYTab {
+    /// Before duplicating this tab, whose SSH profile sessions' SSH Integration connections are
+    /// replayed (see encodeArrangementWithContents): see
+    /// PTYSession.settleUnconfirmedSSHHopsAskingUser.
+    @objc func settleUnconfirmedSSHHopsAskingUser() {
+        for session in sessions() where session.conductor != nil {
+            guard (session.profile?[KEY_CUSTOM_COMMAND] as? String) == kProfilePreferenceCommandTypeSSHValue else {
+                continue
+            }
+            session.settleUnconfirmedSSHHopsAskingUser()
+        }
+    }
+}
+
+extension PTYSession {
+    // Called before windows close when iTerm2 quits. leavingSessionsRunning is YES when the quit
+    // keeps jobs alive in their servers so they can be restored at the next launch.
+    @objc(applicationWillTerminateLeavingSessionsRunning:)
+    func applicationWillTerminate(leavingSessionsRunning: Bool) {
+        // A gateway is saved as one only once tmux has named its session, so one still attaching
+        // is restored as a plain session and should not leave a tmux client running in it.
+        if leavingSessionsRunning && isTmuxGateway && tmuxController?.sessionName != nil {
+            // The job outlives this process and the gateway is restored at the next launch, which
+            // resumes talking to the same tmux client. Detaching would leave that client waiting
+            // to exit and the restored gateway with no one to talk to.
+            DLog("Not detaching tmux gateway \(self) because sessions will be restored")
+            return
+        }
+        tmuxDetach()
+    }
+}
+
+// MARK: - Renaming
+
+extension PTYSession {
+    // Renames the session for itself alone, as Edit Session, Workgroups, the Python API's set_name,
+    // and AppleScript do, and shows the name in place of any title a program set. A rename that
+    // changes no profile value, such as to the name it already has, reloads nothing, so show the
+    // name here. Issue 13329.
+    @objc(setLocalName:)
+    func setLocalName(_ name: String?) {
+        setSessionSpecificProfileValues([KEY_NAME: name ?? ""])
+        variablesScope.autoNameFormat = SubstitutedProfileName.format(forName: profile?[KEY_NAME] as? String,
+                                                                      profile: profile)
     }
 }

@@ -61,6 +61,10 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     /// The disable block of each alert a trigger asked to show, in order. Calling one does what
     /// the alert's Disable This Alert button does.
     private(set) var alertDisableBlocks: [() -> Void] = []
+    /// The stop-scrolling argument of each request to save the cursor line, in order.
+    private(set) var saveCursorLineStopScrollingFlags: [Bool] = []
+    /// The coordinate and colors of each request to highlight a line, in order.
+    private(set) var highlightLineRequests: [(coord: VT100GridAbsCoord, colors: [AnyHashable: Any])] = []
 
     private func record(_ trigger: Trigger, _ call: String) {
         triggers.append(trigger)
@@ -94,7 +98,7 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     }
 
     func triggerSession(_ trigger: Trigger, launchCoprocessWithCommand command: String, identifier: String?, silent: Bool) {
-        record(trigger, "launchCoprocess:\(command)")
+        record(trigger, "launchCoprocess:\(command):\(identifier ?? "nil"):\(silent ? "silent" : "shown")")
     }
 
     func triggerSessionVariableScopeProvider(_ trigger: Trigger) -> iTermTriggerScopeProvider {
@@ -107,7 +111,11 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
         return shouldUseInterpolatedStrings
     }
 
+    /// The rate limit given with each request to post a user notification, in order.
+    private(set) var userNotificationRateLimits: [iTermRateLimitedUpdate] = []
+
     func triggerSession(_ trigger: Trigger, postUserNotificationWithMessage message: String, rateLimit: iTermRateLimitedUpdate) {
+        userNotificationRateLimits.append(rateLimit)
         record(trigger, "postUserNotification:\(message)")
     }
 
@@ -116,6 +124,7 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     }
 
     func triggerSession(_ trigger: Trigger, saveCursorLineAndStopScrolling stopScrolling: Bool) {
+        saveCursorLineStopScrollingFlags.append(stopScrolling)
         record(trigger, "saveCursorLine")
     }
 
@@ -149,10 +158,15 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     }
 
     func triggerSession(_ trigger: Trigger, makeHyperlinkTo url: URL, in rangeInString: NSRange, line lineNumber: Int64) {
-        record(trigger, "makeHyperlink")
+        record(trigger, "makeHyperlink:\(url.absoluteString):\(rangeInString.location),\(rangeInString.length):\(lineNumber)")
     }
 
+    /// The temporary variables and the captured strings given with each request to invoke a script
+    /// function, in order.
+    private(set) var invocations: [(variables: [AnyHashable: Any], captures: [String])] = []
+
     func triggerSession(_ trigger: Trigger, invoke invocation: String, withVariables temporaryVariables: [AnyHashable: Any], captures captureStringArray: [String]) {
+        invocations.append((variables: temporaryVariables, captures: captureStringArray))
         record(trigger, "invoke:\(invocation)")
     }
 
@@ -162,6 +176,7 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     }
 
     func triggerSession(_ trigger: Trigger, highlightLineAt absCoord: VT100GridAbsCoord, colors: [AnyHashable: Any]) {
+        highlightLineRequests.append((coord: absCoord, colors: colors))
         record(trigger, "highlightLine")
     }
 

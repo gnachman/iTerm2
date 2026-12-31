@@ -6,8 +6,8 @@
 //
 
 #import "iTermScriptInspector.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermSessionTabWindowOutlineDelegate.h"
-#import "iTermRegisteredFunctionsTableViewDelegate.h"
 
 @interface iTermScriptInspector ()
 

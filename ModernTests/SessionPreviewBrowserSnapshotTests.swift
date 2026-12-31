@@ -144,6 +144,42 @@ final class SessionPreviewBrowserSnapshotTests: XCTestCase {
         XCTAssertTrue(called)
     }
 
+    // The scripting API's screenshot of a browser session used to be a picture
+    // of the empty terminal behind the page.
+    func testABrowserSessionsScreenshotShowsItsWebPage() throws {
+        let session = makeSession(webView: makeRedWebView(size: NSSize(width: 400, height: 300)))
+        let done = expectation(description: "screenshot made")
+        var png: Data?
+        session.requestScreenshotPNGData { data in
+            png = data
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 60)
+        try assertRed(NSImage(data: XCTUnwrap(png)))
+    }
+
+    // Waiting for a screen update would hang a screenshot of a web view that
+    // is not drawn on screen.
+    func testAScreenshotDoesNotWaitForScreenUpdatesOfAWebViewInNoWindow() {
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        XCTAssertFalse(PTYSession.webViewWillUpdateScreen(webView))
+    }
+
+    func testAScreenshotDoesNotWaitForScreenUpdatesOfAWebViewInAWindowNotShown() {
+        let webView = makeRedWebView(size: NSSize(width: 400, height: 300))
+        XCTAssertNotNil(webView.window)
+        XCTAssertFalse(PTYSession.webViewWillUpdateScreen(webView))
+    }
+
+    func testATerminalSessionsScreenshotIsMadeBeforeTheRequestReturns() {
+        let session = makeSession(webView: nil)
+        var called = false
+        session.requestScreenshotPNGData { _ in
+            called = true
+        }
+        XCTAssertTrue(called)
+    }
+
     func testATabsPreviewShowsTheWebPageOfABrowserPane() throws {
         let session = makeSession(webView: makeRedWebView(size: NSSize(width: 400, height: 300)))
         let tab = try XCTUnwrap(PTYTab(session: session, parentWindow: nil))

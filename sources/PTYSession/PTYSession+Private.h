@@ -22,7 +22,6 @@
 #import "iTermExpect.h"
 #import "iTermIntervalTreeObserver.h"
 #import "iTermLoggingHelper.h"
-#import "iTermMetaFrustrationDetector.h"
 #import "iTermMetalGlue.h"
 #import "iTermModifyOtherKeysMapper.h"
 #import "iTermNaggingController.h"

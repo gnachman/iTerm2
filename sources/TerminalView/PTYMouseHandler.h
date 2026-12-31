@@ -16,11 +16,15 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-@protocol iTermMouseReportingFrustrationDetectorDelegate;
+@class iTermMouseReportingFrustrationDetector;
 @class iTermSelection;
 @class iTermSelectionScrollHelper;
 @class PTYMouseHandler;
 @class ThreeFingerTapGestureRecognizer;
+
+@protocol iTermMouseReportingFrustrationDetectorDelegate<NSObject>
+- (void)mouseReportingFrustrationDetectorDidDetectFrustration:(iTermMouseReportingFrustrationDetector *)sender;
+@end
 
 @protocol PTYMouseHandlerDelegate<NSObject>
 - (BOOL)mouseHandlerViewHasFocus:(PTYMouseHandler *)handler;

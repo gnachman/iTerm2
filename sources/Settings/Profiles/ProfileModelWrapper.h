@@ -7,7 +7,8 @@
 
 #import <Foundation/Foundation.h>
 #import "ProfileModel.h"
-#import "ProfileTableRow.h"
+
+@class ProfileTableRow;
 
 // This is an intermediate model that wraps ProfileModel and allows
 // each BookmarkListView to have a different ordering of bookmarks.

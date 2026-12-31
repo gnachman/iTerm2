@@ -33,7 +33,6 @@
 #import "iTermGenericStatusBarContainer.h"
 #import "iTermImageView.h"
 #import "iTermPreferences.h"
-#import "iTermStandardWindowButtonsView.h"
 #import "iTermStatusBarViewController.h"
 #import "iTermStoplightHotbox.h"
 #import "iTermTabBarControlView.h"
@@ -1535,7 +1534,7 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
                                              toolbeltWidth:[self shouldShowToolbelt] ? NSWidth(_toolbelt.frame) : 0.0
                                                     insets:[self.delegate tabBarInsets]
                                        tabBarControlOnLoan:_tabBarControlOnLoan
-                                                 parseHTML:[iTermPreferences boolForKey:kPreferenceKeyHTMLTabTitles]
+                                                  htmlMode:[iTermPreferences tabTitleHTMLMode]
                              leftAlignTitleBarMinimalTahoe:leftAlignTitleBarMinimalTahoe
                                    effectiveAppearanceName:self.effectiveAppearance.name
                                            puaFontProvider:puaFontProvider];

@@ -9,19 +9,14 @@
 
 #import "AlertTrigger.h"
 #import "BounceTrigger.h"
-#import "CoprocessTrigger.h"
 #import "DebugLogging.h"
 #import "FutureMethods.h"
 #import "iTermAddTriggerViewController.h"
-#import "iTermUserNotificationTrigger.h"
 #import "HighlightTrigger.h"
 #import "ITAddressBookMgr.h"
 #import "iTermFunctionCallTextFieldDelegate.h"
-#import "iTermHighlightLineTrigger.h"
 #import "iTermProfilePreferences.h"
-#import "iTermRPCTrigger.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "MarkTrigger.h"
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"
 #import "NSIndexSet+iTerm.h"
@@ -30,9 +25,7 @@
 #import "NSWorkspace+iTerm.h"
 #import "iTermWarning.h"
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
-#import "PasswordTrigger.h"
 #import "ProfileModel.h"
-#import "iTermHyperlinkTrigger.h"
 #import "Trigger.h"
 #import <ColorPicker/ColorPicker.h>
 
@@ -967,6 +960,17 @@ NSString *const kStatusTextComboBoxIdentifier = @"kStatusTextComboBoxIdentifier"
                     [theMenu addItem:anItem];
                 }
             }
+        }
+
+        NSString *placeholder = trigger.placeholderForEmptyPopup;
+        if (theMenu.numberOfItems == 0 && placeholder) {
+            // Say why there is nothing to choose rather than show an empty popup.
+            theMenu.autoenablesItems = NO;
+            NSMenuItem *placeholderItem = [[NSMenuItem alloc] initWithTitle:placeholder
+                                                                     action:nil
+                                                              keyEquivalent:@""];
+            placeholderItem.enabled = NO;
+            [theMenu addItem:placeholderItem];
         }
 
         id param = value;

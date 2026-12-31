@@ -557,6 +557,7 @@
                 <outlet property="_hideTab" destination="4462" id="GTv-bn-7th"/>
                 <outlet property="_hideTabNumber" destination="4446" id="PIE-R6-5sO"/>
                 <outlet property="_htmlTabTitles" destination="Ids-PU-lco" id="kJN-gO-Kup"/>
+                <outlet property="_htmlTabTitlesLabel" destination="hfd-zQ-47S" id="hTm-Lb-oU1"/>
                 <outlet property="_menuBarItemString" destination="HTU-il-ex5" id="MbS-tr-O01"/>
                 <outlet property="_newTabsOpenAtEndOfTabBar" destination="8fl-4D-pAU" id="teT-Nr-m1g"/>
                 <outlet property="_perPaneStatusBars" destination="rf8-fE-qJb" id="76w-3w-lRJ"/>
@@ -8469,18 +8470,25 @@ You can choose to define the characters considered part of a word with a regular
                                                     <outlet property="nextKeyView" destination="5330" id="JWT-Si-m0o"/>
                                                 </connections>
                                             </button>
-                                            <button toolTip="The following tags are recognized: &lt;u&gt;, &lt;i&gt;, and &lt;b&gt;. You can also use &amp;lt; and &amp;amp;." fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Ids-PU-lco" userLabel="Stretch Tabs to Fill Bar">
-                                                <rect key="frame" x="168" y="49" width="536" height="18"/>
+                                            <popUpButton toolTip="The following tags are recognized: &lt;u&gt;, &lt;i&gt;, and &lt;b&gt;. You can also use &amp;lt; and &amp;amp;." verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Ids-PU-lco" userLabel="HTML Titles">
+                                                <rect key="frame" x="165" y="45" width="320" height="26"/>
                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
-                                                <buttonCell key="cell" type="check" title="Support basic HTML tags in tab titles" bezelStyle="regularSquare" imagePosition="left" alignment="left" inset="2" id="RnY-AK-UW0">
-                                                    <behavior key="behavior" changeContents="YES" doesNotDimImage="YES" lightByContents="YES"/>
-                                                    <font key="font" metaFont="system"/>
-                                                </buttonCell>
+                                                <popUpButtonCell key="cell" type="push" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" borderStyle="borderAndBezel" inset="2" arrowPosition="arrowAtCenter" preferredEdge="maxY" id="hTm-Mo-dC1">
+                                                    <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
+                                                    <font key="font" metaFont="message"/>
+                                                    <menu key="menu" title="OtherViews" id="hTm-Mn-mE1">
+                                                        <items>
+                                                            <menuItem title="Never" id="hTm-It-nV0"/>
+                                                            <menuItem title="Always" tag="1" id="hTm-It-aL1"/>
+                                                            <menuItem title="Only between &lt;html&gt; and &lt;/html&gt;" tag="2" id="hTm-It-aD2"/>
+                                                        </items>
+                                                    </menu>
+                                                </popUpButtonCell>
                                                 <connections>
                                                     <action selector="settingChanged:" target="wvi-ET-SJJ" id="ohC-he-kp8"/>
                                                     <outlet property="nextKeyView" destination="peF-rz-Vml" id="IO9-5v-iWV"/>
                                                 </connections>
-                                            </button>
+                                            </popUpButton>
                                             <textField focusRingType="none" horizontalHuggingPriority="251" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="wdp-g0-Ijc">
                                                 <rect key="frame" x="10" y="331" width="151" height="16"/>
                                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>

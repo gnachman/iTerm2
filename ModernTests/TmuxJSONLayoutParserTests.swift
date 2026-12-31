@@ -65,6 +65,17 @@ final class TmuxJSONLayoutParserTests: XCTestCase {
                        "tiled panes, then floats")
     }
 
+    /// tmux marks its active pane with "a".
+    func testTheActivePaneIsMarked() {
+        guard let tree = parser.parsedLayout(from: mixed) else {
+            XCTFail("Did not parse")
+            return
+        }
+        let floating = floats(tree)
+        XCTAssertEqual(floating.map { ($0[kLayoutDictActiveKey as Any] as? NSNumber)?.boolValue }, [nil, true])
+        XCTAssertNil(children(tree)[0][kLayoutDictActiveKey as Any])
+    }
+
     func testFloatsOnlyWindowHasNoTiledChildren() {
         guard let tree = parser.parsedLayout(from: floatsOnly) else {
             XCTFail("Did not parse")

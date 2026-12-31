@@ -121,10 +121,16 @@ protocol SettingsPage: AnyObject {
     /// Whether the page is better the wider it is (a list with many columns), rather than a form
     /// that looks silly too wide. The Settings window remembers a width for each kind.
     static var prefersWideWindow: Bool { get }
+
+    /// The key, in the classic window's search index, of what “Use Classic Settings” should show
+    /// for this page, when none of its settings is a control the classic window can find by key
+    /// (a table, for example). Nil to use the first of its settings the classic window has.
+    static var classicSearchKey: String? { get }
 }
 
 extension SettingsPage {
     static var prefersWideWindow: Bool { false }
+    static var classicSearchKey: String? { nil }
     func pageWillAppear(context: PageContext) {}
     func pageWillDisappear(context: PageContext) {}
     func commitPendingEdits(context: PageContext) {}

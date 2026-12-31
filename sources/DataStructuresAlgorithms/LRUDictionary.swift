@@ -7,6 +7,20 @@
 
 import Foundation
 
+// SWIFT-MIGRATION-GENERIC: iTermUntypedLRUDictionary<KeyType, ValueType>
+// Objective-C code still uses this class, and Swift cannot give Objective-C a generic class, so keys
+// are typed AnyHashable and values Any. Objective-C users that had type arguments name them with
+// iTermSwiftErasedGeneric. Once no Objective-C uses this class, its users can hold the generic
+// LRUDictionary<Key, Value> below instead. These are the members of the class's former Objective-C
+// interface, iTermLRUDictionary, that took the type parameters:
+//   @interface iTermLRUDictionary<__covariant KeyType, __covariant ValueType>: NSObject
+//   - (ValueType _Nullable)objectForKey:(KeyType)key;
+//   - (nullable ValueType)objectForKeyedSubscript:(KeyType)key;
+//   - (void)addObjectWithKey:(KeyType)key value:(ValueType)value cost:(NSInteger)cost;
+//   - (void)removeObjectForKey:(KeyType)key;
+//
+// A dictionary for Objective-C that evicts the least recently used entries once the total cost
+// exceeds the maximum size. Looking an entry up counts as using it. Not thread safe.
 @objc(iTermUntypedLRUDictionary)
 class UntypedLRUDictionary: NSObject {
     private var impl: LRUDictionary<AnyHashable, Any>

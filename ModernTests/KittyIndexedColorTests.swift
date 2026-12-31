@@ -393,7 +393,7 @@ final class KittyIndexedColorTests: XCTestCase {
         XCTAssertEqual(drawnPixels(controller), [Self.ramp(10), Self.ramp(20, alpha: 0)])
     }
 
-    // The data may come from a file, a temporary file or a shared memory object.
+    // The data may come from a temporary file or a shared memory object, but not a file.
     func testEveryMedium() {
         let data = Data([7, 255, 8, 64])
         var names = [(String, String)]()
@@ -424,6 +424,11 @@ final class KittyIndexedColorTests: XCTestCase {
         for (medium, name) in names {
             let (controller, delegate) = makeController()
             send(controller, "a=T,i=3,f=16,s=2,v=1,t=\(medium)", Data(name.utf8))
+            if medium == "f" {
+                // A file (t=f) is read only for a whole PNG.
+                XCTAssertEqual(delegate.reports, [reply("i=3;EBADF:Failed to read image file")])
+                continue
+            }
             XCTAssertEqual(delegate.reports, [reply("i=3;OK")], medium)
             XCTAssertEqual(drawnPixels(controller), [Self.ramp(7), Self.ramp(8, alpha: 64)], medium)
         }

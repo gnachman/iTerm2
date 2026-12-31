@@ -1509,6 +1509,9 @@ private struct LiveCanvas: UIViewRepresentable {
         /// The composer's mode flipped. Opening springs it in; closing hands off to the
         /// plain reposition (which hides it).
         private func composerModeDidChange() {
+            // The open composer covers the canvas above the keyboard, so the bottom
+            // inset changes with the mode.
+            applyLayout()
             if keyInput.mode == .composer {
                 animateComposerEntrance()
             } else {
@@ -1581,12 +1584,22 @@ private struct LiveCanvas: UIViewRepresentable {
 
         @objc private func keyboardFrameWillChange(_ note: Notification) {
             guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+            let wasHidden = keyboardTopInContainer >= container.bounds.height
             // The frame arrives in window coordinates; convert to the container.
             keyboardTopInContainer = container.convert(end, from: nil).minY
+            let isShown = keyboardTopInContainer < container.bounds.height
             // Re-flow the canvas so its bottom inset accounts for the keyboard (letting
             // the last lines scroll above it), then reposition the composer.
             applyLayout()
             layoutComposer()
+            // The keyboard just came up to type into the session: bring the cursor into
+            // view. The phone isn't told where the cursor is, but it is always in the
+            // live band at the bottom of the document, so pinning to the bottom shows
+            // the whole band whenever it fits above the keyboard. A web page moves its
+            // own content to the focused field.
+            if wasHidden, isShown, keyInput.isFirstResponder, !model.activeStreamIsBrowser {
+                scrollToBottom(resetHorizontal: false)
+            }
         }
 
         @objc private func keyboardWillHideNote(_ note: Notification) {
@@ -1642,6 +1655,13 @@ private struct LiveCanvas: UIViewRepresentable {
                     self?.keyInput.exitComposer(clearDraft: true)
                 }
             }
+        }
+
+        /// The composer's autocorrect switch: remember the choice and apply it now.
+        private func composerCorrectionToggled() {
+            let value = !model.sessionComposerCorrectsText
+            model.setSessionComposerCorrectsText(value)
+            keyInput.setComposerCorrectsText(value)
         }
 
         private func composerCloseTapped() {
@@ -1897,7 +1917,9 @@ private struct LiveCanvas: UIViewRepresentable {
                 dictationToken: dictationToken,
                 onComposerSend: { [weak self] in self?.composerSendTapped() },
                 onComposerClose: { [weak self] in self?.composerCloseTapped() },
-                onComposerMic: { [weak self] in self?.whisperMicTapped() })
+                onComposerMic: { [weak self] in self?.whisperMicTapped() },
+                onComposerToggleCorrection: { [weak self] in self?.composerCorrectionToggled() })
+            keyInput.setComposerCorrectsText(model.sessionComposerCorrectsText)
             // Warm the speech model so the composer's mic starts instantly on first tap.
             if model.whisperManager.isEnabled, model.whisperManager.isDownloaded,
                case .idle = model.whisperManager.status {
@@ -2044,7 +2066,11 @@ private struct LiveCanvas: UIViewRepresentable {
             // how much the keyboard (including its accessory bar) overlaps the scroll view
             // so the last lines can scroll up above it. Falls back to the tab-bar safe area
             // when the keyboard is down.
-            let keyboardOverlap = max(0, container.bounds.height - keyboardTopInContainer)
+            // The open composer sits above the keyboard and covers the canvas too.
+            let composerHeight = keyInput.mode == .composer
+                ? Self.composerHeight + Self.composerMargin
+                : 0
+            let keyboardOverlap = max(0, container.bounds.height - keyboardTopInContainer + composerHeight)
             let bottom = max(safe.bottom, keyboardOverlap) + Self.bottomMargin
             return UIEdgeInsets(top: safe.top + topChromeHeight, left: safe.left,
                                 bottom: bottom, right: safe.right)
@@ -2082,8 +2108,13 @@ private struct LiveCanvas: UIViewRepresentable {
             }
             // Relayout only at zoom 1: at other scales the scroll view manages
             // contentSize for zooming and our changes would fight it. Resumes when
-            // the user returns to 1.
-            guard scrollView.zoomScale <= 1.001 else { return }
+            // the user returns to 1. The insets still follow the keyboard, though, or
+            // it would cover the bottom of a zoomed-in canvas with no way to scroll
+            // that part out from under it.
+            guard scrollView.zoomScale <= 1.001 else {
+                applyContentInsets(desiredInset)
+                return
+            }
 
             // Freshest extent: grow with the live top as output scrolls off; the
             // extent (firstAbsLine/totalLines, updated by streamExtent on trim or
@@ -2165,7 +2196,10 @@ private struct LiveCanvas: UIViewRepresentable {
         /// scroll view out continuously, and resetting the content's frame then
         /// would undo the zoom.
         private func applyBrowserLayout(size: CGSize, insets: UIEdgeInsets) {
-            guard scrollView.zoomScale <= 1.001 else { return }
+            guard scrollView.zoomScale <= 1.001 else {
+                applyContentInsets(insets)
+                return
+            }
             let imageSize = layout?.imageSize ?? .zero
             let key = "browser|\(Int(size.width))x\(Int(size.height))|\(Int(imageSize.width))x\(Int(imageSize.height))|\(Int(insets.top)),\(Int(insets.bottom)),\(Int(insets.left)),\(Int(insets.right))"
             guard key != appliedKey else { return }

@@ -18,7 +18,6 @@
 #import "iTermScriptExporter.h"
 #import "iTermScriptHistory.h"
 #import "iTermScriptImporter.h"
-#import "iTermScriptTemplatePickerWindowController.h"
 #import "iTermTuple.h"
 #import "iTermSetupCfgParser.h"
 #import "iTermWarning.h"

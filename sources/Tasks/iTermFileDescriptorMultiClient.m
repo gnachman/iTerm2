@@ -10,11 +10,9 @@
 
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermClientServerProtocolMessageBox.h"
 #import "iTermFileDescriptorMultiClientState.h"
 #import "iTermFileDescriptorServer.h"
 #import "iTermMalloc.h"
-#import "iTermMultiServerMessageBuilder.h"
 #import "iTermNotificationController.h"
 #import "iTermProcessCache.h"
 #import "iTermRateLimitedUpdate.h"
@@ -1306,6 +1304,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
 
     if (bytesRead == 0) {
         DLog(@"EOF %@", _socketPath);
+        iTermClientServerProtocolMessageFree(&message);
         [callback invokeWithObject:[iTermResult withError:self.connectionLostError]];
         [self closeWithState:state];
         return;
@@ -1316,6 +1315,9 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
         [builder appendBytes:message.message.msg_iov[0].iov_base
                       length:bytesRead];
     }
+    // The builder copied the bytes and took the descriptor, if any. Freeing the message releases only its
+    // buffer and does not close the descriptor.
+    iTermClientServerProtocolMessageFree(&message);
 
     assert(builder.length <= totalLength);
     if (builder.length == totalLength) {

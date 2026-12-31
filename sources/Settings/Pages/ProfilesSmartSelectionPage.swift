@@ -17,6 +17,8 @@ final class ProfilesSmartSelectionPage: SettingsPage {
                                                defaultValue: "Smart Selection",
                                                comment: "Title of Profiles › Smart Selection in the Settings sidebar")
     static let scope = SettingReference.Scope.profile
+    /// Its rules, in the classic window's Profiles › Advanced, are found only by search.
+    static let classicSearchKey: String? = "NoUserDefaultSmartSelection"
 
     init() {}
 

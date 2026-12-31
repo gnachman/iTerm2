@@ -20,16 +20,21 @@ class FoldSearchEngine: NSObject {
     }
 
     /// Search fold marks for a query. `results` is called on the main thread
-    /// once per fold that has matches. `finished` is called on the main thread
-    /// when all folds have been searched (or the search was cancelled).
+    /// once per fold that has matches, with that fold's results and how many
+    /// matches it has. `finished` is called on the main thread when all folds
+    /// have been searched (or the search was cancelled).
+    /// Only the first `maxResults` matches of the whole search are made into
+    /// results, because each one carries a snippet. Folds after that are not
+    /// searched. A fold's match count includes the matches left out.
     /// Call cancel() before starting a new search.
-    @objc(searchForQuery:mode:foldMarks:absLines:width:results:finished:)
+    @objc(searchForQuery:mode:foldMarks:absLines:width:maxResults:results:finished:)
     func search(query: String,
                 mode: iTermFindMode,
                 foldMarks: [FoldMarkReading],
                 absLines: [NSNumber],
                 width: Int32,
-                results resultsCallback: @escaping ([ExternalSearchResult]) -> Void,
+                maxResults: Int = Int.max,
+                results resultsCallback: @escaping ([ExternalSearchResult], Int) -> Void,
                 finished finishedCallback: @escaping () -> Void) {
         let myGeneration = generation.mutate { $0 + 1 }
         let gen = self.generation
@@ -42,8 +47,10 @@ class FoldSearchEngine: NSObject {
         queue.async { [weak self] in
             guard self != nil else { return }
 
+            var remaining = maxResults
             for (mark, absLine) in folds {
                 guard gen.value == myGeneration else { return }
+                guard remaining > 0 else { break }
 
                 guard let savedLines = mark.savedLines, !savedLines.isEmpty else {
                     continue
@@ -64,7 +71,7 @@ class FoldSearchEngine: NSObject {
                 guard !xyRanges.isEmpty else { continue }
 
                 let owner = FoldSearchResultOwner(absLine: absLine)
-                let results: [ExternalSearchResult] = xyRanges.map { xyRange in
+                let results: [ExternalSearchResult] = xyRanges.prefix(remaining).map { xyRange in
                     let snippet = Self.extractSnippet(
                         from: lineBuffer,
                         xyRange: xyRange,
@@ -81,9 +88,11 @@ class FoldSearchEngine: NSObject {
                         owner: owner)
                 }
 
+                remaining -= results.count
+                let matchCount = xyRanges.count
                 DispatchQueue.main.async {
                     guard gen.value == myGeneration else { return }
-                    resultsCallback(results)
+                    resultsCallback(results, matchCount)
                 }
             }
 

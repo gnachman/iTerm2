@@ -106,7 +106,6 @@
 #import "iTermExpressionParser.h"
 #import "iTermFindDriver.h"
 #import "iTermFindOnPageHelper.h"
-#import "iTermFindPasteboard.h"
 #import "iTermGCD.h"
 #import "iTermGraphicSource.h"
 #import "iTermHapticActuator.h"
@@ -118,7 +117,6 @@
 #import "iTermKeystroke.h"
 #import "iTermLoggingHelper.h"
 #import "iTermMalloc.h"
-#import "iTermMetaFrustrationDetector.h"
 #import "iTermMetalClipView.h"
 #import "iTermMetalDriver.h"
 #import "iTermMetalGlue.h"
@@ -165,7 +163,6 @@
 #import "iTermSyntheticConfParser.h"
 #import "iTermSnippetsModel.h"
 #import "iTermStandardKeyMapper.h"
-#import "iTermStatusBarLayout+tmux.h"
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarUnreadCountController.h"
 #import "iTermStatusBarViewController.h"
@@ -554,6 +551,11 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     // to profile except for these keys.
     NSMutableSet *_overriddenFields;
 
+    // The format of the session's own name (an overridden KEY_NAME) that -profileNameDidChangeTo:
+    // last saw. A reload that leaves it alone must not replace a title a program set since. nil when
+    // the session has no name of its own, or when its name must be shown again.
+    NSString *_appliedLocalNameFormat;
+
     // Stores the profile color values that existed before any escape sequence modified them.
     // Key is the profile key (e.g., "Foreground Color" or "Foreground Color (Dark)").
     // Value is the color dictionary value from the profile.
@@ -724,6 +726,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     long long _stopScrollingAbsLine;
 
     iTermUpdateCadenceController *_cadenceController;
+    // Caps redraws while the window is hidden; see -textViewNeedsDisplayInRect:.
+    iTermHiddenRedrawLimiter *_hiddenRedrawLimiter;
 
     iTermMetalGlue *_metalGlue;
 
@@ -816,6 +820,10 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
 
     // When this is true, changing the font size does not cause the window size to change.
     BOOL _windowAdjustmentDisabled;
+
+    // A profile reload told the delegate the font is about to change before it changed anything
+    // else, so -setFontTable:horizontalSpacing:verticalSpacing: shouldn't tell it again.
+    BOOL _fontChangeAnnounced;
     NSSize _badgeLabelSizeFraction;
 
     // To debug a problem where a session is divorced but its guid is not in the sessions instance profile model.
@@ -876,9 +884,15 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     // (unique ID, hostname)
     NSMutableData *_sshWriteQueue;
     BOOL _jiggleUponAttach;
-    // Adopted as an orphan job, whose SSH Integration state was never saved, and no framer
-    // output has asked to recover a connection since (F-970).
-    BOOL _adoptedAsOrphanWithoutFramerRecoveryCheck;
+    // Framer output arrived in a tmux pane that has no conductor, and the user is being asked
+    // whether to resume SSH Integration there.
+    BOOL _offeringFramerRecoveryWithoutConductor;
+    // The user agreed to resume SSH Integration in a tmux pane that has no conductor. Lets the
+    // next recovery begin.
+    BOOL _framerRecoveryWithoutConductorApproved;
+    // An orphaned job this session adopted, of which nothing was saved: if it has an ssh client
+    // that may be an it2ssh, which the user may ask to resume.
+    BOOL _adoptedOrphanedJob;
 
     // Are we currently enqueuing the bytes to write a focus report?
     BOOL _reportingFocus;
@@ -909,6 +923,12 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
     NSMutableSet<NSString *> *_disconnectedSSHClientUniqueIDs;
     // The DCS hook IDs of conductors the session let go of, whose unhook may arrive later.
     NSMutableSet<NSString *> *_letGoConductorDCSIDs;
+    // Nonces sent to conductor.sh for an it2ssh that ran on this Mac, as its secret-server token
+    // proved. Only a hook that repeats one of these may send local environment variables and
+    // files, or a clone token.
+    // Values are iTermSecretClaim: claimedWithBoundArguments also says the ssh arguments are the
+    // ones it2ssh ran with here.
+    NSMutableDictionary<NSString *, NSNumber *> *_localOriginSSHHookNonces;
     // Disconnected connections whose framer recovery must not begin, as decided on the main
     // thread. A recovery requested before the terminal learns of the disconnection is
     // refused here (F-459).
@@ -1119,6 +1139,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         _framerRecoveryRefusals = [[iTermFramerRecoveryRefusals alloc] init];
         _disconnectedSSHClientUniqueIDs = [[NSMutableSet alloc] init];
         _letGoConductorDCSIDs = [[NSMutableSet alloc] init];
+        _localOriginSSHHookNonces = [[NSMutableDictionary alloc] init];
         _commands = [[NSMutableArray alloc] init];
         _directoryTracker = [[iTermSessionDirectoryTracker alloc] initWithVariablesScope:self.variablesScope];
         _directoryTracker.delegate = self;
@@ -1131,6 +1152,10 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         __weak iTermUpdateCadenceController *weakCadenceController = _cadenceController;
         _kittyAnimationRefreshScheduler.refresh = ^{
             [weakCadenceController maybeUpdateDisplay];
+        };
+        _hiddenRedrawLimiter = [[iTermHiddenRedrawLimiter alloc] init];
+        _hiddenRedrawLimiter.draw = ^(NSRect rect) {
+            [weakSelf.view requestRedrawInRect:rect];
         };
 
         _keystrokeSubscriptions = [[NSMutableDictionary alloc] init];
@@ -1221,7 +1246,8 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         // Detach before windows get closed. That's why we have to use the
         // iTermApplicationWillTerminate notification instead of
         // NSApplicationWillTerminate, since this gets run before the windows
-        // are released.
+        // are released. A quit that leaves sessions running to restore them
+        // stays attached instead.
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(applicationWillTerminate:)
                                                      name:iTermApplicationWillTerminate
@@ -1276,6 +1302,12 @@ typedef NS_ENUM(NSUInteger, PTYSessionTurdType) {
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(windowOcclusionStateDidChange:)
                                                      name:NSWindowDidChangeOcclusionStateNotification
+                                                   object:nil];
+        // The occlusion notification can come while isMiniaturized is still YES, which would
+        // leave a deminiaturized window at the background cadence.
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(windowOcclusionStateDidChange:)
+                                                     name:NSWindowDidDeminiaturizeNotification
                                                    object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self
                                                  selector:@selector(autoComposerDidChange:)
@@ -1378,6 +1410,7 @@ ITERM_WEAKLY_REFERENCEABLE
     [_colorFgBgVariable release];
     [_profile release];
     [_overriddenFields release];
+    [_appliedLocalNameFormat release];
     [_preEscapeSequenceColors release];
     [_colorKeysToRestoreWithSeparateColorsSetting release];
     _pasteHelper.delegate = nil;
@@ -1439,6 +1472,7 @@ ITERM_WEAKLY_REFERENCEABLE
     _passwordInputDebouncer.onRecheck = nil;
     [_passwordInputDebouncer release];
     [_kittyAnimationRefreshScheduler release];
+    [_hiddenRedrawLimiter release];
     [_metalDisabledTokens release];
     [_badgeSwiftyString release];
     [_backgroundImageSwiftyString release];
@@ -1544,6 +1578,7 @@ ITERM_WEAKLY_REFERENCEABLE
     [_queuedConnectingSSH release];
     [_disconnectedSSHClientUniqueIDs release];
     [_letGoConductorDCSIDs release];
+    [_localOriginSSHHookNonces release];
     [_framerRecoveryRefusals release];
     [_keysHeldForFramerRecovery release];
     [_hostStack release];
@@ -2005,6 +2040,22 @@ ITERM_WEAKLY_REFERENCEABLE
         [aSession setSessionSpecificProfileValues:@{ KEY_SESSION_HOTKEY: shortcutDictionary }];
     }
 
+    // tmux captured the screen and cursor at the pane's size in tmux, which differs from its cell
+    // in the layout when a zoomed window opens unzoomed. Restore them at tmux's size. If the
+    // window stays zoomed, the zoom gives the pane that size, so keep it rather than shrink it to
+    // its cell and grow it again, which would rewrap it and bring back lines tmux cleared.
+    // Otherwise tmux unzooms the window and the pane shrinks in tmux too, so fit it to its cell.
+    const VT100GridSize cellSize = aSession.screen.size;
+    const VT100GridSize tmuxCaptureSize = [PTYSession tmuxCaptureSizeFromState:state];
+    const BOOL restoreAtTmuxCaptureSize = (tmuxCaptureSize.width > 0 &&
+                                           !VT100GridSizeEquals(tmuxCaptureSize, cellSize));
+    const BOOL fitToCellAfterRestoring = restoreAtTmuxCaptureSize && ![state[kTmuxWindowOpenerStateZoomed] boolValue];
+    if (restoreAtTmuxCaptureSize) {
+        DLog(@"Restore tmux pane %@ at %@ (cell is %@, fit to it afterwards: %@)", @(aSession.tmuxPane),
+             VT100GridSizeDescription(tmuxCaptureSize), VT100GridSizeDescription(cellSize),
+             @(fitToCellAfterRestoring));
+        [aSession setSize:tmuxCaptureSize];
+    }
     [aSession.screen performBlockWithJoinedThreads:^(VT100Terminal *terminal, VT100ScreenMutableState *mutableState, id<VT100ScreenDelegate> delegate) {
         TmuxHistory *history = [arrangement objectForKey:SESSION_ARRANGEMENT_TMUX_HISTORY];
         if (history) {
@@ -2083,6 +2134,7 @@ ITERM_WEAKLY_REFERENCEABLE
             }
             [aSession.variablesScope setValue:variables[key] forVariableNamed:key];
         }
+        [aSession noteLocalNameIsShown];
         aSession.textview.badgeLabel = aSession.badgeLabel;
     }
     // (The saved foreground-job ancestry was recorded earlier in +sessionFromArrangement:, before
@@ -2198,6 +2250,9 @@ ITERM_WEAKLY_REFERENCEABLE
     }
     if (state) {
         [aSession setTmuxState:state];
+    }
+    if (fitToCellAfterRestoring) {
+        [aSession setSize:cellSize];
     }
     NSDictionary *liveArrangement = arrangement[SESSION_ARRANGEMENT_LIVE_SESSION];
     if (liveArrangement) {
@@ -3065,12 +3120,13 @@ ITERM_WEAKLY_REFERENCEABLE
 }
 
 - (void)showOrphanAnnouncement {
-    // Jiggle in case this is an ssh session that needs to be recovered, and also to force a redraw
-    // if possible since there won't be any content. We aren't typically attached yet so set
+    // Jiggle to force a redraw if possible since there won't be any content. An ssh integration
+    // connection in the job is recovered only if the user agrees: nothing was saved about it, so
+    // its output can't be told from printed text. We aren't typically attached yet so set
     // jiggleUponAttach to force it to happen eventually.
+    _adoptedOrphanedJob = YES;
     [self jiggle];
     _jiggleUponAttach = YES;
-    _adoptedAsOrphanWithoutFramerRecoveryCheck = YES;
     [self.naggingController didRestoreOrphan];
 }
 
@@ -3263,7 +3319,12 @@ ITERM_WEAKLY_REFERENCEABLE
     DLog(@"Set session %@ to %@", self, VT100GridSizeDescription(size));
     DLog(@"Before, range of visible lines is %@", VT100GridRangeDescription(_textview.rangeOfVisibleLines));
 
+    const VT100GridSize gridSizeBefore = _screen.size;
     [_screen setSize:size];
+    // The screen ignores a request for the size it already has. Re-applying a tmux layout does
+    // that to every pane whenever another pane becomes active (issue 13313).
+    const BOOL gridSizeChanged = !VT100GridSizeEquals(gridSizeBefore, _screen.size);
+    DLog(@"gridSizeChanged=%@", @(gridSizeChanged));
     // Sync so that we'll have an updated model as we go forward so that, for example, tail find
     // will be sane.
     [self sync];
@@ -3272,7 +3333,10 @@ ITERM_WEAKLY_REFERENCEABLE
                                      viewSize:_screen.viewSize
                                   scaleFactor:self.backingScaleFactor];
     }
-    [_textview clearHighlights:NO];
+    if (gridSizeChanged) {
+        // Text reflowed, so the search results are in the wrong places.
+        [_textview clearHighlights:NO];
+    }
     [_textview updatePortholeFrames];
     [[_delegate realParentWindow] invalidateRestorableState];
     __weak __typeof(self) weakSelf = self;
@@ -3284,8 +3348,9 @@ ITERM_WEAKLY_REFERENCEABLE
                                                     iTermVariableKeySessionRows: @(_screen.height) }];
 
     // For non-live resizes (zoom, programmatic, etc.), refresh search immediately.
-    // For live resizes, windowDidEndLiveResize: will handle it.
-    if (!self.textview.window.inLiveResize) {
+    // For live resizes, windowDidEndLiveResize: will handle it. When the size didn't change the
+    // results are still valid, and refreshing would scroll to the first one.
+    if (gridSizeChanged && !self.textview.window.inLiveResize) {
         [self refreshSearchIfActiveScrollingToFirstResult:YES];
     }
 }
@@ -3299,19 +3364,21 @@ ITERM_WEAKLY_REFERENCEABLE
 }
 
 - (Profile *)profileForSplit {
+    Profile *result = nil;
     if ([iTermAdvancedSettingsModel useDivorcedProfileToSplit]) {
         if (self.isDivorced) {
             // NOTE: This counts on splitVertically:before:profile:targetSession: rewriting the GUID.
-            return self.profile;
+            // Don't return yet: a divorced session still splits to its SSH Integration host, below.
+            // A remote's title (vim's, or a prompt's) divorces the session.
+            result = self.profile;
         }
     }
 
     // Get the profile this session was originally created with. But look it up from its GUID because
     // it might have changed since it was copied into originalProfile when the profile was
     // first created.
-    Profile *result = nil;
     Profile *originalProfile = [self originalProfile];
-    if (originalProfile && originalProfile[KEY_GUID]) {
+    if (!result && originalProfile && originalProfile[KEY_GUID]) {
         result = [[ProfileModel sharedInstance] bookmarkWithGuid:originalProfile[KEY_GUID]];
     }
 
@@ -3331,11 +3398,19 @@ ITERM_WEAKLY_REFERENCEABLE
         result = [[ProfileModel sharedInstance] defaultBookmark];
     }
 
-    if (_conductor) {
+    // Only to a host an it2ssh on this Mac connected to. Any other host was named by a remote, and
+    // connecting to it would offer the user's keys, and maybe their agent, to that host. A nested
+    // connection's host was named by the host it runs on, so a split goes to the outermost host.
+    [self settleUnknownSSHOriginAskingUser];
+    iTermConductor *outermost = [self outermostConductor];
+    if (outermost.localOrigin) {
         result = [result dictionaryByMergingDictionary:@{
             KEY_SSH_CONFIG: @{},
             KEY_CUSTOM_COMMAND: kProfilePreferenceCommandTypeSSHValue,
-            KEY_COMMAND_LINE: _conductor.sshIdentity.commandLine }];
+            // The command line is an interpolated string.
+            KEY_COMMAND_LINE: [outermost.sshIdentity.commandLine stringByEscapingForInterpolatedString] }];
+    } else if (outermost) {
+        [self explainWhySSHHostWontBeReconnected];
     }
     return result;
 }
@@ -3350,16 +3425,27 @@ ITERM_WEAKLY_REFERENCEABLE
     [self forgetPendingJumpsEnvironment];
 }
 
+// The ssh arguments that reach this connection again, outermost first, or nil when the outermost
+// connection wasn't made by an it2ssh on this Mac. Its ssh arguments then came from the remote,
+// and running them here (as Duplicate Session and Clone Session do) could run its ProxyCommand.
+// Likewise a nested connection's arguments came from the host it's nested in, so the sequence
+// stops before the first one the user hasn't confirmed (see
+// settleUnconfirmedSSHHopsAskingUser), which would otherwise run on that host.
 - (NSArray<iTermSSHReconnectionInfo *> *)sshCommandLineSequence {
     assert(_conductor);
-    NSMutableArray<iTermSSHReconnectionInfo *> *sequence = [NSMutableArray array];
+    if (![self outermostConductor].localOrigin) {
+        RLog(@"Won't reconnect to an ssh integration connection whose it2ssh didn't run on this Mac");
+        return nil;
+    }
+    return [iTermConductor replayableSequenceEndingAt:_conductor];
+}
+
+- (iTermConductor *)outermostConductor {
     iTermConductor *current = _conductor;
-    [sequence insertObject:current.reconnectionInfo atIndex:0];
     while (current.parent) {
         current = current.parent;
-        [sequence insertObject:current.reconnectionInfo atIndex:0];
     }
-    return sequence;
+    return current;
 }
 
 - (void)setSplitSelectionMode:(SplitSelectionMode)mode move:(BOOL)move {
@@ -3633,8 +3719,14 @@ ITERM_WEAKLY_REFERENCEABLE
 - (void)profileNameDidChangeTo:(NSString *)name {
     NSString *nameFormat = [iTermSubstitutedProfileName formatForName:name profile:_profile];
     NSString *autoNameFormat = [self.variablesScope valueForVariableName:iTermVariableKeySessionAutoNameFormat] ?: nameFormat;
-    const BOOL isChangeToLocalName = (self.isDivorced &&
-                                      [_overriddenFields containsObject:KEY_NAME]);
+    const BOOL hasLocalName = (self.isDivorced &&
+                               [_overriddenFields containsObject:KEY_NAME]);
+    // Every profile reload comes here, such as one for a font size change. Only a local name that
+    // differs from the one seen before is a rename. See issue 13329.
+    const BOOL isChangeToLocalName = (hasLocalName &&
+                                      ![NSObject object:nameFormat isEqualToObject:_appliedLocalNameFormat]);
+    DLog(@"profileNameDidChangeTo:%@ hasLocalName=%@ applied=%@", nameFormat, @(hasLocalName), _appliedLocalNameFormat);
+    [self noteLocalNameFormat:hasLocalName ? nameFormat : nil];
     const BOOL haveAutoNameFormatOverride = ([self.variablesScope valueForVariableName:iTermVariableKeySessionIconName] != nil ||
                                              [self.variablesScope valueForVariableName:iTermVariableKeySessionTriggerName] != nil);
     if (isChangeToLocalName || !haveAutoNameFormatOverride) {
@@ -7112,6 +7204,19 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     }
     DLog(@"%@: set prefs to address book entry:\n%@", self, aDict);
 
+    // If the font is changing, say so before anything else in the profile, such as a status bar,
+    // changes the layout. The tab remembers its layout from before the change so that switching
+    // back to this profile can restore it.
+    iTermFontTable *const fontTable = [iTermFontTable fontTableForProfile:aDict];
+    const CGFloat horizontalSpacing = [iTermProfilePreferences floatForKey:KEY_HORIZONTAL_SPACING inProfile:aDict];
+    const CGFloat verticalSpacing = [iTermProfilePreferences floatForKey:KEY_VERTICAL_SPACING inProfile:aDict];
+    if (![self fontTableIsCurrent:fontTable
+                horizontalSpacing:horizontalSpacing
+                  verticalSpacing:verticalSpacing]) {
+        [_delegate sessionWillChangeFontSize:self];
+        _fontChangeAnnounced = YES;
+    }
+
     // The new profile may have no name; the helper gives what -isEqualToString: gave for nil.
     if ([self isTmuxClient] && !iTermObjectIsEqualToString(_profile[KEY_NAME], aePrefs[KEY_NAME])) {
         _tmuxTitleOutOfSync = YES;
@@ -7286,9 +7391,10 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     // forces the badge to update
     _textview.badgeLabel = @"";
     [self updateBadgeLabel];
-    [self setFontTable:[iTermFontTable fontTableForProfile:aDict]
-     horizontalSpacing:[iTermProfilePreferences floatForKey:KEY_HORIZONTAL_SPACING inProfile:aDict]
-       verticalSpacing:[iTermProfilePreferences floatForKey:KEY_VERTICAL_SPACING inProfile:aDict]];
+    [self setFontTable:fontTable
+     horizontalSpacing:horizontalSpacing
+       verticalSpacing:verticalSpacing];
+    _fontChangeAnnounced = NO;
 
     NSDictionary *shortcutDictionary = [iTermProfilePreferences objectForKey:KEY_SESSION_HOTKEY inProfile:aDict];
     iTermShortcut *shortcut = [iTermShortcut shortcutWithDictionary:shortcutDictionary];
@@ -7741,9 +7847,25 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     _titleDirty = YES;
 }
 
+- (void)noteLocalNameFormat:(NSString *)nameFormat {
+    [_appliedLocalNameFormat autorelease];
+    _appliedLocalNameFormat = [nameFormat copy];
+}
+
+// For a session whose own name is already shown, or was before its variables were restored, so the
+// next reload is no rename. A restored session and a new split pane are such sessions.
+- (void)noteLocalNameIsShown {
+    if (self.isDivorced && [_overriddenFields containsObject:KEY_NAME]) {
+        [self noteLocalNameFormat:[iTermSubstitutedProfileName formatForName:self.profile[KEY_NAME]
+                                                                     profile:_profile]];
+    }
+}
+
 - (void)resetIconName {
     DLog(@"Reset icon name");
     [self.variablesScope setValue:nil forVariableNamed:iTermVariableKeySessionIconName];
+    // Show the session's own name again, if it has one, even over a trigger-set title.
+    [self noteLocalNameFormat:nil];
     [self profileNameDidChangeTo:self.profile[KEY_NAME]];
     [self resetSessionNameTitleComponents];
 }
@@ -8244,6 +8366,10 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         DLog(@"Document view went from nil to %@ so update layout", _wrapper);
         [_view updateLayout];
     }
+}
+
+- (id)unbridgedProfile {
+    return _profile;
 }
 
 - (Profile *)justProfile {
@@ -9214,9 +9340,9 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
     NSWindow *window = [[_delegate realParentWindow] window];
     DLog(@"Before:\n%@", [window.contentView iterm_recursiveDescription]);
     DLog(@"Window frame: %@", window);
-    if ([_textview.fontTable isEqual:newFontTable] &&
-        [_textview horizontalSpacing] == horizontalSpacing &&
-        [_textview verticalSpacing] == verticalSpacing) {
+    if ([self fontTableIsCurrent:newFontTable
+               horizontalSpacing:horizontalSpacing
+                 verticalSpacing:verticalSpacing]) {
         // There's an unfortunate problem that this is a band-aid over.
         // If you change some attribute of a profile that causes sessions to reload their profiles
         // with the kReloadAllProfiles notification, then each profile will call this in turn,
@@ -9227,6 +9353,11 @@ webViewConfiguration:(WKWebViewConfiguration *)webViewConfiguration
         return;
     }
     DLog(@"Line height was %f", [_textview lineHeight]);
+    if (_fontChangeAnnounced) {
+        _fontChangeAnnounced = NO;
+    } else {
+        [_delegate sessionWillChangeFontSize:self];
+    }
     [_textview setFontTable:newFontTable
           horizontalSpacing:horizontalSpacing
             verticalSpacing:verticalSpacing];
@@ -9396,7 +9527,10 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
 
 - (void)applicationWillTerminate:(NSNotification *)notification {
     // See comment where we observe this notification for why this is done.
-    [self tmuxDetach];
+    if (!self.isTmuxGateway) {
+        return;
+    }
+    [self applicationWillTerminateLeavingSessionsRunning:[[iTermController sharedInstance] shouldLeaveSessionsRunningOnQuit]];
 }
 
 - (void)applicationDidResignActive:(NSNotification *)notification {
@@ -9437,12 +9571,13 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
 }
 
 // Fires on orderOut/orderFront (e.g., a hotkey window being hidden or revealed), which do not go
-// through the miniaturize or tab-selection paths that normally poke the cadence controller.
+// through the miniaturize or tab-selection paths that normally poke the cadence controller. Also
+// called for NSWindowDidDeminiaturizeNotification.
 - (void)windowOcclusionStateDidChange:(NSNotification *)notification {
     if (notification.object != self.view.window) {
         return;
     }
-    DLog(@"windowOcclusionStateDidChange for %@", self);
+    DLog(@"%@ for %@", notification.name, self);
     [_cadenceController changeCadenceIfNeeded];
     if (self.view.window.occlusionState & NSWindowOcclusionStateVisible) {
         // Ensure the content is fresh the moment the window is revealed rather than waiting for
@@ -9821,6 +9956,8 @@ static NSString *const PTYSessionComposerPrefixUserDataKeyDetectedByTrigger = @"
     [_overriddenFields removeAllObjects];
     [_overriddenFields addObjectsFromArray:parent->_overriddenFields.allObjects];
     DLog(@"%@: Set overridden fields from %@: %@", self, parent, _overriddenFields);
+    // The parent's profile, with its name, was this session's before it was divorced.
+    [self noteLocalNameIsShown];
 
     [ProfileModel log:[NSString stringWithFormat:@"DIVORCE_INHERIT: session=%p currentGUID=%@ parentGUID=%@ inheritedOverriddenFields=%@ KEY_GUID_in_overriddenFields=%d originalProfileGUID=%@",
                        self,
@@ -10438,14 +10575,6 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
     return result;
 }
 
-- (NSData *)screenshotPNGData {
-    NSImage *image = [self terminalContentSnapshot];
-    if (!image) {
-        return nil;
-    }
-    return [iTermAnnotatedScreenshot pngDataFrom:image];
-}
-
 - (NSImage *)snapshotCenteredOn:(VT100GridAbsCoord)coord size:(NSSize)size {
     if (_screen.totalScrollbackOverflow > coord.y) {
         return nil;
@@ -10504,20 +10633,29 @@ extendResultsAcrossSoftBoundaries:(BOOL)extendResultsAcrossSoftBoundaries {
 
 #pragma mark iTermMetalGlueDelegate
 
+// The image the GPU renderer draws behind the text. A shared image (one for the whole window) is
+// drawn by the window's root view, which shows through wherever the GPU renderer leaves the
+// background translucent, so a tiled pane's GPU renderer must not draw it too (issue 13316). That
+// depends on the text being monochrome: subpixel antialiasing would need the image drawn in the GPU
+// renderer's own target, and the root view hides the shared image when text isn't monochrome.
+//
+// A floating pane is the exception. It covers the panes beneath it, which the root view's image
+// can't hide, so an opaque float draws its own slice of the shared image. A translucent float has a
+// blur underlay instead, and effectiveBackgroundImage is nil for it.
 - (iTermImageWrapper *)metalGlueBackgroundImage {
     if ([iTermPreferences perPaneBackgroundImage]) {
         return _backgroundImage;
-    } else {
-        return [self.delegate sessionBackgroundImage];
     }
+    ITAssertWithMessage(iTermTextIsMonochrome(),
+                        @"The window draws the shared background image only when text is monochrome");
+    if (self.floatingPane) {
+        return [self effectiveBackgroundImage];
+    }
+    return nil;
 }
 
 - (iTermBackgroundImageMode)metalGlueBackgroundImageMode {
-    if ([iTermPreferences perPaneBackgroundImage]) {
-        return _backgroundImageMode;
-    } else {
-        return [self.delegate sessionBackgroundImageMode];
-    }
+    return [self effectiveBackgroundImageMode];
 }
 
 - (CGFloat)metalGlueBackgroundImageBlend {
@@ -12351,9 +12489,12 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
     if (result && only) {
         if (possiblyTransientUnzoom) {
             DLog(@"Refresh the layout of window %d rather than fitting the window to a possibly transient unzoom", windowId);
+            // An adjustment asked for by an earlier layout change would measure this one. Another
+            // tab's adjustment in the same batch still measures every window, this one included.
+            [_tmuxController cancelWindowSizeAdjustmentForTab:tab];
             [_tmuxController refreshLayoutOfWindow:windowId];
         } else {
-            [_tmuxController adjustWindowSizeIfNeededForTabs:@[ tab ]];
+            [_tmuxController adjustWindowSizeIfNeededSoonForTab:tab];
         }
     }
     return result;
@@ -14489,6 +14630,7 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
             // knows whether a matching key-up is warranted.
             _injectedKeyEmittedPress = YES;
         }
+        [self watchForUnhandledOptionArrowInData:dataToSend];
         // Broadcast suppression during injection is enforced centrally in
         // -writeTask:encoding:forceEncoding:canBroadcast:reporting:.
         [self writeLatin1EncodedData:dataToSend broadcastAllowed:YES reporting:NO];
@@ -15046,14 +15188,14 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
                       viewRect.size.height / containerBounds.size.height);
 }
 
+// The rect a background image is fit, filled or tiled into. A shared image is drawn across the
+// window's content view by the root view's image view, and textViewRelativeFrame is a fraction of
+// the content view, so a float's slice of the image lines up with the window's copy around it.
 - (CGRect)textViewContainerRect {
     if ([iTermPreferences perPaneBackgroundImage]) {
         return self.view.frame;
     }
-    NSView *container = [self.delegate sessionContainerView:self];
-    return [self.view insetRect:container.bounds
-                        flipped:YES
-         includeBottomStatusBar:![iTermPreferences boolForKey:kPreferenceKeySeparateStatusBarsPerPane]];
+    return self.view.window.contentView.bounds;
 }
 
 // This includes the portion of the metal view that is obscured by the status bar or per-pane title bar.
@@ -15408,9 +15550,9 @@ typedef NS_ENUM(NSUInteger, PTYSessionTmuxReport) {
 
 - (BOOL)textViewIsMaximized {
     if ([_delegate sessionIsFloating:self]) {
-        // A float is maximized on its own, within the floats. A float shown over a maximized tiled
-        // pane is not.
-        return self.floatingPane.isMaximized;
+        // A float is maximized on its own, within the floats, or zoomed by tmux. A float shown over
+        // a maximized tiled pane is not.
+        return self.floatingPane.showsAsMaximized;
     }
     return [_delegate hasMaximizedPane];
 }
@@ -16588,26 +16730,32 @@ static NSUInteger PTYSessionMinimumTurdLength(PTYSessionTurdType turdType) {
 
 - (void)textViewNeedsDisplayInRect:(NSRect)rect {
     DLog(@"text view needs display in rect %@", NSStringFromRect(rect));
+    // An empty rect means the whole view. Only a whole-view request updates these, since they
+    // depend only on session-level state (porthole/annotation/nav-shortcut presence, useMetal,
+    // browser indicators) that a partial-rect invalidation can't change. Anything that does
+    // change that state funnels through the empty-rect path or calls these updaters directly
+    // (e.g. -textViewDidAddOrRemovePorthole). They are not drawing, so they are not delayed
+    // when the draw is.
     if (NSIsEmptyRect(rect)) {
-        [self requestRedraw];
+        [self updateWrapperAlphaForMetalEnabled:_view.useMetal];
+        if (self.isBrowserSession) {
+            [_textview configureIndicatorsHelperWithRightMargin:0];
+        }
+    }
+    // A hidden window (see iTermWindowVisibility) gets requests regardless of the update cadence
+    // (every cursor move from -screenCursorDidMoveToLine: lands here), and each one costs a legacy
+    // draw or a whole Metal frame. It can still be on screen in Mission Control, Dock thumbnails
+    // or a Space-switch slide, so its draws are capped at one a second rather than dropped.
+    if ([iTermWindowVisibility shouldCapRedrawsInWindow:self.view.window]) {
+        DLog(@"Capping redraw in hidden window for %@", self);
+        // The Companion stream watches lastRedrawRequestedAt to know when to send a frame, so it
+        // is updated now even though the draw waits.
+        _view.lastRedrawRequestedAt = [NSDate it_timeSinceBoot];
+        [_hiddenRedrawLimiter requestRedrawInRect:rect];
         return;
     }
-    // Skip -updateWrapperAlphaForMetalEnabled: and
-    // -configureIndicatorsHelperWithRightMargin: on the partial-rect path.
-    // Both depend only on session-level state (porthole/annotation/nav-shortcut
-    // presence, useMetal, browser indicators) — none of which a partial-rect
-    // invalidation can change. Anything that does change that state already
-    // funnels through the empty-rect / -requestRedraw path or calls those
-    // updaters directly (e.g. -textViewDidAddOrRemovePorthole).
-    [_view requestRedrawInRect:rect];
-}
-
-- (void)requestRedraw {
-    [_view requestRedraw];
-    [self updateWrapperAlphaForMetalEnabled:_view.useMetal];
-    if (self.isBrowserSession) {
-        [_textview configureIndicatorsHelperWithRightMargin:0];
-    }
+    // Draws now, with anything still waiting from when the window was hidden.
+    [_hiddenRedrawLimiter drawNowInRect:rect];
 }
 
 - (BOOL)textViewShouldDrawRect {
@@ -22205,9 +22353,12 @@ static const NSTimeInterval PTYSessionFocusReportBellSquelchTimeIntervalThreshol
     [_directoryTracker asyncCurrentLocalWorkingDirectoryWithCompletion:completion];
 }
 
-// POTENTIALLY SLOW - AVOID CALLING!
 - (NSString *)currentLocalWorkingDirectory {
     return _directoryTracker.currentLocalWorkingDirectory;
+}
+
+- (void)asyncLastLocalWorkingDirectory:(void (^)(NSString *pwd))completion {
+    [_directoryTracker asyncLastLocalWorkingDirectoryWithCompletion:completion];
 }
 
 - (void)screenLogWorkingDirectoryOnAbsoluteLine:(long long)absLine
@@ -23048,6 +23199,16 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
         return;
     }
     iTermConductor *previousConductor = _conductor.parent;
+    if (!previousConductor) {
+        // Jumps after an untrusted one won't be replayed, so they mustn't linger either: each
+        // later hook would take the next one's directory, which a remote host may have chosen.
+        const NSUInteger firstUntrusted = [_pendingJumps indexOfObjectPassingTest:^BOOL(iTermSSHReconnectionInfo *info, NSUInteger idx, BOOL *stop) {
+            return !info.argumentsTrusted;
+        }];
+        if (firstUntrusted != NSNotFound) {
+            [_pendingJumps removeObjectsInRange:NSMakeRange(firstUntrusted, _pendingJumps.count - firstUntrusted)];
+        }
+    }
     NSArray<iTermSSHReconnectionInfo *> *jumps = _pendingJumps;
     if (!previousConductor && jumps.count) {
         [_conductor startJumpingTo:jumps];
@@ -23103,10 +23264,8 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
     if (![_framerRecoveryRefusals shouldAcceptHookAsChildOfConductorAtDepth:parentDepth
                                                             clientUniqueID:uniqueID]) {
         RLog(@"Ignore a hook from an abandoned connection at parent depth %d", parentDepth);
-        // Undo what accepting the hook did: the token is spent and the shell's terminal
-        // state comes back.
-        const BOOL claimed = [[iTermSecretServer instance] claim:token];
-        DLog(@"Claimed refused hook token: %@", @(claimed));
+        // Undo what accepting the hook did: the shell's terminal state comes back.
+        [_localOriginSSHHookNonces removeObjectForKey:token];
         [_screen restoreSavedState:savedState];
         [_screen mutateAsynchronously:^(VT100Terminal *terminal, VT100ScreenMutableState *mutableState, id<VT100ScreenDelegate> delegate) {
             [terminal.parser forceUnhookDCSReturningSuccess:dcsID];
@@ -23122,7 +23281,11 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
                                                            clientUniqueID:uniqueIDCopy];
         }];
     }
-    const BOOL localOrigin = [[iTermSecretServer instance] claim:token];
+    // `token` is the nonce this session sent conductor.sh, which the terminal checked.
+    const iTermSecretClaim claim = (iTermSecretClaim)[_localOriginSSHHookNonces[token] integerValue];
+    [_localOriginSSHHookNonces removeObjectForKey:token];
+    // it2ssh ran here and this is the host it connected to, so it may have what is local.
+    const BOOL localOrigin = (claim != iTermSecretClaimInvalid);
 
     NSString *directory = nil;
     if (_sshState == iTermSSHStateProfile && !_conductor) {
@@ -23154,6 +23317,16 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
                              initialDirectory:directory
                  shouldInjectShellIntegration:shouldInjectShellIntegration
                                        parent:previousConductor];
+    // The host saw the secret and could pair it with other arguments, so they're trusted only
+    // if they're the ones it2ssh bound to it here.
+    _conductor.localOrigin = (claim == iTermSecretClaimClaimedWithBoundArguments);
+    // Probably an it2ssh from before binding, so the user can be told to update it.
+    _conductor.it2sshDidNotBindArguments = (claim == iTermSecretClaimClaimed);
+    if ([previousConductor takeJumpMatchingSSHArgs:sshargs boolArgs:boolArgs]) {
+        // Replaying a jump whose arguments were trusted, so this connection's may be replayed
+        // too: duplicating it doesn't ask again.
+        [_conductor userDidConfirmArguments];
+    }
     _shell.sshIntegrationActive = YES;
     // Only for a connection iTerm2 made itself, as with varsToSend, to a shell.
     NSString *cloneToken = (localOrigin && _conductor.launchesInteractiveShell) ? [self cloneTokenForConnectionWithDepth:_conductor.depth] : nil;
@@ -23330,6 +23503,14 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
     return count;
 }
 
+- (void)screenDidRefuseSSHIntegrationForLocalIt2ssh {
+    // An SSH profile's session waits for its first conductor with _sshState set. Once a
+    // connection has been made, any later it2ssh was typed by the user.
+    const BOOL launchedBySSHProfile = (_sshState == iTermSSHStateProfile && !_conductor);
+    DLog(@"Refused SSH Integration for local it2ssh; launched by SSH profile: %@", @(launchedBySSHProfile));
+    [self announceSSHIntegrationIsOffForIt2sshWithLaunchedBySSHProfile:launchedBySSHProfile];
+}
+
 - (void)screenWillBeginSSHIntegration {
     _connectingSSH = YES;
     [_queuedConnectingSSH release];
@@ -23337,12 +23518,27 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 }
 
 - (void)screenBeginSSHIntegrationWithToken:(NSString *)token
+                                     nonce:(NSString *)nonce
                                   uniqueID:(NSString *)uniqueID
                                  encodedBA:(NSString *)encodedBA
                                    sshArgs:(NSString *)sshArgs
                     injectShellIntegration:(BOOL)injectShellIntegration {
     // Used when conductor.sh hooks back with this uniqueID; see screenDidHookSSHConductor.
     [self rememberSSHIntegrationInjection:injectShellIntegration forUniqueID:uniqueID];
+    // The token, from the secret server, proves it2ssh ran on this Mac. It stays here: what
+    // conductor.sh repeats is the nonce.
+    if (token.length) {
+        NSString *arguments = [@[ uniqueID, encodedBA, sshArgs ] componentsJoinedByString:@" "];
+        const iTermSecretClaim claim = [[iTermSecretServer instance] claimSecret:token arguments:arguments];
+        if (claim != iTermSecretClaimInvalid) {
+            _localOriginSSHHookNonces[nonce] = @(claim);
+        }
+        if (claim == iTermSecretClaimClaimed) {
+            // An older it2ssh, a binding that didn't reach iTerm2 (as through tmux without
+            // passthrough), or a host that changed the arguments.
+            RLog(@"it2ssh’s token is valid, but its arguments weren’t bound to it here, so this connection won’t be reconnected from this Mac");
+        }
+    }
     NSURL *path = [[NSBundle bundleForClass:[PTYSession class]] URLForResource:@"conductor" withExtension:@"sh"];
     NSString *conductorSH = [NSString stringWithContentsOfURL:path encoding:NSUTF8StringEncoding error:nil];
     // Ensure it doesn't contain empty lines.
@@ -23350,13 +23546,11 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 
     NSString *message = [NSString stringWithFormat:@"%@main %@ %@ %@ %@",
                          conductorSH,
-                         token.length ? [token base64EncodedWithEncoding:NSUTF8StringEncoding] : @"bm9uZQ==",
+                         [nonce base64EncodedWithEncoding:NSUTF8StringEncoding],
                          [uniqueID base64EncodedWithEncoding:NSUTF8StringEncoding],
                          [encodedBA base64EncodedWithEncoding:NSUTF8StringEncoding],
                          [sshArgs base64EncodedWithEncoding:NSUTF8StringEncoding]];
-    [self writeTaskNoBroadcast:[@"\x03\n-- BEGIN CONDUCTOR --\n" stringByAppendingString:[[message base64EncodedWithEncoding:NSUTF8StringEncoding] chunkedWithLineLength:80 separator:@"\n"]]];
-    // Terminate with an esc on its own line.
-    [self writeTaskNoBroadcast:@"\n\e\n"];
+    [self writeTaskNoBroadcast:[iTermConductor conductorTransferForMessage:message]];
 }
 
 - (NSString *)screenSSHLocation {
@@ -23364,23 +23558,17 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 }
 
 - (BOOL)screenBeginFramerRecovery:(int)parentDepth {
+    // The user's approval is for this attempt only, whatever becomes of it.
+    const BOOL approvedWithoutConductor = _framerRecoveryWithoutConductorApproved;
+    _framerRecoveryWithoutConductorApproved = NO;
     if ([_framerRecoveryRefusals isRefusedForChildrenOfConductorAtDepth:parentDepth]) {
         // The terminal executed an abandoned connection's framer output before it learned
         // of the abandonment. Recovering would type into the shell that owns the tty.
         RLog(@"Refuse framer recovery for a child of depth %d of an abandoned connection", parentDepth);
         return NO;
     }
-    const BOOL adoptedAsOrphan = _adoptedAsOrphanWithoutFramerRecoveryCheck;
-    _adoptedAsOrphanWithoutFramerRecoveryCheck = NO;
-    if (adoptedAsOrphan &&
-        !_conductor &&
-        ![[iTermSSHClientProcessLocator sharedInstance] hasSSHClientAmongDescendantsOf:_shell.pid]) {
-        // iTerm2 was killed before it saved any state, so it adopted this job as an orphan
-        // and knows of no connection, and nothing in the job runs ssh. This is unread output
-        // from a connection whose ssh died while iTerm2 was down. Recovering would type
-        // base64 “recover” into the shell that owns the tty (F-970).
-        RLog(@"Framer output arrived in an adopted orphan job without an ssh client. Refuse framer recovery.");
-        [self refuseFramerRecoveryForConnectionWhoseSSHEnded:@[]];
+    if (![self mayBeginFramerRecoveryForChildOfConductorAtDepth:parentDepth
+                                    approvedWithoutConductor:approvedWithoutConductor]) {
         return NO;
     }
     // Preserve the it2 proxy state (nonce/socket/authorization) of the conductor being
@@ -23396,6 +23584,9 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
     // persist:false, so this does not touch it2Authorized and is safe before adopt (which
     // carries any decided grant); an undecided prompt re-appears on the next command.
     [recovering resolveIT2AuthorizationFailClosed];
+    // Whether the outermost connection's it2ssh ran here, which what the framer reports in
+    // recovery can't say.
+    iTermConductor *outermostToRecover = parentDepth < 0 ? [[[self outermostConductor] retain] autorelease] : nil;
     if (parentDepth < 0) {
         // How deep the connection was: its innermost framing conductor, or the depth a recovery
         // already under way is bringing it back to.
@@ -23422,6 +23613,9 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
                  shouldInjectShellIntegration:NO
                                        parent:previousConductor];
     [_conductor adoptIT2RecoveryStateFrom:recovering];
+    if (outermostToRecover) {
+        [_conductor rememberLocalOriginOf:outermostToRecover];
+    }
     [self updateVariablesFromConductor];
     _conductor.delegate = self;
     [_conductor startRecovery];
@@ -23455,6 +23649,128 @@ static NSString *PTYSessionClipboardAccessDeniedNotice(NSString *path) {
 - (void)screenDidResynchronizeSSH {
     [_conductor didResynchronize];
     [self continueNestedFramerRecovery];
+}
+
+// Recovery types into the session and then believes what answers, and printed text can ask for
+// it. So it may only bring back a framer this session knows to be running: the one in the
+// conductor at parentDepth + 1, the outermost being at depth 0. Where no conductor frames, what
+// owns the tty is a shell (on this Mac, or on a host where conductor.sh ran a command or the
+// login shell instead of the framer), and that shell would read the recovery request. A session
+// with no connection at all may recover only when the user agrees, and is asked only where an
+// it2ssh may run without the session knowing (mayHaveSSHIntegrationUnknownToThisSession): a
+// restored session has its conductor back from the arrangement.
+//
+// A refusal is also given to the terminal, so the rest of that framer output is drawn without
+// asking again. Only a new connection's hook lifts it, and only a new connection can start a
+// framer where there was none.
+- (BOOL)mayBeginFramerRecoveryForChildOfConductorAtDepth:(int)parentDepth
+                                approvedWithoutConductor:(BOOL)approvedWithoutConductor {
+    if (!_conductor) {
+        if (approvedWithoutConductor) {
+            RLog(@"Begin framer recovery in a session with no conductor, as the user agreed");
+            return YES;
+        }
+        if (_offeringFramerRecoveryWithoutConductor) {
+            // Already asking. Don't look for an ssh client again for each token meanwhile.
+            return NO;
+        }
+        RLog(@"Refuse framer recovery in a session with no conductor");
+        if (self.mayHaveSSHIntegrationUnknownToThisSession) {
+            // The user may yet agree, so this framer output must keep asking.
+            [self offerFramerRecoveryWithoutConductor];
+        } else {
+            [self refuseFramerRecoveryAtDepth:parentDepth abandonedClientUniqueIDs:@[]];
+        }
+        return NO;
+    }
+    if (self.isRecoveringNestedSSHConnection && _framerRecoveryTargetDepth > parentDepth) {
+        // Bringing back a connection as deep as it was, one depth at a time.
+        return YES;
+    }
+    if (![self hasFramingConductorAtDepth:parentDepth + 1]) {
+        RLog(@"Refuse framer recovery for a child of depth %d: no framer there. The innermost conductor has depth %d.",
+             parentDepth, _conductor.depth);
+        [self refuseFramerRecoveryAtDepth:parentDepth abandonedClientUniqueIDs:@[]];
+        return NO;
+    }
+    return YES;
+}
+
+- (BOOL)hasFramingConductorAtDepth:(int)depth {
+    for (iTermConductor *conductor = _conductor; conductor; conductor = conductor.parent) {
+        // A recovery in progress may start over.
+        if (conductor.depth == depth && (conductor.framing || conductor.isRecovering)) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+- (void)offerFramerRecoveryWithoutConductor {
+    if (_offeringFramerRecoveryWithoutConductor) {
+        return;
+    }
+    _offeringFramerRecoveryWithoutConductor = YES;
+    __weak __typeof(self) weakSelf = self;
+    // Not here: this runs while the token executor waits for an answer.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [weakSelf askToBeginFramerRecoveryWithoutConductor];
+    });
+}
+
+// A tmux pane gets a new session when tmux attaches, and an adopted orphaned job brings nothing
+// saved with it, so an it2ssh may be running in either without this session knowing.
+- (BOOL)mayHaveSSHIntegrationUnknownToThisSession {
+    if (self.isTmuxClient) {
+        return YES;
+    }
+    return _adoptedOrphanedJob && [self jobHasSSHClient];
+}
+
+- (BOOL)jobHasSSHClient {
+    return _shell.pid > 0 && [[iTermSSHClientProcessLocator sharedInstance] hasSSHClientAmongDescendantsOf:_shell.pid];
+}
+
+- (void)askToBeginFramerRecoveryWithoutConductor {
+    iTermResumeSSHIntegrationChoice choice;
+    if (self.isTmuxClient) {
+        choice = [self userAgreesToResumeSSHIntegrationInTmuxPane] ? iTermResumeSSHIntegrationChoiceResume : iTermResumeSSHIntegrationChoiceDontResume;
+    } else {
+        choice = [self userChoiceToResumeSSHIntegrationInAdoptedJob];
+    }
+    _offeringFramerRecoveryWithoutConductor = NO;
+    if (_exited || _conductor) {
+        return;
+    }
+    if (choice != iTermResumeSSHIntegrationChoiceResume) {
+        RLog(@"The user declined to resume ssh integration in a session with no conductor. End it: %@",
+             @(choice == iTermResumeSSHIntegrationChoiceEndConnection));
+        // Until a connection hooks, so that its output doesn't ask again.
+        [self refuseFramerRecoveryForConnectionWhoseSSHEnded:@[]];
+        if (choice == iTermResumeSSHIntegrationChoiceEndConnection) {
+            [self endSSHClientProcesses];
+        }
+        return;
+    }
+    _framerRecoveryWithoutConductorApproved = YES;
+    __weak __typeof(self) weakSelf = self;
+    [_screen mutateAsynchronously:^(VT100Terminal *terminal,
+                                    VT100ScreenMutableState *mutableState,
+                                    id<VT100ScreenDelegate> delegate) {
+        if (terminal.framerRecoveryMode == VT100TerminalFramerRecoveryModeNone) {
+            // Begins on the main thread, which takes the approval.
+            [mutableState terminalBeginFramerRecoveryForChildOfConductorAtDepth:-1];
+            return;
+        }
+        // The approval is for this recovery only, so it mustn't wait for later output.
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [weakSelf forgetFramerRecoveryWithoutConductorApproval];
+        });
+    }];
+}
+
+- (void)forgetFramerRecoveryWithoutConductorApproval {
+    _framerRecoveryWithoutConductorApproved = NO;
 }
 
 #pragma mark - Nested framer recovery
@@ -25450,9 +25766,12 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
     // isVisible distinguishes windows that were ordered out (e.g., a hidden hotkey window) from
     // on-screen windows. Without it, a hidden hotkey window with a non-idle session redraws at
     // the full active cadence forever. See the offscreen predicate in -shouldAlert for precedent.
+    // The occlusion state also catches windows that are fully covered or on another Space, which
+    // are still isVisible; see iTermWindowVisibility. -windowOcclusionStateDidChange:
+    // re-evaluates the cadence and redraws when the window is revealed.
     state.visible = ([_delegate sessionBelongsToVisibleTab] &&
-                     self.view.window.isVisible &&
-                     !self.view.window.isMiniaturized);
+                     [iTermWindowVisibility windowShowsContent:self.view.window]);
+    state.streaming = self.isStreamingToCompanion;
 
     if (self.useMetal) {
         if ([iTermPreferences maximizeThroughput] &&
@@ -26046,6 +26365,17 @@ resolveSymlinksInDirectory:(NSString *)directory
    didChangeLocalDirectory:(NSString *)directory {
     if (directory) {
         _localFileChecker.workingDirectory = directory;
+    }
+}
+
+- (void)directoryTrackerDidLearnLocalDirectory:(iTermSessionDirectoryTracker *)tracker {
+    // State may have been saved without this session's directory. A buried session is saved
+    // with the app's state rather than a window's.
+    NSWindowController<iTermWindowController> *window = [_delegate realParentWindow];
+    if (window) {
+        [window invalidateRestorableState];
+    } else if ([[[iTermBuriedSessions sharedInstance] buriedSessions] containsObject:self]) {
+        [NSApp invalidateRestorableState];
     }
 }
 
@@ -27307,7 +27637,7 @@ static NSError *PTYSessionBrowserEvalJSError(NSInteger code, NSString *message) 
 
 - (void)setNameWithCompletion:(void (^)(id, NSError *))completion
                          name:(NSString *)name  {
-    [self setSessionSpecificProfileValues:@{ KEY_NAME: name ?: @""}];
+    [self setLocalName:name];
     completion(nil, nil);
 }
 
@@ -28687,7 +29017,7 @@ getOptionKeyBehaviorLeft:(iTermOptionKeyBehavior *)left
 
 - (void)toggleBufferInput {
     _buffering = !_buffering;
-    [self requestRedraw];
+    [_textview requestDelegateRedraw];
     if (!_screen.sendingIsBlocked && !_buffering) {
         [self sendDataQueue];
     }
@@ -29562,12 +29892,7 @@ static NSString *IT2AuthorizationAnnouncementIdentifier(NSString *guid) {
 }
 
 - (void)postProgramStatusNotificationWithDescription:(NSString *)description {
-    [[iTermNotificationController sharedInstance]
-        notify:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.SessionNameNotificationTitle", nil, [NSBundle mainBundle], @"Session \u201c%@\u201d", @"Notification title naming a session; placeholder is the session name"), [[self name] removingHTMLFromTabTitleIfNeeded]]
-        withDescription:description
-        windowIndex:[self screenWindowIndex]
-        tabIndex:[self screenTabIndex]
-        viewIndex:[self screenViewIndex]];
+    [self postStatusNotificationWithDescription:description];
 }
 
 - (void)screenReportProgramStatusReports:(NSArray<iTermProgramStatusReport *> *)reports {
@@ -29632,12 +29957,7 @@ static NSString *IT2AuthorizationAnnouncementIdentifier(NSString *guid) {
     if (![[iTermStatusPrioritySettings shared] shouldNotifyFor:newStatusText]) {
         return;
     }
-    [[iTermNotificationController sharedInstance]
-        notify:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.SessionNameNotificationTitle", nil, [NSBundle mainBundle], @"Session \u201c%@\u201d", @"Notification title naming a session; placeholder is the session name"), [[self name] removingHTMLFromTabTitleIfNeeded]]
-        withDescription:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.StatusChangedDescription", nil, [NSBundle mainBundle], @"Status changed to \u201c%@\u201d", @"Notification description reporting a status change; placeholder is the new status"), newStatusText]
-        windowIndex:[self screenWindowIndex]
-        tabIndex:[self screenTabIndex]
-        viewIndex:[self screenViewIndex]];
+    [self postStatusNotificationWithDescription:[NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"PTYSession.StatusChangedDescription", nil, [NSBundle mainBundle], @"Status changed to \u201c%@\u201d", @"Notification description reporting a status change; placeholder is the new status"), newStatusText]];
 }
 
 - (void)clearTabStatus {

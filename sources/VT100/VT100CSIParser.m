@@ -187,6 +187,9 @@ static BOOL ParseCSIParameters(iTermParserContext *context,
     // that parameter, so when it was discarded for lack of room they must be discarded too:
     // attaching them to the last parameter that did fit would change its meaning.
     BOOL lastParameterStored = NO;
+    // Whether digits were read since the last colon. Two colons in a row (as in the ITU T.416
+    // form 38:2::r:g:b, with the color space left out) mean an empty subparameter.
+    BOOL readSubparameterDigits = NO;
     unsigned char c;
     while (iTermParserTryPeek(context, &c) && c >= 0x30 && c <= 0x3f) {
         switch (c) {
@@ -212,7 +215,7 @@ static BOOL ParseCSIParameters(iTermParserContext *context,
                     }
                 }
 
-                if (isSub && param->count > 0 && lastParameterStored) {
+                if (isSub) {
                     // This implementation is not really well aligned with the spec. In ECMA-48
                     // section 5.4, the format of a CSI code is described. The parameter string,
                     // which follows CSI, is a semicolon-delimited list of parameter substrings
@@ -221,11 +224,15 @@ static BOOL ParseCSIParameters(iTermParserContext *context,
                     // colon (if any) as the parameter, and parts after the first colon as
                     // sub-parameters. That doesn't really make sense if a parameter string
                     // starts with a colon, which is allowed but not defined in the spec.
-                    // Since that never should happen in practice, we'll just ignore a parameter
-                    // string that starts with a colon.
-                    const int paramNum = param->count - 1;
-                    assert(paramNum >= 0 && paramNum < VT100CSIPARAM_MAX);
-                    iTermParserAddCSISubparameter(param, paramNum, n);
+                    // Since that never should happen in practice, such a parameter is left
+                    // blank and its subparameters are ignored (see the ':' case). They are also
+                    // dropped when their parameter was discarded for lack of room.
+                    readSubparameterDigits = YES;
+                    if (param->count > 0 && lastParameterStored) {
+                        const int paramNum = param->count - 1;
+                        assert(paramNum >= 0 && paramNum < VT100CSIPARAM_MAX);
+                        iTermParserAddCSISubparameter(param, paramNum, n);
+                    }
                 } else if (param->count < VT100CSIPARAM_MAX) {
                     param->p[param->count] = n;
                     // increment the parameter count
@@ -288,7 +295,21 @@ static BOOL ParseCSIParameters(iTermParserContext *context,
                 //   http://uobikiemukot.github.io/yaft/glyph_width_report.html
                 //
                 // In this usage, ":" are certainly treated as sub-parameter separators.
+                if (!readNumericParameter) {
+                    // A parameter substring that starts with a colon, at the start or right
+                    // after a semicolon. Open a blank parameter so the subparameters don't attach
+                    // to the previous one, and ignore them.
+                    if (param->count < VT100CSIPARAM_MAX) {
+                        param->count++;
+                    }
+                    lastParameterStored = NO;
+                    readNumericParameter = YES;
+                } else if (isSub && !readSubparameterDigits && param->count > 0 && lastParameterStored) {
+                    // An empty subparameter between two colons.
+                    iTermParserAddCSISubparameter(param, param->count - 1, -1);
+                }
                 isSub = YES;
+                readSubparameterDigits = NO;
                 if (!AdvanceAndEatControlChars(context, support8BitControlCharacters, incidentals)) {
                     return NO;
                 }

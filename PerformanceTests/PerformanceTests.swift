@@ -208,8 +208,12 @@ class FakeSession: NSObject {
     func screenWillBeginSSHIntegration() {
 
     }
+
+    func screenDidRefuseSSHIntegrationForLocalIt2ssh() {
+
+    }
     
-    func screenBeginSSHIntegration(withToken token: String, uniqueID: String, encodedBA: String, sshArgs: String,
+    func screenBeginSSHIntegration(withToken token: String, nonce: String, uniqueID: String, encodedBA: String, sshArgs: String,
                                    injectShellIntegration: Bool) {
 
     }

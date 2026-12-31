@@ -124,6 +124,22 @@ NS_ASSUME_NONNULL_BEGIN
                                                                 paddedTo:(int)paddedSize
                                                           eligibleForDWC:(BOOL)eligibleForDWC;
 
+// When deriveLineAttribute is NO, the metadata's line attribute is not derived from the external
+// attributes, which costs time proportional to the attributes of the whole raw line.
+- (nullable ScreenCharArray *)screenCharArrayForWrappedLineWithWrapWidth:(int)width
+                                                                 lineNum:(int)lineNum
+                                                                paddedTo:(int)paddedSize
+                                                          eligibleForDWC:(BOOL)eligibleForDWC
+                                                     deriveLineAttribute:(BOOL)deriveLineAttribute;
+
+// Calls block with the EOL and length of each wrapped line from lineNum to the end of the block, in
+// order, as -screenCharArrayForWrappedLineWithWrapWidth:lineNum:paddedTo:-1 eligibleForDWC:NO would
+// give them, but finds only the first one from the start of the block. Returns NO if the block set
+// *stop.
+- (BOOL)enumerateEOLsOfWrappedLinesFrom:(int)lineNum
+                                  width:(int)width
+                                  block:(void (^ NS_NOESCAPE)(int eol, int length, BOOL *stop))block;
+
 - (nullable ScreenCharArray *)rawLineAtWrappedLineOffset:(int)lineNum width:(int)width;
 - (nullable NSNumber *)rawLineNumberAtWrappedLineOffset:(int)lineNum width:(int)width;
 

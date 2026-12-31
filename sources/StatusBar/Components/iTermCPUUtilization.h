@@ -10,19 +10,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-typedef void (^iTermCPUUtilizationObserver)(double);
-
-@interface iTermCPUUtilization : NSObject
-@property (nullable, nonatomic, readonly) NSArray<NSNumber *> *samples;
-@property (nonatomic, strong) iTermPublisher<NSNumber *> *publisher;
-
-+ (nullable instancetype)instanceForSessionID:(nullable NSString *)sessionID;
-+ (void)setInstance:(nullable iTermCPUUtilization *)instance
-       forSessionID:(NSString *)sessionID;
-- (instancetype)initWithPublisher:(iTermPublisher<NSNumber *> *)publisher;
-- (void)addSubscriber:(id)subscriber block:(iTermCPUUtilizationObserver)block;
-@end
-
 @interface iTermLocalCPUUtilizationPublisher: iTermPublisher<NSNumber *>
 + (instancetype)sharedInstance;
 @end

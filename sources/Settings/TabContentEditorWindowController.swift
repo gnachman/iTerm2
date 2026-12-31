@@ -413,6 +413,9 @@ final class TabContentEditorWindowController: NSWindowController {
             String(localized: "TabContentEditor.FormatHTML",
                    defaultValue: "HTML",
                    comment: "Format menu item: a tab content line’s text is lightweight HTML, which can make parts bold, italic, underlined, or colored"),
+            String(localized: "TabContentEditor.FormatTabTitles",
+                   defaultValue: "Same as Tab Titles",
+                   comment: "Format menu item: a tab content line’s text is read as plain text or HTML the way the HTML titles setting under Settings > Appearance > Tabs says"),
         ])
         formatPopup.target = self
         formatPopup.action = #selector(formatDidChange(_:))
@@ -639,7 +642,7 @@ final class TabContentEditorWindowController: NSWindowController {
         // Text that wraps is always cut off at its end.
         truncationPopup.isEnabled = line.slot.maximumLines == 1
         collapseCheckbox.state = line.style.collapsesWhenEmpty ? .on : .off
-        formatPopup.selectItem(at: line.style.html ? 1 : 0)
+        formatPopup.selectItem(at: TabContentMarkup.allCases.firstIndex(of: line.style.markup) ?? 0)
         resetButton.isEnabled = model.isCustomized(at: index)
     }
 
@@ -711,7 +714,7 @@ final class TabContentEditorWindowController: NSWindowController {
                            lineBreakMode: line.style.truncation.lineBreakMode,
                            collapsesWhenEmpty: line.style.collapsesWhenEmpty,
                            maximumLines: slot.maximumLines,
-                           html: line.style.html,
+                           htmlMode: line.style.markup.htmlMode(tabTitles: iTermPreferences.tabTitleHTMLMode),
                            spacingAfter: TabContentSlot.spacingAfter(identifier: line.slot.identifier))
         }
         let height = TabContentSettings.requiredHeight(layout: model.layout,
@@ -924,7 +927,11 @@ final class TabContentEditorWindowController: NSWindowController {
         guard let index = selectedIndex else {
             return
         }
-        model.setHTML(sender.indexOfSelectedItem == 1, at: index)
+        let markups = TabContentMarkup.allCases
+        guard markups.indices.contains(sender.indexOfSelectedItem) else {
+            return
+        }
+        model.setMarkup(markups[sender.indexOfSelectedItem], at: index)
         updateEditor()
     }
 

@@ -157,7 +157,7 @@ typedef struct {
     BOOL hyperlinks;         // "H"
     BOOL notifications;      // "No"
     BOOL sixel;              // "Sx"
-    BOOL file;               // "F"
+    BOOL file;               // "Fi"
     BOOL progressIndicator;  // "P"
 } VT100Capabilities;
 

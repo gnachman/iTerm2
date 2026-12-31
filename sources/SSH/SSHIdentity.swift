@@ -75,11 +75,24 @@ public class SSHIdentity: NSObject, Codable {
         /// ssh arguments that reach this host again. They name the host as typed, not the
         /// resolved hostname, so ssh applies that host's config block again (IdentityFile,
         /// host key checking and so on, which hosts written by Lima and the like rely on).
+        /// The host and user come from what conductor.sh reported, so each word is quoted for
+        /// the shell that runs the command, and -- keeps a host that begins with - from being
+        /// read as an option (ANT-2026-8TEA19M4).
         var commandLine: String {
-            let parts = [username.map { "-l \($0)" },
-                         port == 22 ? nil : "-p \(port)",
-                         host.isEmpty ? hostname : host].compactMap { $0 }
-            return parts.joined(separator: " ")
+            let target = host.isEmpty ? hostname : host
+            guard !target.isEmpty else {
+                // Nothing to reach, so Split Pane falls back to the profile's command.
+                return ""
+            }
+            var words = [String]()
+            if let username {
+                words += ["-l", username]
+            }
+            if port != 22 {
+                words += ["-p", String(port)]
+            }
+            words += ["--", target]
+            return SSHHookArguments.quote(words: words)
         }
     }
     private let state: State

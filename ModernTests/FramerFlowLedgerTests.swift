@@ -47,7 +47,7 @@ final class FramerFlowLedgerTests: XCTestCase {
             mutableState.flowLedger = ledger
         })
         ledger.activate {}
-        harness.send(Array("\u{1b}P2000p0 boolargs -\n".utf8))
+        harness.send(Array(harness.screen.sshHookForTesting("boolargs -").utf8))
         harness.send(osc134("%output a 100 -1 0 123456 1") + Array("hello".utf8) + osc134("%end a"))
         harness.send(osc134("%output b 100 -1 0") + Array("old".utf8) + osc134("%end b"))
         harness.sync()
@@ -64,7 +64,7 @@ final class FramerFlowLedgerTests: XCTestCase {
             mutableState.flowLedger = ledger
         })
         ledger.activate {}
-        harness.send(Array("\u{1b}P2000p0 boolargs -\n".utf8))
+        harness.send(Array(harness.screen.sshHookForTesting("boolargs -").utf8))
         harness.send(osc134("%output a 77 3 0 555 1") + Array("pane!".utf8) + osc134("%end a"))
         harness.sync()
         XCTAssertEqual(ledger.takeEvents(), [.arrived(time: 7, flow: 77, sendMilliseconds: 555, bytes: 5, flags: 1)])
@@ -78,7 +78,7 @@ final class FramerFlowLedgerTests: XCTestCase {
             mutableState.flowLedger = ledger
         })
         ledger.activate {}
-        harness.send(Array("\u{1b}P2000p0 boolargs -\n".utf8))
+        harness.send(Array(harness.screen.sshHookForTesting("boolargs -").utf8))
         harness.send(osc134("%it2 c1 data aGVsbG8= 99 1"))
         harness.send(osc134("%it2 c1 data aGVsbG8="))
         harness.sync()
@@ -302,8 +302,8 @@ final class ConductorFlowLedgerTests: XCTestCase {
         })
         ledger.activate(depth: 0) {}
         ledger.activate(depth: 1) {}
-        let hook = Array("\u{1b}P2000p0 boolargs -\n".utf8)
-        let inner = hook + osc134("%output in 200 -1 1 5000 1") + Array("hello".utf8) + osc134("%end in")
+        let hook = Array(harness.screen.sshHookForTesting("boolargs -").utf8)
+        let inner = Array(harness.screen.sshHookForTesting("boolargs -").utf8) + osc134("%output in 200 -1 1 5000 1") + Array("hello".utf8) + osc134("%end in")
         harness.send(hook)
         harness.send(osc134("%output out 100 -1 0 9000 1") + inner + osc134("%end out"))
         harness.sync()
@@ -326,8 +326,8 @@ final class ConductorFlowLedgerTests: XCTestCase {
         })
         ledger.activate(depth: 0) {}
         ledger.activate(depth: 1) {}
-        let hook = Array("\u{1b}P2000p0 boolargs -\n".utf8)
-        let inner = hook + osc134("%output in 200 -1 1 5000 1") + Array("once".utf8) + osc134("%end in")
+        let hook = Array(harness.screen.sshHookForTesting("boolargs -").utf8)
+        let inner = Array(harness.screen.sshHookForTesting("boolargs -").utf8) + osc134("%output in 200 -1 1 5000 1") + Array("once".utf8) + osc134("%end in")
         harness.send(hook)
         harness.send(osc134("%output out 100 -1 0 9000 1") + inner + osc134("%end out"))
         harness.sync()
@@ -343,8 +343,8 @@ final class ConductorFlowLedgerTests: XCTestCase {
             mutableState.flowLedger = ledger
         })
         ledger.activate(depth: 0) {}
-        let hook = Array("\u{1b}P2000p0 boolargs -\n".utf8)
-        let inner = hook + osc134("%output in 200 -1 1 5000 1") + Array("solo".utf8) + osc134("%end in")
+        let hook = Array(harness.screen.sshHookForTesting("boolargs -").utf8)
+        let inner = Array(harness.screen.sshHookForTesting("boolargs -").utf8) + osc134("%output in 200 -1 1 5000 1") + Array("solo".utf8) + osc134("%end in")
         harness.send(hook)
         harness.send(osc134("%output out 100 -1 0 9000 1") + inner + osc134("%end out"))
         harness.sync()
@@ -364,8 +364,8 @@ final class ConductorFlowLedgerTests: XCTestCase {
         })
         ledger.activate(depth: 0) {}
         ledger.activate(depth: 1) {}
-        let hook = Array("\u{1b}P2000p0 boolargs -\n".utf8)
-        let inner = hook + osc134("%output in 777 3 1 5000 1") + Array("pane".utf8) + osc134("%end in")
+        let hook = Array(harness.screen.sshHookForTesting("boolargs -").utf8)
+        let inner = Array(harness.screen.sshHookForTesting("boolargs -").utf8) + osc134("%output in 777 3 1 5000 1") + Array("pane".utf8) + osc134("%end in")
         harness.send(hook)
         harness.send(osc134("%output out 100 -1 0 9000 1") + inner + osc134("%end out"))
         harness.sync()

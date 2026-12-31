@@ -31,7 +31,9 @@ How this script applies it:
   "Current week (all models): NN% used · resets <date>" is read, which
   since 2026-12-11 may carry " · day N of 7" (N from 1 to 7) before the
   reset; that part is skipped and N is not used. Lines for
-  single models (Fable, Sonnet) and the session line are ignored.
+  single models (Fable, Sonnet) and the session line are ignored. When
+  no such line is present, the interactive screen's three-line form is
+  read instead (see --run below).
 - The printed reset is the next reset. The previous reset is 168 hours
   (one week) earlier, as an absolute instant, so a daylight saving change
   in the week moves its wall-clock time and nothing else.
@@ -60,7 +62,7 @@ How this script applies it:
   status 2, never ignored and never read as "no ceiling". nightly_start.sh
   sets it from NIGHTLY_USAGE_CEILING; a session never sets or changes it.
 - SIGTERM, SIGINT or SIGHUP during --run kills the `claude /usage` process
-  group at once and exits 2.
+  group at once, waits a bounded time for it, and exits 2.
 
 Exit status: 0 = may start another agent; 1 = at or over the ceiling;
 2 = could not determine.
@@ -74,17 +76,61 @@ Testing and replay:
     --tz America/Los_Angeles   the local zone (default: TZ, else /etc/localtime)
 
 --run starts `claude /usage` itself, with ANTHROPIC_API_KEY removed from its
-environment as the owner's shell does, stdin closed, in its own process
-group, and kills that group if it has not finished within the timeout.
+environment as the owner's shell does, in its own session and process
+group, on a pseudo-terminal of 60 rows by 120 columns with TERM set to
+xterm-256color. Since 2026-12-29 the command no longer finishes when it is
+not on a terminal: it fetches the usage and then scans every local session
+without end, printing nothing. On a terminal it draws an interactive
+screen at once, in which the "all models" figures are three screen lines:
+
+    Current week (all models)
+    ██████                  ┃                          12% used
+    Resets Jan 2, 2027 at 12pm (America/Los_Angeles) · day 4 of 7
+
+Claude Code draws this screen with one of two renderers, a fullscreen
+one (on the alternate screen) and a classic one that places each word by
+column; both are read. The script reads the terminal as the screen
+arrives and turns it into plain lines (clean_terminal). Only output up to
+the last line end (a carriage return or newline) or the end of a
+synchronized frame (CSI ?2026l) is cleaned and read, so that a line cut
+by a read, such as a reset time without its zone, is never taken for a
+whole one; each completed piece is cleaned once, and parse_usage is tried
+only when a piece mentions the figures or an error. Reading stops as soon
+as parse_usage reads a usage, or the output reports an error (which
+parse_usage would refuse whatever came after), or the command closes the
+terminal, or at the timeout.
+
+On the screen, the heading line must read exactly "Current week (all
+models)". Within the SCREEN_BLOCK_LINES lines after it, the first line that
+holds "N% used" gives the percent, and after that line the first line that
+begins with "Resets" gives the reset time, whose " · day N of 7" is
+skipped; a Resets line before the percent line is not used. Another
+"Current week" heading ends the search, so blocks for single models, such
+as "Current week (Fable)", are ignored. The one-line form above is still
+read first, so text piped in or given with --file reads as before.
+
+The script then closes its side of the terminal, kills the process group
+with SIGKILL and waits at most REAP_SECONDS for it to be reaped, and goes
+on without it if it lingers: killed claude processes have been seen to
+stay in the exiting state for hours, and no wait after a kill is
+unbounded. A command that closes the terminal and exits with a non-zero
+status is an error; one that exits with status 0, or is killed, without a
+readable usage gives the parse error. SIGTERM, SIGINT and SIGHUP kill the
+process group at once, in the signal handler itself, and exit 2.
 """
 
 import argparse
 import datetime as dt
+import fcntl
 import os
 import re
+import select
 import signal
+import struct
 import subprocess
 import sys
+import termios
+import time
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 EXIT_PERMITTED = 0
@@ -102,6 +148,48 @@ MONTHS = {name: i + 1 for i, name in enumerate(
      'jul', 'aug', 'sep', 'oct', 'nov', 'dec'])}
 
 ANSI_RE = re.compile(r'\x1b\[[0-9;?]*[A-Za-z]')
+
+# The pseudo-terminal --run reads from: its window size, and the longest
+# that a killed `claude /usage` is waited for before it is left behind.
+PTY_ROWS = 60
+PTY_COLUMNS = 120
+REAP_SECONDS = 3.0
+# More terminal output than this without a readable usage is an error,
+# so that a command that keeps drawing cannot fill memory.
+MAX_OUTPUT_BYTES = 4 * 1024 * 1024
+
+# Terminal control sequences in the output of a program on a terminal: a
+# CSI sequence with any parameters and any final byte, an OSC sequence
+# ended by BEL or ST, and the two-byte and three-byte escapes for saving
+# and restoring the cursor, keypad modes and character sets.
+TERMINAL_RE = re.compile(
+    r'\x1b\[(?P<params>[0-?]*)[ -/]*(?P<final>[@-~])'
+    r'|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)'
+    r'|\x1b(?P<cursor>[78])'
+    r'|\x1b[=>]'
+    r'|\x1b[()*+][0-9A-Za-z]?')
+# Control characters other than newline and tab, removed after the
+# sequences above are replaced.
+CONTROL_RE = re.compile(r'[\x00-\x08\x0b-\x1f\x7f]')
+
+# The interactive screen's form of the "all models" figures; see the
+# docstring. The heading is compared after runs of spaces become one.
+SCREEN_HEADING = 'Current week (all models)'
+SCREEN_USED_RE = re.compile(r'(?<!\d)(?P<used>\d+)%\s*used\b')
+SCREEN_RESETS_RE = re.compile(
+    r'^Resets\s+(?P<when>.+?)(?:\s*·\s*day\s+[1-7]\s+of\s+7)?\s*$')
+# How many lines after the heading the percent and reset lines are
+# looked for, to keep a later block from being read as this one.
+SCREEN_BLOCK_LINES = 6
+# Where a piece of terminal output may be cut without cutting a screen
+# line: after a newline, a carriage return, or the end of a synchronized
+# frame.
+LINE_END_RE = re.compile(rb'[\r\n]|\x1b\[\?2026l')
+# A cleaned piece is worth a parse only when it mentions the figures or
+# could hold an error line.
+WORTH_PARSING_RE = re.compile(r'Current week|% *used|[Rr]esets|error|fatal|exit',
+                              re.IGNORECASE)
+SIGNALS = (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
 
 # "Current week (all models): 54% used · resets Nov 21 at 12pm (Zone)",
 # or, since 2026-12-11, the same with " · day 6 of 7" before "resets"
@@ -138,6 +226,14 @@ class UsageError(Exception):
     """The usage could not be determined."""
 
 
+class ErrorReported(UsageError):
+    """The output has a line that reports an error."""
+
+
+class Interrupted(UsageError):
+    """A signal arrived while `claude /usage` ran."""
+
+
 class Reading:
     def __init__(self, used_percent, month, day, year, hour, minute, zone):
         self.used_percent = used_percent
@@ -157,23 +253,25 @@ def parse_usage(text):
         line_start = text.rfind('\n', 0, error.start()) + 1
         line_end = text.find('\n', error.start())
         line = text[line_start:line_end if line_end >= 0 else None].strip()
-        raise UsageError('the output reports an error: %r' % line)
+        raise ErrorReported('the output reports an error: %r' % line)
     matches = list(LINE_RE.finditer(text))
-    if not matches:
-        raise UsageError('no "Current week (all models)" line in the output')
-    lines = {m.group(0).strip() for m in matches}
-    if len(lines) > 1:
-        raise UsageError('more than one different "all models" line: %s'
-                         % ' | '.join(sorted(lines)))
-    m = matches[0]
-    used = int(m.group('used'))
-    rest = RESETS_RE.match(m.group('rest'))
-    if not rest:
-        raise UsageError('the "all models" line has no reset time: %r'
-                         % m.group(0).strip())
-    when = WHEN_RE.match(rest.group('when'))
+    if matches:
+        lines = {m.group(0).strip() for m in matches}
+        if len(lines) > 1:
+            raise UsageError('more than one different "all models" line: %s'
+                             % ' | '.join(sorted(lines)))
+        m = matches[0]
+        used = int(m.group('used'))
+        rest = RESETS_RE.match(m.group('rest'))
+        if not rest:
+            raise UsageError('the "all models" line has no reset time: %r'
+                             % m.group(0).strip())
+        when_text = rest.group('when')
+    else:
+        used, when_text = parse_screen(text)
+    when = WHEN_RE.match(when_text)
     if not when:
-        raise UsageError('cannot read the reset time %r' % rest.group('when'))
+        raise UsageError('cannot read the reset time %r' % when_text)
     month = MONTHS.get(when.group('mon').lower())
     if month is None:
         raise UsageError('unknown month %r' % when.group('mon'))
@@ -189,6 +287,45 @@ def parse_usage(text):
     zone = when.group('zone').strip() if when.group('zone') else None
     return Reading(used, month, int(when.group('day')), year, hour, minute,
                    zone)
+
+
+def parse_screen(text):
+    """The percent and the reset text from the interactive screen's form.
+
+    Every "Current week (all models)" heading must be followed by both a
+    percent line and a reset line, and when the screen was drawn more than
+    once every copy must agree. Raises UsageError otherwise."""
+    lines = [' '.join(line.split()) for line in text.split('\n')]
+    readings = set()
+    for index, line in enumerate(lines):
+        if line != SCREEN_HEADING:
+            continue
+        used = None
+        when_text = None
+        for following in lines[index + 1:index + 1 + SCREEN_BLOCK_LINES]:
+            if following.startswith('Current week'):
+                break
+            if used is None:
+                found = SCREEN_USED_RE.search(following)
+                if found:
+                    used = int(found.group('used'))
+                    continue
+            resets = SCREEN_RESETS_RE.match(following)
+            if used is not None and resets:
+                when_text = resets.group('when')
+                break
+        if used is None or when_text is None:
+            raise UsageError('the "%s" block has no %s'
+                             % (SCREEN_HEADING,
+                                'percent' if used is None else 'reset time'))
+        readings.add((used, when_text))
+    if not readings:
+        raise UsageError('no "Current week (all models)" line in the output')
+    if len(readings) > 1:
+        raise UsageError('more than one different "all models" block: %s'
+                         % ' | '.join('%d%% used, resets %s' % r
+                                      for r in sorted(readings)))
+    return readings.pop()
 
 
 def load_zone(name):
@@ -346,59 +483,176 @@ def parse_now(value, local):
     return parsed
 
 
+def clean_terminal(data):
+    """Plain text with one line per screen line from terminal output.
+
+    Moving the cursor to the right, or to a column, becomes a space, so
+    that words a program places by column stay apart; colours and erasing
+    to the end of a line are removed; every other cursor movement, every
+    OSC sequence and every carriage return becomes a line break, so that
+    text on different screen lines is never joined."""
+    text = data.decode('utf-8', errors='replace')
+
+    def replace(match):
+        final = match.group('final')
+        if final is not None:
+            if final in 'mK':
+                return ''
+            if final in 'CG':
+                return ' '
+            return '\n'
+        if match.group('cursor') is not None:
+            return '\n'
+        if match.group(0)[1] in '=>()*+':
+            return ''
+        return '\n'
+
+    text = TERMINAL_RE.sub(replace, text)
+    text = text.replace('\r\n', '\n').replace('\r', '\n')
+    return CONTROL_RE.sub('', text)
+
+
+def kill_group(proc):
+    """Send SIGKILL to the process group of proc, if it still exists."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        pass
+
+
+def kill_and_reap(proc):
+    """SIGKILL the process group and wait for it at most REAP_SECONDS.
+
+    A killed claude can stay in the exiting state for hours, so the wait
+    is bounded and the script goes on without the process if it lingers.
+    Returns the exit status, or None if the process was not reaped."""
+    kill_group(proc)
+    try:
+        return proc.wait(timeout=REAP_SECONDS)
+    except subprocess.TimeoutExpired:
+        return None
+
+
 def run_claude(claude, timeout):
+    """The cleaned screen text of `claude /usage` run on a pseudo-terminal."""
     env = dict(os.environ)
     env.pop('ANTHROPIC_API_KEY', None)
+    env['TERM'] = 'xterm-256color'
+    env['LINES'] = str(PTY_ROWS)
+    env['COLUMNS'] = str(PTY_COLUMNS)
+    master, slave = os.openpty()
     try:
-        proc = subprocess.Popen([claude, '/usage'], stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, env=env,
-                                start_new_session=True)
-    except OSError as e:
-        raise UsageError('cannot run %s: %s' % (claude, e))
-
-    def stop(signum, frame):
+        fcntl.ioctl(slave, termios.TIOCSWINSZ,
+                    struct.pack('HHHH', PTY_ROWS, PTY_COLUMNS, 0, 0))
         try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            pass
-        raise UsageError('received signal %d while `%s /usage` ran; killed it'
-                         % (signum, claude))
-
-    previous = {sig: signal.signal(sig, stop)
-                for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
-    try:
-        return _finish(proc, claude, timeout)
-    except UsageError:
-        if proc.poll() is None:
-            try:
-                os.killpg(proc.pid, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
-                pass
-            proc.wait()
+            proc = subprocess.Popen([claude, '/usage'], stdin=slave,
+                                    stdout=slave, stderr=slave, env=env,
+                                    start_new_session=True)
+        except OSError as e:
+            raise UsageError('cannot run %s: %s' % (claude, e))
+    except BaseException:
+        os.close(master)
         raise
     finally:
+        os.close(slave)
+
+    signals = []
+
+    def message():
+        return ('received signal %d while `%s /usage` ran; killed it'
+                % (signals[0], claude))
+
+    def stop(signum, frame):
+        # The group is killed here, before anything else runs, so that no
+        # later code can keep the child alive by catching the exception.
+        kill_group(proc)
+        signals.append(signum)
+        raise Interrupted(message())
+
+    def note(signum, frame):
+        kill_group(proc)
+        signals.append(signum)
+
+    previous = {sig: signal.signal(sig, stop) for sig in SIGNALS}
+    try:
+        text, closed = _read_screen(master, claude, timeout)
+    finally:
+        # While cleaning up, a signal only kills the group and is noted;
+        # it is reported once the cleanup is done. The terminal is closed
+        # before the wait, since a killed child with unread output to
+        # write is reaped sooner when nothing holds the terminal open.
+        for sig in SIGNALS:
+            signal.signal(sig, note)
+        os.close(master)
+        status = proc.returncode
+        if status is None:
+            status = kill_and_reap(proc)
         for sig, handler in previous.items():
             signal.signal(sig, handler)
-
-
-def _finish(proc, claude, timeout):
-    try:
-        out, _ = proc.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except (ProcessLookupError, PermissionError):
-            pass
-        proc.communicate()
-        raise UsageError('`%s /usage` timed out after %s seconds'
-                         % (claude, timeout))
-    text = out.decode('utf-8', errors='replace')
-    if proc.returncode != 0:
+    if signals:
+        raise Interrupted(message())
+    if closed and status is not None and status > 0:
         tail = text.strip().splitlines()[-3:]
         raise UsageError('`%s /usage` failed with exit status %d: %s'
-                         % (claude, proc.returncode, ' / '.join(tail)))
+                         % (claude, status, ' / '.join(tail)))
     return text
+
+
+def _read_screen(master, claude, timeout):
+    """Read the terminal until it holds a usage or an error, the command
+    closes it, or the timeout passes.
+
+    Returns the cleaned text and whether the command closed the terminal.
+    Raises UsageError at the timeout or when the output grows too large."""
+    pending = b''
+    pieces = []
+    total = 0
+    problem = 'it printed nothing'
+    deadline = time.monotonic() + timeout
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise UsageError('`%s /usage` timed out after %s seconds without '
+                             'a readable usage (%s)'
+                             % (claude, timeout, problem))
+        ready, _, _ = select.select([master], [], [], remaining)
+        if not ready:
+            continue
+        try:
+            chunk = os.read(master, 65536)
+        except OSError:
+            # macOS reports the end of a pseudo-terminal whose program has
+            # closed it as an error rather than as an empty read.
+            chunk = b''
+        if not chunk:
+            pieces.append(clean_terminal(pending))
+            return ''.join(pieces), True
+        total += len(chunk)
+        if total > MAX_OUTPUT_BYTES:
+            raise UsageError('`%s /usage` wrote more than %d bytes without a '
+                             'readable usage (%s)'
+                             % (claude, MAX_OUTPUT_BYTES, problem))
+        pending += chunk
+        ends = list(LINE_END_RE.finditer(pending))
+        if not ends:
+            continue
+        cut = ends[-1].end()
+        piece = clean_terminal(pending[:cut])
+        pending = pending[cut:]
+        pieces.append(piece)
+        if not WORTH_PARSING_RE.search(piece):
+            continue
+        text = ''.join(pieces)
+        try:
+            parse_usage(text)
+        except ErrorReported:
+            return text, False
+        except Interrupted:
+            raise
+        except UsageError as e:
+            problem = str(e)
+            continue
+        return text, False
 
 
 def main(argv=None):

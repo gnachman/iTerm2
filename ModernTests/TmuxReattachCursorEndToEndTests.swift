@@ -67,6 +67,17 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         }
     }
 
+    // Tests with more than one tmux window need them to be tabs of one window, which isn't the
+    // default.
+    private func openTmuxWindowsAsTabs() {
+        let saved = iTermPreferences.int(forKey: kPreferenceKeyOpenTmuxWindowsIn)
+        iTermPreferences.setInt(Int32(iTermOpenTmuxWindowsMode.openTmuxWindowsAsNativeTabsInNewWindow.rawValue),
+                                forKey: kPreferenceKeyOpenTmuxWindowsIn)
+        addTeardownBlock {
+            iTermPreferences.setInt(saved, forKey: kPreferenceKeyOpenTmuxWindowsIn)
+        }
+    }
+
     private func spin(_ seconds: TimeInterval) {
         RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
     }
@@ -457,8 +468,8 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         XCTAssertEqual(warnings, [])
     }
 
-    // Reattaching to a zoomed pane loads it at its unzoomed size and then zooms it. tmux's count is
-    // for the zoomed pane, so iTerm2 takes it once the zoom gives the pane that size.
+    // Reattaching to a zoomed pane opens its window unzoomed and then zooms it. The pane is loaded
+    // at its zoomed size, which tmux's count is for, so iTerm2 takes the count right away.
     func testReattachingToAZoomedPaneTakesTheCountAfterTheZoom() throws {
         guard try server.lines(["display", "-p", "-t", "%0", "#{history_scrolled}"]).first?.isEmpty == false else {
             throw XCTSkip("This tmux has no history_scrolled format")
@@ -733,6 +744,200 @@ final class TmuxReattachCursorEndToEndTests: XCTestCase, iTermWarningHandler {
         try settle(again, panes: [0, 1])
         XCTAssertEqual(try report(again, panes: panes), [], "after unzooming")
         XCTAssertEqual(rows(session), try tmuxRows(0, height: unzoomed.height), "after unzooming")
+        XCTAssertEqual(warnings, [])
+    }
+
+    // A pane zoomed when reattaching, whose screen was cleared and holds only a line and a prompt,
+    // so most of it is blank. iTerm2 must show tmux's rows with the cursor after the prompt, put
+    // what the shell writes next where tmux does, and still match after unzooming.
+    func testReattachingToAZoomedPaneWithAShortScreen() throws {
+        try reattachToAZoomedPaneWithAShortScreen(float: false)
+    }
+
+    // The same for a zoomed floating pane, which fills the tab in front of the tiled panes.
+    func testReattachingToAZoomedFloatWithAShortScreen() throws {
+        try reattachToAZoomedPaneWithAShortScreen(float: true)
+    }
+
+    private func reattachToAZoomedPaneWithAShortScreen(float: Bool) throws {
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        let pane: Int
+        if float {
+            _ = try server.lines(["new-pane", "-d", "-x", "40", "-y", "10", "-X", "20", "-Y", "8", "-t", "%0"])
+            guard try server.lines(["list-panes", "-a", "-F", "#{pane_id}"]).contains("%1") else {
+                throw XCTSkip("This tmux has no floating panes")
+            }
+            pane = 1
+        } else {
+            _ = try server.lines(["split-window", "-v", "-t", "%0", bash])
+            pane = 0
+        }
+        waitUntil("the second pane") {
+            gateway.tmuxController?.session(forWindowPane: 1) != nil
+        }
+        try settle(gateway, panes: [pane])
+        let unzoomedBefore = try tmuxState(pane)
+        _ = try server.lines(["resize-pane", "-Z", "-t", "%\(pane)"])
+        try waitUntil("the pane to zoom") {
+            try server.lines(["display", "-p", "-t", "%\(pane)", "#{window_zoomed_flag}"]).first == "1"
+        }
+        try settle(gateway, panes: [pane])
+        let zoomed = try tmuxState(pane)
+        XCTAssertGreaterThan(zoomed.height, unzoomedBefore.height)
+        // Scrollback, then a cleared screen with one line and a prompt. Brace expansion rather
+        // than seq, which can print malloc warnings under the test runner.
+        try sendKeys(pane, "printf '%s\\n' {1..30}; printf '\\033[H\\033[2J'; echo TOP")
+        try waitUntil("the cleared screen") {
+            try server.lines(["capture-pane", "-p", "-t", "%\(pane)"]).first == "TOP"
+        }
+        try settle(gateway, panes: [pane])
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        waitUntil("the pane's session") {
+            again.tmuxController?.session(forWindowPane: Int32(pane)) != nil
+        }
+        try settle(again, panes: [pane])
+        let session = try XCTUnwrap(again.tmuxController?.session(forWindowPane: Int32(pane)))
+        let reattached = try tmuxState(pane)
+        XCTAssertEqual([reattached.width, reattached.height], [zoomed.width, zoomed.height],
+                       "tmux's pane is still zoomed after reattaching")
+        XCTAssertEqual(try report(again, panes: [pane]), [], "after reattaching")
+        XCTAssertEqual(rows(session), try tmuxRows(pane, height: zoomed.height), "after reattaching")
+        if let tmuxCount = Int(try server.lines(["display", "-p", "-t", "%\(pane)", "#{history_scrolled}"]).first ?? "") {
+            XCTAssertEqual(trackedCount(session), tmuxCount)
+        }
+
+        try sendKeys(pane, "echo AFTER")
+        try waitUntil("the output") {
+            try server.lines(["capture-pane", "-p", "-t", "%\(pane)"]).contains("AFTER")
+        }
+        try settle(again, panes: [pane])
+        XCTAssertEqual(try report(again, panes: [pane]), [], "after typing")
+        XCTAssertEqual(rows(session), try tmuxRows(pane, height: zoomed.height), "after typing")
+
+        _ = try server.lines(["resize-pane", "-Z", "-t", "%\(pane)"])
+        try waitUntil("the pane to unzoom") {
+            try server.lines(["display", "-p", "-t", "%\(pane)", "#{window_zoomed_flag}"]).first == "0"
+        }
+        let unzoomed = try tmuxState(pane)
+        waitUntil("the pane to be unzoomed in iTerm2") {
+            itermState(session).height == unzoomed.height
+        }
+        try settle(again, panes: [pane])
+        XCTAssertEqual(try report(again, panes: [pane]), [], "after unzooming")
+        XCTAssertEqual(rows(session), try tmuxRows(pane, height: unzoomed.height), "after unzooming")
+        XCTAssertEqual(warnings, [])
+    }
+
+    // A float zoomed in a window whose tab is in the background after reattaching. Selecting the
+    // tab must focus the float, not the tiled pane it covers: selecting that pane makes tmux unzoom.
+    func testSelectingABackgroundTabKeepsItsFloatZoomed() throws {
+        openTmuxWindowsAsTabs()
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        _ = try server.lines(["new-pane", "-d", "-x", "40", "-y", "10", "-X", "20", "-Y", "8", "-t", "%0"])
+        guard try server.lines(["list-panes", "-a", "-F", "#{pane_id}"]).contains("%1") else {
+            throw XCTSkip("This tmux has no floating panes")
+        }
+        waitUntil("the float") {
+            gateway.tmuxController?.session(forWindowPane: 1) != nil
+        }
+        _ = try server.lines(["resize-pane", "-Z", "-t", "%1"])
+        try waitUntil("the float to zoom") {
+            try server.lines(["display", "-p", "-t", "%1", "#{window_zoomed_flag}"]).first == "1"
+        }
+        // A second window, current in tmux when the client detaches.
+        _ = try server.lines(["new-window", "-t", "s", bash])
+        waitUntil("the second window") {
+            gateway.tmuxController?.session(forWindowPane: 2) != nil
+        }
+        _ = try server.lines(["select-window", "-t", "@1"])
+        try waitUntil("the second window to be current") {
+            try server.lines(["display", "-p", "-t", "s", "#{window_id}"]).first == "@1"
+        }
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        waitUntil("both windows") {
+            again.tmuxController?.session(forWindowPane: 1) != nil &&
+                again.tmuxController?.session(forWindowPane: 2) != nil
+        }
+        let tab = try XCTUnwrap(again.tmuxController?.window(0))
+        let float = try XCTUnwrap(again.tmuxController?.session(forWindowPane: 1))
+        waitUntil("the zoomed float to be the tab's active session") {
+            tab.activeSession === float
+        }
+        let term = try XCTUnwrap(tab.realParentWindow())
+        XCTAssertFalse(term.currentTab() === tab, "window 0's tab is in the background")
+        try XCTAssertEqual(server.lines(["display", "-p", "-t", "%1", "#{window_zoomed_flag} #{pane_active}"]),
+                           ["1 1"], "tmux has the float zoomed and active before the tab is selected")
+
+        term.tabView().selectTabViewItem(tab.tabViewItem)
+        XCTAssertTrue(tab.activeSession === float, "the float stays active in iTerm2")
+        // iTerm2 tells tmux about the newly selected window after any select-pane, and tmux runs
+        // a client's commands in order, so once the window is current tmux has seen both.
+        try waitUntil("tmux to select the window") {
+            try server.lines(["display", "-p", "-t", "s", "#{window_id}"]).first == "@0"
+        }
+        try XCTAssertEqual(server.lines(["display", "-p", "-t", "%1", "#{window_zoomed_flag} #{pane_active}"]),
+                           ["1 1"], "tmux keeps the float zoomed and active")
+        XCTAssertEqual(warnings, [])
+    }
+
+    // Attaching selects the tab of tmux's current window, not the last one to open, and leaves
+    // tmux's current window alone.
+    func testReattachingSelectsTmuxsCurrentWindow() throws {
+        openTmuxWindowsAsTabs()
+        _ = try server.lines(["set", "-g", "default-command", bash])
+        _ = try server.lines(["respawn-pane", "-k", "-t", "%0", bash])
+        let gateway = try attach()
+        _ = try server.lines(["new-window", "-t", "s", bash])
+        waitUntil("the second window") {
+            gateway.tmuxController?.session(forWindowPane: 1) != nil
+        }
+        _ = try server.lines(["select-window", "-t", "@0"])
+        try waitUntil("the first window to be current") {
+            try server.lines(["display", "-p", "-t", "s", "#{window_id}"]).first == "@0"
+        }
+
+        _ = try server.lines(["detach-client", "-s", "s"])
+        waitUntil("the client to detach") { gateway.tmuxController == nil }
+        try waitUntil("tmux to drop the client") {
+            try server.lines(["list-clients"]).allSatisfy { $0.isEmpty }
+        }
+        let again = try attach()
+        waitUntil("both windows") {
+            again.tmuxController?.session(forWindowPane: 1) != nil
+        }
+        let first = try XCTUnwrap(again.tmuxController?.window(0))
+        let second = try XCTUnwrap(again.tmuxController?.window(1))
+        let term = try XCTUnwrap(first.realParentWindow())
+        XCTAssertTrue(second.realParentWindow() === term, "the windows are tabs of one window")
+        waitUntil("the first window's tab to be selected") {
+            term.currentTab() === first
+        }
+        // tmux answers a client's commands in order, so once this is answered tmux has run any
+        // select-window iTerm2 sent while attaching.
+        var answered = false
+        let reply = TmuxTestReply { _ in answered = true }
+        again.tmuxController?.gateway.sendCommand("display -p x",
+                                                  responseTarget: reply,
+                                                  responseSelector: #selector(TmuxTestReply.handle(_:)))
+        waitUntil("tmux to answer") { answered }
+        try XCTAssertEqual(server.lines(["display", "-p", "-t", "s", "#{window_id}"]), ["@0"],
+                           "tmux's current window is unchanged")
         XCTAssertEqual(warnings, [])
     }
 }

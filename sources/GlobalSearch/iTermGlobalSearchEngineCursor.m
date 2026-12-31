@@ -38,6 +38,8 @@ static NSDictionary *iTermGlobalSearchSnippetRegularAttributes(void) {
 
 @implementation iTermGlobalSearchEngineCursor
 
+@synthesize maxResults = _maxResults;
+
 - (instancetype)initWithQuery:(NSString *)query
                          mode:(iTermFindMode)mode
                       session:(PTYSession *)session {
@@ -101,6 +103,7 @@ static NSDictionary *iTermGlobalSearchSnippetRegularAttributes(void) {
         self.currentScreenIsAlternate = screen.showingAlternateScreen;
         self.searchStartOverflow = screen.totalScrollbackOverflow;
         self.searchStartNumberOfLines = screen.numberOfLines;
+        _maxResults = NSUIntegerMax;
     }
     return self;
 }
@@ -115,6 +118,11 @@ static NSDictionary *iTermGlobalSearchSnippetRegularAttributes(void) {
         case iTermGlobalSearchEngineCursorPassCurrentScreen:
             return nil;
     }
+}
+
+- (void)cancel {
+    self.willPause = nil;
+    [self.searchEngine cancel];
 }
 
 - (long long)expectedLines {
@@ -135,7 +143,8 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
 } iTermGlobalSearchEngineCursorSearchOutput;
 
 - (void)drainFully:(void (^ NS_NOESCAPE)(NSArray<id<iTermGlobalSearchResultProtocol>> *, NSUInteger))handler {
-    while (self.searchEngine.havePendingResults) {
+    // maxResults drops to zero when the session goes over its limit partway through.
+    while (self.searchEngine.havePendingResults && self.maxResults > 0) {
         iTermGlobalSearchEngineCursorSearchOutput output = [self search];
         handler(output.results, output.retiredLines);
     }
@@ -185,7 +194,16 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
     NSDictionary *matchAttributes = [self matchAttributes];
     NSDictionary *regularAttributes = [self regularAttributes];
     const long long gridStartAbsY = self.session.screen.numberOfScrollbackLines + self.session.screen.totalScrollbackOverflow;
-    NSArray<id<iTermGlobalSearchResultProtocol>> *mapped = [results mapWithBlock:^id(SearchResult *anObject) {
+    // Building a result is costly (a snippet and two resilient coordinates), so stop at the limit.
+    // The rest of this batch is dropped, which is fine because the engine stops searching a
+    // session once a cursor produces more results than it has room for.
+    const NSUInteger maxResults = self.maxResults;
+    __block NSUInteger count = 0;
+    NSArray<id<iTermGlobalSearchResultProtocol>> *mapped = [results mapEnumeratedWithBlock:^id(NSUInteger i, SearchResult *anObject, BOOL *stop) {
+        if (count >= maxResults) {
+            *stop = YES;
+            return nil;
+        }
         if (self.currentScreenIsAlternate &&
             self.pass == iTermGlobalSearchEngineCursorPassMainScreen &&
             anObject.safeAbsEndY < gridStartAbsY) {
@@ -237,6 +255,7 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
              [result.snippet.string stringByReplacingOccurrencesOfString:@"\n" withString:@"\\n"] ?: @"",
              self.searchStartOverflow, nowOverflow, nowOverflow - self.searchStartOverflow,
              self.searchStartNumberOfLines, nowLines, nowLines - self.searchStartNumberOfLines);
+        count += 1;
         return result;
     }];
     return (iTermGlobalSearchEngineCursorSearchOutput){
@@ -287,13 +306,21 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
     NSMutableArray<id<iTermGlobalSearchResultProtocol>> *_pendingResults;
     BOOL _searchComplete;
     long long _totalFoldLines;
+    // Matches in _pendingResults, which counts against maxResults.
+    NSUInteger _pendingMatchCount;
 }
+
+// The background search finds every match in a fold, but only as many as maxResults allows are
+// built into results here.
+@synthesize maxResults = _maxResults;
 
 - (instancetype)initWithQuery:(NSString *)query
                          mode:(iTermFindMode)mode
-                      session:(PTYSession *)session {
+                      session:(PTYSession *)session
+                   maxResults:(NSUInteger)maxResults {
     self = [super init];
     if (self) {
+        _maxResults = maxResults;
         self.query = query;
         self.mode = mode;
         self.session = session;
@@ -338,18 +365,29 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
                       foldMarks:marks
                        absLines:absLines
                           width:width
-                        results:^(NSArray<iTermExternalSearchResult *> *results) {
+                     maxResults:(NSInteger)MIN(maxResults, (NSUInteger)NSIntegerMax)
+                        results:^(NSArray<iTermExternalSearchResult *> *results, NSInteger matchCount) {
             __typeof(self) strongSelf = weakSelf;
             if (!strongSelf || results.count == 0) {
                 return;
             }
+            const NSUInteger maxResults = strongSelf.maxResults;
+            if (strongSelf->_pendingMatchCount >= maxResults) {
+                return;
+            }
+            const NSUInteger allowance = maxResults - strongSelf->_pendingMatchCount;
             NSAttributedString *groupSnippet =
-                [[NSAttributedString alloc] initWithString:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"GlobalSearch.FoldedRegionMatches", nil, [NSBundle mainBundle], @"Folded region (%ld matches)", @"Label for a folded region of search results; %ld is the number of matches"), (long)results.count]
+                [[NSAttributedString alloc] initWithString:[NSString localizedStringWithFormat:NSLocalizedStringWithDefaultValue(@"GlobalSearch.FoldedRegionMatches", nil, [NSBundle mainBundle], @"Folded region (%ld matches)", @"Label for a folded region of search results; %ld is the number of matches"), (long)matchCount]
                                                 attributes:regularAttributes];
             iTermGlobalSearchFoldGroup *group =
                 [[iTermGlobalSearchFoldGroup alloc] initWithSession:strongSelf.session
                                                              snippet:groupSnippet];
+            NSUInteger built = 0;
             for (iTermExternalSearchResult *externalResult in results) {
+                if (built >= allowance) {
+                    break;
+                }
+                built += 1;
                 iTermFoldSearchResult *foldResult = (iTermFoldSearchResult *)externalResult;
                 iTermGlobalFoldSearchResult *globalResult = [[iTermGlobalFoldSearchResult alloc] init];
                 globalResult.session = strongSelf.session;
@@ -375,6 +413,7 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
 
                 [group addResult:globalResult];
             }
+            strongSelf->_pendingMatchCount += built;
             [strongSelf->_pendingResults addObject:group];
         }
                        finished:^{
@@ -408,10 +447,15 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
     return _totalFoldLines;
 }
 
+- (void)cancel {
+    [_engine cancel];
+}
+
 - (void)drainFully:(void (^ NS_NOESCAPE)(NSArray<id<iTermGlobalSearchResultProtocol>> *, NSUInteger))handler {
     if (_pendingResults.count > 0) {
         NSArray *results = [_pendingResults copy];
         [_pendingResults removeAllObjects];
+        _pendingMatchCount = 0;
         handler(results, _totalFoldLines);
     }
 }
@@ -419,6 +463,7 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
 - (BOOL)consumeAvailable:(void (^ NS_NOESCAPE)(NSArray<id<iTermGlobalSearchResultProtocol>> *, NSUInteger))handler {
     NSArray *results = [_pendingResults copy];
     [_pendingResults removeAllObjects];
+    _pendingMatchCount = 0;
     handler(results, _searchComplete ? _totalFoldLines : 0);
     return !_searchComplete;
 }
@@ -438,6 +483,10 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
     iTermBrowserGlobalSearchResultStream *_stream;
 }
 
+// Browser results are cheap (no resilient coordinates) and arrive in batches from the page, so
+// this cursor doesn't stop early. The engine drops whatever is over the limit.
+@synthesize maxResults = _maxResults;
+
 - (instancetype)initWithQuery:(NSString *)query
                          mode:(iTermFindMode)mode
                       session:(PTYSession *)session {
@@ -448,6 +497,7 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
         self.session = session;
         _stream = [self.session.view.browserViewController executeGlobalSearch:self.query
                                                                           mode:self.mode];
+        _maxResults = NSUIntegerMax;
     }
     return self;
 }
@@ -474,6 +524,11 @@ typedef struct iTermGlobalSearchEngineCursorSearchOutput {
 
 - (id<iTermGlobalSearchEngineCursorProtocol> _Nullable)instanceForNextPass {
     return nil;
+}
+
+- (void)cancel {
+    // The page's search finishes on its own. Its results are no longer asked for.
+    _done = YES;
 }
 
 - (long long)approximateLinesSearched {

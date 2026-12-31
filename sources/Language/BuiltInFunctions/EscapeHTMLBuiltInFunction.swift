@@ -16,19 +16,7 @@ import Foundation
 @objc(iTermEscapeHTMLBuiltInFunction)
 class EscapeHTMLBuiltInFunction: NSObject {
     static func escape(_ string: String) -> String {
-        var result = ""
-        result.reserveCapacity(string.utf16.count)
-        for character in string {
-            switch character {
-            case "&": result += "&amp;"
-            case "<": result += "&lt;"
-            case ">": result += "&gt;"
-            case "\"": result += "&quot;"
-            case "'": result += "&#39;"
-            default: result.append(character)
-            }
-        }
-        return result
+        return PSMTitleMarkup.escape(string)
     }
 
     // Undoes escape(_:).
