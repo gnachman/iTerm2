@@ -297,6 +297,7 @@
 #import "SearchResult.h"
 #import "iTermDragHandleView.h"
 #import "iTermFindOnPageHelper.h"
+#import "iTermAlphaBlendingHelper.h"
 #import "SessionView.h"
 #import "SessionView+Nullability.h"
 #import "SolidColorView.h"

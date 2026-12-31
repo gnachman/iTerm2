@@ -6,7 +6,6 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermCursor.h"
 #import "iTermAnnouncementViewController.h"
-#import "iTermBackgroundColorView.h"
 #import "iTermDropDownFindViewController.h"
 #import "iTermFindDriver.h"
 #import "iTermGenericStatusBarContainer.h"

@@ -26,7 +26,6 @@
  */
 
 #import <Cocoa/Cocoa.h>
-#import "iTermBackgroundColorView.h"
 #import "iTermFindDriver.h"
 #import "PTYScrollView.h"
 #import "PTYSession.h"
@@ -49,6 +48,7 @@
 @protocol PSMPUAFontProvider;
 @protocol iTermSearchResultsMinimapViewDelegate;
 @class iTermSearchResultsMinimapView;
+@class iTermSessionBackgroundColorView;
 @class iTermSessionToolbarItem;
 @class PTYSession;
 @class iTermSessionNoteModel;
