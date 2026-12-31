@@ -347,3 +347,7 @@ Bug Fixes:
   profile, the Profiles menu in the menu bar
   moved it to the bottom instead of keeping the
   order shown in Settings. Fixed.
+- Importing JSON profiles from a file holding a
+  null value, such as “Badge Text”: null,
+  crashed iTerm2. A null is now ignored, as it
+  is in a Dynamic Profile.

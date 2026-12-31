@@ -507,7 +507,7 @@
 
 // JSON null means a value is absent. Left in, it can't be stored in user defaults ("Attempt to
 // insert non-property list object") or used where code expects a value of the key's type.
-static id iTermDynamicProfileByRemovingNulls(id object) {
+id iTermDynamicProfileByRemovingNulls(id object) {
     if ([object isKindOfClass:[NSDictionary class]]) {
         NSMutableDictionary *result = [NSMutableDictionary dictionary];
         [(NSDictionary *)object enumerateKeysAndObjectsUsingBlock:^(id key, id value, BOOL *stop) {

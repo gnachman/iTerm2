@@ -269,7 +269,8 @@ final class ProfileListActions: NSObject {
                                                      defaultValue: "Invalid JSON: does not have a top-level dictionary.",
                                                      comment: "Error message for malformed profile JSON"))
         }
-        guard dictionary[KEY_NAME] != nil, dictionary[KEY_GUID] != nil else {
+        let profile = Self.removingNulls(dictionary)
+        guard profile[KEY_NAME] != nil, profile[KEY_GUID] != nil else {
             if let profiles = dictionary["Profiles"] as? [Any] {
                 try importJSONProfiles(profiles)
                 return
@@ -278,23 +279,24 @@ final class ProfileListActions: NSObject {
                                                      defaultValue: "Invalid JSON: missing Name or Guid key in top-level dictionary.",
                                                      comment: "Error message for malformed profile JSON"))
         }
-        guard Self.hasLegalTags(dictionary) else {
+        guard Self.hasLegalTags(profile) else {
             throw Self.importError(String(localized: "ProfilePreferences.InvalidJSONTagsNotArrayOfStrings",
                                                      defaultValue: "Invalid JSON: “Tags” is not an array of strings.",
                                                      comment: "Error message for malformed profile JSON whose Tags value is not an array of strings"))
         }
-        Self.addAndSave([Self.withFreeGuid(dictionary)], to: ProfileModel.sharedInstance())
+        Self.addAndSave([Self.withFreeGuid(profile)], to: ProfileModel.sharedInstance())
     }
 
     /// All of them or none.
     private func importJSONProfiles(_ profiles: [Any]) throws {
         var dictionaries = [[AnyHashable: Any]]()
         for (index, object) in profiles.enumerated() {
-            guard let dictionary = object as? [AnyHashable: Any] else {
+            guard let parsed = object as? [AnyHashable: Any] else {
                 throw Self.importError(String(localized: "ProfilePreferences.InvalidJSONNotArrayOfDicts",
                                                          defaultValue: "Invalid JSON: not an array of dictionaries.",
                                                          comment: "Error message for malformed profile JSON"))
             }
+            let dictionary = Self.removingNulls(parsed)
             guard dictionary[KEY_NAME] != nil, dictionary[KEY_GUID] != nil else {
                 throw Self.importError(String(format: String(localized: "ProfilePreferences.InvalidJSONMissingNameOrGuidInProfile",
                                                                         defaultValue: "Invalid JSON: missing Name or Guid key in profile number %@.",
@@ -310,6 +312,16 @@ final class ProfileListActions: NSObject {
             dictionaries.append(Self.withFreeGuid(dictionary))
         }
         Self.addAndSave(dictionaries, to: ProfileModel.sharedInstance())
+    }
+
+    /// Returns the profile with every JSON null removed, at any depth, the same way Dynamic
+    /// Profiles are cleaned when they are loaded. A null means the value is absent, and user
+    /// defaults refuse to store NSNull, so saving a profile that kept one would raise an exception.
+    private static func removingNulls(_ profile: [AnyHashable: Any]) -> [AnyHashable: Any] {
+        guard let result = iTermDynamicProfileByRemovingNulls(profile) as? [AnyHashable: Any] else {
+            it_fatalError("Removing nulls from a dictionary did not give a dictionary")
+        }
+        return result
     }
 
     /// Whether the profile has no Tags or has Tags that are an array of strings. ProfileModel

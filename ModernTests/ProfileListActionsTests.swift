@@ -193,7 +193,8 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
     /// added, which raises for anything that is not an array, and the app crashes on exceptions. A
     /// file holding such a profile, or one whose Tags array holds something other than strings, is
     /// rejected before anything is added. A profile with a valid Tags array is imported with its
-    /// tags as they were.
+    /// tags as they were. A Tags of null means no tags, which testImportTreatsANullTagsAsNoTags
+    /// covers.
     func testImportChecksTags() throws {
         let (actions, _) = makeActions(makeModel())
         let model = try XCTUnwrap(ProfileModel.sharedInstance())
@@ -218,8 +219,7 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
         for (name, tags) in [("mixed", #"["work", 1]"#),
                              ("string", #""work""#),
                              ("number", "7"),
-                             ("dictionary", #"{"a": "b"}"#),
-                             ("null", "null")] {
+                             ("dictionary", #"{"a": "b"}"#)] {
             for (form, template) in [("single", #"{"Name": "Bad", "Guid": "GUID", "Tags": TAGS}"#),
                                      ("list", #"{"Profiles": [{"Name": "Bad", "Guid": "GUID", "Tags": TAGS}]}"#)] {
                 let guid = UUID().uuidString
@@ -239,6 +239,111 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
                 XCTAssertTrue(threw, "\(name) \(form)")
                 XCTAssertNil(model.bookmark(withGuid: guid), "\(name) \(form)")
             }
+        }
+        XCTAssertEqual(model.numberOfBookmarks(), before)
+    }
+
+    /// Imports the file at `url` the way the Import JSON Profiles menu item does, returning the
+    /// Objective-C exception it raised, if any, and whether it threw a Swift error.
+    private func importCatchingExceptions(_ actions: ProfileListActions, _ url: URL) -> (exception: (any Error)?, threw: Bool) {
+        var threw = false
+        let exception = ObjCTryImpl {
+            do {
+                try actions.importJSONProfiles(from: url)
+            } catch {
+                threw = true
+            }
+        }
+        return (exception, threw)
+    }
+
+    /// A JSON null means the value is absent, and user defaults refuse to store NSNull, so a
+    /// profile that kept one could not be saved. Imported profiles lose every null, at the top
+    /// level, inside a nested dictionary and inside an array, keep everything else, and are saved.
+    func testImportRemovesNulls() throws {
+        let (actions, _) = makeActions(makeModel())
+        let model = try XCTUnwrap(ProfileModel.sharedInstance())
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        // tearDown puts the shared model and its saved copy back as they were.
+        let profile = #"{"Name": "Nulls", "Guid": "GUID", "Badge Text": null, "#
+            + #""Ansi 0 Color": {"Red Component": 0.5, "Alpha Component": null}, "#
+            + #""Bound Hosts": ["a", null, "b"], "Working Directory": "/kept"}"#
+        for (form, template) in [("single", profile),
+                                 ("list", #"{"Profiles": [PROFILE]}"#.replacingOccurrences(of: "PROFILE", with: profile))] {
+            let guid = UUID().uuidString
+            let url = directory.appendingPathComponent("\(form).json")
+            try template.replacingOccurrences(of: "GUID", with: guid).write(to: url, atomically: true, encoding: .utf8)
+            let (exception, threw) = importCatchingExceptions(actions, url)
+            XCTAssertNil(exception, form)
+            XCTAssertFalse(threw, form)
+
+            let imported = try XCTUnwrap(model.bookmark(withGuid: guid) as? [String: Any], form)
+            let saved = (iTermUserDefaults.userDefaults().array(forKey: KEY_NEW_BOOKMARKS) as? [[String: Any]])?
+                .first { $0[KEY_GUID] as? String == guid }
+            XCTAssertNotNil(saved, "\(form): the profile was not saved")
+            for (place, result) in [("model", imported)] + (saved.map { [("saved", $0)] } ?? []) {
+                let what = "\(form) \(place)"
+                XCTAssertEqual(result[KEY_NAME] as? String, "Nulls", what)
+                XCTAssertNil(result["Badge Text"], what)
+                XCTAssertEqual(result["Working Directory"] as? String, "/kept", what)
+                let color = try XCTUnwrap(result["Ansi 0 Color"] as? [String: Any], what)
+                XCTAssertEqual(color["Red Component"] as? Double, 0.5, what)
+                XCTAssertNil(color["Alpha Component"], what)
+                XCTAssertEqual(result["Bound Hosts"] as? [String], ["a", "b"], what)
+            }
+        }
+    }
+
+    /// A Tags of null is absent, like any other null, so the profile is imported without tags,
+    /// as a Dynamic Profile with a null Tags is. ProfileModel gives a profile added without Tags
+    /// an empty list.
+    func testImportTreatsANullTagsAsNoTags() throws {
+        let (actions, _) = makeActions(makeModel())
+        let model = try XCTUnwrap(ProfileModel.sharedInstance())
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        // tearDown puts the shared model and its saved copy back as they were.
+        for (form, template) in [("single", #"{"Name": "No tags", "Guid": "GUID", "Tags": null}"#),
+                                 ("list", #"{"Profiles": [{"Name": "No tags", "Guid": "GUID", "Tags": null}]}"#)] {
+            let guid = UUID().uuidString
+            let url = directory.appendingPathComponent("\(form).json")
+            try template.replacingOccurrences(of: "GUID", with: guid).write(to: url, atomically: true, encoding: .utf8)
+            let (exception, threw) = importCatchingExceptions(actions, url)
+            XCTAssertNil(exception, form)
+            XCTAssertFalse(threw, form)
+            let imported = try XCTUnwrap(model.bookmark(withGuid: guid), form)
+            XCTAssertEqual(imported[KEY_NAME] as? String, "No tags", form)
+            XCTAssertEqual(imported[KEY_TAGS] as? [String], [], form)
+        }
+    }
+
+    /// A profile whose Name is null has no name once its nulls are removed, so the file is
+    /// rejected as missing one and nothing in it is added.
+    func testImportRejectsANullName() throws {
+        let (actions, _) = makeActions(makeModel())
+        let model = try XCTUnwrap(ProfileModel.sharedInstance())
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let before = model.numberOfBookmarks()
+        for (form, template) in [("single", #"{"Name": null, "Guid": "GUID"}"#),
+                                 ("list", #"{"Profiles": [{"Name": null, "Guid": "GUID"}]}"#)] {
+            let guid = UUID().uuidString
+            let url = directory.appendingPathComponent("\(form).json")
+            try template.replacingOccurrences(of: "GUID", with: guid).write(to: url, atomically: true, encoding: .utf8)
+            let (exception, threw) = importCatchingExceptions(actions, url)
+            XCTAssertNil(exception, form)
+            XCTAssertTrue(threw, form)
+            XCTAssertNil(model.bookmark(withGuid: guid), form)
         }
         XCTAssertEqual(model.numberOfBookmarks(), before)
     }
