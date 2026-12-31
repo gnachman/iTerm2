@@ -117,7 +117,6 @@
 #import "iTermKeystroke.h"
 #import "iTermLoggingHelper.h"
 #import "iTermMalloc.h"
-#import "iTermMetaFrustrationDetector.h"
 #import "iTermMetalClipView.h"
 #import "iTermMetalDriver.h"
 #import "iTermMetalGlue.h"

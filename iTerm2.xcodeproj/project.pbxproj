@@ -979,8 +979,7 @@
 		537BFDDF2102B4060098C91F /* iTermPublisher.m in Sources */ = {isa = PBXBuildFile; fileRef = 537BFDDD2102B4060098C91F /* iTermPublisher.m */; };
 		537C4FD8227BE18B00B292E2 /* iTermSecureKeyboardEntryController.h in Headers */ = {isa = PBXBuildFile; fileRef = 537C4FD6227BE18B00B292E2 /* iTermSecureKeyboardEntryController.h */; };
 		537C4FD9227BE18B00B292E2 /* iTermSecureKeyboardEntryController.m in Sources */ = {isa = PBXBuildFile; fileRef = 537C4FD7227BE18B00B292E2 /* iTermSecureKeyboardEntryController.m */; };
-		53850903212FA8910039AFC7 /* iTermMetaFrustrationDetector.h in Headers */ = {isa = PBXBuildFile; fileRef = 53850901212FA8910039AFC7 /* iTermMetaFrustrationDetector.h */; };
-		53850904212FA8910039AFC7 /* iTermMetaFrustrationDetector.m in Sources */ = {isa = PBXBuildFile; fileRef = 53850902212FA8910039AFC7 /* iTermMetaFrustrationDetector.m */; };
+		1E065D1055EDA48F0E76F679 /* iTermMetaFrustrationDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D7ACB40B7F2DABAD6D8C4F3 /* iTermMetaFrustrationDetector.swift */; };
 		5387013E23629EE8005FDB65 /* iTermPasswordManagerWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DFA7C991923EDD900DF1410 /* iTermPasswordManagerWindowController.m */; };
 		538970BC22E6914E008B4770 /* iTermFileDescriptorMultiServer.h in Headers */ = {isa = PBXBuildFile; fileRef = 538970BA22E6914E008B4770 /* iTermFileDescriptorMultiServer.h */; };
 		538BE55620C9E69A00AD15B0 /* NSDictionary+iTerm.m in Sources */ = {isa = PBXBuildFile; fileRef = A628C7A718764AA4009B0818 /* NSDictionary+iTerm.m */; };
@@ -6092,8 +6091,7 @@
 		537BFDDD2102B4060098C91F /* iTermPublisher.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermPublisher.m; sourceTree = "<group>"; };
 		537C4FD6227BE18B00B292E2 /* iTermSecureKeyboardEntryController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermSecureKeyboardEntryController.h; sourceTree = "<group>"; };
 		537C4FD7227BE18B00B292E2 /* iTermSecureKeyboardEntryController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermSecureKeyboardEntryController.m; sourceTree = "<group>"; };
-		53850901212FA8910039AFC7 /* iTermMetaFrustrationDetector.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermMetaFrustrationDetector.h; sourceTree = "<group>"; };
-		53850902212FA8910039AFC7 /* iTermMetaFrustrationDetector.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermMetaFrustrationDetector.m; sourceTree = "<group>"; };
+		3D7ACB40B7F2DABAD6D8C4F3 /* iTermMetaFrustrationDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermMetaFrustrationDetector.swift; sourceTree = "<group>"; };
 		538970BA22E6914E008B4770 /* iTermFileDescriptorMultiServer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermFileDescriptorMultiServer.h; sourceTree = "<group>"; };
 		538970BB22E6914E008B4770 /* iTermFileDescriptorMultiServer.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = iTermFileDescriptorMultiServer.c; sourceTree = "<group>"; };
 		539325EE1DD66EF100CABCEF /* iTermPreciseTimer.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermPreciseTimer.h; sourceTree = "<group>"; };
@@ -14917,8 +14915,7 @@
 				A6A802E7226ED20800BC70DC /* iTermPrintGuard.h */,
 				A6A802E8226ED20800BC70DC /* iTermPrintGuard.m */,
 				7903F7C3C050FC79A56EBD88 /* iTermAltScreenMouseScrollInferrer.swift */,
-				53850901212FA8910039AFC7 /* iTermMetaFrustrationDetector.h */,
-				53850902212FA8910039AFC7 /* iTermMetaFrustrationDetector.m */,
+				3D7ACB40B7F2DABAD6D8C4F3 /* iTermMetaFrustrationDetector.swift */,
 				A6E180E823D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.h */,
 				A6E180E923D51BFA003C4EB1 /* iTermMouseReportingFrustrationDetector.m */,
 				53C1CC1876665E69B48938C9 /* iTermColorSuggester.swift */,
@@ -16703,7 +16700,6 @@
 				A667193C1DCE36C3000CE608 /* iTermThroughputEstimator.h in Headers */,
 				A6A4B2B72426BCD900184EAC /* iTermKeyMappings.h in Headers */,
 				A667C25F27791223006B4DEF /* PTYAnnotation.h in Headers */,
-				53850903212FA8910039AFC7 /* iTermMetaFrustrationDetector.h in Headers */,
 				A62F8FD021D9A603008EA71C /* iTermTermkeyKeyMapper.h in Headers */,
 				759637C82593AFB500E278CC /* iTerm2SandboxedWorkerProtocol.h in Headers */,
 				A6E5110D24C1729E00D6552D /* iTermAttributedStringProxy.h in Headers */,
@@ -19662,7 +19658,7 @@
 				A6AF79D62E06776C008D77BA /* iTermDatabase.swift in Sources */,
 				A6A9839727E68092003319D1 /* CommandLinePasswordDataSource.swift in Sources */,
 				A6EE7F34234082BE00D0F724 /* iTermMalloc.m in Sources */,
-				53850904212FA8910039AFC7 /* iTermMetaFrustrationDetector.m in Sources */,
+				1E065D1055EDA48F0E76F679 /* iTermMetaFrustrationDetector.swift in Sources */,
 				A6D24D3D26BC5FA600CCE211 /* SwiftDebugLogging.swift in Sources */,
 				D7681FEA183FE3D8B23A1092 /* iTermStatusBarProgressComponent.swift in Sources */,
 				A6905555241D48080020EA6A /* iTermSearchResultsMinimapView.m in Sources */,
