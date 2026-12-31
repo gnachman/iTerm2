@@ -111,6 +111,16 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     return waited == pid ? n : kSelectChildFailed;
 }
 
+// The number the next new descriptor would get, or -1 on failure. It doesn't allocate memory, so a child of
+// a multithreaded process can call it.
+static int LowestFreeFileDescriptor(void) {
+    const int fd = open("/dev/null", O_RDONLY | O_CLOEXEC);
+    if (fd >= 0) {
+        close(fd);
+    }
+    return fd;
+}
+
 @interface MultiServerHardeningTests : XCTestCase
 @end
 
@@ -300,18 +310,36 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     XCTAssertEqual([MultiServerTestServer numberOfFileDescriptorsInProcess:_server.pid], count);
 }
 
-// Count in the test process. A new server hasn't been started yet, so checking its descriptors
-// would miss these leaks. Allow for unrelated activity in the test host, but not one leak per try.
+// Checked in the test process, because a new server hasn't been started yet and checking its descriptors
+// would miss these leaks. The calls run in a child so that no other thread can open or close a descriptor
+// meanwhile. A descriptor gets the lowest free number, so a leaked socket would change it.
 - (void)testFailedBindReleasesTheSocket {
     NSString *path = [_directory stringByAppendingPathComponent:@"d/s"];
-    const int before = [MultiServerTestServer numberOfFileDescriptorsInProcess:getpid()];
-    XCTAssertGreaterThan(before, 0);
-    for (int i = 0; i < 16; i++) {
-        XCTAssertEqual(iTermFileDescriptorServerSocketBindListen(path.fileSystemRepresentation), -1);
+    const char *fileSystemPath = path.fileSystemRepresentation;
+    const pid_t pid = fork();
+    if (pid == 0) {
+        // The child has only this thread, so it must stay away from Objective-C and anything else that might
+        // wait for a lock another thread held. On failure the bind function only closes, logs with FDLog(),
+        // which returns early unless debug logging is on, and restores the umask.
+        const int before = LowestFreeFileDescriptor();
+        int failures = 0;
+        for (int i = 0; i < 16; i++) {
+            if (iTermFileDescriptorServerSocketBindListen(fileSystemPath) == -1) {
+                failures++;
+            }
+        }
+        const int after = LowestFreeFileDescriptor();
+        _exit(before >= 0 && after == before && failures == 16 ? 0 : 1);
     }
-    const int after = [MultiServerTestServer numberOfFileDescriptorsInProcess:getpid()];
-    XCTAssertGreaterThan(after, 0);
-    XCTAssertLessThan(after, before + 8);
+    XCTAssertGreaterThan(pid, 0);
+    int status = 0;
+    pid_t waited;
+    do {
+        waited = waitpid(pid, &status, 0);
+    } while (waited == -1 && errno == EINTR);
+    XCTAssertEqual(waited, pid);
+    XCTAssertTrue(WIFEXITED(status));
+    XCTAssertEqual(WEXITSTATUS(status), 0);
 }
 
 - (void)testFailedBindReleasesTheLock {
