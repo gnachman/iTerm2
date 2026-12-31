@@ -4359,7 +4359,7 @@
 		A6F385DF1FA55E2000739939 /* iTermSmartCursorColor.m in Sources */ = {isa = PBXBuildFile; fileRef = A6F385DD1FA55E2000739939 /* iTermSmartCursorColor.m */; };
 		68EE548A388E6116D5D97180 /* iTermUntitledWindowStateMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76C45B7E87008E07177DA2AC /* iTermUntitledWindowStateMachine.swift */; };
 		A6F3DA9324564598001D50C9 /* iTermScrollWheelStateMachine.h in Headers */ = {isa = PBXBuildFile; fileRef = A6F3DA9124564598001D50C9 /* iTermScrollWheelStateMachine.h */; };
-		A6F3DA9424564598001D50C9 /* iTermScrollWheelStateMachine.m in Sources */ = {isa = PBXBuildFile; fileRef = A6F3DA9224564598001D50C9 /* iTermScrollWheelStateMachine.m */; };
+		E82150DD5B1DA6C76B55BD0A /* iTermScrollWheelStateMachine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C6730A0342E16DDC85E63BB /* iTermScrollWheelStateMachine.swift */; };
 		923196CBB24FFE33201FC025 /* iTermSwipeTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B1DD93CCA84486FAF8F8103 /* iTermSwipeTracker.swift */; };
 		A6F3E96E1D60E4F0000E97C4 /* iTermInitialDirectory.h in Headers */ = {isa = PBXBuildFile; fileRef = A6F3E96C1D60E4F0000E97C4 /* iTermInitialDirectory.h */; };
 		A6F3EB4F2D32EC5B00612173 /* TailFindController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6F3EB4E2D32EC5500612173 /* TailFindController.swift */; };
@@ -8780,7 +8780,7 @@
 		A6F385DD1FA55E2000739939 /* iTermSmartCursorColor.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermSmartCursorColor.m; sourceTree = "<group>"; };
 		76C45B7E87008E07177DA2AC /* iTermUntitledWindowStateMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermUntitledWindowStateMachine.swift; sourceTree = "<group>"; };
 		A6F3DA9124564598001D50C9 /* iTermScrollWheelStateMachine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermScrollWheelStateMachine.h; sourceTree = "<group>"; };
-		A6F3DA9224564598001D50C9 /* iTermScrollWheelStateMachine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermScrollWheelStateMachine.m; sourceTree = "<group>"; };
+		1C6730A0342E16DDC85E63BB /* iTermScrollWheelStateMachine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermScrollWheelStateMachine.swift; sourceTree = "<group>"; };
 		1B1DD93CCA84486FAF8F8103 /* iTermSwipeTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermSwipeTracker.swift; sourceTree = "<group>"; };
 		A6F3E96C1D60E4F0000E97C4 /* iTermInitialDirectory.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermInitialDirectory.h; sourceTree = "<group>"; };
 		A6F3E96D1D60E4F0000E97C4 /* iTermInitialDirectory.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermInitialDirectory.m; sourceTree = "<group>"; };
@@ -13637,7 +13637,7 @@
 			isa = PBXGroup;
 			children = (
 				A6F3DA9124564598001D50C9 /* iTermScrollWheelStateMachine.h */,
-				A6F3DA9224564598001D50C9 /* iTermScrollWheelStateMachine.m */,
+				1C6730A0342E16DDC85E63BB /* iTermScrollWheelStateMachine.swift */,
 				1B1DD93CCA84486FAF8F8103 /* iTermSwipeTracker.swift */,
 				A675855E24595D6C00827C25 /* iTermSquash.h */,
 				A675855F24595D6C00827C25 /* iTermSquash.m */,
@@ -19437,7 +19437,7 @@
 				A6F7D4C52E037E520065D09C /* iTermBrowserTemplateLoader.swift in Sources */,
 				A643B7F42DA88F1600EF918E /* PathExtractor.swift in Sources */,
 				A620041F248B7CFC007D349C /* iTermTmuxBufferSizeMonitor.m in Sources */,
-				A6F3DA9424564598001D50C9 /* iTermScrollWheelStateMachine.m in Sources */,
+				E82150DD5B1DA6C76B55BD0A /* iTermScrollWheelStateMachine.swift in Sources */,
 				A621F0FD26F27D16001DD3A6 /* ScreenChar.m in Sources */,
 				A6EC8076281F7F7A00493544 /* PTYScrollView.m in Sources */,
 				A6EEAEDE283712070039E850 /* ProcessDataSource.swift in Sources */,
