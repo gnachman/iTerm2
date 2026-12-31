@@ -113,33 +113,68 @@ private final class Named: NSObject, BijectionIdentifiable {
 
 final class BijectionIdentifiableTests: XCTestCase {
     func testLookupUsesIdentityAndReturnsLinkedObject() throws {
-        let bijection = ObjCBijection()
+        var bijection = Bijection<NSNumber, Named>()
         let first = Named("a", 1)
-        bijection.link(1 as NSNumber, first)
+        bijection.link(1, to: first)
 
         let lookalike = Named("a", 2)
-        XCTAssertEqual(bijection.object(forRight: lookalike) as? NSNumber, 1)
-        let right = try XCTUnwrap(bijection.object(forLeft: 1 as NSNumber)?.base as? Named)
+        XCTAssertEqual(bijection.value(forRight: lookalike), 1)
+        let right = try XCTUnwrap(bijection.value(forLeft: 1))
         XCTAssertTrue(right === first)
     }
 
     func testRelinkingReplacesStaleEntries() throws {
-        let bijection = ObjCBijection()
-        bijection.link(1 as NSNumber, Named("a", 1))
-        bijection.link(1 as NSNumber, Named("b", 2))
-        XCTAssertNil(bijection.object(forRight: Named("a", 3)))
-        let right = try XCTUnwrap(bijection.object(forLeft: 1 as NSNumber)?.base as? Named)
+        var bijection = Bijection<NSNumber, Named>()
+        bijection.link(1, to: Named("a", 1))
+        bijection.link(1, to: Named("b", 2))
+        XCTAssertNil(bijection.value(forRight: Named("a", 3)))
+        let right = try XCTUnwrap(bijection.value(forLeft: 1))
         XCTAssertEqual(right.serial, 2)
 
-        bijection.link(2 as NSNumber, Named("b", 4))
-        XCTAssertNil(bijection.object(forLeft: 1 as NSNumber))
-        XCTAssertEqual(bijection.object(forRight: Named("b", 5)) as? NSNumber, 2)
+        bijection.link(2, to: Named("b", 4))
+        XCTAssertNil(bijection.value(forLeft: 1))
+        XCTAssertEqual(bijection.value(forRight: Named("b", 5)), 2)
     }
 
     func testObjectsWithoutIdentityUseTheirOwnEquality() {
-        let bijection = ObjCBijection()
-        bijection.link("x" as NSString, 7 as NSNumber)
-        XCTAssertEqual(bijection.object(forLeft: "x" as NSString) as? NSNumber, 7)
-        XCTAssertEqual(bijection.object(forRight: 7 as NSNumber) as? String, "x")
+        var bijection = Bijection<NSString, NSNumber>()
+        bijection.link("x", to: 7)
+        XCTAssertEqual(bijection.value(forLeft: "x"), 7)
+        XCTAssertEqual(bijection.value(forRight: 7), "x")
+    }
+}
+
+// Tests of Bijection with Swift value types on both sides.
+final class BijectionTests: XCTestCase {
+    func testLinkedValuesAreFoundFromBothSides() {
+        var bijection = Bijection<Int, String>()
+        XCTAssertNil(bijection.value(forLeft: 1))
+        XCTAssertNil(bijection.value(forRight: "one"))
+        bijection.link(1, to: "one")
+        bijection.link(2, to: "two")
+        XCTAssertEqual(bijection.value(forLeft: 1), "one")
+        XCTAssertEqual(bijection.value(forLeft: 2), "two")
+        XCTAssertEqual(bijection.value(forRight: "one"), 1)
+        XCTAssertEqual(bijection.value(forRight: "two"), 2)
+        XCTAssertNil(bijection.value(forLeft: 3))
+        XCTAssertNil(bijection.value(forRight: "three"))
+    }
+
+    func testRelinkingALeftForgetsItsOldRight() {
+        var bijection = Bijection<Int, String>()
+        bijection.link(1, to: "one")
+        bijection.link(1, to: "uno")
+        XCTAssertEqual(bijection.value(forLeft: 1), "uno")
+        XCTAssertEqual(bijection.value(forRight: "uno"), 1)
+        XCTAssertNil(bijection.value(forRight: "one"))
+    }
+
+    func testRelinkingARightForgetsItsOldLeft() {
+        var bijection = Bijection<Int, String>()
+        bijection.link(1, to: "one")
+        bijection.link(2, to: "one")
+        XCTAssertEqual(bijection.value(forRight: "one"), 2)
+        XCTAssertEqual(bijection.value(forLeft: 2), "one")
+        XCTAssertNil(bijection.value(forLeft: 1))
     }
 }
