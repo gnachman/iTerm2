@@ -33,7 +33,6 @@
 #import "iTermGenericStatusBarContainer.h"
 #import "iTermImageView.h"
 #import "iTermPreferences.h"
-#import "iTermStandardWindowButtonsView.h"
 #import "iTermStatusBarViewController.h"
 #import "iTermStoplightHotbox.h"
 #import "iTermTabBarControlView.h"
