@@ -149,7 +149,7 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     }
 
     func triggerSession(_ trigger: Trigger, makeHyperlinkTo url: URL, in rangeInString: NSRange, line lineNumber: Int64) {
-        record(trigger, "makeHyperlink")
+        record(trigger, "makeHyperlink:\(url.absoluteString):\(rangeInString.location),\(rangeInString.length):\(lineNumber)")
     }
 
     func triggerSession(_ trigger: Trigger, invoke invocation: String, withVariables temporaryVariables: [AnyHashable: Any], captures captureStringArray: [String]) {
