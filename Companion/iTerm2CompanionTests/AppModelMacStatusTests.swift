@@ -199,6 +199,7 @@ final class AppModelMacStatusTests: XCTestCase {
 
     func test_theSessionOnScreenIsTheTopOfTheSelectedTabsStack() {
         let model = connectedModel()
+        model.selectedTab = .chats
         XCTAssertNil(model.viewedSessionGuid)
         model.sessionsPath = [.workgroup(id: "w", title: "W"),
                               .session(guid: "pane-1", title: "One", originatingChatID: nil)]

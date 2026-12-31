@@ -744,6 +744,28 @@ final class TerminalWindowAutoLayoutFloorTests: XCTestCase {
         }
     }
 
+    // The Profiles tool's rows used to be laid out with constraints, which
+    // engaged the engine in every window whose toolbelt had the tool, shown or
+    // not. A Minimal or Compact window then kept the screen's width after
+    // leaving full screen and could not be made narrower.
+    func testProfilesToolInMinimalTheme() {
+        setTabStyle(.TAB_STYLE_MINIMAL)
+        let tool = "Profiles"
+        if !iTermToolbeltView.shouldShowTool(tool, profileType: .terminal) {
+            iTermToolbeltView.toggleShouldShowTool(tool)
+            addTeardownBlock {
+                if iTermToolbeltView.shouldShowTool(tool, profileType: .terminal) {
+                    iTermToolbeltView.toggleShouldShowTool(tool)
+                }
+            }
+        }
+        assertEngineIsHarmless("minimal, Profiles tool shown then hidden") {
+            fixture.terminal.toggleToolbeltVisibility(nil)
+            settle()
+            fixture.terminal.toggleToolbeltVisibility(nil)
+        }
+    }
+
     // MARK: - Random sequences
 
     // A reproducible random sequence of the things people do to windows. Each

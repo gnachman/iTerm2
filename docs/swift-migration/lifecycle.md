@@ -83,7 +83,8 @@ normal behavior, the nil-argument cases found in the dossier, boundary integer
 values, and round trips of stored state. Tests must be deterministic and must
 not depend on timing. Each test is seen failing under a mutation of the
 code it covers, with all of the unit's mutations in one build behind a
-switch read at run time (§3, the light path's mutation bullet).
+switch read at run time, run by `tools/swift_migration/mutation_run.py`
+(§3, the light path's mutation bullet).
 
 **Step 4. Objective-C preparation**, each in its own commit and each passing
 the gate, which for these step commits, as for `test`, has no whole suite
@@ -523,12 +524,13 @@ is called (learned 2026-11-27 from `bugs/`'s AppleScript dictionary bug).
    selector built from a string, an object specifier), runs them against
    the Objective-C and sees them pass, then breaks each method's body
    once by hand behind a scratch switch read at run time (the light
-   path's mutation bullet, below), builds once, sees every test fail with
-   the breaks switched on, in one run or, for methods that call each
-   other, one run per break, without rebuilding, and reverts (one broken
-   body per method, not one build per test or per kind of breakage). A body is broken by returning a wrong
-   value, never by crashing, and each test's failure is checked to be its
-   own method's wrong result. It takes the runtime
+   path's mutation bullet, below), and runs `mutation_run.py` once, which
+   builds once and sees every test fail with the breaks switched on, one
+   run per break, without rebuilding; then it reverts (one broken body
+   per method, not one build per test or per kind of breakage). A body is
+   broken by returning a wrong value, never by crashing, and each test's
+   failure is checked to be its own method's wrong result (the tool's
+   `--expect` pairing). It takes the runtime
    snapshot of each class (`runtime_snapshot.sh`), ports, runs the same
    tests, and takes the snapshot again: `compare_runtime_snapshots.sh`
    passes (a system class's own duplicates, identical in both snapshots,
@@ -641,16 +643,30 @@ qualified on a stale database can cost a session.
   run time (for example an environment variable naming the active
   mutation, set as `TEST_RUNNER_<NAME>` so that xcodebuild passes it to
   the test host), and the tests are then run once per mutation without
-  rebuilding, by a scratch driver in one build queue job that records
-  which fail and with what message; only a mutation that cannot be
-  switched at run time (a change to a declaration) gets a build of its
-  own (decisions.md, 2026-12-14 and 2026-12-17: approved by the owner on
+  rebuilding, by `tools/swift_migration/mutation_run.py` (its header is
+  the manual) in one build queue job: it builds once, runs the tests
+  with the switch off and then once per mutation with `xcodebuild
+  test-without-building`, and writes a record under the lane's `tmp/`
+  of which tests fail under each mutation and with what message, ending
+  in a verdict line (`Mutation run: PASS`); the author gives it the
+  pairing of each test with its own method's mutation (`--expect`).
+  Authors no longer write their own drivers (decisions.md, 2026-12-28).
+  Only a mutation that cannot be switched at run time (a change to a
+  declaration) gets a build of its own, outside the tool, which lists
+  each test it names as declaration-only apart (`--declaration-only`)
+  (decisions.md, 2026-12-14 and 2026-12-17: approved by the owner on
   2026-12-16, after one build of about 3 minutes per mutation kept the
-  build queue full on the night of 2026-12-16). The run counts when every test passes with the switch
-  off in the same build, each mutation returns a wrong value and cannot
-  crash, and the log shows each test failing for its own method's
-  mutation; the switch and the driver are never staged and are gone
-  before hand-back.
+  build queue full on the night of 2026-12-16). The run counts when every
+  test passes with the switch off in the same build, each mutation
+  returns a wrong value and cannot crash (the tool fails a run whose test
+  host crashed, exited or timed out), and the record shows each test
+  failing for its own method's mutation (a pass without the pairing says
+  `no --expect pairing`, and a mutation that makes no test fail fails the
+  run); the author's hand-back gives the record's path and verdict line,
+  and the reviewer reads the record. The switch is never staged and is
+  gone before hand-back, and the author then runs its `-nullability`
+  tests again, since the mutation run left that build compiled from the
+  mutated source.
 
 **The project file.** `tools/swift_migration/pbxproj_swap.py` replaces a
 `.m` and `.h` with a `.swift` and refuses anything it cannot match exactly.
@@ -669,7 +685,9 @@ compiles no Swift, as iTerm2Shared does not.
 The author runs it in its lane, so that the port builds and is tested
 there. The orchestrator takes that change with the port (`collect
 --to-index --allow-project`) if no other port landed in between, and
-otherwise runs the swap again in its own checkout and stages it. Either
+otherwise runs the swap again in its own checkout and stages it; the
+tool derives each new identifier from the file name and the target, so
+the swap made again writes the same lines as the author's. Either
 way the swap is staged before the gate runs, so the tree gated is the tree
 committed. Every unit is then gated and committed by
 `tools/swift_migration/batch_gate.py`, as a batch or a batch of one, from
@@ -740,8 +758,9 @@ run, and said “Yes, please do”.
 
 1. The combined run, which is also the plain whole suite:
    `sanitizer_tests.sh combined --parallel` with no test names. It builds
-   the test plan's normal configuration (the address sanitizer on, as
-   `whole_suite.sh` has it) with both groups compiled in, recovering, and
+   the test plan's normal configuration with the address sanitizer turned
+   on, as `tools/run_tests.expect -asan` has it, with both groups compiled
+   in, recovering, and
    gives three verdicts: the tests, as for the plain suite; nullability,
    failing on a nullability report outside the nullability baseline
    ([nullability.md §7](nullability.md)); and integer,

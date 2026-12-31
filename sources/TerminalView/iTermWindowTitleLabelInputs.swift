@@ -26,10 +26,10 @@ class iTermWindowTitleLabelInputs: NSObject {
     private let toolbeltWidth: CGFloat
     private let insets: NSEdgeInsets
     private let tabBarControlOnLoan: Bool
-    // Whether the title string is rendered as HTML (kPreferenceKeyHTMLTabTitles)
+    // How the title string is read (kPreferenceKeyTabTitleHTMLMode)
     // and whether macOS 26 minimal titlebars force left alignment. Both change
     // the rendered result for identical content, so they belong in the key.
-    private let parseHTML: Bool
+    private let htmlMode: PSMHTMLTitleMode
     private let leftAlignTitleBarMinimalTahoe: Bool
     // The window's effective appearance (e.g. dark vs. light). The render bakes
     // the resolved text color into the attributed string, and normally a light
@@ -46,7 +46,7 @@ class iTermWindowTitleLabelInputs: NSObject {
     // must be rebuilt even though nothing else changed. Empty for the common case
     // of a title with no PUA code points.
     //
-    // Note: when parseHTML is set this decodes the title/subtitle via the same
+    // Note: when the title is HTML this decodes the title/subtitle via the same
     // path the renderer uses (see PSMResolvedPUAFonts). For titles containing
     // b/i/u markup that means an HTML decode runs on every idle poll before the
     // isEqual: short-circuit. The common no-tag case early-outs cheaply inside
@@ -55,7 +55,7 @@ class iTermWindowTitleLabelInputs: NSObject {
     // table for that narrow subset rather than adding a cross-poll decode cache.
     private let puaFonts: [NSFont]
 
-    @objc(initWithTitle:subtitle:icon:textColor:font:width:toolbeltWidth:insets:tabBarControlOnLoan:parseHTML:leftAlignTitleBarMinimalTahoe:effectiveAppearanceName:puaFontProvider:)
+    @objc(initWithTitle:subtitle:icon:textColor:font:width:toolbeltWidth:insets:tabBarControlOnLoan:htmlMode:leftAlignTitleBarMinimalTahoe:effectiveAppearanceName:puaFontProvider:)
     init(title: String?,
          subtitle: String?,
          icon: NSImage?,
@@ -65,7 +65,7 @@ class iTermWindowTitleLabelInputs: NSObject {
          toolbeltWidth: CGFloat,
          insets: NSEdgeInsets,
          tabBarControlOnLoan: Bool,
-         parseHTML: Bool,
+         htmlMode: PSMHTMLTitleMode,
          leftAlignTitleBarMinimalTahoe: Bool,
          effectiveAppearanceName: String?,
          puaFontProvider: PSMPUAFontProvider?) {
@@ -78,13 +78,13 @@ class iTermWindowTitleLabelInputs: NSObject {
         self.toolbeltWidth = toolbeltWidth
         self.insets = insets
         self.tabBarControlOnLoan = tabBarControlOnLoan
-        self.parseHTML = parseHTML
+        self.htmlMode = htmlMode
         self.leftAlignTitleBarMinimalTahoe = leftAlignTitleBarMinimalTahoe
         self.effectiveAppearanceName = effectiveAppearanceName
         // Fingerprint the code points that actually render, which means decoding
-        // HTML the same way the renderer does when parseHTML is set.
-        self.puaFonts = PSMResolvedPUAFonts(title ?? "", parseHTML, puaFontProvider) +
-                        PSMResolvedPUAFonts(subtitle ?? "", parseHTML, puaFontProvider)
+        // HTML the same way the renderer does.
+        self.puaFonts = PSMResolvedPUAFonts(title ?? "", htmlMode, puaFontProvider) +
+                        PSMResolvedPUAFonts(subtitle ?? "", htmlMode, puaFontProvider)
         super.init()
     }
 
@@ -110,7 +110,7 @@ class iTermWindowTitleLabelInputs: NSObject {
             insets.top == other.insets.top &&
             insets.bottom == other.insets.bottom &&
             tabBarControlOnLoan == other.tabBarControlOnLoan &&
-            parseHTML == other.parseHTML &&
+            htmlMode == other.htmlMode &&
             leftAlignTitleBarMinimalTahoe == other.leftAlignTitleBarMinimalTahoe &&
             effectiveAppearanceName == other.effectiveAppearanceName &&
             puaFonts == other.puaFonts
@@ -130,7 +130,7 @@ class iTermWindowTitleLabelInputs: NSObject {
         hasher.combine(insets.top)
         hasher.combine(insets.bottom)
         hasher.combine(tabBarControlOnLoan)
-        hasher.combine(parseHTML)
+        hasher.combine(htmlMode.rawValue)
         hasher.combine(leftAlignTitleBarMinimalTahoe)
         hasher.combine(effectiveAppearanceName)
         hasher.combine(puaFonts)

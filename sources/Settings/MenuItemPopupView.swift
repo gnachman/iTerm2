@@ -9,8 +9,8 @@ import Foundation
 import SearchableComboListView
 
 private extension SearchableComboViewGroup {
-    static func fromMainMenu() -> [SearchableComboViewGroup] {
-        guard let mainMenu = NSApp.mainMenu else {
+    static func from(menu: NSMenu?) -> [SearchableComboViewGroup] {
+        guard let mainMenu = menu else {
             return []
         }
         var nextTag = 1
@@ -182,6 +182,13 @@ private extension SearchableComboViewItem {
 @objc(iTermMenuItemPopupView)
 class MenuItemPopupView: NSView {
     @objc private(set) var comboView: SearchableComboView? = nil
+    // What the combo view offers, kept to tell apart items that share an identifier.
+    private var groups: [SearchableComboViewGroup] = []
+    // The menu whose items are offered. Nil means the app's main menu. Tests set this.
+    var sourceMenu: NSMenu?
+    private var offeredMenu: NSMenu? {
+        return sourceMenu ?? NSApp.mainMenu
+    }
     @IBOutlet var delegate: SearchableComboViewDelegate? {
         set {
             comboView?.delegate = newValue
@@ -212,11 +219,13 @@ class MenuItemPopupView: NSView {
 
     @objc func reloadData() {
         let identifier = selectedIdentifier
+        let title = selectedTitle
         comboView?.removeFromSuperview()
         let defaultTitle = String(localized: "MenuItemPopup.DefaultTitle",
                                   defaultValue: "Select Menu Item…",
                                   comment: "Placeholder shown in the menu-item picker when no item is selected")
-        let newComboView = SearchableComboView(SearchableComboViewGroup.fromMainMenu(),
+        let groups = SearchableComboViewGroup.from(menu: offeredMenu)
+        let newComboView = SearchableComboView(groups,
                                                defaultTitle: defaultTitle)
         // SearchableComboView only shows its default title after a failed selection, so a
         // freshly made one is blank. Show the placeholder until something is selected.
@@ -225,8 +234,9 @@ class MenuItemPopupView: NSView {
         newComboView.delegate = comboView?.delegate
         addSubview(newComboView)
         comboView = newComboView
+        self.groups = groups
         if let identifier = identifier {
-            _ = select(identifier: identifier)
+            select(identifier: identifier, label: title)
         }
     }
 
@@ -251,6 +261,19 @@ class MenuItemPopupView: NSView {
         return comboView?.selectItem(withIdentifier: NSUserInterfaceItemIdentifier(identifier)) ?? false
     }
 
+    // Several items can share an identifier: every item in Edit > Actions has "applyAction:".
+    // Then the label says which one is meant. Otherwise select by identifier alone.
+    @discardableResult
+    private func select(identifier: String, label: String?) -> Bool {
+        let sharing = groups.flatMap { $0.items }.filter { $0.identifier == identifier }
+        if sharing.count > 1, let label,
+           let hit = sharing.first(where: { $0.label == label }),
+           let comboView {
+            return comboView.selectItem(withTag: hit.tag)
+        }
+        return select(identifier: identifier)
+    }
+
     // Resolve a stored "Select Menu Item" binding to a live menu item and select it.
     // A binding may reference an item by a stable identifier, an accessibility identifier
     // (English title), or, for legacy title-only bindings, a title. Resolution falls back
@@ -259,11 +282,11 @@ class MenuItemPopupView: NSView {
     // the result to avoid clobbering a binding whose menu item could not be resolved.
     @discardableResult
     @objc(selectItemWithIdentifier:title:) func selectItem(identifier: String?, title: String?) -> Bool {
-        guard let menu = NSApp.mainMenu,
+        guard let menu = offeredMenu,
               let item = MenuItemBinding.item(in: menu, matchingIdentifier: identifier, title: title) else {
             return false
         }
-        if let stable = item.stableBindingIdentifier, select(identifier: stable) {
+        if let stable = item.stableBindingIdentifier, select(identifier: stable, label: item.title) {
             return true
         }
         // The item has no stable identifier (only a synthetic one), so fall back to its
@@ -284,13 +307,24 @@ class MenuItemBinding: NSObject {
     static func item(in menu: NSMenu, matchingIdentifier identifier: String?, title: String?) -> NSMenuItem? {
         let storedIdentifier = normalizedStoredIdentifier(identifier)
         if let storedIdentifier {
-            if let hit = firstItem(in: menu, where: { item in
+            let byIdentifier = allItems(in: menu) { item in
                 if keyMatchesItemIdentifier(storedIdentifier, item.identifier.map({ $0 as NSString as String })) {
                     return true
                 }
                 let ax = item.accessibilityIdentifier()
                 return !ax.isEmpty && ax == storedIdentifier
-            }) {
+            }
+            // An identifier can be shared by several items. AppKit gives an item with no
+            // identifier the name of its action as its accessibility identifier, so every item
+            // in Edit > Actions has "applyAction:". The title then says which one was chosen.
+            if byIdentifier.count > 1, let title, !title.isEmpty,
+               let hit = byIdentifier.first(where: { item in
+                   // The same title test as the runtime walker (-[NSMenu it_selectMenuItemWithTitle:identifier:]).
+                   ITAddressBookMgr.shortcutIdentifier(nil, title: title, matchesItem: item)
+               }) {
+                return hit
+            }
+            if let hit = byIdentifier.first {
                 return hit
             }
         }
@@ -396,7 +430,10 @@ class MenuItemBinding: NSObject {
         return nil
     }
 
-    private static func allItems(in menu: NSMenu, where predicate: (NSMenuItem) -> Bool) -> [NSMenuItem] {
+    // Every item in the menu's subtree that passes the test, in document order, including
+    // disabled and hidden ones.
+    @objc(allItemsInMenu:passingTest:)
+    static func allItems(in menu: NSMenu, where predicate: (NSMenuItem) -> Bool) -> [NSMenuItem] {
         var result: [NSMenuItem] = []
         for item in menu.items {
             if item.isSeparatorItem {

@@ -1527,7 +1527,7 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
                                              toolbeltWidth:[self toolbeltWidthAtRightEdge]
                                                     insets:[self.delegate tabBarInsets]
                                        tabBarControlOnLoan:_tabBarControlOnLoan
-                                                 parseHTML:[iTermPreferences boolForKey:kPreferenceKeyHTMLTabTitles]
+                                                  htmlMode:[iTermPreferences tabTitleHTMLMode]
                              leftAlignTitleBarMinimalTahoe:leftAlignTitleBarMinimalTahoe
                                    effectiveAppearanceName:self.effectiveAppearance.name
                                            puaFontProvider:puaFontProvider];

@@ -25,7 +25,7 @@ final class SettingsKeysGeneratorTests: XCTestCase {
     /// “Deprecated” constant in iTermPreferences.m.)
     private static let deprecatedKeys: Set<String> = [
         "Control", "HideTabCloseButton", "HotKeyBookmark", "HotKeyTogglesWindow", "HotkeyAutoHides",
-        "JobName", "RememberWindowPositions", "ShowBookmarkName", "SmartPlacement", "TabStyle",
+        "HTMLTabTitles", "JobName", "RememberWindowPositions", "ShowBookmarkName", "SmartPlacement", "TabStyle",
     ]
 
     /// Types for keys whose type can't be inferred from a default value, or whose default is

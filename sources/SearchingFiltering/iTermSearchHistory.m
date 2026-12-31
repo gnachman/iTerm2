@@ -7,7 +7,7 @@
 
 #import "iTermSearchHistory.h"
 
-#import "iTermFindPasteboard.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermUserDefaults.h"
 
 #import <Cocoa/Cocoa.h>

@@ -819,10 +819,13 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('trivial', prompt)
         # The starting baseline only when none is on record for this code.
         self.assertIn('closing_ledger.py baseline-on-record exits 1', prompt)
-        # Only the runner's own records let a later night skip it; the
-        # session never records a baseline by hand.
+        # Only the runs' own records let a later night skip it (a
+        # whole_suite.sh run records itself, 2026-12-28); the session never
+        # records a baseline by hand.
         self.assertNotIn('record --check whole_suite', prompt)
-        self.assertIn('only what the closing checks recorded themselves lets a later night skip it', prompt)
+        self.assertIn('Never record the baseline in the ledger yourself: a whole_suite.sh run records itself, and '
+                      'baseline-on-record reads those records and the closing checks\' combined runs.', prompt)
+        self.assertNotIn('only what the closing checks recorded themselves lets a later night skip it', prompt)
         self.assertIn('osascript stays denied tonight', prompt)
         self.assertIn('"AppleScript comparison owed"', prompt)
 
@@ -920,14 +923,17 @@ class NightlyStartTest(NightlyBase):
         # Six authors share one build queue, so each author's mutations
         # should cost one queued build, not one each: lifecycle.md section
         # 3 requires all of a unit's mutations behind a runtime switch with
-        # one driver (decisions.md, 2026-12-14 and 2026-12-17). A
+        # one run of mutation_run.py, whose record the reviewer reads
+        # (decisions.md, 2026-12-14, 2026-12-17 and 2026-12-28). A
         # time limit wrapped around build_queue.py wait would end the wait,
         # not the job.
         proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
         self.assertIn('Tell each author to run its mutations in one build behind a scratch runtime switch, '
-                      'with one driver run that covers every mutation, as lifecycle.md section 3 requires '
+                      'with one run of tools/swift_migration/mutation_run.py that covers every mutation and '
+                      'gives the record\'s path and verdict line in the hand-back for the reviewer to read, never '
+                      'a driver of its own, as lifecycle.md section 3 requires '
                       '(only a mutation that cannot be switched at run time, a declaration change, gets a build '
                       'of its own), to queue its jobs early, and to put any time limit inside the queued command and '
                       'never around build_queue.py wait.', prompt)

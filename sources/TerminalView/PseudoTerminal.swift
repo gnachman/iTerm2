@@ -596,4 +596,20 @@ extension PseudoTerminal {
         updateWindowMenu()
         NotificationCenter.default.post(name: Self.windowTitleDidChangeNotification, object: self)
     }
+
+    /// Duplicate Session for `session`, which is in this window. offeringHints false skips the
+    /// suggestions CloneHint may show after it, for a caller that has just made one itself.
+    ///
+    /// A local duplicate starts in the session's last known directory. When none is known yet,
+    /// this looks it up first, without blocking.
+    @objc(duplicateSession:offeringHints:)
+    func duplicate(_ session: PTYSession, offeringHints: Bool) {
+        session.asyncLastLocalWorkingDirectory { [weak session] _ in
+            // The session may have moved to another window during the lookup.
+            guard let session, let terminal = iTermController.sharedInstance().terminal(with: session) else {
+                return
+            }
+            terminal.duplicateSessionNow(session, offeringHints: offeringHints)
+        }
+    }
 }

@@ -79,7 +79,8 @@ final class TabContentEditorModel {
     var lines: [Line] {
         let resolved = TabContentResolver.resolve(layout: layout,
                                                   overrides: overrides,
-                                                  profileSubtitleFormat: subtitleFormat)
+                                                  profileSubtitleFormat: subtitleFormat,
+                                                  tabTitleHTMLMode: iTermPreferences.tabTitleHTMLMode)
         return zip(layout.slots, resolved).map { Line(slot: $0, style: $1.style) }
     }
 
@@ -178,8 +179,17 @@ final class TabContentEditorModel {
         setField(TabContentResolver.Key.collapsesWhenEmpty, to: value, at: index)
     }
 
-    func setHTML(_ value: Bool, at index: Int) {
-        setField(TabContentResolver.Key.html, to: value, at: index)
+    // Plain text and HTML are stored as the html Bool, which older versions
+    // read, and following the tab title setting as markup.
+    func setMarkup(_ value: TabContentMarkup, at index: Int) {
+        switch value {
+        case .plainText, .html:
+            setField(TabContentResolver.Key.markup, to: nil, at: index)
+            setField(TabContentResolver.Key.html, to: value == .html, at: index)
+        case .tabTitles:
+            setField(TabContentResolver.Key.html, to: nil, at: index)
+            setField(TabContentResolver.Key.markup, to: TabContentResolver.markupTabTitlesValue, at: index)
+        }
     }
 
     func colorChoice(at index: Int) -> ColorChoice {
@@ -278,7 +288,9 @@ final class TabContentEditorModel {
         case TabContentResolver.Key.collapsesWhenEmpty:
             return (value as? Bool) == style.collapsesWhenEmpty
         case TabContentResolver.Key.html:
-            return (value as? Bool) == style.html
+            return (value as? Bool).map { $0 ? TabContentMarkup.html : .plainText } == style.markup
+        case TabContentResolver.Key.markup:
+            return (value as? String) == TabContentResolver.markupTabTitlesValue && style.markup == .tabTitles
         default:
             // Built-in defaults have no color.
             return false

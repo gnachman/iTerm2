@@ -7,7 +7,6 @@
 
 #import "TmuxController.h"
 #import "DebugLogging.h"
-#import "EquivalenceClassSet.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermApplicationDelegate.h"
@@ -203,6 +202,9 @@ static const NSTimeInterval kTmuxServerLocalityRetryWindow = 10;
     BOOL _manualOpenRequested;
     BOOL _allInitialWindowsAdded;
     BOOL _haveOpenedInitialWindows;
+    // From the initial list-windows of an attach (or a change of session) until its windows have
+    // all opened.
+    BOOL _openingInitialWindows;
     // Adopts the workgroups already on the server once the initial windows are open.
     iTermTmuxWorkgroupAttacher *_workgroupAttacher;
     // Windows holding parked workgroup peers. tmux never reuses a window ID, so entries for closed
@@ -233,6 +235,9 @@ static const NSTimeInterval kTmuxServerLocalityRetryWindow = 10;
     NSMutableDictionary<NSNumber *, NSValue *> *_windowSizes;  // window -> NSValue cell size
     // Refuses size requests made in response to layout changes when they ping-pong.
     iTermTmuxResizeOscillationGuard *_resizeOscillationGuard;
+    // Tabs passed to -adjustWindowSizeIfNeededSoonForTab: whose adjustment hasn't run yet.
+    NSMutableOrderedSet<PTYTab *> *_tabsAwaitingWindowSizeAdjustment;
+    iTermIdempotentOperationJoiner *_windowSizeAdjustmentJoiner;
     // window id -> iTermTmuxPaneBorderStatus boxed as NSNumber. Absent means off. See issue 12925.
     // Refreshed from list-windows (attach, reconnect, and runtime relists). tmux sends no
     // notification when pane-border-status is toggled mid-session, so a change is not reflected
@@ -395,6 +400,8 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
 
         _windowSizes = [[NSMutableDictionary alloc] init];
         _resizeOscillationGuard = [[iTermTmuxResizeOscillationGuard alloc] init];
+        _tabsAwaitingWindowSizeAdjustment = [[NSMutableOrderedSet alloc] init];
+        _windowSizeAdjustmentJoiner = [iTermIdempotentOperationJoiner asyncJoiner:dispatch_get_main_queue()];
         _paneBorderStatusByWindow = [[NSMutableDictionary alloc] init];
         _borderlessPanes = [[NSMutableSet alloc] init];
         _panesInLayouts = [[NSMutableSet alloc] init];
@@ -606,6 +613,36 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
 
     DLog(@"adjustWindowSizeIfNeededForTabs: Tab's root splitter is oversize. Fit layout to windows");
     [self fitLayoutToWindowsInResponseToLayoutChange:YES];
+}
+
+- (void)adjustWindowSizeIfNeededSoonForTab:(PTYTab *)tab {
+    [_tabsAwaitingWindowSizeAdjustment addObject:tab];
+    __weak __typeof(self) weakSelf = self;
+    [_windowSizeAdjustmentJoiner setNeedsUpdateWithBlock:^{
+        [weakSelf adjustWindowSizeIfNeededForTabsAwaitingAdjustment];
+    }];
+}
+
+- (void)cancelWindowSizeAdjustmentForTab:(PTYTab *)tab {
+    [_tabsAwaitingWindowSizeAdjustment removeObject:tab];
+}
+
+- (void)adjustWindowSizeIfNeededForTabsAwaitingAdjustment {
+    NSArray<PTYTab *> *tabs = [_tabsAwaitingWindowSizeAdjustment.array copy];
+    [_tabsAwaitingWindowSizeAdjustment removeAllObjects];
+    if (detached_ || !gateway_) {
+        DLog(@"Not adjusting window sizes for batched layout changes: detached");
+        return;
+    }
+    // A tab may have closed, or its window may have gone, since its layout changed.
+    NSArray<PTYTab *> *liveTabs = [tabs filteredArrayUsingBlock:^BOOL(PTYTab *tab) {
+        return [self window:tab.tmuxWindow] == tab;
+    }];
+    DLog(@"Adjust window sizes for %@ of %@ batched tabs", @(liveTabs.count), @(tabs.count));
+    if (liveTabs.count == 0) {
+        return;
+    }
+    [self adjustWindowSizeIfNeededForTabs:liveTabs];
 }
 
 - (void)sessionChangedTo:(NSString *)newSessionName sessionId:(int)sessionid {
@@ -849,6 +886,7 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
         DLog(@"Consider record %@", record);
         const int wid = [self windowIdFromString:[doc valueInRecord:record forField:@"window_id"]];
         [self didLearnLayout:[doc valueInRecord:record forField:@"window_layout"] forWindow:wid];
+        [self updateTmuxCurrentWindowFromDoc:doc record:record windowId:wid];
         if ([self recordParkedWindowFromDoc:doc record:record windowId:wid]) {
             DLog(@"Don't open window %d because it holds a parked workgroup peer.", wid);
             continue;
@@ -892,6 +930,7 @@ static NSDictionary *iTermTmuxControllerDefaultFontOverridesFromProfile(Profile 
     } else if (haveHidden) {
         [[iTermNotificationController sharedInstance] notify:NSLocalizedStringWithDefaultValue(@"TmuxController.SomeWindowsHiddenTitle", nil, [NSBundle mainBundle], @"Some tmux windows were hidden.", @"Notification title shown when some tmux windows were hidden") withDescription:NSLocalizedStringWithDefaultValue(@"TmuxController.UseDashboardDescription", nil, [NSBundle mainBundle], @"Use the tmux dashboard to select which to open.", @"Notification body directing the user to the tmux dashboard to choose which windows to open")];
     }
+    _openingInitialWindows = YES;
     for (NSArray *record in windowsToOpen) {
         DLog(@"Open window %@", record);
         int wid = [self windowIdFromString:[doc valueInRecord:record forField:@"window_id"]];
@@ -1621,10 +1660,25 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
     [self setClientSize:size];
 }
 
+// Dragging a window's edge resizes it many times. Telling tmux each new size for every tmux window
+// in it makes tmux resize all of them and send a layout for each, which iTerm2 then applies, so
+// with many tabs a drag froze the app (issue 13321). Only the selected tab is on screen during the
+// drag, so the others keep their size in tmux until it ends. That keeps their contents consistent
+// with their size for anything that reads them in the meantime. PseudoTerminal tells tmux the
+// window's size again when the drag ends and when the selection changes during it.
+- (BOOL)sizeOfTabWaitsForLiveResize:(PTYTab *)tab {
+    NSWindowController<iTermWindowController> *term = tab.realParentWindow;
+    return term.liveResizing && term.currentTab != tab;
+}
+
 - (void)variableSizeWindowDidResize:(NSWindowController<iTermWindowController> *)term {
     DLog(@"Window %@ did resize. Updating tmux tabs", term);
     [self setWindowSizes:[term.tabs mapWithBlock:^iTermTuple<NSString *, NSValue *> *(PTYTab *tab) {
         if (!tab.tmuxTab || tab.tmuxController != self) {
+            return nil;
+        }
+        if ([self sizeOfTabWaitsForLiveResize:tab]) {
+            DLog(@"Not sizing hidden tab %@ until the live resize ends", tab);
             return nil;
         }
         return [iTermTuple tupleWithObject:[NSString stringWithInt:tab.tmuxWindow]
@@ -1725,6 +1779,10 @@ growingSplitWindowsToClientSize:openWindowsMode != kOpenTmuxWindowsAsNativeTabsI
     [self setWindowSizes:[_windowStates.allKeys mapWithBlock:^iTermTuple<NSString *, NSValue *> *(NSNumber *windowNumber) {
         iTermTmuxWindowState *state = _windowStates[windowNumber];
         PTYTab *tab = state.tab;
+        if (tab && [self sizeOfTabWaitsForLiveResize:tab]) {
+            DLog(@"Not fitting hidden tab %@ until the live resize ends", tab);
+            return nil;
+        }
         NSValue *sizeValue = [NSValue valueWithSize:tab.tmuxSize];
         if (inResponseToLayoutChange &&
             ![_windowSizes[windowNumber] isEqual:sizeValue] &&
@@ -4522,6 +4580,12 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
         _ignoreWindowChangeNotificationCount--;
         return;
     }
+    [self selectTabOfTmuxWindow:windowID];
+}
+
+// Selects the tab of a window that is current in tmux. tmux already has it current, so this
+// doesn't tell tmux.
+- (void)selectTabOfTmuxWindow:(int)windowID {
     [self suppressActivityChanges:^{
         const BOOL shouldMakeKeyAndOrderFront = [self shouldMakeWindowKeyOnActiveWindowChange];
         PTYTab *tab = [self window:windowID];
@@ -4955,9 +5019,10 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
                                 record:(NSArray *)record
                               windowId:(int)windowId {
     NSString *sessionName = [doc valueInRecord:record forField:@"session_name"];
-    if (![sessionName isEqualToString:self.sessionName]) {
+    NSString *const ourSessionName = self.sessionName;
+    if (!ourSessionName || ![sessionName isEqualToString:ourSessionName]) {
         DLog(@"window_active for @%d describes session %@, not %@. Ignore it.",
-             windowId, sessionName, self.sessionName);
+             windowId, sessionName, ourSessionName);
         return;
     }
     const BOOL active = [[doc valueInRecord:record forField:@"window_active"] isEqualToString:@"1"];
@@ -5148,6 +5213,15 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
 }
 
 - (void)sendInitialWindowsOpenedNotificationIfNeeded {
+    if (_openingInitialWindows) {
+        _openingInitialWindows = NO;
+        // Each window's tab was selected as it opened, leaving the last one selected. Select the
+        // one tmux has current instead.
+        if (_tmuxCurrentWindowID >= 0) {
+            DLog(@"Initial windows are open. Select @%d, tmux's current window.", _tmuxCurrentWindowID);
+            [self selectTabOfTmuxWindow:_tmuxCurrentWindowID];
+        }
+    }
     if (!_haveOpenedInitialWindows) {
         [gateway_.delegate tmuxDidOpenInitialWindows];
         _haveOpenedInitialWindows = YES;
@@ -5236,6 +5310,12 @@ static NSString *iTermTmuxRelativeFlags(int columns, int rows, NSString *right, 
     if (detached_ || !gateway_) {
         // Windows can outlive a detach and still become key. There is no tmux to tell.
         DLog(@"Not sending select-window -t %%%d because detached", windowId);
+        return;
+    }
+    if (_openingInitialWindows) {
+        // Tabs are selected as the windows of an attach open, which says nothing about which
+        // window the user wants. tmux's current window is selected once they are all open.
+        DLog(@"Not sending select-window -t @%d because the initial windows are still opening", windowId);
         return;
     }
     // tmux sends no %session-window-changed when the window is already current, so only expect

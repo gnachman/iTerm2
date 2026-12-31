@@ -146,6 +146,20 @@
       "profileTypes" : 3
     },
     {
+      "displayName" : "HTML titles",
+      "identifier" : "TabTitleHTMLMode",
+      "keywordPhrases" : [
+        "The following tags are recognized: <u>, <i>, and <b>. You can also use &lt; and &amp;.",
+        "Never",
+        "Never",
+        "Always",
+        "Only between <html> and </html>",
+        "Never",
+        "HTML titles"
+      ],
+      "profileTypes" : 3
+    },
+    {
       "displayName" : "Heavy border around windows in light mode",
       "identifier" : "UseBorder",
       "keywordPhrases" : [
@@ -320,15 +334,6 @@
       "identifier" : "StretchTabsToFillBar",
       "keywordPhrases" : [
         "Stretch tabs to fill bar"
-      ],
-      "profileTypes" : 3
-    },
-    {
-      "displayName" : "Support basic HTML tags in tab titles",
-      "identifier" : "HTMLTabTitles",
-      "keywordPhrases" : [
-        "The following tags are recognized: <u>, <i>, and <b>. You can also use &lt; and &amp;.",
-        "Support basic HTML tags in tab titles"
       ],
       "profileTypes" : 3
     },
@@ -710,21 +715,6 @@
       "control" : {
         "action" : "settingChanged:",
         "class" : "NSButton",
-        "nextKeyView" : "key:ShowTabSwitcherWhenCyclingTabs",
-        "title" : "Support basic HTML tags in tab titles",
-        "toolTip" : "The following tags are recognized: <u>, <i>, and <b>. You can also use &lt; and &amp;."
-      },
-      "key" : "HTMLTabTitles",
-      "range" : [
-        0,
-        2147483647
-      ],
-      "type" : "checkbox"
-    },
-    {
-      "control" : {
-        "action" : "settingChanged:",
-        "class" : "NSButton",
         "nextKeyView" : "key:SplitPaneDimmingAmount",
         "title" : "Dimming affects only text, not background."
       },
@@ -882,6 +872,29 @@
         2147483647
       ],
       "type" : "checkbox"
+    },
+    {
+      "control" : {
+        "action" : "settingChanged:",
+        "class" : "NSPopUpButton",
+        "items" : [
+          "Never [0]",
+          "Always [1]",
+          "Only between <html> and </html> [2]"
+        ],
+        "nextKeyView" : "key:ShowTabSwitcherWhenCyclingTabs",
+        "toolTip" : "The following tags are recognized: <u>, <i>, and <b>. You can also use &lt; and &amp;."
+      },
+      "key" : "TabTitleHTMLMode",
+      "range" : [
+        0,
+        2147483647
+      ],
+      "relatedView" : {
+        "class" : "NSTextField",
+        "label" : "HTML titles:"
+      },
+      "type" : "popup"
     },
     {
       "control" : {

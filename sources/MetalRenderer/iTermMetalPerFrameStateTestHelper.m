@@ -2,6 +2,7 @@
 
 #import <objc/runtime.h>
 
+#import "DebugLogging.h"
 #import "iTermData.h"
 #import "iTermMetalGlue.h"
 #import "iTermMetalGlyphKey.h"
@@ -117,9 +118,18 @@ static struct objc_method_description iTermMetalPerFrameStateTestHelperDelegateM
 }
 
 - (instancetype)initWithTextView:(PTYTextView *)textView screen:(VT100Screen *)screen {
+    return [self initWithTextView:textView screen:screen glueDelegate:nil];
+}
+
+- (instancetype)initWithTextView:(PTYTextView *)textView
+                          screen:(VT100Screen *)screen
+                    glueDelegate:(nullable id)glueDelegate {
+    ITAssertWithMessage(!glueDelegate || [glueDelegate conformsToProtocol:@protocol(iTermMetalGlueDelegate)],
+                        @"%@ is not an iTermMetalGlueDelegate", glueDelegate);
     self = [super init];
     if (self) {
         [self makeGlueAndContextWithTextView:textView screen:screen];
+        _glue.delegate = glueDelegate;
         _state = [[iTermMetalPerFrameState alloc] initWithTextView:textView
                                                             screen:screen
                                                               glue:(id<iTermMetalPerFrameStateDelegate>)_glue
@@ -191,6 +201,18 @@ static struct objc_method_description iTermMetalPerFrameStateTestHelperDelegateM
 
 - (vector_float4)cursorCellBackgroundColor {
     return [_state metalDriverCursorInfo].backgroundColor;
+}
+
+- (BOOL)drawsBackgroundImage {
+    return _state.hasBackgroundImage;
+}
+
+- (vector_float4)processedDefaultBackgroundColor {
+    return _state.processedDefaultBackgroundColor;
+}
+
+- (CGRect)backgroundImageContainerRect {
+    return [_state containerRect];
 }
 
 - (BOOL)copyModeCursorDoubleWidth {

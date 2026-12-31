@@ -186,6 +186,25 @@ struct TabContentLayout: Equatable {
     }
 }
 
+// How a line's evaluated text is read.
+enum TabContentMarkup: Equatable, CaseIterable {
+    case plainText
+    // Lightweight HTML (<b>, <i>, <u>, <font color>). Values go through
+    // iterm2.escape_html() so they can't be read as markup.
+    case html
+    // Whatever Settings > Appearance > Tabs > HTML titles says, as the
+    // classic tab title does.
+    case tabTitles
+
+    func htmlMode(tabTitles: PSMHTMLTitleMode) -> PSMHTMLTitleMode {
+        switch self {
+        case .plainText: return .plainText
+        case .html: return .HTML
+        case .tabTitles: return tabTitles
+        }
+    }
+}
+
 // How one line looks. text is an interpolated string evaluated in the
 // session's scope.
 struct TabContentLineStyle: Equatable {
@@ -202,10 +221,7 @@ struct TabContentLineStyle: Equatable {
     // When the line evaluates to nothing, the lines below move up into its
     // space. The row keeps its height either way.
     var collapsesWhenEmpty: Bool
-    // The evaluated text is lightweight HTML (<b>, <i>, <u>, <font color>)
-    // rather than plain text. Values go through iterm2.escape_html() so they
-    // can't be read as markup.
-    var html: Bool = false
+    var markup: TabContentMarkup = .plainText
 
     // A small dimmed line showing text, gone when it's empty.
     static func preset(_ text: String) -> TabContentLineStyle {
@@ -229,6 +245,8 @@ struct ResolvedTabContentLine {
     var format: String
     var style: TabContentLineStyle
     var maximumLines = 1
+    // style.markup with .tabTitles resolved to the global setting.
+    var htmlMode: PSMHTMLTitleMode
 }
 
 enum TabContentResolver {
@@ -245,20 +263,27 @@ enum TabContentResolver {
         static let italic = "italic"
         static let truncation = "truncation"
         static let collapsesWhenEmpty = "collapse"
+        // A Bool: HTML or plain text. Older versions read only this.
         static let html = "html"
+        // markupTabTitlesValue when the line follows the tab title setting.
+        // It wins over html.
+        static let markup = "markup"
     }
+    static let markupTabTitlesValue = "tabTitles"
 
     // The subtitle slot has no fixed default text: it shows the profile's
     // existing subtitle setting. Its text here is a placeholder that
     // resolve() replaces.
     static let builtInDefaults: [String: TabContentLineStyle] = [
+        // Reads markup the way the classic tab title does.
         TabContentSlot.titleID: TabContentLineStyle(text: "\\(tab.title)",
                                                     color: nil,
                                                     secondary: false,
                                                     bold: true,
                                                     italic: false,
                                                     truncation: .end,
-                                                    collapsesWhenEmpty: false),
+                                                    collapsesWhenEmpty: false,
+                                                    markup: .tabTitles),
         // Keeps its space when empty, which is common, so the lines below
         // don't jump when a subtitle comes and goes.
         TabContentSlot.subtitleID: TabContentLineStyle(text: "",
@@ -283,7 +308,7 @@ enum TabContentResolver {
                                                   italic: false,
                                                   truncation: .end,
                                                   collapsesWhenEmpty: true,
-                                                  html: true),
+                                                  markup: .html),
         TabContentSlot.statusDetailID: TabContentLineStyle(text: "\\(statusDetail)",
                                                            color: nil,
                                                            secondary: true,
@@ -303,9 +328,12 @@ enum TabContentResolver {
     // overrides is the profile's KEY_TAB_CONTENT_LINES value: a dictionary
     // from slot identifier to a dictionary of the fields that profile
     // changes. Fields of the wrong type are ignored one by one.
+    // tabTitleHTMLMode is the global tab title setting, which lines with
+    // .tabTitles markup follow.
     static func resolve(layout: TabContentLayout,
                         overrides: Any?,
-                        profileSubtitleFormat: String) -> [ResolvedTabContentLine] {
+                        profileSubtitleFormat: String,
+                        tabTitleHTMLMode: PSMHTMLTitleMode) -> [ResolvedTabContentLine] {
         let overridesBySlot = (overrides as? [String: Any]) ?? [:]
         return layout.slots.map { slot in
             var style = builtInDefaults[slot.identifier] ?? .userAddedDefault
@@ -319,7 +347,8 @@ enum TabContentResolver {
                                           size: slot.size,
                                           format: style.text,
                                           style: style,
-                                          maximumLines: slot.maximumLines)
+                                          maximumLines: slot.maximumLines,
+                                          htmlMode: style.markup.htmlMode(tabTitles: tabTitleHTMLMode))
         }
     }
 
@@ -353,7 +382,10 @@ enum TabContentResolver {
             style.collapsesWhenEmpty = collapses
         }
         if let html = fields[Key.html] as? Bool {
-            style.html = html
+            style.markup = html ? .html : .plainText
+        }
+        if fields[Key.markup] as? String == markupTabTitlesValue {
+            style.markup = .tabTitles
         }
     }
 }
@@ -453,6 +485,7 @@ struct EvaluatedTabContentLine: Equatable {
     var format: String
     var style: TabContentLineStyle
     var maximumLines: Int
+    var htmlMode: PSMHTMLTitleMode
     var values: [Value]
 
     init(line: ResolvedTabContentLine, values: [Value]) {
@@ -461,6 +494,7 @@ struct EvaluatedTabContentLine: Equatable {
         format = line.format
         style = line.style
         maximumLines = line.maximumLines
+        htmlMode = line.htmlMode
         self.values = values
     }
 
@@ -484,9 +518,9 @@ struct EvaluatedTabContentLine: Equatable {
             var rows = [String]()
             var pendingMarkup = ""
             for row in text.components(separatedBy: .newlines).map({ $0.trimmingCharacters(in: .whitespaces) }) {
-                let visible = style.html ? NSAttributedString.fromLightweightHTML(row, attributes: [:]).string : row
+                let visible = PSMTitleMarkup.visibleText(for: row, mode: htmlMode)
                 if visible.trimmingCharacters(in: .whitespaces).isEmpty {
-                    if style.html {
+                    if htmlMode != .plainText {
                         pendingMarkup += row
                     }
                     continue
@@ -521,7 +555,7 @@ struct EvaluatedTabContentLine: Equatable {
                               lineBreakMode: style.truncation.lineBreakMode,
                               collapsesWhenEmpty: style.collapsesWhenEmpty,
                               maximumLines: maximumLines,
-                              html: style.html,
+                              htmlMode: htmlMode,
                               spacingAfter: TabContentSlot.spacingAfter(identifier: slotIdentifier))
     }
 

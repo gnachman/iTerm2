@@ -26,7 +26,7 @@ private final class Delegate: NSObject, ConductorDelegate {
     /// The first argument of each command written.
     var commandNames: [String] {
         writes.joined().components(separatedBy: "\n\n").compactMap { command in
-            command.components(separatedBy: "\n").first.flatMap { Data(base64Encoded: $0) }
+            command.framerTTYLines.first.flatMap { Data(base64Encoded: $0) }
                 .flatMap { String(data: $0, encoding: .utf8) }
         }
     }

@@ -47,7 +47,44 @@ final class TitleComponentsMenuTests: XCTestCase {
     }
 }
 
-final class EditSessionProfileActionsTests: XCTestCase {
+final class EditSessionProfileActionsTests: XCTestCase, iTermWarningHandler {
+    private var savedWarningHandler: iTermWarningHandler?
+
+    override func setUp() {
+        super.setUp()
+        savedWarningHandler = iTermWarning.warningHandler()
+        iTermWarning.setWarningHandler(self)
+    }
+
+    override func tearDown() {
+        iTermWarning.setWarningHandler(savedWarningHandler)
+        super.tearDown()
+    }
+
+    /// Answers Replace.
+    func warningWouldShow(_ alert: NSAlert, identifier: String?) -> NSApplication.ModalResponse {
+        .alertFirstButtonReturn
+    }
+
+    /// Replace saves the profiles by flushing the model. It used to crash: it passed
+    /// ProfileModel's rawData method itself, not the profiles, to user defaults.
+    func testReplaceSavesTheProfiles() throws {
+        let model = try XCTUnwrap(SaveRecordingProfileModel(name: "EditSessionProfileActionsTests"))
+        model.addBookmark([KEY_GUID: "shared", KEY_NAME: "Shared", KEY_BADGE_FORMAT: "old"])
+        model.savedGuids = []
+        EditSessionProfileActions.copy(sessionProfile: [KEY_GUID: "session", KEY_NAME: "Session",
+                                                        KEY_BADGE_FORMAT: "new"],
+                                       toProfileWithGuid: "shared",
+                                       window: nil,
+                                       model: model)
+        let replaced = try XCTUnwrap(model.bookmark(withGuid: "shared"))
+        XCTAssertEqual(replaced[KEY_BADGE_FORMAT] as? String, "new")
+        XCTAssertEqual(replaced[KEY_NAME] as? String, "Shared")
+        XCTAssertEqual(model.savedGuids, [["shared"]], "It saves through the model")
+        // And what it saved can be stored in user defaults.
+        XCTAssertTrue(PropertyListSerialization.propertyList(model.rawData() as Any, isValidFor: .binary))
+    }
+
     /// Copying a session's settings to a profile keeps the profile's name and guid, and leaves
     /// out what means something only for the session.
     func testCopiedProfile() throws {
@@ -530,5 +567,15 @@ final class EditSessionGeneralPageTests: XCTestCase, iTermObject {
         form.refresh(in: context)
         XCTAssertFalse(field.isHiddenOrHasHiddenAncestor)
         XCTAssertTrue(request.isHiddenOrHasHiddenAncestor)
+    }
+}
+
+/// Remembers the profiles in the model each time it's saved.
+final class SaveRecordingProfileModel: ProfileModel {
+    var savedGuids = [Set<String>]()
+
+    override func flush() {
+        savedGuids.append(Set(guids().compactMap { $0 as? String }))
+        super.flush()
     }
 }

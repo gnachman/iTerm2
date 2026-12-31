@@ -31,6 +31,19 @@ Things only the owner can do, noted on 2026-11-20 at his request.
 
 Notes that need nothing from the owner, kept while they are true.
 
+- **The closing checks of 2026-12-28 failed, naming no unit** (2026-12-29).
+  Both combined runs stopped as stalled (status 124) after their test
+  counts were whole; the thread run, the x86_64 build, the refresh and the
+  lints passed (`tmp/closing-checks/latest-result.txt` in the nightly
+  clone). The one failure, `PointerPreferencesViewControllerTests
+  .testEachControlWritesItsSetting`, ended its test host with no sanitizer
+  report and no crash log, and passed in the second run. A targeted
+  combined run of that class and the bug 1 fix's tests was started on
+  2026-12-29 and stopped unfinished: as an exclusive queue job its clean
+  address sanitizer build held every author's job for an hour. The units
+  landed on 2026-12-28 stay landed, closing checks pending (bugs.md, “Test
+  runs stall at teardown after every test has reported”).
+
 - **Commit hooks in `~/git/iterm2-alt5`** (2026-12-19). `core.hooksPath`
   is set to `tools/git-hooks` in every other checkout (decisions.md,
   2026-12-19), but not there: that checkout has a pre-commit hook of its
@@ -170,7 +183,13 @@ patch is.
 A rule in the process files that an agent believes is wrong or missing, with
 the evidence. Nothing changes until the owner agrees.
 
-None.
+- **A targeted sanitizer run at night needs its own slot** (2026-12-29).
+  `sanitizer_tests.sh combined TEST ...` runs as an exclusive build queue
+  job and makes a clean address sanitizer build. On 2026-12-29 it held all
+  four authors' shared jobs for an hour (00:13 to 01:12) and was stopped
+  unfinished. Proposal: when the closing checks fail, run the targeted
+  attribution run only when no author is queued, or let the closing checks
+  run it themselves with their combined build still in place.
 
 ## Hot paths
 

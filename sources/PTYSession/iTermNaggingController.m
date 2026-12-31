@@ -15,6 +15,7 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermPreferences.h"
+#import "iTermStandardButtons.h"
 #import "iTermUserDefaults.h"
 
 static NSString *const iTermNaggingControllerOrphanIdentifier = @"DidRestoreOrphan";
@@ -245,7 +246,11 @@ static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlway
 - (void)offerTextReplacement:(void (^NS_NOESCAPE)(void))perform {
     NSString *userDefaultsKey = @"NoSyncTextReplacements";
     NSString *notice = NSLocalizedStringWithDefaultValue(@"NaggingController.TextReplacements", nil, [NSBundle mainBundle], @"Would you like macOS Text Replacements to be applied automatically?", @"Prompt asking whether to apply macOS Text Replacements automatically");
-    NSString *no = NSLocalizedStringWithDefaultValue(@"NaggingController.NoShortcut", nil, [NSBundle mainBundle], @"_No", @"No button label; underscore marks the keyboard shortcut key");
+    // No keyboard shortcuts: the offer stays up while the user types the next word, and an
+    // Option-letter shortcut would catch a typed character (such as ~, which is Option-N on a
+    // German keyboard) and answer the offer with it.
+    NSString *yes = iTermLocalizedYes();
+    NSString *no = iTermLocalizedNo();
     iTermAnnouncementSuppression *suppression = [iTermAnnouncementSuppression suppressionWithUserDefaultsKey:userDefaultsKey
                                                                                                          title:notice];
     NSNumber *n = [NSNumber castFrom:[[iTermUserDefaults userDefaults] objectForKey:userDefaultsKey]];
@@ -254,7 +259,7 @@ static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlway
     if (n.boolValue) {
         perform();
     }
-    if (n && [suppression shouldSuppressWithResponse:n.boolValue ? [iTermAnnouncementSuppression yesLabel] : no]) {
+    if (n && [suppression shouldSuppressWithResponse:n.boolValue ? yes : no]) {
         return;
     }
     if (_haveOutstandingTextReplacementOffer) {
@@ -262,14 +267,17 @@ static NSString *const iTermNaggingControllerRestoreIconAndWindowNameChoiceAlway
     }
     _haveOutstandingTextReplacementOffer = YES;
     __weak __typeof(self) weakSelf = self;
+    // Important so a key press doesn't dismiss it: this appears mid-typing, and the key that
+    // dismisses an announcement is consumed, so the next letter typed would be lost. The offer
+    // is withdrawn at the next word break by cancelTextReplacementOffer instead.
     [self.delegate naggingControllerShowMessage:notice
                                      isQuestion:YES
-                                      important:NO
+                                      important:YES
                                      identifier:iTermNaggingControllerArrangementTextReplacements
-                                        options:@[ [iTermAnnouncementSuppression yesLabel], no ]
+                                        options:@[ yes, no ]
                                      completion:^(int selection) {
         if (selection == 0 || selection == 1) {
-            [suppression saveChoice:@(selection == 0) response:selection == 0 ? [iTermAnnouncementSuppression yesLabel] : no];
+            [suppression saveChoice:@(selection == 0) response:selection == 0 ? yes : no];
         }
         [weakSelf resetHaveTextReplacementOffer];
     }];

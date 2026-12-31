@@ -258,6 +258,9 @@ typedef enum {
 // which the implementation forwards to, is reached that way from -updateTabTitle.
 - (void)nameOfSession:(PTYSession *)session didChangeTo:(nullable NSString *)newName;
 
+// Called just before a session's font changes, while the layout still reflects the old font.
+- (void)sessionWillChangeFontSize:(PTYSession *)session;
+
 // Session-initiated font size. May cause window size to adjust.
 - (void)sessionDidChangeFontSize:(PTYSession *)session
                     adjustWindow:(BOOL)adjustWindow;
@@ -585,6 +588,11 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // assigned yet. For Swift call sites that just want to look up keys.
 @property(nonatomic, readonly) Profile *justProfile;
 
+// The profile, typed id so Swift doesn't bridge it. Reading -profile from Swift copies every key
+// into a Swift dictionary. For Swift code on hot paths that only passes the profile on to an API
+// taking NSDictionary, such as iTermRightGutterPanelRegistry.
+@property(nonatomic, readonly, nullable) id unbridgedProfile;
+
 // Return the address book that the session was originally created with.
 @property(nonatomic, readonly, nullable) Profile *originalProfile;
 
@@ -736,10 +744,14 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // When the session was first created, carried across restorations.
 @property(nonatomic, readonly) NSDate *originalCreationDate;
 
-// Tries to return the current local working directory without resolving symlinks (possible if
-// shell integration is on). If that can't be done then the current local working directory with
-// symlinks resolved is returned.
+// The local working directory the session was last known to be in, without blocking. It keeps
+// symlinks when shell integration reported it, and has them resolved when it came from the
+// kernel. When none is known yet, this starts finding out and returns nil.
 @property(nonatomic, readonly, nullable) NSString *currentLocalWorkingDirectory;
+
+// Like currentLocalWorkingDirectory, but when no directory is known this waits for the lookup
+// instead of returning nil.
+- (void)asyncLastLocalWorkingDirectory:(void (^)(NSString * _Nullable pwd))completion;
 
 // When the session's requested working directory did not exist at launch (for example, a restored
 // session whose directory was on a drive that is no longer mounted), the launch falls back to the
@@ -753,7 +765,8 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // what it found. Nil for a browser session.
 - (nullable NSString *)knownWorkingDirectory;
 
-// Async version of currentLocalWorkingDirectory.
+// Like asyncLastLocalWorkingDirectory: but uses only a directory verified to be on this Mac, never
+// a pushed path that might be remote.
 - (void)asyncCurrentLocalWorkingDirectory:(void (^)(NSString * _Nullable pwd))completion;
 
 - (void)asyncInitialDirectoryForNewSessionBasedOnCurrentDirectory:(void (^)(NSString * _Nullable pwd))completion;
@@ -1446,6 +1459,8 @@ webViewConfiguration:(nullable WKWebViewConfiguration *)webViewConfiguration
 
 // Show an announcement explaining why a restored session is an orphan.
 - (void)showOrphanAnnouncement;
+// Whether an ssh client runs in this session's job.
+- (BOOL)jobHasSSHClient;
 
 - (BOOL)hasAnnouncementWithIdentifier:(NSString *)identifier;
 
@@ -1589,6 +1604,10 @@ webViewConfiguration:(nullable WKWebViewConfiguration *)webViewConfiguration
 // Posts a notification for a tab status change if the status priority
 // settings ask for one. Exposed so tests can observe which changes reach it.
 - (void)maybePostTabStatusNotificationWithPreviousStatusText:(nullable NSString *)previousStatusText;
+
+// Whether the profile asks to suppress alerts in the active session and this
+// session is the one the user is looking at.
+- (BOOL)notificationsSuppressed;
 
 // Shows a notification about one OSC 7501 record. Exposed so tests can observe
 // which record changes reach it.

@@ -67,7 +67,7 @@ extern PSMTabBarControlOptionKey PSMTabBarControlOptionFontSizeOverride;  // NSN
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionMinimalSelectedTabUnderlineProminence;  // NSNumber double in 0-1
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionDragEdgeHeight;  // NSNumber CGFloat
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionAttachedToTitleBar;  // NSNumber bool, 10.16+
-extern PSMTabBarControlOptionKey PSMTabBarControlOptionHTMLTabTitles;  // NSNumber bool
+extern PSMTabBarControlOptionKey PSMTabBarControlOptionHTMLTitleMode;  // NSNumber PSMHTMLTitleMode
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionMinimalNonSelectedColoredTabAlpha;  // NSNumber CGFloat in 0-1
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionTextColor;  // NSColor
 extern PSMTabBarControlOptionKey PSMTabBarControlOptionLightModeInactiveTabDarkness;  // NSNumber in 0-1

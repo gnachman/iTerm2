@@ -38,7 +38,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermVariableScope.h"
 #import "NSArray+iTerm.h"
-#import "NSAttributedString+PSM.h"
 #import "NSData+iTerm.h"
 #import "NSDictionary+iTerm.h"
 #import "NSMutableAttributedString+iTerm.h"
@@ -2789,11 +2788,7 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
 }
 
 - (NSString *)removingHTMLFromTabTitleIfNeeded {
-    if (![iTermPreferences boolForKey:kPreferenceKeyHTMLTabTitles]) {
-        return self;
-    }
-    NSAttributedString *attributedString = [NSAttributedString newAttributedStringWithHTML:self attributes:@{}];
-    return attributedString.string;
+    return [PSMTitleMarkup visibleTextFor:self mode:[iTermPreferences tabTitleHTMLMode]];
 }
 
 - (NSNumber *)integerNumber {

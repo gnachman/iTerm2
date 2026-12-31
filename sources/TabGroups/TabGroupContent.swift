@@ -89,7 +89,8 @@ final class TabGroupContent: NSObject {
                                           size: slot.size,
                                           format: style.text,
                                           style: style,
-                                          maximumLines: slot.maximumLines)
+                                          maximumLines: slot.maximumLines,
+                                          htmlMode: style.markup.htmlMode(tabTitles: .plainText))
         return EvaluatedTabContentLine(line: line, values: []).richLine
     }
 
@@ -99,8 +100,11 @@ final class TabGroupContent: NSObject {
         // members that disagree on that can't be combined piece by piece. The
         // line shows only when they all show the same text, ignoring spaces at
         // the ends, written for the first member's format.
-        let html = lines[0].style.html
-        guard lines.allSatisfy({ $0.style.html == html }) else {
+        let htmlMode = lines[0].htmlMode
+        // Only a line that is all HTML has escaped values and markup of its
+        // own to combine.
+        let html = htmlMode == .HTML
+        guard lines.allSatisfy({ $0.htmlMode == htmlMode }) else {
             let visible = identicalOrEmpty(lines.map { $0.richLine.visibleText.trimmingCharacters(in: .whitespacesAndNewlines) })
             return html ? EscapeHTMLBuiltInFunction.escape(visible) : visible
         }

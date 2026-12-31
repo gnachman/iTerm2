@@ -493,6 +493,13 @@ replaceInitialDirectoryForSessionWithGUID:(NSString *)guid
 }
 
 - (void)saveWindowArrangement:(BOOL)allWindows {
+    // A saved arrangement replays nested SSH Integration connections only if the user agreed.
+    NSArray<PseudoTerminal *> *terminals = allWindows ? [_terminalWindows copy] : (self.currentTerminal ? @[ self.currentTerminal ] : @[]);
+    for (PseudoTerminal *terminal in terminals) {
+        for (PTYTab *tab in terminal.tabs) {
+            [tab settleUnconfirmedSSHHopsAskingUser];
+        }
+    }
     [WindowArrangements selectNameAndWhetherToIncludeContentsWithCompletion:^(NSString *name, iTermSavePanelItem *saveItem, BOOL remembersSpaces) {
         if (name != nil || saveItem != nil) {
             [self saveWindowArrangementForAllWindows:allWindows

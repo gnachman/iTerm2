@@ -103,7 +103,7 @@ final class SSHNestedConnectionEndTests: XCTestCase {
 
     private func hook(uniqueID: String) -> String {
         // token, it2ssh unique ID, boolean args (base64), separator, ssh args (base64).
-        return "\u{1b}P2000pnone \(uniqueID) Ym9vbA== - ZXhhbXBsZS5jb20=\n"
+        return session.screen.sshHookForTesting("\(uniqueID) Ym9vbA== - ZXhhbXBsZS5jb20=")
     }
 
     // Output of the outer framer's login shell (where the inner it2ssh runs).
@@ -236,7 +236,7 @@ final class SSHNestedConnectionEndTests: XCTestCase {
     func testUnreadableNestedHookEndsAndLeavesParentLive() {
         let root = hookFramingRoot()
         // Boolean arguments that are not UTF-8.
-        send(framed("out1", "\u{1b}P2000pnone \(nestedID) /w== - ZXhhbXBsZS5jb20=\n"))
+        send(framed("out1", session.screen.sshHookForTesting("\(nestedID) /w== - ZXhhbXBsZS5jb20=")))
         assertRootIsLive(root)
         let quit = "quit".data(using: .utf8)!.base64EncodedString()
         XCTAssertTrue(Self.relayedPayloads(session.writes.joined()).contains { $0.contains(quit) },
@@ -332,7 +332,7 @@ final class SSHNestedConnectionEndTests: XCTestCase {
         nested.sendKeys("x".data(using: .utf8)!)
         // A framer `send` command, written to the tty as is by the outer connection.
         let send = "send".data(using: .utf8)!.base64EncodedString()
-        XCTAssertTrue(session.writes.contains { $0.hasPrefix(send) }, "\(session.writes)")
+        XCTAssertTrue(session.writes.contains { $0.hasPrefix(Conductor.lineSafetyPrefix + send) }, "\(session.writes)")
     }
 
     // MARK: - F-709 / F-951
@@ -352,7 +352,7 @@ final class SSHNestedConnectionEndTests: XCTestCase {
         for _ in 0..<3 {
             root.handleCommandEnd(identifier: "id", type: "f", status: 0, depth: root.depth)
         }
-        XCTAssertTrue(session.writes.contains { $0.hasPrefix(Self.autopoll) }, "\(session.writes)")
+        XCTAssertTrue(session.writes.contains { $0.hasPrefix(Conductor.lineSafetyPrefix + Self.autopoll) }, "\(session.writes)")
     }
 
     // The login shell exited, so the framer quits and ssh exits soon after. An autopoll
@@ -363,7 +363,7 @@ final class SSHNestedConnectionEndTests: XCTestCase {
         let root = hookFramingRoot()
         root.handleTerminate(loginShellPID, code: 0, depth: root.depth)
         let quit = "quit".data(using: .utf8)!.base64EncodedString()
-        XCTAssertTrue(session.writes.contains { $0.hasPrefix(quit) }, "\(session.writes)")
+        XCTAssertTrue(session.writes.contains { $0.hasPrefix(Conductor.lineSafetyPrefix + quit) }, "\(session.writes)")
         session.writes.removeAll()
 
         // Before and after the framer answers the quit.
@@ -384,7 +384,7 @@ final class SSHNestedConnectionEndTests: XCTestCase {
     private static func relayedPayloads(_ written: String) -> [String] {
         var result = [String]()
         var args = [String]()
-        for line in written.components(separatedBy: "\n") {
+        for line in written.framerTTYLines {
             if !line.isEmpty {
                 if let last = args.last, last.hasSuffix("\\") {
                     args[args.count - 1] = String(last.dropLast()) + line

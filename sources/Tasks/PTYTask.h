@@ -184,7 +184,6 @@ typedef NS_OPTIONS(NSUInteger, iTermJobManagerAttachResults) {
 // Externally, only PTYSession should assign to this when reattaching to a server.
 @property(atomic, readonly) NSString *tty;
 @property(atomic, readonly) NSString *path;
-@property(atomic, readonly) NSString *getWorkingDirectory;
 @property(atomic, readonly) BOOL hasOutput;
 @property(atomic, readonly) BOOL wantsRead;
 @property(atomic, readonly) BOOL wantsWrite;

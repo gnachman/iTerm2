@@ -1,0 +1,22 @@
+# Test areas for tools/run_tests.expect.
+#
+# An area is a set of slow ModernTests classes that only a change to certain
+# code can break. A run of the whole suite (run_tests.expect with no test
+# name) leaves an area out unless a file under one of its paths differs from
+# the merge base with origin/master, counting uncommitted and untracked files.
+# It says which areas it left out, at the start and again at the end.
+# run_tests.expect -all runs every area. Naming a test or class always runs
+# it, area or not.
+#
+# Add an area only for tests that are slow (seconds, not milliseconds) and
+# whose coverage really is limited to the listed paths. A test that checks the
+# whole codebase (for example SettingsRouterUsageTests, which scans every
+# source file) can be broken by a change anywhere, so it must not be in an
+# area. List the test files themselves among the paths, so that changing a
+# test runs it.
+#
+# Each area is one line: its name, then "tests:" and the test classes
+# (Target/Class), then "paths:" and the path prefixes that select it.
+
+settings  tests: ModernTests/SettingsParityTests  paths: sources/Settings/ ModernTests/SettingsParityTests.swift
+tab-tint  tests: ModernTests/TabMultiSelectionTintTests  paths: ThirdParty/PSMTabBarControl/ sources/TabGroups/ ModernTests/TabMultiSelectionTintTests.swift

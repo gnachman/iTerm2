@@ -104,6 +104,16 @@ final class iTermFloatingPaneView: NSView {
         return outlineFrameBeforeMaximizing != nil
     }
 
+    /// tmux zoomed this float: it fills the window, placed by tmux. This is not `isMaximized`,
+    /// which is iTerm2's own maximizing of a float.
+    @objc var isZoomedByTmux = false
+
+    /// Whether the float shows as maximized, in the Maximize Pane menu item and the maximized
+    /// indicator: maximizing toggles it between its maximized and usual sizes.
+    @objc var showsAsMaximized: Bool {
+        return isMaximized || isZoomedByTmux
+    }
+
     @objc var isActive = false {
         didSet {
             outlineView.isActive = isActive

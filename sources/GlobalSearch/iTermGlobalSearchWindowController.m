@@ -35,6 +35,9 @@
 @implementation iTermGlobalSearchWindowController {
     iTermGlobalSearchEngine *_engine;
     NSMutableDictionary<NSString *, NSMutableArray<id<iTermGlobalSearchResultProtocol>> *> *_results;
+    // Session GUID to the row that says its matches were cut off. Not part of _results, which
+    // holds only results.
+    NSMutableDictionary<NSString *, iTermGlobalSearchTruncationNotice *> *_truncationNotices;
     IBOutlet iTermFocusReportingSearchField *_searchField;
     IBOutlet NSPopUpButton *_findType;
     IBOutlet NSOutlineView *_outlineView;
@@ -129,6 +132,7 @@
     }
     [self setFraction:progress];
     if (!results.count) {
+        [self addTruncationNoticeIfNeededForSession:session];
         return;
     }
     if (!_results) {
@@ -160,7 +164,28 @@
         [_outlineView expandItem:session.guid expandChildren:YES];
     }
     [_outlineView endUpdates];
+    [self addTruncationNoticeIfNeededForSession:session];
     [_searchField setNeedsDisplay:YES];
+}
+
+- (void)addTruncationNoticeIfNeededForSession:(PTYSession *)session {
+    NSString *guid = session.guid;
+    if (_truncationNotices[guid] || ![_engine resultsWereTruncatedForSession:session]) {
+        return;
+    }
+    const NSUInteger count = _results[guid].count;
+    if (count == 0) {
+        // The session has no row to put the notice under.
+        return;
+    }
+    if (!_truncationNotices) {
+        _truncationNotices = [NSMutableDictionary dictionary];
+    }
+    _truncationNotices[guid] =
+        [[iTermGlobalSearchTruncationNotice alloc] initWithLimit:_engine.limitPerSession];
+    [_outlineView insertItemsAtIndexes:[NSIndexSet indexSetWithIndex:count]
+                              inParent:guid
+                         withAnimation:NO];
 }
 
 static double Square(double n) {
@@ -298,6 +323,7 @@ static double EuclideanDistance(NSPoint p1, NSPoint p2) {
 - (IBAction)search:(id)sender {
     [_engine stop];
     _results = [NSMutableDictionary dictionary];
+    _truncationNotices = [NSMutableDictionary dictionary];
     [self setFraction:0];
     [_outlineView reloadData];
     if (_searchField.stringValue.length == 0) {
@@ -316,6 +342,10 @@ static double EuclideanDistance(NSPoint p1, NSPoint p2) {
 
 - (void)didClick:(id)sender {
     if (_ignoreClick) {
+        return;
+    }
+    // The notice can't be selected, so a click on it would otherwise reveal the selected result.
+    if ([[_outlineView itemAtRow:_outlineView.clickedRow] isKindOfClass:[iTermGlobalSearchTruncationNotice class]]) {
         return;
     }
     [self revealSelection];
@@ -362,37 +392,62 @@ static double EuclideanDistance(NSPoint p1, NSPoint p2) {
 
 #pragma mark - NSOutlineViewDelegate
 
+// A reused cell holding a line of text centered vertically.
+- (NSTableCellView *)textCellInOutlineView:(NSOutlineView *)outlineView
+                                identifier:(NSString *)identifier
+                                      font:(NSFont *)font
+                                     color:(nullable NSColor *)color {
+    NSTableCellView *view = [outlineView makeViewWithIdentifier:identifier owner:self];
+    if (view) {
+        return view;
+    }
+    view = [[NSTableCellView alloc] init];
+
+    NSTextField *textField = [NSTextField it_textFieldForTableViewWithIdentifier:identifier];
+    textField.translatesAutoresizingMaskIntoConstraints = NO;
+    textField.font = font;
+    if (color) {
+        textField.textColor = color;
+    }
+    view.textField = textField;
+    [view addSubview:textField];
+    [view addConstraints:[NSLayoutConstraint constraintsWithVisualFormat:@"H:|-0-[textField]-0-|"
+                                                                 options:0
+                                                                 metrics:nil
+                                                                   views:@{ @"textField": textField }]];
+    [view addConstraint:[NSLayoutConstraint constraintWithItem:textField
+                                                     attribute:NSLayoutAttributeCenterY
+                                                     relatedBy:NSLayoutRelationEqual
+                                                        toItem:view
+                                                     attribute:NSLayoutAttributeCenterY
+                                                    multiplier:1
+                                                      constant:0]];
+    textField.frame = view.bounds;
+    textField.autoresizingMask = (NSViewWidthSizable | NSViewHeightSizable);
+    return view;
+}
+
 - (nullable NSView *)outlineView:(NSOutlineView *)outlineView
               viewForTableColumn:(nullable NSTableColumn *)tableColumn
                             item:(id)item {
     NSString *guid = [NSString castFrom:item];
     if (guid) {
         // Session
-        NSString *identifier = @"GlobalSearchSessionIdentifier";
-        NSTableCellView *view = [outlineView makeViewWithIdentifier:identifier owner:self];
-        if (!view) {
-            view = [[NSTableCellView alloc] init];
-
-            NSTextField *textField = [NSTextField it_textFieldForTableViewWithIdentifier:identifier];
-            textField.translatesAutoresizingMaskIntoConstraints = NO;
-            textField.font = [NSFont systemFontOfSize:[NSFont systemFontSize]];
-            view.textField = textField;
-            [view addSubview:textField];
-            [view addConstraints:[NSLayoutConstraint constraintsWithVisualFormat:@"H:|-0-[textField]-0-|"
-                                                                         options:0
-                                                                         metrics:nil
-                                                                           views:@{ @"textField": textField }]];
-            [view addConstraint:[NSLayoutConstraint constraintWithItem:textField
-                                                             attribute:NSLayoutAttributeCenterY
-                                                             relatedBy:NSLayoutRelationEqual
-                                                                toItem:view
-                                                             attribute:NSLayoutAttributeCenterY
-                                                            multiplier:1
-                                                              constant:0]];
-            textField.frame = view.bounds;
-            textField.autoresizingMask = (NSViewWidthSizable | NSViewHeightSizable);
-        }
+        NSTableCellView *view = [self textCellInOutlineView:outlineView
+                                                 identifier:@"GlobalSearchSessionIdentifier"
+                                                       font:[NSFont systemFontOfSize:[NSFont systemFontSize]]
+                                                      color:nil];
         view.textField.stringValue = [[[[iTermController sharedInstance] anySessionWithGUID:guid] name] removingHTMLFromTabTitleIfNeeded] ?: @"Session";
+        return view;
+    }
+
+    iTermGlobalSearchTruncationNotice *notice = [iTermGlobalSearchTruncationNotice castFrom:item];
+    if (notice) {
+        NSTableCellView *view = [self textCellInOutlineView:outlineView
+                                                 identifier:@"GlobalSearchTruncationNoticeIdentifier"
+                                                       font:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]]
+                                                      color:[NSColor secondaryLabelColor]];
+        view.textField.stringValue = notice.text;
         return view;
     }
 
@@ -477,6 +532,10 @@ static double EuclideanDistance(NSPoint p1, NSPoint p2) {
     [iTermGlobalSearchResult restoreAlternateScreensWithAnnouncement:announce state:_state];
 }
 
+- (BOOL)outlineView:(NSOutlineView *)outlineView shouldSelectItem:(id)item {
+    return ![item isKindOfClass:[iTermGlobalSearchTruncationNotice class]];
+}
+
 - (void)outlineViewSelectionDidChange:(NSNotification *)notification {
     _ignoreClick = YES;
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -498,7 +557,7 @@ static double EuclideanDistance(NSPoint p1, NSPoint p2) {
         return self.nonEmptyResults.count;
     }
     if ([item isKindOfClass:[NSString class]]) {
-        return [_results[item] count];
+        return [_results[item] count] + (_truncationNotices[item] ? 1 : 0);
     }
     iTermGlobalSearchFoldGroup *group = [iTermGlobalSearchFoldGroup castFrom:item];
     if (group) {
@@ -520,6 +579,9 @@ static double EuclideanDistance(NSPoint p1, NSPoint p2) {
         NSArray<id<iTermGlobalSearchResultProtocol>> *results = _results[item];
         assert(results);
         assert(index >= 0);
+        if (index == results.count && _truncationNotices[item]) {
+            return _truncationNotices[item];
+        }
         assert(index < results.count);
         return results[index];
     }

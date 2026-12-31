@@ -74,11 +74,19 @@ final class ProfileListActions: NSObject {
             newProfile[KEY_WORKING_DIRECTORY] = ""
             newProfile[KEY_CUSTOM_DIRECTORY] = "No"
         }
-        model.addBookmark(newProfile as? [AnyHashable: Any])
+        Self.addAndSave([newProfile as! [AnyHashable: Any]], to: model)
         listView?.reloadData()
         listView?.eraseQuery()
         listView?.selectRow(byGuid: guid)
         return guid
+    }
+
+    /// Adds profiles and saves them: nothing else may save the model before the app quits.
+    private static func addAndSave(_ profiles: [[AnyHashable: Any]], to model: ProfileModel) {
+        for profile in profiles {
+            model.addBookmark(profile)
+        }
+        model.flush()
     }
 
     /// Removes the selected profile after asking, and selects the one before it.
@@ -136,7 +144,7 @@ final class ProfileListActions: NSObject {
         }
         // Don't make another hotkey window with the same hotkey.
         newProfile[KEY_HAS_HOTKEY] = false
-        model.addBookmark(newProfile as? [AnyHashable: Any])
+        Self.addAndSave([newProfile as! [AnyHashable: Any]], to: model)
         listView?.reloadData()
         if let guid = newProfile[KEY_GUID] as? String {
             listView?.selectRow(byGuid: guid)
@@ -270,7 +278,7 @@ final class ProfileListActions: NSObject {
                                                      defaultValue: "Invalid JSON: missing Name or Guid key in top-level dictionary.",
                                                      comment: "Error message for malformed profile JSON"))
         }
-        ProfileModel.sharedInstance().addBookmark(Self.withFreeGuid(dictionary))
+        Self.addAndSave([Self.withFreeGuid(dictionary)], to: ProfileModel.sharedInstance())
     }
 
     /// All of them or none.
@@ -290,9 +298,7 @@ final class ProfileListActions: NSObject {
             }
             dictionaries.append(Self.withFreeGuid(dictionary))
         }
-        for dictionary in dictionaries {
-            ProfileModel.sharedInstance().addBookmark(dictionary)
-        }
+        Self.addAndSave(dictionaries, to: ProfileModel.sharedInstance())
     }
 
     private static func withFreeGuid(_ profile: [AnyHashable: Any]) -> [AnyHashable: Any] {

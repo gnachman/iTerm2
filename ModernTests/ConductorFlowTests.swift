@@ -47,7 +47,7 @@ private final class FlowConductorDelegate: NSObject, ConductorDelegate {
         var result = [[String]]()
         var args = [String]()
         var pending = ""
-        for line in text.components(separatedBy: "\n").dropLast() {
+        for line in text.framerTTYLines.dropLast() {
             if line.isEmpty {
                 if !args.isEmpty {
                     result.append(args)

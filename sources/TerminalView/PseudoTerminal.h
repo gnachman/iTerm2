@@ -576,9 +576,6 @@ deferringExpansion:(BOOL)deferExpansion;
                           completion:(void (^)(PTYSession *, BOOL))completion;
 
 - (IBAction)duplicateSession:(id)sender;
-// Duplicate Session for `session`, which is in this window. offeringHints NO skips the suggestions
-// CloneHint may show after it, for a caller that has just made one itself.
-- (void)duplicateSession:(PTYSession *)session offeringHints:(BOOL)offeringHints NS_SWIFT_NAME(duplicate(_:offeringHints:));
 - (BOOL)canDuplicateSession:(PTYSession *)session;
 - (IBAction)newTmuxWindow:(id)sender;
 - (IBAction)newTmuxTab:(id)sender;

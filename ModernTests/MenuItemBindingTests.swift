@@ -85,6 +85,64 @@ final class MenuItemBindingTests: XCTestCase {
         XCTAssertEqual(item?.title, "Colar")
     }
 
+    // Edit > Actions: every item has the accessibility identifier "applyAction:" (AppKit uses
+    // the action's name for an item with no identifier), so the stored title must pick one.
+    func testSharedIdentifierResolvesByTitle() {
+        let menu = NSMenu()
+        for title in ["ActDup", "ActSend"] {
+            let item = NSMenuItem()
+            item.title = title
+            item.setAccessibilityIdentifier("applyAction:")
+            menu.addItem(item)
+        }
+        XCTAssertEqual(MenuItemBinding.item(in: menu, matchingIdentifier: "applyAction:", title: "ActSend")?.title,
+                       "ActSend")
+        XCTAssertEqual(MenuItemBinding.item(in: menu, matchingIdentifier: "applyAction:", title: "Renamed")?.title,
+                       "ActDup")
+    }
+
+    // Main menu > Edit > Actions holding ActDup then ActSend, both with the shared
+    // accessibility identifier "applyAction:", as after the user moves ActDup above ActSend.
+    private func makeActionsMainMenu() -> NSMenu {
+        let mainMenu = NSMenu()
+        let editItem = NSMenuItem()
+        editItem.title = "Edit"
+        let editMenu = NSMenu(title: "Edit")
+        editItem.submenu = editMenu
+        mainMenu.addItem(editItem)
+        let actionsItem = NSMenuItem()
+        actionsItem.title = "Actions"
+        let actionsMenu = NSMenu(title: "Actions")
+        actionsItem.submenu = actionsMenu
+        editMenu.addItem(actionsItem)
+        for title in ["ActDup", "ActSend"] {
+            let item = NSMenuItem(title: title, action: NSSelectorFromString("applyAction:"), keyEquivalent: "")
+            item.setAccessibilityIdentifier("applyAction:")
+            actionsMenu.addItem(item)
+        }
+        return mainMenu
+    }
+
+    // Q-vm1-02: the key binding editor must show the item a stored binding resolves to, so
+    // pressing OK without changes leaves the stored value as it was.
+    func testPopupSelectsTitledItemWhenIdentifierIsShared() {
+        let popup = MenuItemPopupView(frame: NSRect(x: 0, y: 0, width: 200, height: 20))
+        popup.sourceMenu = makeActionsMainMenu()
+        popup.reloadData()
+        XCTAssertTrue(popup.selectItem(identifier: "applyAction:", title: "ActSend"))
+        XCTAssertEqual(popup.selectedTitle, "ActSend")
+        XCTAssertEqual(MenuItemBinding.storedParameter(identifier: popup.selectedIdentifier,
+                                                       title: popup.selectedTitle,
+                                                       hasSelection: popup.hasSelection,
+                                                       original: "ActSend\napplyAction:",
+                                                       identifierFirst: false),
+                       "ActSend\napplyAction:")
+
+        // Rebuilding the list (as when the action popup changes) keeps the same item.
+        popup.reloadData()
+        XCTAssertEqual(popup.selectedTitle, "ActSend")
+    }
+
     // Nothing matches: resolver returns nil so callers know not to overwrite the binding.
     func testUnresolvableReturnsNil() {
         let menu = makeLocalizedMenu()

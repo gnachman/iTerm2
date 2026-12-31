@@ -29,6 +29,10 @@ public class ConductorRecovery: NSObject {
     // local trust decision and must never be re-derivable from remote-controlled state, so
     // the whole value travels via this in-process handoff. See Conductor.init(recovery:).
     let it2Proxy: IT2ProxyState
+    /// The arguments of the outermost connection being recovered, if it2ssh ran on this Mac
+    /// (see Conductor.localOrigin). Like it2Proxy, a local decision carried in process: the
+    /// recovered conductor is local only if the framer reports these same arguments.
+    let argumentsFromThisMac: Conductor.LocalArguments?
 
     init(pid: pid_t,
          dcsID: String,
@@ -40,7 +44,8 @@ public class ConductorRecovery: NSObject {
          flow: String?,
          panes: [Int32] = [],
          parent: Conductor?,
-         it2Proxy: IT2ProxyState) {
+         it2Proxy: IT2ProxyState,
+         argumentsFromThisMac: Conductor.LocalArguments? = nil) {
         self.pid = pid
         self.dcsID = dcsID
         self.tree = tree
@@ -52,5 +57,6 @@ public class ConductorRecovery: NSObject {
         self.panes = panes
         self.parent = parent
         self.it2Proxy = it2Proxy
+        self.argumentsFromThisMac = argumentsFromThisMac
     }
 }

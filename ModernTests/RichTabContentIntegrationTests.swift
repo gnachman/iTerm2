@@ -15,6 +15,7 @@ final class RichTabContentIntegrationTests: XCTestCase {
     private var savedTabPosition: Int32 = 0
     private var savedTabStyle: Int32 = 0
     private var savedHideTabBar = false
+    private var savedTabTitleHTMLMode: Any?
     private var fixtures = [TerminalWindowTestFixture]()
     private var profileGUIDs = [String]()
 
@@ -28,6 +29,7 @@ final class RichTabContentIntegrationTests: XCTestCase {
         savedTabPosition = iTermPreferences.int(forKey: kPreferenceKeyTabPosition)
         savedTabStyle = iTermPreferences.int(forKey: kPreferenceKeyTabStyle)
         savedHideTabBar = iTermPreferences.bool(forKey: kPreferenceKeyHideTabBar)
+        savedTabTitleHTMLMode = iTermUserDefaults.userDefaults().object(forKey: kPreferenceKeyTabTitleHTMLMode)
     }
 
     override func tearDown() {
@@ -42,16 +44,15 @@ final class RichTabContentIntegrationTests: XCTestCase {
         iTermPreferences.setInt(savedTabPosition, forKey: kPreferenceKeyTabPosition)
         iTermPreferences.setInt(savedTabStyle, forKey: kPreferenceKeyTabStyle)
         iTermPreferences.setBool(savedHideTabBar, forKey: kPreferenceKeyHideTabBar)
+        iTermPreferences.setObject(savedTabTitleHTMLMode, forKey: kPreferenceKeyTabTitleHTMLMode)
         super.tearDown()
     }
 
     private func waitUntil(_ description: String,
                            file: StaticString = #filePath,
                            line: UInt = #line,
-                           _ condition: @escaping () -> Bool) {
-        let done = expectation(for: NSPredicate { _, _ in condition() }, evaluatedWith: nil)
-        done.expectationDescription = description
-        wait(for: [done], timeout: 5)
+                           _ condition: () -> Bool) {
+        runMainRunLoop(until: description, file: file, line: line, condition)
     }
 
     // A profile of the test's own, so the default profile is never changed.
@@ -113,6 +114,23 @@ final class RichTabContentIntegrationTests: XCTestCase {
         XCTAssertNil(updated[KEY_TAB_CONTENT_MAXIMUM_LINES])
         XCTAssertEqual(updated[KEY_SUBTITLE] as? String, "changed")
         XCTAssertNil(fixture.terminal.tabContentConfiguration.lineLimit, "the window follows")
+    }
+
+    // The title line reads markup as Settings > Appearance > Tabs > HTML
+    // titles says, and an open window follows a change to it.
+    func testTitleLineFollowsTheTabTitleSetting() throws {
+        iTermPreferences.setInt(Int32(PSMHTMLTitleMode.plainText.rawValue), forKey: kPreferenceKeyTabTitleHTMLMode)
+        let fixture = openWindow(enabled: true)
+        let tab = try XCTUnwrap(fixture.terminal.tabs().first)
+        func titleLine() -> PSMTabRichLine? {
+            return tab.psmTabRichLines()?.first
+        }
+        waitUntil("title line") { titleLine() != nil }
+        XCTAssertEqual(titleLine()?.htmlMode, .plainText)
+
+        iTermPreferences.setInt(Int32(PSMHTMLTitleMode.autoDetect.rawValue), forKey: kPreferenceKeyTabTitleHTMLMode)
+        NotificationCenter.default.post(name: .refreshTerminal, object: nil)
+        waitUntil("title line follows") { titleLine()?.htmlMode == .autoDetect }
     }
 
     func testDisabledMeansNoRichLines() throws {

@@ -140,6 +140,9 @@ final class TmuxJSONLayoutParser: NSObject {
         leaf[kLayoutDictXOffsetKey] = String(try offset(cell, "x"))
         leaf[kLayoutDictYOffsetKey] = String(try offset(cell, "y"))
         leaf[kLayoutDictWindowPaneKey] = NSNumber(value: windowPane)
+        if cell["a"] as? Bool == true {
+            leaf[kLayoutDictActiveKey] = NSNumber(value: true)
+        }
         return leaf
     }
 

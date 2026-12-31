@@ -227,11 +227,6 @@
     },
     {
       "isProfile" : false,
-      "key" : "HTMLTabTitles",
-      "path" : "Appearance > Tabs"
-    },
-    {
-      "isProfile" : false,
       "key" : "HideActivityIndicator",
       "path" : "Appearance > Tabs"
     },
@@ -554,6 +549,11 @@
       "isProfile" : false,
       "key" : "TabStyleWithAutomaticOption",
       "path" : "Appearance > General"
+    },
+    {
+      "isProfile" : false,
+      "key" : "TabTitleHTMLMode",
+      "path" : "Appearance > Tabs"
     },
     {
       "isProfile" : false,

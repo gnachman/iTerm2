@@ -1588,7 +1588,7 @@ VT100Capabilities VT100OutputMakeCapabilities(BOOL compatibility24Bit,
         capabilities.hyperlinks ? @"H" : @"",
         capabilities.notifications ? @"No" : @"",
         capabilities.sixel ? @"Sx" : @"",
-        capabilities.file ? @"F" : @"",
+        capabilities.file ? @"Fi" : @"",
         capabilities.progressIndicator ? @"P" : @""
     ];
     return [parts componentsJoinedByString:@""];

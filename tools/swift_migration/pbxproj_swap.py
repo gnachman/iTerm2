@@ -27,7 +27,14 @@ change, and nothing else:
     the same way, and the tool prints a note on standard error naming the
     header and the target.
 
-Fresh 24-hex identifiers are chosen that occur nowhere in the file. Every old
+New 24-hex identifiers are derived from a hash of what each new object is
+(file reference or build file), the .swift's file name (which no other file
+in the project may have) and, for a build file, the Sources phase it joins,
+so the same change made to the same project file gives the same bytes on
+every run and machine, however the paths are spelled, and one file's
+identifiers do not depend on whether another file was swapped first. An
+identifier already in the file is passed over for the next one the hash
+gives. Every old
 line must match exactly once where it is expected, and every identifier must
 occur exactly as often as those lines account for, or the tool refuses and
 changes nothing. A .m in more than one target is refused unless
@@ -120,8 +127,8 @@ refusal, 2 on usage error.
 
 import argparse
 import difflib
+import hashlib
 import os
-import random
 import re
 import sys
 
@@ -213,12 +220,23 @@ def phase_entry(lines, bf_id, name, phase):
     return i, phase_id
 
 
-def fresh_id(text, taken, rng):
+def fresh_id(text, taken, *parts):
+    """A 24-hex identifier derived from parts, which name the new object (its kind, the
+    .swift's file name, and the build phase it joins), that occurs nowhere in text and is not
+    in taken; it is added to taken. The identifier is the first 24 hex digits, in upper case
+    as Xcode writes them, of the SHA-256 of the parts joined by NUL bytes. The same parts and
+    text always give the same identifier, so the same change made again, in another checkout
+    or on top of other files' swaps, writes the same bytes. When the derived identifier is
+    already used, as when a file is ported again after a revert that left its old identifier
+    behind, a counter is appended to the parts and the hash taken again."""
+    counter = 0
     while True:
-        ident = ''.join(rng.choice('0123456789ABCDEF') for _ in range(24))
+        key = '\0'.join(parts + ((str(counter),) if counter else ()))
+        ident = hashlib.sha256(key.encode('utf-8')).hexdigest()[:24].upper()
         if ident not in text and ident not in taken:
             taken.add(ident)
             return ident
+        counter += 1
 
 
 def shape(line):
@@ -229,10 +247,9 @@ def shape(line):
     return body
 
 
-def swap(text, m_path, h_path, swift_path, all_targets=False, rng=None, notes=None):
+def swap(text, m_path, h_path, swift_path, all_targets=False, notes=None):
     """The project text with the swap made. When notes is a list, a sentence is appended
     to it for each change the caller should be told about beyond the usual ones."""
-    rng = rng or random.SystemRandom()
     if os.path.dirname(m_path) != os.path.dirname(swift_path):
         raise Refusal('the .swift must be in the same directory as the .m')
     if not m_path.endswith('.m') or not swift_path.endswith('.swift') or (h_path and not h_path.endswith('.h')):
@@ -273,7 +290,7 @@ def swap(text, m_path, h_path, swift_path, all_targets=False, rng=None, notes=No
         raise Refusal('file reference %s of %s occurs %d times, expected %d'
                       % (m_ref, m_name, count_id(text, m_ref), 2 + len(m_bfs)))
 
-    new_ref = fresh_id(text, taken, rng)
+    new_ref = fresh_id(text, taken, 'PBXFileReference', swift_name)
     new_line = lines[mi].replace(m_ref, new_ref, 1)
     new_line = new_line.replace('/* %s */' % m_name, '/* %s */' % swift_name, 1)
     new_line = new_line.replace('lastKnownFileType = sourcecode.c.objc;', 'lastKnownFileType = sourcecode.swift;')
@@ -295,8 +312,8 @@ def swap(text, m_path, h_path, swift_path, all_targets=False, rng=None, notes=No
                                               'it' if len(dropped) == 1 else 'them'))
     changes[mi] = new_line
     changes[gi] = '\t\t\t\t%s /* %s */,' % (new_ref, swift_name)
-    for i, bf, pi, _ in phases:
-        new_bf = fresh_id(text, taken, rng)
+    for i, bf, pi, phase_id in phases:
+        new_bf = fresh_id(text, taken, 'PBXBuildFile', swift_name, phase_id)
         changes[i] = '\t\t%s /* %s in Sources */ = {isa = PBXBuildFile; fileRef = %s /* %s */; };' % (
             new_bf, swift_name, new_ref, swift_name)
         changes[pi] = '\t\t\t\t%s /* %s in Sources */,' % (new_bf, swift_name)
@@ -353,14 +370,13 @@ def phase_compiles_swift(lines, di):
     return False
 
 
-def add_beside(text, m_path, swift_path, targets=None, all_targets=False, rng=None):
+def add_beside(text, m_path, swift_path, targets=None, all_targets=False):
     """The project text with a new .swift added beside a .m that stays, as a port that moves part
     of a file to Swift needs: a file reference after the .m's and a child after the .m's in the
     .m's group, and a build file and Sources phase entry in each target. The targets are the
     ones named, or else the ones that compile the .m. In a target that compiles the .m the
     entry follows the .m's; in another it is appended, as Xcode appends a new member. Every
     target must already compile a Swift file. Nothing of the .m changes."""
-    rng = rng or random.SystemRandom()
     if os.path.dirname(m_path) != os.path.dirname(swift_path):
         raise Refusal('the .swift must be in the same directory as the .m')
     if not m_path.endswith('.m') or not swift_path.endswith('.swift'):
@@ -427,7 +443,7 @@ def add_beside(text, m_path, swift_path, targets=None, all_targets=False, rng=No
                       lambda mm: mm.group(1) + swift_name + mm.group(2), value)
 
     taken = set()
-    new_ref = fresh_id(text, taken, rng)
+    new_ref = fresh_id(text, taken, 'PBXFileReference', swift_name)
     body = 'isa = PBXFileReference; lastKnownFileType = sourcecode.swift;'
     for key in ('name', 'path'):
         value = attribute(key)
@@ -443,8 +459,11 @@ def add_beside(text, m_path, swift_path, targets=None, all_targets=False, rng=No
     # Lines to insert after the line at each index.
     after = {mi: [new_line], gi: ['\t\t\t\t%s /* %s */,' % (new_ref, swift_name)]}
     build_file_end = None
-    for name, phase_id, di in chosen:
-        new_bf = fresh_id(text, taken, rng)
+    # The targets are visited in the order of their Sources phase identifiers, so that build
+    # files appended to the end of the section, and any identifier the collision fallback picks,
+    # do not depend on the order the targets were named in.
+    for name, phase_id, di in sorted(chosen, key=lambda target: target[1]):
+        new_bf = fresh_id(text, taken, 'PBXBuildFile', swift_name, phase_id)
         bf_line = '\t\t%s /* %s in Sources */ = {isa = PBXBuildFile; fileRef = %s /* %s */; };' % (
             new_bf, swift_name, new_ref, swift_name)
         entry = '\t\t\t\t%s /* %s in Sources */,' % (new_bf, swift_name)

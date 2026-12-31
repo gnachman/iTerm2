@@ -239,6 +239,7 @@ class PTYSessionPeerPort: NSObject {
         // below handles, in the correct order.)
         guard promise.maybeError == nil else {
             RLog("PTYSessionPeerPort.activate: refusing \(identifier); its spawn already failed (\(promise.maybeError!.localizedDescription))")
+            explainUnreachableHostIfNeeded()
             return false
         }
         // Rescue first so every caller benefits (reveal, peer-switch
@@ -307,8 +308,19 @@ class PTYSessionPeerPort: NSObject {
             }
             RLog("PTYSessionPeerPort.activate: spawn of \(identifier) failed (\(error.localizedDescription))")
             rollBackActivation()
+            explainUnreachableHostIfNeeded()
         }
         return true
+    }
+
+    // A peer of a leader on an SSH Integration host that can't be reached again from this Mac is
+    // refused (PTYSession.makeWorkgroupPeer). Tell the user, who otherwise sees nothing happen.
+    // Here rather than at the refusal, which can run while windows are restored at launch.
+    private func explainUnreachableHostIfNeeded() {
+        for session in realizedPeerSessions {
+            // Only for that refusal, not a spawn that failed for another reason.
+            _ = MainActor.assumeIsolated { session.refusesWorkgroupPeerBecauseHostIsUnreachable() }
+        }
     }
 
     // Whether some member can anchor a swap. Seam for unit tests: a

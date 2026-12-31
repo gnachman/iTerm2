@@ -18,6 +18,7 @@
 #import "iTermLocatedString.h"
 #import "iTermPathFinder.h"
 #import "iTermSemanticHistoryController.h"
+#import "iTermSlowOperationGateway.h"
 #import "iTermTextExtractor.h"
 #import "iTermURLStore.h"
 #import "NSCharacterSet+iTerm.h"
@@ -77,6 +78,7 @@ static NSString *iTermAnchored(NSString *regex) {
 
 @implementation iTermURLActionFactory {
     BOOL _finished;
+    BOOL _canceled;
     id<iTermCancelable> _pathFinderCanceler;
 }
 
@@ -151,19 +153,49 @@ static NSString *iTermAnchored(NSString *regex) {
     // Require an explicit scheme so we don't offer to copy a bare hostname or a local
     // filename (which ⌘-click resolves via Semantic History, something we can't do
     // synchronously here). Then confirm the OS has a handler for it, matching the
-    // openability test ⌘-click uses.
+    // openability test ⌘-click uses, except that any file URL passes: asking about one
+    // would touch the filesystem on the main thread.
     NSURL *url = [NSURL URLWithUserSuppliedString:candidate];
     if (url.scheme.length == 0) {
         return nil;
     }
-    if ([[NSWorkspace sharedWorkspace] URLForApplicationToOpenURL:url] == nil) {
+    if (![self urlIsOpenableWithoutTouchingFilesystem:url]) {
         return nil;
     }
     return url;
 }
 
+// Whether LaunchServices has an app for `url`, asked on the calling thread. It never asks about a
+// file URL: for one of those LaunchServices reads the file's extended attributes, which never
+// returns if the file is on a hung network mount (issue 13327). Any file URL counts as openable
+// instead, as in +urlHasOpenableScheme:. Use -checkIfURLIsOpenable:completion: to ask
+// LaunchServices about a file URL safely.
++ (BOOL)urlIsOpenableWithoutTouchingFilesystem:(NSURL *)url {
+    if (url.isFileURL) {
+        return YES;
+    }
+    return [[NSWorkspace sharedWorkspace] URLForApplicationToOpenURL:url] != nil;
+}
+
+// Like +urlIsOpenableWithoutTouchingFilesystem: but really asks LaunchServices about a file URL,
+// in the pidinfo service where a hung filesystem can't block the main thread. The completion may
+// run synchronously.
++ (void)checkIfURLIsOpenable:(NSURL *)url completion:(void (^)(BOOL openable))completion {
+    if (!url.isFileURL) {
+        completion([self urlIsOpenableWithoutTouchingFilesystem:url]);
+        return;
+    }
+    DLog(@"Ask pidinfo for the default app for %@", url);
+    [[iTermSlowOperationGateway sharedInstance] fetchDefaultApplicationForURL:url
+                                                                   completion:^(NSURL *appURL) {
+        DLog(@"Default app for %@ is %@", url, appURL);
+        completion(appURL != nil);
+    }];
+}
+
 - (void)cancelOperation {
     DLog(@"Cancel %@", self);
+    _canceled = YES;
     [_pathFinderCanceler cancelOperation];
     [sFactories removeObject:self];
 }
@@ -181,7 +213,7 @@ static NSString *iTermAnchored(NSString *regex) {
     return _extractor;
 }
 
-// This is always eventually callsed.
+// This is eventually called unless the operation is canceled.
 - (void)completeWithAction:(URLAction *)action {
     DLog(@"Phase completed successfully with action %@", action);
     _finished = YES;
@@ -367,12 +399,18 @@ static NSString *iTermAnchored(NSString *regex) {
 
 - (void)tryURLLike {
     // No luck. Look for something vaguely URL-like.
-    URLAction *action = [self urlActionForURLLike];
-    if (action) {
-        [self completeWithAction:action];
-    } else {
-        [self fail];
-    }
+    [self urlActionForURLLikeWithCompletion:^(URLAction *action) {
+        if (self->_canceled) {
+            DLog(@"Canceled while checking a URL-like string");
+            return;
+        }
+        // If the session went away, the action is nil and the next phase finishes.
+        if (action) {
+            [self completeWithAction:action];
+        } else {
+            [self fail];
+        }
+    }];
 }
 
 - (void)trySecureCopy {
@@ -691,10 +729,11 @@ static NSString *iTermAnchored(NSString *regex) {
 }
 
 // The URL-like string ⌘-click detects at `coord`, including the same forward-window extension the
-// asynchronous ⌘-click path applies. This is the synchronous heart of -urlActionForURLLike (capture
-// the prefix/suffix around the click, extend past the capture window if the run reaches its edge,
-// then pull the URL-like substring out of the joined text) with none of the scheme guessing or
-// openability probing that follows. Exposed for unit tests.
+// asynchronous ⌘-click path applies. This is the synchronous heart of
+// -urlActionForURLLikeWithCompletion: (capture the prefix/suffix around the click, extend past the
+// capture window if the run reaches its edge, then pull the URL-like substring out of the joined
+// text) with none of the scheme guessing or openability probing that follows. Exposed for unit
+// tests.
 + (NSString *)urlLikeStringAtCoord:(VT100GridCoord)coord
                 respectHardNewlines:(BOOL)respectHardNewlines
                           extractor:(iTermTextExtractor *)extractor {
@@ -724,7 +763,8 @@ static NSString *iTermAnchored(NSString *regex) {
                           prefixChars:NULL];
 }
 
-- (URLAction *)urlActionForURLLike {
+// The completion may run synchronously.
+- (void)urlActionForURLLikeWithCompletion:(void (^)(URLAction * _Nullable action))completion {
     [self extendLocatedSuffixIfURLRunReachesWindowEnd];
     NSString *joined = [self.locatedPrefix.string stringByAppendingString:self.locatedSuffix.string];
     DLog(@"Smart selection found nothing. Look for URL-like things in %@ around offset %d",
@@ -738,7 +778,8 @@ static NSString *iTermAnchored(NSString *regex) {
                                          prefixChars:&prefixChars];
     if (!stringWithoutNearbyPunctuation) {
         DLog(@"No URL found");
-        return nil;
+        completion(nil);
+        return;
     }
     DLog(@"Range excluding punctuation is %@. Adjusted prefixChars to %d", NSStringFromRange(rangeWithoutNearbyPunctuation), prefixChars);
     DLog(@"String without nearby punctuation: %@", stringWithoutNearbyPunctuation);
@@ -747,7 +788,8 @@ static NSString *iTermAnchored(NSString *regex) {
         DLog(@"Using conservative URL guessing");
         if (![iTermURLActionFactory stringLooksLikeURL:stringWithoutNearbyPunctuation]) {
             DLog(@"Doesn't look URL-like to me, abort");
-            return nil;
+            completion(nil);
+            return;
         }
 
         NSString *schemeRegex = @"^[a-z]+://";
@@ -756,12 +798,15 @@ static NSString *iTermAnchored(NSString *regex) {
         NSString *urlRegex = [NSString stringWithFormat:@"%@%@%@%@", schemeRegex, iTermDottedHostnameRegex, portRegex, pathRegex];
         if ([stringWithoutNearbyPunctuation rangeOfRegex:urlRegex].location != NSNotFound) {
             DLog(@"LGTM, using %@ with range %@ and prefix %d", stringWithoutNearbyPunctuation, NSStringFromRange(rangeWithoutNearbyPunctuation), prefixChars);
-            return [self urlActionForString:stringWithoutNearbyPunctuation
-                                      range:rangeWithoutNearbyPunctuation
-                                prefixChars:prefixChars];
+            [self urlActionForString:stringWithoutNearbyPunctuation
+                               range:rangeWithoutNearbyPunctuation
+                         prefixChars:prefixChars
+                          completion:completion];
+            return;
         }
 
-        return nil;
+        completion(nil);
+        return;
     }
 
     DLog(@"Not using conservative URL guessing");
@@ -782,7 +827,8 @@ static NSString *iTermAnchored(NSString *regex) {
         if (looksLikeURL) {
             if (!self.workingDirectoryIsLocal && ![stringWithoutNearbyPunctuation containsString:@"/"]) {
                 DLog(@"The working directory is not local and there's no slash in the filename or colon for a scheme, so this might be a file on a remote filesystem. Don't treat it as a URL.");
-                return nil;
+                completion(nil);
+                return;
             }
             DLog(@"There's no colon but it seems like it could be an HTTP URL. Let's give that a try.");
             stringWithoutNearbyPunctuation = [iTermURLActionFactory stringByPrependingDefaultScheme:stringWithoutNearbyPunctuation];
@@ -794,12 +840,14 @@ static NSString *iTermAnchored(NSString *regex) {
     if (looksLikeURL) {
         DLog(@"Looks like a URL. Return %@ with range %@ and prefix %d", stringWithoutNearbyPunctuation, NSStringFromRange(rangeWithoutNearbyPunctuation), prefixChars);
         // If the string contains non-ascii characters, percent escape them. URLs are limited to ASCII.
-        return [self urlActionForString:stringWithoutNearbyPunctuation
-                                  range:rangeWithoutNearbyPunctuation
-                            prefixChars:prefixChars];
+        [self urlActionForString:stringWithoutNearbyPunctuation
+                           range:rangeWithoutNearbyPunctuation
+                     prefixChars:prefixChars
+                      completion:completion];
+        return;
     }
 
-    return nil;
+    completion(nil);
 }
 
 // Returns the host and optional port of a scheme-less URL-like string, without any path.
@@ -844,7 +892,7 @@ static BOOL (^sURLOpenabilityOverrideForTesting)(NSURL *);
     if ([iTermAdvancedSettingsModel urlHandlerCommand].length > 0) {
         return YES;
     }
-    return [[NSWorkspace sharedWorkspace] URLForApplicationToOpenURL:url] != nil;
+    return [self urlIsOpenableWithoutTouchingFilesystem:url];
 }
 
 // Whether scheme-less selected text is worth guessing a scheme for. This is stricter than
@@ -965,63 +1013,78 @@ static BOOL (^sURLOpenabilityOverrideForTesting)(NSURL *);
             [string rangeOfCharacterFromSet:nonAlnum].location == NSNotFound);
 }
 
-- (URLAction *)urlActionForString:(NSString *)string
-                            range:(NSRange)stringRange
-                      prefixChars:(int)prefixChars {
+// The completion may run synchronously.
+- (void)urlActionForString:(NSString *)string
+                     range:(NSRange)stringRange
+               prefixChars:(int)prefixChars
+                completion:(void (^)(URLAction * _Nullable action))completion {
     DLog(@"urlActionForString:%@ range:%@ prefixChars:%@", string, NSStringFromRange(stringRange), @(prefixChars));
     NSURL *url = [NSURL URLWithUserSuppliedString:string];
+    if (!url || prefixChars < 0 || prefixChars > self.locatedPrefix.string.length) {
+        DLog(@"%@ is not openable (couldn't convert it to a URL [%@] or prefixChars %@ is out of range)",
+             string, url, @(prefixChars));
+        completion(nil);
+        return;
+    }
     DLog(@"See if I can open %@, aka %@", string, url);
     // If something can handle the scheme then we're all set.
-    BOOL openable = (url &&
-                     [[NSWorkspace sharedWorkspace] URLForApplicationToOpenURL:url] != nil &&
-                     prefixChars >= 0 &&
-                     prefixChars <= self.locatedPrefix.string.length);
-
-    if (openable) {
+    [iTermURLActionFactory checkIfURLIsOpenable:url completion:^(BOOL openable) {
+        if (!openable) {
+            DLog(@"%@ is not openable: no scheme handler", url);
+            completion(nil);
+            return;
+        }
+        if (self->_canceled || self.extractor.dataSource == nil) {
+            DLog(@"Canceled or session gone; don't build an action for %@", url);
+            completion(nil);
+            return;
+        }
         DLog(@"%@ is openable", url);
-        VT100GridWindowedRange range;
-        NSInteger j = self.locatedPrefix.string.length - prefixChars;
-        DLog(@"j=%@-%@=%@", @(self.locatedPrefix.string.length), @(prefixChars), @(j));
-        if (j >= 0 && j < self.locatedPrefix.gridCoords.count) {
-            DLog(@"j=%@ < self.locatedPrefix.gridCoords.count=%@", @(j), @(self.locatedPrefix.gridCoords.count));
-            range.coordRange.start = [self.locatedPrefix.gridCoords coordAt:j];
-            DLog(@"range.coordRange.start=%@", VT100GridCoordDescription(range.coordRange.start));
-        } else if (j == self.locatedPrefix.gridCoords.count && j > 0) {
-            DLog(@"j=%@ == self.locatedPrefix.gridCoords.count && j > 0", @(j));
-            range.coordRange.start = [self.extractor successorOfCoord:[self.locatedPrefix.gridCoords coordAt:j - 1]];
-            DLog(@"range.coordRange.start=%@ which is successor of last prefix coord %@",
-                 VT100GridCoordDescription(range.coordRange.start),
-                 VT100GridCoordDescription([self.locatedPrefix.gridCoords coordAt:j - 1]));
-        } else {
-            DLog(@"prefixCoordscount=%@ j=%@", @(self.locatedPrefix.gridCoords.count), @(j));
-            return nil;
-        }
-        NSInteger i = stringRange.length - prefixChars;
-        DLog(@"i=%@-%@=%@", @(stringRange.length), @(prefixChars), @(i));
-        if (i >= 0 && i < self.locatedSuffix.gridCoords.count) {
-            DLog(@"i < suffixCoords.count=%@", @(self.locatedSuffix.gridCoords.count));
-            range.coordRange.end = [self.locatedSuffix.gridCoords coordAt:i];
-            DLog(@"range.coordRange.end=%@", VT100GridCoordDescription([self.locatedSuffix.gridCoords coordAt:i]));
-        } else if (i > 0 && i == self.locatedSuffix.gridCoords.count) {
-            DLog(@"i == suffixCoords.count");
-            range.coordRange.end = [self.extractor successorOfCoord:[self.locatedSuffix.gridCoords coordAt:i - 1]];
-            DLog(@"range.coordRange.end=%@, successor of %@",
-                 VT100GridCoordDescription(range.coordRange.end),
-                 VT100GridCoordDescription([self.locatedSuffix.gridCoords coordAt:i - 1]));
-        } else {
-            DLog(@"i=%@ suffixcoords.count=%@", @(i), @(self.locatedSuffix.gridCoords.count));
-            return nil;
-        }
-        range.columnWindow = self.extractor.logicalWindow;
-        URLAction *action = [URLAction urlActionToOpenURL:string];
-        action.logicalRange = range;
-        action.visualRange = [self.extractor visualWindowedRangeForLogical:action.logicalRange];
-        return action;
+        completion([self urlActionForOpenableString:string range:stringRange prefixChars:prefixChars]);
+    }];
+}
+
+- (URLAction *)urlActionForOpenableString:(NSString *)string
+                                    range:(NSRange)stringRange
+                              prefixChars:(int)prefixChars {
+    VT100GridWindowedRange range;
+    NSInteger j = self.locatedPrefix.string.length - prefixChars;
+    DLog(@"j=%@-%@=%@", @(self.locatedPrefix.string.length), @(prefixChars), @(j));
+    if (j >= 0 && j < self.locatedPrefix.gridCoords.count) {
+        DLog(@"j=%@ < self.locatedPrefix.gridCoords.count=%@", @(j), @(self.locatedPrefix.gridCoords.count));
+        range.coordRange.start = [self.locatedPrefix.gridCoords coordAt:j];
+        DLog(@"range.coordRange.start=%@", VT100GridCoordDescription(range.coordRange.start));
+    } else if (j == self.locatedPrefix.gridCoords.count && j > 0) {
+        DLog(@"j=%@ == self.locatedPrefix.gridCoords.count && j > 0", @(j));
+        range.coordRange.start = [self.extractor successorOfCoord:[self.locatedPrefix.gridCoords coordAt:j - 1]];
+        DLog(@"range.coordRange.start=%@ which is successor of last prefix coord %@",
+             VT100GridCoordDescription(range.coordRange.start),
+             VT100GridCoordDescription([self.locatedPrefix.gridCoords coordAt:j - 1]));
     } else {
-        DLog(@"%@ is not openable (couldn't convert it to a URL [%@] or no scheme handler",
-             string, url);
+        DLog(@"prefixCoordscount=%@ j=%@", @(self.locatedPrefix.gridCoords.count), @(j));
+        return nil;
     }
-    return nil;
+    NSInteger i = stringRange.length - prefixChars;
+    DLog(@"i=%@-%@=%@", @(stringRange.length), @(prefixChars), @(i));
+    if (i >= 0 && i < self.locatedSuffix.gridCoords.count) {
+        DLog(@"i < suffixCoords.count=%@", @(self.locatedSuffix.gridCoords.count));
+        range.coordRange.end = [self.locatedSuffix.gridCoords coordAt:i];
+        DLog(@"range.coordRange.end=%@", VT100GridCoordDescription([self.locatedSuffix.gridCoords coordAt:i]));
+    } else if (i > 0 && i == self.locatedSuffix.gridCoords.count) {
+        DLog(@"i == suffixCoords.count");
+        range.coordRange.end = [self.extractor successorOfCoord:[self.locatedSuffix.gridCoords coordAt:i - 1]];
+        DLog(@"range.coordRange.end=%@, successor of %@",
+             VT100GridCoordDescription(range.coordRange.end),
+             VT100GridCoordDescription([self.locatedSuffix.gridCoords coordAt:i - 1]));
+    } else {
+        DLog(@"i=%@ suffixcoords.count=%@", @(i), @(self.locatedSuffix.gridCoords.count));
+        return nil;
+    }
+    range.columnWindow = self.extractor.logicalWindow;
+    URLAction *action = [URLAction urlActionToOpenURL:string];
+    action.logicalRange = range;
+    action.visualRange = [self.extractor visualWindowedRangeForLogical:action.logicalRange];
+    return action;
 }
 
 - (URLAction *)urlActionWithSecureCopy {

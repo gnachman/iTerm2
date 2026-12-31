@@ -138,13 +138,24 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
 
 - (id)syntheticObjectForKey:(NSString *)key {
     PreferenceInfo *info = [self infoForKey:key];
+    if (!info.syntheticGetter) {
+        // Controls are unregistered when the settings window closes, but this view controller
+        // and the observers of its controls may live on and still ask for a computed value.
+        DLog(@"No synthetic getter for %@, info=%@", key, info);
+        return nil;
+    }
     return info.syntheticGetter();
 }
 
 - (void)setSyntheticValue:(id)value forKey:(NSString *)key {
     PreferenceInfo *info = [self infoForKey:key];
     DLog(@"setSyntheticValue:%@ forKey:%@, info=%@", value, key, info);
-    return info.syntheticSetter(value);
+    if (!info.syntheticSetter) {
+        // Controls are unregistered when the settings window closes. There is then no control
+        // whose setter knows how to save the value, so nothing is saved.
+        return;
+    }
+    info.syntheticSetter(value);
 }
 
 - (BOOL)keyHasSyntheticGetter:(NSString *)key {
@@ -1217,7 +1228,12 @@ NSString *const iTermPreferencesDidToggleIndicateNonDefaultValues = @"iTermPrefe
         return;
     }
     PreferenceInfo *info = [self infoForKey:key];
-    assert(info);
+    if (!info) {
+        // Controls are unregistered when the settings window closes, but this view controller
+        // lives on and still hears about settings that change.
+        DLog(@"No control for %@", key);
+        return;
+    }
     if (!info.deferUpdate) {
         [self updateValueForInfo:info];
     }

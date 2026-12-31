@@ -28,6 +28,22 @@ private final class NotificationSpySession: PTYSession {
     }
 }
 
+/// Records what would reach Notification Center, below the profile check.
+private final class DeliverySpySession: PTYSession {
+    var delivered = [String]()
+    /// Stands in for the profile suppressing alerts while this session is the
+    /// active one, which a session with no window cannot be.
+    var suppressed = false
+
+    override func notificationsSuppressed() -> Bool {
+        return suppressed
+    }
+
+    override func deliverStatusNotification(title: String, description: String) {
+        delivered.append(description)
+    }
+}
+
 final class ProgramStatusSessionTests: XCTestCase {
     private var savedPriorities = [StatusPriorityEntry]()
 
@@ -223,5 +239,57 @@ final class ProgramStatusSessionTests: XCTestCase {
             after = mutableState.progress
         })
         XCTAssertEqual(after, .stopped)
+    }
+
+    // MARK: - Profile's Notification Center alerts setting (issue 13331)
+
+    private func deliverySession(userNotifications: Bool) -> DeliverySpySession {
+        let session = DeliverySpySession(synthetic: false)!
+        session.profile = [KEY_BOOKMARK_USER_NOTIFICATIONS: NSNumber(value: userNotifications)]
+        return session
+    }
+
+    private func setStatus(_ session: PTYSession, _ status: String) {
+        SetStatusBuiltInFunction.apply(["status": status], to: session) { _, error in
+            XCTAssertNil(error)
+        }
+    }
+
+    func testRecordNotificationPostsWhenProfileAllowsIt() {
+        let session = deliverySession(userNotifications: true)
+        session.screenReportProgramStatusReports([report("state=done")])
+        XCTAssertEqual(session.delivered.count, 1)
+    }
+
+    func testRecordNotificationSuppressedWhenProfileTurnsAlertsOff() {
+        let session = deliverySession(userNotifications: false)
+        session.screenReportProgramStatusReports([report("state=done")])
+        XCTAssertEqual(session.delivered, [])
+    }
+
+    func testTabStatusNotificationPostsWhenProfileAllowsIt() {
+        let session = deliverySession(userNotifications: true)
+        setStatus(session, "done")
+        XCTAssertEqual(session.delivered.count, 1)
+    }
+
+    func testTabStatusNotificationSuppressedWhenProfileTurnsAlertsOff() {
+        let session = deliverySession(userNotifications: false)
+        setStatus(session, "done")
+        XCTAssertEqual(session.delivered, [])
+    }
+
+    func testRecordNotificationSuppressedInActiveSession() {
+        let session = deliverySession(userNotifications: true)
+        session.suppressed = true
+        session.screenReportProgramStatusReports([report("state=done")])
+        XCTAssertEqual(session.delivered, [])
+    }
+
+    func testTabStatusNotificationSuppressedInActiveSession() {
+        let session = deliverySession(userNotifications: true)
+        session.suppressed = true
+        setStatus(session, "done")
+        XCTAssertEqual(session.delivered, [])
     }
 }

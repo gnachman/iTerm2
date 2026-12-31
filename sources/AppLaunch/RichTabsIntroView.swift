@@ -97,14 +97,14 @@ private final class RichTabsIllustrationView: NSView {
                               scale: 0.85,
                               bold: false,
                               secondary: true,
-                              html: true)]
+                              htmlMode: .HTML)]
         }
 
         private static func line(_ text: String,
                                  scale: CGFloat,
                                  bold: Bool,
                                  secondary: Bool,
-                                 html: Bool = false,
+                                 htmlMode: PSMHTMLTitleMode = .plainText,
                                  spacingAfter: CGFloat = 0) -> PSMTabRichLine {
             return PSMTabRichLine(text: text,
                                   scale: scale,
@@ -114,7 +114,7 @@ private final class RichTabsIllustrationView: NSView {
                                   secondary: secondary,
                                   lineBreakMode: .byTruncatingTail,
                                   collapsesWhenEmpty: false,
-                                  html: html,
+                                  htmlMode: htmlMode,
                                   spacingAfter: spacingAfter)
         }
     }

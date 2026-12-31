@@ -69,52 +69,6 @@ final class iTermLSOFProcessTableCoalescingTests: XCTestCase {
         XCTAssertEqual(lock.withLock { mostRunning }, 1)
     }
 
-    // The synchronous lookup gives up after half a second, so it must not wait for other
-    // sessions' walks.
-    func testSynchronousLookupDoesNotWaitBehindAsyncWalk() throws {
-        let method = try XCTUnwrap(class_getClassMethod(iTermLSOF.self, walkSelector))
-        let original = method_getImplementation(method)
-        let originalWalk = unsafeBitCast(original, to: ForegroundShellWalk.self)
-        let root = getpid()
-        let heldGroup: pid_t = 1
-        let synchronousGroup: pid_t = 2
-        let held = DispatchSemaphore(value: 0)
-        let release = DispatchSemaphore(value: 0)
-        let synchronousWalked = DispatchSemaphore(value: 0)
-        let walk: @convention(block) (AnyObject, pid_t, pid_t) -> pid_t = { _, rootPid, pgrp in
-            guard rootPid == root else {
-                return originalWalk(iTermLSOF.self, walkSelector, rootPid, pgrp)
-            }
-            if pgrp == heldGroup {
-                held.signal()
-                _ = release.wait(timeout: .now() + 30)
-            } else if pgrp == synchronousGroup {
-                synchronousWalked.signal()
-            }
-            return -1
-        }
-        method_setImplementation(method, imp_implementationWithBlock(walk))
-        defer {
-            release.signal()
-            method_setImplementation(method, original)
-        }
-
-        let done = DispatchSemaphore(value: 0)
-        iTermLSOF.asyncWorkingDirectoryOfForegroundShell(withRootPid: root,
-                                                         foregroundProcessGroup: heldGroup,
-                                                         queue: DispatchQueue(label: "com.iterm2.tests.held-walk")) { _ in
-            done.signal()
-        }
-        XCTAssertEqual(held.wait(timeout: .now() + 10), .success, "The async walk didn't start")
-        XCTAssertNil(iTermLSOF.workingDirectoryOfForegroundShell(withRootPid: root,
-                                                                 foregroundProcessGroup: synchronousGroup))
-        // The async walk is still held.
-        XCTAssertEqual(synchronousWalked.wait(timeout: .now() + 10), .success,
-                       "The synchronous lookup waited for the async walk")
-        release.signal()
-        XCTAssertEqual(done.wait(timeout: .now() + 10), .success, "The async walk didn't finish")
-    }
-
     // The process cache reads its own table, so it never misses that a job exited after a walk
     // read one.
     func testProcessCacheNeverGetsStaleWalkTableAfterJobExit() throws {
@@ -332,15 +286,6 @@ final class iTermLSOFWalkTableCacheTests: XCTestCase {
         XCTAssertEqual(tables.reads, 2)
     }
 
-    // The synchronous lookup's walk runs on another queue, so it reads its own table.
-    func testSynchronousLookupReadsItsOwnTable() throws {
-        let job = try job()
-        tables.now = 5 * NSEC_PER_SEC
-        _ = iTermLSOF.workingDirectoryOfForegroundShell(withRootPid: getpid(), foregroundProcessGroup: job)
-        XCTAssertEqual(try XCTUnwrap(recorder).waitForWalk(), getpid())
-        XCTAssertEqual(tables.reads, 0)
-    }
-
     // A walk that tries to replace the reader and clock is refused instead of waiting for itself.
     func testWalkQueueRefusesTableHookReplacement() throws {
         let pid = try job()
@@ -500,11 +445,6 @@ private final class WalkRecorder {
         iTermLSOF.asyncWorkingDirectoryOfForegroundShell(withRootPid: getpid(),
                                                          foregroundProcessGroup: job,
                                                          queue: DispatchQueue.global()) { _ in }
-        return try waitForWalk()
-    }
-
-    // Waits for the next walk for this process's jobs to finish and returns what it found.
-    func waitForWalk() throws -> pid_t {
         XCTAssertEqual(finished.wait(timeout: .now() + 10), .success, "The walk didn't finish")
         return try XCTUnwrap(recorded.withLock { $0.last })
     }

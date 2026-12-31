@@ -294,6 +294,8 @@ class FoldSearchResultTests: XCTestCase {
 
 class FoldSearchEngineTests: XCTestCase {
     private let width: Int32 = 80
+    // The match count of each fold reported by the last searchCollectingResults.
+    private var lastMatchCounts = [Int]()
 
     // Helper to search with the results/finished API and collect all results.
     private func searchCollectingResults(
@@ -302,9 +304,11 @@ class FoldSearchEngineTests: XCTestCase {
         mode: iTermFindMode,
         marks: [FoldMarkReading],
         absLines: [NSNumber],
+        maxResults: Int = Int.max,
         timeout: TimeInterval = 5
     ) -> [ExternalSearchResult] {
         var allResults = [ExternalSearchResult]()
+        var matchCounts = [Int]()
         let finished = expectation(description: "search finished")
 
         engine.search(
@@ -313,14 +317,17 @@ class FoldSearchEngineTests: XCTestCase {
             foldMarks: marks,
             absLines: absLines,
             width: width,
-            results: { results in
+            maxResults: maxResults,
+            results: { results, matchCount in
                 allResults.append(contentsOf: results)
+                matchCounts.append(matchCount)
             },
             finished: {
                 finished.fulfill()
             })
 
         waitForExpectations(timeout: timeout)
+        lastMatchCounts = matchCounts
         return allResults
     }
 
@@ -419,7 +426,7 @@ class FoldSearchEngineTests: XCTestCase {
             foldMarks: marks,
             absLines: absLines,
             width: width,
-            results: { _ in resultCallCount += 1 },
+            results: { _, _ in resultCallCount += 1 },
             finished: { finished.fulfill() })
 
         engine.cancel()
@@ -446,7 +453,7 @@ class FoldSearchEngineTests: XCTestCase {
             foldMarks: marks,
             absLines: absLines,
             width: width,
-            results: { _ in firstCallCount += 1 },
+            results: { _, _ in firstCallCount += 1 },
             finished: {})
 
         let singleMark = makeFoldMark(lines: ["world"])
@@ -533,6 +540,39 @@ class FoldSearchEngineTests: XCTestCase {
         }
     }
 
+    // Only `maxResults` matches are built into results, but each fold still reports how many
+    // matches it has.
+    func testMaxResultsLimitsResultsButNotTheMatchCount() {
+        let engine = FoldSearchEngine()
+        let mark = makeFoldMark(lines: (0..<40).map { "line \($0)" })
+
+        let results = searchCollectingResults(
+            engine: engine, query: "line", mode: .caseSensitiveSubstring,
+            marks: [mark], absLines: [NSNumber(value: 0)],
+            maxResults: 3)
+
+        XCTAssertEqual(results.count, 3)
+        XCTAssertEqual(lastMatchCounts, [40])
+    }
+
+    func testMaxResultsSpansFoldsAndSkipsFoldsAfterItIsReached() {
+        let engine = FoldSearchEngine()
+        let mark1 = makeFoldMark(lines: ["alpha beta"])
+        let mark2 = makeFoldMark(lines: ["gamma delta"])
+        let mark3 = makeFoldMark(lines: ["banana"])
+
+        // Each fold has 3 matches of "a".
+        let results = searchCollectingResults(
+            engine: engine, query: "a", mode: .caseSensitiveSubstring,
+            marks: [mark1, mark2, mark3],
+            absLines: [NSNumber(value: 10), NSNumber(value: 20), NSNumber(value: 30)],
+            maxResults: 4)
+
+        XCTAssertEqual(results.count, 4)
+        XCTAssertEqual(lastMatchCounts, [3, 3])
+        XCTAssertEqual((results.last as? FoldSearchResult)?.absLine, 20)
+    }
+
     func testFinishedCalledEvenWithNoResults() {
         let engine = FoldSearchEngine()
         let mark = makeFoldMark(lines: ["no match here"])
@@ -544,7 +584,7 @@ class FoldSearchEngineTests: XCTestCase {
             foldMarks: [mark],
             absLines: [NSNumber(value: 0)],
             width: width,
-            results: { _ in XCTFail("Should not have results") },
+            results: { _, _ in XCTFail("Should not have results") },
             finished: { finished.fulfill() })
 
         waitForExpectations(timeout: 5)

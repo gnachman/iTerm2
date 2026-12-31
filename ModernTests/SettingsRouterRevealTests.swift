@@ -158,6 +158,63 @@ final class SettingsRouterRevealTests: XCTestCase {
         XCTAssertEqual(page.highlightedRow, nil)
     }
 
+    /// “Use Classic Settings” from a page whose settings the classic window can't find by key goes
+    /// to the page's own place there: Automatic Switching's rules are a table in Profiles ›
+    /// Advanced.
+    func testClassicLocationOfAutomaticSwitching() {
+        XCTAssertEqual(SettingsRouter.classicLocation(of: ProfilesAutomaticSwitchingPage.self,
+                                                      profileGuid: "g",
+                                                      classicSettings: []),
+                       .inProfile("g", .setting("NoUserDefaultAutomaticProfileSwitching")))
+        XCTAssertNil(SettingsRouter.classicLocation(of: ProfilesAutomaticSwitchingPage.self,
+                                                    profileGuid: nil,
+                                                    classicSettings: []))
+    }
+
+    /// Every page that names its place in the classic window names one the classic window's
+    /// search index has (added there with addViewToSearchIndex:…key:). Smart Selection and
+    /// Semantic History, whose settings are search-only there too, name theirs.
+    func testClassicSearchKeysAreInTheClassicSearchIndex() throws {
+        let sources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("sources/Settings")
+        var indexed = Set<String>()
+        let regex = try NSRegularExpression(pattern: #"addViewToSearchIndex:[^;]*?key:\s*@"(\w+)""#)
+        let enumerator = try XCTUnwrap(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+        for case let url as URL in enumerator where url.pathExtension == "m" {
+            guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+                continue
+            }
+            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+                if let range = Range(match.range(at: 1), in: text) {
+                    indexed.insert(String(text[range]))
+                }
+            }
+        }
+        let pages = SettingsNavigation.tree.flatMap(\.pages).map(\.page)
+        let named = pages.compactMap { page in page.classicSearchKey.map { (page.identifier, $0) } }
+        for (identifier, key) in named {
+            XCTAssertTrue(indexed.contains(key), "\(identifier): \(key)")
+        }
+        XCTAssertEqual(Set(named.map(\.0)), [ProfilesAutomaticSwitchingPage.identifier,
+                                              ProfilesSmartSelectionPage.identifier,
+                                              ProfilesSemanticHistoryPage.identifier])
+    }
+
+    /// Otherwise it goes to the first of the page's settings that the classic window has.
+    func testClassicLocationOfAPageWithClassicSettings() throws {
+        let edited = ProfilesTriggersPage().define().editedSettings.map(\.name)
+        let first = try XCTUnwrap(edited.first)
+        XCTAssertEqual(SettingsRouter.classicLocation(of: ProfilesTriggersPage.self,
+                                                      profileGuid: "g",
+                                                      classicSettings: Set(edited)),
+                       .inProfile("g", .setting(first)))
+        XCTAssertNil(SettingsRouter.classicLocation(of: ProfilesTriggersPage.self,
+                                                    profileGuid: "g",
+                                                    classicSettings: []))
+    }
+
     /// Edit Session's pages have only profile settings.
     func testEditSessionHasOnlyProfileSettings() {
         XCTAssertNotNil(SettingsWindowController.place(forKey: KEY_AUTOLOG, in: SettingsNavigation.editSessionTree))
