@@ -2367,8 +2367,9 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
                 // Every value is checked before any is set, so a request with one value of the
                 // wrong type changes nothing. Storing such a value in a shared profile (a string
                 // where Tags expects a list of strings, for example) makes later readers of the
-                // profile raise an exception. A key whose value type is not known is set as
-                // given, since scripts set some such keys, Badge Font among them.
+                // profile raise an exception. A key with no validation block is set as given,
+                // because scripts can still send such keys: profile.py's set_sync_title, for
+                // example, sends the deprecated Sync Title.
                 NSDictionary<NSString *, BOOL (^)(id)> *validationBlocks = [iTermProfilePreferences validationBlocks];
                 for (iTermTuple<NSString *, id> *assignment in assignments) {
                     NSString *key = assignment.firstObject;

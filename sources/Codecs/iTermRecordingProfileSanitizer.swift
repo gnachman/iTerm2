@@ -126,6 +126,13 @@ class iTermRecordingProfileSanitizer: NSObject {
         KEY_IDLE_PERIOD,
         KEY_ANSWERBACK_STRING,
         KEY_BADGE_FORMAT,
+        // The badge's appearance matters only with a badge, and a recording
+        // may not set the badge's text.
+        KEY_BADGE_FONT,
+        KEY_BADGE_MAX_HEIGHT,
+        KEY_BADGE_MAX_WIDTH,
+        KEY_BADGE_RIGHT_MARGIN,
+        KEY_BADGE_TOP_MARGIN,
         KEY_SUBTITLE,
         KEY_TAB_CONTENT_LINES,
         // The rest of rich tab content. Tabs aren't part of a recording.

@@ -96,15 +96,21 @@ final class SetProfilePropertyGuidListValidationTests: XCTestCase {
         XCTAssertEqual(profile(guid: guid)?[KEY_TAGS] as? [String], ["work", "home"])
     }
 
-    // A key with no known type, such as Badge Font, which the Python API's
-    // set_badge_font sets, is stored as given.
+    // A key with no validation block is stored as given. Sync Title is such a
+    // key: it is deprecated and has no validation block, and the Python API's
+    // set_sync_title still sends it.
     func testKeyWithoutKnownTypeIsApplied() throws {
-        let guid = addProfile(name: "SetProfilePropertyGuidListValidationTests badge font", tags: [])
+        // The table is read as an NSDictionary because Swift cannot cast its values, which are
+        // Objective-C blocks, to Swift closures.
+        let validationBlocks = iTermProfilePreferences.validationBlocks() as NSDictionary
+        XCTAssertNil(validationBlocks[KEY_SYNC_TITLE_DEPRECATED],
+                     "Sync Title has no validation block, so the request takes the path for keys of unknown type")
+        let guid = addProfile(name: "SetProfilePropertyGuidListValidationTests sync title", tags: [])
 
-        let status = try setProperties([(KEY_BADGE_FONT, #""Menlo""#)], guid: guid)
+        let status = try setProperties([(KEY_SYNC_TITLE_DEPRECATED, "true")], guid: guid)
 
         XCTAssertEqual(status, .ok)
-        XCTAssertEqual(profile(guid: guid)?[KEY_BADGE_FONT] as? String, "Menlo")
+        XCTAssertEqual(profile(guid: guid)?[KEY_SYNC_TITLE_DEPRECATED] as? Bool, true)
     }
 
     // A Tags list holding something other than strings is refused and the
