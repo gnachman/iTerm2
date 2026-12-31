@@ -101,7 +101,6 @@
 #import "iTermProfilesWindowController.h"
 #import "iTermPromptOnCloseReason.h"
 #import "iTermPythonRuntimeDownloader.h"
-#import "iTermQuickLookController.h"
 #import "iTermRecordingCodec.h"
 #import "iTermRemotePreferences.h"
 #import "iTermRemotePreferences.h"

@@ -13,7 +13,6 @@
 #import "iTermSelection.h"
 #import "iTermSemanticHistoryController.h"
 #import "iTermFindCursorView.h"
-#import "iTermQuickLookController.h"
 #import "iTermBadgeLabel.h"
 #import "iTermTextViewAccessibilityHelper.h"
 #import "iTermFindCursorView.h"
@@ -27,6 +26,7 @@
 @class iTermContentNavigationShortcut;
 @class iTermIdempotentOperationJoiner;
 @class iTermTextPopoverViewController;
+@class iTermQuickLookController;
 @class iTermWebQuickLookCoordinator;
 @class iTermShellIntegrationWindowController;
 @class iTermURLActionHelper;

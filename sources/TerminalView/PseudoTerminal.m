@@ -98,7 +98,6 @@
 #import "iTermProfilePreferences.h"
 #import "iTermProfilesWindowController.h"
 #import "iTermPromptOnCloseReason.h"
-#import "iTermQuickLookController.h"
 #import "iTermRateLimitedUpdate.h"
 #import "iTermRecordingCodec.h"
 #import "iTermRestorableStateController.h"
