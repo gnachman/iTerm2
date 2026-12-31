@@ -21,6 +21,7 @@
 
 #import "MultiServerTestHarness.h"
 #import "iTermFileDescriptorMultiClient+MRR.h"
+#import "iTermFileDescriptorMultiClientState.h"
 #import "iTermFileDescriptorServerShared.h"
 
 // Whether it has terminated and is waiting for its parent to wait on it.
@@ -110,6 +111,30 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
     } while (waited == -1 && errno == EINTR);
     return waited == pid ? n : kSelectChildFailed;
 }
+
+@interface iTermFileDescriptorMultiClient (ServerExitTest)
+- (BOOL)launchNewDaemonWithState:(iTermFileDescriptorMultiClientState *)state;
+@end
+
+// Supply a waiting child without launching an installed server in the test host.
+@interface ServerExitTestClient : iTermFileDescriptorMultiClient
+@property(nonatomic) iTermForkState result;
+@end
+
+@implementation ServerExitTestClient
+- (NSString *)serverPathCopyingIfNeeded {
+    return @"unused";
+}
+
+- (iTermForkState)launchWithSocketPath:(NSString *)path
+                            executable:(NSString *)executable
+                                readFD:(int *)readFD
+                               writeFD:(int *)writeFD {
+    *readFD = _result.connectionFd;
+    *writeFD = _result.writeFd;
+    return _result;
+}
+@end
 
 @interface MultiServerHardeningTests : XCTestCase
 @end
@@ -212,6 +237,42 @@ static int SelectInChild(const int *fds, int count, int *results, int wantErrors
 }
 
 #pragma mark - File descriptors
+
+- (void)testExitPipeClosesWhenServerExits {
+    int gate[2];
+    XCTAssertTrue([self makePipe:gate]);
+    // A socket pair lets us observe EOF without relying on descriptor numbers being stable.
+    int ends[2];
+    XCTAssertEqual(socketpair(AF_UNIX, SOCK_STREAM, 0, ends), 0);
+    [self closeAtTearDown:ends[1]];
+    const pid_t pid = fork();
+    if (pid == 0) {
+        close(gate[1]);
+        close(ends[0]);
+        alarm(5);
+        char byte;
+        read(gate[0], &byte, 1);
+        _exit(0);
+    }
+    XCTAssertGreaterThan(pid, 0);
+    ServerExitTestClient *client = [[ServerExitTestClient alloc] initWithPath:_directory];
+    client.result = (iTermForkState){ .pid = pid, .connectionFd = ends[1],
+                                      .deadMansPipe = { ends[0], -1 }, .writeFd = gate[1] };
+    dispatch_queue_t queue = dispatch_queue_create("ServerExitTest", DISPATCH_QUEUE_SERIAL);
+    __block dispatch_source_t source;
+    dispatch_sync(queue, ^{
+        iTermFileDescriptorMultiClientState *state = [[iTermFileDescriptorMultiClientState alloc] initWithQueue:queue];
+        XCTAssertTrue([client launchNewDaemonWithState:state]);
+        source = state.daemonProcessSource;
+    });
+    struct pollfd peer = { .fd = ends[1], .events = POLLIN };
+    XCTAssertEqual(poll(&peer, 1, 0), 0);
+    [self closeNow:gate[1]];
+    XCTAssertEqual(poll(&peer, 1, 3000), 1);
+    char byte;
+    XCTAssertEqual(recv(ends[1], &byte, 1, MSG_DONTWAIT), 0);
+    dispatch_source_cancel(source);
+}
 
 - (void)testNoReadFDLeakAcrossReconnectsAndNofileLimits {
     [self checkFileDescriptorsWithSpawn:NO];

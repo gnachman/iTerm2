@@ -986,12 +986,15 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
     // Capture locals so the handler block doesn't retain self (the source is owned by
     // `state`), and so we have context to log with.
     const pid_t serverPID = forkState.pid;
+    // Keep the reader alive while the server owns the write end as descriptor 2.
+    iTermOwnedFileDescriptor *exitPipe = [[iTermOwnedFileDescriptor alloc] initWithFileDescriptor:forkState.deadMansPipe[0]];
     NSString *socketPath = [_socketPath copy];
     state.daemonProcessSource = dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC,
                                                        serverPID,
                                                        DISPATCH_PROC_EXIT,
                                                        state.queue);
     dispatch_source_set_event_handler(state.daemonProcessSource, ^{
+        [exitPipe close];
         // iTerm2 is the server's parent (single fork, deliberately not daemonized; see the
         // "Don't daemonize iTermServer" comment in iTermFileDescriptorMultiClient+MRR.m), so it
         // must reap the zombie here. Log the exit status with RLog: a server death takes down
