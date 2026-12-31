@@ -44,6 +44,15 @@ New Features:
   on or off in Settings > Integrations > Shell
   Integration, or General > Magic in the
   classic Settings window.
+- With tabs on the left, Toolbelt tools can sit
+  below the tabs instead of at the right edge of
+  the window. Click the arrow in a tool’s title
+  bar, or use the Toolbelt menu (☰), to move it.
+  Drag the line between the tabs and the tools
+  to resize them.
+  Tools below the tabs keep the tab bar
+  visible when there’s only one tab, and are
+  hidden when the tab bar isn’t on the left.
 
 Improvements:
 - Resizing a window that shows many tmux windows

@@ -165,6 +165,14 @@ extern NSString *const TERMINAL_ARRANGEMENT_LAYOUT_LOCKED;
 - (NSArray *)screenConfiguration;
 - (void)safelySetSessionSize:(PTYSession*)aSession rows:(int)rows columns:(int)columns;
 
+// For PseudoTerminal+Toolbelts.swift.
+// If set, hiding the right toolbelt should shrink the window by the toolbelt's width.
+@property(nonatomic) BOOL hidingToolbeltShouldResizeWindow;
+- (BOOL)toolbeltMayResizeWindow;
+// Grows the window for the right toolbelt, if it can. Returns whether it did.
+- (BOOL)showToolbeltNotFullScreen;
+- (void)repositionWidgets;
+
 // For the window size limit in PseudoTerminal.swift.
 - (NSRect)maxFrame;
 - (NSRect)visibleFrameForScreen:(NSScreen *)screen NS_SWIFT_NAME(visibleFrame(forScreen:));
