@@ -26,7 +26,6 @@
 #import "iTermStatusBarRPCProvidedTextComponent.h"
 #import "iTermStatusBarSetupDestinationCollectionViewController.h"
 #import "iTermStatusBarSetupElement.h"
-#import "iTermStatusBarSwiftyStringComponent.h"
 #import "iTermStatusBarVariableBaseComponent.h"
 #import "NSArray+iTerm.h"
 #import "NSImage+iTerm.h"
