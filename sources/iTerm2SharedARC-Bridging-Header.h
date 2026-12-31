@@ -28,6 +28,7 @@
 #import "iTermConfigGenerationTracker.h"
 #import "iTermData.h"
 #import "iTermFileDescriptorServerShared.h"
+#import "iTermMultiServerProtocol.h"
 #import "iTermRowOutputCache.h"
 #import "iTermRowRenderInputs.h"
 #import "PTYSession.h"
