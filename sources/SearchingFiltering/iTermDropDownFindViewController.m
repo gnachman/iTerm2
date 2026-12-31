@@ -28,7 +28,7 @@
 #import "iTermDropDownFindViewController.h"
 
 #import "DebugLogging.h"
-#import "FindView.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTerm.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermApplication.h"

@@ -173,7 +173,6 @@
 		1D0EA5A11CA5DAA1005FCF8B /* PSMLightHighContrastTabStyle.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D0EA59F1CA5DAA1005FCF8B /* PSMLightHighContrastTabStyle.h */; };
 		1D0EA5A21CA5DAA2005FCF8B /* PSMLightHighContrastTabStyle.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D0EA5A01CA5DAA1005FCF8B /* PSMLightHighContrastTabStyle.m */; };
 		1D21EE3B147711300066E04A /* ContextMenuActionPrefsController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D21EE39147711300066E04A /* ContextMenuActionPrefsController.h */; };
-		1D237D28131D8741004DD60C /* FindView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D237D26131D8741004DD60C /* FindView.h */; };
 		1D237D94131D8D66004DD60C /* iTermDropDownFindViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D237D92131D8D66004DD60C /* iTermDropDownFindViewController.h */; };
 		1D24C2C5142FEACF006B246F /* SmartSelectionController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D24C2C3142FEACF006B246F /* SmartSelectionController.h */; };
 		1D2560AA13EE60E4006B35CD /* ArrangementPreviewView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D2560A813EE60E4006B35CD /* ArrangementPreviewView.h */; };
@@ -370,7 +369,6 @@
 		1D6ED8CF19AEA20D005A7799 /* VT100Parser.h in Headers */ = {isa = PBXBuildFile; fileRef = A6A13AB418C33FC500B241ED /* VT100Parser.h */; };
 		1D6ED8D219AEA20D005A7799 /* iTermSearchField.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DAED99012EDF923005E49ED /* iTermSearchField.h */; };
 		1D6ED8D319AEA20D005A7799 /* RegexKitLite.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D85D1D81306687700A3E998 /* RegexKitLite.h */; };
-		1D6ED8D419AEA20D005A7799 /* FindView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D237D26131D8741004DD60C /* FindView.h */; };
 		1D6ED8D519AEA20D005A7799 /* iTermDropDownFindViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D237D92131D8D66004DD60C /* iTermDropDownFindViewController.h */; };
 		1D6ED8D619AEA20D005A7799 /* ProfilesKeysPreferencesViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6A269951902FA6800437DA9 /* ProfilesKeysPreferencesViewController.h */; };
 		1D6ED8D719AEA20D005A7799 /* iTermSemanticHistoryController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D06A051134CDBF800C414EF /* iTermSemanticHistoryController.h */; };
@@ -4611,7 +4609,7 @@
 		A6FEFC7B2B1FA23400D98EB9 /* ToolCodecierge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6FEFC7A2B1FA23400D98EB9 /* ToolCodecierge.swift */; };
 		A6FF3F2D242C6D3B003CCB03 /* ColorsMenuItemView.m in Sources */ = {isa = PBXBuildFile; fileRef = A073973F14C7694600786414 /* ColorsMenuItemView.m */; };
 		6FBB44AD05D84CDB4DC1F0FB /* PasteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F327ABEA37F25230BA78D358 /* PasteView.swift */; };
-		A6FF3F2F2435BA3C003CCB03 /* FindView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D237D27131D8741004DD60C /* FindView.m */; };
+		E45B7D3489AAA3A1D90409F5 /* FindView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25431B8CE25516F6D9B3292A /* FindView.swift */; };
 		C2F768B08F03681968C84FF3 /* iTermSplitViewAnimation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64615F48D9F4B1773E3A09AA /* iTermSplitViewAnimation.swift */; };
 		A6FF4AEE246BBFDB00410BA2 /* iTermTmuxWindowCache.h in Headers */ = {isa = PBXBuildFile; fileRef = A6FF4AEC246BBFDB00410BA2 /* iTermTmuxWindowCache.h */; };
 		A6FF4AEF246BBFDB00410BA2 /* iTermTmuxWindowCache.m in Sources */ = {isa = PBXBuildFile; fileRef = A6FF4AED246BBFDB00410BA2 /* iTermTmuxWindowCache.m */; };
@@ -5433,8 +5431,7 @@
 		F10FB0A401C12BFCFC9A31E0 /* ToolJobs.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ToolJobs.swift; sourceTree = "<group>"; };
 		1D21EE39147711300066E04A /* ContextMenuActionPrefsController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ContextMenuActionPrefsController.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D21EE3A147711300066E04A /* ContextMenuActionPrefsController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ContextMenuActionPrefsController.m; sourceTree = "<group>"; tabWidth = 4; };
-		1D237D26131D8741004DD60C /* FindView.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = FindView.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D237D27131D8741004DD60C /* FindView.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = FindView.m; sourceTree = "<group>"; tabWidth = 4; };
+		25431B8CE25516F6D9B3292A /* FindView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = FindView.swift; sourceTree = "<group>"; };
 		1D237D92131D8D66004DD60C /* iTermDropDownFindViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = iTermDropDownFindViewController.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D237D93131D8D66004DD60C /* iTermDropDownFindViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermDropDownFindViewController.m; sourceTree = "<group>"; tabWidth = 4; };
 		C1BBC57F71266F6A8702D38B /* SendTextTrigger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SendTextTrigger.swift; sourceTree = "<group>"; };
@@ -12141,8 +12138,7 @@
 				1D53FD13181C4B4B00524D4F /* FindContext.h */,
 				1D53FD14181C4B4B00524D4F /* FindContext.m */,
 				A6D1C41D2861430D00B68526 /* FindIndicatorWindow.swift */,
-				1D237D26131D8741004DD60C /* FindView.h */,
-				1D237D27131D8741004DD60C /* FindView.m */,
+				25431B8CE25516F6D9B3292A /* FindView.swift */,
 				E72A7250CE8E4710B156B6EC /* FindView.xib */,
 				1D237D92131D8D66004DD60C /* iTermDropDownFindViewController.h */,
 				1D237D93131D8D66004DD60C /* iTermDropDownFindViewController.m */,
@@ -15913,7 +15909,6 @@
 				1D6ED8CF19AEA20D005A7799 /* VT100Parser.h in Headers */,
 				1D6ED8D219AEA20D005A7799 /* iTermSearchField.h in Headers */,
 				1D6ED8D319AEA20D005A7799 /* RegexKitLite.h in Headers */,
-				1D6ED8D419AEA20D005A7799 /* FindView.h in Headers */,
 				1D6ED8D519AEA20D005A7799 /* iTermDropDownFindViewController.h in Headers */,
 				1D6ED8D619AEA20D005A7799 /* ProfilesKeysPreferencesViewController.h in Headers */,
 				1D6ED8D719AEA20D005A7799 /* iTermSemanticHistoryController.h in Headers */,
@@ -16211,7 +16206,6 @@
 				A6A13AB618C33FC500B241ED /* VT100Parser.h in Headers */,
 				1DAED99212EDF923005E49ED /* iTermSearchField.h in Headers */,
 				1D85D1ED1306687700A3E998 /* RegexKitLite.h in Headers */,
-				1D237D28131D8741004DD60C /* FindView.h in Headers */,
 				1D237D94131D8D66004DD60C /* iTermDropDownFindViewController.h in Headers */,
 				A6A269971902FA6800437DA9 /* ProfilesKeysPreferencesViewController.h in Headers */,
 				1D06A052134CDBF800C414EF /* iTermSemanticHistoryController.h in Headers */,
@@ -19222,7 +19216,7 @@
 				5370678C21C9D2780088D0F3 /* SIGVerificationAlgorithm.m in Sources */,
 				A66433392DE8C6FD0099F722 /* ResponsesAPIResponse.swift in Sources */,
 				A65B1B602D137BF700F5A740 /* PopoverHelpButton.swift in Sources */,
-				A6FF3F2F2435BA3C003CCB03 /* FindView.m in Sources */,
+				E45B7D3489AAA3A1D90409F5 /* FindView.swift in Sources */,
 				A6FE7A9B2E0E6B7F00BEBCE4 /* iTermBrowserAutofillWriter.swift in Sources */,
 				A6FE7A9C2E0E6B7F00BEBCE4 /* iTermBrowserAutofillHandler.swift in Sources */,
 				A67DAF1D299D61D100AD331A /* iTermTextDrawingHelper.m in Sources */,
