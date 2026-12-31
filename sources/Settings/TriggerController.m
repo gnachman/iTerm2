@@ -9,7 +9,6 @@
 
 #import "AlertTrigger.h"
 #import "BounceTrigger.h"
-#import "CoprocessTrigger.h"
 #import "DebugLogging.h"
 #import "FutureMethods.h"
 #import "iTermAddTriggerViewController.h"

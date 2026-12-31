@@ -96,7 +96,7 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     }
 
     func triggerSession(_ trigger: Trigger, launchCoprocessWithCommand command: String, identifier: String?, silent: Bool) {
-        record(trigger, "launchCoprocess:\(command)")
+        record(trigger, "launchCoprocess:\(command):\(identifier ?? "nil"):\(silent ? "silent" : "shown")")
     }
 
     func triggerSessionVariableScopeProvider(_ trigger: Trigger) -> iTermTriggerScopeProvider {
