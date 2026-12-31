@@ -21,7 +21,6 @@
 #import "iTermProfilePreferences.h"
 #import "iTermRPCTrigger.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "MarkTrigger.h"
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"
 #import "NSIndexSet+iTerm.h"

@@ -61,6 +61,8 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     /// The disable block of each alert a trigger asked to show, in order. Calling one does what
     /// the alert's Disable This Alert button does.
     private(set) var alertDisableBlocks: [() -> Void] = []
+    /// The stop-scrolling argument of each request to save the cursor line, in order.
+    private(set) var saveCursorLineStopScrollingFlags: [Bool] = []
 
     private func record(_ trigger: Trigger, _ call: String) {
         triggers.append(trigger)
@@ -116,6 +118,7 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     }
 
     func triggerSession(_ trigger: Trigger, saveCursorLineAndStopScrolling stopScrolling: Bool) {
+        saveCursorLineStopScrollingFlags.append(stopScrolling)
         record(trigger, "saveCursorLine")
     }
 
