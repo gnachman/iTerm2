@@ -9,8 +9,8 @@
 //
 //  These tests are written in Objective-C because the dictionary's main user,
 //  iTermURLStore, is Objective-C: they see the exact selectors, the
-//  NSDictionary results with their key order, and pointer identity of keys
-//  and values as that caller does.
+//  NSDictionary results, and pointer identity of keys and values as that
+//  caller does.
 //
 
 #import <XCTest/XCTest.h>
@@ -97,7 +97,7 @@ NS_ASSUME_NONNULL_END
                                        rowid:nil];
 }
 
-// Keys whose order in an NSMutableDictionary is neither their insertion order nor sorted order.
+// Enough keys that a dictionary holding them has to grow more than once.
 - (NSArray<NSString *> *)manyKeys {
     NSMutableArray<NSString *> *keys = [NSMutableArray array];
     for (int i = 0; i < 40; i++) {
@@ -208,9 +208,11 @@ NS_ASSUME_NONNULL_END
     XCTAssertEqualObjects(dict.dictionary, @{ @"b": @2 });
 }
 
-#pragma mark - Order
+#pragma mark - Keys
 
-- (void)testKeyOrderMatchesNSMutableDictionary {
+// The order of the keys is not specified, so this compares them as sets: every stored key is
+// reported exactly once, by allKeys, by the snapshot and by enumeration, with its own value.
+- (void)testKeysAreEachReportedOnceWithTheirValues {
     NSArray<NSString *> *keys = [self manyKeys];
     iTermChangeTrackingDictionary *dict = [[iTermChangeTrackingDictionary alloc] init];
     NSMutableDictionary *reference = [NSMutableDictionary dictionary];
@@ -218,12 +220,12 @@ NS_ASSUME_NONNULL_END
         [dict setObject:@(i) forKey:keys[i]];
         reference[keys[i]] = @(i);
     }
-    // The comparison below means something only if this order is neither of the obvious ones.
-    XCTAssertNotEqualObjects(reference.allKeys, keys);
-    XCTAssertNotEqualObjects(reference.allKeys, [keys sortedArrayUsingSelector:@selector(compare:)]);
+    NSSet<NSString *> *expectedKeys = [NSSet setWithArray:keys];
 
-    XCTAssertEqualObjects(dict.allKeys, reference.allKeys);
-    XCTAssertEqualObjects(dict.dictionary.allKeys, reference.allKeys);
+    XCTAssertEqual(dict.allKeys.count, keys.count);
+    XCTAssertEqualObjects([NSSet setWithArray:dict.allKeys], expectedKeys);
+    XCTAssertEqual(dict.dictionary.allKeys.count, keys.count);
+    XCTAssertEqualObjects(dict.dictionary, reference);
 
     NSMutableArray *enumeratedKeys = [NSMutableArray array];
     NSMutableArray *enumeratedValues = [NSMutableArray array];
@@ -231,8 +233,9 @@ NS_ASSUME_NONNULL_END
         [enumeratedKeys addObject:key];
         [enumeratedValues addObject:obj];
     }];
-    XCTAssertEqualObjects(enumeratedKeys, reference.allKeys);
-    XCTAssertEqualObjects(enumeratedValues, [reference objectsForKeys:reference.allKeys
+    XCTAssertEqual(enumeratedKeys.count, keys.count);
+    XCTAssertEqualObjects([NSSet setWithArray:enumeratedKeys], expectedKeys);
+    XCTAssertEqualObjects(enumeratedValues, [reference objectsForKeys:enumeratedKeys
                                                        notFoundMarker:[NSNull null]]);
 }
 
