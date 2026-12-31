@@ -158,6 +158,19 @@ final class SessionPreviewBrowserSnapshotTests: XCTestCase {
         try assertRed(NSImage(data: XCTUnwrap(png)))
     }
 
+    // Waiting for a screen update would hang a screenshot of a web view that
+    // is not drawn on screen.
+    func testAScreenshotDoesNotWaitForScreenUpdatesOfAWebViewInNoWindow() {
+        let webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        XCTAssertFalse(PTYSession.webViewWillUpdateScreen(webView))
+    }
+
+    func testAScreenshotDoesNotWaitForScreenUpdatesOfAWebViewInAWindowNotShown() {
+        let webView = makeRedWebView(size: NSSize(width: 400, height: 300))
+        XCTAssertNotNil(webView.window)
+        XCTAssertFalse(PTYSession.webViewWillUpdateScreen(webView))
+    }
+
     func testATerminalSessionsScreenshotIsMadeBeforeTheRequestReturns() {
         let session = makeSession(webView: nil)
         var called = false
