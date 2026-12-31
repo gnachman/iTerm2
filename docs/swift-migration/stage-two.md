@@ -65,12 +65,21 @@ remember to remove them once no legacy callers remain”. The tool reads the
 class name from each line below that begins with a hyphen and a name in
 backquotes.
 
-- `iTermResult<T>` (`sources/Infrastructure/iTermResult.swift`)
-- `iTermWeakBox<T>` (`sources/Infrastructure/iTermWeakBox.swift`)
+- `iTermResult<T>` (`sources/Infrastructure/iTermResult.swift`). Once no
+  Objective-C uses it, its users hold Swift's own `Result<T, NSError>`
+  instead.
+- `iTermWeakBox<T>` (`sources/Infrastructure/iTermWeakBox.swift`). Once no
+  Objective-C uses it, its users hold the generic Swift `WeakBox<T>`
+  (`sources/Infrastructure/WeakBox.swift`) instead.
 - `iTermChangeTrackingDictionary<KeyType, ObjectType>`
-  (`sources/DataStructuresAlgorithms/iTermChangeTrackingDictionary.swift`)
+  (`sources/DataStructuresAlgorithms/iTermChangeTrackingDictionary.swift`).
+  Once no Objective-C uses it, its users hold the generic Swift
+  `ChangeTrackingDictionary<Key, Value>` in the same file instead.
 - `iTermBijection<Left, Right>`
-  (`sources/DataStructuresAlgorithms/iTermBijection.swift`)
+  (`sources/DataStructuresAlgorithms/iTermBijection.swift`). Once no
+  Objective-C uses it, its users hold the generic Swift
+  `Bijection<Left, Right>`
+  (`sources/DataStructuresAlgorithms/Bijection.swift`) instead.
 - `iTermOrderedDictionary<KeyType, ObjectType>`
   (`sources/DataStructuresAlgorithms/iTermOrderedDictionary.swift`). Once no
   Objective-C uses it, its users hold the generic Swift
@@ -80,6 +89,11 @@ backquotes.
   Objective-C uses it, its users hold the generic Swift
   `LRUDictionary<Key, Value>` in the same file instead.
 - `iTermDoublyLinkedList<T>`
-  (`sources/DataStructuresAlgorithms/iTermDoublyLinkedList.swift`)
+  (`sources/DataStructuresAlgorithms/iTermDoublyLinkedList.swift`). Once
+  no Objective-C uses it, its users hold the generic Swift
+  `IntrusiveDoublyLinkedList<Node>` in the same file instead, with a node
+  type that carries `T`.
 - `iTermDoublyLinkedListEntry<T>`
-  (`sources/DataStructuresAlgorithms/iTermDoublyLinkedList.swift`)
+  (`sources/DataStructuresAlgorithms/iTermDoublyLinkedList.swift`). It is
+  the list's node class, not a wrapper: it is made generic over `T` from
+  its markers, or replaced by a node class of the user's own.
