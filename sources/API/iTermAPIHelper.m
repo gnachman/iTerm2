@@ -2364,6 +2364,22 @@ static NSString *const iTermAPIFloatingPanesFirstAwarePythonVersion = @"2.26";
 
         case ITMSetProfilePropertyRequest_Target_OneOfCase_GuidList: {
             setter = ^ITMSetProfilePropertyResponse_Status(id object, NSArray<iTermTuple<NSString *, id> *> *assignments) {
+                // Every value is checked before any is set, so a request with one value of the
+                // wrong type changes nothing. Storing such a value in a shared profile (a string
+                // where Tags expects a list of strings, for example) makes later readers of the
+                // profile raise an exception. A key whose value type is not known is set as
+                // given, since scripts set some such keys, Badge Font among them.
+                NSDictionary<NSString *, BOOL (^)(id)> *validationBlocks = [iTermProfilePreferences validationBlocks];
+                for (iTermTuple<NSString *, id> *assignment in assignments) {
+                    NSString *key = assignment.firstObject;
+                    id value = assignment.secondObject;
+                    if (validationBlocks[key] && ![iTermProfilePreferences valueIsLegal:value forKey:key]) {
+                        RLog(@"Value %@ is not legal for key %@", RLogRedact(value, @"[value]"), key);
+                        [entry addOutput:[NSString stringWithFormat:@"Value %@ is not legal type for key %@\n", value, key]
+                              completion:^{}];
+                        return ITMSetProfilePropertyResponse_Status_RequestMalformed;
+                    }
+                }
                 Profile *profile = object;
                 for (iTermTuple<NSString *, id> *assignment in assignments) {
                     [iTermProfilePreferences setObject:assignment.secondObject

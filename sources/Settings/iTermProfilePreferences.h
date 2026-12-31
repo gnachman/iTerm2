@@ -22,6 +22,9 @@ extern NSString *const kProfilePreferenceInitialDirectoryAdvancedValue;
 
 + (NSArray<NSString *> *)allKeys;
 + (BOOL)valueIsLegal:(id)value forKey:(NSString *)key;
+// Maps each key whose value type is known to a block that says whether a value is legal for it.
+// valueIsLegal:forKey: is NO for every key missing from this dictionary.
++ (NSDictionary<NSString *, BOOL (^)(id)> *)validationBlocks;
 + (id _Nullable)defaultObjectForKey:(NSString *)key;
 + (NSDictionary *)defaultValueMap;
 // Keys whose value is computed from a profile (with a legacy default, for example), mapped to the

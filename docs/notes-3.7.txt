@@ -334,3 +334,8 @@ Bug Fixes:
   such as a single word, crashed iTerm2. Such
   tags in a Dynamic Profile are now ignored and
   reported, and such a JSON file isn’t imported.
+- A Python API script that set a profile’s Tags
+  to something other than a list of strings,
+  such as a single string, crashed iTerm2. The
+  request is now refused and the profile is
+  left unchanged.
