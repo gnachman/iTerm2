@@ -12,7 +12,15 @@
 
 #import "NSData+iTerm.h"
 #import "TmuxDashboardController.h"
-#import "TSVParser.h"
+
+// TSVDocument and the NSString(TSV) category are Swift (sources/tmux/TSVParser.swift).
+// ModernTests cannot import iTerm2SharedARC-Swift.h, so declare what this test calls.
+@class TSVDocument;
+
+@interface NSString (TSV)
+- (nullable TSVDocument *)tsvDocumentWithFields:(nullable NSArray<NSString *> *)fields
+                               workAroundTabBug:(BOOL)workAroundTabBug;
+@end
 
 @interface TmuxDashboardParkedWindowTests : XCTestCase
 @end

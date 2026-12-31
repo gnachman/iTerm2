@@ -19,7 +19,6 @@
 #import "NSObject+iTerm.h"
 #import "TmuxSessionsTable.h"
 #import "TmuxController.h"
-#import "TSVParser.h"
 #import "TmuxControllerRegistry.h"
 #import "PTYTab.h"
 #import "PseudoTerminal.h"

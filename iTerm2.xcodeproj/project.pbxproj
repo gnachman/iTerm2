@@ -194,7 +194,6 @@
 		1D3BBD6B14759D6C00FAB389 /* HighlightTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3BBD6914759D6C00FAB389 /* HighlightTrigger.h */; };
 		1D3D21871482E0E500FAC8E7 /* TmuxGateway.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3D21851482E0E500FAC8E7 /* TmuxGateway.h */; };
 		1D3D21901482F18A00FAC8E7 /* TmuxController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3D218E1482F18A00FAC8E7 /* TmuxController.h */; };
-		1D3D21951483144600FAC8E7 /* TSVParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3D21931483144600FAC8E7 /* TSVParser.h */; };
 		1D3D21AF14839AAB00FAC8E7 /* TmuxLayoutParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3D21AD14839AAB00FAC8E7 /* TmuxLayoutParser.h */; };
 		1D407A3414BABE8700BD5035 /* ProfileModel.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D407A2214BABE8700BD5035 /* ProfileModel.h */; };
 		1D407A3614BABE8700BD5035 /* charmaps.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D407A2414BABE8700BD5035 /* charmaps.h */; };
@@ -432,7 +431,6 @@
 		1D6ED92019AEA20D005A7799 /* TmuxGateway.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3D21851482E0E500FAC8E7 /* TmuxGateway.h */; };
 		1D6ED92119AEA20D005A7799 /* TmuxController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3D218E1482F18A00FAC8E7 /* TmuxController.h */; };
 		1D6ED92219AEA20D005A7799 /* iTermInstantReplayWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = A61B66CD18D51EAC009AC9D5 /* iTermInstantReplayWindowController.h */; };
-		1D6ED92319AEA20D005A7799 /* TSVParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3D21931483144600FAC8E7 /* TSVParser.h */; };
 		1D6ED92419AEA20D005A7799 /* TmuxLayoutParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3D21AD14839AAB00FAC8E7 /* TmuxLayoutParser.h */; };
 		1D6ED92519AEA20D005A7799 /* TmuxWindowOpener.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB67CEB14850D53005849A1 /* TmuxWindowOpener.h */; };
 		1D6ED92819AEA20D005A7799 /* TmuxStateParser.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DB67CF31486BD3D005849A1 /* TmuxStateParser.h */; };
@@ -3569,7 +3567,7 @@
 		A6C7639D1B45C52B00E3C992 /* TmuxSessionsTable.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DA9AEE914A51CA000BEB37B /* TmuxSessionsTable.m */; };
 		A6C7639E1B45C52B00E3C992 /* TmuxStateParser.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DB67CF41486BD3D005849A1 /* TmuxStateParser.m */; };
 		A6C763A01B45C52B00E3C992 /* TmuxWindowsTable.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D0B613B14A7C76500C57C33 /* TmuxWindowsTable.m */; };
-		A6C763A11B45C52B00E3C992 /* TSVParser.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D3D21941483144600FAC8E7 /* TSVParser.m */; };
+		2EDC096053D14203FA17E2CA /* TSVParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = F53172926D5F4DA8653722B5 /* TSVParser.swift */; };
 		A6C763A71B45C52B00E3C992 /* ToolNotes.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D67AAA814284BF300D5DA4E /* ToolNotes.m */; };
 		79D5636DD44FCD7E53BF1818 /* BellTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF9D85D4619CC41AC7075D7D /* BellTrigger.swift */; };
 		B17007C4B81D2D49E3F14485 /* CaptureTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 980540943554FE8FCB154142 /* CaptureTrigger.swift */; };
@@ -5501,8 +5499,7 @@
 		1D3D21861482E0E500FAC8E7 /* TmuxGateway.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TmuxGateway.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D3D218E1482F18A00FAC8E7 /* TmuxController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = TmuxController.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D3D218F1482F18A00FAC8E7 /* TmuxController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TmuxController.m; sourceTree = "<group>"; tabWidth = 4; };
-		1D3D21931483144600FAC8E7 /* TSVParser.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = TSVParser.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D3D21941483144600FAC8E7 /* TSVParser.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TSVParser.m; sourceTree = "<group>"; tabWidth = 4; };
+		F53172926D5F4DA8653722B5 /* TSVParser.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TSVParser.swift; sourceTree = "<group>"; };
 		1D3D21AD14839AAB00FAC8E7 /* TmuxLayoutParser.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = TmuxLayoutParser.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D3D21AE14839AAB00FAC8E7 /* TmuxLayoutParser.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TmuxLayoutParser.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D407A2214BABE8700BD5035 /* ProfileModel.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ProfileModel.h; sourceTree = "<group>"; tabWidth = 4; };
@@ -12572,7 +12569,6 @@
 				1DB67CF31486BD3D005849A1 /* TmuxStateParser.h */,
 				1DB67CEB14850D53005849A1 /* TmuxWindowOpener.h */,
 				1D0B613A14A7C76500C57C33 /* TmuxWindowsTable.h */,
-				1D3D21931483144600FAC8E7 /* TSVParser.h */,
 				A680AA1118CEA1040034D4F8 /* VT100TmuxParser.h */,
 				A6F718B4226438FC0053488E /* iTermInitialDirectory+Tmux.m */,
 				A620041D248B7CFC007D349C /* iTermTmuxBufferSizeMonitor.m */,
@@ -12593,7 +12589,7 @@
 				1DB67CF41486BD3D005849A1 /* TmuxStateParser.m */,
 				1DB67CEC14850D53005849A1 /* TmuxWindowOpener.m */,
 				1D0B613B14A7C76500C57C33 /* TmuxWindowsTable.m */,
-				1D3D21941483144600FAC8E7 /* TSVParser.m */,
+				F53172926D5F4DA8653722B5 /* TSVParser.swift */,
 				A612E5CD2DAD96870014F159 /* ChannelJobManager.swift */,
 				A6B6C93F2F3BD942006AB7BE /* iTermTmuxClientTracker.swift */,
 				6834C48BEEB505536385AE57 /* TmuxPaneLocator.swift */,
@@ -16063,7 +16059,6 @@
 				1D6ED92019AEA20D005A7799 /* TmuxGateway.h in Headers */,
 				1D6ED92119AEA20D005A7799 /* TmuxController.h in Headers */,
 				1D6ED92219AEA20D005A7799 /* iTermInstantReplayWindowController.h in Headers */,
-				1D6ED92319AEA20D005A7799 /* TSVParser.h in Headers */,
 				1D6ED92419AEA20D005A7799 /* TmuxLayoutParser.h in Headers */,
 				1D6ED92519AEA20D005A7799 /* TmuxWindowOpener.h in Headers */,
 				1D6ED92819AEA20D005A7799 /* TmuxStateParser.h in Headers */,
@@ -16368,7 +16363,6 @@
 				A67F57B01B012BD100B4F135 /* NSWorkspace+iTerm.h in Headers */,
 				1D3D21901482F18A00FAC8E7 /* TmuxController.h in Headers */,
 				A61B66CF18D51EAC009AC9D5 /* iTermInstantReplayWindowController.h in Headers */,
-				1D3D21951483144600FAC8E7 /* TSVParser.h in Headers */,
 				1D3D21AF14839AAB00FAC8E7 /* TmuxLayoutParser.h in Headers */,
 				1DB67CED14850D53005849A1 /* TmuxWindowOpener.h in Headers */,
 				1DB40AB51B27B577005B83C7 /* PTYTabDelegate.h in Headers */,
@@ -21218,6 +21212,7 @@
 				08847E23F40CF5AC5D56A751 /* EldestChildProcessFinder.swift in Sources */,
 				E07E8C36456014C9647108BC /* PTYSession+StatusNotification.swift in Sources */,
 				1C163FC42990B20BA757E992 /* ProfileTableRow.swift in Sources */,
+				2EDC096053D14203FA17E2CA /* TSVParser.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -21347,7 +21342,6 @@
 				A62C3B261BCC24AB00B5629D /* iTermCommandHistoryEntryMO.m in Sources */,
 				A62C3B2E1BCC24AB00B5629D /* iTermCommandHistoryCommandUseMO.m in Sources */,
 				A621F10826F530AE001DD3A6 /* iTermMetadata.m in Sources */,
-				A6C763A11B45C52B00E3C992 /* TSVParser.m in Sources */,
 				A6C7630E1B45C52B00E3C992 /* iTermBackgroundColorRun.m in Sources */,
 				A6C762E41B45C52B00E3C992 /* TaskNotifier.m in Sources */,
 				A6C763581B45C52B00E3C992 /* iTermOpenQuicklyView.m in Sources */,

@@ -39,7 +39,6 @@
 #import "TmuxDashboardController.h"
 #import "TmuxGateway.h"
 #import "TmuxWindowOpener.h"
-#import "TSVParser.h"
 
 NSNotificationName const kTmuxControllerServerLocalityDidBecomeKnown = @"kTmuxControllerServerLocalityDidBecomeKnown";
 NSString *const kTmuxControllerSessionsWillChange = @"kTmuxControllerSessionsWillChange";
