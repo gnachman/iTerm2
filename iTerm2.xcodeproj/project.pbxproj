@@ -3342,8 +3342,7 @@
 		A6AFE93523FE537700D489C7 /* iTermRestorableStateRecord.m in Sources */ = {isa = PBXBuildFile; fileRef = A6AFE93323FE537700D489C7 /* iTermRestorableStateRecord.m */; };
 		A6AFE9382401E88D00D489C7 /* iTermImageView.h in Headers */ = {isa = PBXBuildFile; fileRef = A6AFE9362401E88D00D489C7 /* iTermImageView.h */; };
 		A6AFE9392401E88D00D489C7 /* iTermImageView.m in Sources */ = {isa = PBXBuildFile; fileRef = A6AFE9372401E88D00D489C7 /* iTermImageView.m */; };
-		A6B147602133395500D0814F /* iTermStatusBarLayout+tmux.h in Headers */ = {isa = PBXBuildFile; fileRef = A6B1475E2133395500D0814F /* iTermStatusBarLayout+tmux.h */; };
-		A6B147612133395500D0814F /* iTermStatusBarLayout+tmux.m in Sources */ = {isa = PBXBuildFile; fileRef = A6B1475F2133395500D0814F /* iTermStatusBarLayout+tmux.m */; };
+		CF0E06D9678611921EE98B89 /* iTermStatusBarLayout+tmux.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B45B0B16AE22882C76C5AC /* iTermStatusBarLayout+tmux.swift */; };
 		A6B1476421334D3900D0814F /* iTermTmuxStatusBarMonitor.h in Headers */ = {isa = PBXBuildFile; fileRef = A6B1476221334D3900D0814F /* iTermTmuxStatusBarMonitor.h */; };
 		A6B1476521334D3900D0814F /* iTermTmuxStatusBarMonitor.m in Sources */ = {isa = PBXBuildFile; fileRef = A6B1476321334D3900D0814F /* iTermTmuxStatusBarMonitor.m */; };
 		A6B14FF22F985268006C7417 /* iTermPresentationController.h in Headers */ = {isa = PBXBuildFile; fileRef = A6B14FF02F985268006C7417 /* iTermPresentationController.h */; };
@@ -8014,8 +8013,7 @@
 		A6AFE93323FE537700D489C7 /* iTermRestorableStateRecord.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermRestorableStateRecord.m; sourceTree = "<group>"; };
 		A6AFE9362401E88D00D489C7 /* iTermImageView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermImageView.h; sourceTree = "<group>"; };
 		A6AFE9372401E88D00D489C7 /* iTermImageView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermImageView.m; sourceTree = "<group>"; };
-		A6B1475E2133395500D0814F /* iTermStatusBarLayout+tmux.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "iTermStatusBarLayout+tmux.h"; sourceTree = "<group>"; };
-		A6B1475F2133395500D0814F /* iTermStatusBarLayout+tmux.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "iTermStatusBarLayout+tmux.m"; sourceTree = "<group>"; };
+		25B45B0B16AE22882C76C5AC /* iTermStatusBarLayout+tmux.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "iTermStatusBarLayout+tmux.swift"; sourceTree = "<group>"; };
 		A6B1476221334D3900D0814F /* iTermTmuxStatusBarMonitor.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermTmuxStatusBarMonitor.h; sourceTree = "<group>"; };
 		A6B1476321334D3900D0814F /* iTermTmuxStatusBarMonitor.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermTmuxStatusBarMonitor.m; sourceTree = "<group>"; };
 		A6B14FF02F985268006C7417 /* iTermPresentationController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermPresentationController.h; sourceTree = "<group>"; };
@@ -12406,7 +12404,6 @@
 				A6CBB8362E0A647000B2CCCB /* iTermSessionRestorationStatusProtocol.h */,
 				A630116B20E60C8E008114B7 /* iTermStatusBarContainerView.h */,
 				A630116720E60725008114B7 /* iTermStatusBarLayout.h */,
-				A6B1475E2133395500D0814F /* iTermStatusBarLayout+tmux.h */,
 				D0A4C47768B40DD4553E6ED1 /* iTermStatusBarLayoutAlgorithmSetting.h */,
 				A61F457422FA8C9B00E2054A /* iTermStatusBarUnreadCountController.h */,
 				A630116F20E60DBF008114B7 /* iTermStatusBarView.h */,
@@ -12415,7 +12412,7 @@
 				8DA8A1CD97DF86720FA0702B /* iTermStatusBarBaseLayoutAlgorithm.swift */,
 				A630116C20E60C8E008114B7 /* iTermStatusBarContainerView.m */,
 				A630116820E60725008114B7 /* iTermStatusBarLayout.m */,
-				A6B1475F2133395500D0814F /* iTermStatusBarLayout+tmux.m */,
+				25B45B0B16AE22882C76C5AC /* iTermStatusBarLayout+tmux.swift */,
 				01299BCDC36918E136A9D8C4 /* iTermStatusBarLayoutAlgorithm.swift */,
 				FD7D5E7A34572D39CF5C1601 /* iTermStatusBarStableLayoutAlgorithm.swift */,
 				1F7D54DF60F41F878B961EB3 /* iTermStatusBarTightlyPackedLayoutAlgorithm.swift */,
@@ -16522,7 +16519,6 @@
 				A66719201DCE36C3000CE608 /* iTermImageMark.h in Headers */,
 				A631749F21214698004F0142 /* iTermGenericStatusBarContainer.h in Headers */,
 				A630119820E70CDA008114B7 /* iTermStatusBarSetupElement.h in Headers */,
-				A6B147602133395500D0814F /* iTermStatusBarLayout+tmux.h in Headers */,
 				A6AFE93023FCFF8C00D489C7 /* iTermRestorableStateController.h in Headers */,
 				53A96ED02322040C00AEA8E0 /* iTermOpenDirectory.h in Headers */,
 				A65FF3C120F18547008BD0AE /* iTermMiniSearchFieldViewController.h in Headers */,
@@ -20266,7 +20262,7 @@
 				A64511C823806FBA00EB6ADF /* iTermLegacyJobManager.m in Sources */,
 				A656186E2D6849500059CD35 /* SelectSessionButton.swift in Sources */,
 				A67A69002A00930F0027B550 /* AutoResizingTextView.swift in Sources */,
-				A6B147612133395500D0814F /* iTermStatusBarLayout+tmux.m in Sources */,
+				CF0E06D9678611921EE98B89 /* iTermStatusBarLayout+tmux.swift in Sources */,
 				A68400B91FF97138008D3EE2 /* iTermTimestampDrawHelper.m in Sources */,
 				A6069F0C2DF25C9300EE6CC7 /* iTermAITermGatekeeper.swift in Sources */,
 				A6A4867B20B67E5D00493302 /* ProfilesTerminalPreferencesViewController.m in Sources */,

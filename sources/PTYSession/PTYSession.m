@@ -163,7 +163,6 @@
 #import "iTermSyntheticConfParser.h"
 #import "iTermSnippetsModel.h"
 #import "iTermStandardKeyMapper.h"
-#import "iTermStatusBarLayout+tmux.h"
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarUnreadCountController.h"
 #import "iTermStatusBarViewController.h"
