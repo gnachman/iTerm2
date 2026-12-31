@@ -63,6 +63,8 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     private(set) var alertDisableBlocks: [() -> Void] = []
     /// The stop-scrolling argument of each request to save the cursor line, in order.
     private(set) var saveCursorLineStopScrollingFlags: [Bool] = []
+    /// The coordinate and colors of each request to highlight a line, in order.
+    private(set) var highlightLineRequests: [(coord: VT100GridAbsCoord, colors: [AnyHashable: Any])] = []
 
     private func record(_ trigger: Trigger, _ call: String) {
         triggers.append(trigger)
@@ -174,6 +176,7 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
     }
 
     func triggerSession(_ trigger: Trigger, highlightLineAt absCoord: VT100GridAbsCoord, colors: [AnyHashable: Any]) {
+        highlightLineRequests.append((coord: absCoord, colors: colors))
         record(trigger, "highlightLine")
     }
 

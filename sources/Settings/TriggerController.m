@@ -15,7 +15,6 @@
 #import "HighlightTrigger.h"
 #import "ITAddressBookMgr.h"
 #import "iTermFunctionCallTextFieldDelegate.h"
-#import "iTermHighlightLineTrigger.h"
 #import "iTermProfilePreferences.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "NSArray+iTerm.h"
