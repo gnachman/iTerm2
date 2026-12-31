@@ -115,7 +115,10 @@ func runCommand(_ command: String, args: [String], input: String? = nil) -> (out
         let output = String(data: outputData, encoding: .utf8) ?? ""
         let error = String(data: errorData, encoding: .utf8) ?? ""
 
-        let combined = output + error
+        // A command that succeeds can still print warnings on standard error, such as
+        // "Hardware key error: timeout" from a busy YubiKey. Keep them out of the output,
+        // which may be a password.
+        let combined = process.terminationStatus == 0 ? output : output + error
 
         return (combined, process.terminationStatus)
     } catch {
