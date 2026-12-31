@@ -618,6 +618,7 @@ extern NSString *const iTermAdvancedSettingsDidChange;
 + (BOOL)useRestorableStateController;
 + (BOOL)useSequoiaStyleTabs;
 + (BOOL)useShortcutAccessoryViewController;
++ (BOOL)useTahoeStyleTabs;
 + (NSString *)URLCharacterSet;
 + (NSString *)URLCharacterSetExclusions;
 + (NSString *)urlHandlerCommand;
