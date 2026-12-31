@@ -19,21 +19,21 @@ import Foundation
 // An immutable holder of either an object or an error, passed to callbacks that
 // report the outcome of an operation on the multi-server connection. A result is
 // made with +withObject: or +withError: and read with -handleObject:error:, which
-// calls exactly one of its two blocks.
+// calls exactly one of its two blocks. The outcome is held in a Swift Result.
+// Swift code that needs such an outcome uses Result directly, with its real
+// type arguments; this class only gives Objective-C a name and selectors for it.
 //
 // The object is stored as AnyObject so that it crosses from Objective-C without
 // being bridged to a Swift value: the object block receives the very object that
-// was given to +withObject:, not a copy.
+// was given to +withObject:, not a copy. The failure is typed NSError because
+// Objective-C passes in and receives NSError objects, so no cast is needed in
+// either direction.
 @objc(iTermResult)
 final class iTermResult: NSObject {
-    // Exactly one of these is non-nil, because the two constructors are the only
-    // way to make a result and each refuses nil.
-    private let object: AnyObject?
-    private let error: NSError?
+    private let impl: Result<AnyObject, NSError>
 
-    private init(object: AnyObject?, error: NSError?) {
-        self.object = object
-        self.error = error
+    private init(_ impl: Result<AnyObject, NSError>) {
+        self.impl = impl
         super.init()
     }
 
@@ -44,7 +44,7 @@ final class iTermResult: NSObject {
         guard let object else {
             it_fatalError("+[iTermResult withObject:] was given nil")
         }
-        return iTermResult(object: object, error: nil)
+        return iTermResult(.success(object))
     }
 
     // Returns a new result holding the error. Objective-C callers can pass nil,
@@ -54,7 +54,7 @@ final class iTermResult: NSObject {
         guard let error else {
             it_fatalError("+[iTermResult withError:] was given nil")
         }
-        return iTermResult(object: nil, error: error)
+        return iTermResult(.failure(error))
     }
 
     // Calls objectHandler with the object if this result holds one, and otherwise
@@ -64,20 +64,18 @@ final class iTermResult: NSObject {
     @objc(handleObject:error:)
     func handleObject(_ objectHandler: ((AnyObject) -> Void)?,
                       error errorHandler: ((NSError) -> Void)?) {
-        if let object {
+        switch impl {
+        case .success(let object):
             guard let objectHandler else {
                 it_fatalError("An iTermResult holding an object was handled with a nil object block")
             }
             objectHandler(object)
-            return
+        case .failure(let error):
+            guard let errorHandler else {
+                it_fatalError("An iTermResult holding an error was handled with a nil error block")
+            }
+            errorHandler(error)
         }
-        guard let error else {
-            it_fatalError("An iTermResult holds neither an object nor an error")
-        }
-        guard let errorHandler else {
-            it_fatalError("An iTermResult holding an error was handled with a nil error block")
-        }
-        errorHandler(error)
     }
 
     // For example "<iTermResult: 0x600000c04f40 object=5>" or
@@ -86,14 +84,13 @@ final class iTermResult: NSObject {
     override var description: String {
         let label: String
         let value: String
-        if let object {
+        switch impl {
+        case .success(let object):
             label = "object"
             value = String(describing: object)
-        } else {
+        case .failure(let error):
             label = "error"
-            // A result always holds an error when it holds no object; "(null)" is
-            // what %@ would print for a nil error.
-            value = error.map { String(describing: $0) } ?? "(null)"
+            value = String(describing: error)
         }
         return String(format: "<%@: %p %@=%@>",
                       NSStringFromClass(type(of: self)),
