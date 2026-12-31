@@ -16,9 +16,9 @@ import Foundation
 /// one vertex. An edge runs from a variable to a variable whose value is computed from it.
 @objc(iTermSwiftyStringGraph)
 class iTermSwiftyStringGraph: NSObject {
-    /// The graph's vertexes are the designators of the variables, typed `AnyObject` by the graph.
-    private let graph: iTermDirectedGraph =  // SWIFT-MIGRATION-GENERIC: iTermDirectedGraph<iTermVariableDesignator>
-        iTermDirectedGraph()  // SWIFT-MIGRATION-GENERIC: iTermDirectedGraph<iTermVariableDesignator>
+    /// The graph's vertexes are the designators of the variables. A designator is an NSObject, so
+    /// the graph compares designators with -isEqual: and -hash.
+    private let graph = iTermDirectedGraph<iTermVariableDesignator>()
 
     /// Nothing assigns this property, so it is always nil.
     @objc let scope: iTermVariableScope? = nil

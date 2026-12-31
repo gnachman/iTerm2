@@ -77,7 +77,6 @@ backquotes.
   under `iTermUntypedLRUDictionary` above; it is listed only because
   `erased_generics.py lint` requires every removed generic `@interface`
   to be named here, and its entry goes with that one's.
-- `iTermDirectedGraph<T>` (`sources/Language/iTermDirectedGraph.swift`)
 - `iTermDoublyLinkedList<T>`
   (`sources/DataStructuresAlgorithms/iTermDoublyLinkedList.swift`)
 - `iTermDoublyLinkedListEntry<T>`
