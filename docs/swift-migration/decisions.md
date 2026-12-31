@@ -814,3 +814,20 @@ The owner, 2026-12-29: `claude /usage` without a terminal stopped finishing, bec
 |---|---|
 | `usage_check.py --run` runs `claude /usage` on a pseudo-terminal (120 columns, so no line wraps), turns the terminal output into plain lines, and stops reading as soon as the “all models” figures parse; then it kills the process group. The one-line form is still read first, for text piped in or given with `--file`. | On a terminal the command draws the figures at once, before the session scan; read without one it never answers, and the night could not start. |
 | Every wait after the check kills `claude /usage` (at a reading, at the timeout, or on SIGTERM, SIGINT or SIGHUP) is bounded to a few seconds, after which the check goes on without the process. | Killed claude processes have been seen to stay in the exiting state for hours, and an unbounded wait hung the check ten minutes past its 120-second timeout. |
+
+## 2026-12-30: iTermDoublyLinkedList leaves hot-paths.md
+
+The night orchestrator's author stopped before starting `iTermDoublyLinkedList` because hot-paths.md listed it. The day orchestrator proposed porting it as a light unit with a timing, as was done for `iTermLRUDictionary`, and the owner answered: “yes I agree”.
+
+| Decision | Reason |
+|---|---|
+| `iTermDoublyLinkedList` and `iTermDoublyLinkedListEntry` leave hot-paths.md and are ported on the light path. The commit message carries a before-and-after timing of `iTermCache`'s per-access cost, measured over many calls: `-objectForKeyedSubscript:` on a hit, and `-setObject:forKeyedSubscript:` with an eviction, the Objective-C list against the Swift list (hot-paths.md, “Reached once per line, but simple”). The header's lightweight generics follow the erased generics rule (translation-rules.md section 10, stage-two.md) | The owner answered “yes I agree”. Each cache access unlinks and relinks one entry: a few pointer stores with no loop, I/O or allocation, so the work per call is simple even where the timestamp drawing reaches it once per visible line |
+| The timing that decides is the one built as Deployment builds the product (Objective-C at -Os, Swift at -O with whole-module optimization); the commit message also gives the Development figures. The first timing, in Development builds (-O0, -Onone), was over the limit (about 15 to 30 µs more per refresh) and the unit was held; built optimized, the Swift list is faster (a hit about 68 ns less) | The day orchestrator's note of 2026-12-30: a Development build compiles Swift without optimization, so it overstates what users get; performance.md measures in Deployment |
+
+## 2026-12-30: iTermCPUUtilization is ported without its publisher
+
+The author of `iTermCPUUtilization` found that its file's second class could not be ported yet, and the night orchestrator accepted porting the first alone.
+
+| Decision | Reason |
+|---|---|
+| `iTermCPUUtilization` is ported alone; `iTermLocalCPUUtilizationPublisher`, in the same file, stays in Objective-C until `iTermPublisher` is ported | Swift can subclass `iTermPublisher<NSNumber *>` and keep the runtime name, but it leaves a subclass of a specialized Objective-C lightweight generic class out of the generated header and refuses `@objc` on a member typed with it, so `PTYSession.m`'s `[iTermLocalCPUUtilizationPublisher sharedInstance]` would no longer compile (the author's probe, 2026-12-30). Porting it now would mean new API and an edit to PTYSession for no gain |

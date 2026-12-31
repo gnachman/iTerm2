@@ -1388,6 +1388,12 @@ tests in `ShellIntegrationOfflineTcshFromZshInstallerTests` and its subclasses.
   ports and a test commit, none touching password managers);
   `vm.swapusage` showed 18.4 GB of 19.5 GB in use, with other lanes
   building. It was run alone three times and the whole suite again.
+- **Again 2026-12-31:** the KeePassXC test failed once (30.305 s, its
+  30-second wait) in the gate's whole suite for night batch 19 (the
+  trigger.input fix and the iTermUserNotificationTrigger port, neither
+  touching password managers); `vm.swapusage` showed 32.0 GB of 32.8 GB
+  in use, with author lanes building. Run alone it passed (4 tests); the
+  whole suite was run again.
 - **Why it depends on timing:** the test holds one session's executor
   paused, sends five bytes to a second session marked as a background
   session, and then loops calling `sync()` until the ledger has counted
@@ -3016,4 +3022,69 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   generic again once a deleted class is listed in stage-two.md, with no way
   to name its replacement.
 - **Found:** 2026-12-29, by the `iTermLRUDictionary` author.
+
+
+## The snapshot comparison flags NSFastEnumeration's forced q for Q, noted 2026-12-30
+
+- **What:** `compare_runtime_snapshots.sh` reports a DIFFERENCE for
+  `-countByEnumeratingWithState:objects:count:` when a class that adopts
+  NSFastEnumeration is ported: the return value and the `count:` argument
+  are encoded `q` instead of `Q`. Swift imports NSUInteger as Int there, so
+  every Swift adopter gets `q`; the register and the bits are the same, and
+  both an Objective-C for-in and a Swift `NSFastEnumerationIterator` read
+  the same value. The comparison exits 1, so the port cannot pass it.
+- **Fix:** accept `Q` to `q` for that selector only, at the return value
+  and the third argument, with every other part of the encoding identical.
+- **Found:** 2026-12-30, by the `PopupModel` author; its reviewer
+  confirmed the difference is harmless.
+
+## `mutation_run.py` blames a test when its `--out` directory is reused, noted 2026-12-30
+
+- **Where:** `tools/swift_migration/mutation_run.py`, run a second time with
+  the same `--out` directory.
+- **What:** xcodebuild refuses to write over the earlier run's result
+  bundle (`Existing file at -resultBundlePath ...`, exit status 64), and the
+  tool then reports the baseline as `INVALID (xcodebuild exited with status
+  64; failed with the switch off: <a test>)`, naming a test that failed in
+  the earlier run, apparently read from the stale log. The run itself never
+  started the test host.
+- **Reproduce:** run it twice with the same `--out DIR`, the first run
+  with a failing baseline.
+- **Meanwhile:** give each run a fresh `--out` directory (or the default).
+- **Found:** 2026-12-30, by the `iTermPythonArgumentParser` author.
+
+## `gate_lints.py` lints a fix's Swift as ported code when a port is in the same batch, noted 2026-12-30
+
+- **Where:** `tools/swift_migration/gate_lints.py --staged`, given several
+  `--message` files at once, as `batch_gate.py`'s gate step does for a batch.
+- **What:** with one `kind=port` message among them, every Swift file the
+  staged change adds counts as a migration file and is linted whole, and
+  every changed line of another Swift file is linted as a ported line, even
+  when the file belongs to a `kind=fix` unit of the same batch. A fix whose
+  own lints passed (with its own message) then fails at the gate: batch 11
+  failed on three implicitly unwrapped `ProfileModel.sharedInstance()` in
+  a fix's test, and batch 15 on six of those and two force unwraps in a
+  fix's new test file and one changed line of `ProfileListActions.swift`.
+- **Reproduce:** stage a fix that adds a Swift test using
+  `ProfileModel.sharedInstance()` unbound together with any port, and run
+  the gate lints with both messages.
+- **Meanwhile:** gate fixes and ports in separate batches, or have fix
+  authors satisfy the port lints as well.
+- **Fix:** decide per unit: lint each unit's paths under its own message.
+- **Found:** 2026-12-30, by the night orchestrator, at the gate of batches
+  11 and 15.
+
+## `gate_lints.py` reports ERROR in a fresh lane before a build, noted 2026-12-30
+
+- **What:** the type-aware lints read the build's index, so in a lane that
+  has not built since it was made they end in ERROR rather than linting.
+- **Meanwhile:** build once before running the gate lints.
+- **Found:** 2026-12-30, by the night orchestrator.
+
+## +[NSColor colorPreservingColorspaceFromString:] is declared nonnull but returns nil
+
+- **Where:** `sources/Categories/NSColor+iTerm.h` declares it nonnull (inside NS_ASSUME_NONNULL); the implementation returns nil when a part of the string names no color.
+- **What:** a wrong annotation, not a bug a user sees. iTermHighlightLineTrigger's `-sanitize` reaches the nil return when one of its two colors is unset (common in triggers the Python API reads), so the Objective-C call trips the nullability sanitizer and Swift callers must bind the result as `NSColor?` (nullability.md section 6) to read nil reliably.
+- **Suggested fix:** annotate the return `_Nullable` in its own commit and check its callers; the iTermHighlightLineTrigger port compiles unchanged either way.
+- **Found:** 2026-12-31, by the author of the iTermHighlightLineTrigger port; not yet fixed.
 
