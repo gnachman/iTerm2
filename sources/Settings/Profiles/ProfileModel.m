@@ -1016,7 +1016,14 @@ static BOOL iTermProfileArrayFieldDiffers(Profile *a, Profile *b, NSString *key)
     if (j == NSNotFound) {
         return;
     }
+    const int sourceRow = [self indexOfProfileWithGuid:guid];
     [self moveGuid:guid toRow:j];
+    if ([self indexOfProfileWithGuid:guid] != sourceRow) {
+        // -moveGuid:toRow: records the move in the journal without posting
+        // it. Post it now so the Profiles menu shows the profile at its
+        // saved place.
+        [self postChangeNotification];
+    }
 }
 
 - (NSInteger)desiredIndexFor:(NSString *)guid using:(NSArray<NSString *> *)order {
@@ -1082,6 +1089,21 @@ static BOOL iTermProfileArrayFieldDiffers(Profile *a, Profile *b, NSString *key)
                         guid,
                         @(destinationRow)]];
     [bookmarks_ insertObject:bookmark atIndex:destinationRow];
+    if (destinationRow != sourceRow) {
+        // Record the move as a removal at the old index followed by an
+        // addition at the new one, so that a menu replaying the journal puts
+        // the profile's item at its new place. The caller posts the journal.
+        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE
+                                                           bookmark:bookmark
+                                                              model:self
+                                                              index:sourceRow
+                                                         identifier:nil]];
+        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_ADD
+                                                           bookmark:bookmark
+                                                              model:self
+                                                              index:destinationRow
+                                                         identifier:nil]];
+    }
     [bookmark release];
 }
 

@@ -218,6 +218,126 @@ final class iTermProfilesMenuJournalTests: XCTestCase {
         XCTAssertEqual(topLevelProfiles(), ["A", "A+alt", "Aa", "Aa+alt", "B", "B+alt", "E", "E+alt"])
     }
 
+    // MARK: - Moves
+
+    // Moves a profile the way Settings does when a profile is dragged:
+    // -moveGuid:toRow: changes the model without posting its journal, and
+    // the caller posts it afterwards.
+    private func move(_ name: String, toRow row: Int32) {
+        model.moveGuid("guid-" + name, toRow: row)
+        model.postChangeNotification()
+    }
+
+    // The row given to -moveGuid:toRow: counts the moved profile itself, so
+    // moving B to row 3 puts it before D, at index 2. Its item moves too, and
+    // a later addition after it still goes to its place.
+    func testMovingAProfileDownMovesItsItem() {
+        start(with: [profile("A"), profile("B"), profile("C"), profile("D")])
+
+        move("B", toRow: 3)
+        apply()
+        XCTAssertEqual(model.guids() as? [String], ["guid-A", "guid-C", "guid-B", "guid-D"])
+        XCTAssertEqual(topLevelProfiles(), ["A", "A+alt", "C", "C+alt", "B", "B+alt", "D", "D+alt"])
+
+        model.addBookmark(profile("Ca"), inSortedOrder: true)
+        apply()
+        XCTAssertEqual(topLevelProfiles(),
+                       ["A", "A+alt", "C", "C+alt", "B", "B+alt", "Ca", "Ca+alt", "D", "D+alt"])
+    }
+
+    // A profile moved up from the bottom is listed at its new place, and a
+    // later addition before it still goes to its place.
+    func testMovingAProfileUpMovesItsItem() {
+        start(with: [profile("A"), profile("B"), profile("C"), profile("D")])
+
+        move("D", toRow: 1)
+        apply()
+        XCTAssertEqual(model.guids() as? [String], ["guid-A", "guid-D", "guid-B", "guid-C"])
+        XCTAssertEqual(topLevelProfiles(), ["A", "A+alt", "D", "D+alt", "B", "B+alt", "C", "C+alt"])
+
+        model.addBookmark(profile("Bb"), inSortedOrder: true)
+        apply()
+        XCTAssertEqual(topLevelProfiles(),
+                       ["A", "A+alt", "Bb", "Bb+alt", "D", "D+alt", "B", "B+alt", "C", "C+alt"])
+    }
+
+    // Moving a profile to its own row, or to the row after it (which is the
+    // same place once the profile is taken out), changes nothing and
+    // records nothing for the menu to redo.
+    func testMovingAProfileToItsOwnPlaceRecordsNothing() {
+        start(with: [profile("A"), profile("B"), profile("C")])
+
+        move("B", toRow: 1)
+        move("B", toRow: 2)
+        let journal = model.takeJournal()
+        XCTAssertEqual((journal["array"] as? [BookmarkJournalEntry])?.count, 0)
+        iTermProfilesMenuController.applyJournal(journal, to: menu, startingAtItem: skip, params: params)
+
+        XCTAssertEqual(model.guids() as? [String], ["guid-A", "guid-B", "guid-C"])
+        XCTAssertEqual(topLevelProfiles(), ["A", "A+alt", "B", "B+alt", "C", "C+alt"])
+    }
+
+    // Gives the model a saved order of profiles, as Settings saves when
+    // profiles are dragged, and runs the block with it. ProfileModel reads
+    // the saved order from its private prefs_ instance variable, which only
+    // the shared model sets, so this sets it by key-value coding to a
+    // defaults suite of the test's own and clears both afterwards.
+    private func withSavedOrder(_ guids: [String], _ block: () throws -> Void) throws {
+        let suiteName = "iTermProfilesMenuJournalTests." + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defaults.set(guids, forKey: "NoSyncSortedGUIDs")
+        model.setValue(defaults, forKey: "prefs_")
+        defer {
+            model.setValue(nil, forKey: "prefs_")
+            defaults.removePersistentDomain(forName: suiteName)
+        }
+        try block()
+    }
+
+    // Adds a profile at the end of the list and moves it to its saved
+    // place, as the dynamic profile manager does for each new dynamic
+    // profile.
+    private func addAtSavedPlace(_ profile: [AnyHashable: Any]) throws {
+        model.addBookmark(profile)
+        model.moveProfileWithGuidIfNeeded(toRespectSortOrder: try XCTUnwrap(profile[KEY_GUID] as? String))
+    }
+
+    // A dynamic profile is added at the end of the list and then moved to
+    // the place saved for it when profiles were last reordered in Settings.
+    // Its item in the menu goes to that place too, without the caller
+    // posting anything.
+    func testProfileMovedToItsSavedPlaceIsListedThere() throws {
+        try withSavedOrder(["guid-A", "guid-D", "guid-B", "guid-C"]) {
+            start(with: [profile("A"), profile("B"), profile("C")])
+
+            try addAtSavedPlace(profile("D"))
+            apply()
+
+            XCTAssertEqual(model.guids() as? [String], ["guid-A", "guid-D", "guid-B", "guid-C"])
+            XCTAssertEqual(topLevelProfiles(), ["A", "A+alt", "D", "D+alt", "B", "B+alt", "C", "C+alt"])
+        }
+    }
+
+    // Two dynamic profiles are each added at the end and moved up to their
+    // saved places. The first move shifts the items between its old and new
+    // places down by one, so the second move, whose new place is among
+    // those items, puts its item in the right place only if the first one
+    // left their tags equal to their profiles' indexes.
+    func testTwoProfilesMovedToTheirSavedPlacesAreListedThere() throws {
+        try withSavedOrder(["guid-A", "guid-E", "guid-B", "guid-C", "guid-F", "guid-D"]) {
+            start(with: [profile("A"), profile("B"), profile("C"), profile("D")])
+
+            try addAtSavedPlace(profile("E"))
+            try addAtSavedPlace(profile("F"))
+            apply()
+
+            XCTAssertEqual(model.guids() as? [String],
+                           ["guid-A", "guid-E", "guid-B", "guid-C", "guid-F", "guid-D"])
+            XCTAssertEqual(topLevelProfiles(),
+                           ["A", "A+alt", "E", "E+alt", "B", "B+alt", "C", "C+alt", "F", "F+alt", "D", "D+alt"])
+        }
+    }
+
     // MARK: - Tag submenus
 
     // A tagged profile is listed in its tag's submenu, and an addition in
