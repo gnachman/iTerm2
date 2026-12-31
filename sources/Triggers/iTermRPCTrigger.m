@@ -69,9 +69,13 @@ static NSString *const iTermRPCTriggerPathLineNumber = @"trigger.line_number";
         [captureRangeArray addObject:@[ @(capturedRanges[i].location), @(capturedRanges[i].length) ]];
     }
 
+    // The session runs the function call later, after the line may have been deallocated. A
+    // line's stringValue reads its characters from a buffer the line frees when it goes away,
+    // so the variables get a copy that owns its characters.
+    NSString *input = [stringLine.stringValue copy] ?: @"";
     NSDictionary *temporaryVariables = @{ iTermRPCTriggerPathCapturedStrings: stringArray,
                                           iTermRPCTriggerPathCapturedRanges: captureRangeArray,
-                                          iTermRPCTriggerPathInput: stringLine.stringValue ?: @"",
+                                          iTermRPCTriggerPathInput: input,
                                           iTermRPCTriggerPathLineNumber: @(lineNumber) };
     [aSession triggerSession:self invoke:invocation withVariables:temporaryVariables captures:stringArray];
 

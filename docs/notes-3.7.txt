@@ -355,3 +355,6 @@ Bug Fixes:
   null value, such as “Badge Text”: null,
   crashed iTerm2. A null is now ignored, as it
   is in a Dynamic Profile.
+- An Invoke Script Function trigger could pass
+  garbled text, or crash iTerm2, when its
+  function call used trigger.input. Fixed.
