@@ -322,7 +322,6 @@
 #import "FutureMethods.h"
 #import "iTermBadgeConfigurationWindowController.h"
 #import "iTermLaunchServices.h"
-#import "iTermImageWell.h"
 #import "iTermOpenDirectory+MainApp.h"
 #import "ITAddressBookMgr.h"
 #import "iTermProfileModelJournal.h"

@@ -11,7 +11,6 @@
 #import "FutureMethods.h"
 #import "ITAddressBookMgr.h"
 #import "iTermFunctionCallTextFieldDelegate.h"
-#import "iTermImageWell.h"
 #import "iTermPreferences.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermSystemVersion.h"

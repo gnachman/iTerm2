@@ -17,7 +17,6 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermBadgeConfigurationWindowController.h"
 #import "iTermFunctionCallTextFieldDelegate.h"
-#import "iTermImageWell.h"
 #import "iTermLaunchServices.h"
 #import "iTermNotificationCenter.h"
 #import "iTermObject.h"
