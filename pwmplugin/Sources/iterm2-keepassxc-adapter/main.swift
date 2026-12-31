@@ -30,6 +30,12 @@ typealias ErrorResponse = PasswordManagerProtocol.ErrorResponse
 
 var databasePath: String?
 var masterPassword: String?
+// keepassxc-cli options for the parts of the database key other than the password.
+var keyOptions: [String] = []
+
+// The token for a database that has no password. It is not valid base64, so it cannot
+// collide with an encoded password.
+let noPasswordToken = "no-password"
 
 // MARK: - Helper Functions
 
@@ -128,14 +134,20 @@ func runKeePassXCCommand(_ path: String?, command: String, options: [String] = [
     // Run keepassxc-cli with password on stdin
     // Format: keepassxc-cli <command> [options] <database> [additional args]
     // Always use --quiet to suppress password prompts
-    let allArgs = [command, "--quiet"] + options + [dbPath] + additionalArgs
-    let input = password + "\n" + extraInput
+    // An empty password means the database has none, so keepassxc-cli must not read one.
+    let passwordOptions = password.isEmpty ? ["--no-password"] : []
+    let allArgs = [command, "--quiet"] + keyOptions + passwordOptions + options + [dbPath] + additionalArgs
+    let input = (password.isEmpty ? "" : password + "\n") + extraInput
     return runCommand(path, args: allArgs, input: input)
 }
 
 func decodeToken(_ token: String?) -> String? {
     guard let token = token, !token.isEmpty else {
         return nil
+    }
+
+    if token == noPasswordToken {
+        return ""
     }
 
     guard let data = Data(base64Encoded: token) else {
@@ -151,6 +163,14 @@ func extractDatabasePath(from header: PasswordManagerProtocol.RequestHeader) {
         exit(1)
     }
     databasePath = path
+
+    keyOptions = []
+    if let yubiKey = header.settings?["yubiKey"], !yubiKey.isEmpty {
+        keyOptions += ["--yubikey", yubiKey]
+    }
+    if let keyFile = header.settings?["keyFile"], !keyFile.isEmpty {
+        keyOptions += ["--key-file", (keyFile as NSString).expandingTildeInPath]
+    }
 }
 
 func modeTag(from mode: PasswordManagerProtocol.RequestHeader.Mode) -> String? {
@@ -188,7 +208,25 @@ func handleHandshake() {
             userAccounts: nil,
             needsPathToDatabase: true,
             databaseExtension: "kdbx",
-            needsPathToExecutable: "keepassxc-cli"
+            needsPathToExecutable: "keepassxc-cli",
+            settingsFields: [
+                PasswordManagerProtocol.SettingsField(
+                    key: "yubiKey",
+                    label: "YubiKey:",
+                    placeholder: "2 or 2:7370001",
+                    isSecret: false,
+                    note: "Challenge-response slot and optional serial, as for keepassxc-cli --yubikey.",
+                    persistInKeychain: false
+                ),
+                PasswordManagerProtocol.SettingsField(
+                    key: "keyFile",
+                    label: "Key file:",
+                    placeholder: "/path/to/database.keyx",
+                    isSecret: false,
+                    note: "With a YubiKey or a key file, the master password may be left empty.",
+                    persistInKeychain: false
+                )
+            ]
         )
 
         writeOutput(response)
@@ -210,7 +248,9 @@ func handleLogin() {
 
         extractDatabasePath(from: request.header)
 
-        guard let password = request.masterPassword, !password.isEmpty else {
+        // A database unlocked by a YubiKey or a key file may have no password.
+        let password = request.masterPassword ?? ""
+        if password.isEmpty && keyOptions.isEmpty {
             writeError("Master password is required")
             exit(1)
         }
@@ -229,7 +269,7 @@ func handleLogin() {
 
         // Encode the password in the token (base64) so it can be passed to future commands
         // In a real implementation, you might want to use keychain or encrypt this
-        let token = password.data(using: .utf8)?.base64EncodedString() ?? ""
+        let token = password.isEmpty ? noPasswordToken : password.data(using: .utf8)?.base64EncodedString() ?? ""
 
         let response = LoginResponse(token: token)
 
@@ -291,8 +331,9 @@ func handleListAccounts() {
                 .filter { !$0.contains("/") } // Only root-level entries (no folder separator)
         }
 
-        // Process entries in parallel batches of 4
-        let batchSize = 4
+        // Process entries in parallel batches of 4, or one at a time with a YubiKey: KeePassXC
+        // serializes challenges with a mutex, which separate keepassxc-cli processes do not share
+        let batchSize = keyOptions.contains("--yubikey") ? 1 : 4
         var accounts: [Account] = []
 
         for startIndex in stride(from: 0, to: entryPaths.count, by: batchSize) {
