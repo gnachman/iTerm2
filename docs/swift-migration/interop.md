@@ -11,8 +11,10 @@ the order of work.
   classes, protocols, and integer-backed enums. Swift structs, generics, enums
   with payloads, and free functions are invisible to Objective-C. A class
   that Objective-C declared as a lightweight generic therefore loses its
-  type arguments when it moves to Swift, and the port keeps them with a
-  macro and a marker ([translation-rules.md §10](translation-rules.md)).
+  type arguments when it moves to Swift: the port writes a generic Swift
+  core under a non-generic `@objc` wrapper, and keeps the Objective-C
+  users' type arguments with a macro and a marker
+  ([translation-rules.md §10](translation-rules.md)).
 - **The generated header is imported only from `.m` files, never from a `.h`.**
   A header that needs a Swift class forward-declares it with `@class`. A header
   that needs a Swift protocol forward-declares it with `@protocol`; conformance

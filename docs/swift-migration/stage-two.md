@@ -19,8 +19,11 @@ own commit with a test first.
   first candidates, since many guard counters and indexes that cannot
   overflow.
 - **Bug fixes** from the ledger.
-- **Swift-native types**: `URL`, `String`-based APIs, value-type collections,
-  `Codable` only for new formats.
+- **Swift-native types**: `URL`, `String`-based APIs, value-type collections
+  in interfaces Objective-C saw and where stage one kept a Foundation
+  collection for a reachable difference
+  ([translation-rules.md §4](translation-rules.md)), `Codable` only for new
+  formats.
 - **Removing `@objc`**, adding `final` and `private`, converting classes to
   structs where identity is not needed.
 - **Refactoring** the large classes into smaller ones, which is goal 2.
@@ -46,10 +49,15 @@ of Objective-C users. Remove an entry when its change lands.
 
 Classes that Objective-C declared as lightweight generics and that are now
 Swift, which cannot give Objective-C a generic class
-([translation-rules.md §10](translation-rules.md)). Each is made a Swift
-generic again, its type arguments restored from the
-`SWIFT-MIGRATION-GENERIC` markers, once no Objective-C outside the tests
-uses it. `tools/swift_migration/erased_generics.py due`, which
+([translation-rules.md §10](translation-rules.md)). An entry is the
+`@objc` class Objective-C sees. Where that class is a wrapper over a Swift
+generic core (the usual form since 2026-12-31), the entry stands for the
+wrapper: once no Objective-C outside the tests uses it, the wrapper is
+deleted and its remaining users hold the core with the type arguments
+their `SWIFT-MIGRATION-GENERIC` markers record. Where the class kept the
+older erased form (translation-rules.md §10, “Exceptions”), it is made a
+Swift generic again from its markers at that point.
+`tools/swift_migration/erased_generics.py due`, which
 `gate_lints.py` runs at every gate and the orchestrator runs at cold start
 ([orchestration.md §1](orchestration.md)), says when that is; the entry is
 removed in the commit that does it. The owner, 2026-12-18: “We need to
@@ -71,12 +79,6 @@ backquotes.
   (`sources/DataStructuresAlgorithms/LRUDictionary.swift`). Once no
   Objective-C uses it, its users hold the generic Swift
   `LRUDictionary<Key, Value>` in the same file instead.
-- `iTermLRUDictionary<KeyType, ValueType>`: the Objective-C generic
-  wrapper of `iTermUntypedLRUDictionary`, deleted on 2026-12-29
-  (decisions.md, 2026-12-19). Its users' type arguments are recorded
-  under `iTermUntypedLRUDictionary` above; it is listed only because
-  `erased_generics.py lint` requires every removed generic `@interface`
-  to be named here, and its entry goes with that one's.
 - `iTermDoublyLinkedList<T>`
   (`sources/DataStructuresAlgorithms/iTermDoublyLinkedList.swift`)
 - `iTermDoublyLinkedListEntry<T>`

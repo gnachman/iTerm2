@@ -35,7 +35,8 @@ How to review:
 - On the trivial path read the diff, the Objective-C, the tests and the snapshot result, aiming at 5 to 10 minutes, and do not rebuild or rerun tests unless something looks wrong, because the gate runs them.
 - On the trivial path compare every block's captures (strong, weak, `self`) and every observer or notification registration and removal with the Objective-C, because that path has no callers'-thread condition to catch a change there.
 - Verify each `Swift-Port-Dropped` line of the port's message against the deleted Objective-C, and make an unverified or wrong one blocking: for `-dealloc`, that everything it did besides releasing is done elsewhere or no longer needed (name each observer removed, timer invalidated, piece of C memory freed, delegate cleared); for `+initialize` and `+load`, that the replacement does all of the work and runs no later than the first use the old method prepared for, and for `+load` that nothing depended on it running before `main`, because the comparison accepts exactly the drops those lines name on the strength of your check (lifecycle.md section 1, step 5, “Methods Swift cannot carry”; the owner, 2026-12-19).
-- Block a port that drops a type argument of a lightweight generic class: every Objective-C use that had one is written `iTermSwiftErasedGeneric(Class, args) *`, every Swift use carries `// SWIFT-MIGRATION-GENERIC: Class<args>`, the class carries its marker block with the deleted header's generic members verbatim and is listed in stage-two.md, and a user's port carries each macro use across as a marker (translation-rules.md section 10), because the owner does not want that type information lost (2026-12-18) and the lint sees a drop only within one file.
+- Block a port of a lightweight generic class that does not follow translation-rules.md section 10 (a generic Swift core holding the logic under a thin `@objc` wrapper that only forwards, with the erased argument and storage fitted to what the Objective-C callers really pass, and each Swift site holding the core or the wrapper as that section says), unless the commit message records one of its “Exceptions” and the exception holds, because the owner chose that form on 2026-12-31.
+- Block a port that drops a type argument of a lightweight generic class: every Objective-C use that had one is written `iTermSwiftErasedGeneric(Class, args) *`, every Swift use of the `@objc` class carries `// SWIFT-MIGRATION-GENERIC: Class<args>` (a Swift use of the core writes its real type arguments and needs no marker), the `@objc` class carries its marker block with the deleted header's generic members verbatim and is listed in stage-two.md, and a user's port turns each macro use into a use of the core with those arguments, or of the marked wrapper where the instance crosses to or from Objective-C (translation-rules.md section 10), because the owner does not want that type information lost (2026-12-18) and the lint sees a drop only within one file.
 - Challenge every new thread assertion: what is the evidence that every caller is on this thread? (concurrency.md section 9), because a method reachable by key-value coding, a selector name or a system protocol has callers nobody found.
 
 Standing rules, each with its reason:
@@ -68,6 +69,16 @@ Objective-C's behavior, not its spelling: where an Objective-C API was kept
 (`as NSString`, `isEqual(to:)`, an explicit cast or a temporary) and plain
 Swift gives the same answer for every input the code can see, say so and
 give the idiomatic line (docs/swift-migration/translation-rules.md §4).
+Check every Foundation collection in the new Swift (`NSMutableSet`,
+`NSMutableDictionary`, `NSMutableArray` and their immutable forms, as
+storage, a local or a member Objective-C does not see) against
+translation-rules.md §4, “Swift collections unless a caller can reach a
+difference”: one that no difference a real caller can reach forces, or
+whose comment names no such difference, is a blocking finding; give the
+Swift type that replaces it. The section lists the known reachable
+differences; neither “the Objective-C did it this way” nor a difference
+only a test's inputs show is a reason (the owner, 2026-12-31: “We should use idiomatic
+Swift types when it is safe to do so”).
 
 Reject C mirrored into Swift (docs/swift-migration/translation-rules.md
 §9; the owner, 2026-12-11). Check every unsafe marker, pointer, C array, C

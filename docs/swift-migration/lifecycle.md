@@ -67,8 +67,12 @@ saying so, and how that was established. It lists:
   doubt.
 - Dependencies that are not yet annotated (the on-demand list for [nullability.md](nullability.md)).
 - For a class declared as a lightweight generic, every use of it with type
-  arguments, in Objective-C and Swift, which the port keeps with the macro
-  and the marker of [translation-rules.md §10](translation-rules.md).
+  arguments, in Objective-C and Swift, and whether each Swift use's
+  instance crosses to or from Objective-C. Under
+  [translation-rules.md §10](translation-rules.md) the port keeps each
+  Objective-C use's arguments with the macro, a Swift use of the `@objc`
+  wrapper with the marker, and a Swift use of the core with its real type
+  arguments, which need no marker.
 - How runtime behavior will be verified where tests cannot reach it (see
   "Verifying runtime behavior" below).
 
@@ -106,9 +110,11 @@ whole: the Swift class keeps the Objective-C name with `@objc(Name)`, the
 Objective-C `.h` and `.m` are deleted in the same commit, and Objective-C
 files that imported the header now import `iTerm2SharedARC-Swift.h` in their
 `.m` and use `@class` in their `.h`. The project file is edited as in §3.
-A lightweight generic class keeps every user's type arguments, and is
-listed in stage-two.md, as [translation-rules.md §10](translation-rules.md)
-says, on every path; a port that drops one fails the gate's lints.
+A lightweight generic class is ported as a generic Swift core under an
+`@objc` wrapper, except in the cases of
+[translation-rules.md §10](translation-rules.md), “Exceptions”, which the
+commit message records, keeps every user's type arguments, and is listed
+in stage-two.md, as that section says, on every path; a port that drops one fails the gate's lints.
 A large file is ported incrementally
 over many commits (section 2). Steps 6 and 7 apply to each port commit.
 
@@ -185,7 +191,13 @@ commit was followed, and checks every unsafe marker and every pointer, C
 array and C library call in the port against
 [translation-rules.md §9](translation-rules.md): one that nothing forces
 (no boundary, and for `SWIFT-MIGRATION-UNSAFE(hot)` no measurement) is a
-blocking finding. It verifies each `Swift-Port-Dropped` line as step 5,
+blocking finding. Likewise it checks every Foundation collection in the
+new Swift (`NSMutableSet`, `NSMutableDictionary`, `NSMutableArray` and
+their immutable forms, as storage, a local or a member Objective-C does
+not see) against [translation-rules.md §4](translation-rules.md), “Swift
+collections unless a caller can reach a difference”: one that no
+reachable difference forces, or whose comment names none, is a blocking
+finding. It verifies each `Swift-Port-Dropped` line as step 5,
 “Methods Swift cannot carry”, says. The port is not committed until a
 review produces no blocking findings.
 
@@ -557,7 +569,10 @@ is called (learned 2026-11-27 from `bugs/`'s AppleScript dictionary bug).
    block's captures (strong, weak, `self`) and every observer or
    notification registration and removal with the Objective-C, and checks
    every unsafe marker, pointer and C library call against
-   [translation-rules.md §9](translation-rules.md). It does not
+   [translation-rules.md §9](translation-rules.md) and every Foundation
+   collection in the new Swift against
+   [translation-rules.md §4](translation-rules.md) (one that nothing
+   forces is blocking, as in §1, step 6). It does not
    rebuild or rerun tests unless something looks wrong; the gate runs
    them. Another round, with another fresh reviewer, only if a blocking
    finding stood.

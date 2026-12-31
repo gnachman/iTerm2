@@ -278,9 +278,73 @@ covered by a lint:
 
 ## 4. Foundation types
 
-In stage one, keep the Objective-C class wherever behavior could differ.
-Switching to the Swift type is a stage-two change with its own tests.
+In stage one, keep the Foundation class where a caller can reach a
+difference in behavior, as the items below say. For collections, write the
+Swift type everywhere else (the first item); the other items (`NSString`
+indexing, `NSURL`, `NSNumber` and the rest) are unchanged by it. Switching
+a type that Objective-C sees, or one whose difference a caller can reach,
+is a stage-two change with its own tests.
 
+- **Swift collections unless a caller can reach a difference.** The owner,
+  2026-12-31: “We should use idiomatic Swift types when it is safe to do
+  so”. A port's private storage, its locals, and its members that
+  Objective-C does not see are `Set`, `Dictionary` and `Array`, not
+  `NSMutableSet`, `NSMutableDictionary` and `NSMutableArray`, and a
+  lightweight generic class's logic is a Swift generic type by section
+  10. This is a translation, not an improvement ([README.md §4](README.md)):
+  where no caller can reach a difference, the two give the same result
+  for every input the code sees. A Foundation
+  collection stays only for a difference a real caller can reach. The
+  known cases, for example:
+  - string elements or keys that can be non-ASCII held as `String` or
+    `AnyHashable`, where canonical equivalence against literal comparison
+    matters (“String equality and hashing”, below); `Set<NSString>` and
+    `[NSString: V]` keep the literal comparison, so an
+    `NSMutableDictionary` keyed by `NSString` paths becomes
+    `[NSString: V]`, unless a mutable key can change after insertion (the
+    last item);
+  - `NSNumber` elements or keys held as Swift numbers or `AnyHashable`,
+    which compare differently: an `NSMutableSet` holds `@1`, `@1.0` and
+    `@YES` as one element, a `Set<AnyHashable>` of the same three as two;
+  - a mutable instance shared with or handed to Objective-C, or captured
+    and changed elsewhere (“Mutable collections are references”, below);
+  - a collection from outside whose elements are converted one by one
+    (“Collections from outside”, below);
+  - an enumeration order some caller observes ([traps.md](traps.md), “A
+    bridged Swift dictionary does not keep `NSDictionary`'s key order”);
+  - a bridging cost measured, or a member marked frequently called, under
+    [performance.md §1](performance.md);
+  - an element or key whose `-hash` or `-isEqual:` result can change after
+    insertion: `NSMutableSet` tolerates it, while a Swift `Set<NSObject>`
+    can trap when it rehashes (“Duplicate elements of type 'NSObject' were
+    found in a Set”, seen in an unoptimized build) or lose the element;
+  - a mutable key, such as an `NSMutableString`, changed after insertion:
+    `NSMutableDictionary` copies its keys and a Swift `Dictionary` does
+    not, so the Swift dictionary then finds the entry under the new text
+    and not the old.
+
+  A difference outside this list counts too, when a real caller can reach
+  it; the comment names it.
+
+  A Swift `Set`, or a `Dictionary` key, whose type is an `NSObject`
+  subclass (`Set<NSObject>`, `Set<SomeNSObjectSubclass>`, and also
+  `Set<NSString>` or `Set<NSNumber>`) is hashed with `-hash` and compared
+  with `-isEqual:`, because `NSObject`'s `Hashable` conformance calls
+  them; so is an instance of a class Swift does not bridge to a value
+  type held as `AnyHashable`. Only a bridged class's object held as
+  `String`, a number type or `AnyHashable` is converted and compared by
+  Swift's rules: a `Set<AnyHashable>` holds the precomposed and decomposed
+  “é” as one element where `NSMutableSet` and `Set<NSString>` hold two.
+  (Checked by a compiled Swift program on macOS, 2026-12-31.) “The
+  Objective-C did it this way”, or a difference that only a test's inputs
+  can show, is not a reason. A Foundation collection that stays carries a
+  one-line comment naming the reachable difference. Example: the port of
+  `iTermDirectedGraph` kept its vertexes and edges in `NSMutableSet` and
+  `NSMutableDictionary` so that vertexes were compared with `-isEqual:`.
+  No Objective-C used the class, its one caller was Swift with
+  `NSObject`-subclass vertexes, which a Swift `Set` already compares with
+  `-isEqual:`, and only the tests used strings and numbers, so Swift
+  collections were right.
 - **`NSString` and string indexing.** Terminal code indexes strings by UTF-16
   unit and does `NSRange` arithmetic. Swift `String` counts grapheme clusters,
   `count` is linear, and its indices are not integers. Code that uses `length`,
@@ -660,8 +724,110 @@ cannot be generic ([interop.md](interop.md)), so a port of `@interface
 iTermResult<T>` turns `iTermResult<NSNumber *> *` in every Objective-C user
 into `iTermResult *`, and Swift users lose `iTermResult<NSNumber>` too.
 
-**A port never deletes a type argument.** In the commit that ports the
-class:
+The owner, 2026-12-31: “When you port a class like iTermDoublyLinkedList,
+which used generics in ObjC, you currenty remove the generics. What about
+creating a proper swift class and then layering an ObjC interface on top of
+it?” Asked whether this is the rule for every port of a generic class,
+with the erase-and-mark form kept only where instances cross the boundary
+or the timing fails, he answered “Yes”, and “You should do it now for the
+already-ported classes.” The rest of this section also applies the
+orchestrator's readings of that answer (decisions.md, 2026-12-31):
+crossing the boundary is judged per Swift site, the wrapper keeps the
+class's superclass, elements are erased to `AnyObject` unless the core
+needs `Hashable` or `Equatable`, an existing Swift generic that behaves
+the same is reused, and a class whose logic calls methods subclasses
+override, a generic subclass that reaches its superclass's state, or an
+`NSProxy` subclass keeps its logic in the `@objc` class.
+
+**A generic Swift core under a thin Objective-C wrapper.** The port of a
+lightweight generic class writes two types:
+
+- **The core**, a Swift generic type with the class's type parameters,
+  which holds all of the logic, keeps its state in Swift types by
+  section 4, and has no `@objc`. Before writing one, look for an existing
+  Swift generic in the tree that behaves the same and reuse it,
+  extending it where it lacks a member, provided its existing users keep
+  their behavior. The tree already has `DoublyLinkedList<T>` and
+  `DLLNode<T>` (`sources/DataStructuresAlgorithms/DoublyLinkedList.swift`),
+  which `LRUDictionary` uses; today it lacks prepend, last and count, and
+  does not check that a removed node is in the list. Otherwise choose a
+  name that collides with no existing type. A type whose state is shared class instances, such as
+  the nodes of a linked structure, is a `final class`, not a struct,
+  because a copied struct would share its nodes with the original. A node
+  is a class (only a class reference can be `weak`). Each link is strong
+  or weak as the Objective-C had it; for a list that is usually strong to
+  the next node and weak back.
+- **The wrapper**, `@objc(OriginalName) class OriginalName`, a subclass of
+  the Objective-C superclass the class had (usually `NSObject`), which
+  holds one instance of the core, `private var impl: Core<AnyObject>`, and
+  forwards every member its Objective-C users and the Swift sites that
+  hold it use, with the same selectors. It holds no logic of its own. It
+  may wrap what the core returns (a method that returns a new instance of
+  the class returns a new wrapper around the core's result): that
+  wrapping is forwarding, not logic. Where the Objective-C interface hands
+  out helper objects (a list's entries), the wrapper has its own `@objc`
+  helper class over the core's node, holding no logic either. The wrapper
+  returns the same helper object for a node every time, and a helper's
+  references to the list return the wrapper.
+- **The erased argument.** A wrapper takes whatever Objective-C passes, so
+  the author first reads what the Objective-C callers really pass, then
+  chooses the erased argument and the core's storage by section 4, so
+  that the core compares and hashes as the Objective-C did. Elements are
+  `AnyObject`, since Objective-C can pass an `NSProxy` (the tree has
+  `iTermWeakProxy` and `iTermWeakReference`); `NSObject` only where the
+  core needs `Hashable` or `Equatable`. Keys are `NSObject`, which keeps
+  `-isEqual:` and `-hash` for strings and numbers too, unless no caller
+  can reach the difference that `AnyHashable` makes for a bridged string
+  or number. Where a caller can reach a difference that only a Foundation
+  collection keeps (section 4, for example a key whose `-hash` changes
+  after insertion, or a mutable key that `NSMutableDictionary` copies),
+  that is one of section 4's reasons: the core keeps that Foundation
+  storage, with the comment naming the difference.
+
+`LRUDictionary<Key, Value>` and its wrapper `iTermUntypedLRUDictionary`
+(`sources/DataStructuresAlgorithms/LRUDictionary.swift`) have this shape:
+the wrapper's every method is one call to `impl`. Its wrapper holds
+`AnyHashable` keys, which is all right there because its one Objective-C
+user keys it by `iTermAttributedStringProxy`, not a bridged class; a new
+port with callers that pass strings or numbers would choose `NSObject`.
+(Its core is a struct that holds a class, which the first item above
+would now make a `final class`.)
+
+**Where each Swift site holds what.** A Swift site whose instance stays in
+Swift holds the core, with its real type arguments
+(`DoublyLinkedList<iTermCacheEntry>`), chosen by section 4 as the erased
+argument is. A Swift site whose instance is handed to Objective-C, or
+received from it, holds the wrapper, with the marker below. Objective-C
+users still see a class that is not generic, so they keep their type
+arguments with the macro below. The behavior rules are unchanged: the
+characterization tests through the Objective-C door keep passing against
+the wrapper, and the core gets its own tests through its Swift interface.
+Since the wrapper forwards every member to the same logic, this is a
+translation ([README.md §4](README.md)); an `improve` commit that moves a
+class ported earlier to this form follows the rules for one, its new tests
+seen failing under a named mutation.
+
+**Exceptions.** The erased form, one `@objc` class holding the logic with
+no core, stays in these cases, the second and third being the
+orchestrator's readings, each recorded with its reason in the commit
+message:
+
+- The wrapper's extra indirection or allocation fails the timing on a
+  path that [hot-paths.md](hot-paths.md) or
+  [performance.md](performance.md) requires a timing for.
+- The class's own logic calls methods that a subclass overrides, so the
+  logic must dispatch through the `@objc` class, or the class is an
+  `NSProxy` subclass. The commit message names the overriding subclasses.
+  Where only part of the logic is overridable, the rest may still go to a
+  core if that is simpler; the author judges, and the reviewer checks.
+- A generic subclass reaches its superclass's state or initializers
+  (`iTermRenegablePromise<T>` reads `iTermPromise`'s protected instance
+  variables and is made by the inherited class constructor). The class and
+  its subclass keep the `@objc` form for now, unless the author can give
+  the subclass a core of its own simply.
+
+**A port never deletes a type argument.** Whichever form the class takes,
+in the commit that ports it:
 
 - **Every Objective-C use** of the class with type arguments is written with
   the macro `iTermSwiftErasedGeneric` (`sources/Logging/DebugLogging.h`,
@@ -675,29 +841,36 @@ class:
   `iTermSwiftErasedGeneric(iTermResult, iTermMultiServerMessage *)
   *_Nullable result` in a block's parameters. A use that had no type
   argument stays bare; no argument is guessed.
-- **Every Swift use** that had type arguments carries the marker, in the
-  form `// SWIFT-MIGRATION-GENERIC: <class><<arguments>>`, at the end of
-  its line: `let bijection = iTermBijection()  // SWIFT-MIGRATION-GENERIC:
-  iTermBijection<NSNumber, NSString>`.
-- **The class** carries, at the top of its Swift declaration, the marker
-  with its type parameters, a sentence saying what the erased members are
-  typed as instead, and, verbatim from the deleted header, the generic
-  `@interface` line and the declaration of every member that used a type
-  parameter (`iTermResult.swift` is the example).
-- **The class is listed** in [stage-two.md](stage-two.md), “Erased
+- **Every Swift use of the `@objc` class** (the wrapper, or the erased
+  class of an exception) that had type arguments carries the marker, in
+  the form `// SWIFT-MIGRATION-GENERIC: <class><<arguments>>`, at the end
+  of its line: `let bijection = iTermBijection()  // SWIFT-MIGRATION-GENERIC:
+  iTermBijection<NSNumber, NSString>`. A Swift use of the core writes its
+  real type arguments in the type and needs no marker.
+- **The `@objc` class** carries, at the top of its Swift declaration, the
+  marker with its type parameters, a sentence saying what the erased
+  members are typed as instead, and, verbatim from the deleted header, the
+  generic `@interface` line and the declaration of every member that used
+  a type parameter (`iTermResult.swift` is the example).
+- **The `@objc` class is listed** in [stage-two.md](stage-two.md), “Erased
   generics”.
 - A prose comment saying what a result holds is kept only where it says
   more than the type argument (“the number is the integer status”).
 
-A Swift port of a user turns its macro uses into Swift uses with the
-marker. The lint below sees a type argument dropped within one file only,
-so a reviewer checks that a user's port carries each argument across.
+A Swift port of a user turns its macro uses into uses of the core with
+those type arguments, or, where the user's instance crosses to or from
+Objective-C, into uses of the wrapper with the marker. The lint below sees
+a type argument dropped within one file only, so a reviewer checks that a
+user's port carries each argument across.
 
-**When the last Objective-C user is gone**, the class becomes a Swift
-generic, in one `improve` commit: the class takes its type parameters for
-the members its marker block lists, the arguments are restored at every
-Swift site from its marker, and the markers, the class's entry in the
-stage-two list and any `@objc` that only Objective-C needed are removed.
+**When the last Objective-C user is gone**, one `improve` commit finishes
+the class. For a wrapper it only deletes the wrapper (and its helper
+classes) and points the remaining users at the core, with the type
+arguments their markers record. For a class kept erased under an
+exception, the class takes its type parameters for the members its marker
+block lists, and the arguments are restored at every Swift site from its
+marker. Either way the markers, the stage-two entry and any `@objc` that
+only Objective-C needed are removed.
 Objective-C tests that only name the class do not count as users (they
 are changed or removed with the class in that commit). When no listed
 class has an Objective-C user and nothing uses the macro, the macro is
@@ -725,6 +898,8 @@ deleted from `DebugLogging.h`.
   again`, which fails nothing, at every gate and at the orchestrator's cold
   start ([orchestration.md §1](orchestration.md)), until the `improve`
   commit above is made; and when no class has a user and the macro has no
-  use, `due: delete the iTermSwiftErasedGeneric macro`.
+  use, `due: delete the iTermSwiftErasedGeneric macro`. For a wrapper the
+  notice means that the wrapper is to be deleted and its users moved to
+  the core, as above.
 - `swift_lints.py` accepts the marker only in its documented form
   (`marker-format`).

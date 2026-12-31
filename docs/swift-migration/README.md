@@ -317,10 +317,15 @@ transliteration.
 
 **Two stages.** Stage one produces Swift that still looks like Objective-C from
 outside: an `NSObject` subclass with `@objc` members, the same selectors, the
-same class name, the same Foundation types, the same integer widths. Stage two
-makes it idiomatic (value types, generics, wider integers, Swift-native
-Foundation types). Stage two only becomes possible for a type when no
-Objective-C code uses it any more.
+same class name, the same Foundation types and generics in what
+Objective-C sees, the same integer widths. Inside, where no caller can
+reach a difference, it already uses Swift's own collections and generic
+types ([translation-rules.md §4 and §10](translation-rules.md); the
+owner, 2026-12-31). Moving a class ported before 2026-12-31 to these
+forms is an `improve` commit made while Objective-C still uses it
+(decisions.md, 2026-12-31). Stage two makes it idiomatic (value types, generics,
+wider integers, Swift-native Foundation types). Stage two only becomes
+possible for a type when no Objective-C code uses it any more.
 
 **Never make a claim you do not need.** Every annotation, type narrowing, or
 assumption is a chance to be wrong. Make one only when a port in progress needs

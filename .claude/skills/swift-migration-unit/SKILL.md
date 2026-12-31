@@ -176,8 +176,12 @@ without it.
    captures and observer or notification registrations with the
    Objective-C, checks every unsafe marker, pointer and C library call
    against `translation-rules.md` §9 (one that nothing forces is
-   blocking), checks that no type argument of a lightweight generic class
-   was dropped (`translation-rules.md` §10; a dropped one is blocking),
+   blocking) and every Foundation collection in the new Swift against
+   `translation-rules.md` §4 (one that no reachable difference forces is
+   blocking), checks that a lightweight generic class is a generic core under a
+   forwarding `@objc` wrapper or records an exception, and that no type
+   argument was dropped (`translation-rules.md` §10; either failing is
+   blocking),
    and does not rebuild or rerun tests unless something looks
    wrong. Another round only for a blocking finding that stood.
 4. **Collect** as on the light path (step 3 below). For a unit qualified with `--db-base`, run it again just
@@ -253,7 +257,12 @@ without it.
    probes (`lifecycle.md` §3, "What it keeps"; `orchestration.md` §5), and
    for a REQUIRES 9 `arc.md` and `lifetimes.md`. It checks each MANUAL reading and each REQUIRES (a missing one is blocking) in the
    dossier, every unsafe marker, pointer and C library call against
-   `translation-rules.md` §9 (one that nothing forces is blocking), and
+   `translation-rules.md` §9 (one that nothing forces is blocking), every
+   Foundation collection in the new Swift against `translation-rules.md`
+   §4 (one that no reachable difference forces is blocking), that a
+   lightweight generic class is a generic core under a forwarding `@objc`
+   wrapper or records an exception and drops no type argument
+   (`translation-rules.md` §10; either failing is blocking), and
    each `Swift-Port-Dropped` line against the deleted Objective-C
    (`lifecycle.md` §1 step 5, “Methods Swift cannot carry”). Never the author's reasoning or earlier rounds.
 5. **Findings.** Loop as in `orchestration.md` §3 steps 5 to 7 and

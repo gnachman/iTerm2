@@ -1149,7 +1149,9 @@ continue or reuse a reviewer. Give it:
   `port`, the first instruction is to find a behavioral difference with an
   input that shows it ([lifecycle.md §1](lifecycle.md), step 6); the
   second, to treat an unsafe marker, pointer or C library call that
-  nothing forces (no boundary, no measurement) as blocking ([translation-rules.md §9](translation-rules.md)).
+  nothing forces (no boundary, no measurement) as blocking ([translation-rules.md §9](translation-rules.md)),
+  and likewise a Foundation collection in the new Swift that no difference
+  a caller can reach forces ([translation-rules.md §4](translation-rules.md)).
 - If it builds or tests, its lane, acquired with `--apply-staged` for the
   unit's paths (or, while another unit is staged, `--apply-patch` of the
   unit's change assembled alone: section 3, "Build lanes"), and the lane

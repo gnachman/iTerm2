@@ -3020,9 +3020,10 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **What:** deleting the `iTermLRUDictionary` wrapper with no Swift
   replacement needed a hand-written script
   (`tmp/resume/2026-12-29/lru-port/pbx_remove.py` in the nightly clone).
-  `erased_generics.py due` also keeps saying an erased class should be made
-  generic again once a deleted class is listed in stage-two.md, with no way
-  to name its replacement.
+  `erased_generics.py due` also said that the deleted class should be made
+  generic again while it was still listed in stage-two.md; that stopped on
+  2026-12-31, when the entry was removed (the class was deleted and
+  committed, so `lint` no longer needs it).
 - **Found:** 2026-12-29, by the `iTermLRUDictionary` author.
 
 
