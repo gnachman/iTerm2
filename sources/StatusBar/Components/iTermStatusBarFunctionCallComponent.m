@@ -8,7 +8,7 @@
 #import "iTermStatusBarFunctionCallComponent.h"
 
 #import "iTermScriptFunctionCall.h"
-#import "iTermStatusBarSetupKnobsViewController.h"
+#import "iTermStatusBarComponentKnob.h"
 #import "iTermVariableScope.h"
 #import "NSDictionary+iTerm.h"
 #import "NSObject+iTerm.h"

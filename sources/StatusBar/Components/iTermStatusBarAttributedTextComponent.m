@@ -8,7 +8,7 @@
 #import "iTermStatusBarAttributedTextComponent.h"
 
 #import "DebugLogging.h"
-#import "iTermStatusBarSetupKnobsViewController.h"
+#import "iTermStatusBarComponentKnob.h"
 #import "iTermTuple.h"
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"

@@ -11,7 +11,7 @@
 #import "iTermAPIHelper.h"
 #import "iTermPreferences.h"
 #import "iTermStatusBarLayout.h"
-#import "iTermStatusBarSetupKnobsViewController.h"
+#import "iTermStatusBarComponentKnob.h"
 #import "iTermWebViewWrapperViewController.h"
 #import "NSDictionary+iTerm.h"
 #import "NSObject+iTerm.h"

@@ -123,6 +123,7 @@
 #import "iTermShortcutInputView.h"
 #import "iTermSnippetsMenuController.h"
 #import "iTermSnippetsModel.h"
+#import "iTermStatusBarKnobCheckboxViewController.h"
 #import "iTermStatusBarComponentKnob.h"
 #import "iTermStatusBarComponent.h"
 #import "iTermStatusBarLayout.h"

@@ -11,6 +11,6 @@
 @interface iTermStatusBarKnobCheckboxViewController : NSViewController<iTermStatusBarKnobViewController>
 
 @property (nonatomic, strong) IBOutlet NSButton *checkbox;
-@property (nonatomic) NSNumber *value;
+@property (nonatomic, strong) NSNumber *value;
 
 @end
