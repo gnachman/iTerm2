@@ -526,6 +526,11 @@ func handleAddAccount() {
 
             // Ensure the mode folder exists
             let lsResult = runKeePassXCCommand(request.header.pathToExecutable, command: "ls", options: [], additionalArgs: [], password: password)
+            if lsResult.exitCode != 0 {
+                // A failed listing says nothing about the folder, so don't try to create it.
+                writeError("Failed to list groups: \(lsResult.output)")
+                exit(1)
+            }
             if !lsResult.output.contains(folder) {
                 // Create the mode folder
                 let mkdirResult = runKeePassXCCommand(request.header.pathToExecutable, command: "mkdir", options: [], additionalArgs: [folder], password: password)

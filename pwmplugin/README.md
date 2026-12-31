@@ -101,6 +101,7 @@ Run individual tests:
 ./test_add_account.sh
 ./test_delete_account.sh
 ./test_key_file.sh
+./test_cli_warnings.sh
 ./test_integration.sh
 ```
 
