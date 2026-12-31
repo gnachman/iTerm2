@@ -639,13 +639,13 @@ class HighlightLineTrigger(Trigger):
     @staticmethod
     def deserialize(
         regex: str, param: str, instant: bool, enabled: bool
-    ) -> HighlightTrigger:
+    ) -> HighlightLineTrigger:
         parts = param[1:-1].split(",")
         text_color = Color.from_trigger(parts[0])
         background_color = Color.from_trigger(parts[1])
         return _futureproof(
             param,
-            HighlightTrigger(regex, text_color, background_color, instant, enabled),
+            HighlightLineTrigger(regex, text_color, background_color, instant, enabled),
         )
 
     @property

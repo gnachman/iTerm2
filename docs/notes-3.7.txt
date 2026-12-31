@@ -358,3 +358,7 @@ Bug Fixes:
 - An Invoke Script Function trigger could pass
   garbled text, or crash iTerm2, when its
   function call used trigger.input. Fixed.
+- A Python API script that read a profile’s
+  triggers and wrote them back changed every
+  Highlight Line trigger into a Highlight Text
+  trigger. Fixed.
