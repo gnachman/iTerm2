@@ -329,3 +329,8 @@ Bug Fixes:
   character is now highlighted. Issue 13320.
 - iTerm2 could kill itself while quitting if
   several sessions had just been closed. Fixed.
+- A Dynamic Profile or a profile imported from
+  JSON whose “Tags” was not a list of strings,
+  such as a single word, crashed iTerm2. Such
+  tags in a Dynamic Profile are now ignored and
+  reported, and such a JSON file isn’t imported.

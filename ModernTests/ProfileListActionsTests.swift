@@ -13,16 +13,65 @@ import XCTest
 final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
     private var warnings = [String]()
     private var answer = NSApplication.ModalResponse.alertFirstButtonReturn
+    /// The keys under which the shared profile model saves itself in the test host's user
+    /// defaults, which every test host reads at launch.
+    private static let savedProfileKeys = [KEY_NEW_BOOKMARKS, KEY_DEFAULT_GUID, KEY_DEFAULT_BROWSER_GUID,
+                                           "NoSyncSortedGUIDs"]
+    private var savedDefaults = [String: Any]()
+    private var savedProfiles = [[AnyHashable: Any]]()
+    private var savedDefaultGuid: String?
 
     override func setUp() {
         super.setUp()
         iTermWarning.setWarningHandler(self)
+        // Importing adds to the shared model and saves it, so both are put back afterwards.
+        let defaults = iTermUserDefaults.userDefaults()
+        savedDefaults = [:]
+        for key in Self.savedProfileKeys {
+            savedDefaults[key] = defaults.object(forKey: key)
+        }
+        guard let model = ProfileModel.sharedInstance() else {
+            XCTFail("There is no shared profile model")
+            return
+        }
+        savedProfiles = model.bookmarks() ?? []
+        savedDefaultGuid = model.defaultBookmark()?[KEY_GUID] as? String
     }
 
     override func tearDown() {
         // nil goes back to real alerts.
         _ = (iTermWarning.self as AnyObject).perform(#selector(iTermWarning.setWarningHandler(_:)), with: nil)
+        restoreSharedModel()
         super.tearDown()
+    }
+
+    /// Puts the shared model back as it was in setUp, in memory and in user defaults, so later
+    /// tests in this host and later test hosts see what they would have without this test.
+    private func restoreSharedModel() {
+        guard let model = ProfileModel.sharedInstance() else {
+            XCTFail("There is no shared profile model")
+            return
+        }
+        let currentDefaultGuid = model.defaultBookmark()?[KEY_GUID] as? String
+        if !((model.bookmarks() ?? []) as NSArray).isEqual(to: savedProfiles) || currentDefaultGuid != savedDefaultGuid {
+            // Removing all profiles, unlike removing one, never copies a profile's tags, so it
+            // works even when a profile with bad tags was left behind.
+            model.removeAllBookmarks()
+            for profile in savedProfiles {
+                model.addBookmark(profile)
+            }
+            if let savedDefaultGuid {
+                model.setDefaultByGuid(savedDefaultGuid)
+            }
+        }
+        let defaults = iTermUserDefaults.userDefaults()
+        for key in Self.savedProfileKeys {
+            if let value = savedDefaults[key] {
+                defaults.set(value, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
     }
 
     func warningWouldShow(_ alert: NSAlert, identifier: String?) -> NSApplication.ModalResponse {
@@ -138,6 +187,60 @@ final class ProfileListActionsTests: XCTestCase, iTermWarningHandler {
             XCTAssertThrowsError(try actions.importJSONProfiles(from: url), name)
         }
         XCTAssertEqual(ProfileModel.sharedInstance().numberOfBookmarks(), before)
+    }
+
+    /// ProfileModel copies a profile's Tags with -[NSArray initWithArray:] when the profile is
+    /// added, which raises for anything that is not an array, and the app crashes on exceptions. A
+    /// file holding such a profile, or one whose Tags array holds something other than strings, is
+    /// rejected before anything is added. A profile with a valid Tags array is imported with its
+    /// tags as they were.
+    func testImportChecksTags() throws {
+        let (actions, _) = makeActions(makeModel())
+        let model = try XCTUnwrap(ProfileModel.sharedInstance())
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        // tearDown puts the shared model and its saved copy back as they were. Without the fix an
+        // import can raise partway and leave a profile with bad tags in the model; the valid file
+        // is imported first so that its save never includes such a profile.
+        let before = model.numberOfBookmarks()
+
+        let goodGuid = UUID().uuidString
+        let goodURL = directory.appendingPathComponent("good.json")
+        try #"{"Profiles": [{"Name": "Tagged", "Guid": "\#(goodGuid)", "Tags": ["work", "home"]}]}"#
+            .write(to: goodURL, atomically: true, encoding: .utf8)
+        XCTAssertNoThrow(try actions.importJSONProfiles(from: goodURL))
+        XCTAssertEqual(model.bookmark(withGuid: goodGuid)?[KEY_TAGS] as? [String], ["work", "home"])
+        model.removeProfile(withGuid: goodGuid)
+
+        for (name, tags) in [("mixed", #"["work", 1]"#),
+                             ("string", #""work""#),
+                             ("number", "7"),
+                             ("dictionary", #"{"a": "b"}"#),
+                             ("null", "null")] {
+            for (form, template) in [("single", #"{"Name": "Bad", "Guid": "GUID", "Tags": TAGS}"#),
+                                     ("list", #"{"Profiles": [{"Name": "Bad", "Guid": "GUID", "Tags": TAGS}]}"#)] {
+                let guid = UUID().uuidString
+                let url = directory.appendingPathComponent("\(name)-\(form).json")
+                try template.replacingOccurrences(of: "GUID", with: guid)
+                    .replacingOccurrences(of: "TAGS", with: tags)
+                    .write(to: url, atomically: true, encoding: .utf8)
+                var threw = false
+                let exception = ObjCTryImpl {
+                    do {
+                        try actions.importJSONProfiles(from: url)
+                    } catch {
+                        threw = true
+                    }
+                }
+                XCTAssertNil(exception, "\(name) \(form)")
+                XCTAssertTrue(threw, "\(name) \(form)")
+                XCTAssertNil(model.bookmark(withGuid: guid), "\(name) \(form)")
+            }
+        }
+        XCTAssertEqual(model.numberOfBookmarks(), before)
     }
 
     /// In the new window, the profile being edited stays listed and selected when an edit (a

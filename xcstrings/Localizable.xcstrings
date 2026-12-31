@@ -583197,6 +583197,270 @@
         }
       }
     },
+    "DynamicProfiles.TagsNotArrayOfStrings" : {
+      "comment" : "Error shown when a dynamic profile's Tags value is not an array of strings; %@ is the file name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A l’arxiu de perfils dinàmics %@, el valor de “Tags” d’un perfil no és una matriu de cadenes, de manera que s’ha ignorat."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V souboru dynamických profilů %@ není hodnota „Tags“ profilu pole řetězců, proto byla ignorována."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I arkivet med dynamiske profiler %@ er “Tags” for en profil ikke et array af strenge, så det blev ignoreret."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Datei für dynamische Profile %@ sind die „Tags“ eines Profils kein Array von Zeichenketten und wurden daher ignoriert."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Στο αρχείο δυναμικών προφίλ %@, το «Tags» ενός προφίλ δεν είναι πίνακας συμβολοσειρών, οπότε αγνοήθηκε."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "In Dynamic Profiles file %@, the “Tags” of a profile is not an array of strings, so it was ignored."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Dynamic Profiles file %@, the “Tags” of a profile is not an array of strings, so it was ignored."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Dynamic Profiles file %@, the “Tags” of a profile is not an array of strings, so it was ignored."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Dynamic Profiles file %@, the “Tags” of a profile is not an array of strings, so it was ignored."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Dynamic Profiles file %@, the “Tags” of a profile is not an array of strings, so it was ignored."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Dynamic Profiles file %@, the “Tags” of a profile is not an array of strings, so it was ignored."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el archivo de perfiles dinámicos %@, el valor de “Tags” de un perfil no es un array de cadenas, por lo que se ignoró."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el archivo de perfiles dinámicos %@, el valor de “Tags” de un perfil no es un array de cadenas, por lo que se ignoró."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el archivo de perfiles dinámicos %@, el valor de “Tags” de un perfil no es un array de cadenas, por lo que se ignoró."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dynaamisten profiilien tiedostossa %@ profiilin ”Tags” ei ole merkkijonotaulukko, joten se ohitettiin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le fichier de profils dynamiques %@, la valeur « Tags » d’un profil n’est pas un tableau de chaînes et a donc été ignorée."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans le fichier de profils dynamiques %@, la valeur « Tags » d’un profil n’est pas un tableau de chaînes et a donc été ignorée."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डाइनैमिक प्रोफ़ाइल फ़ाइल %@ में किसी प्रोफ़ाइल का “Tags” स्ट्रिंग का ऐरे नहीं है, इसलिए उसे नज़रअंदाज़ किया गया।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "U datoteci dinamičkih profila %@ stavka “Tags” profila nije polje nizova znakova pa je ignorirana."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A(z) %@ dinamikusprofil-fájlban egy profil „Tags” értéke nem karakterláncokból álló tömb, ezért figyelmen kívül lett hagyva."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pada file Profil Dinamis %@, “Tags” sebuah profil bukan array string, sehingga diabaikan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nel file di profili dinamici %@, “Tags” di un profilo non è un array di stringhe, quindi è stato ignorato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動的プロファイルファイル %@ で、プロファイルの「Tags」が文字列の配列ではないため、無視されました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "동적 프로파일 파일 %@에서 프로파일의 “Tags”가 문자열 배열이 아니므로 무시되었습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalam fail Profil Dinamik %@, “Tags” bagi sesuatu profil bukan tatasusunan rentetan, jadi ia diabaikan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I filen %@ for dynamiske profiler er «Tags» i en profil ikke en matrise av strenger, så den ble ignorert."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In het bestand met dynamische profielen %@ is ‘Tags’ van een profiel geen array van tekenreeksen, daarom is die genegeerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "W pliku profili dynamicznych %@ „Tags” profilu nie jest tablicą ciągów znaków, więc zostało zignorowane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No arquivo de perfis dinâmicos %@, o valor de “Tags” de um perfil não é um array de strings e, por isso, foi ignorado."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No ficheiro de perfis dinâmicos %@, o valor de “Tags” de um perfil não é um array de cadeias de caracteres e, por isso, foi ignorado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "În fișierul de profiluri dinamice %@, „Tags” al unui profil nu este o matrice de șiruri, deci a fost ignorat."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В файле динамических профилей %@ «Tags» одного из профилей не является массивом строк, поэтому он был проигнорирован."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V súbore dynamických profilov %@ nie je „Tags“ profilu pole reťazcov, preto bol ignorovaný."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "V datoteki dinamičnih profilov %@ »Tags« profila ni polje nizov, zato je bil prezrt."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I filen %@ med dynamiska profiler är ”Tags” i en profil inte en array av strängar, så den ignorerades."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ในไฟล์โปรไฟล์ไดนามิก %@ “Tags” ของโปรไฟล์ไม่ใช่อาร์เรย์ของสตริง จึงถูกข้ามไป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Dinamik Profiller dosyasında, bir profilin “Tags” değeri bir dize dizisi değil, bu yüzden yok sayıldı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "У файлі динамічних профілів %@ параметр «Tags» профілю не є масивом рядків, тому його проігноровано."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trong tệp Hồ sơ động %@, “Tags” của một hồ sơ không phải là mảng chuỗi, nên đã bị bỏ qua."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在动态描述文件%@中，某个描述文件的“Tags”不是字符串数组，已被忽略。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在動態描述檔檔案 %@ 中，某個描述檔的「Tags」不是字串陣列，因此已被忽略。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在动态配置文件的定义文件 %@ 中，某个配置文件的“Tags”不是字符串数组，因此已被忽略。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在動態描述檔檔案 %@ 中，某個描述檔的「Tags」不是字串陣列，因此已被忽略。"
+          }
+        }
+      }
+    },
     "DynamicProfiles.UnknownParentByGUID" : {
       "comment" : "Error shown when a dynamic profile references a parent GUID that cannot be found; %1$@ is the profile name and %2$@ is the GUID",
       "extractionState" : "extracted_with_value",
@@ -1033859,6 +1034123,534 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無效的 JSON：不是字典陣列。"
+          }
+        }
+      }
+    },
+    "ProfilePreferences.InvalidJSONTagsNotArrayOfStrings" : {
+      "comment" : "Error message for malformed profile JSON whose Tags value is not an array of strings",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON no vàlid: “Tags” no és una matriu de cadenes."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neplatný JSON: „Tags“ není pole řetězců."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ugyldig JSON: “Tags” er ikke et array af strenge."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungültiges JSON: „Tags“ ist kein Array von Zeichenketten."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μη έγκυρο JSON: το «Tags» δεν είναι πίνακας συμβολοσειρών."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Invalid JSON: “Tags” is not an array of strings."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid JSON: “Tags” is not an array of strings."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid JSON: “Tags” is not an array of strings."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid JSON: “Tags” is not an array of strings."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid JSON: “Tags” is not an array of strings."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid JSON: “Tags” is not an array of strings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON no válido: “Tags” no es un array de cadenas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON no válido: “Tags” no es un array de cadenas."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON no válido: “Tags” no es un array de cadenas."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virheellinen JSON: ”Tags” ei ole merkkijonotaulukko."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON non valide : « Tags » n’est pas un tableau de chaînes."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON non valide : « Tags » n’est pas un tableau de chaînes."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अमान्य JSON : “Tags” स्ट्रिंग का ऐरे नहीं है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neispravan JSON: “Tags” nije polje nizova znakova."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Érvénytelen JSON: a „Tags” nem karakterláncokból álló tömb."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON tidak valid: “Tags” bukan array string."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON non valido: “Tags” non è un array di stringhe."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無効なJSON: 「Tags」が文字列の配列ではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유효하지 않은 JSON: “Tags”가 문자열 배열이 아닙니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON tidak sah: “Tags” bukan tatasusunan rentetan."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ugyldig JSON: «Tags» er ikke en matrise av strenger."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongeldige JSON: ‘Tags’ is geen array van tekenreeksen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieprawidłowy JSON: „Tags” nie jest tablicą ciągów znaków."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON inválido: “Tags” não é um array de strings."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON inválido: “Tags” não é um array de cadeias de caracteres."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON nevalid: „Tags” nu este o matrice de șiruri."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недопустимый JSON: «Tags» не является массивом строк."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neplatný JSON: „Tags“ nie je pole reťazcov."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neveljaven JSON: »Tags« ni polje nizov."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogiltig JSON: ”Tags” är inte en array av strängar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON ไม่ถูกต้อง: “Tags” ไม่ใช่อาร์เรย์ของสตริง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçersiz JSON: “Tags” bir dize dizisi değil."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недійсний JSON: «Tags» не є масивом рядків."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON không hợp lệ: “Tags” không phải là mảng chuỗi."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无效的JSON：“Tags”不是字符串数组。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無效的 JSON：「Tags」不是字串陣列。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无效的 JSON：“Tags”不是字符串数组。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無效的 JSON：「Tags」不是字串陣列。"
+          }
+        }
+      }
+    },
+    "ProfilePreferences.InvalidJSONTagsNotArrayOfStringsInProfile" : {
+      "comment" : "Error message for malformed profile JSON whose Tags value is not an array of strings. %@ is the profile number.",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON no vàlid: “Tags” no és una matriu de cadenes al perfil número %@."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neplatný JSON: v profilu číslo %@ není „Tags“ pole řetězců."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ugyldig JSON: “Tags” er ikke et array af strenge i profil nummer %@."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungültiges JSON: „Tags“ ist in Profil Nummer %@ kein Array von Zeichenketten."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Μη έγκυρο JSON: το «Tags» δεν είναι πίνακας συμβολοσειρών στο προφίλ με αριθμό %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Invalid JSON: “Tags” is not an array of strings in profile number %@."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid JSON: “Tags” is not an array of strings in profile number %@."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid JSON: “Tags” is not an array of strings in profile number %@."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid JSON: “Tags” is not an array of strings in profile number %@."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid JSON: “Tags” is not an array of strings in profile number %@."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid JSON: “Tags” is not an array of strings in profile number %@."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON no válido: “Tags” no es un array de cadenas en el perfil número %@."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON no válido: “Tags” no es un array de cadenas en el perfil número %@."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON no válido: “Tags” no es un array de cadenas en el perfil número %@."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Virheellinen JSON: profiilin numero %@ ”Tags” ei ole merkkijonotaulukko."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON non valide : « Tags » n’est pas un tableau de chaînes dans le profil numéro %@."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON non valide : « Tags » n’est pas un tableau de chaînes dans le profil numéro %@."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अमान्य JSON : प्रोफ़ाइल संख्या %@ में “Tags” स्ट्रिंग का ऐरे नहीं है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neispravan JSON: u profilu broj %@ “Tags” nije polje nizova znakova."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Érvénytelen JSON: a(z) %@. profilban a „Tags” nem karakterláncokból álló tömb."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON tidak valid: “Tags” bukan array string di profil nomor %@."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON non valido: “Tags” non è un array di stringhe nel profilo numero %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無効なJSON: プロファイル番号%@の「Tags」が文字列の配列ではありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유효하지 않은 JSON: 프로파일 번호 %@의 “Tags”가 문자열 배열이 아닙니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON tidak sah: “Tags” bukan tatasusunan rentetan dalam profil nombor %@."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ugyldig JSON: «Tags» er ikke en matrise av strenger i profil nummer %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ongeldige JSON: ‘Tags’ is geen array van tekenreeksen in profiel nummer %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieprawidłowy JSON: „Tags” nie jest tablicą ciągów znaków w profilu numer %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON inválido: “Tags” não é um array de strings no perfil número %@."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON inválido: “Tags” não é um array de cadeias de caracteres no perfil número %@."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON nevalid: „Tags” nu este o matrice de șiruri în profilul numărul %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недопустимый JSON: «Tags» не является массивом строк в профиле номер %@."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neplatný JSON: v profile číslo %@ nie je „Tags“ pole reťazcov."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neveljaven JSON: v profilu številka %@ »Tags« ni polje nizov."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogiltig JSON: ”Tags” är inte en array av strängar i profil nummer %@."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON ไม่ถูกต้อง: “Tags” ในโปรไฟล์หมายเลข %@ ไม่ใช่อาร์เรย์ของสตริง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geçersiz JSON: %@ numaralı profilde “Tags” bir dize dizisi değil."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Недійсний JSON: «Tags» у профілі номер %@ не є масивом рядків."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "JSON không hợp lệ: “Tags” không phải là mảng chuỗi trong hồ sơ số %@."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无效的JSON：第%@个描述文件中的“Tags”不是字符串数组。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無效的 JSON：第 %@ 個描述檔中的「Tags」不是字串陣列。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无效的 JSON：第 %@ 个配置文件中的“Tags”不是字符串数组。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無效的 JSON：第 %@ 個描述檔中的「Tags」不是字串陣列。"
           }
         }
       }

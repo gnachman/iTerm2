@@ -278,6 +278,11 @@ final class ProfileListActions: NSObject {
                                                      defaultValue: "Invalid JSON: missing Name or Guid key in top-level dictionary.",
                                                      comment: "Error message for malformed profile JSON"))
         }
+        guard Self.hasLegalTags(dictionary) else {
+            throw Self.importError(String(localized: "ProfilePreferences.InvalidJSONTagsNotArrayOfStrings",
+                                                     defaultValue: "Invalid JSON: “Tags” is not an array of strings.",
+                                                     comment: "Error message for malformed profile JSON whose Tags value is not an array of strings"))
+        }
         Self.addAndSave([Self.withFreeGuid(dictionary)], to: ProfileModel.sharedInstance())
     }
 
@@ -296,9 +301,25 @@ final class ProfileListActions: NSObject {
                                                                         comment: "Error message for malformed profile JSON. %@ is the profile number."),
                                               NSNumber(value: index + 1)))
             }
+            guard Self.hasLegalTags(dictionary) else {
+                throw Self.importError(String(format: String(localized: "ProfilePreferences.InvalidJSONTagsNotArrayOfStringsInProfile",
+                                                                        defaultValue: "Invalid JSON: “Tags” is not an array of strings in profile number %@.",
+                                                                        comment: "Error message for malformed profile JSON whose Tags value is not an array of strings. %@ is the profile number."),
+                                              NSNumber(value: index + 1)))
+            }
             dictionaries.append(Self.withFreeGuid(dictionary))
         }
         Self.addAndSave(dictionaries, to: ProfileModel.sharedInstance())
+    }
+
+    /// Whether the profile has no Tags or has Tags that are an array of strings. ProfileModel
+    /// copies Tags as an array when a profile is added, which raises for any other type, and code
+    /// that reads tags expects each one to be a string.
+    private static func hasLegalTags(_ profile: [AnyHashable: Any]) -> Bool {
+        guard let tags = profile[KEY_TAGS] else {
+            return true
+        }
+        return iTermProfilePreferences.valueIsLegal(tags, forKey: KEY_TAGS)
     }
 
     private static func withFreeGuid(_ profile: [AnyHashable: Any]) -> [AnyHashable: Any] {
