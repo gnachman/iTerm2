@@ -2150,8 +2150,7 @@
 		A630118320E6A613008114B7 /* iTermStatusBarSetupViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A630118020E6A613008114B7 /* iTermStatusBarSetupViewController.h */; };
 		A630118420E6A613008114B7 /* iTermStatusBarSetupViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A630118120E6A613008114B7 /* iTermStatusBarSetupViewController.m */; };
 		A630118920E6B4DA008114B7 /* iTermStatusBarComponent.m in Sources */ = {isa = PBXBuildFile; fileRef = A630118820E6B4DA008114B7 /* iTermStatusBarComponent.m */; };
-		A630118D20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.h in Headers */ = {isa = PBXBuildFile; fileRef = A630118A20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.h */; };
-		A630118E20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.m in Sources */ = {isa = PBXBuildFile; fileRef = A630118B20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.m */; };
+		6B140D726E4CEF70832E7485 /* iTermStatusBarSetupCollectionViewItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B49C8E50F653606FFA3B13F /* iTermStatusBarSetupCollectionViewItem.swift */; };
 		A630119420E70C0A008114B7 /* iTermStatusBarSetupDestinationCollectionViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A630119220E70C0A008114B7 /* iTermStatusBarSetupDestinationCollectionViewController.h */; };
 		A630119520E70C0A008114B7 /* iTermStatusBarSetupDestinationCollectionViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A630119320E70C0A008114B7 /* iTermStatusBarSetupDestinationCollectionViewController.m */; };
 		A630119820E70CDA008114B7 /* iTermStatusBarSetupElement.h in Headers */ = {isa = PBXBuildFile; fileRef = A630119620E70CDA008114B7 /* iTermStatusBarSetupElement.h */; };
@@ -7079,8 +7078,7 @@
 		A630118020E6A613008114B7 /* iTermStatusBarSetupViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarSetupViewController.h; sourceTree = "<group>"; };
 		A630118120E6A613008114B7 /* iTermStatusBarSetupViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarSetupViewController.m; sourceTree = "<group>"; };
 		A630118820E6B4DA008114B7 /* iTermStatusBarComponent.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarComponent.m; sourceTree = "<group>"; };
-		A630118A20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarSetupCollectionViewItem.h; sourceTree = "<group>"; };
-		A630118B20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarSetupCollectionViewItem.m; sourceTree = "<group>"; };
+		4B49C8E50F653606FFA3B13F /* iTermStatusBarSetupCollectionViewItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermStatusBarSetupCollectionViewItem.swift; sourceTree = "<group>"; };
 		A630119220E70C0A008114B7 /* iTermStatusBarSetupDestinationCollectionViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarSetupDestinationCollectionViewController.h; sourceTree = "<group>"; };
 		A630119320E70C0A008114B7 /* iTermStatusBarSetupDestinationCollectionViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermStatusBarSetupDestinationCollectionViewController.m; sourceTree = "<group>"; };
 		A630119620E70CDA008114B7 /* iTermStatusBarSetupElement.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermStatusBarSetupElement.h; sourceTree = "<group>"; };
@@ -12476,12 +12474,11 @@
 				1880E11A6C484A9A966F571B /* iTermStatusBarSetupCollectionViewItem.xib */,
 				2CCE3A96D90C4518862BA15D /* iTermStatusBarSetupConfigureComponentWindowController.xib */,
 				B14BF9F2B6254FBD8A068B0E /* iTermStatusBarSetupViewController.xib */,
-				A630118A20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.h */,
 				A630119220E70C0A008114B7 /* iTermStatusBarSetupDestinationCollectionViewController.h */,
 				A630119620E70CDA008114B7 /* iTermStatusBarSetupElement.h */,
 				A63011A220E7ECC1008114B7 /* iTermStatusBarSetupKnobsViewController.h */,
 				A630118020E6A613008114B7 /* iTermStatusBarSetupViewController.h */,
-				A630118B20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.m */,
+				4B49C8E50F653606FFA3B13F /* iTermStatusBarSetupCollectionViewItem.swift */,
 				F5FFD389C29ADD637FEEA239 /* iTermStatusBarSetupConfigureComponentWindowController.swift */,
 				A630119320E70C0A008114B7 /* iTermStatusBarSetupDestinationCollectionViewController.m */,
 				A630119720E70CDA008114B7 /* iTermStatusBarSetupElement.m */,
@@ -16665,7 +16662,6 @@
 				A6EB2043223EC54E00E928C3 /* ini.h in Headers */,
 				A61A85A124F1A70500B03880 /* iTermGlobalSearchWindowController.h in Headers */,
 				A68AC8F31F05C0860023A216 /* NSBundle+iTerm.h in Headers */,
-				A630118D20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.h in Headers */,
 				A64DE9AA237A8555002E390C /* iTermFakeWindowTitleLabel.h in Headers */,
 				A62A77B62F9879A1007CAA0B /* iTermAboutWindowController.h in Headers */,
 				A62A77B72F9879A1007CAA0B /* iTermAboutWindow.h in Headers */,
@@ -20361,7 +20357,7 @@
 				5365207221433ED2003C58FD /* iTermGitState.m in Sources */,
 				A6F7D4DF2E03E06E0065D09C /* iTermURLBar.swift in Sources */,
 				A6644BEF25CDD20800419355 /* iTermVirtualOffset.m in Sources */,
-				A630118E20E6B71A008114B7 /* iTermStatusBarSetupCollectionViewItem.m in Sources */,
+				6B140D726E4CEF70832E7485 /* iTermStatusBarSetupCollectionViewItem.swift in Sources */,
 				A6C2670A2F0EEE45009C9954 /* Comparable+iTerm.swift in Sources */,
 				4220EE38D797DEFE45118D62 /* iTermStatusBarFixedSpacerComponent.swift in Sources */,
 				5370678E21C9D2780088D0F3 /* SIGIdentity.m in Sources */,

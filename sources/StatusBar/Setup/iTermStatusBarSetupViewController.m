@@ -25,7 +25,6 @@
 #import "iTermStatusBarNetworkUtilizationComponent.h"
 #import "iTermStatusBarRPCProvidedTextComponent.h"
 #import "iTermStatusBarSearchFieldComponent.h"
-#import "iTermStatusBarSetupCollectionViewItem.h"
 #import "iTermStatusBarSetupDestinationCollectionViewController.h"
 #import "iTermStatusBarSetupElement.h"
 #import "iTermStatusBarSwiftyStringComponent.h"
