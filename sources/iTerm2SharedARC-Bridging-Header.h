@@ -323,6 +323,7 @@
 #import "iTermImageWell.h"
 #import "iTermOpenDirectory+MainApp.h"
 #import "ITAddressBookMgr.h"
+#import "iTermProfileModelJournal.h"
 #import "ProfileModelWrapper.h"
 #import "VT100Terminal+Testing.h"
 #import "VT100DCSParser.h"
