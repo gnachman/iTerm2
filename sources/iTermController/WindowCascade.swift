@@ -138,7 +138,7 @@ private extension PseudoTerminal {
     /// The smallest window frame in which every tab’s panes fit.
     var minimumSizeForCascade: NSSize {
         var decoration = windowDecorationSize()
-        if contentView.shouldShowToolbelt {
+        if contentView.rightToolbeltIsVisible() {
             decoration.width += floor(contentView.toolbeltWidth)
         }
         let tabSizes = (tabs() ?? []).map { $0.minSize() }
