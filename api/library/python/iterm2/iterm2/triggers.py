@@ -52,6 +52,28 @@ def _hex(color: Color | None):
     return color.hex
 
 
+def _highlight_colors(param: str) -> tuple[Color | None, Color | None]:
+    """Decodes the {text color,background color} parameter of a highlight
+    trigger into its text and background colors.
+
+    iTerm2 writes a color that is not set as an empty part, so a trigger with
+    only a text color has the parameter {#ff0000,}, and a trigger made before
+    any color is chosen has the parameter "". iTerm2 reads an empty part, and
+    a parameter that is not two parts in braces, as no color, so this returns
+    None for each of those.
+    """
+    if not param.startswith("{") or not param.endswith("}"):
+        return (None, None)
+    parts = param[1:-1].split(",")
+    if len(parts) != 2:
+        return (None, None)
+    text, background = parts
+    return (
+        Color.from_trigger(text) if text else None,
+        Color.from_trigger(background) if background else None,
+    )
+
+
 def _futureproof(param: Any, obj: _T) -> _T:
     """Sets the unparsed parameter in a trigger.
 
@@ -640,9 +662,7 @@ class HighlightLineTrigger(Trigger):
     def deserialize(
         regex: str, param: str, instant: bool, enabled: bool
     ) -> HighlightLineTrigger:
-        parts = param[1:-1].split(",")
-        text_color = Color.from_trigger(parts[0])
-        background_color = Color.from_trigger(parts[1])
+        text_color, background_color = _highlight_colors(param)
         return _futureproof(
             param,
             HighlightLineTrigger(regex, text_color, background_color, instant, enabled),
@@ -931,9 +951,7 @@ class HighlightTrigger(Trigger):
     def deserialize(
         regex: str, param: str, instant: bool, enabled: bool
     ) -> HighlightTrigger:
-        parts = param[1:-1].split(",")
-        text_color = Color.from_trigger(parts[0])
-        background_color = Color.from_trigger(parts[1])
+        text_color, background_color = _highlight_colors(param)
         return _futureproof(
             param,
             HighlightTrigger(regex, text_color, background_color, instant, enabled),

@@ -362,3 +362,7 @@ Bug Fixes:
   triggers and wrote them back changed every
   Highlight Line trigger into a Highlight Text
   trigger. Fixed.
+- A Python API script could not read a
+  profile’s triggers when a Highlight Text or
+  Highlight Line trigger had only one of its
+  colors set. Fixed.
