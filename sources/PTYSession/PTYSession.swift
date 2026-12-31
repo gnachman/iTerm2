@@ -2646,9 +2646,21 @@ extension PTYSession {
         if delegate?.sessionBelongsToVisibleTab() ?? false {
             return true
         }
+        return isStreamingToCompanion
+    }
+
+    // Whether the companion app is streaming this session to a phone.
+    @objc var isStreamingToCompanion: Bool {
         return MainActor.assumeIsolated {
             CompanionWatchedSessions.contains(self)
         }
+    }
+
+    // Called when the companion app starts or stops streaming this session. A streamed session
+    // keeps a faster cadence even when the Mac is not showing it, so the phone's video stays smooth.
+    @objc func companionStreamingDidChange() {
+        DLog("Companion streaming changed for \(self): \(isStreamingToCompanion)")
+        cadenceController.changeCadenceIfNeeded()
     }
 
     // Called when a .diff session may have become visible (a peer swapped

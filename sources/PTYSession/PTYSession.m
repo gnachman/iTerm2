@@ -25757,6 +25757,7 @@ static const int iTermNestedFramerRecoveryMaximumExtensions = 4;
     state.visible = ([_delegate sessionBelongsToVisibleTab] &&
                      self.view.window.isVisible &&
                      !self.view.window.isMiniaturized);
+    state.streaming = self.isStreamingToCompanion;
 
     if (self.useMetal) {
         if ([iTermPreferences maximizeThroughput] &&

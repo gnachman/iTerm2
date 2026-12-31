@@ -10,6 +10,7 @@
 
 #import "DebugLogging.h"
 #import "NSTimer+iTerm.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermHistogram.h"
 #import "iTermWarning.h"
@@ -152,21 +153,17 @@ static const NSTimeInterval kBackgroundUpdateCadence = 1;
         return;
     }
 
-    // visible means the session belongs to the visible tab.
-    if (!state.visible) {
-        // Although self.isActive is true, the session is not visible so there's no point redrawing it.
-        DLog(@"select background update cadence");
-        [self setUpdateCadence:[self backgroundInterval]
-                  liveResizing:state.liveResizing
-                         force:force];
-        [_delegate cadenceController:self didChangeCadence:state];
-        return;
-    }
-
-    // The session is visible and self.active is true (it needs redraws or it's not idle).
-    DLog(@"select foreground update cadence (adaptive=%@ throughput=%@)",
-         @(state.useAdaptiveFrameRate), @(state.estimatedThroughput));
-    [self setUpdateCadence:[self foregroundIntervalForState:state]
+    // visible means the session belongs to the visible tab. Although self.isActive is true, a
+    // session that is not visible gets the background cadence since there's no point redrawing it.
+    const NSTimeInterval interval = [iTermUpdateCadenceController intervalCappedForStreaming:(state.visible ? [self foregroundIntervalForState:state] : [self backgroundInterval])
+                                                                                       state:state];
+    DLog(@"select %@ update cadence %f (adaptive=%@ throughput=%@ streaming=%@)",
+         state.visible ? @"foreground" : @"background",
+         interval,
+         @(state.useAdaptiveFrameRate),
+         @(state.estimatedThroughput),
+         @(state.streaming));
+    [self setUpdateCadence:interval
               liveResizing:state.liveResizing
                      force:force];
     [_delegate cadenceController:self didChangeCadence:state];

@@ -23,6 +23,9 @@ typedef struct {
     BOOL proMotion;
     NSInteger estimatedThroughput;
     BOOL lowPowerMode;
+    // The companion app is streaming this session, so its content is being watched even when the
+    // Mac is not showing it.
+    BOOL streaming;
 } iTermUpdateCadenceState;
 
 @protocol iTermUpdateCadenceControllerDelegate<NSObject>

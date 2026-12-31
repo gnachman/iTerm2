@@ -107,4 +107,19 @@ final class AnimationRefreshSchedulerTests: XCTestCase {
         let lowPowerInterval = 1.0 / Double(max(1, iTermAdvancedSettingsModel.lowPowerModeFrameRate()))
         XCTAssertGreaterThanOrEqual(controller.foregroundInterval(for: state), lowPowerInterval - 0.0001)
     }
+
+    // A session the phone streams updates at least 15 times a second, whether or not the Mac
+    // shows it, but a faster cadence is left alone.
+    func testStreamingCapsTheInterval() {
+        var state = iTermUpdateCadenceState()
+        XCTAssertEqual(iTermUpdateCadenceController.intervalCapped(forStreaming: 1, state: state), 1,
+                       "a session that is not streamed keeps its interval")
+        state.streaming = true
+        XCTAssertEqual(iTermUpdateCadenceController.intervalCapped(forStreaming: 1, state: state),
+                       1.0 / 15, accuracy: 0.0001,
+                       "the background interval is shortened while streaming")
+        XCTAssertEqual(iTermUpdateCadenceController.intervalCapped(forStreaming: 1.0 / 60, state: state),
+                       1.0 / 60, accuracy: 0.0001,
+                       "a faster interval is not slowed down")
+    }
 }

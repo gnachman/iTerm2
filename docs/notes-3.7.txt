@@ -371,3 +371,8 @@ Bug Fixes:
   account when two accounts had the same name
   or names differing only in case, and some
   accounts could not be chosen. Fixed.
+- A session you watched in iTerm2 Buddy updated
+  only about once a second when it wasn’t in
+  the selected tab, or its window was minimized
+  or hidden. It now updates at least 15 times a
+  second.

@@ -95,6 +95,7 @@ extern NSString *const PTYSessionArrangementOptionsInhibitRelaunch;
 @class iTermTabContentConfiguration;
 @class iTermTabContentSnapshot;
 @class iTermByteBudget;
+@class iTermUpdateCadenceController;
 @protocol ExternalSearchResultsController;
 @class FakeWindow;
 @class PTYSessionSwiftState;
@@ -543,6 +544,9 @@ backgroundColor:(nullable NSColor *)backgroundColor;
 // nil before -setScreenSize:parent: runs and after -terminate.
 @property(nonatomic, retain, nullable) SessionView *view;
 @property(nonatomic, readonly, nullable) NSView *genericView;  // Use this from swift
+
+// Decides how often the display updates. Exposed so Swift can ask it to reconsider.
+@property(nonatomic, readonly) iTermUpdateCadenceController *cadenceController;
 
 // The view that contains all the visible text in this session and that does most input handling.
 // This is the one and only subview of the document view of -scrollview.

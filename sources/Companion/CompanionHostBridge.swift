@@ -1362,6 +1362,7 @@ final class CompanionHostBridge {
                                           lastChange: source.contentLastChangedAt)
         streamIDForGuid[guid] = streamID
         CompanionWatchedSessions.add(session)
+        session.companionStreamingDidChange()
         // A Diff member waits to launch until someone sees it. Being watched
         // here counts, so launch it now if it was waiting for that.
         session.fireDeferredDiffLaunchIfVisibleNow()
@@ -1427,6 +1428,7 @@ final class CompanionHostBridge {
         context.timer.invalidate()
         context.streamer.stop()
         CompanionWatchedSessions.remove(guid: context.sessionGuid)
+        iTermController.sharedInstance().anySession(forReference: context.sessionGuid)?.companionStreamingDidChange()
         if streamIDForGuid[context.guid] == streamID {
             streamIDForGuid[context.guid] = nil
         }
