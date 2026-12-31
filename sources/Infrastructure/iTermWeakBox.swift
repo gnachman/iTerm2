@@ -15,8 +15,11 @@ import Foundation
 //   @property (nullable, nonatomic, readonly, weak) T object;
 //   + (instancetype)boxFor:(T)object;
 //
-// Holds one object weakly, so that an array of boxes can list objects without
-// keeping them alive. The box's object becomes nil when the object is freed.
+// Holds one object weakly for Objective-C, so that an array of boxes can list
+// objects without keeping them alive. The box's object becomes nil when the
+// object is freed. The weak reference itself is a WeakBox (WeakBox.swift),
+// which Swift code uses directly with its real type argument; this class only
+// gives Objective-C a name and selectors for it.
 //
 // The object is stored as AnyObject, not Any, so that an object passed from
 // Objective-C, such as a string or a number, is kept as that same object and
@@ -24,11 +27,16 @@ import Foundation
 // because it compares the boxed objects by identity.
 @objc(iTermWeakBox)
 final class iTermWeakBox: NSObject {
-    @objc weak let object: AnyObject?
+    private let impl: WeakBox<AnyObject>
+
+    // The boxed object, or nil once it has been freed.
+    @objc var object: AnyObject? {
+        impl.value
+    }
 
     @objc(initWithObject:)
     private init(object: AnyObject?) {
-        self.object = object
+        impl = WeakBox(object)
         super.init()
     }
 

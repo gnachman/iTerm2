@@ -7,10 +7,18 @@
 
 import Foundation
 
+// Holds one object weakly. The value becomes nil when the object is freed.
 class WeakBox<T> {
     private weak var _value: AnyObject?
+    // The object is unwrapped before it is cast. Casting the optional itself
+    // to T gives a non-nil value for a nil object when T is AnyObject, Any or
+    // a protocol that NSNull adopts: NSNull in an unoptimized build, or for
+    // Any a wrapped nil, so a box whose object was freed would not hold nil.
     var value: T? {
-        _value as? T
+        guard let object = _value else {
+            return nil
+        }
+        return object as? T
     }
     init(_ value: T?) {
         _value = value as AnyObject?

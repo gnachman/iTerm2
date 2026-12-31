@@ -780,3 +780,10 @@ Each entry says:
   difference for Objective-C callers in the commit message, after checking what they read. Swift
   callers saw the empty string before the port too, since a nil in a nonnull `NSString` bridges to it.
 - **Found in:** iTermReflection, the port (2027-01-01), with compiled probes of both naive forms.
+
+### Casting an optional to a generic parameter that is `AnyObject` turns nil into `NSNull`
+
+- **Pattern:** a generic Swift type stores an `AnyObject?` (a weak reference, say) and gives it back as its type parameter with `stored as? T`, and an Objective-C wrapper instantiates it with `T` = `AnyObject` (or `Any`) because its own interface is erased.
+- **Naive port:** keep `stored as? T`. Casting a nil optional to `T` then succeeds for some `T`. When `T` is `AnyObject` or a protocol that `NSNull` adopts (such as `NSObjectProtocol`), nil is bridged to `NSNull` in an unoptimized build (probes built with `-Onone` gave `NSNull`, with `-O` nil), so Objective-C receives `NSNull` where it used to receive nil. When `T` is `Any` the cast gives a non-nil optional wrapping nil in both builds. With a class, a Swift class-only protocol, an `@objc` protocol or a protocol that is not class-bound and that `NSNull` does not adopt, the cast gives nil, which is why existing Swift users never saw it.
+- **Write instead:** unwrap first, `guard let object = stored else { return nil }; return object as? T`, and test the wrapper's nil case (a box made with nil, and one whose object was freed) in a Development build.
+- **Found in:** iTermWeakBox's generic core, `WeakBox<AnyObject>` (2026-12-31); the existing Objective-C test of a freed referent failed against the wrapper until `WeakBox.value` unwrapped first.
