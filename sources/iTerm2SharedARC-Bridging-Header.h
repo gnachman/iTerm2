@@ -372,7 +372,6 @@
 #import "iTermExpressionParser+Private.h"
 #import "iTermGeneration.h"
 #import "iTermGraphDatabase.h"
-#import "iTermPythonArgumentParser.h"
 #import "iTermScriptFunctionCall+Private.h"
 #import "iTermSemanticHistoryPrefsController.h"
 #import "iTermActionsEditingViewController.h"

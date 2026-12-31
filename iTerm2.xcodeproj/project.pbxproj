@@ -1809,7 +1809,7 @@
 		1A599BE551C97169F38BB0B0 /* iTermSignatureVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF5B6F40737B8FCB3A4B4AD7 /* iTermSignatureVerifier.swift */; };
 		A62A78972F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78702F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.m */; };
 		A62A78982F987E11007CAA0B /* iTermScriptChooser.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78742F987E11007CAA0B /* iTermScriptChooser.m */; };
-		A62A78992F987E11007CAA0B /* iTermPythonArgumentParser.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A786C2F987E11007CAA0B /* iTermPythonArgumentParser.m */; };
+		FFB187D0698ADBDC99525828 /* iTermPythonArgumentParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 821EB229166A70C73AA8C034 /* iTermPythonArgumentParser.swift */; };
 		A62A789A2F987E11007CAA0B /* iTermPythonRuntimeDownloader.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A786E2F987E11007CAA0B /* iTermPythonRuntimeDownloader.m */; };
 		A62A789B2F987E11007CAA0B /* iTermScriptHistory.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78782F987E11007CAA0B /* iTermScriptHistory.m */; };
 		A62A789C2F987E11007CAA0B /* iTermSessionPicker.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A787E2F987E11007CAA0B /* iTermSessionPicker.m */; };
@@ -1830,7 +1830,6 @@
 		A62A78AE2F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A786F2F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.h */; };
 		A62A78AF2F987E11007CAA0B /* iTermScriptInspector.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A787B2F987E11007CAA0B /* iTermScriptInspector.h */; };
 		A62A78B02F987E11007CAA0B /* iTermVariablesOutlineDelegate.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A78892F987E11007CAA0B /* iTermVariablesOutlineDelegate.h */; };
-		A62A78B12F987E11007CAA0B /* iTermPythonArgumentParser.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A786B2F987E11007CAA0B /* iTermPythonArgumentParser.h */; };
 		A62A78B72F987E31007CAA0B /* iTermOptionalComponentDownloadWindowController.xib in Resources */ = {isa = PBXBuildFile; fileRef = D7D6E01467674D7790996591 /* iTermOptionalComponentDownloadWindowController.xib */; };
 		A62A78B82F987E31007CAA0B /* iTermScriptInspector.xib in Resources */ = {isa = PBXBuildFile; fileRef = A54DD45D69E340E58941E33E /* iTermScriptInspector.xib */; };
 		A62A78B92F987E31007CAA0B /* iTermDependencyEditorWindowController.xib in Resources */ = {isa = PBXBuildFile; fileRef = 5FAAFE8144DC431D8083ECB7 /* iTermDependencyEditorWindowController.xib */; };
@@ -6849,8 +6848,7 @@
 		A62A78682F987E11007CAA0B /* iTermDependencyEditorWindowController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermDependencyEditorWindowController.m; sourceTree = "<group>"; };
 		A62A78692F987E11007CAA0B /* iTermOptionalComponentDownloadWindowController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermOptionalComponentDownloadWindowController.h; sourceTree = "<group>"; };
 		A62A786A2F987E11007CAA0B /* iTermOptionalComponentDownloadWindowController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermOptionalComponentDownloadWindowController.m; sourceTree = "<group>"; };
-		A62A786B2F987E11007CAA0B /* iTermPythonArgumentParser.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermPythonArgumentParser.h; sourceTree = "<group>"; };
-		A62A786C2F987E11007CAA0B /* iTermPythonArgumentParser.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermPythonArgumentParser.m; sourceTree = "<group>"; };
+		821EB229166A70C73AA8C034 /* iTermPythonArgumentParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermPythonArgumentParser.swift; sourceTree = "<group>"; };
 		A62A786D2F987E11007CAA0B /* iTermPythonRuntimeDownloader.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermPythonRuntimeDownloader.h; sourceTree = "<group>"; };
 		A62A786E2F987E11007CAA0B /* iTermPythonRuntimeDownloader.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermPythonRuntimeDownloader.m; sourceTree = "<group>"; };
 		A62A786F2F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermRegisteredFunctionsTableViewDelegate.h; sourceTree = "<group>"; };
@@ -11302,8 +11300,7 @@
 				A62A78692F987E11007CAA0B /* iTermOptionalComponentDownloadWindowController.h */,
 				A62A786A2F987E11007CAA0B /* iTermOptionalComponentDownloadWindowController.m */,
 				D7D6E01467674D7790996591 /* iTermOptionalComponentDownloadWindowController.xib */,
-				A62A786B2F987E11007CAA0B /* iTermPythonArgumentParser.h */,
-				A62A786C2F987E11007CAA0B /* iTermPythonArgumentParser.m */,
+				821EB229166A70C73AA8C034 /* iTermPythonArgumentParser.swift */,
 				A62A786D2F987E11007CAA0B /* iTermPythonRuntimeDownloader.h */,
 				A62A786E2F987E11007CAA0B /* iTermPythonRuntimeDownloader.m */,
 				A62A786F2F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.h */,
@@ -16534,7 +16531,6 @@
 				A62A78AE2F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.h in Headers */,
 				A62A78AF2F987E11007CAA0B /* iTermScriptInspector.h in Headers */,
 				A62A78B02F987E11007CAA0B /* iTermVariablesOutlineDelegate.h in Headers */,
-				A62A78B12F987E11007CAA0B /* iTermPythonArgumentParser.h in Headers */,
 				A619DC3B2CD43510004B8996 /* iTermAttributedStringBuilder.h in Headers */,
 				A66719191DCE36C3000CE608 /* iTermShortcut.h in Headers */,
 				530AB8A320B12B9500D2AA08 /* iTermFunctionCallTextFieldDelegate.h in Headers */,
@@ -20301,7 +20297,7 @@
 				1A599BE551C97169F38BB0B0 /* iTermSignatureVerifier.swift in Sources */,
 				A62A78972F987E11007CAA0B /* iTermRegisteredFunctionsTableViewDelegate.m in Sources */,
 				A62A78982F987E11007CAA0B /* iTermScriptChooser.m in Sources */,
-				A62A78992F987E11007CAA0B /* iTermPythonArgumentParser.m in Sources */,
+				FFB187D0698ADBDC99525828 /* iTermPythonArgumentParser.swift in Sources */,
 				A62A789A2F987E11007CAA0B /* iTermPythonRuntimeDownloader.m in Sources */,
 				A62A789B2F987E11007CAA0B /* iTermScriptHistory.m in Sources */,
 				A62A789C2F987E11007CAA0B /* iTermSessionPicker.m in Sources */,

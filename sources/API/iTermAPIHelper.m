@@ -45,7 +45,6 @@
 #import "iTermPreferences.h"
 #import "iTermProfileModelJournal.h"
 #import "iTermProfilePreferences.h"
-#import "iTermPythonArgumentParser.h"
 #import "iTermScriptConsole.h"
 #import "iTermScriptFunctionCall.h"
 #import "iTermScriptHistory.h"
