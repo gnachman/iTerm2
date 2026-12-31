@@ -17,6 +17,9 @@ NS_ASSUME_NONNULL_BEGIN
 - (nullable ValueType)objectForKeyedSubscript:(KeyType<NSCopying>)key;
 - (void)setObject:(ValueType)obj forKeyedSubscript:(KeyType<NSCopying>)key;
 
+// Removes every entry. The cache stays usable and keeps its capacity.
+- (void)removeAllObjects;
+
 @end
 
 NS_ASSUME_NONNULL_END

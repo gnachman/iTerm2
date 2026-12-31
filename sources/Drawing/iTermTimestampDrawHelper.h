@@ -52,4 +52,9 @@ extern const CGFloat iTermTimestampGradientWidth;
 - (BOOL)rowIsRepeat:(int)index;
 - (NSString *)stringForRow:(int)index;
 
+// For tests. Returns the string cached for an absolute timestamp drawn at time
+// `now` (both in seconds since the reference date), or nil if none is cached.
+// Looking it up never formats or stores a string.
++ (NSString *)cachedStringForTestingWithDate:(NSDate *)timestamp now:(NSTimeInterval)now;
+
 @end

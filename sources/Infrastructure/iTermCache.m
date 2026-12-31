@@ -79,4 +79,17 @@
     });
 }
 
+- (void)removeAllObjects {
+    dispatch_sync(_queue, ^{
+        DLog(@"%@ Remove all %@ objects", self, @(self->_dict.count));
+        [self->_dict removeAllObjects];
+        // Removing each entry through the list keeps the list's count, its
+        // ends and the entries' links correct.
+        while (self->_mru.last) {
+            [self->_mru remove:self->_mru.last];
+        }
+        assert(self->_dict.count == self->_mru.count);
+    });
+}
+
 @end
