@@ -12,7 +12,6 @@
 #import "DebugLogging.h"
 #import "FutureMethods.h"
 #import "iTermAddTriggerViewController.h"
-#import "iTermUserNotificationTrigger.h"
 #import "HighlightTrigger.h"
 #import "ITAddressBookMgr.h"
 #import "iTermFunctionCallTextFieldDelegate.h"

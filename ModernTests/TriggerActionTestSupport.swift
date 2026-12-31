@@ -109,7 +109,11 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
         return shouldUseInterpolatedStrings
     }
 
+    /// The rate limit given with each request to post a user notification, in order.
+    private(set) var userNotificationRateLimits: [iTermRateLimitedUpdate] = []
+
     func triggerSession(_ trigger: Trigger, postUserNotificationWithMessage message: String, rateLimit: iTermRateLimitedUpdate) {
+        userNotificationRateLimits.append(rateLimit)
         record(trigger, "postUserNotification:\(message)")
     }
 
