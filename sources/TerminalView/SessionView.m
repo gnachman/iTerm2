@@ -20,7 +20,6 @@
 #import "iTermSearchResultsMinimapView.h"
 #import "iTermStatusBarContainerView.h"
 #import "iTermStatusBarLayout.h"
-#import "iTermStatusBarSearchFieldComponent.h"
 #import "iTermStatusBarViewController.h"
 #import "iTermTheme.h"
 #import "NSAppearance+iTerm.h"
@@ -750,7 +749,7 @@ NSString *const SessionViewWasSelectedForInspectionNotification = @"SessionViewW
     NSString *query = [[iTermFindPasteboard sharedInstance] stringValue] ?: @"";
     _findDriverType = iTermSessionViewFindDriverTemporaryStatusBar;
     NSDictionary *knobs = @{ iTermStatusBarPriorityKey: @(INFINITY),
-                             iTermStatusBarSearchComponentIsTemporaryKey: @YES };
+                             iTermStatusBarSearchFieldComponent.isTemporaryKey: @YES };
     NSDictionary *configuration = @{ iTermStatusBarComponentConfigurationKeyKnobValues: knobs};
     iTermStatusBarSearchFieldComponent *component =
     [[iTermStatusBarSearchFieldComponent alloc] initWithConfiguration:configuration
