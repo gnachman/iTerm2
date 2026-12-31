@@ -381,3 +381,6 @@ Bug Fixes:
   the selected tab, or its window was minimized
   or hidden. It now updates at least 15 times a
   second.
+- The Python API’s Session.async_screenshot now
+  captures the web page in a browser session.
+  It used to return a blank image.
