@@ -384,3 +384,8 @@ Bug Fixes:
 - The Python API’s Session.async_screenshot now
   captures the web page in a browser session.
   It used to return a blank image.
+- The window style variable that scripts and
+  interpolated strings can read kept its old
+  value after Window > Window Style changed a
+  window without resizing it, as when going
+  from Normal to No Title Bar. Fixed.

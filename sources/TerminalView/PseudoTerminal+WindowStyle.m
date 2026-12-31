@@ -457,6 +457,9 @@ iTermWindowType iTermWindowTypeNormalized(iTermWindowType windowType) {
 - (void)setWindowType:(iTermWindowType)windowType {
     _windowType = iTermThemedWindowType(windowType);
     _shortcutAccessoryViewController.titlebarStyle = [iTermWindowShortcutLabelTitlebarAccessoryViewController titlebarStyleForWindowType:_windowType];
+    // Keep the window.style variable in sync. A style change doesn't always change the frame, which
+    // is the other thing that updates it.
+    [self updateVariables];
 }
 
 - (void)updateWindowType {
@@ -487,6 +490,7 @@ iTermWindowType iTermWindowTypeNormalized(iTermWindowType windowType) {
     _updatingWindowType = NO;
 
     _windowType = self.windowType;
+    [self updateVariables];
 }
 
 // The view in the content view that has keyboard focus, or nil. For a text field being edited
