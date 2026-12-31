@@ -1041,8 +1041,7 @@
 		53FF84E3217A3F790064FE54 /* iTermSessionTitleBuiltInFunction.m in Sources */ = {isa = PBXBuildFile; fileRef = 53FF84E1217A3F790064FE54 /* iTermSessionTitleBuiltInFunction.m */; };
 		53FF980B20918D23008688D7 /* template_basic_simple.py in Resources */ = {isa = PBXBuildFile; fileRef = 53FF980A20918D23008688D7 /* template_basic_simple.py */; };
 		53FF980D20918D23008688D7 /* template_basic_simple.py in Resources */ = {isa = PBXBuildFile; fileRef = 53FF980A20918D23008688D7 /* template_basic_simple.py */; };
-		53FF9813209247E2008688D7 /* iTermScriptTemplatePickerWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = 53FF980E209247E2008688D7 /* iTermScriptTemplatePickerWindowController.h */; };
-		53FF9817209247E2008688D7 /* iTermScriptTemplatePickerWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = 53FF980F209247E2008688D7 /* iTermScriptTemplatePickerWindowController.m */; };
+		F2B8B394C7A8BA321CFD8369 /* iTermScriptTemplatePickerWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81609F7D1410A105C7776E3 /* iTermScriptTemplatePickerWindowController.swift */; };
 		53FF981C20927F1E008688D7 /* template_pyenv_simple.py in Resources */ = {isa = PBXBuildFile; fileRef = 53FF981B20927F1E008688D7 /* template_pyenv_simple.py */; };
 		53FF981E20927F1E008688D7 /* template_pyenv_simple.py in Resources */ = {isa = PBXBuildFile; fileRef = 53FF981B20927F1E008688D7 /* template_pyenv_simple.py */; };
 		53FF9820209283BE008688D7 /* template_basic_daemon.py in Resources */ = {isa = PBXBuildFile; fileRef = 53FF981F209283BE008688D7 /* template_basic_daemon.py */; };
@@ -6144,8 +6143,7 @@
 		53FF84E0217A3F790064FE54 /* iTermSessionTitleBuiltInFunction.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermSessionTitleBuiltInFunction.h; sourceTree = "<group>"; };
 		53FF84E1217A3F790064FE54 /* iTermSessionTitleBuiltInFunction.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermSessionTitleBuiltInFunction.m; sourceTree = "<group>"; };
 		53FF980A20918D23008688D7 /* template_basic_simple.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; name = template_basic_simple.py; path = sources/template_basic_simple.py; sourceTree = "<group>"; };
-		53FF980E209247E2008688D7 /* iTermScriptTemplatePickerWindowController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermScriptTemplatePickerWindowController.h; sourceTree = "<group>"; };
-		53FF980F209247E2008688D7 /* iTermScriptTemplatePickerWindowController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermScriptTemplatePickerWindowController.m; sourceTree = "<group>"; };
+		C81609F7D1410A105C7776E3 /* iTermScriptTemplatePickerWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermScriptTemplatePickerWindowController.swift; sourceTree = "<group>"; };
 		53FF981B20927F1E008688D7 /* template_pyenv_simple.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; name = template_pyenv_simple.py; path = sources/template_pyenv_simple.py; sourceTree = "<group>"; };
 		53FF981F209283BE008688D7 /* template_basic_daemon.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; name = template_basic_daemon.py; path = sources/template_basic_daemon.py; sourceTree = "<group>"; };
 		53FF9823209283D2008688D7 /* template_pyenv_daemon.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; name = template_pyenv_daemon.py; path = sources/template_pyenv_daemon.py; sourceTree = "<group>"; };
@@ -11339,8 +11337,7 @@
 				A62A78372F987D5B007CAA0B /* iTermWebSocketFrame.h */,
 				A62A78382F987D5B007CAA0B /* iTermWebSocketFrame.m */,
 				07EEAC10EC9E3F3F9861A374 /* iTermWebSocketFrameBuilder.swift */,
-				53FF980E209247E2008688D7 /* iTermScriptTemplatePickerWindowController.h */,
-				53FF980F209247E2008688D7 /* iTermScriptTemplatePickerWindowController.m */,
+				C81609F7D1410A105C7776E3 /* iTermScriptTemplatePickerWindowController.swift */,
 				C20B5219FE84361917998B58 /* iTermInProcessAPIConnection.swift */,
 				9ED6D5D4322AFD690059C29F /* iTermInProcessIt2.m */,
 				21F8530D8EDE4464A3DC219F /* iTermInProcessIt2.h */,
@@ -16808,7 +16805,6 @@
 				A6AE592E2E87676E00762C1D /* SessionView+Nullability.h in Headers */,
 				53197E7E220528E40000D95D /* iTermNotificationCenter.h in Headers */,
 				A667194F1DCE36C3000CE608 /* NSWindow+iTerm.h in Headers */,
-				53FF9813209247E2008688D7 /* iTermScriptTemplatePickerWindowController.h in Headers */,
 				A66719501DCE36C3000CE608 /* iTermWebViewWrapperViewController.h in Headers */,
 				A6396B032C4722210064BCFD /* iTermTerminfo.h in Headers */,
 				A66719511DCE36C3000CE608 /* iTermPreferences.h in Headers */,
@@ -20314,7 +20310,7 @@
 				A6E2A6412B91413700EC6070 /* LineBlock+SwiftInterop.m in Sources */,
 				A6A4B2B82426BCD900184EAC /* iTermKeyMappings.m in Sources */,
 				A630116620E606F9008114B7 /* iTermStatusBarViewController.m in Sources */,
-				53FF9817209247E2008688D7 /* iTermScriptTemplatePickerWindowController.m in Sources */,
+				F2B8B394C7A8BA321CFD8369 /* iTermScriptTemplatePickerWindowController.swift in Sources */,
 				A6047135213D9E7B009C6C6D /* iTermWorkingDirectoryPoller.m in Sources */,
 				A61E0C432D54301100D4633A /* NSFileManager+iTerm.swift in Sources */,
 				531E71F122290BA000915960 /* iTermExpressionEvaluator.m in Sources */,
