@@ -11,10 +11,12 @@ import AppKit
 
 @objc(iTermToolbeltsDelegate)
 protocol iTermToolbeltsDelegate: AnyObject {
-    /// Tools were added, removed or moved between toolbelts by something other
-    /// than the window's own layout, such as the user moving or closing a tool.
-    /// The window should lay itself out again.
-    func toolbeltsDidChangeTools(_ toolbelts: iTermToolbelts)
+    /// Tools were added, removed or moved between toolbelts. The window should
+    /// lay itself out again. `byUser` is true when the user moved, closed or
+    /// added a tool; only then may the window change size.
+    /// `rightToolbeltChanged` is true when the right toolbelt gained its first
+    /// tool or lost its last one.
+    func toolbeltsDidChangeTools(_ toolbelts: iTermToolbelts, byUser: Bool, rightToolbeltChanged: Bool)
 }
 
 @objc(iTermToolbelts)
@@ -29,31 +31,43 @@ final class iTermToolbelts: NSObject {
     @objc private(set) var leftView: iTermToolbeltView!
     @objc weak var delegate: iTermToolbeltsDelegate?
 
-    /// Whether this window has room for a left toolbelt right now, as the
-    /// layout calculator decides from the window's own tab bar state. Tools
-    /// assigned to the left are placed on the right while this is false.
-    @objc private(set) var leftToolbeltCanShow: Bool
+    /// Whether any tool is assigned to the left toolbelt. Like
+    /// `rightToolbeltHasContent`, this comes from the user’s choices alone: not
+    /// from the tab bar, and not from which tools suit the current profile.
+    @objc private(set) var hasLeftTools = false
+
+    /// Whether the right toolbelt has something to show: a tool assigned to
+    /// it, or the “no tools” message when no tools are turned on at all.
+    @objc private(set) var rightToolbeltHasContent = true
+
+    /// Whether the user can move tools to the other side in this window. That
+    /// takes a window that can have a left column.
+    @objc var canMoveTools = false {
+        didSet {
+            if canMoveTools == oldValue {
+                return
+            }
+            for view in views {
+                // The move buttons come and go.
+                view.relayoutToolTitleBars()
+            }
+        }
+    }
 
     /// Proportions waiting for the toolbelts to have their real sizes.
     private var desiredProportions: [AnyHashable: Any]?
-
-    /// False until the window first says whether the left toolbelt can show.
-    /// Before then left-assigned tools sit in the right toolbelt, so saved
-    /// proportions would not fit.
-    private var placementIsKnown = false
 
     private var views: [iTermToolbeltView] {
         // Either may still be nil while the other is being created.
         return [rightView, leftView].compactMap { $0 }
     }
 
-    @objc(initWithRightFrame:leftFrame:toolbeltDelegate:leftToolbeltCanShow:)
+    @objc(initWithRightFrame:leftFrame:toolbeltDelegate:)
     init(rightFrame: NSRect,
          leftFrame: NSRect,
-         toolbeltDelegate: iTermToolbeltViewDelegate?,
-         leftToolbeltCanShow: Bool) {
-        self.leftToolbeltCanShow = leftToolbeltCanShow
+         toolbeltDelegate: iTermToolbeltViewDelegate?) {
         super.init()
+        updateAssignments()
         rightView = iTermToolbeltView(frame: rightFrame,
                                       delegate: toolbeltDelegate,
                                       side: .right,
@@ -74,7 +88,8 @@ final class iTermToolbelts: NSObject {
 
     // MARK: - Side assignment
 
-    /// The side a tool is assigned to, regardless of whether the window can show it there.
+    /// The side a tool is on. Only the user changes this. Left tools aren’t
+    /// shown while a window has no left column.
     @objc(sideForToolNamed:)
     static func assignedSide(forToolNamed name: String) -> iTermToolbeltSide {
         let leftTools = iTermUserDefaults.userDefaults().array(forKey: leftToolsUserDefaultsKey) as? [String] ?? []
@@ -97,19 +112,13 @@ final class iTermToolbelts: NSObject {
         NotificationCenter.default.post(name: toolSideDidChangeNotification, object: name)
     }
 
-    /// The toolbelt a tool assigned to `assigned` is shown in.
-    @objc(sideForAssignedSide:leftToolbeltCanShow:)
-    static func displayedSide(assigned: iTermToolbeltSide, leftToolbeltCanShow: Bool) -> iTermToolbeltSide {
-        if !leftToolbeltCanShow {
-            // Without a left toolbelt, its tools fall back to the right one.
-            return .right
+    private func updateAssignments() {
+        let names = (iTermToolbeltView.configuredTools() as? [String] ?? []).filter {
+            AIMenuItemVisibilityController.toolIsAllowed($0)
         }
-        return assigned
-    }
-
-    private func displayedSide(forToolNamed name: String) -> iTermToolbeltSide {
-        return Self.displayedSide(assigned: Self.assignedSide(forToolNamed: name),
-                                  leftToolbeltCanShow: leftToolbeltCanShow)
+        let sides = names.map { Self.assignedSide(forToolNamed: $0) }
+        hasLeftTools = sides.contains(.left)
+        rightToolbeltHasContent = sides.contains(.right) || sides.isEmpty
     }
 
     private func view(for side: iTermToolbeltSide) -> iTermToolbeltView {
@@ -118,36 +127,13 @@ final class iTermToolbelts: NSObject {
 
     // MARK: - Placement
 
-    /// Tell the toolbelts whether the window has room for the left toolbelt.
-    /// The window calls this before it lays itself out, since the answer
-    /// decides which toolbelt each tool is in.
-    @objc(updateLeftToolbeltCanShow:)
-    func updateLeftToolbeltCanShow(_ canShow: Bool) {
-        let firstPlacement = !placementIsKnown
-        placementIsKnown = true
-        defer {
-            if firstPlacement {
-                applyDesiredProportionsIfNeeded()
-            }
-        }
-        if canShow == leftToolbeltCanShow {
-            return
-        }
-        DLog("Left toolbelt can show changed to \(canShow)")
-        leftToolbeltCanShow = canShow
-        applyPlacement()
-        for view in views {
-            // Move buttons appear only when there is somewhere to move to.
-            view.relayoutToolTitleBars()
-        }
-    }
-
     /// Put every tool in the toolbelt it belongs in. Tools that change
     /// toolbelts keep their views and state.
     private func applyPlacement() {
+        updateAssignments()
         for source in views {
             for name in source.toolNames ?? [] {
-                let side = displayedSide(forToolNamed: name)
+                let side = Self.assignedSide(forToolNamed: name)
                 if side == source.side {
                     continue
                 }
@@ -162,17 +148,23 @@ final class iTermToolbelts: NSObject {
     }
 
     /// Runs `closure`, then tells the delegate if it changed which tools are in which toolbelt.
-    private func notifyingDelegateOfChanges(_ closure: () -> Void) {
-        let before = views.map { $0.toolNames ?? [] }
+    private func notifyingDelegateOfChanges(byUser: Bool, _ closure: () -> Void) {
+        let toolsBefore = views.map { $0.toolNames ?? [] }
+        let leftBefore = hasLeftTools
+        let rightBefore = rightToolbeltHasContent
         closure()
-        let after = views.map { $0.toolNames ?? [] }
-        if before != after {
-            delegate?.toolbeltsDidChangeTools(self)
+        let toolsAfter = views.map { $0.toolNames ?? [] }
+        let rightToolbeltChanged = rightToolbeltHasContent != rightBefore
+        if toolsBefore != toolsAfter || hasLeftTools != leftBefore || rightToolbeltChanged {
+            DLog("Tools changed from \(toolsBefore) to \(toolsAfter). byUser=\(byUser) rightToolbeltChanged=\(rightToolbeltChanged)")
+            delegate?.toolbeltsDidChangeTools(self,
+                                              byUser: byUser,
+                                              rightToolbeltChanged: rightToolbeltChanged)
         }
     }
 
     @objc private func toolSideDidChange(_ notification: Notification) {
-        notifyingDelegateOfChanges {
+        notifyingDelegateOfChanges(byUser: true) {
             applyPlacement()
         }
     }
@@ -181,11 +173,6 @@ final class iTermToolbelts: NSObject {
 
     @objc var numberOfTools: Int {
         return views.map { $0.numberOfTools }.reduce(0, +)
-    }
-
-    @objc(numberOfToolsOnSide:)
-    func numberOfTools(on side: iTermToolbeltSide) -> Int {
-        return view(for: side).numberOfTools
     }
 
     @objc(toolWithName:)
@@ -205,7 +192,8 @@ final class iTermToolbelts: NSObject {
 
     @objc(toggleToolWithName:)
     func toggleTool(withName name: String) {
-        notifyingDelegateOfChanges {
+        notifyingDelegateOfChanges(byUser: true) {
+            updateAssignments()
             for view in views {
                 view.toggleTool(withName: name)
             }
@@ -214,7 +202,7 @@ final class iTermToolbelts: NSObject {
 
     @objc
     func refreshTools() {
-        notifyingDelegateOfChanges {
+        notifyingDelegateOfChanges(byUser: false) {
             applyPlacement()
             for view in views {
                 view.refreshTools()
@@ -304,7 +292,7 @@ final class iTermToolbelts: NSObject {
 
     @objc
     func applyDesiredProportionsIfNeeded() {
-        guard placementIsKnown, let desiredProportions else {
+        guard let desiredProportions else {
             return
         }
         self.desiredProportions = nil
@@ -319,7 +307,7 @@ final class iTermToolbelts: NSObject {
 
 extension iTermToolbelts: iTermToolbeltViewOwner {
     func toolbeltView(_ toolbeltView: iTermToolbeltView, shouldHoldToolNamed name: String) -> Bool {
-        return displayedSide(forToolNamed: name) == toolbeltView.side
+        return Self.assignedSide(forToolNamed: name) == toolbeltView.side
     }
 
     func toolbeltViewTotalNumber(ofTools toolbeltView: iTermToolbeltView) -> Int {
@@ -331,11 +319,11 @@ extension iTermToolbelts: iTermToolbeltViewOwner {
     }
 
     func toolbeltViewCanMoveTools(_ toolbeltView: iTermToolbeltView) -> Bool {
-        return leftToolbeltCanShow
+        return canMoveTools
     }
 
     func toolbeltView(_ toolbeltView: iTermToolbeltView, moveToolNamed name: String) {
-        guard leftToolbeltCanShow else {
+        guard canMoveTools else {
             return
         }
         let otherSide: iTermToolbeltSide = toolbeltView.side == .left ? .right : .left
@@ -348,7 +336,7 @@ extension iTermToolbelts: iTermToolbeltViewOwner {
     }
 
     func toolbeltView(_ toolbeltView: iTermToolbeltView, addItemsTo menu: NSMenu) {
-        guard leftToolbeltCanShow else {
+        guard canMoveTools else {
             return
         }
         let names = toolbeltView.toolNames ?? []

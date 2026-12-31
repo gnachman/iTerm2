@@ -2,8 +2,8 @@
 //  iTermRootTerminalView+Toolbelts.swift
 //  iTerm2
 //
-//  The root view's share of the two toolbelts: creating them, deciding before
-//  each layout which toolbelt holds each tool, and laying out the left one.
+//  The root view's share of the two toolbelts: creating them, deciding which
+//  ones show, and laying out the left one.
 //
 
 import AppKit
@@ -18,11 +18,9 @@ extension iTermRootTerminalView {
         leftToolbeltFraction = savedFraction.map { CGFloat($0.doubleValue) } ?? 0.5
 
         let toolbeltDelegate = delegate as? iTermToolbeltViewDelegate
-        // The window's tab bar state is not known yet. The first layout corrects this.
         let toolbelts = iTermToolbelts(rightFrame: hiddenRightToolbeltFrame(),
                                        leftFrame: hiddenLeftToolbeltFrame(),
-                                       toolbeltDelegate: toolbeltDelegate,
-                                       leftToolbeltCanShow: false)
+                                       toolbeltDelegate: toolbeltDelegate)
         toolbelts.delegate = self
 
         let right = toolbelts.rightView!
@@ -43,7 +41,6 @@ extension iTermRootTerminalView {
             proportions["left"] = left
         }
         toolbelts.setDesiredProportions(proportions)
-        rightToolbeltWasWanted = true
         return toolbelts
     }
 
@@ -60,46 +57,41 @@ extension iTermRootTerminalView {
         return NSRect(x: 0, y: 0, width: width, height: height)
     }
 
-    // MARK: - Before layout
+    // MARK: - Visibility
 
-    /// Puts each tool in the toolbelt it belongs in, given this window's tab
-    /// bar. Runs at the start of every layout, before any frames are computed,
-    /// because which toolbelts have tools decides how much room each view gets.
-    @objc
-    func prepareToolbeltsForLayout() {
-        guard let toolbelts else {
-            return
+    /// Whether this window could show a left toolbelt if a tool were moved
+    /// there: tabs are on the left, and full screen doesn’t hide the tab bar.
+    /// A lone tab doesn’t matter because left tools keep the tab bar visible.
+    private var canHaveLeftToolbelt: Bool {
+        if PSMTabPosition(rawValue: iTermPreferences.int(forKey: kPreferenceKeyTabPosition)) != .leftTab {
+            return false
         }
-        let inputs = layoutInputs(for: delegate?.window())
-        toolbelts.updateLeftToolbeltCanShow(iTermLayoutCalculator.leftToolbeltCanShow(with: inputs))
-
-        let wanted = rightToolbeltIsWanted
-        if wanted == rightToolbeltWasWanted {
-            return
-        }
-        rightToolbeltWasWanted = wanted
-        if shouldShowToolbelt {
-            DLog("Right toolbelt visibility changed to \(wanted) while the toolbelt is shown")
-            delegate?.rootTerminalViewRightToolbeltVisibilityDidChange(wanted)
-        }
-    }
-
-    /// Whether the right toolbelt shows when the toolbelt is shown: when it has
-    /// tools, or when there is nowhere else for tools (or the “no tools”
-    /// message) to go.
-    private var rightToolbeltIsWanted: Bool {
-        guard let toolbelts else {
+        guard let delegate, delegate.anyFullScreen() || delegate.enteringLionFullscreen() else {
             return true
         }
-        return (toolbelts.numberOfTools(on: .right) > 0 ||
-                toolbelts.numberOfTools(on: .left) == 0 ||
-                !toolbelts.leftToolbeltCanShow)
+        return iTermPreferences.bool(forKey: kPreferenceKeyShowFullscreenTabBar)
     }
 
-    /// YES when the right toolbelt is showing. It hides when every tool is in the left toolbelt.
+    /// Shows or hides the controls that move tools. Runs at the start of every layout.
+    @objc
+    func updateWhetherToolsCanMove() {
+        toolbelts?.canMoveTools = canHaveLeftToolbelt
+    }
+
+    /// Whether a left tab bar must stay visible even with one tab, because
+    /// tools share its column.
+    @objc
+    func leftToolsKeepTabBarVisible() -> Bool {
+        return ((shouldShowToolbelt || toolbeltWillOpen) &&
+                toolbelts?.hasLeftTools == true &&
+                PSMTabPosition(rawValue: iTermPreferences.int(forKey: kPreferenceKeyTabPosition)) == .leftTab)
+    }
+
+    /// Whether the right toolbelt is showing. It depends only on what the user
+    /// chose, never on the tab bar or full screen, so layout can’t change it.
     @objc
     func rightToolbeltIsVisible() -> Bool {
-        return shouldShowToolbelt && rightToolbeltIsWanted
+        return shouldShowToolbelt && (toolbelts?.rightToolbeltHasContent ?? true)
     }
 
     /// Width the right toolbelt takes from the right edge of the window (0 when hidden).
@@ -182,7 +174,11 @@ extension iTermRootTerminalView {
 // MARK: - iTermToolbeltsDelegate
 
 extension iTermRootTerminalView: iTermToolbeltsDelegate {
-    func toolbeltsDidChangeTools(_ toolbelts: iTermToolbelts) {
+    func toolbeltsDidChangeTools(_ toolbelts: iTermToolbelts, byUser: Bool, rightToolbeltChanged: Bool) {
+        if byUser && shouldShowToolbelt {
+            // Resize the window first so the terminal isn’t resized twice.
+            delegate?.rootTerminalViewUserDidChangeTools(rightToolbeltChanged)
+        }
         updateToolbelt(for: delegate?.window())
     }
 }

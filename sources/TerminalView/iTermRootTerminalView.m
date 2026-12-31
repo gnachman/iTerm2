@@ -1962,7 +1962,7 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
     inputs.windowTitleInPlaceOfTabBarHeight = [self.delegate rootTerminalViewHeightOfWindowTitleInPlaceOfTabBar:self];
 
     // Toolbelts. The left one shows below a visible left tab bar when it has tools.
-    inputs.shouldShowLeftToolbelt = (self.shouldShowToolbelt && [_toolbelts numberOfToolsOnSide:iTermToolbeltSideLeft] > 0);
+    inputs.shouldShowLeftToolbelt = (self.shouldShowToolbelt && _toolbelts.hasLeftTools);
     inputs.leftToolbeltFraction = self.leftToolbeltFraction;
     inputs.shouldShowToolbelt = [self rightToolbeltIsVisible];
 
@@ -2327,9 +2327,7 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
     // Everything the window name's width depends on -- our frame, the toolbelt,
     // the tab bar's settings -- may have moved since the last pass.
     [self invalidateWindowNameBesideTabsTextWidth];
-    // Decide which toolbelt each tool is in before any frames are computed,
-    // since that decides whether each toolbelt shows.
-    [self prepareToolbeltsForLayout];
+    [self updateWhetherToolsCanMove];
 
     const BOOL showToolbeltInline = self.shouldShowToolbelt;
     NSWindow *thisWindow = _delegate.window;

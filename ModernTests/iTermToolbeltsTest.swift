@@ -29,11 +29,10 @@ final class iTermToolbeltsTest: XCTestCase {
         super.tearDown()
     }
 
-    private func makeToolbelts(leftToolbeltCanShow: Bool) -> iTermToolbelts {
+    private func makeToolbelts() -> iTermToolbelts {
         return iTermToolbelts(rightFrame: NSRect(x: 0, y: 0, width: 250, height: 600),
                               leftFrame: NSRect(x: 0, y: 0, width: 200, height: 300),
-                              toolbeltDelegate: nil,
-                              leftToolbeltCanShow: leftToolbeltCanShow)
+                              toolbeltDelegate: nil)
     }
 
     private func toolView(_ toolbelts: iTermToolbelts, _ name: String) -> NSView? {
@@ -42,27 +41,89 @@ final class iTermToolbeltsTest: XCTestCase {
 
     // MARK: - Placement
 
-    func testDisplayedSide() {
-        XCTAssertEqual(iTermToolbelts.displayedSide(assigned: .left, leftToolbeltCanShow: true), .left)
-        XCTAssertEqual(iTermToolbelts.displayedSide(assigned: .right, leftToolbeltCanShow: true), .right)
-        // With no room below the tabs, left-assigned tools go to the right toolbelt.
-        XCTAssertEqual(iTermToolbelts.displayedSide(assigned: .left, leftToolbeltCanShow: false), .right)
-        XCTAssertEqual(iTermToolbelts.displayedSide(assigned: .right, leftToolbeltCanShow: false), .right)
+    // Placement comes only from the user’s assignment. Whether the window has a
+    // left column doesn’t matter.
+    func testToolsStayOnTheirAssignedSide() {
+        iTermToolbelts.setAssignedSide(.left, forToolNamed: kNotesToolName)
+        let toolbelts = makeToolbelts()
+
+        for canMove in [false, true, false] {
+            toolbelts.canMoveTools = canMove
+            toolbelts.refreshTools()
+            XCTAssertEqual(toolbelts.leftView.toolNames ?? [], [kNotesToolName])
+            XCTAssertEqual(toolbelts.rightView.toolNames ?? [], [kActionsToolName])
+        }
     }
 
-    func testAssignmentIsKeptWhileLeftToolbeltCannotShow() {
-        iTermToolbelts.setAssignedSide(.left, forToolNamed: kNotesToolName)
-        let toolbelts = makeToolbelts(leftToolbeltCanShow: false)
+    func testContentFollowsAssignments() {
+        let toolbelts = makeToolbelts()
+        XCTAssertFalse(toolbelts.hasLeftTools)
+        XCTAssertTrue(toolbelts.rightToolbeltHasContent)
 
-        XCTAssertEqual(toolbelts.rightView.toolNames ?? [], [kNotesToolName, kActionsToolName])
-        XCTAssertEqual(toolbelts.leftView.toolNames ?? [], [])
-        XCTAssertEqual(iTermToolbelts.assignedSide(forToolNamed: kNotesToolName), .left)
+        iTermToolbelts.setAssignedSide(.left, forToolNamed: kNotesToolName)
+        XCTAssertTrue(toolbelts.hasLeftTools)
+        XCTAssertTrue(toolbelts.rightToolbeltHasContent)
+
+        iTermToolbelts.setAssignedSide(.left, forToolNamed: kActionsToolName)
+        XCTAssertTrue(toolbelts.hasLeftTools)
+        XCTAssertFalse(toolbelts.rightToolbeltHasContent)
+    }
+
+    // With every tool turned off, the right toolbelt shows the “no tools” message.
+    func testRightToolbeltHasContentWithNoTools() {
+        iTermUserDefaults.userDefaults().set([String](), forKey: toolsKey)
+        let toolbelts = makeToolbelts()
+        XCTAssertFalse(toolbelts.hasLeftTools)
+        XCTAssertTrue(toolbelts.rightToolbeltHasContent)
+    }
+
+    // MARK: - Telling the window
+
+    private final class Delegate: NSObject, iTermToolbeltsDelegate {
+        struct Change: Equatable {
+            var byUser: Bool
+            var rightToolbeltChanged: Bool
+        }
+        var changes = [Change]()
+
+        func toolbeltsDidChangeTools(_ toolbelts: iTermToolbelts, byUser: Bool, rightToolbeltChanged: Bool) {
+            changes.append(Change(byUser: byUser, rightToolbeltChanged: rightToolbeltChanged))
+        }
+    }
+
+    func testDelegateLearnsWhenMovingAToolChangesTheRightToolbelt() {
+        let toolbelts = makeToolbelts()
+        let delegate = Delegate()
+        toolbelts.delegate = delegate
+
+        iTermToolbelts.setAssignedSide(.left, forToolNamed: kNotesToolName)
+        iTermToolbelts.setAssignedSide(.left, forToolNamed: kActionsToolName)
+        iTermToolbelts.setAssignedSide(.right, forToolNamed: kNotesToolName)
+
+        XCTAssertEqual(delegate.changes, [.init(byUser: true, rightToolbeltChanged: false),
+                                          .init(byUser: true, rightToolbeltChanged: true),
+                                          .init(byUser: true, rightToolbeltChanged: true)])
+    }
+
+    // Refreshing happens on its own, as when the current session changes, so it
+    // must not count as the user’s doing.
+    func testRefreshIsNotAUserChange() {
+        let toolbelts = makeToolbelts()
+        let delegate = Delegate()
+        toolbelts.delegate = delegate
+
+        toolbelts.refreshTools()
+        XCTAssertEqual(delegate.changes, [])
+
+        iTermUserDefaults.userDefaults().set([kNotesToolName], forKey: toolsKey)
+        toolbelts.refreshTools()
+        XCTAssertEqual(delegate.changes, [.init(byUser: false, rightToolbeltChanged: false)])
     }
 
     // MARK: - Moving keeps the tool
 
     func testMovingToolReparentsTheSameInstance() throws {
-        let toolbelts = makeToolbelts(leftToolbeltCanShow: true)
+        let toolbelts = makeToolbelts()
         let notes = try XCTUnwrap(toolView(toolbelts, kNotesToolName))
 
         iTermToolbelts.setAssignedSide(.left, forToolNamed: kNotesToolName)
@@ -73,26 +134,10 @@ final class iTermToolbeltsTest: XCTestCase {
         XCTAssertTrue(notes.isDescendant(of: toolbelts.leftView))
     }
 
-    func testLeftToolbeltLosingRoomReparentsTheSameInstance() throws {
-        iTermToolbelts.setAssignedSide(.left, forToolNamed: kNotesToolName)
-        let toolbelts = makeToolbelts(leftToolbeltCanShow: true)
-        let notes = try XCTUnwrap(toolView(toolbelts, kNotesToolName))
-        XCTAssertTrue(notes.isDescendant(of: toolbelts.leftView))
-
-        toolbelts.updateLeftToolbeltCanShow(false)
-        XCTAssertEqual(toolbelts.rightView.toolNames ?? [], [kNotesToolName, kActionsToolName])
-        XCTAssertTrue(notes.isDescendant(of: toolbelts.rightView))
-        XCTAssertTrue(toolView(toolbelts, kNotesToolName) === notes)
-
-        toolbelts.updateLeftToolbeltCanShow(true)
-        XCTAssertEqual(toolbelts.leftView.toolNames ?? [], [kNotesToolName])
-        XCTAssertTrue(notes.isDescendant(of: toolbelts.leftView))
-    }
-
     // A tool returning to the right goes back to its configured position.
     func testMovedToolKeepsConfiguredOrder() {
         iTermToolbelts.setAssignedSide(.left, forToolNamed: kNotesToolName)
-        let toolbelts = makeToolbelts(leftToolbeltCanShow: true)
+        let toolbelts = makeToolbelts()
         XCTAssertEqual(toolbelts.rightView.toolNames ?? [], [kActionsToolName])
 
         iTermToolbelts.setAssignedSide(.right, forToolNamed: kNotesToolName)
@@ -105,7 +150,7 @@ final class iTermToolbeltsTest: XCTestCase {
     // the other one still has tools.
     func testHaveOnlyOneToolCountsBothToolbelts() {
         iTermToolbelts.setAssignedSide(.left, forToolNamed: kNotesToolName)
-        let toolbelts = makeToolbelts(leftToolbeltCanShow: true)
+        let toolbelts = makeToolbelts()
 
         XCTAssertEqual(toolbelts.numberOfTools, 2)
         XCTAssertFalse(toolbelts.leftView.haveOnlyOneTool)
@@ -114,7 +159,7 @@ final class iTermToolbeltsTest: XCTestCase {
 
     func testToolLookupSpansBothToolbelts() {
         iTermToolbelts.setAssignedSide(.left, forToolNamed: kNotesToolName)
-        let toolbelts = makeToolbelts(leftToolbeltCanShow: true)
+        let toolbelts = makeToolbelts()
 
         XCTAssertNotNil(toolbelts.tool(withName: kNotesToolName))
         XCTAssertNotNil(toolbelts.tool(withName: kActionsToolName))
@@ -128,7 +173,7 @@ final class iTermToolbeltsTest: XCTestCase {
         defaults.set([kNotesToolName, kActionsToolName, kPasteHistoryToolName], forKey: toolsKey)
         iTermToolbelts.setAssignedSide(.left, forToolNamed: kNotesToolName)
         iTermToolbelts.setAssignedSide(.left, forToolNamed: kPasteHistoryToolName)
-        let toolbelts = makeToolbelts(leftToolbeltCanShow: true)
+        let toolbelts = makeToolbelts()
 
         let proportions = toolbelts.proportions
         let right = try XCTUnwrap(proportions["proportions"] as? [[String: Any]])

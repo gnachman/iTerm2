@@ -27,10 +27,10 @@
 @protocol iTermRootTerminalViewDelegate<iTermTabBarControlViewDelegate, iTermSwipeHandler>
 - (void)repositionWidgets;
 - (void)rootTerminalViewDidResizeContentArea;
-// While the toolbelt is shown, the right toolbelt appeared or disappeared
-// because tools moved to or from the left toolbelt. The window should grow or
-// shrink as it does when the toolbelt is shown or hidden.
-- (void)rootTerminalViewRightToolbeltVisibilityDidChange:(BOOL)visible;
+// The user moved, closed or added a tool while the toolbelt is shown. If that
+// made the right toolbelt appear or disappear, the window should grow or shrink
+// as it does when the toolbelt is shown or hidden.
+- (void)rootTerminalViewUserDidChangeTools:(BOOL)rightToolbeltChanged;
 - (BOOL)haveTopBorder;
 - (BOOL)haveBottomBorder;
 - (BOOL)haveLeftBorder;
@@ -218,9 +218,9 @@ extern const NSInteger iTermRootTerminalViewWindowNumberLabelWidth;
 @property(nonatomic) CGFloat leftToolbeltFraction;
 // Horizontal handle between the left tab bar and the left toolbelt.
 @property(nonatomic, strong) iTermDragHandleView *leftToolbeltDragHandle;
-// Whether the right toolbelt had tools to show (or nowhere else to put them)
-// when the toolbelts were last prepared for layout.
-@property(nonatomic) BOOL rightToolbeltWasWanted;
+// Set while sizing a new window whose toolbelt is about to open, so the size
+// accounts for a tab bar that the left tools will keep visible.
+@property(nonatomic) BOOL toolbeltWillOpen;
 
 - (iTermLayoutInputs)layoutInputsForWindow:(NSWindow *)thisWindow;
 - (NSRect)toolbeltFrameInWindow:(NSWindow *)thisWindow;

@@ -695,8 +695,6 @@ final class iTermLayoutCalculatorTest: XCTestCase {
         XCTAssertEqual(iTermLayoutCalculator.leftToolbeltFrame(with: inputs).height, 540)
     }
 
-    // Placement of left-assigned tools follows this, so it must not depend on
-    // whether the left toolbelt has tools.
     func testLeftToolbeltCanShow_IgnoresWhetherItHasTools() {
         var inputs = makeDefaultInputs()
         inputs.tabPosition = kLayoutTabPositionLeft
@@ -706,8 +704,8 @@ final class iTermLayoutCalculatorTest: XCTestCase {
         XCTAssertFalse(iTermLayoutCalculator.leftToolbeltIsVisible(with: inputs))
     }
 
-    // Tabs on the left with the tab bar hidden (for example, “hide tab bar when
-    // there is only one tab”) leave no room for the left toolbelt.
+    // Tabs on the left with the tab bar hidden (for example, in full screen)
+    // leave no room for the left toolbelt.
     func testLeftToolbeltCanShow_FalseWhenTabBarHidden() {
         var inputs = makeDefaultInputs()
         inputs.tabPosition = kLayoutTabPositionLeft

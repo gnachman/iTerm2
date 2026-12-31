@@ -462,7 +462,7 @@ class iTermLayoutCalculator: NSObject {
 
     /// Whether this window has room for a left toolbelt: a visible left tab bar
     /// that is neither on loan nor flashing. This ignores whether any tools are
-    /// assigned to it, so it decides where left-assigned tools go.
+    /// assigned to it. Left tools aren’t shown anywhere while this is false.
     @objc(leftToolbeltCanShowWithInputs:)
     class func leftToolbeltCanShow(with inputs: iTermLayoutInputs) -> Bool {
         return (inputs.tabPosition == kLayoutTabPositionLeft &&

@@ -554,6 +554,7 @@ typedef NS_ENUM(int, iTermShouldHaveTitleSeparator) {
 }
 
 @synthesize scope = _scope;
+@synthesize hidingToolbeltShouldResizeWindow = hidingToolbeltShouldResizeWindow_;
 @synthesize variables = _variables;
 @synthesize windowTitleOverrideSwiftyString = _windowTitleOverrideSwiftyString;
 @synthesize tabViewItemForColorPicker = _tabViewItemForColorPicker;
@@ -1159,7 +1160,9 @@ typedef NS_ENUM(int, iTermShouldHaveTitleSeparator) {
         BOOL rightEdgeOfWindowIsNearRightEdgeOfScreen;
         CGFloat distanceFromRightEdgeOfWindowToRightEdgeOfScreen = fabs(NSMaxX(self.window.frame) - NSMaxX(self.window.screen.visibleFrame));
         rightEdgeOfWindowIsNearRightEdgeOfScreen = (distanceFromRightEdgeOfWindowToRightEdgeOfScreen < 10);
-        hidingToolbeltShouldResizeWindow_ = !rightEdgeOfWindowIsNearRightEdgeOfScreen;
+        // A right toolbelt that isn't showing has no width to give back.
+        hidingToolbeltShouldResizeWindow_ = (!rightEdgeOfWindowIsNearRightEdgeOfScreen &&
+                                             [_contentView rightToolbeltIsVisible]);
 
         // This isn't really necessary since this method isn't called a second time, but just to be
         // safe we'll set it.
@@ -1361,29 +1364,8 @@ ITERM_WEAKLY_REFERENCEABLE
     });
 }
 
-// The right toolbelt appearing or disappearing while the toolbelt is shown is
-// treated like showing or hiding the toolbelt, so hidingToolbeltShouldResizeWindow_
-// always describes the width the right toolbelt added to the window.
-- (void)rootTerminalViewRightToolbeltVisibilityDidChange:(BOOL)visible {
-    // This is called during layout. Resize the window afterwards, not in the middle of it.
-    dispatch_async(dispatch_get_main_queue(), ^{
-        if (!_contentView.shouldShowToolbelt ||
-            [_contentView rightToolbeltIsVisible] != visible ||
-            [self anyFullScreen]) {
-            // Things changed in the meantime, and whatever changed them handled the window size.
-            return;
-        }
-        BOOL didResizeWindow;
-        if (visible) {
-            didResizeWindow = [self showToolbeltNotFullScreen];
-        } else {
-            didResizeWindow = [self shrinkWindowForHiddenRightToolbelt];
-        }
-        if (!didResizeWindow) {
-            [self repositionWidgets];
-            [self notifyTmuxOfWindowResize];
-        }
-    });
+- (void)rootTerminalViewUserDidChangeTools:(BOOL)rightToolbeltChanged {
+    [self userDidChangeToolsWithRightToolbeltChanged:rightToolbeltChanged];
 }
 
 - (void)rootTerminalViewDidResizeContentArea {
@@ -1479,20 +1461,6 @@ ITERM_WEAKLY_REFERENCEABLE
     return didResizeWindow;
 }
 
-// Gives back the width that showing the right toolbelt added to the window, if it added any.
-- (BOOL)shrinkWindowForHiddenRightToolbelt {
-    // The flag may predate a change to a percentage width, as when the window style changed
-    // or an arrangement saved by an older version was restored.
-    if ([self anyFullScreen] || !hidingToolbeltShouldResizeWindow_ || !self.toolbeltMayResizeWindow) {
-        return NO;
-    }
-    hidingToolbeltShouldResizeWindow_ = NO;
-    NSRect windowFrame = self.window.frame;
-    windowFrame.size.width -= _contentView.toolbeltWidth;
-    [self.window setFrame:windowFrame display:YES];
-    return YES;
-}
-
 - (IBAction)toggleToolbeltVisibility:(id)sender {
     [self toggleToolbeltVisibilityWithSideEffects:YES];
 }
@@ -1514,6 +1482,7 @@ ITERM_WEAKLY_REFERENCEABLE
         [self repositionWidgets];
         [self notifyTmuxOfWindowResize];
     }
+    [self updateForTabBarVisibilityAfterToolbeltChange];
     if (sideEffects) {
         [[self uniqueTmuxControllers] enumerateObjectsUsingBlock:^(TmuxController *controller, NSUInteger idx, BOOL * _Nonnull stop) {
             [controller savePerWindowSettings];
@@ -5359,11 +5328,16 @@ typedef NS_ENUM(NSInteger, iTermCloseSubject) {
     self.scope.windowTitleOverrideFormat = arrangement[TERMINAL_ARRANGEMENT_TITLE_OVERRIDE];
 
     _contentView.shouldShowToolbelt = [arrangement[TERMINAL_ARRANGEMENT_HAS_TOOLBELT] boolValue];
+    // Left tools can keep the tab bar visible. Don't let the next refresh take that for a change and
+    // resize the window.
+    _tabBarWasVisibleAtLastUpdate = [self tabBarShouldBeVisibleWithAdditionalTabs:0];
     [_contentView constrainToolbeltWidth];
     [_contentView setToolbeltProportions:arrangement[TERMINAL_ARRANGEMENT_TOOLBELT_PROPORTIONS]];
     [_contentView.toolbelts restoreFromState:arrangement[TERMINAL_ARRANGEMENT_TOOLBELT]];
 
-    hidingToolbeltShouldResizeWindow_ = [arrangement[TERMINAL_ARRANGEMENT_HIDING_TOOLBELT_SHOULD_RESIZE_WINDOW] boolValue];
+    // Tools may have moved to the left since the arrangement was saved.
+    hidingToolbeltShouldResizeWindow_ = ([arrangement[TERMINAL_ARRANGEMENT_HIDING_TOOLBELT_SHOULD_RESIZE_WINDOW] boolValue] &&
+                                         [_contentView rightToolbeltIsVisible]);
     hidingToolbeltShouldResizeWindowInitialized_ = YES;
 
     if (arrangement[TERMINAL_ARRANGEMENT_SCROLLER_WIDTH]) {
@@ -6976,7 +6950,7 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
 }
 
 - (BOOL)tabBarAlwaysVisible {
-    return ![iTermPreferences boolForKey:kPreferenceKeyHideTabBar];
+    return ![iTermPreferences boolForKey:kPreferenceKeyHideTabBar] || [_contentView leftToolsKeepTabBarVisible];
 }
 
 - (BOOL)anyFullScreen {
@@ -9631,10 +9605,18 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
                                                         object:nil
                                                       userInfo:@{ PTYSessionsMayHaveBecomeFindableSessionsKey: [self allSessions] }];
 
-    const BOOL willShowTabBar = ([iTermPreferences boolForKey:kPreferenceKeyHideTabBar] &&
+    // This is the first tab of a new window, and the profile wants the toolbelt open. It opens
+    // below, but the window's initial size has to allow for the tab bar that left tools keep visible.
+    const BOOL shouldOpenToolbelt = (_contentView.tabView.numberOfTabViewItems == 1 &&
+                                     _previousNumberOfTabs == 0 &&
+                                     [iTermProfilePreferences boolForKey:KEY_OPEN_TOOLBELT inProfile:self.currentSession.profile] &&
+                                     !_contentView.shouldShowToolbelt);
+    _contentView.toolbeltWillOpen = shouldOpenToolbelt;
+
+    const BOOL willShowTabBar = (!self.tabBarAlwaysVisible &&
                                  [_contentView.tabView numberOfTabViewItems] > 1 &&
                                  ([_contentView.tabBarControl isHidden] || [self rootTerminalViewShouldLeaveEmptyAreaAtTop]));
-    const BOOL willHideTabBar = ([iTermPreferences boolForKey:kPreferenceKeyHideTabBar] &&
+    const BOOL willHideTabBar = (!self.tabBarAlwaysVisible &&
                                  [_contentView.tabView numberOfTabViewItems] == 1 &&
                                  !([_contentView.tabBarControl isHidden] || [self rootTerminalViewShouldLeaveEmptyAreaAtTop]));
     // check window size in case tabs have to be hidden or shown
@@ -9762,10 +9744,8 @@ hidingToolbeltShouldResizeWindow:(BOOL)hidingToolbeltShouldResizeWindow
     [self setNeedsUpdateTabObjectCounts:YES];
     [self updateTouchBarIfNeeded:NO];
 
-    if (_contentView.tabView.numberOfTabViewItems == 1 &&
-        _previousNumberOfTabs == 0 &&
-        [iTermProfilePreferences boolForKey:KEY_OPEN_TOOLBELT inProfile:self.currentSession.profile] &&
-        !_contentView.shouldShowToolbelt) {
+    _contentView.toolbeltWillOpen = NO;
+    if (shouldOpenToolbelt && !_contentView.shouldShowToolbelt) {
         // This is the first tab of a new window. Open the toolbelt if that's what the profile
         // wants. You can't open the toolbelt until there is at least one session, so that's why
         // it's done here instead of in finishInitializationWithSmartLayout.
