@@ -370,7 +370,6 @@
 #import "VT100XtermParser.h"
 #import "iTermCommandHistoryEntryMO.h"
 #import "iTermHostRecordMO.h"
-#import "iTermDoublyLinkedList.h"
 #import "iTermExpressionParser+Private.h"
 #import "iTermGeneration.h"
 #import "iTermGraphDatabase.h"
