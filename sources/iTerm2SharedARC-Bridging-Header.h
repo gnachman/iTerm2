@@ -324,6 +324,7 @@
 #import "iTermOpenDirectory+MainApp.h"
 #import "ITAddressBookMgr.h"
 #import "iTermProfileModelJournal.h"
+#import "iTermProfilesMenuController.h"
 #import "ProfileModelWrapper.h"
 #import "VT100Terminal+Testing.h"
 #import "VT100DCSParser.h"

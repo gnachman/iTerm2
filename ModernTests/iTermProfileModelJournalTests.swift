@@ -82,16 +82,16 @@ final class iTermProfileModelJournalTests: XCTestCase {
         XCTAssertTrue(entry.model === model)
     }
 
-    // The factory does not store its index argument, so every entry's index
-    // is 0, whatever index ProfileModel passed.
-    func testFactoryWithIndexDoesNotStoreTheIndex() {
+    // The entry keeps the index ProfileModel passed, which the profiles
+    // menus use to put the profile's item at its place.
+    func testFactoryWithIndexStoresTheIndex() {
         for index: Int32 in [7, -1, 0] {
             let entry = BookmarkJournalEntry.journal(with: JOURNAL_ADD,
                                                      bookmark: profile(),
                                                      model: model,
                                                      index: index,
                                                      identifier: nil)
-            XCTAssertEqual(entry.index, 0)
+            XCTAssertEqual(entry.index, index)
         }
     }
 

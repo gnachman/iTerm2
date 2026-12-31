@@ -339,3 +339,7 @@ Bug Fixes:
   such as a single string, crashed iTerm2. The
   request is now refused and the profile is
   left unchanged.
+- After you renamed or otherwise edited a
+  profile, the Profiles menu in the menu bar
+  moved it to the bottom instead of keeping the
+  order shown in Settings. Fixed.

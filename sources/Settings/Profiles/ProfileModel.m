@@ -595,7 +595,7 @@ static NSInteger gLessLoggingCount;
         int i = [[sorted objectAtIndex:j] intValue];
         assert(i >= 0);
 
-        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self identifier:nil]];
+        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self index:i identifier:nil]];
         [ProfileModel log:[NSString stringWithFormat:@"%@: Remove bookmark with guid %@",
                            self,
                            bookmarks_[i][KEY_GUID]]];
@@ -610,7 +610,7 @@ static NSInteger gLessLoggingCount;
 - (void)removeBookmarkAtIndex:(int)i {
     RLog(@"Remove profile at index %d", i);
     assert(i >= 0);
-    [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self identifier:nil]];
+    [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self index:i identifier:nil]];
     [ProfileModel log:[NSString stringWithFormat:@"%@: Remove bookmark with guid %@",
                        self,
                        bookmarks_[i][KEY_GUID]]];
@@ -690,7 +690,7 @@ static BOOL iTermProfileArrayFieldDiffers(Profile *a, Profile *b, NSString *key)
     Profile* before = [bookmarks_ objectAtIndex:i];
     BOOL needJournal = [self bookmark:bookmark differsJournalablyFrom:before];
     if (needJournal) {
-        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self identifier:nil]];
+        [journal_ addObject:[BookmarkJournalEntry journalWithAction:JOURNAL_REMOVE bookmark:[bookmarks_ objectAtIndex:i] model:self index:i identifier:nil]];
     }
     // The stack trace exists to diagnose profiles landing in the wrong ProfileModel, which only
     // happens when the GUID changes. Replacing a profile with a new version of itself (as escape

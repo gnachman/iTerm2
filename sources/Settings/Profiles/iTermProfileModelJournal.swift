@@ -37,9 +37,10 @@ class iTermProfileModelJournalParams: NSObject {
 class BookmarkJournalEntry: NSObject {
     @objc private(set) var action: JournalAction
 
-    /// Meant to be the index of the profile in the model, but the factories
-    /// never store their index argument, so it is always 0.
-    @objc private(set) var index: Int32 = 0
+    /// The index of the profile in the model's list: where an added profile
+    /// now is, or where a removed one was. The factory without an index
+    /// gives 0.
+    @objc private(set) var index: Int32
 
     /// The GUID of the profile the change is about, or nil when there is no
     /// such profile.
@@ -55,10 +56,12 @@ class BookmarkJournalEntry: NSObject {
     @objc private var identifier: String?
 
     private init(action: JournalAction,
+                 index: Int32,
                  guid: String?,
                  model: any iTermProfileModelJournalModel,
                  tags: [Any]) {
         self.action = action
+        self.index = index
         self.guid = guid
         self.model = model
         self.tags = tags
@@ -78,9 +81,9 @@ class BookmarkJournalEntry: NSObject {
                        identifier: identifier)
     }
 
-    /// Makes an entry that records the profile's GUID and tags as they are
-    /// now. A profile with no tags gives an empty list of tags. The index
-    /// and identifier arguments are not stored.
+    /// Makes an entry that records the index and the profile's GUID and
+    /// tags as they are now. A profile with no tags gives an empty list of
+    /// tags. The identifier argument is not stored.
     @objc(journalWithAction:bookmark:model:index:identifier:)
     class func journal(with action: JournalAction,
                        bookmark profile: [AnyHashable: Any]?,
@@ -88,6 +91,7 @@ class BookmarkJournalEntry: NSObject {
                        index: Int32,
                        identifier: String?) -> BookmarkJournalEntry {
         return BookmarkJournalEntry(action: action,
+                                    index: index,
                                     guid: profile?[KEY_GUID] as? String,
                                     model: model,
                                     tags: tags(of: profile))
