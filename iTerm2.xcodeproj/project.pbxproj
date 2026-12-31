@@ -878,8 +878,7 @@
 		530AB8B520B2098000D2AA08 /* iTermVariables.m in Sources */ = {isa = PBXBuildFile; fileRef = 530AB8B320B2098000D2AA08 /* iTermVariables.m */; };
 		C8C88F6A82889D8B261611C3 /* iTermGrammarProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED8618095ADA60273AC07B99 /* iTermGrammarProcessor.swift */; };
 		B86AAD682508430D49AE3F9B /* iTermWindowHacks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512C94F8F7DE5A34597AAEEA /* iTermWindowHacks.swift */; };
-		530AB8C020B4E1DE00D2AA08 /* iTermRPCTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 530AB8BE20B4E1DD00D2AA08 /* iTermRPCTrigger.h */; };
-		530AB8C120B4E1DE00D2AA08 /* iTermRPCTrigger.m in Sources */ = {isa = PBXBuildFile; fileRef = 530AB8BF20B4E1DE00D2AA08 /* iTermRPCTrigger.m */; };
+		044E2B4C911522DA4BE3D24A /* iTermRPCTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = B959AE0875BC336A11E1C32D /* iTermRPCTrigger.swift */; };
 		530AB8C420B5284A00D2AA08 /* iTermFocusReportingTextField.h in Headers */ = {isa = PBXBuildFile; fileRef = 530AB8C220B5284A00D2AA08 /* iTermFocusReportingTextField.h */; };
 		5312269A20CB1D3A004831C6 /* iTermBuiltInFunctions.h in Headers */ = {isa = PBXBuildFile; fileRef = 5312269820CB1D3A004831C6 /* iTermBuiltInFunctions.h */; };
 		5312269B20CB1D3A004831C6 /* iTermBuiltInFunctions.m in Sources */ = {isa = PBXBuildFile; fileRef = 5312269920CB1D3A004831C6 /* iTermBuiltInFunctions.m */; };
@@ -5982,8 +5981,7 @@
 		530AB8B320B2098000D2AA08 /* iTermVariables.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermVariables.m; sourceTree = "<group>"; };
 		ED8618095ADA60273AC07B99 /* iTermGrammarProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermGrammarProcessor.swift; sourceTree = "<group>"; };
 		512C94F8F7DE5A34597AAEEA /* iTermWindowHacks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermWindowHacks.swift; sourceTree = "<group>"; };
-		530AB8BE20B4E1DD00D2AA08 /* iTermRPCTrigger.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermRPCTrigger.h; sourceTree = "<group>"; };
-		530AB8BF20B4E1DE00D2AA08 /* iTermRPCTrigger.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermRPCTrigger.m; sourceTree = "<group>"; };
+		B959AE0875BC336A11E1C32D /* iTermRPCTrigger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermRPCTrigger.swift; sourceTree = "<group>"; };
 		530AB8C220B5284A00D2AA08 /* iTermFocusReportingTextField.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermFocusReportingTextField.h; sourceTree = "<group>"; };
 		530AB8C320B5284A00D2AA08 /* iTermFocusReportingTextField.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermFocusReportingTextField.m; sourceTree = "<group>"; };
 		5312269820CB1D3A004831C6 /* iTermBuiltInFunctions.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermBuiltInFunctions.h; sourceTree = "<group>"; };
@@ -12633,8 +12631,7 @@
 				A6E112D525C615B400875D27 /* iTermHighlightLineTrigger.m */,
 				722A0B6B5B105895BC3BC888 /* iTermHyperlinkTrigger.swift */,
 				982FE0A60FEED3B949F04708 /* iTermOptionallyBordered.swift */,
-				530AB8BE20B4E1DD00D2AA08 /* iTermRPCTrigger.h */,
-				530AB8BF20B4E1DE00D2AA08 /* iTermRPCTrigger.m */,
+				B959AE0875BC336A11E1C32D /* iTermRPCTrigger.swift */,
 				207A410BA64303CFE297F596 /* iTermSetTitleTrigger.swift */,
 				33F512C9886DC1CC0F7FD33E /* iTermShellPromptTrigger.swift */,
 				7EBB59DC228E8F4238C46F8D /* iTermUserNotificationTrigger.swift */,
@@ -16571,7 +16568,6 @@
 				A6AFE9382401E88D00D489C7 /* iTermImageView.h in Headers */,
 				A630117620E6971D008114B7 /* iTermStatusBarTextComponent.h in Headers */,
 				A66719291DCE36C3000CE608 /* iTermCommandHistoryEntryMO+CoreDataProperties.h in Headers */,
-				530AB8C020B4E1DE00D2AA08 /* iTermRPCTrigger.h in Headers */,
 				A6A64E552508A9E10040490B /* iTermSnippetsMenuController.h in Headers */,
 				A6481654228FD511008E7E0C /* iTermVariablesIndex.h in Headers */,
 				563CB536C18391E72D2FD180 /* iTermParsedExpressionType.h in Headers */,
@@ -20156,7 +20152,7 @@
 				A6EC47A82D8501A20079845B /* SelectionReplacement.swift in Sources */,
 				A6758569245AA32400827C25 /* iTermGCDTimer.m in Sources */,
 				A6EEAEE228385A090039E850 /* PTYTask+ProcessInfo.m in Sources */,
-				530AB8C120B4E1DE00D2AA08 /* iTermRPCTrigger.m in Sources */,
+				044E2B4C911522DA4BE3D24A /* iTermRPCTrigger.swift in Sources */,
 				A6F22AC02396326200C5D1A9 /* iTermSyntheticConfParser.m in Sources */,
 				A667C239276BD8CF006B4DEF /* VT100StateMachine.m in Sources */,
 				A62C57FF2926F67E004793E9 /* iTermLocalePrompt.swift in Sources */,

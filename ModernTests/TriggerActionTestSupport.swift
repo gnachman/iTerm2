@@ -159,7 +159,12 @@ final class TriggerTestSession: NSObject, iTermTriggerSession {
         record(trigger, "makeHyperlink:\(url.absoluteString):\(rangeInString.location),\(rangeInString.length):\(lineNumber)")
     }
 
+    /// The temporary variables and the captured strings given with each request to invoke a script
+    /// function, in order.
+    private(set) var invocations: [(variables: [AnyHashable: Any], captures: [String])] = []
+
     func triggerSession(_ trigger: Trigger, invoke invocation: String, withVariables temporaryVariables: [AnyHashable: Any], captures captureStringArray: [String]) {
+        invocations.append((variables: temporaryVariables, captures: captureStringArray))
         record(trigger, "invoke:\(invocation)")
     }
 
