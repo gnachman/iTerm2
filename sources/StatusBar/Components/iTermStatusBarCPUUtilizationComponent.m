@@ -8,7 +8,7 @@
 #import "iTermStatusBarCPUUtilizationComponent.h"
 
 #import "DebugLogging.h"
-#import "iTermCPUUtilization.h"
+#import "iTerm2SharedARC-Swift.h"
 #import "iTermVariableReference.h"
 #import "iTermVariableScope+Session.h"
 #import "NSDictionary+iTerm.h"
