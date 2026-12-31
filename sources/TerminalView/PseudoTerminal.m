@@ -44,7 +44,6 @@
 #import "PTYTextView.h"
 #import "PTYWindow.h"
 #import "PasteboardHistory.h"
-#import "PopupModel.h"
 #import "PseudoTerminalRestorer.h"
 #import "SessionView.h"
 #import "TmuxControllerRegistry.h"

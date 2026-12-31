@@ -11,7 +11,6 @@
 #import "NSArray+iTerm.h"
 #import "NSEvent+iTerm.h"
 #import "PasteboardHistory.h"
-#import "PopupModel.h"
 #import "PTYTextView.h"
 #import "SearchResult.h"
 #import "VT100Screen.h"

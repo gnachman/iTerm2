@@ -127,7 +127,6 @@
 #import "PasteContext.h"
 #import "PasteViewController.h"
 #import "PopupEntry.h"
-#import "PopupModel.h"
 #import "iTermMetadata.h"
 #import "iTermMetalDisabling.h"
 #import "iTermMetalRenderer.h"
@@ -390,5 +389,4 @@
 #import "iTermUpdateCadenceController.h"
 #import "iTermPopupWindowController.h"
 #import "PopupEntry.h"
-#import "PopupModel.h"
 #import "libstemmer_c/include/libstemmer.h"
