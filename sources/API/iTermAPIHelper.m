@@ -4413,7 +4413,8 @@ static BOOL iTermCheckSplitTreesIsomorphic(ITMSplitTreeNode *node1, ITMSplitTree
 - (ITMSetBroadcastDomainsResponse *)handleSetBroadcastDomains:(ITMSetBroadcastDomainsRequest *)request {
     ITMSetBroadcastDomainsResponse *response = [[ITMSetBroadcastDomainsResponse alloc] init];
 
-    // Check validity
+    // Check validity. A domain may name a session more than once, but no two domains may share a
+    // session, so each domain's IDs are checked against those of the domains before it.
     NSMutableSet<NSString *> *sessionIDs = [NSMutableSet set];
     NSMutableArray<NSArray<PTYSession *> *> *sessionGroups = [NSMutableArray array];
     for (ITMBroadcastDomain *domain in request.broadcastDomainsArray) {
@@ -4438,6 +4439,7 @@ static BOOL iTermCheckSplitTreesIsomorphic(ITMSplitTreeNode *node1, ITMSplitTree
             }
             [sessions addObject:session];
         }
+        [sessionIDs addObjectsFromArray:domain.sessionIdsArray];
         if (sessions.count) {
             [sessionGroups addObject:sessions];
         }

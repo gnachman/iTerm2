@@ -400,3 +400,7 @@ Bug Fixes:
   the status bar’s “Send Snippet…” menu when its
   tag was the folder of an earlier snippet’s tag,
   such as “work” after “work/db”. Fixed.
+- The Python API’s async_set_broadcast_domains
+  accepted broadcast domains that shared a
+  session, putting that session in only one of
+  them, instead of raising an error. Fixed.
