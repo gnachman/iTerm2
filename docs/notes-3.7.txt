@@ -134,6 +134,10 @@ Improvements:
   session, so a search with a huge number of
   matches no longer uses gigabytes of memory.
 
+- Notification Center groups terminal alerts by
+  session. When Undo Close expires, iTerm2 clears
+  earlier alerts but keeps session exit alerts.
+
 Bug Fixes:
 - Session status changes posted Notification
   Center alerts even when the profile’s

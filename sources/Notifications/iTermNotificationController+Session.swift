@@ -13,6 +13,16 @@ extension iTermNotificationController {
     // The key in a notification's user info whose value is the stable ID of
     // the session that the notification is about.
     static let sessionStableIDUserInfoKey = "SessionStableID"
+    private static let sessionEndedUserInfoKey = "SessionEnded"
+
+    @objc(userInfoForTriggerWithSessionStableID:sessionEnded:)
+    static func userInfoForTrigger(sessionStableID: String, sessionEnded: Bool) -> [AnyHashable: Any] {
+        var info: [AnyHashable: Any] = [sessionStableIDUserInfoKey: sessionStableID]
+        if sessionEnded {
+            info[sessionEndedUserInfoKey] = true
+        }
+        return info
+    }
 
     // When this is set, a notification about a session is handed to it
     // instead of being posted. Tests set it so that they can inspect what
@@ -101,5 +111,88 @@ extension iTermNotificationController {
             }
         }
         return nil
+    }
+
+    // The thread identifier for a notification with this user info, so that
+    // Notification Center stacks the notifications about one session
+    // together. Nil when the notification is not about a session.
+    @objc(threadIdentifierForUserInfo:)
+    static func threadIdentifier(forUserInfo userInfo: [AnyHashable: Any]) -> String? {
+        return userInfo[sessionStableIDUserInfoKey] as? String
+    }
+}
+
+// MARK: - Removing notifications about a session
+
+extension iTermNotificationController {
+    enum RemovalReason {
+        case close
+        case focus
+    }
+
+    static var sessionNotificationRemovalInterceptorForTesting: ((String, RemovalReason) -> Void)?
+
+    // Web pages own their notifications. A Session Ended trigger can be
+    // delivered before or after close cleanup, so keep its alert either way.
+    static func identifiersOfNotifications(aboutSessionWithStableID stableID: String,
+                                           reason: RemovalReason,
+                                           among delivered: [(identifier: String, userInfo: [AnyHashable: Any])]) -> [String] {
+        return delivered.filter { notification in
+            let info = notification.userInfo
+            return info[sessionStableIDUserInfoKey] as? String == stableID &&
+                info[iTermBrowserNotificationHandler.webNotificationUserInfoKey] as? Bool != true &&
+                (reason != .close || info[sessionEndedUserInfoKey] as? Bool != true)
+        }.map(\.identifier)
+    }
+
+    func removeDeliveredNotifications(aboutSessionWithStableID stableID: String, reason: RemovalReason) {
+        if let interceptor = Self.sessionNotificationRemovalInterceptorForTesting {
+            it_assert(Thread.isMainThread, "The removal interceptor for testing is read only on the main thread")
+            interceptor(stableID, reason)
+            return
+        }
+        // Delayed hard stops can run after a fixture's interceptors are gone.
+        guard !TestHostIsolation.isTestHost(environment: ProcessInfo.processInfo.environment) else {
+            return
+        }
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { notifications in
+            let delivered = notifications.map { notification in
+                (identifier: notification.request.identifier,
+                 userInfo: notification.request.content.userInfo)
+            }
+            let identifiers = Self.identifiersOfNotifications(aboutSessionWithStableID: stableID,
+                                                              reason: reason,
+                                                              among: delivered)
+            guard !identifiers.isEmpty else {
+                return
+            }
+            DLog("Remove \(identifiers.count) notifications about session \(stableID)")
+            center.removeDeliveredNotifications(withIdentifiers: identifiers)
+        }
+    }
+}
+
+extension PTYSession {
+    // A hard stop ends Undo Close. On quit, restored sessions can handle
+    // clicks on the same notifications after relaunch.
+    @objc func removeNotificationsBecauseSessionClosed() {
+        guard iTermAdvancedSettingsModel.removeNotificationsWhenSessionCloses(),
+              iTermController.sharedInstance()?.applicationIsQuitting == false else {
+            return
+        }
+        iTermNotificationController.sharedInstance()?.removeDeliveredNotifications(aboutSessionWithStableID: stableID,
+                                                                                   reason: .close)
+    }
+
+    // Called when the session gains keyboard focus. The user is looking at
+    // it, so its notifications are removed if the user turned that on.
+    @objc func removeNotificationsBecauseSessionGainedFocus() {
+        guard iTermAdvancedSettingsModel.removeNotificationsWhenSessionGainsFocus(),
+              iTermController.sharedInstance()?.applicationIsQuitting == false else {
+            return
+        }
+        iTermNotificationController.sharedInstance()?.removeDeliveredNotifications(aboutSessionWithStableID: stableID,
+                                                                                   reason: .focus)
     }
 }

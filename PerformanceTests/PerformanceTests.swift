@@ -1017,7 +1017,7 @@ class FakeSession: NSObject {
 
     }
 
-    func triggerSideEffectPostUserNotification(withMessage message: String) {
+    func triggerSideEffectPostUserNotification(withMessage message: String, sessionEnded: Bool) {
 
     }
 
