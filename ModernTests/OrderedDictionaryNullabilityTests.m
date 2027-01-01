@@ -13,7 +13,23 @@
 
 #import <XCTest/XCTest.h>
 
-#import "iTermOrderedDictionary.h"
+#import "DebugLogging.h"
+
+NS_ASSUME_NONNULL_BEGIN
+
+// The Swift class iTermOrderedDictionary
+// (sources/DataStructuresAlgorithms/iTermOrderedDictionary.swift). ModernTests
+// cannot import iTerm2SharedARC-Swift.h, so declare what these tests call.
+@interface iTermOrderedDictionary : NSObject
++ (instancetype)byMapping:(nullable NSArray *)array
+                    block:(nullable NSObject * _Nullable (^)(NSUInteger index, id object))block;
++ (instancetype)byMappingEnumerator:(nullable NSEnumerator *)enumerator
+                              block:(nullable NSObject * _Nullable (^)(NSUInteger index, id object))block;
+- (NSArray *)keys;
+- (NSArray *)values;
+@end
+
+NS_ASSUME_NONNULL_END
 
 @interface OrderedDictionaryNullabilityTests : XCTestCase
 @end
@@ -21,7 +37,7 @@
 @implementation OrderedDictionaryNullabilityTests
 
 - (void)testMappingNilIsEmpty {
-    iTermOrderedDictionary<NSString *, NSString *> *dictionary =
+    iTermSwiftErasedGeneric(iTermOrderedDictionary, NSString *, NSString *) *dictionary =
         [iTermOrderedDictionary byMapping:nil block:^NSString *(NSUInteger index, NSString *object) {
             return object;
         }];
@@ -30,7 +46,7 @@
 }
 
 - (void)testMappingNilEnumeratorIsEmpty {
-    iTermOrderedDictionary<NSString *, NSString *> *dictionary =
+    iTermSwiftErasedGeneric(iTermOrderedDictionary, NSString *, NSString *) *dictionary =
         [iTermOrderedDictionary byMappingEnumerator:nil block:^NSString *(NSUInteger index, NSString *object) {
             return object;
         }];

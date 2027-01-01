@@ -32,7 +32,6 @@
 #import "iTermKeyMappings.h"
 #import "iTermKeystroke.h"
 #import "iTermKeystrokeFormatter.h"
-#import "iTermOrderedDictionary.h"
 #import "iTermPreferences.h"
 #import "iTermTuple.h"
 #import "iTerm2SharedARC-Swift.h"
@@ -2767,7 +2766,7 @@ static NSString *iTermStringByReplacingCharactersInSetWithSpace(NSString *string
     return [self stringByPerformingOrderedSubstitutions:[iTermOrderedDictionary withTuples:substitutions]];
 }
 
-- (NSString *)stringByPerformingOrderedSubstitutions:(iTermOrderedDictionary<NSString *, NSString *> *)substitutions {
+- (NSString *)stringByPerformingOrderedSubstitutions:(iTermSwiftErasedGeneric(iTermOrderedDictionary, NSString *, NSString *) *)substitutions {
     return [substitutions.keys reduceWithFirstValue:self block:^NSString *(NSString *accumulator, NSString *key) {
         NSString *replacement = substitutions[key];
         return [accumulator stringByReplacingOccurrencesOfString:key withString:replacement];

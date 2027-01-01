@@ -34,13 +34,22 @@
 
 #import <Cocoa/Cocoa.h>
 
-#import "iTermOrderedDictionary.h"
+// DebugLogging.h declares C functions, which Objective-C++ files that import this header must see
+// with C linkage.
+#if __cplusplus
+extern "C" {
+#endif
+#import "DebugLogging.h"
+#if __cplusplus
+}
+#endif
 #import "iTermTuple.h"
 #import "iTermUnicodeNormalization.h"
 #import "VT100GridTypes.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
+@class iTermOrderedDictionary;
 @class iTermVariableScope;
 @class ScreenCharArray;
 
@@ -447,7 +456,7 @@ extern NSString *const kTagRestrictionOperator;
 - (NSString *)it_escapedForEnv;
 
 // Perform substitutions in order.
-- (NSString *)stringByPerformingOrderedSubstitutions:(iTermOrderedDictionary<NSString *, NSString *> *)substitutions;
+- (NSString *)stringByPerformingOrderedSubstitutions:(iTermSwiftErasedGeneric(iTermOrderedDictionary, NSString *, NSString *) *)substitutions;
 - (NSString *)stringByReplacingCharactersAtIndices:(NSIndexSet *)indexSet
                                withStringFromBlock:(NSString *(^ NS_NOESCAPE)(void))replacement;
 - (BOOL)caseInsensitiveHasPrefix:(NSString *)prefix;

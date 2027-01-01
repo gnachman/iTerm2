@@ -10,7 +10,8 @@
 #import "DebugLogging.h"
 #import "NSArray+iTerm.h"
 #import "iTermGeneration.h"
-#import "iTermOrderedDictionary.h"
+#import "iTermTuple.h"
+#import "iTerm2SharedARC-Swift.h"
 
 @implementation iTermGraphDeltaEncoder
 
@@ -127,12 +128,12 @@
                                   NSNumber *parent,
                                   NSString *path,
                                   BOOL *stop))block {
-    iTermOrderedDictionary<iTermTuple<NSString *, NSString *> *, iTermEncoderGraphRecord *> *beforeDict =
+    iTermSwiftErasedGeneric(iTermOrderedDictionary, iTermTuple<NSString *, NSString *> *, iTermEncoderGraphRecord *) *beforeDict =
     [iTermOrderedDictionary byMapping:preRecord.graphRecords ?: @[] block:^id _Nonnull(NSUInteger index,
                                                                                        iTermEncoderGraphRecord * _Nonnull record) {
         return [iTermTuple tupleWithObject:record.key andObject:record.identifier];
     }];
-    iTermOrderedDictionary<iTermTuple<NSString *, NSString *> *, iTermEncoderGraphRecord *> *afterDict =
+    iTermSwiftErasedGeneric(iTermOrderedDictionary, iTermTuple<NSString *, NSString *> *, iTermEncoderGraphRecord *) *afterDict =
     [iTermOrderedDictionary byMapping:postRecord.graphRecords block:^id _Nonnull(NSUInteger index,
                                                                                 iTermEncoderGraphRecord * _Nonnull record) {
         return [iTermTuple tupleWithObject:record.key andObject:record.identifier];

@@ -36,7 +36,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermLineBlockArray.h"
 #import "iTermMalloc.h"
-#import "iTermOrderedDictionary.h"
 #import "LineBlock.h"
 #import "LineBufferSorting.h"
 #import "NSArray+iTerm.h"
@@ -1997,7 +1996,7 @@ NS_INLINE int TotalNumberOfRawLines(LineBuffer *self) {
     __block BOOL truncated = NO;
     __block NSInteger numLines = 0;
 
-    iTermOrderedDictionary<NSString *, LineBlock *> *index =
+    iTermSwiftErasedGeneric(iTermOrderedDictionary, NSString *, LineBlock *) *index =
     [iTermOrderedDictionary byMappingEnumerator:_lineBlocks.blocks.reverseObjectEnumerator
                                           block:^id _Nonnull(NSUInteger index,
                                                              LineBlock *_Nonnull block) {

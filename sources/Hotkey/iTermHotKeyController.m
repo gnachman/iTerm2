@@ -7,7 +7,6 @@
 #import "iTermApplicationDelegate.h"
 #import "iTermCarbonHotKeyController.h"
 #import "iTermController.h"
-#import "iTermOrderedDictionary.h"
 #import "iTermPreferences.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermProfilePreferences.h"
@@ -167,7 +166,7 @@ NSString *const TERMINAL_ARRANGEMENT_PROFILE_GUID = @"Hotkey Profile GUID";
 }
 
 - (BOOL)createHiddenWindowsByDecoding:(iTermEncoderGraphRecord *)record {
-    iTermOrderedDictionary<NSString *, iTermProfileHotKey *> *index = [self profileHotkeyWindowsIndex];
+    iTermSwiftErasedGeneric(iTermOrderedDictionary, NSString *, iTermProfileHotKey *) *index = [self profileHotkeyWindowsIndex];
     NSMutableArray<NSDictionary *> *restorableStates = [NSMutableArray array];
 
     [record enumerateArrayWithKey:@"windows" block:^(NSString * _Nonnull guid,
@@ -184,7 +183,7 @@ NSString *const TERMINAL_ARRANGEMENT_PROFILE_GUID = @"Hotkey Profile GUID";
     return [self createHiddenWindowsFromRestorableStates:restorableStates] > 0;
 }
 
-- (iTermOrderedDictionary<NSString *, iTermProfileHotKey *> *)profileHotkeyWindowsIndex {
+- (iTermSwiftErasedGeneric(iTermOrderedDictionary, NSString *, iTermProfileHotKey *) *)profileHotkeyWindowsIndex {
     return [iTermOrderedDictionary byMapping:_hotKeys block:^id _Nullable(NSUInteger index, __kindof iTermBaseHotKey *hotkey) {
         iTermProfileHotKey *profileHotKey = [iTermProfileHotKey castFrom:hotkey];
         if (!profileHotKey) {
@@ -195,7 +194,7 @@ NSString *const TERMINAL_ARRANGEMENT_PROFILE_GUID = @"Hotkey Profile GUID";
 }
 
 - (BOOL)encodeGraphWithEncoder:(iTermGraphEncoder *)encoder {
-    iTermOrderedDictionary<NSString *, iTermProfileHotKey *> *index = [self profileHotkeyWindowsIndex];
+    iTermSwiftErasedGeneric(iTermOrderedDictionary, NSString *, iTermProfileHotKey *) *index = [self profileHotkeyWindowsIndex];
     [encoder encodeArrayWithKey:@"windows"
                      generation:iTermGenerationAlwaysEncode
                     identifiers:index.keys

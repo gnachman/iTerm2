@@ -10,7 +10,6 @@
 #import "iTermExpressionEvaluator.h"
 #import "iTermNotificationController.h"
 #import "iTermObject.h"
-#import "iTermOrderedDictionary.h"
 #import "iTermPowerManager.h"
 #import "iTermPreferences.h"
 #import "iTermPresentationController.h"
@@ -4256,7 +4255,7 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
         if (options[PTYTabArrangementOptionsOnlySessionID] != nil) {
             subviews = @[ sessionViewFinder(options[PTYTabArrangementOptionsOnlySessionID]) ];
         }
-        iTermOrderedDictionary<NSString *, __kindof NSView *> *index =
+        iTermSwiftErasedGeneric(iTermOrderedDictionary, NSString *, __kindof NSView *) *index =
         [iTermOrderedDictionary byMapping:subviews
                                     block:^id _Nonnull(NSUInteger i, __kindof NSView *_Nonnull view) {
             if ([view isKindOfClass:[PTYSplitView class]]) {
@@ -4957,7 +4956,7 @@ static void SetAgainstGrainDim(BOOL isVertical, NSSize *dest, CGFloat value) {
             encoder[key] = obj;
         }];
 
-        iTermOrderedDictionary<NSString *, NSDictionary *> *index =
+        iTermSwiftErasedGeneric(iTermOrderedDictionary, NSString *, NSDictionary *) *index =
         [iTermOrderedDictionary byMapping:node[SUBVIEWS]
                                     block:^id _Nonnull(NSUInteger i,
                                                        NSDictionary * _Nonnull subnode) {

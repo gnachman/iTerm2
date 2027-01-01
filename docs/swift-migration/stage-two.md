@@ -63,6 +63,10 @@ backquotes.
   (`sources/DataStructuresAlgorithms/iTermChangeTrackingDictionary.swift`)
 - `iTermBijection<Left, Right>`
   (`sources/DataStructuresAlgorithms/iTermBijection.swift`)
+- `iTermOrderedDictionary<KeyType, ObjectType>`
+  (`sources/DataStructuresAlgorithms/iTermOrderedDictionary.swift`). Once no
+  Objective-C uses it, its users hold the generic Swift
+  `OrderedDictionary<Key, Value>` in the same file instead.
 - `iTermUntypedLRUDictionary<KeyType, ValueType>`
   (`sources/DataStructuresAlgorithms/LRUDictionary.swift`). Once no
   Objective-C uses it, its users hold the generic Swift
