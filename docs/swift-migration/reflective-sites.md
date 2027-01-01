@@ -1783,7 +1783,7 @@ receiver is that class.
 | class | `XCTestCase` | 1 | class in database | AppKit/iTermApplicationDelegate.m in -[iTermApplicationDelegate awakeFromNib] NSClassFromString |
 | class | `_NSThemeZoomWidgetCell` | 1 | not in database (SDK or private) | Categories/NSObject+iTerm.m in +[NSObject(iTerm) load] NSClassFromString |
 | key | `Log Smart Selection Debug Info` | 1 | no getter in database (SDK or dictionary key) | Settings/SmartSelectionController.m in +[SmartSelectionController logDebugInfo] valueForKey: |
-| key | `developerExtrasEnabled` | 2 | no getter in database (SDK or dictionary key) | Infrastructure/Views/iTermWebViewWrapperViewController.m in -[iTermWebViewFactory webViewWithDelegate:] setValue:forKey:; Toolbelt/ToolWebView.m in -[ToolWebView initWithFrame:URL:identifier:] setValue:forKey: |
+| key | `developerExtrasEnabled` | 2 | no getter in database (SDK or dictionary key) | Infrastructure/Views/iTermWebViewWrapperViewController.m in -[iTermWebViewFactory webViewWithDelegate:] setValue:forKey:; Toolbelt/ToolWebView.swift in ToolWebView.init(frame:url:identifier:) setValue:forKey: |
 | key | `enabled` | 2 | getter in database | Toolbelt/ToolProfiles.m in -[ToolProfiles initWithFrame:] bind:toObject:withKeyPath:options:; Toolbelt/ToolProfiles.m in -[ToolProfiles initWithFrame:] bind:toObject:withKeyPath:options: |
 | key | `position` | 1 | getter in database | StatusBar/Components/iTermStatusBarSparklinesComponent.m in -[iTermStatusBarTimeSeriesLayer animationToMoveLayer:positionXBy:] valueForKey: |
 | key | `title` | 1 | getter in database | ThirdParty/PSMTabBarControl/source/PSMTabBarControl.m in -[PSMTabBarControl bindPropertiesForCell:andTabViewItem:] bind:toObject:withKeyPath:options: |

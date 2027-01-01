@@ -969,7 +969,6 @@
 		53AA764B237E35A50094D75A /* OpenQuicklyActionIcon.png in Resources */ = {isa = PBXBuildFile; fileRef = 53AA7645237E35A40094D75A /* OpenQuicklyActionIcon.png */; };
 		53AFFC8E1DD2A04100E6CEC6 /* iTermLSOF.m in Sources */ = {isa = PBXBuildFile; fileRef = 53AFFC8B1DD2A03800E6CEC6 /* iTermLSOF.m */; };
 		53AFFC8F1DD2A04600E6CEC6 /* iTermLSOF.h in Headers */ = {isa = PBXBuildFile; fileRef = 53AFFC8A1DD2A03800E6CEC6 /* iTermLSOF.h */; };
-		53AFFC921DD38F1500E6CEC6 /* ToolWebView.h in Headers */ = {isa = PBXBuildFile; fileRef = 53AFFC901DD38F1500E6CEC6 /* ToolWebView.h */; };
 		53B57BB186676B877DE205A6 /* iTermProgramStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9453AA959137BDC033498F2 /* iTermProgramStatus.swift */; };
 		53B93DE121F25E79001EC59C /* iterm2_git_wrapper.sh in Resources */ = {isa = PBXBuildFile; fileRef = 53B93DE021F25E79001EC59C /* iterm2_git_wrapper.sh */; };
 		53B93DE321F25E79001EC59C /* iterm2_git_wrapper.sh in Resources */ = {isa = PBXBuildFile; fileRef = 53B93DE021F25E79001EC59C /* iterm2_git_wrapper.sh */; };
@@ -2932,7 +2931,7 @@
 		71DFFC4B318367BC12512ADF /* iTermAdvancedGPUSettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F01BAC64F0E5C7D10CCAF40 /* iTermAdvancedGPUSettingsViewController.swift */; };
 		A6971F3520D8D3CB0075CFD4 /* iTermAdvancedGPUSettingsWindowController.xib in Resources */ = {isa = PBXBuildFile; fileRef = A6971F3220D8D3C30075CFD4 /* iTermAdvancedGPUSettingsWindowController.xib */; };
 		A6971F3720D8D3CE0075CFD4 /* iTermAdvancedGPUSettingsWindowController.xib in Resources */ = {isa = PBXBuildFile; fileRef = A6971F3220D8D3C30075CFD4 /* iTermAdvancedGPUSettingsWindowController.xib */; };
-		A6971F3820DA295A0075CFD4 /* ToolWebView.m in Sources */ = {isa = PBXBuildFile; fileRef = 53AFFC911DD38F1500E6CEC6 /* ToolWebView.m */; };
+		67EDE81831C51BEF60F94E14 /* ToolWebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57E27BAFC6155FDAF4140F0D /* ToolWebView.swift */; };
 		A6976AEE2F47EFD3002875A1 /* SerpApi.png in Resources */ = {isa = PBXBuildFile; fileRef = A6976AED2F47EFD3002875A1 /* SerpApi.png */; };
 		A6976AF02F47EFD3002875A1 /* SerpApi.png in Resources */ = {isa = PBXBuildFile; fileRef = A6976AED2F47EFD3002875A1 /* SerpApi.png */; };
 		A697CD712D973E3B0031583F /* iTermApplicationDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A697CD702D973E370031583F /* iTermApplicationDelegate.swift */; };
@@ -6037,8 +6036,7 @@
 		53AF77FC23773CAC7517C317 /* SIGCHLDObserver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SIGCHLDObserver.swift; sourceTree = "<group>"; };
 		53AFFC8A1DD2A03800E6CEC6 /* iTermLSOF.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermLSOF.h; sourceTree = "<group>"; };
 		53AFFC8B1DD2A03800E6CEC6 /* iTermLSOF.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = iTermLSOF.m; sourceTree = "<group>"; };
-		53AFFC901DD38F1500E6CEC6 /* ToolWebView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ToolWebView.h; sourceTree = "<group>"; };
-		53AFFC911DD38F1500E6CEC6 /* ToolWebView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ToolWebView.m; sourceTree = "<group>"; };
+		57E27BAFC6155FDAF4140F0D /* ToolWebView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ToolWebView.swift; sourceTree = "<group>"; };
 		53B83512DF1308C20ECB48CC /* JobsPanelController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JobsPanelController.swift; sourceTree = "<group>"; };
 		53B93DE021F25E79001EC59C /* iterm2_git_wrapper.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = iterm2_git_wrapper.sh; path = sources/iterm2_git_wrapper.sh; sourceTree = "<group>"; };
 		53B93DFA21F640B0001EC59C /* iTermBadgeConfigurationWindowController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermBadgeConfigurationWindowController.h; sourceTree = "<group>"; };
@@ -12488,7 +12486,6 @@
 				1D49834E1912FC0B002E942D /* ToolDirectoriesView.h */,
 				1D67AAA714284BF300D5DA4E /* ToolNotes.h */,
 				1DE8DDAB1415648600F83147 /* ToolPasteHistory.h */,
-				53AFFC901DD38F1500E6CEC6 /* ToolWebView.h */,
 				A618FFC02243E91900B8FD88 /* iTermToolActions.m */,
 				47A54B701CBA8B89EBAC1EF0 /* iTermToolbeltSplitView.swift */,
 				1DE8DC881415513A00F83147 /* iTermToolbeltView.m */,
@@ -12500,7 +12497,7 @@
 				1D67AAA814284BF300D5DA4E /* ToolNotes.m */,
 				1DE8DDAC1415648600F83147 /* ToolPasteHistory.m */,
 				8D8E4E75039D741BCB3EED7C /* ToolProfiles.swift */,
-				53AFFC911DD38F1500E6CEC6 /* ToolWebView.m */,
+				57E27BAFC6155FDAF4140F0D /* ToolWebView.swift */,
 				A6E702DE2F8327F2001349AE /* iTermSwiftyStringTextField.swift */,
 				7AB44D00ABCD3E5DC090E2D2 /* StatusPrioritySettings.swift */,
 				A6FEFC7A2B1FA23400D98EB9 /* ToolCodecierge.swift */,
@@ -16767,7 +16764,6 @@
 				A6CEC1171DCE8146009F4FD2 /* GPBBootstrap.h in Headers */,
 				A6C1207A1E39C3A4004021BB /* iTermBuriedSessions.h in Headers */,
 				A62C3B291BCC24AB00B5629D /* iTermHostRecordMO.h in Headers */,
-				53AFFC921DD38F1500E6CEC6 /* ToolWebView.h in Headers */,
 				A6CEC1301DCE8146009F4FD2 /* GPBWireFormat.h in Headers */,
 				A6CEC11E1DCE8146009F4FD2 /* GPBDictionary_PackagePrivate.h in Headers */,
 				A6CEC1161DCE8146009F4FD2 /* GPBArray.h in Headers */,
@@ -19171,7 +19167,7 @@
 				A67875DB21D80363005AB938 /* iTermKeyboardHandler.m in Sources */,
 				A6A802E6226B8C8400BC70DC /* PTYTask.m in Sources */,
 				A6BF035121E176C30097DA86 /* iTermVariableScope.m in Sources */,
-				A6971F3820DA295A0075CFD4 /* ToolWebView.m in Sources */,
+				67EDE81831C51BEF60F94E14 /* ToolWebView.swift in Sources */,
 				A605A1D52EB17D840072ED7E /* iTermSetting.swift in Sources */,
 				A619DC3E2CD55F83004B8996 /* PTYFontInfo.m in Sources */,
 				A6EC937D24E856F100EEADEF /* iTermAnnouncementView.m in Sources */,
