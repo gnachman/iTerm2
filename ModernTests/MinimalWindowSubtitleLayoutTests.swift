@@ -53,7 +53,7 @@ final class MinimalWindowSubtitleLayoutTests: XCTestCase {
         return terminal
     }
 
-    // iTermFakeWindowTitleLabel is not visible to Swift, so find it by class name.
+    // Find the title label by its runtime class name.
     private func titleLabel(in terminal: PseudoTerminal) -> NSTextField? {
         return terminal.window?.contentView?.subviews.first {
             NSStringFromClass(type(of: $0)) == "iTermFakeWindowTitleLabel"

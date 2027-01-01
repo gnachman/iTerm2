@@ -2281,8 +2281,7 @@
 		A64C56A82FE323E4003EA5FE /* Onboarding-Orchestration.png in Resources */ = {isa = PBXBuildFile; fileRef = A64C56A62FE323E4003EA5FE /* Onboarding-Orchestration.png */; };
 		A64C56AC2FE323F7003EA5FE /* Onboarding-Screenshot.png in Resources */ = {isa = PBXBuildFile; fileRef = A64C56AA2FE323F7003EA5FE /* Onboarding-Screenshot.png */; };
 		A64C56AD2FE323F7003EA5FE /* Onboarding-Screenshot.png in Resources */ = {isa = PBXBuildFile; fileRef = A64C56AA2FE323F7003EA5FE /* Onboarding-Screenshot.png */; };
-		A64DE9AA237A8555002E390C /* iTermFakeWindowTitleLabel.h in Headers */ = {isa = PBXBuildFile; fileRef = A64DE9A8237A8555002E390C /* iTermFakeWindowTitleLabel.h */; };
-		A64DE9AB237A8555002E390C /* iTermFakeWindowTitleLabel.m in Sources */ = {isa = PBXBuildFile; fileRef = A64DE9A9237A8555002E390C /* iTermFakeWindowTitleLabel.m */; };
+		9D6D5C1DEAAAE3AC0841E3D8 /* iTermFakeWindowTitleLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CEDFF228CF9C47659E14B72 /* iTermFakeWindowTitleLabel.swift */; };
 		A64F32142B853CEE008EFDC9 /* dice.png in Resources */ = {isa = PBXBuildFile; fileRef = A64F32132B853CED008EFDC9 /* dice.png */; };
 		A64F32162B853CEE008EFDC9 /* dice.png in Resources */ = {isa = PBXBuildFile; fileRef = A64F32132B853CED008EFDC9 /* dice.png */; };
 		A64FCD53238DDFEE001D8199 /* iTermTTYState.c in Sources */ = {isa = PBXBuildFile; fileRef = A6E74ADE2383AA1D0089004A /* iTermTTYState.c */; };
@@ -7203,8 +7202,7 @@
 		A64C569E2FE3211C003EA5FE /* Onboarding-ClaudeCode.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "Onboarding-ClaudeCode.png"; path = "images/Onboarding/Onboarding-ClaudeCode.png"; sourceTree = "<group>"; };
 		A64C56A62FE323E4003EA5FE /* Onboarding-Orchestration.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "Onboarding-Orchestration.png"; path = "images/Onboarding/Onboarding-Orchestration.png"; sourceTree = "<group>"; };
 		A64C56AA2FE323F7003EA5FE /* Onboarding-Screenshot.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "Onboarding-Screenshot.png"; path = "images/Onboarding/Onboarding-Screenshot.png"; sourceTree = "<group>"; };
-		A64DE9A8237A8555002E390C /* iTermFakeWindowTitleLabel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermFakeWindowTitleLabel.h; sourceTree = "<group>"; };
-		A64DE9A9237A8555002E390C /* iTermFakeWindowTitleLabel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermFakeWindowTitleLabel.m; sourceTree = "<group>"; };
+		5CEDFF228CF9C47659E14B72 /* iTermFakeWindowTitleLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermFakeWindowTitleLabel.swift; sourceTree = "<group>"; };
 		A64F32132B853CED008EFDC9 /* dice.png */ = {isa = PBXFileReference; lastKnownFileType = image.jpeg; name = dice.png; path = images/dice.png; sourceTree = "<group>"; };
 		A64FCD56238DE785001D8199 /* iTermFileDescriptorServerShared.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermFileDescriptorServerShared.h; sourceTree = "<group>"; };
 		A64FCD57238DE785001D8199 /* iTermFileDescriptorServerShared.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = iTermFileDescriptorServerShared.c; sourceTree = "<group>"; };
@@ -13647,8 +13645,7 @@
 				6EFD41B9F2C6F53723CDF88B /* iTermArrangementKeys.h */,
 				14958B4B7A4D050C71E66517 /* iTermBackgroundColorView.swift */,
 				E6CB27B6647329ACD05CE222 /* iTermCompactProxyIconView.swift */,
-				A64DE9A8237A8555002E390C /* iTermFakeWindowTitleLabel.h */,
-				A64DE9A9237A8555002E390C /* iTermFakeWindowTitleLabel.m */,
+				5CEDFF228CF9C47659E14B72 /* iTermFakeWindowTitleLabel.swift */,
 				A68A30BF186D0DC1007F550F /* iTermFindCursorView.h */,
 				A68A30C0186D0DC1007F550F /* iTermFindCursorView.m */,
 				9116EFA384B3B4D9A6AEEE20 /* iTermFlexibleView.swift */,
@@ -16557,7 +16554,6 @@
 				A6EB2043223EC54E00E928C3 /* ini.h in Headers */,
 				A61A85A124F1A70500B03880 /* iTermGlobalSearchWindowController.h in Headers */,
 				A68AC8F31F05C0860023A216 /* NSBundle+iTerm.h in Headers */,
-				A64DE9AA237A8555002E390C /* iTermFakeWindowTitleLabel.h in Headers */,
 				A62A77B62F9879A1007CAA0B /* iTermAboutWindowController.h in Headers */,
 				A62A77B72F9879A1007CAA0B /* iTermAboutWindow.h in Headers */,
 				A69C9332212108BC00531438 /* iTermStatusBarComposerComponent.h in Headers */,
@@ -19392,7 +19388,7 @@
 				A6069F282DF3ABEB00EE6CC7 /* O1OpenAI.swift in Sources */,
 				A6EB642D2D5BC23200481D33 /* ChatListModel.swift in Sources */,
 				A6CC2C7E2E45BE9900F8D620 /* iTermToolbeltView.m in Sources */,
-				A64DE9AB237A8555002E390C /* iTermFakeWindowTitleLabel.m in Sources */,
+				9D6D5C1DEAAAE3AC0841E3D8 /* iTermFakeWindowTitleLabel.swift in Sources */,
 				A665C1D1243A606C00F623F0 /* iTermRequestCookieCommand.m in Sources */,
 				0A401B04AE97226FAC4CE044 /* iTermFindPasteboard.swift in Sources */,
 				A612E5CE2DAD968F0014F159 /* ChannelJobManager.swift in Sources */,
