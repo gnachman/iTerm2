@@ -210,8 +210,8 @@ final class iTermPromptOnCloseReasonTests: XCTestCase {
         XCTAssertEqual(c.message, "• Tab #3 is pinned.\n• Tab #1 is pinned.\n• Tab #2 is pinned.")
     }
 
-    // Only a message equal to the one just before it is dropped.
-    func testCompoundDropsOnlyAdjacentDuplicates() {
+    // A message that was already shown is dropped, even when other messages came between the two.
+    func testCompoundDropsEveryRepeatedMessage() {
         let c = compound()
         c.add(always("X"))
         c.add(always("X"))
@@ -220,7 +220,24 @@ final class iTermPromptOnCloseReasonTests: XCTestCase {
         XCTAssertEqual(c.message,
                        ["• The profile “X” always requires confirmation.",
                         "• The profile “Y” always requires confirmation.",
-                        "• The profile “X” always requires confirmation.",
+                        footer].joined(separator: "\n"))
+    }
+
+    // Sessions of one profile running vim, make and vim give the vim line once. The dropped repeat
+    // leaves the run of job reasons whole, so that run still has one footer, and the footer after
+    // the always-prompt reason that follows still ends the message.
+    func testCompoundShowsRepeatedJobOnceAndKeepsFooters() {
+        let c = compound()
+        c.add(blocked(["vim"]))
+        c.add(always("P"))
+        c.add(blocked(["make"]))
+        c.add(blocked(["vim"]))
+        XCTAssertEqual(c.message,
+                       ["• A session with profile “Default” is running vim.",
+                        "• A session with profile “Default” is running make.",
+                        footer,
+                        "",
+                        "• The profile “P” always requires confirmation.",
                         footer].joined(separator: "\n"))
     }
 

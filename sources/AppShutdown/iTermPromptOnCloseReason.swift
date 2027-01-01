@@ -142,8 +142,8 @@ final class iTermPromptOnCloseCompoundReason: iTermPromptOnCloseReason {
     }
 
     /// One line per reason, each starting with a bullet, ordered by priority, lowest first. A reason
-    /// whose message is the same as the one before it is left out. After each run of reasons of
-    /// one class comes that class's footer, if it has one, and between such a footer and the next
+    /// whose message was already shown is left out. After each run of the remaining reasons of one
+    /// class comes that class's footer, if it has one, and between such a footer and the next
     /// reason an empty line.
     override var message: String {
         it_betaAssert(Thread.isMainThread, "A compound prompt-on-close reason is read only on the main thread")
@@ -152,16 +152,14 @@ final class iTermPromptOnCloseCompoundReason: iTermPromptOnCloseReason {
         let sorted = children.sorted { Self.sortKey($0) < Self.sortKey($1) }
 
         var unique = [(reasonClass: iTermPromptOnCloseReason.Type, message: String)]()
-        var previousMessage: String?
+        // Messages are compared by their UTF-16 code units, so a precomposed and a decomposed
+        // spelling of the same name are different messages. Swift's == would find them equal.
+        var shownMessages = Set<[UInt16]>()
         for reason in sorted {
             let message = reason.message
-            // Compared by UTF-16 code units, so a precomposed and a decomposed spelling of the
-            // same name are different messages. Swift's == would find them equal.
-            let repeatsPrevious = previousMessage.map { $0.utf16.elementsEqual(message.utf16) } ?? false
-            if !repeatsPrevious {
+            if shownMessages.insert(Array(message.utf16)).inserted {
                 unique.append((type(of: reason), message))
             }
-            previousMessage = message
         }
 
         var previousClass = unique.first?.reasonClass

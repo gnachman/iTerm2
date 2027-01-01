@@ -404,3 +404,8 @@ Bug Fixes:
   accepted broadcast domains that shared a
   session, putting that session in only one of
   them, instead of raising an error. Fixed.
+- The confirmation shown before quitting or
+  closing a window could list the same reason
+  twice, for example when three tabs of one
+  profile were running vim, make and vim.
+  Fixed.
