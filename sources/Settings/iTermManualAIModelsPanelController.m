@@ -95,6 +95,16 @@ static NSString *const kAIManualModelsEndpointColumn = @"endpoint";
 // model presets use their index (0..n-1), and provider presets (OpenAI-compatible
 // gateways) use their index plus this base so the two lists never collide.
 static const NSInteger kAIProviderPresetTagBase = 100000;
+// The Save/Cancel/Test row at the bottom of the model editor, which stays put
+// while the form above it scrolls.
+static const CGFloat kAIModelEditorButtonRowHeight = 56;
+// The tallest the model editor gets; its form scrolls past that (issue 13333).
+// It has to fit on the shortest screen macOS 13 runs on: a 12” MacBook at its
+// default 1280×800. Take away the menu bar (24, or 37 beside a notch, though
+// notched screens are much taller), a default-size Dock (about 75), and the
+// Settings window's title bar and toolbar the sheet hangs from (about 80), and
+// about 620 remain. The Dock can be made bigger, so leave some room.
+static const CGFloat kAIModelEditorMaximumHeight = 560;
 
 typedef NS_ENUM(NSInteger, iTermManualAIModelManagerResponse) {
     iTermManualAIModelManagerResponseAdd = 1001,
@@ -527,6 +537,10 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
 
 @implementation iTermManualAIModelEditorController {
     NSWindow *_window;
+    // Holds every control but the button row, inside _formScrollView, which
+    // scrolls when the sheet is shorter than the form (issue 13333).
+    NSView *_formView;
+    iTermWidthTrackingScrollView *_formScrollView;
     NSDictionary *_base;
     BOOL _isEditing;
     NSPopUpButton *_presetPopup;
@@ -614,6 +628,25 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
     return _window;
 }
 
+// Makes the sheet no taller than maxHeight, letting the form scroll to make up
+// the difference. Doesn't grow it past the height the form needs.
+// -buildWindowWithAPIKeyHintStrings: limits it to kAIModelEditorMaximumHeight.
+- (void)limitHeightTo:(CGFloat)maxHeight {
+    const CGFloat neededHeight = NSHeight(_formView.frame) + kAIModelEditorButtonRowHeight;
+    // Keep a few rows of the form visible, even on an absurdly short screen.
+    const CGFloat minimumHeight = kAIModelEditorButtonRowHeight + 150;
+    const CGFloat height = MIN(neededHeight, MAX(minimumHeight, floor(maxHeight)));
+    // The sheet keeps its width. A legacy scroller, shown when the form has to
+    // scroll, fits in the form's 20-point right margin, and the scroll view
+    // narrows the form to match.
+    [_window setContentSize:NSMakeSize(NSWidth(_window.contentView.bounds), height)];
+    NSClipView *clipView = _formScrollView.contentView;
+    // Show the top of the form. A document view that isn't flipped starts out
+    // scrolled to its bottom.
+    [clipView scrollToPoint:NSMakePoint(0, MAX(0, NSHeight(_formView.frame) - NSHeight(clipView.bounds)))];
+    [_formScrollView reflectScrolledClipView:clipView];
+}
+
 // A checkbox for a per-model quirk the config could not previously express. Its
 // initial state matches the runtime fallback in LLMMetadata.manualModel: a
 // stored value wins; when absent it uses catalogValue (the same-named built-in's
@@ -697,7 +730,14 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
         [_window setContentSize:NSMakeSize(oldWidth + extra, NSHeight(content.bounds))];
         content.autoresizesSubviews = autoresizes;
 
-        for (NSView *view in content.subviews) {
+        // The scroll view widens the form to match.
+        NSRect formScrollFrame = _formScrollView.frame;
+        formScrollFrame.size.width = NSWidth(content.bounds);
+        _formScrollView.frame = formScrollFrame;
+        for (NSView *view in [content.subviews arrayByAddingObjectsFromArray:_formView.subviews]) {
+            if (view == _formScrollView) {
+                continue;
+            }
             NSRect frame = view.frame;
             if ([_columnLabels containsObject:(NSTextField *)view]) {
                 frame.size.width += labelExtra;
@@ -765,13 +805,15 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
     // in this language needs (QA finding F-140).
     const CGFloat hintHeight = [iTermManualAIModelEditorController apiKeyHintHeightForStrings:apiKeyHintStrings
                                                                                         width:fieldWidth];
-    // Height must clear the fixed button row (Save/Cancel/Test) at y=16..46: the
-    // content flows downward from height-66 and the custom-headers add/remove
-    // control lands at height-708 (with a two-line hint), so the window has to
-    // be tall enough to keep that (and the headers table above it) above the
-    // buttons with a small gap. The 14 over the old 756 is the second line the
-    // API-key hint uses, the 30 after that is the API key row, and a hint
-    // taller than two lines grows the window by the difference.
+    // The height the whole form needs without scrolling. The form sits above
+    // the fixed button row (Save/Cancel/Test, kAIModelEditorButtonRowHeight
+    // tall) and flows downward from 66 below its top; the custom-headers
+    // add/remove control lands 708 below the window's top (with a two-line
+    // hint), so this keeps that (and the headers table above it) inside the
+    // form. The 14 over the old 756 is the second line the API-key hint uses,
+    // the 30 after that is the API key row, and a hint taller than two lines
+    // grows the window by the difference. The sheet is then capped at
+    // kAIModelEditorMaximumHeight and the form scrolls; see -limitHeightTo:.
     const CGFloat height = 800 + (hintHeight - 30);
 
     _window = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
@@ -779,14 +821,22 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
                                             backing:NSBackingStoreBuffered
                                               defer:NO];
     _window.title = _isEditing ? NSLocalizedStringWithDefaultValue(@"AIModelEditor.EditTitle", nil, [NSBundle mainBundle], @"Edit Manual AI Model", @"Window title when editing a manual AI model") : NSLocalizedStringWithDefaultValue(@"AIModelEditor.AddTitle", nil, [NSBundle mainBundle], @"Add Manual AI Model", @"Window title when adding a manual AI model");
-    NSView *content = _window.contentView;
+    NSView *windowContent = _window.contentView;
+
+    // Everything but the Save/Cancel/Test row goes in a scrolling form, so a
+    // screen too short for the whole sheet (like a 13” laptop at its default
+    // 1440×900 with the Dock showing, issue 13333) can still reach every field
+    // and the buttons stay on screen. See kAIModelEditorMaximumHeight.
+    const CGFloat formHeight = height - kAIModelEditorButtonRowHeight;
+    _formView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, formHeight)];
+    NSView *content = _formView;
 
     NSTextField *title = [NSTextField labelWithString:_window.title];
     title.font = [NSFont boldSystemFontOfSize:NSFont.systemFontSize];
-    title.frame = NSMakeRect(margin, height - 34, width - 2 * margin, 20);
+    title.frame = NSMakeRect(margin, formHeight - 34, width - 2 * margin, 20);
     [content addSubview:title];
 
-    __block CGFloat y = height - 66;
+    __block CGFloat y = formHeight - 66;
     NSMutableArray<NSTextField *> *columnLabels = [NSMutableArray array];
     void (^addLabel)(NSString *) = ^(NSString *labelTitle) {
         NSTextField *label = [NSTextField labelWithString:labelTitle];
@@ -1062,6 +1112,9 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
     NSScrollView *headersScroll =
         [[NSScrollView alloc] initWithFrame:NSMakeRect(fieldX, y - headersTableHeight, fieldWidth, headersTableHeight)];
     headersScroll.hasVerticalScroller = YES;
+    // Hand a scroll that starts over the table on to the form around it
+    // instead of rubber-banding, now that the form itself scrolls.
+    headersScroll.verticalScrollElasticity = NSScrollElasticityNone;
     headersScroll.borderType = NSBezelBorder;
     _headersTable = [[NSTableView alloc] initWithFrame:headersScroll.bounds];
     _headersTable.usesAlternatingRowBackgroundColors = YES;
@@ -1099,7 +1152,7 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
     save.bezelStyle = NSBezelStyleRounded;
     save.keyEquivalent = @"\r";
     save.frame = NSMakeRect(width - margin - 100, 16, 100, 30);
-    [content addSubview:save];
+    [windowContent addSubview:save];
 
     NSButton *cancel = [NSButton buttonWithTitle:iTermLocalizedCancel()
                                           target:self
@@ -1107,7 +1160,7 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
     cancel.bezelStyle = NSBezelStyleRounded;
     cancel.keyEquivalent = @"\033";
     cancel.frame = NSMakeRect(width - margin - 100 - 8 - 100, 16, 100, 30);
-    [content addSubview:cancel];
+    [windowContent addSubview:cancel];
 
     // Sends a live probe with the current form values so the user can confirm the
     // endpoint and API key work before saving. Sits on the far left of the button
@@ -1117,7 +1170,7 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
                                      action:@selector(testClicked:)];
     _testButton.bezelStyle = NSBezelStyleRounded;
     _testButton.frame = NSMakeRect(margin, 16, 150, 30);
-    [content addSubview:_testButton];
+    [windowContent addSubview:_testButton];
 
     // Spinner just to the right of the Test button so a slow endpoint (a cold
     // local Ollama can take tens of seconds) visibly reads as in-progress rather
@@ -1133,7 +1186,18 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
     spinnerFrame.origin.x = margin + 150 + 8;
     spinnerFrame.origin.y = testButtonMidY - spinnerFrame.size.height / 2.0;
     _testSpinner.frame = spinnerFrame;
-    [content addSubview:_testSpinner];
+    [windowContent addSubview:_testSpinner];
+
+    _formScrollView =
+        [[iTermWidthTrackingScrollView alloc] initWithFrame:NSMakeRect(0, kAIModelEditorButtonRowHeight,
+                                                                       width, formHeight)];
+    _formScrollView.hasVerticalScroller = YES;
+    _formScrollView.autohidesScrollers = YES;
+    _formScrollView.drawsBackground = NO;
+    _formScrollView.borderType = NSNoBorder;
+    _formScrollView.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+    _formScrollView.documentView = _formView;
+    [windowContent addSubview:_formScrollView];
 
     _window.initialFirstResponder = _nameField;
     _window.defaultButtonCell = save.cell;
@@ -1151,6 +1215,7 @@ static NSString *iTermManualAIModelEditorFetchingTitle(void) {
     _rightAnchoredButtons = @[ save, cancel, _fetchModelsButton ];
     _fieldX = fieldX;
     [self layoutForTranslations];
+    [self limitHeightTo:kAIModelEditorMaximumHeight];
 
     [self updateEditorAPIKeyHint];
     [self updateDynamicModelsEditorState];

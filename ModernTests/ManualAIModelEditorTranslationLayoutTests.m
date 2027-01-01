@@ -87,12 +87,21 @@
     return [[editorClass alloc] initWithConfiguration:configuration isEditing:YES];
 }
 
+// The controls in the window's content view (the button row) and in the
+// scrolling form above it. Both share x coordinates: the form starts at the
+// window's left edge.
+- (NSArray<NSView *> *)controlsOf:(id<ManualAIModelEditorTranslationLayoutForTesting>)editor {
+    NSView *form = [(NSObject *)editor valueForKey:@"formView"];
+    XCTAssertNotNil(form);
+    return [editor.window.contentView.subviews arrayByAddingObjectsFromArray:form.subviews ?: @[]];
+}
+
 // The labels, checkboxes and buttons whose titles the test knows, keyed by
 // the view.
-- (NSMapTable<NSControl *, NSString *> *)titledControlsOf:(NSView *)content {
+- (NSMapTable<NSControl *, NSString *> *)titledControlsOf:(NSArray<NSView *> *)views {
     NSMapTable *result = [NSMapTable strongToStrongObjectsMapTable];
     NSDictionary *keys = [ManualAIModelEditorTranslationLayoutTests keysByEnglishTitle];
-    for (NSView *view in content.subviews) {
+    for (NSView *view in views) {
         NSString *title = nil;
         if ([view isKindOfClass:NSTextField.class]) {
             title = [(NSTextField *)view stringValue];
@@ -122,8 +131,12 @@
         // every editor and slow the next one down.
         NSDictionary<NSString *, NSString *> *strings = [self stringsForLanguage:language];
         id<ManualAIModelEditorTranslationLayoutForTesting> editor = [self newEditor];
+        // With scroll bars always showing, the form has the least room. The
+        // other tests cover overlay scrollers.
+        NSScrollView *legacyScrollView = [(NSObject *)editor valueForKey:@"formScrollView"];
+        legacyScrollView.scrollerStyle = NSScrollerStyleLegacy;
         NSView *content = editor.window.contentView;
-        NSMapTable<NSControl *, NSString *> *controls = [self titledControlsOf:content];
+        NSMapTable<NSControl *, NSString *> *controls = [self titledControlsOf:[self controlsOf:editor]];
         for (NSControl *control in controls) {
             NSString *translation = strings[[controls objectForKey:control]];
             XCTAssertNotNil(translation, @"%@ %@", language, [controls objectForKey:control]);
@@ -151,9 +164,18 @@
                                          @"%@: %@ runs into the fields", language, control.stringValue);
             }
         }
+        NSView *form = [(NSObject *)editor valueForKey:@"formView"];
+        NSScrollView *formScrollView = [(NSObject *)editor valueForKey:@"formScrollView"];
+        XCTAssertEqual(NSWidth(form.frame), NSWidth(formScrollView.contentView.bounds),
+                       @"%@: the form doesn't fill its scroll view", language);
         for (NSView *view in content.subviews) {
             XCTAssertLessThanOrEqual(NSMaxX(view.frame), NSWidth(content.bounds),
                                      @"%@: %@ runs off the window", language, view);
+        }
+        // Not under the scroller, either, when scroll bars always show.
+        for (NSView *view in form.subviews) {
+            XCTAssertLessThanOrEqual(NSMaxX(view.frame), NSWidth(formScrollView.contentView.bounds),
+                                     @"%@: %@ runs off the form", language, view);
         }
         XCTAssertGreaterThanOrEqual(NSMinX(spinner.frame), NSMaxX(testButton.frame), @"%@", language);
         for (NSView *view in content.subviews) {

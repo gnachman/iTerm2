@@ -22,6 +22,7 @@
                             isEditing:(BOOL)isEditing
                     apiKeyHintStrings:(NSArray<NSString *> *)apiKeyHintStrings;
 @property(nonatomic, readonly) NSWindow *window;
+- (void)limitHeightTo:(CGFloat)maxHeight;
 @end
 
 @interface ManualAIModelEditorKeyHintLayoutTests : XCTestCase
@@ -150,20 +151,26 @@
     XCTAssertLessThanOrEqual(NSMaxY(label.frame), NSMinY(credentialPopup.frame),
                              @"%@: the hint overlaps the API key row", language);
 
-    // The last control in the form (the custom headers +/- control) stays
-    // above the Save/Cancel/Test row, whose top is at 46.
-    NSView *content = editor.window.contentView;
+    // The last control in the form (the custom headers +/- control) is
+    // inside the form, and the form stays above the Save/Cancel/Test row,
+    // whose top is at 46.
+    NSView *form = [(NSObject *)editor valueForKey:@"formView"];
+    NSScrollView *formScrollView = [(NSObject *)editor valueForKey:@"formScrollView"];
+    XCTAssertEqual(formScrollView.documentView, form);
+    NSButton *testButton = [(NSObject *)editor valueForKey:@"testButton"];
+    XCTAssertGreaterThanOrEqual(NSMinY(formScrollView.frame), NSMaxY(testButton.frame),
+                                @"%@: the form runs into the buttons", language);
     NSSegmentedControl *addRemove = nil;
-    for (NSView *view in content.subviews) {
+    for (NSView *view in form.subviews) {
         if ([view isKindOfClass:NSSegmentedControl.class]) {
             addRemove = (NSSegmentedControl *)view;
         }
     }
     XCTAssertNotNil(addRemove);
-    XCTAssertGreaterThanOrEqual(NSMinY(addRemove.frame), 46, @"%@: the form runs into the buttons", language);
-    for (NSView *view in content.subviews) {
-        XCTAssertLessThanOrEqual(NSMaxY(view.frame), NSHeight(content.frame),
-                                 @"%@: %@ is above the top of the window", language, view);
+    XCTAssertGreaterThanOrEqual(NSMinY(addRemove.frame), 0, @"%@: the form runs off its bottom", language);
+    for (NSView *view in form.subviews) {
+        XCTAssertLessThanOrEqual(NSMaxY(view.frame), NSHeight(form.frame),
+                                 @"%@: %@ is above the top of the form", language, view);
     }
 }
 
@@ -211,13 +218,107 @@
     [self assertEditor:editor fitsHints:[@[ shown ] arrayByAddingObjectsFromArray:[self longEnglishHints]] language:@"en"];
 }
 
+// Issue 13333: on a 1440×900 screen with the Dock showing, the sheet ran off
+// the bottom of the screen and hid Save and Cancel. Limited to a short height,
+// the buttons stay in the window and the form scrolls, starting at its top.
+- (void)testShortScreenScrollsTheFormAndKeepsTheButtons {
+    Class editorClass = NSClassFromString(@"iTermManualAIModelEditorController");
+    id<ManualAIModelEditorKeyHintForTesting> editor =
+        [[(id)editorClass alloc] initWithConfiguration:[self gatewayConfiguration] isEditing:YES];
+    NSView *form = [(NSObject *)editor valueForKey:@"formView"];
+    NSScrollView *formScrollView = [(NSObject *)editor valueForKey:@"formScrollView"];
+    const CGFloat formHeight = NSHeight(form.frame);
+
+    [editor limitHeightTo:500];
+
+    NSView *content = editor.window.contentView;
+    XCTAssertEqual(NSHeight(content.frame), 500);
+    XCTAssertEqual(NSHeight(form.frame), formHeight, @"The form keeps its height and scrolls");
+    XCTAssertLessThanOrEqual(NSMaxY(formScrollView.frame), NSHeight(content.frame));
+    NSButton *testButton = [(NSObject *)editor valueForKey:@"testButton"];
+    XCTAssertTrue(NSContainsRect(content.bounds, testButton.frame));
+    for (NSView *view in content.subviews) {
+        if ([view isKindOfClass:NSButton.class]) {
+            XCTAssertTrue(NSContainsRect(content.bounds, view.frame), @"%@ is out of the window", view);
+            XCTAssertLessThanOrEqual(NSMaxY(view.frame), NSMinY(formScrollView.frame),
+                                     @"%@ is under the form", view);
+        }
+    }
+    // Scrolled to the top of the form, so the first rows show.
+    const NSRect visible = formScrollView.contentView.documentVisibleRect;
+    XCTAssertEqual(NSMaxY(visible), formHeight);
+    NSView *presetPopup = [(NSObject *)editor valueForKey:@"presetPopup"];
+    XCTAssertTrue(NSContainsRect(visible, presetPopup.frame));
+}
+
+// The sheet starts out short enough for a 1280×800 screen with the menu bar,
+// Dock, and Settings toolbar taking their share, and scrolled to the top.
+- (void)testSheetFitsTheShortestScreen {
+    Class editorClass = NSClassFromString(@"iTermManualAIModelEditorController");
+    id<ManualAIModelEditorKeyHintForTesting> editor =
+        [[(id)editorClass alloc] initWithConfiguration:[self gatewayConfiguration] isEditing:YES];
+    XCTAssertLessThanOrEqual(NSHeight(editor.window.frame), 600);
+    NSView *form = [(NSObject *)editor valueForKey:@"formView"];
+    NSScrollView *formScrollView = [(NSObject *)editor valueForKey:@"formScrollView"];
+    XCTAssertEqual(NSMaxY(formScrollView.contentView.documentVisibleRect), NSHeight(form.frame));
+}
+
+// With scroll bars always showing (a mouse attached, or the setting), the
+// scroller takes width from the clip view. The form must not be wider than
+// what's left, or a sideways swipe shifts the whole form.
+- (void)testFormIsNoWiderThanItsClipViewWithLegacyScrollers {
+    Class editorClass = NSClassFromString(@"iTermManualAIModelEditorController");
+    id<ManualAIModelEditorKeyHintForTesting> editor =
+        [[(id)editorClass alloc] initWithConfiguration:[self gatewayConfiguration] isEditing:YES];
+    NSView *form = [(NSObject *)editor valueForKey:@"formView"];
+    NSScrollView *formScrollView = [(NSObject *)editor valueForKey:@"formScrollView"];
+    formScrollView.scrollerStyle = NSScrollerStyleLegacy;
+    [editor limitHeightTo:500];
+    NSClipView *clipView = formScrollView.contentView;
+    XCTAssertLessThan(NSWidth(clipView.bounds), NSWidth(editor.window.contentView.bounds),
+                      @"Precondition: the legacy scroller takes room");
+    XCTAssertLessThanOrEqual(NSWidth(form.frame), NSWidth(clipView.bounds));
+    for (NSView *view in form.subviews) {
+        XCTAssertLessThanOrEqual(NSMaxX(view.frame), NSWidth(clipView.bounds), @"%@ is under the scroller", view);
+    }
+    XCTAssertEqual(NSWidth(editor.window.contentView.bounds), 590, @"The sheet keeps its width");
+}
+
+// Plugging in a mouse while the sheet is open (or changing Show scroll bars)
+// switches the scroller style with no call into the editor. The form follows
+// the clip view's width both ways.
+- (void)testFormTracksTheClipViewWhenTheScrollerStyleChanges {
+    Class editorClass = NSClassFromString(@"iTermManualAIModelEditorController");
+    id<ManualAIModelEditorKeyHintForTesting> editor =
+        [[(id)editorClass alloc] initWithConfiguration:[self gatewayConfiguration] isEditing:YES];
+    NSView *form = [(NSObject *)editor valueForKey:@"formView"];
+    NSScrollView *formScrollView = [(NSObject *)editor valueForKey:@"formScrollView"];
+    NSClipView *clipView = formScrollView.contentView;
+    for (NSNumber *style in @[ @(NSScrollerStyleLegacy), @(NSScrollerStyleOverlay), @(NSScrollerStyleLegacy) ]) {
+        formScrollView.scrollerStyle = (NSScrollerStyle)style.integerValue;
+        XCTAssertEqual(NSWidth(form.frame), NSWidth(clipView.bounds), @"style %@", style);
+    }
+    XCTAssertLessThan(NSWidth(clipView.bounds), NSWidth(editor.window.contentView.bounds),
+                      @"Precondition: the legacy scroller takes room");
+}
+
+- (void)testLimitDoesNotGrowTheSheet {
+    Class editorClass = NSClassFromString(@"iTermManualAIModelEditorController");
+    id<ManualAIModelEditorKeyHintForTesting> editor =
+        [[(id)editorClass alloc] initWithConfiguration:[self gatewayConfiguration] isEditing:YES];
+    NSView *form = [(NSObject *)editor valueForKey:@"formView"];
+    [editor limitHeightTo:5000];
+    XCTAssertEqual(NSHeight(editor.window.contentView.frame), NSHeight(form.frame) + 56);
+}
+
 - (void)testEnglishKeepsTheDesignedTwoLineHint {
     // Two-line hints leave the form where it was before F-140.
     Class editorClass = NSClassFromString(@"iTermManualAIModelEditorController");
     id<ManualAIModelEditorKeyHintForTesting> editor =
         [[(id)editorClass alloc] initWithConfiguration:[self gatewayConfiguration] isEditing:YES];
     XCTAssertEqual(NSHeight([self hintLabelOfEditor:editor].frame), 30);
-    XCTAssertEqual(NSHeight(editor.window.contentView.frame), 800);
+    NSView *form = [(NSObject *)editor valueForKey:@"formView"];
+    XCTAssertEqual(NSHeight(form.frame), 800 - 56);
 }
 
 - (void)testEveryHintFitsTwoLinesInSettings {

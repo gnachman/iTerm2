@@ -140,6 +140,11 @@ Bug Fixes:
   “Notification Center alerts” setting was
   turned off, and ignored “Suppress alerts from
   active session.” Fixed.
+- On shorter screens, the Save and Cancel
+  buttons of the window for adding or editing a
+  Manual AI Model could be hidden behind the
+  Dock. The window is now shorter and its fields
+  scroll. Fixed.
 - After typing a Text Replacement shortcut, the
   next character could be lost while iTerm2
   asked whether to apply Text Replacements.
