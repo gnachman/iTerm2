@@ -496,6 +496,243 @@ class StallTests(GuardBase):
             text = f.read()
         self.assertEqual(text, 'on a terminal\nx\nend')
 
+    def test_pty_keeps_output_when_fast_command_exits_before_watch_reads(self):
+        # On macOS, closing the parent's slave fd right after Popen lets the
+        # kernel flush unread PTY output as soon as a fast child exits before
+        # watch() reads the master. Delay watch() until after proc.wait() to
+        # trigger that scheduling order deterministically.
+        log = os.path.join(self.tmp, 'fast.log')
+        empty_log = os.path.join(self.tmp, 'empty.log')
+        expected = 'Test Case passed\n** TEST SUCCEEDED **\n'
+        script = (
+            'import argparse, errno, os, pty, sys, time\n'
+            'sys.path.insert(0, sys.argv[1])\n'
+            'import suite_guard as sg\n'
+            'opened = []\n'
+            'orig_openpty = pty.openpty\n'
+            'def spy_openpty():\n'
+            '    pair = orig_openpty()\n'
+            '    opened.append(pair)\n'
+            '    return pair\n'
+            'pty.openpty = spy_openpty\n'
+            'orig_watch = sg.watch\n'
+            'def delayed_watch(args, proc, fd, hosts, kill_group, *rest, **kw):\n'
+            '    proc.wait(timeout=10)\n'
+            '    time.sleep(0.05)\n'
+            '    return orig_watch(args, proc, fd, hosts, kill_group, *rest, **kw)\n'
+            'sg.watch = delayed_watch\n'
+            'def make_args(log_path):\n'
+            '    return argparse.Namespace(stall_seconds=0, log=log_path, stall_dir=None,\n'
+            '                              result_bundle=None, host_prefix=[], pty=True,\n'
+            '                              pgid_file=None)\n'
+            'def assert_closed(pair):\n'
+            '    for fd in pair:\n'
+            '        try:\n'
+            '            os.fstat(fd)\n'
+            '        except OSError as e:\n'
+            '            assert e.errno == errno.EBADF, (fd, e)\n'
+            '        else:\n'
+            '            raise AssertionError("leaked pty fd %d" % fd)\n'
+            'rc1 = sg.run_watched(make_args(sys.argv[2]),\n'
+            '                     ["/bin/sh", "-c", "printf \'Test Case passed\\\\n** TEST SUCCEEDED **\\\\n\'"],\n'
+            '                     None)\n'
+            'assert rc1 == 0, rc1\n'
+            'with open(sys.argv[2], newline="") as f:\n'
+            '    got1 = f.read()\n'
+            'assert got1 == sys.argv[4], "fast pty output lost: %r" % (got1,)\n'
+            'assert len(opened) == 1, opened\n'
+            'assert_closed(opened[0])\n'
+            't0 = time.monotonic()\n'
+            'rc2 = sg.run_watched(make_args(sys.argv[3]), ["/usr/bin/true"], None)\n'
+            'dt = time.monotonic() - t0\n'
+            'assert rc2 == 0, rc2\n'
+            'assert dt < 3.5, "empty pty command waited %.2fs instead of closing slave" % dt\n'
+            'assert len(opened) == 2, opened\n'
+            'assert_closed(opened[1])\n'
+        )
+        p = subprocess.run([sys.executable, '-B', '-W', 'error', '-c', script, TOOLS, log, empty_log, expected],
+                           env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           universal_newlines=True, timeout=30)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(p.stdout, expected)
+        with open(log, newline='') as f:
+            self.assertEqual(f.read(), expected)
+        with open(empty_log, newline='') as f:
+            self.assertEqual(f.read(), '')
+
+    def test_pty_drains_large_output_and_closes_fds_on_error(self):
+        # Multi-chunk output well above the kernel PTY buffer arrives intact.
+        log = os.path.join(self.tmp, 'large.log')
+        count = 1200
+        code, out, err = self.guard(
+            ['run', '--pty', '--log', log, '--', sys.executable, '-c',
+             'import sys; [sys.stdout.write("line-%%04d %%s\\n" %% (i, "x" * 70)) for i in range(%d)]' % count],
+            timeout=30)
+        self.assertEqual(code, 0, err)
+        expected = ''.join('line-%04d %s\n' % (i, 'x' * 70) for i in range(count))
+        self.assertEqual(out, expected)
+        with open(log, newline='') as f:
+            self.assertEqual(f.read(), expected)
+
+        # Errors in Popen or watch() must close both PTY descriptors and kill and reap the child.
+        bad_log = os.path.join(self.tmp, 'pty_adir')
+        os.makedirs(bad_log)
+        marker = os.path.join(self.tmp, 'pty_survived')
+        script = (
+            'import argparse, errno, os, pty, signal, subprocess, sys\n'
+            'sys.path.insert(0, sys.argv[1])\n'
+            'import suite_guard as sg\n'
+            'opened = []\n'
+            'orig_openpty = pty.openpty\n'
+            'def spy_openpty():\n'
+            '    pair = orig_openpty()\n'
+            '    opened.append(pair)\n'
+            '    return pair\n'
+            'pty.openpty = spy_openpty\n'
+            'procs = []\n'
+            'orig_popen = subprocess.Popen\n'
+            'def spy_popen(*a, **kw):\n'
+            '    p = orig_popen(*a, **kw)\n'
+            '    procs.append(p)\n'
+            '    return p\n'
+            'subprocess.Popen = spy_popen\n'
+            'def make_args(log_path):\n'
+            '    return argparse.Namespace(stall_seconds=0, log=log_path, stall_dir=None,\n'
+            '                              result_bundle=None, host_prefix=[], pty=True,\n'
+            '                              pgid_file=None)\n'
+            'def assert_closed(pair):\n'
+            '    for fd in pair:\n'
+            '        try:\n'
+            '            os.fstat(fd)\n'
+            '        except OSError as e:\n'
+            '            assert e.errno == errno.EBADF, (fd, e)\n'
+            '        else:\n'
+            '            raise AssertionError("leaked pty fd %d" % fd)\n'
+            'try:\n'
+            '    sg.run_watched(make_args(None), ["/nonexistent/suite_guard_no_such_cmd"], None)\n'
+            'except FileNotFoundError:\n'
+            '    pass\n'
+            'else:\n'
+            '    raise AssertionError("expected FileNotFoundError from Popen")\n'
+            'assert len(procs) == 0, procs\n'
+            'assert len(opened) == 1, opened\n'
+            'assert_closed(opened[0])\n'
+            'try:\n'
+            '    sg.run_watched(make_args(sys.argv[2]),\n'
+            '                   ["/bin/sh", "-c", "/bin/sleep 3; touch \\"$1\\"", "sh", sys.argv[3]], None)\n'
+            'except IsADirectoryError:\n'
+            '    pass\n'
+            'else:\n'
+            '    raise AssertionError("expected IsADirectoryError from directory log")\n'
+            'assert len(procs) == 1, procs\n'
+            'assert procs[0].returncode == -signal.SIGKILL, "expected reaped SIGKILL child, got %r" % (procs[0].returncode,)\n'
+            'assert len(opened) == 2, opened\n'
+            'assert_closed(opened[1])\n'
+        )
+        p = subprocess.run([sys.executable, '-B', '-W', 'error', '-c', script, TOOLS, bad_log, marker],
+                           env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           universal_newlines=True, timeout=30)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(p.stderr, '')
+        self.assertFalse(wait_until(lambda: os.path.exists(marker), bound=4.0))
+
+    def test_pty_grandchild_holding_slave_respects_drain_bound(self):
+        log = os.path.join(self.tmp, 'grandchild.log')
+        sock_path = os.path.join(self.tmp, 'g.s')
+        script = (
+            'import argparse, errno, os, pty, socket, sys, threading, time\n'
+            'sys.path.insert(0, sys.argv[1])\n'
+            'import suite_guard as sg\n'
+            'sg.DRAIN_SECONDS = 0.25\n'
+            'opened = []\n'
+            'orig_openpty = pty.openpty\n'
+            'def spy_openpty():\n'
+            '    pair = orig_openpty()\n'
+            '    opened.append(pair)\n'
+            '    return pair\n'
+            'pty.openpty = spy_openpty\n'
+            'exit_times = []\n'
+            'orig_watch = sg.watch\n'
+            'def timed_watch(args, proc, fd, hosts, kill_group, *rest, **kw):\n'
+            '    orig_wait = proc.wait\n'
+            '    def spy_wait(*a, **k):\n'
+            '        rc = orig_wait(*a, **k)\n'
+            '        if not exit_times:\n'
+            '            exit_times.append(time.monotonic())\n'
+            '        return rc\n'
+            '    proc.wait = spy_wait\n'
+            '    return orig_watch(args, proc, fd, hosts, kill_group, *rest, **kw)\n'
+            'sg.watch = timed_watch\n'
+            'srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)\n'
+            'srv.bind(sys.argv[3])\n'
+            'srv.listen(1)\n'
+            'srv.settimeout(10.0)\n'
+            'conns = []\n'
+            'def accept_one():\n'
+            '    try:\n'
+            '        c, _ = srv.accept()\n'
+            '        conns.append(c)\n'
+            '    except OSError:\n'
+            '        pass\n'
+            'acc = threading.Thread(target=accept_one, daemon=True)\n'
+            'acc.start()\n'
+            'gc_code = (\n'
+            '    "import os, select, socket, sys\\n"\n'
+            '    "s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)\\n"\n'
+            '    "s.connect(sys.argv[1])\\n"\n'
+            '    "s.sendall(b\'R\')\\n"\n'
+            '    "os.write(int(sys.argv[2]), b\'1\')\\n"\n'
+            '    "os.close(int(sys.argv[2]))\\n"\n'
+            '    "select.select([s], [], [], 10.0)\\n"\n'
+            '    "s.close()\\n"\n'
+            ')\n'
+            'child_code = (\n'
+            '    "import os, subprocess, sys\\n"\n'
+            '    "sys.stdout.write(\'parent line\\\\n\')\\n"\n'
+            '    "sys.stdout.flush()\\n"\n'
+            '    "r, w = os.pipe()\\n"\n'
+            '    "subprocess.Popen([sys.executable, \'-B\', \'-c\', sys.argv[2], sys.argv[1], str(w)], pass_fds=(w,))\\n"\n'
+            '    "os.close(w)\\n"\n'
+            '    "assert os.read(r, 1) == b\'1\'\\n"\n'
+            '    "os.close(r)\\n"\n'
+            ')\n'
+            'args = argparse.Namespace(stall_seconds=0, log=sys.argv[2], stall_dir=None,\n'
+            '                          result_bundle=None, host_prefix=[], pty=True, pgid_file=None)\n'
+            'try:\n'
+            '    rc = sg.run_watched(args, [sys.executable, "-B", "-c", child_code, sys.argv[3], gc_code], None)\n'
+            '    t_done = time.monotonic()\n'
+            '    acc.join(timeout=2.0)\n'
+            '    assert len(conns) == 1, "grandchild never connected"\n'
+            '    conns[0].settimeout(2.0)\n'
+            '    assert conns[0].recv(1) == b"R"\n'
+            'finally:\n'
+            '    for c in conns:\n'
+            '        c.close()\n'
+            '    srv.close()\n'
+            '    if os.path.exists(sys.argv[3]):\n'
+            '        os.remove(sys.argv[3])\n'
+            'assert rc == 0, rc\n'
+            'assert len(exit_times) == 1, exit_times\n'
+            'dt = t_done - exit_times[0]\n'
+            'assert 0.2 <= dt < 5.0, "expected drain bound (~0.25s) after child exit, got %.2fs" % dt\n'
+            'assert len(opened) == 1, opened\n'
+            'for fd in opened[0]:\n'
+            '    try:\n'
+            '        os.fstat(fd)\n'
+            '    except OSError as e:\n'
+            '        assert e.errno == errno.EBADF, (fd, e)\n'
+            '    else:\n'
+            '        raise AssertionError("leaked pty fd %d" % fd)\n'
+        )
+        p = subprocess.run([sys.executable, '-B', '-W', 'error', '-c', script, TOOLS, log, sock_path],
+                           env=self.env, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           universal_newlines=True, timeout=30)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(p.stderr, '')
+        self.assertEqual(p.stdout, 'parent line\n')
+        with open(log, newline='') as f:
+            self.assertEqual(f.read(), 'parent line\n')
+
     def test_usage_errors(self):
         self.assertEqual(self.guard(['run'])[0], sg.EXIT_USAGE)
         self.assertEqual(self.guard(['run', '--no-wait', '--', 'true'])[0], sg.EXIT_USAGE)

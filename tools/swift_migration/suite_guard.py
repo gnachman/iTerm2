@@ -928,12 +928,24 @@ def run_watched(args, command, lock):
     env = lock.child_env(os.environ) if lock else dict(os.environ)
     # The lock's descriptor is not passed on: only this program holds it
     # (the header says why).
+    master = None
+    slave = [None]
+
+    def close_slave():
+        if slave[0] is not None:
+            s, slave[0] = slave[0], None
+            os.close(s)
+
     if args.pty:
         import pty
-        master, slave = pty.openpty()
-        proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=slave, stderr=slave,
-                                start_new_session=True, env=env)
-        os.close(slave)
+        master, slave[0] = pty.openpty()
+        try:
+            proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=slave[0], stderr=slave[0],
+                                    start_new_session=True, env=env)
+        except BaseException:
+            os.close(master)
+            close_slave()
+            raise
         fd = master
     else:
         proc = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -949,14 +961,23 @@ def run_watched(args, command, lock):
         if args.pgid_file:
             with open(args.pgid_file, 'w') as f:
                 f.write('%d\n' % proc.pid)
-        return watch(args, proc, fd, hosts, kill_group)
+        return watch(args, proc, fd, hosts, kill_group, close_slave=close_slave if args.pty else None)
     except BaseException:
         # Whatever went wrong here, the command and its hosts do not
         # outlive this program.
         kill_group()
         hosts.kill()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
         raise
     finally:
+        if master is not None:
+            os.close(master)
+        elif proc.stdout is not None:
+            proc.stdout.close()
+        close_slave()
         if args.pgid_file:
             try:
                 os.remove(args.pgid_file)
@@ -964,7 +985,7 @@ def run_watched(args, command, lock):
                 pass
 
 
-def watch(args, proc, fd, hosts, kill_group):
+def watch(args, proc, fd, hosts, kill_group, close_slave=None):
     out = Output(args.log, args.pty)
     # A self-pipe written when COMMAND exits or a signal arrives, so the
     # loop sleeps in select on output and those alone, with the stall bound
@@ -1001,6 +1022,17 @@ def watch(args, proc, fd, hosts, kill_group):
         now = time.monotonic()
         if drain_end is None and exited.is_set():
             drain_end = now + DRAIN_SECONDS
+        if close_slave is not None and exited.is_set():
+            # Keep the parent's PTY slave open until COMMAND has exited and
+            # all buffered output has been drained from the master; on macOS,
+            # closing the last slave fd discards unread bytes in the PTY.
+            try:
+                r_now, _, _ = select.select([fd], [], [], 0.0)
+            except InterruptedError:
+                continue
+            if not r_now:
+                close_slave()
+                close_slave = None
         if drain_end is None and args.stall_seconds:
             if bundle is not None and now >= next_look:
                 next_look = now + WATCH_INTERVAL
