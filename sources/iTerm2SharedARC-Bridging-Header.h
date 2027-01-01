@@ -27,6 +27,8 @@
 #import "iTermCommandRunner.h"
 #import "iTermConfigGenerationTracker.h"
 #import "iTermData.h"
+#import "iTermFileDescriptorMultiClient.h"
+#import "iTermFileDescriptorMultiClientState.h"
 #import "iTermFileDescriptorServerShared.h"
 #import "iTermMultiServerProtocol.h"
 #import "iTermRowOutputCache.h"

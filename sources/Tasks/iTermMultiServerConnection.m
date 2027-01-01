@@ -365,12 +365,10 @@ static const int iTermMultiServerMaxForeignServersToSkip = 128;
 
 #pragma mark - Instance Method APIs
 
-- (pid_t)pid {
-    __block pid_t pid;
+- (void)sendSignalToServer:(int)signo {
     [_thread dispatchSync:^(iTermMultiServerPerConnectionState * _Nullable state) {
-        pid = state.client.serverPID;
+        [state.client sendSignalToServer:signo];
     }];
-    return pid;
 }
 
 - (BOOL)launchedByThisProcess {

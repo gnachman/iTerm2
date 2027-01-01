@@ -19,7 +19,6 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface iTermMultiServerConnection: NSObject<iTermFileDescriptorMultiClientDelegate>
 
-@property (nonatomic, readonly) pid_t pid;
 @property (nonatomic, readonly) NSArray<iTermFileDescriptorMultiClientChild *> *unattachedChildren;
 @property (nonatomic, readonly) int socketNumber;
 
@@ -41,6 +40,9 @@ NS_ASSUME_NONNULL_BEGIN
                             callback:(iTermCallback<id, iTermMultiServerConnection *> *)callback;
 
 - (instancetype)init NS_UNAVAILABLE;
+
+// Sends `signo` to the server, unless it is gone. See -[iTermFileDescriptorMultiClient sendSignalToServer:].
+- (void)sendSignalToServer:(int)signo;
 
 - (void)attachToProcessID:(pid_t)pid
                  callback:(iTermCallback<id, iTermFileDescriptorMultiClientChild *> *)callback;

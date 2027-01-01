@@ -58,12 +58,10 @@ NSString *const iTermFileDescriptorMultiClientErrorDomain = @"iTermFileDescripto
 
 #pragma mark - APIs
 
-- (pid_t)serverPID {
-    __block pid_t pid;
+- (void)sendSignalToServer:(int)signo {
     [_thread dispatchSync:^(iTermFileDescriptorMultiClientState * _Nullable state) {
-        pid = state.serverPID;
+        [state signalServerIfKnown:signo];
     }];
-    return pid;
 }
 
 - (void)attachToOrLaunchNewDaemonWithCallback:(iTermCallback<id, NSNumber *> *)callback {
@@ -348,7 +346,7 @@ NSString *const iTermFileDescriptorMultiClientErrorDomain = @"iTermFileDescripto
             [callback invokeWithObject:@NO];
             return;
         }
-        state.serverPID = pid;
+        [state serverDidIdentifyAsPID:pid];
         [self readInitialChildReports:numberOfChildren
                                 state:state
                                 block:block
@@ -982,6 +980,8 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
     // job the server spawns. That attribution dies with us, which is why connections we only
     // attached to must not be reused for new sessions. See issue 12106.
     self.didLaunchDaemon = YES;
+    // This server may have been given the pid of one reaped earlier, and it is alive.
+    state.reapedServerPID = -1;
 
     // Capture locals so the handler block doesn't retain self (the source is owned by
     // `state`), and so we have context to log with.
@@ -991,13 +991,17 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
                                                        serverPID,
                                                        DISPATCH_PROC_EXIT,
                                                        state.queue);
+    // The state owns the source, so capture it weakly to avoid a retain cycle.
+    __weak iTermFileDescriptorMultiClientState *weakState = state;
     dispatch_source_set_event_handler(state.daemonProcessSource, ^{
         // iTerm2 is the server's parent (single fork, deliberately not daemonized; see the
         // "Don't daemonize iTermServer" comment in iTermFileDescriptorMultiClient+MRR.m), so it
         // must reap the zombie here. Log the exit status with RLog: a server death takes down
         // every session on this connection, and this is the only place that learns why it died.
         int statLoc = 0;
-        const pid_t reaped = waitpid(serverPID, &statLoc, WNOHANG);
+        const pid_t reaped = [iTermFileDescriptorMultiClientState reapExitedServerWithPID:serverPID
+                                                                                    state:weakState
+                                                                                   status:&statLoc];
         if (reaped != serverPID) {
             RLog(@"Server %@ (pid %d) exited but waitpid returned %d, errno %d (%s)",
                  RLogRedact(socketPath, @"[path]"), serverPID, reaped, errno, strerror(errno));
@@ -1039,6 +1043,7 @@ static NSString *iTermMultiServerStringForMessageFromClient(iTermMultiServerClie
         return;
     }
     RLog(@"CLOSE %@", RLogRedact(_socketPath, @"[path]"));
+    [state forgetServerPID];
 
     // Use the property setters to ensure dispatch sources are properly canceled
     // Set to -1 first to trigger cleanup, then close the actual FDs

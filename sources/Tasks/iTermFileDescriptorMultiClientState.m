@@ -22,6 +22,7 @@
         _readFD = -1;
         _writeFD = -1;
         _serverPID = -1;
+        _reapedServerPID = -1;
         _writeQueue = [NSMutableArray array];
         _readQueue = [NSMutableArray array];
     }

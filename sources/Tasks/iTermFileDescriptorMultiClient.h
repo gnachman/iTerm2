@@ -51,7 +51,11 @@ typedef NS_ENUM(NSUInteger, iTermFileDescriptorMultiClientErrorCode) {
 @interface iTermFileDescriptorMultiClient : NSObject
 
 @property (nonatomic, weak) id<iTermFileDescriptorMultiClientDelegate> delegate;
-@property (nonatomic, readonly) pid_t serverPID;
+
+// Sends `signo` to the server, unless it is known to be gone. The check and the signal happen
+// on the queue that reaps a server this process launched. See
+// iTermFileDescriptorMultiClientState+ServerPID.swift for what that guarantees.
+- (void)sendSignalToServer:(int)signo;
 
 // YES if this client object forked the server it is talking to, as opposed to attaching to
 // one that was already running. Only meaningful for this client: a server outlives its
