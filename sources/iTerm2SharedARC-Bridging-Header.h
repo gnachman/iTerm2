@@ -120,7 +120,6 @@
 #import "iTermSearchField.h"
 #import "iTermSearchFieldCell.h"
 #import "iTermShortcutInputView.h"
-#import "iTermSnippetsMenuController.h"
 #import "iTermSnippetsModel.h"
 #import "iTermStatusBarKnobCheckboxViewController.h"
 #import "iTermStatusBarComponentKnob.h"

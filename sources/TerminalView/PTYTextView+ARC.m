@@ -25,7 +25,6 @@
 #import "iTermSelection.h"
 #import "iTermShellIntegrationWindowController.h"
 #import "iTermSlowOperationGateway.h"
-#import "iTermSnippetsMenuController.h"
 #import "iTermSnippetsModel.h"
 #import "iTermTextExtractor.h"
 #import "iTermURLActionFactory.h"

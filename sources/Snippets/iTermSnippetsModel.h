@@ -5,6 +5,7 @@
 //  Created by George Nachman on 8/14/20.
 //
 
+#import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
 
 #import "iTermKeyBindingAction.h"
@@ -140,5 +141,9 @@ typedef NS_ENUM(NSUInteger, iTermSnippetsDidChangeMutationType) {
             block:(void (^)(iTermSnippetsDidChangeNotification * _Nonnull notification))block;
 @end
 
+@interface NSResponder (Snippets)
+// -representedObject of sender is an iTermSnippet.
+- (void)sendSnippet:(id)sender;
+@end
 
 NS_ASSUME_NONNULL_END
