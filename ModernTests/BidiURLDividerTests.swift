@@ -77,6 +77,25 @@ class BidiURLDividerTests: XCTestCase {
         s + String(repeating: " ", count: max(0, n - s.count))
     }
 
+    private func wholeRow(_ row: String, direction: iTermBidiDirection) -> ScreenCharArray {
+        let line = screenCharArrayWithDefaultStyle(row, eol: EOL_HARD).mutableCopy() as! MutableScreenCharArray
+        var metadata = iTermMetadataDefault()
+        metadata.bidiDirection = direction
+        line.setMetadata(metadata)
+        return line
+    }
+
+    func testAutomaticDirectionKeepsURLInRightPane() throws {
+        let left = "سلام دنیا│"
+        let prefix = left + "دنیا "
+        let url = "https://example.com/abc1"
+        let line = screenCharArrayWithDefaultStyle(prefix + url + " سلام", eol: EOL_HARD)
+        let bidi = try XCTUnwrap(BidiDisplayInfoObjc(line))
+        for cell in prefix.count..<(prefix.count + url.count) {
+            XCTAssertGreaterThanOrEqual(bidi.visualForLogical(Int32(cell)), Int32(left.count))
+        }
+    }
+
     func testURLRightOfDividerOnReorderedRowIsFound() {
         let width = 50
         let leftWidth = 15
@@ -93,7 +112,7 @@ class BidiURLDividerTests: XCTestCase {
                 row = pad("left \(i)", leftWidth) + "│" + pad("right \(i)", rightWidth)
             }
             XCTAssertEqual(row.count, width)
-            let base = screenCharArrayWithDefaultStyle(row, eol: EOL_HARD)
+            let base = i == 4 ? wholeRow(row, direction: .rightToLeft) : screenCharArrayWithDefaultStyle(row, eol: EOL_HARD)
             if let bidi = BidiDisplayInfoObjc(base) {
                 scas.append(ScreenCharArray(copyOfLine: base.line, length: base.length,
                                             continuation: base.continuation, bidiInfo: bidi))
@@ -143,7 +162,7 @@ class BidiURLDividerTests: XCTestCase {
                 row = pad("left \(i)", leftWidth) + "│" + pad("right \(i)", rightWidth)
             }
             XCTAssertEqual(row.count, width)
-            let base = screenCharArrayWithDefaultStyle(row, eol: EOL_HARD)
+            let base = i == 4 ? wholeRow(row, direction: .rightToLeft) : screenCharArrayWithDefaultStyle(row, eol: EOL_HARD)
             if let bidi = BidiDisplayInfoObjc(base) {
                 scas.append(ScreenCharArray(copyOfLine: base.line, length: base.length,
                                             continuation: base.continuation, bidiInfo: bidi))
@@ -220,14 +239,18 @@ class BidiURLDividerTests: XCTestCase {
         let rightWidth = width - leftWidth - 1
         let url = "https://example.com/پ"
         let rightText = "سلام " + url + " دنیا"
-        for leftText in [String(repeating: " ", count: leftWidth - 9) + "سلام دنیا",
-                         pad("% zsh t20l.sh", leftWidth)] {
+        let panes: [(String, iTermBidiDirection)] = [
+            (String(repeating: " ", count: leftWidth - 9) + "سلام دنیا", .rightToLeft),
+            (pad("% zsh t20l.sh", leftWidth), .leftToRight)
+        ]
+        for (leftText, direction) in panes {
             let row = leftText + "│" + pad(rightText, rightWidth)
             XCTAssertEqual(row.count, width)
             var scas = [ScreenCharArray]()
             for i in 0..<10 {
                 let line = (i == 4) ? row : pad("left \(i)", leftWidth) + "│" + pad("right \(i)", rightWidth)
-                let base = screenCharArrayWithDefaultStyle(line, eol: EOL_HARD)
+                let base = i == 4 ? wholeRow(line, direction: direction) :
+                    screenCharArrayWithDefaultStyle(line, eol: EOL_HARD)
                 if let bidi = BidiDisplayInfoObjc(base) {
                     scas.append(ScreenCharArray(copyOfLine: base.line, length: base.length,
                                                 continuation: base.continuation, bidiInfo: bidi))
