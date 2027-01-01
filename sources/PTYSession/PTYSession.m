@@ -137,7 +137,6 @@
 #import "iTermProcessCache.h"
 #import "iTermProfilePreferences.h"
 #import "iTermProfileReadRecorder.h"
-#import "iTermPromptOnCloseReason.h"
 #import "iTermRateLimitedUpdate.h"
 #import "iTermRecentDirectoryMO.h"
 #import "iTermRestorableSession.h"

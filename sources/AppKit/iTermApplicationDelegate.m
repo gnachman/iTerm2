@@ -99,7 +99,6 @@
 #import "iTermProfilePreferences.h"
 #import "iTermProfilesMenuController.h"
 #import "iTermProfilesWindowController.h"
-#import "iTermPromptOnCloseReason.h"
 #import "iTermPythonRuntimeDownloader.h"
 #import "iTermRecordingCodec.h"
 #import "iTermRemotePreferences.h"

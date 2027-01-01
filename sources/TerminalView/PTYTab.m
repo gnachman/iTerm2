@@ -14,7 +14,6 @@
 #import "iTermPowerManager.h"
 #import "iTermPreferences.h"
 #import "iTermPresentationController.h"
-#import "iTermPromptOnCloseReason.h"
 #import "iTermProfilePreferences.h"
 #import "iTermUserDefaults.h"
 #import "iTermVariableReference.h"
