@@ -155,14 +155,14 @@ argument; lines drift.
 
 | Mechanism | CLOSED | GENERIC | OPEN-INTERNAL | OPEN-EXTERNAL | NOT-REFLECTIVE | UNRESOLVED | Total |
 |---|---|---|---|---|---|---|---|
-| Selector from a string | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
-| Calling by selector | 12 | 13 | 1 | 2 | 0 | 0 | 28 |
+| Selector from a string | 11 | 0 | 0 | 0 | 0 | 0 | 11 |
+| Calling by selector | 11 | 13 | 1 | 2 | 0 | 0 | 27 |
 | Responds-to checks and forwarding | 11 | 16 | 0 | 5 | 0 | 0 | 32 |
 | Target-action (menu items and controls) | 11 | 16 | 0 | 0 | 13 | 0 | 40 |
 | Class from a string or made at run time | 5 | 0 | 0 | 5 | 0 | 0 | 10 |
 | Key-value coding, observing, bindings and sort keys | 8 | 0 | 0 | 5 | 0 | 0 | 13 |
 | Runtime method and property functions | 23 | 10 | 0 | 0 | 0 | 0 | 33 |
-| **Total** | **82** | **55** | **1** | **17** | **13** | **0** | **168** |
+| **Total** | **80** | **55** | **1** | **17** | **13** | **0** | **166** |
 
 Callers of generic helpers (section 4, not database rows): 12 sites; CLOSED 12, GENERIC 0.
 
@@ -343,9 +343,6 @@ A selector is written as the runtime spells it; `Class.key` is a key-value codin
 | `insertNewline:` | selector |  | SDK or AppKit-private; defined on: `iTermStatusBarKnobNumericViewController` and `iTermStatusBarKnobTextViewController` | StatusBar/Setup/Knobs/iTermStatusBarKnobNumericViewController.m in -[iTermStatusBarKnobNumericViewController control:textView:doCommandBySelector:], StatusBar/Setup/Knobs/iTermStatusBarKnobTextViewController.m in -[iTermStatusBarKnobTextViewController control:textView:doCommandBySelector:] |
 | `inspectImage:` | selector |  |  | ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:], ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper smartSelectionActionSelectorDictionary] |
 | `installShellIntegration:` | selector |  |  | ShellIntegration/iTermShellHistoryController.m in +[iTermShellHistoryController showInformationalMessageInWindow:] |
-| `it_intlistValue` | selector |  |  | tmux/TmuxStateParser.m in +[TmuxStateParser dictionaryForState:workAroundTabBug:] |
-| `it_numberValue` | selector |  |  | tmux/TmuxStateParser.m in +[TmuxStateParser dictionaryForState:workAroundTabBug:] |
-| `it_paneIdNumberValue` | selector |  |  | tmux/TmuxStateParser.m in +[TmuxStateParser dictionaryForState:workAroundTabBug:] |
 | `it_redrawPeriodically:` | selector |  |  | Categories/NSTimer+iTerm.m in -[iTermTimerProxy timerDidFire:] |
 | `iterm_undoSafety_viewWillMoveToWindow:` | selector |  |  | Categories/NSTextView+iTermUndoSafety.m in +[NSTextView(iTermUndoSafety) load] |
 | `iTermAdvancedSettingsModel +advancedSettingsModelDictionary_*` | 515 class methods with prefix |  |  | Settings/iTermAdvancedSettingsModel.m in +[iTermAdvancedSettingsModel enumerateMethods:], Settings/iTermAdvancedSettingsModel.m in +[iTermAdvancedSettingsModel enumerateDictionaries:] |
@@ -712,15 +709,6 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
   **CLOSED.** The method converts back the same stored selector string as the entry above (the `kCommandSelector` value of a command dictionary made by TmuxGateway.m in -[TmuxGateway dictionaryForCommand:responseTarget:responseSelector:responseObject:flags:]) and calls it with nil output through `it_performNonObjectReturningSelector:withObject:withObject:` (mentioned, not reached), but only for a command whose flags include `kTmuxGatewayCommandFailIfNeverAnswered`. Its callers are TmuxGateway.m in -[TmuxGateway failCommandsThatWillNeverBeAnswered] (commands still pending at a detach or disconnect) and -[TmuxGateway sendCommand:responseTarget:responseSelector:responseObject:flags:] (a command sent after the detach). A `git grep` for `kTmuxGatewayCommandFailIfNeverAnswered` finds one sender that sets the flag, PTYSession.m in -[PTYSession sendTmuxCommandWithCompletion:command:], with `@selector(sendTmuxCommandMethodDidComplete:completion:)`; every other `flags:` argument of a tmux command is a literal without that bit, and no Swift code names the flag. Reach: `-[PTYSession sendTmuxCommandMethodDidComplete:completion:]`, a subset of the entry above.
 
   Names: `sendTmuxCommandMethodDidComplete:completion:`.
-
-#### `sources/tmux/TmuxStateParser.m`
-
-- `sources/tmux/TmuxStateParser.m:167` in `+[TmuxStateParser dictionaryForState:workAroundTabBug:]`: `NSSelectorFromString` on `converter`
-- `sources/tmux/TmuxStateParser.m:168` in `+[TmuxStateParser dictionaryForState:workAroundTabBug:]`: `performSelector:` on `sel`
-
-  **CLOSED.** `converter` is looked up in the `fieldTypes` dictionary literal in the same method; keys come from tmux output (external), but only keys in the table produce a selector. Reach: `it_numberValue`, `it_intlistValue`, `it_paneIdNumberValue` (NSString category in TmuxStateParser.m).
-
-  Names: `it_numberValue`, `it_intlistValue`, `it_paneIdNumberValue`.
 
 ### Calling by selector
 

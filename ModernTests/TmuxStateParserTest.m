@@ -7,6 +7,16 @@
 
 #import "TmuxStateParser.h"
 
+// TmuxStateParser is written in Swift, and the tests cannot import the app's generated Swift
+// header, so the methods these tests call are declared here. TmuxStateParser.h declares the
+// dictionary keys.
+@interface TmuxStateParser : NSObject
++ (TmuxStateParser *)sharedInstance;
+- (NSMutableDictionary *)parsedStateFromString:(NSString *)layout
+                                     forPaneId:(int)paneId
+                              workAroundTabBug:(BOOL)workAroundTabBug;
+@end
+
 @interface TmuxStateParserTest : XCTestCase
 @end
 
@@ -49,7 +59,7 @@
     NSString *state = [self stateWithPaneId:7 extras:@"cursor_x=1"];
     NSDictionary *dict = [self parseState:state forPaneId:7];
 
-    // kStateDictPaneId ("pane_id") is private to TmuxStateParser.m.
+    // The pane_id key has no exported constant; only TmuxStateParser reads it.
     XCTAssertEqualObjects(dict[@"pane_id"], @7);
 }
 

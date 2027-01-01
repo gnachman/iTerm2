@@ -8,6 +8,11 @@
 
 #import <Foundation/Foundation.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
+// The keys of the dictionary that TmuxStateParser (TmuxStateParser.swift) makes from tmux's
+// description of a pane's terminal state. Each is the name of a tmux format variable or option.
+// They are set once, to string literals, and never assigned again.
 extern NSString *kStateDictSavedGrid;
 extern NSString *kStateDictAltSavedCX;
 extern NSString *kStateDictAltSavedCY;
@@ -35,12 +40,4 @@ extern NSString *kStateDictHistoryScrolled;  // Not yet in any tmux release; emp
 extern NSString *kStateDictAltSavedWidth;  // Not yet in any tmux release; empty when unsupported
 extern NSString *kStateDictAltSavedHeight;  // Not yet in any tmux release; empty when unsupported
 
-@interface TmuxStateParser : NSObject
-
-+ (NSString *)format;
-+ (TmuxStateParser *)sharedInstance;
-- (NSMutableDictionary *)parsedStateFromString:(NSString *)layout
-                                     forPaneId:(int)paneId
-                              workAroundTabBug:(BOOL)workAroundTabBug;
-
-@end
+NS_ASSUME_NONNULL_END
