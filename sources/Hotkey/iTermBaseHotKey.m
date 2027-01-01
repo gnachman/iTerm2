@@ -88,7 +88,12 @@
                                                                 target:self
                                                               selector:@selector(carbonHotkeyPressed:siblings:)
                                                               userData:nil];
-        [_carbonHotKeys addObject:newHotkey];
+        if (newHotkey) {
+            [_carbonHotKeys addObject:newHotkey];
+        } else {
+            // The system refused the key combination, so this shortcut has no Carbon hotkey.
+            DLog(@"Failed to register %@ for %@", shortcut, self);
+        }
     }
 
 }
