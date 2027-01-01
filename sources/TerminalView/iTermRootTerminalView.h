@@ -33,6 +33,9 @@
 - (BOOL)anyFullScreen;
 - (BOOL)tabBarAlwaysVisible;
 - (NSEdgeInsets)tabBarInsets;
+// Whether a vertical tab bar has the band for its search field. Unlike
+// -tabBarInsets, asking has no side effects.
+- (BOOL)tabBarHasSearchBand;
 - (BOOL)exitingLionFullscreen;
 - (BOOL)enteringLionFullscreen;
 - (BOOL)lionFullScreen;

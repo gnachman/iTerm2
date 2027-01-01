@@ -200,6 +200,8 @@ typedef struct {
 
 @implementation iTermRootTerminalView {
     BOOL _tabViewFrameReduced;
+    // Whether the tab bar had a search band at the last layout pass.
+    BOOL _tabBarHadSearchBandAtLastLayout;
     BOOL _haveShownToolbelt;
     iTermStoplightHotbox *_stoplightHotbox;
     // Shown in place of the hotbox's buttons when they would cover a toolbar
@@ -437,6 +439,12 @@ typedef struct {
 - (void)advancedSettingsDidChange:(NSNotification *)notification {
     [self updateBorderViews];
     [self updateWindowNameBesideTabs];
+    // An advanced setting hides the band atop a vertical tab bar. Layout
+    // attaches or detaches its field and sets the insets, so only ask for a
+    // layout here, and only if the band came or went since the last one.
+    if ([self.delegate tabBarHasSearchBand] != _tabBarHadSearchBandAtLastLayout) {
+        [self layoutSubviews];
+    }
 }
 
 - (void)setDelegate:(id<iTermRootTerminalViewDelegate>)delegate {
@@ -2325,6 +2333,7 @@ static NSColor *iTermWindowBorderColorFromSetting(NSString *setting) {
 - (void)layoutSubviews {
     DLog(@"Before:\n%@", [self iterm_recursiveDescription]);
     [self.delegate rootTerminalViewWillLayoutSubviews];
+    _tabBarHadSearchBandAtLastLayout = [self.delegate tabBarHasSearchBand];
     // Everything the window name's width depends on -- our frame, the toolbelt,
     // the tab bar's settings -- may have moved since the last pass.
     [self invalidateWindowNameBesideTabsTextWidth];
