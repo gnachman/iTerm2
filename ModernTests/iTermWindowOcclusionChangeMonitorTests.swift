@@ -6,9 +6,10 @@
 //  when the occlusion of the app's windows may last have changed and posts
 //  iTermWindowOcclusionDidChange, at most about once a second. Windows call
 //  -invalidateCachedOcclusion when their order changes, and the monitor also
-//  observes window and workspace notifications on the default notification
-//  center. The tests make their own monitors, apart from the shared one, so
-//  that each starts with no recorded change and no pending rate-limited post.
+//  observes window notifications on the default notification center and
+//  active-space changes on NSWorkspace.shared.notificationCenter. The tests
+//  make their own monitors, apart from the shared one, so that each starts
+//  with no recorded change and no pending rate-limited post.
 //
 
 import XCTest
@@ -19,9 +20,7 @@ final class iTermWindowOcclusionChangeMonitorTests: XCTestCase {
     // to the exported constant's value is seen.
     private let didChangeName = Notification.Name("iTermWindowOcclusionDidChange")
 
-    // Every notification the monitor observes. The monitor registers for the
-    // workspace's active space notification on the default center, so it is
-    // posted there.
+    // Window notifications observed on NotificationCenter.default.
     private let observedNames: [Notification.Name] = [
         NSWindow.didMoveNotification,
         NSWindow.didResizeNotification,
@@ -30,7 +29,6 @@ final class iTermWindowOcclusionChangeMonitorTests: XCTestCase {
         NSWindow.willCloseNotification,
         NSWindow.didBecomeKeyNotification,
         NSWindow.didBecomeMainNotification,
-        NSWorkspace.activeSpaceDidChangeNotification,
     ]
 
     // Counts the posts of iTermWindowOcclusionDidChange made while `body`
@@ -115,6 +113,26 @@ final class iTermWindowOcclusionChangeMonitorTests: XCTestCase {
         }
     }
 
+    func testActiveSpaceDidChangeOnWorkspaceCenterRecordsTheTime() {
+        let monitor = iTermWindowOcclusionChangeMonitor()
+        NotificationCenter.default.post(name: NSWorkspace.activeSpaceDidChangeNotification,
+                                        object: nil)
+        XCTAssertEqual(monitor.timeOfLastOcclusionChange, 0)
+
+        // Detach the monitor from NotificationCenter.default so incidental
+        // NSWindow notifications posted by the test host during a workspace
+        // space change cannot mask a missing NSWorkspace.shared.notificationCenter
+        // registration.
+        NotificationCenter.default.removeObserver(monitor)
+
+        let before = Date.timeIntervalSinceReferenceDate
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.activeSpaceDidChangeNotification,
+                                                   object: nil)
+        let after = Date.timeIntervalSinceReferenceDate
+        XCTAssertGreaterThanOrEqual(monitor.timeOfLastOcclusionChange, before)
+        XCTAssertLessThanOrEqual(monitor.timeOfLastOcclusionChange, after)
+    }
+
     func testAnotherNotificationRecordsNothing() {
         let monitor = iTermWindowOcclusionChangeMonitor()
         NotificationCenter.default.post(name: Notification.Name("iTermWindowOcclusionChangeMonitorTestsUnrelated"),
@@ -156,5 +174,7 @@ final class iTermWindowOcclusionChangeMonitorTests: XCTestCase {
         for name in observedNames {
             NotificationCenter.default.post(name: name, object: window)
         }
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.activeSpaceDidChangeNotification,
+                                                   object: nil)
     }
 }

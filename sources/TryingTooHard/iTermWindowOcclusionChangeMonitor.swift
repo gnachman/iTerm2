@@ -45,10 +45,6 @@ class iTermWindowOcclusionChangeMonitor: NSObject {
             NSWindow.willCloseNotification,
             NSWindow.didBecomeKeyNotification,
             NSWindow.didBecomeMainNotification,
-            // NSWorkspace posts this notification on its own center, not on
-            // the default center, so this registration receives it only
-            // when something posts it on the default center.
-            NSWorkspace.activeSpaceDidChangeNotification,
         ]
         for name in names {
             center.addObserver(self,
@@ -56,10 +52,16 @@ class iTermWindowOcclusionChangeMonitor: NSObject {
                                name: name,
                                object: nil)
         }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(invalidateCachedOcclusion(_:)),
+            name: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil)
     }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+        NSWorkspace.shared.notificationCenter.removeObserver(self)
     }
 
     @objc(invalidateCachedOcclusion:)
