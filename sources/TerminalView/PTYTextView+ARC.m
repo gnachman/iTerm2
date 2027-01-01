@@ -2556,8 +2556,14 @@ toggleAnimationOfImage:(id<iTermImageInfoReading>)imageInfo {
         helper.isFrontTextView = YES;
     }
 
+    // Count only terminal rows in visibleRect so rangeOfVisibleRows does not
+    // shift early and drop the last row, while keeping frame and boundingRect
+    // at the full padded contentRect for background images, accessories, and
+    // the cursor guide.
+    const NSRect lineRect = NSInsetRect(contentRect, 0, vmargin);
     [helper configureForOffscreenRenderingWithFrame:NSMakeRect(0, 0, imageWidth, imageHeight)
-                                        visibleRect:contentRect];
+                                        visibleRect:lineRect
+                                       boundingRect:contentRect];
 
     [helper drawTextViewContentInRect:contentRect
                              rectsPtr:&contentRect
