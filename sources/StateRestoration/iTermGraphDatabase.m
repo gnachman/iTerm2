@@ -18,7 +18,28 @@
 #import "iTermWarning.h"
 #import "iTermPromise.h"
 #import "iTermThreadSafety.h"
+#import <sqlite3.h>
 #import <stdatomic.h>
+
+static BOOL iTermGraphDatabaseLoadErrorIndicatesCorruption(NSError * _Nullable error) {
+    if (!error) {
+        return NO;
+    }
+    if ([error.domain isEqualToString:@"com.iterm2.graph-transformer"]) {
+        return YES;
+    }
+    if ([error.domain isEqualToString:@"FMDatabase"] && error.code > 0) {
+        switch (error.code & 0xFF) {
+            case SQLITE_CORRUPT:
+            case SQLITE_FORMAT:
+            case SQLITE_NOTADB:
+                return YES;
+            default:
+                return NO;
+        }
+    }
+    return NO;
+}
 
 @class iTermGraphDatabaseState;
 
@@ -150,8 +171,13 @@
     NSError *error = nil;
     self.record = [self load:state error:&error];
     if (error) {
-        DLogCyclic(_log, @"load failed. Attempt recovery. %@", error);
-        return [self attemptRecovery:state];
+        if (iTermGraphDatabaseLoadErrorIndicatesCorruption(error)) {
+            DLogCyclic(_log, @"load failed with corruption error. Attempt recovery. %@", error);
+            return [self attemptRecovery:state];
+        }
+        RLog(@"load failed with non-corruption error; leaving database file intact: %@", error);
+        [state.db close];
+        return NO;
     }
     DLogCyclic(_log, @"Loaded ok. Root record: key=%@ id=%@ gen=%@ rowid=%@",
                self.record.key, self.record.identifier, @(self.record.generation), self.record.rowid);
@@ -718,7 +744,16 @@
         FMResultSet *rs = [state.db executeQuery:
             @"SELECT key, identifier, parent, rowid, data, generation, "
             @"(large_data IS NOT NULL) as has_large_data FROM Node"];
-        while ([rs next]) {
+        if (!rs) {
+            if (error) {
+                *error = state.db.lastError ?: [NSError errorWithDomain:@"com.iterm2.graph-db"
+                                                                   code:1
+                                                               userInfo:@{ NSLocalizedDescriptionKey: @"Failed to query Node table" }];
+            }
+            return nil;
+        }
+        NSError *stepError = nil;
+        while ([rs nextWithError:&stepError]) {
             DLog(@"Read row");
             [nodes addObject:@[ [rs stringForColumn:@"key"],
                                 [rs stringForColumn:@"identifier"],
@@ -730,6 +765,12 @@
         }
         DLog(@"Select done");
         [rs close];
+        if (stepError) {
+            if (error) {
+                *error = stepError;
+            }
+            return nil;
+        }
     }
 
     DLog(@"Begin transforming");
