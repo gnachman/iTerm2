@@ -1,0 +1,9 @@
+{
+  "agent_name": "explore",
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "hook_event_name": "SubagentStop",
+  "response": "oi",
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+  "session_title": "Executar comando em segundo plano"
+}

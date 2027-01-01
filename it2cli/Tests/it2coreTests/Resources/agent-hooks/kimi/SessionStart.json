@@ -1,0 +1,9 @@
+{
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "hook_event_name": "SessionStart",
+  "model": "kimi-code/k3.2-flash",
+  "profile": "agent",
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+  "source": "startup"
+}

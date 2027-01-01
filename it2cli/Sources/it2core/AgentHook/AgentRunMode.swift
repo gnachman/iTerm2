@@ -38,6 +38,16 @@ enum AgentRunMode: Equatable {
                 return .headless
             }
             return .undetermined
+        case .kimi:
+            // `kimi -p` or `--prompt` (inline text, `--prompt=...`); `--stdin` and `--file`
+            // only qualify with one of those.
+            for argument in options where argument.hasPrefix("-") {
+                let flag = argument.split(separator: "=", maxSplits: 1).first.map(String.init) ?? argument
+                if flag == "-p" || flag == "--prompt" {
+                    return .headless
+                }
+            }
+            return .undetermined
         }
     }
 

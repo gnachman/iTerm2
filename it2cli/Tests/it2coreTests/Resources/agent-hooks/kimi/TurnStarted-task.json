@@ -1,0 +1,11 @@
+{
+  "agent_id": "main",
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "hook_event_name": "TurnStarted",
+  "origin_kind": "task",
+  "prompt": "<notification id=\"task:bash-mgd1qn6d:completed\" category=\"task\" type=\"task.completed\" source_kind=\"background_task\" source_id=\"bash-mgd1qn6d\">\nTitle: Background process completed\nSeverity: info\nWall time: 3.0s\nsleep 3 then echo done-bg completed.\n<output-preview bytes=\"8\" total_bytes=\"8\" truncated=\"false\">\nComplete task output:\ndone-bg\n\n</output-preview>\n</notification>",
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+  "session_title": "Rode no Bash com run_in_background=true o comando: sleep 3 && echo done-bg",
+  "turn_id": 1
+}

@@ -1,0 +1,10 @@
+{
+  "agent_id": "main",
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "hook_event_name": "Interrupt",
+  "reason": "cancelled",
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+  "session_title": "Executar comando em segundo plano",
+  "turn_id": 3
+}

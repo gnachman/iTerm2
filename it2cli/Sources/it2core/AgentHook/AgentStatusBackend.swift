@@ -101,9 +101,12 @@ enum AgentHookHandler {
         // here, so this costs one more round trip per conversation, not per tool call. A one-off
         // run (claude -p, codex exec) says nothing either way: it is not worth resuming or
         // remembering a browser page for, and it is often started from inside an interactive
-        // agent, whose conversation it must not replace or end.
+        // agent, whose conversation it must not replace or end. Kimi reports its status but not
+        // its conversation here: iTerm2's AgentConversationRecord requires a bare UUID and a
+        // claude/codex name today, while a Kimi session id is “session_<uuid>”.
         if let change = AgentConversationChange.from(eventName: event.name, json: event.json),
-           runMode() != .headless {
+           runMode() != .headless,
+           agent != .kimi {
             try? runner.noteConversation(change)
         }
         if let statusError {

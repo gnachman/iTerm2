@@ -1,0 +1,21 @@
+{
+  "agent_id": "main",
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "finish_reason": "completed",
+  "first_step_of_turn": false,
+  "hook_event_name": "Stop",
+  "response_text": "Comando iniciado em segundo plano (`task_id: bash-mgd1qn6d`). A saída `done-bg` chega automaticamente quando terminar.",
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+  "session_title": "Rode no Bash com run_in_background=true o comando: sleep 3 && echo done-bg",
+  "step": 2,
+  "stop_hook_active": false,
+  "transcript_path": "/Users/user/.kimi-code/sessions/wd_project_0123456789ab/session_972fe8ac-2ba8-41a3-8baf-708383ab821f/agents/main/wire.jsonl",
+  "turn_id": 0,
+  "usage": {
+    "inputCacheCreation": 0,
+    "inputCacheRead": 14882,
+    "inputOther": 265,
+    "output": 110
+  }
+}

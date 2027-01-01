@@ -22,14 +22,17 @@ enum AgentHookPalette {
 }
 
 /// Which program's hooks are driving this run. Codex CLI (0.154+) runs the same hooks as Claude
-/// Code with the same payload shape, so one command serves both, but the two differ in what they
+/// Code with the same payload shape, so one command serves both, but the three differ in what they
 /// report: Codex sends no background_tasks, fires no Stop when a detached sub-agent finishes after
 /// the turn that started it, has an Interrupt hook for Esc where Claude Code has none, and does
-/// not draw the tab's progress ring for itself. The hook configuration says which one it is,
-/// because session-boundary events carry nothing that could tell them apart.
+/// not draw the tab's progress ring for itself. Kimi Code names main-agent events with agent_id
+/// “main”, sends a sub-agent's Stop with the sub-agent's own agent_id, and reports Esc through
+/// Interrupt as well. The hook configuration says which one it is, because session-boundary
+/// events carry nothing that could tell them apart.
 enum AgentKind: String, ExpressibleByArgument, Equatable {
     case claude
     case codex
+    case kimi
 }
 
 /// What one hook event says about the session. Every field is optional: an event may change only
@@ -246,6 +249,9 @@ extension AgentHookRunner {
     ///     same follow-up.
     /// Throws only when the backend does (a hook killed on its timeout, in tests).
     func decide(json: [String: Any]) throws -> AgentStatusUpdate? {
+        if agent == .kimi {
+            return try decideKimi(json: json)
+        }
         var update = AgentStatusUpdate()
         let isCodex = agent == .codex
         let lastMessage = AgentHookDetail.lastMessageDetail(json)
@@ -633,6 +639,78 @@ extension AgentHookRunner {
             // See AgentStatusUpdate.expiresOnProgressEnd: the ring the hook asks for
             // on Codex's behalf would trip the expiration itself.
             update.expiresOnProgressEnd = false
+        }
+        return update
+    }
+
+    /// Kimi Code. Event shapes verified against Kimi Code CLI 2.11.1 and the hook reference at
+    /// https://www.kimi.com/code/docs/en/kimi-code-cli/customization/hooks.html
+    ///
+    /// How it differs from Claude Code and Codex CLI:
+    ///   • Every agent event names its agent in agent_id: “main” for the session's own loop and
+    ///     the sub-agent's id (such as agent-0) inside a sub-agent. A sub-agent's Stop and
+    ///     TurnStarted therefore arrive here too and must never close or reopen the main turn.
+    ///   • Session-level events (SessionStart, SessionEnd, SubagentStart, SubagentStop) carry
+    ///     no agent_id.
+    ///   • Esc fires Interrupt (in place of Stop), and a turn failing fires StopFailure, so no
+    ///     status is armed to expire on the end of OSC 9;4 progress — Kimi draws its own ring
+    ///     and permission prompts would otherwise trip the expiration.
+    ///   • Stop carries response_text rather than last_assistant_message, and has no
+    ///     background_tasks list. No background-task count is kept, so Stop reports done and
+    ///     SubagentStop reports a sub-agent's response only while the main turn is closed.
+    private func decideKimi(json: [String: Any]) throws -> AgentStatusUpdate? {
+        var update = AgentStatusUpdate()
+        let isMain = (json["agent_id"] as? String).map { $0 == "main" } ?? true
+
+        switch eventName {
+        case "UserPromptSubmit", "TurnStarted":
+            // TurnStarted also fires for turns a background task or system trigger starts on
+            // their own, where no UserPromptSubmit precedes them.
+            guard isMain else { return nil }
+            update.showWorking(detail: "")
+            update.turnOpen = true
+        case "PreToolUse", "PostToolUse", "PostToolUseFailure":
+            guard isMain else { return nil }
+            update.showWorking(detail: "")
+            update.turnOpen = true
+        case "PermissionRequest":
+            update.showWaiting(detail: AgentHookDetail.permissionDetail(json))
+            if isMain {
+                update.turnOpen = true
+            }
+        case "PermissionResult":
+            update.showWorking(detail: "")
+            if isMain {
+                update.turnOpen = true
+            }
+        case "Stop":
+            guard isMain else { return nil }
+            let message = (json["response_text"] as? String).map { AgentHookDetail.condense($0) } ?? ""
+            update.showDone(detail: message)
+            update.turnOpen = false
+        case "StopFailure":
+            guard isMain else { return nil }
+            update.showError(detail: "")
+            update.turnOpen = false
+        case "Interrupt":
+            guard isMain else { return nil }
+            update.showIdle(detail: "")
+            update.turnOpen = false
+        case "SubagentStart":
+            return nil
+        case "SubagentStop":
+            guard let current = try storedStatus(), current.turnOpen == false else {
+                return nil
+            }
+            let text = (json["response"] as? String).map { AgentHookDetail.condense($0) } ?? ""
+            update.showDone(detail: text)
+            update.requiredTurnOpen = false
+        case "SessionStart", "SessionEnd":
+            update.showIdle(detail: "")
+            update.backgroundTasks = 0
+            update.turnOpen = false
+        default:
+            return nil
         }
         return update
     }

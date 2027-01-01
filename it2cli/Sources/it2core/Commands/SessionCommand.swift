@@ -1517,7 +1517,7 @@ extension Session {
         @Flag(name: .long, help: "With --ended: the user quit the agent on purpose, so there is nothing to offer to resume.")
         var quit = false
 
-        @Option(name: .long, help: "Which agent runs the conversation: claude or codex. Needed for the offer to resume.")
+        @Option(name: .long, help: "Which agent runs the conversation: claude, codex or kimi. Needed for the offer to resume.")
         var agent: AgentKind?
 
         @Option(name: .long, help: "The directory the agent is running in.")

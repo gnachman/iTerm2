@@ -1,0 +1,12 @@
+{
+  "agent_id": "agent-0",
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "hook_event_name": "TurnStarted",
+  "origin_kind": "system_trigger",
+  "origin_name": "subagent",
+  "prompt": "<git-context status=\"unavailable\" reason=\"not-a-repo\"/>\n\nResponda apenas: oi",
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+  "session_title": "Executar comando em segundo plano",
+  "turn_id": 0
+}

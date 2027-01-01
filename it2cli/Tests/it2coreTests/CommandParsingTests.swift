@@ -147,6 +147,8 @@ final class CommandParsingTests: XCTestCase {
         XCTAssertTrue(plain is HandleAgentHook, "expected HandleAgentHook, got \(type(of: plain))")
         let codex = try XCTUnwrap(IT2.parseAsRoot(["handle-agent-hook", "--agent", "codex"]) as? HandleAgentHook)
         XCTAssertEqual(codex.agent, .codex)
+        let kimi = try XCTUnwrap(IT2.parseAsRoot(["handle-agent-hook", "--agent", "kimi"]) as? HandleAgentHook)
+        XCTAssertEqual(kimi.agent, .kimi)
         XCTAssertEqual(try XCTUnwrap(plain as? HandleAgentHook).agent, .claude)
         XCTAssertThrowsError(try IT2.parseAsRoot(["handle-agent-hook", "--agent", "gemini"]))
     }

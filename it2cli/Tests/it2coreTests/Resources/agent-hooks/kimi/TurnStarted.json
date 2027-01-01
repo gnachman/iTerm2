@@ -1,0 +1,11 @@
+{
+  "agent_id": "main",
+  "client_type": "kimi_code_cli",
+  "cwd": "/Users/user/project",
+  "hook_event_name": "TurnStarted",
+  "origin_kind": "user",
+  "prompt": "Rode no shell: touch permissao2.txt",
+  "session_id": "session_972fe8ac-2ba8-41a3-8baf-708383ab821f",
+  "session_title": "Rode no shell: touch permissao2.txt",
+  "turn_id": 0
+}
