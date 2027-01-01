@@ -22,6 +22,15 @@
 #import "MultiServerTestHarness.h"
 #import "iTermFileDescriptorMultiClient+MRR.h"
 #import "iTermFileDescriptorServerShared.h"
+#import "iTermMultiServerConnection.h"
+
+@interface iTermMultiServerConnection (PathTests)
++ (NSString *)pathForNumber:(int)number
+applicationSupportDirectory:(nullable NSString *)appSupportPath
+              homeDirectory:(NSString *)homedir
+                  suiteName:(nullable NSString *)suiteName
+         suiteDirectoryName:(nullable NSString *)suiteDirectoryName;
+@end
 
 // Whether it has terminated and is waiting for its parent to wait on it.
 static BOOL IsZombie(pid_t pid) {
@@ -890,6 +899,104 @@ static void CaptureLog(const char *file, int line, const char *func, const char 
     iTermMultiServerProtocolLogMessageFromServer2(&report, CaptureLog);
     XCTAssertTrue([gCapturedLog containsString:@"HOME=/kept"]);
     XCTAssertFalse([gCapturedLog containsString:@"-secret"], @"%@", gCapturedLog);
+}
+
+#pragma mark - Fallback socket directory
+
+- (void)testShortFallbackSocketPathIsReturnedOnFirstLookup {
+    NSFileManager *manager = [NSFileManager defaultManager];
+    NSString *longAppSupport = [_directory stringByAppendingPathComponent:
+                                [@"" stringByPaddingToLength:110 withString:@"a" startingAtIndex:0]];
+    NSString *expectedNormal = [longAppSupport stringByAppendingPathComponent:@"iterm2-daemon-1000.socket"];
+    XCTAssertFalse([iTermMultiServerConnection pathIsSafe:expectedNormal]);
+
+    // First lookup when ~/.iterm2 does not exist yet must create it and return the short path immediately.
+    NSString *freshHome = [_directory stringByAppendingPathComponent:@"h1"];
+    XCTAssertTrue([manager createDirectoryAtPath:freshHome withIntermediateDirectories:NO attributes:nil error:nil]);
+    NSString *expectedDotDir = [freshHome stringByAppendingPathComponent:@".iterm2"];
+    NSString *expectedShort = [expectedDotDir stringByAppendingPathComponent:@"1000.socket"];
+    XCTAssertTrue([iTermMultiServerConnection pathIsSafe:expectedShort]);
+    XCTAssertFalse([manager fileExistsAtPath:expectedDotDir]);
+
+    NSString *first = [iTermMultiServerConnection pathForNumber:1000
+                                    applicationSupportDirectory:longAppSupport
+                                                  homeDirectory:freshHome
+                                                      suiteName:nil
+                                             suiteDirectoryName:nil];
+    XCTAssertEqualObjects(first, expectedShort);
+    BOOL isDirectory = NO;
+    XCTAssertTrue([manager fileExistsAtPath:expectedDotDir isDirectory:&isDirectory]);
+    XCTAssertTrue(isDirectory);
+
+    // Subsequent lookup reuses the directory and returns the same short path.
+    NSString *second = [iTermMultiServerConnection pathForNumber:1000
+                                     applicationSupportDirectory:longAppSupport
+                                                   homeDirectory:freshHome
+                                                       suiteName:nil
+                                              suiteDirectoryName:nil];
+    XCTAssertEqualObjects(second, expectedShort);
+
+    // Custom suite fallback creates ~/.<suite> and returns it on the first lookup.
+    NSString *suiteDotDir = [freshHome stringByAppendingPathComponent:@".customsuite"];
+    NSString *expectedSuiteShort = [suiteDotDir stringByAppendingPathComponent:@"1000.socket"];
+    NSString *suitePath = [iTermMultiServerConnection pathForNumber:1000
+                                        applicationSupportDirectory:longAppSupport
+                                                      homeDirectory:freshHome
+                                                          suiteName:@"customsuite"
+                                                 suiteDirectoryName:@"customsuite"];
+    XCTAssertEqualObjects(suitePath, expectedSuiteShort);
+    XCTAssertTrue([manager fileExistsAtPath:suiteDotDir isDirectory:&isDirectory] && isDirectory);
+
+    // If the fallback path is occupied by a regular file, fall back to normalURL.path and keep the file.
+    NSString *fileHome = [_directory stringByAppendingPathComponent:@"h2"];
+    XCTAssertTrue([manager createDirectoryAtPath:fileHome withIntermediateDirectories:NO attributes:nil error:nil]);
+    NSString *blockingFile = [fileHome stringByAppendingPathComponent:@".iterm2"];
+    XCTAssertTrue([manager createFileAtPath:blockingFile contents:[NSData data] attributes:nil]);
+    NSString *blocked = [iTermMultiServerConnection pathForNumber:1000
+                                      applicationSupportDirectory:longAppSupport
+                                                    homeDirectory:fileHome
+                                                        suiteName:nil
+                                               suiteDirectoryName:nil];
+    XCTAssertEqualObjects(blocked, expectedNormal);
+    XCTAssertTrue([manager fileExistsAtPath:blockingFile isDirectory:&isDirectory]);
+    XCTAssertFalse(isDirectory);
+
+    // A broken symlink at the fallback directory path must also fall back to normalURL.path.
+    NSString *symlinkHome = [_directory stringByAppendingPathComponent:@"h3"];
+    XCTAssertTrue([manager createDirectoryAtPath:symlinkHome withIntermediateDirectories:NO attributes:nil error:nil]);
+    NSString *brokenLink = [symlinkHome stringByAppendingPathComponent:@".iterm2"];
+    XCTAssertTrue([manager createSymbolicLinkAtPath:brokenLink
+                                withDestinationPath:[symlinkHome stringByAppendingPathComponent:@"missing"]
+                                              error:nil]);
+    NSString *brokenResult = [iTermMultiServerConnection pathForNumber:1000
+                                           applicationSupportDirectory:longAppSupport
+                                                         homeDirectory:symlinkHome
+                                                             suiteName:nil
+                                                    suiteDirectoryName:nil];
+    XCTAssertEqualObjects(brokenResult, expectedNormal);
+
+    // If the home path itself is not a directory so mkdir fails, fall back to normalURL.path.
+    NSString *notDirHome = [_directory stringByAppendingPathComponent:@"not-a-dir"];
+    XCTAssertTrue([manager createFileAtPath:notDirHome contents:[NSData data] attributes:nil]);
+    NSString *uncreatable = [iTermMultiServerConnection pathForNumber:1000
+                                          applicationSupportDirectory:longAppSupport
+                                                        homeDirectory:notDirHome
+                                                            suiteName:nil
+                                                   suiteDirectoryName:nil];
+    XCTAssertEqualObjects(uncreatable, expectedNormal);
+
+    // When Application Support is short and writable, keep using it without creating ~/.iterm2.
+    NSString *shortAppSupport = [_directory stringByAppendingPathComponent:@"as"];
+    XCTAssertTrue([manager createDirectoryAtPath:shortAppSupport withIntermediateDirectories:NO attributes:nil error:nil]);
+    NSString *unusedHome = [_directory stringByAppendingPathComponent:@"h4"];
+    XCTAssertTrue([manager createDirectoryAtPath:unusedHome withIntermediateDirectories:NO attributes:nil error:nil]);
+    NSString *normalResult = [iTermMultiServerConnection pathForNumber:1000
+                                           applicationSupportDirectory:shortAppSupport
+                                                         homeDirectory:unusedHome
+                                                             suiteName:nil
+                                                    suiteDirectoryName:nil];
+    XCTAssertEqualObjects(normalResult, [shortAppSupport stringByAppendingPathComponent:@"iterm2-daemon-1000.socket"]);
+    XCTAssertFalse([manager fileExistsAtPath:[unusedHome stringByAppendingPathComponent:@".iterm2"]]);
 }
 
 @end
