@@ -849,6 +849,16 @@ enum RuntimeSnapshotComparison {
                 // A class already in Swift whose override of an inherited
                 // getter became `override var`.
                 result.classified.append(description + "\n      expected because: " + reason)
+            } else if beforeDetails.count == 1, afterDetails.count == 1,
+                      beforeLanguage == Bytes(RuntimeSnapshotFormat.objcLanguage),
+                      afterLanguage == Bytes(RuntimeSnapshotFormat.objcLanguage),
+                      key.kind == Bytes("instance-property") || key.kind == Bytes("class-property"),
+                      let reason = propertyAttributeOrderReason(before: beforeDetails[0], after: afterDetails[0]) {
+                // A property on a class that stays in Objective-C (for example,
+                // an Objective-C category property moved to a Swift extension)
+                // whose decoded attributes match and whose raw attribute string
+                // lists the same non-repeated codes in another order.
+                result.classified.append(description + "\n      expected because: " + reason)
             } else if appearedOrDisappeared,
                       let allowance = allowedDifferences.first(where: { Bytes($0.kind) == key.kind && Bytes($0.name) == key.name }) {
                 result.allowed.append(description + "\n      allowed because: " + allowance.reason)
@@ -1493,6 +1503,94 @@ extension RuntimeSnapshotComparison {
             return nil
         }
         return "a readonly property listed over an existing getter (for example a Swift override var of a getter the SDK imports as a property): Swift overrides a getter that the SDK imports as a property only with `override var`, which lists a readonly property on the class; the getter \(sign)\(getter) is the same method, with the same encoding, before and after; key-value coding finds the getter by name, there is no setter for key-value observing to hook, and atomicity is not compared because nothing is synthesized (the orchestrator's decision of 2026-11-26, open to the owner)"
+    }
+
+    private struct ParsedRawPropertyAttributes: Equatable {
+        let type: String?
+        let codes: [String: String]
+    }
+
+    // Why a property on a class that stays in Objective-C (for example, an
+    // Objective-C category property moved to a Swift extension) differs only in
+    // the order of attribute codes in raw=, or nil when anything else differs.
+    private static func propertyAttributeOrderReason(before: Bytes, after: Bytes) -> String? {
+        var beforeFields = fields(of: before)
+        var afterFields = fields(of: after)
+        guard let beforeRaw = beforeFields.removeValue(forKey: "raw"),
+              let afterRaw = afterFields.removeValue(forKey: "raw"),
+              beforeFields == afterFields,
+              let beforeParsed = parseRawPropertyAttributes(beforeRaw),
+              let afterParsed = parseRawPropertyAttributes(afterRaw),
+              beforeParsed == afterParsed else {
+            return nil
+        }
+        return "the attribute string differs only in code order (raw=): clang and swiftc write the same property attribute codes in different orders (for example, a category property moved to a Swift extension)"
+    }
+
+    // Splits a property's raw attribute string into its leading T<type> (when
+    // present) and the remaining comma-separated codes, returning nil when the
+    // string is empty, has unbalanced or mismatched delimiters/quotes in T, has
+    // an empty or trailing code, puts T after the start, or repeats a code
+    // letter (where order matters because the runtime reads the first
+    // occurrence).
+    private static func parseRawPropertyAttributes(_ raw: String) -> ParsedRawPropertyAttributes? {
+        let characters = Array(raw)
+        var type: String?
+        var restStart: Int? = 0
+        if characters.first == "T" {
+            var closers = [Character]()
+            var quoted = false
+            var end = characters.count
+            restStart = nil
+            scan: for i in 1..<characters.count {
+                let c = characters[i]
+                if quoted {
+                    quoted = c != "\""
+                    continue
+                }
+                switch c {
+                case "\"":
+                    quoted = true
+                case "{":
+                    closers.append("}")
+                case "(":
+                    closers.append(")")
+                case "[":
+                    closers.append("]")
+                case "<":
+                    closers.append(">")
+                case "}", ")", "]", ">":
+                    guard closers.popLast() == c else {
+                        return nil
+                    }
+                case "," where closers.isEmpty:
+                    end = i
+                    restStart = i + 1
+                    break scan
+                default:
+                    break
+                }
+            }
+            guard !quoted && closers.isEmpty else {
+                return nil
+            }
+            type = String(characters[1..<end])
+        }
+        guard let start = restStart else {
+            return ParsedRawPropertyAttributes(type: type, codes: [:])
+        }
+        var codes = [String: String]()
+        for part in String(characters[start...]).split(separator: ",", omittingEmptySubsequences: false) {
+            guard let first = part.first, first != "T" else {
+                return nil
+            }
+            let key = String(first)
+            if codes[key] != nil {
+                return nil
+            }
+            codes[key] = String(part.dropFirst())
+        }
+        return ParsedRawPropertyAttributes(type: type, codes: codes)
     }
 
     // The return type at the start of a method's type encoding: everything
