@@ -1,6 +1,5 @@
 #import "ProfileModel.h"
 
-#import "iTermAppHotKey.h"
 #import "iTermEncoderAdapter.h"
 #import "iTermGraphEncoder.h"
 #import "iTermProfileHotKey.h"
