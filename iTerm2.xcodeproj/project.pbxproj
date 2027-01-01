@@ -380,7 +380,6 @@
 		1D6ED8EF19AEA20D005A7799 /* SplitSelectionView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D29732914082A52004C5DBE /* SplitSelectionView.h */; };
 		1D6ED8F019AEA20D005A7799 /* FutureMethods.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9F6AB6140C9DC4009B5CD4 /* FutureMethods.h */; };
 		1D6ED8F119AEA20D005A7799 /* iTermToolbeltView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE8DC871415513A00F83147 /* iTermToolbeltView.h */; };
-		1D6ED8F219AEA20D005A7799 /* ToolProfiles.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE8DC8B1415546000F83147 /* ToolProfiles.h */; };
 		1D6ED8F319AEA20D005A7799 /* ToolPasteHistory.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE8DDAB1415648600F83147 /* ToolPasteHistory.h */; };
 		1D6ED8F419AEA20D005A7799 /* iTermToolWrapper.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE8DF341415799700F83147 /* iTermToolWrapper.h */; };
 		1D6ED8F519AEA20D005A7799 /* iTermDragHandleView.h in Headers */ = {isa = PBXBuildFile; fileRef = A69B45BB197CB78B00F5444D /* iTermDragHandleView.h */; };
@@ -632,7 +631,6 @@
 		1DE214E1128212EE004E3ADF /* Autocomplete.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE214DF128212EE004E3ADF /* Autocomplete.h */; };
 		1DE5EBE8122B892900C736B0 /* iTermProfilesWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE5EBE6122B892900C736B0 /* iTermProfilesWindowController.h */; };
 		1DE8DC891415513A00F83147 /* iTermToolbeltView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE8DC871415513A00F83147 /* iTermToolbeltView.h */; };
-		1DE8DC8D1415546000F83147 /* ToolProfiles.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE8DC8B1415546000F83147 /* ToolProfiles.h */; };
 		1DE8DDAD1415648600F83147 /* ToolPasteHistory.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE8DDAB1415648600F83147 /* ToolPasteHistory.h */; };
 		1DE8DF361415799700F83147 /* iTermToolWrapper.h in Headers */ = {isa = PBXBuildFile; fileRef = 1DE8DF341415799700F83147 /* iTermToolWrapper.h */; };
 		1DE922E61AC3709200965876 /* BackgroundStripes.png in Resources */ = {isa = PBXBuildFile; fileRef = 1DE922E51AC3709200965876 /* BackgroundStripes.png */; };
@@ -2203,7 +2201,7 @@
 		A63B92482F05C75200591B9E /* ExpressionBindingIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63B92472F05C75200591B9E /* ExpressionBindingIconView.swift */; };
 		A63B924D2F05CC2100591B9E /* ExpressionBindableView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63B924C2F05CC2100591B9E /* ExpressionBindableView.swift */; };
 		A63B928F2F08617700591B9E /* FrameCanonicalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63B928E2F08617700591B9E /* FrameCanonicalizer.swift */; };
-		A63B9D5B234EE4ED002EEF30 /* ToolProfiles.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DE8DC8C1415546000F83147 /* ToolProfiles.m */; };
+		F7BC27353CECDA410F8E46C6 /* ToolProfiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D8E4E75039D741BCB3EED7C /* ToolProfiles.swift */; };
 		A63BA39518A9CB43002BE075 /* iTermSelection.h in Headers */ = {isa = PBXBuildFile; fileRef = A63BA39318A9CB43002BE075 /* iTermSelection.h */; };
 		A63BA39F18B27B92002BE075 /* iTermTextExtractor.h in Headers */ = {isa = PBXBuildFile; fileRef = A63BA39D18B27B92002BE075 /* iTermTextExtractor.h */; };
 		A63D05C827BDCF4000B4E028 /* TerminalContentSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63D05C627BDCF0000B4E028 /* TerminalContentSnapshot.swift */; };
@@ -5658,8 +5656,7 @@
 		1DE5EBE7122B892900C736B0 /* iTermProfilesWindowController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; lineEnding = 0; path = iTermProfilesWindowController.m; sourceTree = "<group>"; tabWidth = 4; xcLanguageSpecificationIdentifier = xcode.lang.objc; };
 		1DE8DC871415513A00F83147 /* iTermToolbeltView.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = iTermToolbeltView.h; sourceTree = "<group>"; tabWidth = 4; };
 		1DE8DC881415513A00F83147 /* iTermToolbeltView.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermToolbeltView.m; sourceTree = "<group>"; tabWidth = 4; };
-		1DE8DC8B1415546000F83147 /* ToolProfiles.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ToolProfiles.h; sourceTree = "<group>"; tabWidth = 4; };
-		1DE8DC8C1415546000F83147 /* ToolProfiles.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ToolProfiles.m; sourceTree = "<group>"; tabWidth = 4; };
+		8D8E4E75039D741BCB3EED7C /* ToolProfiles.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ToolProfiles.swift; sourceTree = "<group>"; };
 		1DE8DDAB1415648600F83147 /* ToolPasteHistory.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = ToolPasteHistory.h; sourceTree = "<group>"; tabWidth = 4; };
 		1DE8DDAC1415648600F83147 /* ToolPasteHistory.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = ToolPasteHistory.m; sourceTree = "<group>"; tabWidth = 4; };
 		1DE8DF341415799700F83147 /* iTermToolWrapper.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = iTermToolWrapper.h; sourceTree = "<group>"; tabWidth = 4; };
@@ -12502,7 +12499,6 @@
 				1D49834E1912FC0B002E942D /* ToolDirectoriesView.h */,
 				1D67AAA714284BF300D5DA4E /* ToolNotes.h */,
 				1DE8DDAB1415648600F83147 /* ToolPasteHistory.h */,
-				1DE8DC8B1415546000F83147 /* ToolProfiles.h */,
 				53AFFC901DD38F1500E6CEC6 /* ToolWebView.h */,
 				A618FFC02243E91900B8FD88 /* iTermToolActions.m */,
 				47A54B701CBA8B89EBAC1EF0 /* iTermToolbeltSplitView.swift */,
@@ -12514,7 +12510,7 @@
 				F10FB0A401C12BFCFC9A31E0 /* ToolJobs.swift */,
 				1D67AAA814284BF300D5DA4E /* ToolNotes.m */,
 				1DE8DDAC1415648600F83147 /* ToolPasteHistory.m */,
-				1DE8DC8C1415546000F83147 /* ToolProfiles.m */,
+				8D8E4E75039D741BCB3EED7C /* ToolProfiles.swift */,
 				53AFFC911DD38F1500E6CEC6 /* ToolWebView.m */,
 				A6E702DE2F8327F2001349AE /* iTermSwiftyStringTextField.swift */,
 				7AB44D00ABCD3E5DC090E2D2 /* StatusPrioritySettings.swift */,
@@ -15868,7 +15864,6 @@
 				1D6ED8EF19AEA20D005A7799 /* SplitSelectionView.h in Headers */,
 				1D6ED8F019AEA20D005A7799 /* FutureMethods.h in Headers */,
 				1D6ED8F119AEA20D005A7799 /* iTermToolbeltView.h in Headers */,
-				1D6ED8F219AEA20D005A7799 /* ToolProfiles.h in Headers */,
 				1D6ED8F319AEA20D005A7799 /* ToolPasteHistory.h in Headers */,
 				1D6ED8F419AEA20D005A7799 /* iTermToolWrapper.h in Headers */,
 				1D6ED8F519AEA20D005A7799 /* iTermDragHandleView.h in Headers */,
@@ -16157,7 +16152,6 @@
 				1D29732B14082A52004C5DBE /* SplitSelectionView.h in Headers */,
 				1D9F6AB8140C9DC4009B5CD4 /* FutureMethods.h in Headers */,
 				1DE8DC891415513A00F83147 /* iTermToolbeltView.h in Headers */,
-				1DE8DC8D1415546000F83147 /* ToolProfiles.h in Headers */,
 				1DE8DDAD1415648600F83147 /* ToolPasteHistory.h in Headers */,
 				1DE8DF361415799700F83147 /* iTermToolWrapper.h in Headers */,
 				A69B45BD197CB78B00F5444D /* iTermDragHandleView.h in Headers */,
@@ -19249,7 +19243,7 @@
 				50E7F428A88F69D302ADB035 /* GPBEnumArray+iTerm.swift in Sources */,
 				600CB0817340DD68E3246DB8 /* iTermMemoryUtilization.swift in Sources */,
 				A6D16EB92E087A4F0099139D /* BrowserPermissions.swift in Sources */,
-				A63B9D5B234EE4ED002EEF30 /* ToolProfiles.m in Sources */,
+				F7BC27353CECDA410F8E46C6 /* ToolProfiles.swift in Sources */,
 				530AB8B020B201AB00D2AA08 /* iTermFunctionCallSuggester.m in Sources */,
 				A6A9839B27E6BDE1003319D1 /* ModalPasswordAlert.swift in Sources */,
 				A6E2D0F32AC38E6F005C6677 /* TerminalButton.swift in Sources */,

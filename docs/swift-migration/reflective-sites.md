@@ -561,11 +561,11 @@ A selector is written as the runtime spells it; `Class.key` is a key-value codin
 | `togglePauseAnimatingImage:` | selector |  |  | ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:], ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper smartSelectionActionSelectorDictionary] |
 | `toggleStar:` | selector |  |  | Toolbelt/ToolDirectoriesView.m in -[ToolDirectoriesView validateMenuItem:] |
 | `toggleTriggerEnabled:` | selector |  |  | AppKit/iTermApplicationDelegate.m in -[iTermApplicationDelegate firstResponderForMenuItem:], Categories/NSObject+iTerm.m in -[NSObject(iTerm) it_performNonObjectReturningSelector:withObject:] |
-| `toolProfilesNewFloatingPane:` | selector |  |  | Toolbelt/ToolProfiles.m in -[ToolProfiles open:] |
-| `toolProfilesNewHorizontalSplit:` | selector |  |  | Toolbelt/ToolProfiles.m in -[ToolProfiles open:] |
-| `toolProfilesNewTab:` | selector |  |  | Toolbelt/ToolProfiles.m in -[ToolProfiles open:] |
-| `toolProfilesNewVerticalSplit:` | selector |  |  | Toolbelt/ToolProfiles.m in -[ToolProfiles open:] |
-| `toolProfilesNewWindow:` | selector |  |  | Toolbelt/ToolProfiles.m in -[ToolProfiles open:] |
+| `toolProfilesNewFloatingPane:` | selector |  |  | Toolbelt/ToolProfiles.swift in ToolProfiles.open(_:) |
+| `toolProfilesNewHorizontalSplit:` | selector |  |  | Toolbelt/ToolProfiles.swift in ToolProfiles.open(_:) |
+| `toolProfilesNewTab:` | selector |  |  | Toolbelt/ToolProfiles.swift in ToolProfiles.open(_:) |
+| `toolProfilesNewVerticalSplit:` | selector |  |  | Toolbelt/ToolProfiles.swift in ToolProfiles.open(_:) |
+| `toolProfilesNewWindow:` | selector |  |  | Toolbelt/ToolProfiles.swift in ToolProfiles.open(_:) |
 | `undo:` | selector |  | SDK or AppKit-private | AppKit/iTermApplicationDelegate.m in -[iTermApplicationDelegate performUndoRedoSelector:sender:], PTYSession/PTYSession.m in +[PTYSession _recursiveSelectMenuWithSelector:inMenu:] |
 | `ungroupTabGroup:` | selector |  |  | TerminalView/PseudoTerminal.m in -[PseudoTerminal reconcileTabGroupDefinitionForTab:] |
 | `update:` | selector |  |  | Categories/NSTimer+iTerm.m in -[iTermTimerProxy timerDidFire:], Infrastructure/iTermGCDTimer.m in -[iTermGCDTimer didFire] |
@@ -1439,9 +1439,9 @@ Sites that are not database rows: they pass a computed selector to an app helper
 
   Names: `buttonPressed:`.
 
-- `sources/Toolbelt/ToolProfiles.m:227` in `-[ToolProfiles open:]`: `it_performNonObjectReturningSelector:withObject: [[popup_ selectedItem] action]`
+- `sources/Toolbelt/ToolProfiles.swift:292` in `ToolProfiles.open(_:)`: `it_performNonObjectReturningSelector:withObject: [action]`
 
-  **CLOSED.** The popup's items are added at ToolProfiles.m in -[ToolProfiles initWithFrame:] with `@selector(toolProfilesNewTab:)`, `toolProfilesNewWindow:`, `toolProfilesNewHorizontalSplit:`, `toolProfilesNewVerticalSplit:`, `toolProfilesNewFloatingPane:`.
+  **CLOSED.** The popup's items are added at ToolProfiles.swift in ToolProfiles.init(frame:) with the selectors `toolProfilesNewTab:`, `toolProfilesNewWindow:`, `toolProfilesNewHorizontalSplit:`, `toolProfilesNewVerticalSplit:`, `toolProfilesNewFloatingPane:`.
 
   Names: `toolProfilesNewTab:`, `toolProfilesNewWindow:`, `toolProfilesNewHorizontalSplit:`, `toolProfilesNewVerticalSplit:`, `toolProfilesNewFloatingPane:`.
 

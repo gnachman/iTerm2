@@ -10,7 +10,6 @@
 #import "ToolDirectoriesView.h"
 #import "ToolNotes.h"
 #import "ToolPasteHistory.h"
-#import "ToolProfiles.h"
 #import "ToolWebView.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
