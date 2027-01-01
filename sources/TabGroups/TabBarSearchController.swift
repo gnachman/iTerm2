@@ -2,10 +2,11 @@
 //  TabBarSearchController.swift
 //  iTerm2SharedARC
 //
-//  The search field and the group and sort buttons at the top of a vertical
-//  tab bar. It reports what's typed, the keys that end a search, and the
-//  grouping and sort picked; the window does the filtering and ordering (see
-//  TabBarSearch and TabBarOrder).
+//  The search field and the new tab, group, and sort buttons at the top of a
+//  vertical tab bar. It reports what's typed, the keys that end a search,
+//  clicks on the new tab button, and the grouping and sort picked; the window
+//  opens the tab and does the filtering and ordering (see TabBarSearch and
+//  TabBarOrder).
 //
 
 import AppKit
@@ -29,9 +30,11 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
         return field.frame.height
     }()
 
-    /// Holds the field and the group and sort buttons. The tab bar shows this.
+    /// Holds the field and the buttons. The tab bar shows this.
     @objc let accessoryView: NSView
     @objc let searchField: NSSearchField
+    /// Opens a new tab.
+    @objc let newTabButton: NSButton
     /// Opens orderMenu.
     @objc let orderButton: NSButton
     /// How to group tabs: None, Status, or Directory. Each item's tag is a
@@ -69,6 +72,8 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
     @objc var commit: (() -> Void)?
     /// Esc: stop searching.
     @objc var cancel: (() -> Void)?
+    /// The new tab button was clicked.
+    @objc var newTab: (() -> Void)?
 
     @objc var query: String {
         return searchField.stringValue
@@ -79,6 +84,7 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
 
     override init() {
         searchField = NSSearchField(frame: NSRect(x: 0, y: 0, width: 100, height: 22))
+        newTabButton = NSButton(frame: NSRect(x: 0, y: 0, width: Self.buttonWidth, height: 22))
         orderButton = NSButton(frame: NSRect(x: 0, y: 0, width: Self.buttonWidth, height: 22))
         orderMenu = NSMenu()
         sortButton = NSButton(frame: NSRect(x: 0, y: 0, width: Self.buttonWidth, height: 22))
@@ -169,6 +175,18 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
             sortMenu.addItem(item)
         }
 
+        let newTabTitle = String(localized: "TabBarNewTab.ButtonAccessibility",
+                                 defaultValue: "New Tab",
+                                 comment: "Tooltip and accessibility description of the button beside a vertical tab bar's search field that opens a new tab")
+        Self.configure(newTabButton,
+                       symbol: .plus,
+                       accessibilityDescription: newTabTitle,
+                       action: #selector(newTabButtonClicked(_:)),
+                       target: self)
+        // It opens no menu, so it acts on release like an ordinary button.
+        newTabButton.sendAction(on: [.leftMouseUp])
+        newTabButton.contentTintColor = .secondaryLabelColor
+        newTabButton.toolTip = newTabTitle
         Self.configure(orderButton,
                        symbol: .tray2,
                        accessibilityDescription: String(localized: "TabBarGroup.ButtonAccessibility",
@@ -193,6 +211,7 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
             }
         }
         accessoryView.addSubview(searchField)
+        accessoryView.addSubview(newTabButton)
         accessoryView.addSubview(orderButton)
         accessoryView.addSubview(sortButton)
         layOut(in: accessoryView.bounds)
@@ -278,7 +297,7 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
     }
 
     private func layOut(in bounds: NSRect) {
-        let buttonWidth = min(Self.buttonWidth, bounds.width / 2)
+        let buttonWidth = min(Self.buttonWidth, bounds.width / 3)
         sortButton.frame = NSRect(x: bounds.maxX - buttonWidth,
                                   y: bounds.minY,
                                   width: buttonWidth,
@@ -287,9 +306,13 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
                                    y: bounds.minY,
                                    width: buttonWidth,
                                    height: bounds.height)
+        newTabButton.frame = NSRect(x: orderButton.frame.minX - buttonWidth,
+                                    y: bounds.minY,
+                                    width: buttonWidth,
+                                    height: bounds.height)
         searchField.frame = NSRect(x: bounds.minX,
                                    y: bounds.minY,
-                                   width: max(0, orderButton.frame.minX - bounds.minX - Self.spacing),
+                                   width: max(0, newTabButton.frame.minX - bounds.minX - Self.spacing),
                                    height: searchField.frame.height)
     }
 
@@ -337,6 +360,11 @@ final class TabBarSearchController: NSObject, NSSearchFieldDelegate {
         sortButton.toolTip = String(localized: "TabBarSort.ButtonToolTip",
                                     defaultValue: "Sort tabs within each group. Pick the sort that’s shown again to reverse it.",
                                     comment: "Tooltip for the button beside a vertical tab bar's search field that opens a menu of ways to sort tabs within each group")
+    }
+
+    @objc private func newTabButtonClicked(_ sender: NSButton) {
+        DLog("New tab button beside the tab bar search field clicked")
+        newTab?()
     }
 
     @objc private func showOrderMenu(_ sender: NSButton) {

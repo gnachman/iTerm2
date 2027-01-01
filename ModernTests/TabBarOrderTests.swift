@@ -426,10 +426,11 @@ final class TabBarOrderTests: XCTestCase {
         let view = controller.accessoryView
         view.setFrameSize(NSSize(width: 10, height: view.frame.height))
         view.setFrameSize(NSSize(width: 200, height: view.frame.height))
-        XCTAssertLessThanOrEqual(controller.searchField.frame.maxX, controller.orderButton.frame.minX)
+        XCTAssertLessThanOrEqual(controller.searchField.frame.maxX, controller.newTabButton.frame.minX)
+        XCTAssertLessThanOrEqual(controller.newTabButton.frame.maxX, controller.orderButton.frame.minX)
         XCTAssertLessThanOrEqual(controller.orderButton.frame.maxX, controller.sortButton.frame.minX)
         XCTAssertEqual(controller.sortButton.frame.maxX, 200)
-        XCTAssertGreaterThan(controller.searchField.frame.width, 130)
+        XCTAssertGreaterThan(controller.searchField.frame.width, 120)
     }
 
     // The ink of a 10pt-wide image that is painted only in its left 6pt
@@ -450,6 +451,14 @@ final class TabBarOrderTests: XCTestCase {
         XCTAssertEqual(view.alignmentRectInsets.left, -1)
         XCTAssertGreaterThan(view.alignmentRectInsets.right, 0)
         XCTAssertLessThan(view.alignmentRectInsets.right, 11, "inside the 22pt button")
+    }
+
+    func testTheNewTabButtonReportsAClick() {
+        let controller = TabBarSearchController()
+        var clicks = 0
+        controller.newTab = { clicks += 1 }
+        controller.newTabButton.performClick(nil)
+        XCTAssertEqual(clicks, 1)
     }
 
     private func pick(_ sort: TabBarSortMode, in controller: TabBarSearchController) {

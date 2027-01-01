@@ -67,6 +67,8 @@ Improvements:
   keeps a second copy of your windows’ contents
   in memory, which lowers memory use when you
   have a lot of scrollback.
+- Vertical tab bars now have a new tab button
+  beside the search field.
 - A new button beside a vertical tab bar’s
   search field sorts its tabs by name, recent
   use, last output, creation time, or unread

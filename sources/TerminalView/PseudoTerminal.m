@@ -2020,6 +2020,9 @@ ITERM_WEAKLY_REFERENCEABLE
         _tabBarSearch.cancel = ^{
             [weakSelf endTabBarSearch];
         };
+        _tabBarSearch.newTab = ^{
+            [weakSelf tabBarSearchDidClickNewTab];
+        };
     }
     if (control.topAccessoryView != _tabBarSearch.accessoryView) {
         iTermTabBarOrderController *orderController = [self tabBarOrderController];
@@ -2037,6 +2040,11 @@ ITERM_WEAKLY_REFERENCEABLE
         control.topAccessoryView = _tabBarSearch.accessoryView;
         [self updateTabBarSearchFieldAppearance];
     }
+}
+
+// Acts like the new tab button in a horizontal tab bar.
+- (void)tabBarSearchDidClickNewTab {
+    [self tabViewDidClickAddTabButton:_contentView.tabBarControl];
 }
 
 #pragma mark - Tab bar order
