@@ -1439,7 +1439,7 @@ Sites that are not database rows: they pass a computed selector to an app helper
 
   Names: `buttonPressed:`.
 
-- `sources/Toolbelt/ToolProfiles.swift:292` in `ToolProfiles.open(_:)`: `it_performNonObjectReturningSelector:withObject: [action]`
+- `sources/Toolbelt/ToolProfiles.swift:294` in `ToolProfiles.open(_:)`: `it_performNonObjectReturningSelector:withObject: [action]`
 
   **CLOSED.** The popup's items are added at ToolProfiles.swift in ToolProfiles.init(frame:) with the selectors `toolProfilesNewTab:`, `toolProfilesNewWindow:`, `toolProfilesNewHorizontalSplit:`, `toolProfilesNewVerticalSplit:`, `toolProfilesNewFloatingPane:`.
 

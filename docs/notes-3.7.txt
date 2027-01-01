@@ -414,3 +414,8 @@ Bug Fixes:
   showed a confusing syntax error instead of
   saying that no function call was configured.
   Fixed.
+- With several profiles selected in the
+  toolbelt’s Profiles tool, opening them made
+  their tabs, windows or split panes in a
+  scrambled order instead of the order in which
+  the list shows them. Fixed.

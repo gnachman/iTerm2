@@ -192,13 +192,13 @@ class ToolProfiles: NSView, ToolbeltTool, ProfileListViewDelegate {
         return true
     }
 
-    // The selected profiles' GUIDs, in the order in which the NSSet the list
-    // returns enumerates them. Key-value coding hands back that NSSet as it
-    // is. The typed selectedGuids property would bridge it to a Swift Set,
-    // which enumerates the same GUIDs in another order on each launch, and
-    // the profiles open in this order, which decides the order of new tabs.
+    // The selected profiles' GUIDs in the order in which the list shows them,
+    // from top to bottom. The profiles open in this order, which decides the
+    // order of new tabs, windows and splits.
     private var selectedGuids: [String] {
-        guard let guids = listView.value(forKey: #keyPath(ProfileListView.selectedGuids)) as? NSSet else {
+        // The list always returns an array, which is empty when nothing is
+        // selected.
+        guard let guids: [Any] = listView.orderedSelectedGuids() else {
             return []
         }
         return guids.compactMap { $0 as? String }

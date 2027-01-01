@@ -217,13 +217,16 @@ final class ToolProfilesTests: XCTestCase {
         XCTAssertEqual(list.selectedGuids, Set([guid]))
     }
 
-    // The list's selected GUIDs in the order the NSSet the list returns
-    // enumerates them. Key-value coding hands back that NSSet as it is,
-    // where the typed property would bridge it to a Swift Set, which
-    // enumerates the same GUIDs in another order.
-    private func selectedGuidsInSetOrder(of tool: NSView) throws -> [String] {
-        let set = try XCTUnwrap(listView(of: tool).value(forKey: #keyPath(ProfileListView.selectedGuids)) as? NSSet)
-        return set.compactMap { $0 as? String }
+    // The GUIDs of the profiles the list shows, from the top row down.
+    private func guidsInRowOrder(of tool: NSView) throws -> [String] {
+        let list = try listView(of: tool)
+        let table = try XCTUnwrap(list.tableView())
+        let dataSource = try XCTUnwrap(list.dataSource())
+        return try (0..<table.numberOfRows).map { row in
+            let index = try XCTUnwrap(Int32(exactly: row))
+            let profile = try XCTUnwrap(dataSource.profile(at: index))
+            return try XCTUnwrap(profile[KEY_GUID] as? String)
+        }
     }
 
     // Runs `body` with the current terminal replaced by a recorder and each
@@ -523,19 +526,22 @@ final class ToolProfilesTests: XCTestCase {
         XCTAssertEqual(events, [.floatingPane(guid: guid)])
     }
 
-    // Every selected profile is opened, in the order in which the NSSet of
-    // selected GUIDs that the list returns enumerates them.
-    func testOpenOpensEverySelectedProfileInTheSelectionSetsOrder() throws {
+    // Every selected profile is opened, in the order in which the list shows
+    // the profiles from top to bottom. Twelve profiles are selected because a
+    // set of that many GUIDs almost never enumerates them in the list's order,
+    // so opening them in set order would fail here.
+    func testOpenOpensEverySelectedProfileInTheListsOrder() throws {
         let tool = try makeTool()
-        for _ in 0..<8 {
-            _ = try addProfile()
+        var added = [String]()
+        for _ in 0..<12 {
+            added.append(try addProfile())
         }
         let list = try listView(of: tool)
         list.reloadData()
         let table = try XCTUnwrap(list.tableView())
         table.selectAll(nil)
-        let expected = try selectedGuidsInSetOrder(of: tool)
-        XCTAssertGreaterThanOrEqual(expected.count, 8)
+        let expected = try guidsInRowOrder(of: tool)
+        XCTAssertTrue(Set(added).isSubset(of: Set(expected)))
         try recordingLaunches {
             (tool as AnyObject).toolProfilesOpen?(nil)
         }
@@ -589,6 +595,29 @@ final class ToolProfilesTests: XCTestCase {
             XCTFail("\(events)")
             return
         }
+    }
+
+    // Choosing a row with several profiles selected opens every one of them,
+    // in the order in which the list shows them from top to bottom. Option
+    // makes each one a vertical split of the current session.
+    func testChoosingARowOpensEverySelectedProfileInTheListsOrder() throws {
+        let tool = try makeTool()
+        var added = [String]()
+        for _ in 0..<12 {
+            added.append(try addProfile())
+        }
+        let list = try listView(of: tool)
+        list.reloadData()
+        let table = try XCTUnwrap(list.tableView())
+        table.selectAll(nil)
+        let expected = try guidsInRowOrder(of: tool)
+        XCTAssertTrue(Set(added).isSubset(of: Set(expected)))
+        try makeReturnKeyDownCurrent(modifiers: [.option])
+        try recordingLaunches {
+            (tool as AnyObject).toolProfilesRowSelected?(list)
+        }
+        XCTAssertEqual(ToolProfilesRecording.events,
+                       expected.map { .split(vertically: true, before: false, guid: $0, targetIsCurrentSession: true, hasCompletion: false, hasReady: false) })
     }
 
     // MARK: - Shutdown
