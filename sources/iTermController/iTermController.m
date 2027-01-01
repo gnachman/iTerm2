@@ -55,7 +55,6 @@
 #import "iTermApplication.h"
 #import "iTermApplicationDelegate.h"
 #import "iTermBuriedSessions.h"
-#import "iTermFullScreenWindowManager.h"
 #import "iTermHotKeyController.h"
 #import "iTermMissionControlHacks.h"
 #import "iTermNotificationController.h"
