@@ -757,6 +757,56 @@ def strip_separator(command):
 
 # --- Jobs ---------------------------------------------------------------------
 
+# Maximum value representable by deadline_run.proc_info's sec*1_000_000 + usec
+# from two unsigned 64-bit fields ('QQ').
+MAX_PROCESS_START = ((1 << 64) - 1) * 1000001
+
+
+def read_pid_record(job):
+    """Parse job/pid into (pid, recorded_start) or None if missing, unreadable,
+    or malformed. recorded_start is an integer timestamp in 0..MAX_PROCESS_START
+    when recorded, or None only for PID-only or literal '<pid> None' records."""
+    try:
+        with open(os.path.join(job, 'pid'), 'rb') as f:
+            raw = f.read(257)
+    except OSError:
+        return None
+    if len(raw) > 256:
+        return None
+    try:
+        fields = raw.decode('ascii').split()
+    except UnicodeDecodeError:
+        return None
+    if not fields or len(fields) > 2 or not fields[0].isdigit():
+        return None
+    pid = int(fields[0])
+    if pid <= 0 or pid > 0x7fffffff:
+        return None
+    recorded = None
+    if len(fields) == 2 and fields[1] != 'None':
+        if not fields[1].isdigit():
+            return None
+        recorded = int(fields[1])
+        if recorded > MAX_PROCESS_START:
+            return None
+    return pid, recorded
+
+
+def runner_confirmed_dead(job):
+    """True only when job/pid names a runner confirmed dead or replaced by a
+    different process with a valid comparable start time. Missing, unreadable,
+    malformed, or live/uncertain PIDs return False so cleanup never removes a
+    live or uncertain job."""
+    record = read_pid_record(job)
+    if record is None:
+        return False
+    pid, recorded = record
+    current = process_start(pid)
+    if current is not None:
+        return recorded is not None and current != recorded
+    return not pid_alive(pid)
+
+
 def remove_old_jobs(directory):
     try:
         names = os.listdir(directory)
@@ -765,12 +815,31 @@ def remove_old_jobs(directory):
     now = time.time()
     for name in names:
         job = os.path.join(directory, name)
+        status_path = os.path.join(job, 'status')
+        # Check for status before stat(job) so a finished job's age is always
+        # measured after status existed (never using a stale pre-status mtime).
+        has_status = os.path.exists(status_path)
         try:
-            old = now - os.stat(job).st_mtime > JOB_KEEP_SECONDS
+            st = os.stat(job)
         except OSError:
             continue
-        if old and os.path.exists(os.path.join(job, 'status')):
+        if now - st.st_mtime <= JOB_KEEP_SECONDS:
+            continue
+        if has_status:
             shutil.rmtree(job, ignore_errors=True)
+            continue
+        if runner_confirmed_dead(job):
+            # Re-verify directory identity, age, and absence of status after
+            # observing the runner dead so a long-running job that finished and
+            # published status during cleanup is not removed.
+            try:
+                st2 = os.stat(job)
+            except OSError:
+                continue
+            if (st2.st_ino == st.st_ino and st2.st_dev == st.st_dev
+                    and time.time() - st2.st_mtime > JOB_KEEP_SECONDS
+                    and not os.path.exists(status_path)):
+                shutil.rmtree(job, ignore_errors=True)
 
 
 def start(command, label, poll, shared):
