@@ -147,7 +147,8 @@ class BatchGateTest(unittest.TestCase):
             lines.insert(lines.index(anchor) + 1, new)
         return '\n'.join(lines) + '\n'
 
-    def make_unit(self, name, bridge=None, dossier=False, swift='// swift v1\n', lane=None):
+    def make_unit(self, name, bridge=None, dossier=False, swift='// swift v1\n', lane=None,
+                  mnemonic_prefix=False):
         """Makes the unit in a lane from HEAD the way an author does and
         returns the patch file, as lane_clone.py collect writes it."""
         spec = UNITS[name]
@@ -166,8 +167,13 @@ class BatchGateTest(unittest.TestCase):
         git(lane, 'add', PROJECT)
         base = git(lane, 'rev-parse', 'HEAD').stdout.strip()
         patch = os.path.join(self.tmp, '%s-%d.patch' % (name, self.lanes))
+        if mnemonic_prefix:
+            flags = [f for f in DIFF_FLAGS if not f.startswith(('--src-prefix=', '--dst-prefix='))]
+            diff_out = git(lane, '-c', 'diff.mnemonicPrefix=true', 'diff', '--cached', *(flags + [base])).stdout
+        else:
+            diff_out = git(lane, 'diff', '--cached', *(DIFF_FLAGS + [base])).stdout
         with open(patch, 'w') as f:
-            f.write(git(lane, 'diff', '--cached', *(DIFF_FLAGS + [base])).stdout)
+            f.write(diff_out)
         return patch
 
     def stage(self, name, patch, hand_bridge=None, swap=None):
@@ -933,6 +939,34 @@ class BatchGateTest(unittest.TestCase):
         self.assertEqual(self.state_of('Baz'), 'partial')
         p = self.tool('cleanup', expect=3)
         self.assertIn('Baz', p.stderr)
+
+    def test_save_and_land_accept_mnemonic_prefix_patch(self):
+        foo = self.make_unit('Foo', bridge=('remove', BRIDGE_LINES[4]), mnemonic_prefix=True)
+        with open(foo) as f:
+            text = f.read()
+        self.assertIn('diff --git c/' + PROJECT + ' i/' + PROJECT, text)
+        self.stage('Foo', foo)
+        p = self.tool('save', 'Foo', '--path', 'light', '--patch', foo, '--swap',
+                      '--m Things/Foo.m --swift Things/Foo.swift', expect=3)
+        self.assertIn('Foo.h', p.stderr)
+        self.tool('save', 'Foo', '--path', 'light', '--patch', foo, '--swap', UNITS['Foo']['swap'])
+        self.tool('assemble', 'Foo')
+        self.land_batch('Foo')
+        project = git(self.root, 'show', 'HEAD:' + PROJECT).stdout
+        self.assertIn('Foo.swift', project)
+        self.assertNotIn('Foo.m', project)
+
+    def test_same_lines_accepts_mnemonic_prefix_patches(self):
+        standard = self.make_unit('Baz', bridge=('remove', BRIDGE_LINES[5]))
+        mnemonic = self.make_unit('Baz', bridge=('remove', BRIDGE_LINES[5]), dossier=True,
+                                  mnemonic_prefix=True)
+        with open(mnemonic) as f:
+            text = f.read()
+        self.assertIn('diff --git c/docs/swift-migration/units/Baz.md i/docs/swift-migration/units/Baz.md', text)
+        self.tool('same-lines', standard, mnemonic)
+        changed = self.make_unit('Baz', bridge=('remove', BRIDGE_LINES[5]), swift='// swift v2\n',
+                                 mnemonic_prefix=True)
+        self.tool('same-lines', standard, changed, expect=1)
 
 if __name__ == '__main__':
     unittest.main()
