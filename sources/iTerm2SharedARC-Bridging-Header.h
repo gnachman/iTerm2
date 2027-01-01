@@ -314,7 +314,6 @@
 #import "ProfilesWindowPreferencesViewController.h"
 #import "iTermStatusBarSetupViewController.h"
 #import "iTermHotKeyController.h"
-#import "iTermHotkeyPreferencesWindowController.h"
 #import "FutureMethods.h"
 #import "iTermBadgeConfigurationWindowController.h"
 #import "iTermLaunchServices.h"
