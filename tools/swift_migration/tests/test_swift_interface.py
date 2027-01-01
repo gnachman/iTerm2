@@ -625,6 +625,91 @@ class PiecesTest(unittest.TestCase):
         self.assertIn('Staged.swift', absent)
         self.assertNotIn('Same.swift', absent)
 
+    def _stale_snapshot_fixture(self):
+        root, paths = make_root('/fake/swiftc')
+        paths.swift_module_cache = os.path.join(os.path.dirname(root), 'modcache')
+        overlay_extra = os.path.join(os.path.dirname(root), 'rev-overlay', 'Extra.swift')
+        write(overlay_extra, 'class Extra {}\n')
+        return root, paths, {'module/Extra.swift': overlay_extra}
+
+    def _run_snapshot_until_filelist(self, paths, label, **kwargs):
+        class _StopAfterFileList(Exception):
+            pass
+
+        work_dir = os.path.join(paths.swift_work, 'SIF', label)
+        os.makedirs(work_dir, exist_ok=True)
+        snap = os.path.join(paths.swift_work, 'SIF', label + '.snapshot')
+        log = []
+        with unittest.mock.patch.object(swiftdb, 'run_capture', side_effect=_StopAfterFileList):
+            with self.assertRaises(_StopAfterFileList):
+                si.snapshot_module(paths, 'SIF', work_dir, snap, log=log.append,
+                                   check_other_compilers=False, **kwargs)
+        return read(si.Work(work_dir).files).splitlines(), log
+
+    def test_snapshot_module_accept_stale_keeps_rev_removed(self):
+        with unittest.mock.patch.object(codedb, 'current_sdk', return_value=('/fake/sdk', '0.0')), \
+                unittest.mock.patch.object(swiftdb, 'compiler_version', return_value='fake-swiftc'):
+            root, paths, overlay = self._stale_snapshot_fixture()
+            rev_removed = [('module/Extra.swift', None)]
+
+            def member_at_rev(target, path):
+                return target == 'SIF' and path == 'module/Extra.swift'
+
+            write_project(root, {'SIF': ['module/' + f for f in FILES + ('Later.swift',)]})
+            with self.assertRaises(si.StaleCapture) as cm:
+                si.snapshot_module(paths, 'SIF', os.path.join(paths.swift_work, 'SIF', 'refuse'),
+                                   os.path.join(paths.swift_work, 'SIF', 'refuse.snapshot'),
+                                   overlay=overlay, removed=rev_removed, member_at_rev=member_at_rev,
+                                   accept_stale=False, log=lambda m: None, check_other_compilers=False)
+            self.assertIn('1 Swift files in SIF that the captured file list does not have (module/Later.swift) '
+                          'and 0 that it no longer compiles (none)', str(cm.exception))
+
+            expected_with_extra = [os.path.join(root, 'module', f) for f in FILES + ('Extra.swift',)]
+            files, log = self._run_snapshot_until_filelist(
+                paths, 'stale-added', overlay=overlay, removed=rev_removed,
+                member_at_rev=member_at_rev, accept_stale=True)
+            self.assertEqual(files, expected_with_extra)
+            self.assertTrue(any('1 Swift files in SIF that the captured file list does not have (module/Later.swift) '
+                                'and 0 that it no longer compiles (none)' in m for m in log), log)
+            self.assertTrue(any("added to the REV side's file list" in m and 'module/Extra.swift' in m for m in log),
+                            log)
+
+            # Rename fallback (member_at_rev=None, destination in current module files) also survives --accept-stale.
+            files, log = self._run_snapshot_until_filelist(
+                paths, 'stale-rename', overlay=overlay,
+                removed=[('module/Extra.swift', 'module/Types.swift')],
+                member_at_rev=None, accept_stale=True)
+            self.assertEqual(files, expected_with_extra)
+
+    def test_snapshot_module_accept_stale_with_project_removals_does_not_unpack_mismatch(self):
+        with unittest.mock.patch.object(codedb, 'current_sdk', return_value=('/fake/sdk', '0.0')), \
+                unittest.mock.patch.object(swiftdb, 'compiler_version', return_value='fake-swiftc'):
+            root, paths, overlay = self._stale_snapshot_fixture()
+            rev_removed = [('module/Extra.swift', None)]
+            expected_base = [os.path.join(root, 'module', f) for f in FILES]
+            expected_with_extra = expected_base + [os.path.join(root, 'module', 'Extra.swift')]
+
+            def member_at_rev(target, path):
+                return target == 'SIF' and path == 'module/Extra.swift'
+
+            # Both added and removed project files: rev_removed stays intact and stale counts stay in order.
+            write_project(root, {'SIF': ['module/Types.swift', 'module/LaterA.swift', 'module/LaterB.swift']})
+            files, log = self._run_snapshot_until_filelist(
+                paths, 'stale-both', overlay=overlay, removed=rev_removed,
+                member_at_rev=member_at_rev, accept_stale=True)
+            self.assertEqual(files, expected_with_extra)
+            self.assertTrue(any('2 Swift files in SIF that the captured file list does not have '
+                                '(module/LaterA.swift, module/LaterB.swift) and 1 that it no longer compiles '
+                                '(module/Uses.swift)' in m for m in log), log)
+
+            # Removed project file with default removed=(): no ValueError unpacking mismatch path strings.
+            write_project(root, {'SIF': ['module/Types.swift']})
+            files, log = self._run_snapshot_until_filelist(paths, 'stale-removed-only', accept_stale=True)
+            self.assertEqual(files, expected_base)
+            self.assertTrue(any('0 Swift files in SIF that the captured file list does not have (none) '
+                                'and 1 that it no longer compiles (module/Uses.swift)' in m for m in log), log)
+            self.assertFalse(any("added to the REV side's file list" in m for m in log), log)
+
 
 # --- With the compiler ---------------------------------------------------------------------
 
