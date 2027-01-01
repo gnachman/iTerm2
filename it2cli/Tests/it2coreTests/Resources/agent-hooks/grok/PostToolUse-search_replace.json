@@ -1,0 +1,7 @@
+{
+  "cwd": "/Users/user/project",
+  "hookEventName": "post_tool_use",
+  "hook_event_name": "PostToolUse",
+  "session_id": "11111111-2222-4333-8444-555555555555",
+  "tool_name": "search_replace"
+}

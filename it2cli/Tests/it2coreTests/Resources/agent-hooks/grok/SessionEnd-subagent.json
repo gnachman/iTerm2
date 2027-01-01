@@ -1,0 +1,8 @@
+{
+  "agent_type": "explore",
+  "cwd": "/Users/user/project",
+  "hookEventName": "session_end",
+  "hook_event_name": "SessionEnd",
+  "session_id": "11111111-2222-4333-8444-555555555555",
+  "subagentType": "explore"
+}

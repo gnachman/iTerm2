@@ -1,0 +1,9 @@
+{
+  "backgroundTasks": [],
+  "cwd": "/Users/user/project",
+  "error": "server_error",
+  "error_details": "server error",
+  "hookEventName": "stop_failure",
+  "hook_event_name": "StopFailure",
+  "session_id": "11111111-2222-4333-8444-555555555555"
+}

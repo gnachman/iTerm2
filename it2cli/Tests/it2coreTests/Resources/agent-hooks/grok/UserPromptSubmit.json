@@ -1,0 +1,9 @@
+{
+  "cwd": "/Users/user/project",
+  "hookEventName": "user_prompt_submit",
+  "hook_event_name": "UserPromptSubmit",
+  "permission_mode": "default",
+  "prompt": "say hello",
+  "promptId": "22222222-3333-4444-8555-666666666666",
+  "session_id": "11111111-2222-4333-8444-555555555555"
+}

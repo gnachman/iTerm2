@@ -1,0 +1,7 @@
+{
+  "cwd": "/Users/user/project",
+  "hookEventName": "stop",
+  "hook_event_name": "Stop",
+  "reason": "shutdown",
+  "session_id": "11111111-2222-4333-8444-555555555555"
+}

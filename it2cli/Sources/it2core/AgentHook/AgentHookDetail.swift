@@ -19,9 +19,22 @@ enum AgentHookDetail {
     /// excludingID drops the entry whose id matches: a SubagentStop payload
     /// still lists the agent that just stopped as "running".
     ///
-    /// Websocket monitors are not counted (see isWebsocketMonitor).
+    /// Websocket monitors are not counted (see isWebsocketMonitor) on Claude Code's
+    /// `background_tasks` key. Grok sends `backgroundTasks` with no snake_case alias; its
+    /// `monitor` entries are persistent/long-lived watches that Grok itself treats as idle once
+    /// the turn ends (`05-configuration.md`), so counting them would pin a session with a
+    /// persistent monitor at `background` forever. When both keys are present the snake_case one
+    /// wins.
     static func backgroundTaskCount(_ json: [String: Any], excludingID: String? = nil) -> Int? {
-        guard let value = json["background_tasks"] else {
+        let value: Any
+        let isGrokKey: Bool
+        if let snake = json["background_tasks"] {
+            value = snake
+            isGrokKey = false
+        } else if let camel = json["backgroundTasks"] {
+            value = camel
+            isGrokKey = true
+        } else {
             return nil
         }
         let finishedStatuses: Set<String> = [
@@ -34,7 +47,11 @@ enum AgentHookDetail {
                 if let excludingID, let id = dict["id"] as? String, id == excludingID {
                     return false
                 }
-                if isWebsocketMonitor(dict) {
+                if isGrokKey {
+                    if (dict["type"] as? String)?.lowercased() == "monitor" {
+                        return false
+                    }
+                } else if isWebsocketMonitor(dict) {
                     return false
                 }
                 if let taskStatus = (dict["status"] as? String)?.lowercased(),
@@ -96,7 +113,8 @@ enum AgentHookDetail {
     /// The turn's final message, condensed for the detail line, or "" when the
     /// payload has none: the detail is cleared rather than left stale.
     static func lastMessageDetail(_ json: [String: Any]) -> String {
-        return (json["last_assistant_message"] as? String).map { condense($0) } ?? ""
+        let raw = (json["last_assistant_message"] as? String) ?? (json["lastAssistantMessage"] as? String)
+        return raw.map { condense($0) } ?? ""
     }
 
     /// Collapse all whitespace runs to single spaces and truncate to ~180 chars so
@@ -117,20 +135,23 @@ enum AgentHookDetail {
     /// the change while the agent works.
     ///
     /// Claude Code's file tools and shells count, and so do MCP tools, which may do anything.
-    /// Codex calls its file edit apply_patch and its shell Bash. Anything else, such as Read,
+    /// Codex calls its file edit apply_patch and its shell Bash. Grok's are search_replace,
+    /// write, Delete (and delete) and run_terminal_command. Anything else, such as Read,
     /// Grep, TodoWrite or Task (whose sub-agent's own tool calls run these hooks too), is left
     /// out: a refresh walks the whole tree, and those tools are frequent. A change one of them
     /// makes anyway is picked up by the workgroup's slower poll.
     static func toolMayHaveChangedFiles(eventName: String, json: [String: Any]) -> Bool {
         guard eventName == "PostToolUse",
-              let toolName = json["tool_name"] as? String else {
+              let toolName = (json["tool_name"] as? String) ?? (json["toolName"] as? String) else {
             return false
         }
         switch toolName {
-        case "Edit", "Write", "MultiEdit", "NotebookEdit", "Bash", "apply_patch":
+        case "Edit", "Write", "MultiEdit", "NotebookEdit", "Bash", "apply_patch",
+             "search_replace", "write", "Delete", "delete", "run_terminal_command",
+             "use_tool", "call_mcp_tool":
             return true
         default:
-            return toolName.hasPrefix("mcp__")
+            return toolName.hasPrefix("mcp__") || toolName.contains("__")
         }
     }
 

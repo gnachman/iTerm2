@@ -1,0 +1,32 @@
+{
+  "backgroundTasks": [
+    {
+      "agentType": "explore",
+      "description": "read the tree",
+      "id": "sub-1",
+      "status": "running",
+      "type": "subagent"
+    },
+    {
+      "agentType": "general-purpose",
+      "description": "check tests",
+      "id": "sub-2",
+      "status": "running",
+      "type": "subagent"
+    }
+  ],
+  "cwd": "/Users/user/project",
+  "hookEventName": "stop",
+  "hook_event_name": "Stop",
+  "last_assistant_message": "Two checks are still running.",
+  "reason": "end_turn",
+  "sessionCrons": [
+    {
+      "id": "cron-1",
+      "prompt": "check",
+      "recurring": true,
+      "schedule": "every 5 minutes"
+    }
+  ],
+  "session_id": "11111111-2222-4333-8444-555555555555"
+}

@@ -1,0 +1,9 @@
+{
+  "cwd": "/Users/user/project",
+  "hookEventName": "session_start",
+  "hook_event_name": "SessionStart",
+  "permission_mode": "default",
+  "session_id": "11111111-2222-4333-8444-555555555555",
+  "source": "new",
+  "transcript_path": "/Users/user/.grok/sessions/11111111-2222-4333-8444-555555555555/session.jsonl"
+}

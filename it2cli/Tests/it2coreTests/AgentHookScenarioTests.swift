@@ -250,6 +250,8 @@ final class AgentHookScenarioTests: XCTestCase {
             return "/Users/user/.claude/projects/-Users-user-github-cc-status/\(id).jsonl"
         case .codex:
             return "/Users/user/.codex/sessions/2026/09/14/rollout-2026-09-14T13-16-17-\(id).jsonl"
+        case .grok:
+            return "/Users/user/.grok/sessions/\(id)/session.jsonl"
         }
     }
 
@@ -347,7 +349,14 @@ final class AgentHookScenarioTests: XCTestCase {
                 backend.refusesAgentFlag = flags.contains(.refusesAgentFlag)
                 backend.refusesTreeChangedFlag = flags.contains(.refusesTreeChangedFlag)
                 backend.killAfter = flags.contains(.killAfterOne) ? 1 : nil
-                let agent: AgentKind = fixture.hasPrefix("codex/") ? .codex : .claude
+                let agent: AgentKind
+                if fixture.hasPrefix("codex/") {
+                    agent = .codex
+                } else if fixture.hasPrefix("grok/") {
+                    agent = .grok
+                } else {
+                    agent = .claude
+                }
                 var stderr: [String] = []
                 var killed = false
                 do {
@@ -1381,5 +1390,260 @@ final class AgentHookScenarioTests: XCTestCase {
         XCTAssertEqual(reported.count, 2, "got \(reported)")
         XCTAssertEqual(reported.first, "it2: cannot reach iTerm2")
         XCTAssertTrue(reported.last?.contains("exited 2 for SessionStart") == true, "got \(reported)")
+    }
+
+    // MARK: - Grok
+
+    // Documented-shape payloads from Grok's hook reference, not a recorded session. No --progress
+    // and no expiration: the hook does not depend on Grok drawing an OSC 9;4 ring. A session id
+    // is present and is not recorded; resume accepts claude and codex only.
+
+    private static let grokBoundary = setStatus(IDLE, detail(""), ["--background-tasks=0"], TURN_CLOSED, boundary: true)
+
+    func testGrokPlainTurn() throws {
+        try run("grok: plain turn", [
+            .hook("grok/SessionStart", [Self.grokBoundary]),
+            .expectConversation(nil),
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/PreToolUse", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/PostToolUse-search_replace",
+                  [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN, Self.TREE_CHANGED)]),
+            .hook("grok/PostToolUse-read_file", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/PostToolUseFailure", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/PermissionDenied", []),
+            // stop_hook_active is set. A passive hook cannot tell a continuation from the last
+            // fire, so this still reports done; the next tool event puts working back.
+            .hook("grok/Stop", [Self.setStatus(Self.DONE, Self.detail("HELLO"), ["--background-tasks=0"], Self.TURN_CLOSED)]),
+            .expectStatus("done"),
+            .expectTurnOpen(false),
+            .expectBackgroundTasks(0),
+            .hook("grok/PreToolUse", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/Stop", [Self.setStatus(Self.DONE, Self.detail("HELLO"), ["--background-tasks=0"], Self.TURN_CLOSED)]),
+            .hook("grok/Notification-idle", [Self.getStatus()]),
+            .expectStatus("done"),
+            .hook("grok/SessionEnd", [Self.grokBoundary]),
+            .expectConversation(nil),
+        ])
+    }
+
+    func testGrokStopKeepsBackgroundWorkAndSkipsMonitors() throws {
+        try run("grok: background work counts, persistent monitors and crons do not", [
+            .hook("grok/Stop-bg", [Self.setStatus(Self.BACKGROUND, Self.detail("2 background tasks running"),
+                                                  ["--background-tasks=2"], Self.TURN_CLOSED)]),
+            .expectStatus("background"),
+            .expectBackgroundTasks(2),
+            .expectTurnOpen(false),
+            // Grok monitors are long-lived watches and do not pin the tab at background; a finished
+            // shell and sessionCrons are not counted either.
+            .hook("grok/Stop-monitor", [Self.setStatus(Self.DONE, Self.detail("Watching the build."),
+                                                       ["--background-tasks=0"], Self.TURN_CLOSED)]),
+            .expectStatus("done"),
+            .expectBackgroundTasks(0),
+        ])
+    }
+
+    func testGrokStopWithoutATaskListDoesNotRewriteTheCount() throws {
+        try run("grok: Stop with no task list reports done and leaves the stored count", [
+            .hook("grok/Stop-absent", [Self.setStatus(Self.DONE, Self.detail("HELLO"), Self.TURN_CLOSED)]),
+            .expectStatus("done"),
+            .expectBackgroundTasks(0),
+        ])
+    }
+
+    func testGrokSessionEndStopDoesNotFinishTheTurn() throws {
+        try run("grok: session-end Stop and a sub-agent Stop leave the parent turn", [
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/Stop-channel-closed", []),
+            .hook("grok/Stop-shutdown", []),
+            .hook("grok/Stop-subagent", []),
+            .expectStatus("working"),
+            .expectTurnOpen(true),
+        ])
+    }
+
+    func testGrokSubagentToolCallsDoNotReopenTheParent() throws {
+        try run("grok: a sub-agent's tools leave the parent turn, and a write still refreshes git", [
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/PreToolUse-subagent", []),
+            .hook("grok/PostToolUse-subagent", [Self.setStatus(Self.TREE_CHANGED)]),
+            .hook("grok/SubagentStart", []),
+            .expectStatus("working"),
+            .expectTurnOpen(true),
+            .expectBackgroundTasks(0),
+        ])
+    }
+
+    func testGrokPermissionPromptWaitsWithoutClosingTheTurn() throws {
+        try run("grok: permission_prompt waits, including a sub-agent's, and does not close the turn", [
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/Notification-permission",
+                  [Self.setStatus(Self.WAITING, Self.detail("Allow run_terminal_command?"))]),
+            .expectStatus("waiting"),
+            .expectTurnOpen(true),
+            .hook("grok/Notification-permission-subagent",
+                  [Self.setStatus(Self.WAITING, Self.detail("Allow this?"))]),
+            .expectTurnOpen(true),
+            .hook("grok/PreToolUse", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .expectStatus("working"),
+        ])
+    }
+
+    func testGrokStopFailureAndCancel() throws {
+        try run("grok: StopFailure and StopCancelled close the turn", [
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/StopFailure", [Self.setStatus(Self.ERROR, Self.detail("rate limit"),
+                                                      ["--background-tasks=0"], Self.TURN_CLOSED)]),
+            .expectStatus("error"),
+            .expectTurnOpen(false),
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/StopFailure-details", [Self.setStatus(Self.ERROR, Self.detail("server error"),
+                                                              ["--background-tasks=0"], Self.TURN_CLOSED)]),
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/StopCancelled", [Self.setStatus(Self.IDLE, Self.detail(""),
+                                                        ["--background-tasks=0"], Self.TURN_CLOSED)]),
+            .expectStatus("idle"),
+            .expectTurnOpen(false),
+            .hook("grok/StopCancelled-subagent", []),
+            .expectStatus("idle"),
+        ])
+    }
+
+    func testGrokACancelWithoutATaskListKeepsTheStoredCount() throws {
+        try run("grok: StopCancelled with no task list keeps a count it did not send", [
+            .hook("grok/Stop-bg", [Self.setStatus(Self.BACKGROUND, Self.detail("2 background tasks running"),
+                                                  ["--background-tasks=2"], Self.TURN_CLOSED)]),
+            .hook("grok/StopCancelled-absent", [Self.getBackgroundTasks(),
+                                                Self.setStatus(Self.BACKGROUND, Self.detail("2 background tasks running"),
+                                                               Self.TURN_CLOSED)]),
+            .expectStatus("background"),
+            .expectBackgroundTasks(2),
+            .expectTurnOpen(false),
+        ])
+        try run("grok: StopFailure with no task list reads the stored count", [
+            .hook("grok/Stop-bg", [Self.setStatus(Self.BACKGROUND, Self.detail("2 background tasks running"),
+                                                  ["--background-tasks=2"], Self.TURN_CLOSED)]),
+            .hook("grok/StopFailure-absent", [Self.getBackgroundTasks(),
+                                              Self.setStatus(Self.BACKGROUND, Self.detail("2 background tasks running"),
+                                                             Self.TURN_CLOSED)]),
+            .expectStatus("background"),
+            .expectBackgroundTasks(2),
+        ])
+        try run("grok: StopFailure with no task list and nothing stored reports the error", [
+            .hook("grok/StopFailure-absent", [Self.getBackgroundTasks(),
+                                              Self.setStatus(Self.ERROR, Self.detail("boom"), Self.TURN_CLOSED)]),
+            .expectStatus("error"),
+            .expectTurnOpen(false),
+        ])
+    }
+
+    func testGrokSubagentStopAdjustsTheCountOnlyWhileTheTurnIsClosed() throws {
+        try run("grok: SubagentStop while the parent turn is open changes nothing", [
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/SubagentStart", []),
+            .hook("grok/SubagentStop", [Self.getStatus()]),
+            .expectStatus("working"),
+            .expectTurnOpen(true),
+            .expectBackgroundTasks(0),
+        ])
+        try run("grok: SubagentStop decrements only after the parent turn closes", [
+            .hook("grok/Stop-bg", [Self.setStatus(Self.BACKGROUND, Self.detail("2 background tasks running"),
+                                                  ["--background-tasks=2"], Self.TURN_CLOSED)]),
+            .hook("grok/SubagentStop", [Self.getStatus(), Self.backgroundTasksDelta("-1"),
+                                        Self.setStatus(Self.BACKGROUND, Self.detail("1 background task running"),
+                                                       Self.IF_TURN_CLOSED)]),
+            .expectStatus("background"),
+            .expectBackgroundTasks(1),
+            .expectTurnOpen(false),
+            .hook("grok/SubagentStop", [Self.getStatus(), Self.backgroundTasksDelta("-1"),
+                                        Self.setStatus(Self.DONE, Self.detail("subagent finished"), Self.IF_FINISHED)]),
+            .expectStatus("done"),
+            .expectBackgroundTasks(0),
+            // Already done, count already zero: the delta lands and the message stays.
+            .hook("grok/SubagentStop", [Self.getStatus(), Self.backgroundTasksDelta("-1")]),
+            .expectStatus("done"),
+            .expectBackgroundTasks(0),
+        ])
+        try run("grok: a sub-agent finishing during the next turn does not decrement", [
+            .hook("grok/Stop-bg", [Self.setStatus(Self.BACKGROUND, Self.detail("2 background tasks running"),
+                                                  ["--background-tasks=2"], Self.TURN_CLOSED)]),
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/SubagentStop", [Self.getStatus()]),
+            .expectStatus("working"),
+            .expectTurnOpen(true),
+            .expectBackgroundTasks(2),
+        ])
+    }
+
+    func testGrokIdleNudge() throws {
+        try run("grok: the idle nudge leaves a finished turn and closes one that never reported", [
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/Stop", [Self.setStatus(Self.DONE, Self.detail("HELLO"), ["--background-tasks=0"], Self.TURN_CLOSED)]),
+            .hook("grok/Notification-idle", [Self.getStatus()]),
+            .expectStatus("done"),
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/Notification-idle", [Self.getStatus(),
+                                             Self.setStatus(Self.DONE, Self.detail(""), Self.TURN_CLOSED)]),
+            .expectStatus("done"),
+            .expectTurnOpen(false),
+        ])
+        try run("grok: background work survives the idle nudge, and a sub-agent's nudge is ignored", [
+            .hook("grok/Stop-bg", [Self.setStatus(Self.BACKGROUND, Self.detail("2 background tasks running"),
+                                                  ["--background-tasks=2"], Self.TURN_CLOSED)]),
+            .hook("grok/Notification-idle", [Self.getStatus(),
+                                             Self.setStatus(Self.BACKGROUND, Self.detail("2 background tasks running"),
+                                                            Self.TURN_CLOSED, Self.IF_TURN_CLOSED)]),
+            .expectStatus("background"),
+            .hook("grok/Notification-idle-subagent", []),
+            .expectStatus("background"),
+            .expectBackgroundTasks(2),
+        ])
+    }
+
+    func testGrokAChildSessionEndDoesNotIdleTheParent() throws {
+        try run("grok: a child SessionEnd and a task_complete notification leave the parent", [
+            .hook("grok/UserPromptSubmit", [Self.setStatus(Self.WORKING, Self.detail(""), Self.TURN_OPEN)]),
+            .hook("grok/SessionEnd-subagent", []),
+            .hook("grok/Notification-other", []),
+            .expectStatus("working"),
+            .expectTurnOpen(true),
+        ])
+    }
+
+    func testGrokTaskListAndFileTools() {
+        let monitor: [String: Any] = ["id": "s1a2b3c4d", "type": "monitor", "status": "running",
+                                      "description": "watch the build"]
+        let finished: [String: Any] = ["id": "shell-1", "type": "shell", "status": "completed", "command": "echo done"]
+        let runningShell: [String: Any] = ["id": "shell-2", "type": "shell", "status": "running", "command": "sleep 5"]
+        XCTAssertEqual(AgentHookDetail.backgroundTaskCount([
+            "backgroundTasks": [monitor, finished, runningShell],
+            "sessionCrons": [["id": "cron-1", "schedule": "every 5 minutes"]],
+        ]), 1)
+        XCTAssertEqual(AgentHookDetail.backgroundTaskCount(["background_tasks": [monitor]]), 0)
+        XCTAssertEqual(AgentHookDetail.backgroundTaskCount([
+            "background_tasks": [runningShell],
+            "backgroundTasks": [monitor],
+        ]), 1)
+        for name in ["search_replace", "write", "Delete", "delete", "run_terminal_command",
+                     "agent-mail__send_message", "use_tool", "call_mcp_tool"] {
+            XCTAssertTrue(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PostToolUse", json: ["tool_name": name]), name)
+            XCTAssertTrue(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PostToolUse", json: ["toolName": name]), name)
+            XCTAssertFalse(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PreToolUse", json: ["tool_name": name]), name)
+        }
+        for name in ["read_file", "grep", "list_dir"] {
+            XCTAssertFalse(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PostToolUse", json: ["tool_name": name]), name)
+        }
+        XCTAssertTrue(AgentHookDetail.toolMayHaveChangedFiles(eventName: "PostToolUse", json: ["tool_name": "Bash"]))
+        XCTAssertEqual(AgentHookDetail.lastMessageDetail(["lastAssistantMessage": "Done.\n\nNext?"]), "Done. Next?")
+
+        // Open pipe (no EOF) returns the single JSON line without waiting for a timeout.
+        let pipe = Pipe()
+        let line = Data("{\"hook_event_name\":\"Stop\"}\n".utf8)
+        pipe.fileHandleForWriting.write(line)
+        let started = Date()
+        let readBack = IT2Context.readSingleLineFromFD(pipe.fileHandleForReading.fileDescriptor, timeoutMs: 200)
+        XCTAssertEqual(readBack, line)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1.0)
+        pipe.fileHandleForWriting.closeFile()
+        pipe.fileHandleForReading.closeFile()
     }
 }

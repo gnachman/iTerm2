@@ -1,0 +1,8 @@
+{
+  "cwd": "/Users/user/project",
+  "hookEventName": "notification",
+  "hook_event_name": "Notification",
+  "message": "task finished",
+  "notification_type": "task_complete",
+  "session_id": "11111111-2222-4333-8444-555555555555"
+}

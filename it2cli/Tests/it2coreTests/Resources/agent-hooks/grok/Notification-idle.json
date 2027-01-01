@@ -1,0 +1,9 @@
+{
+  "cwd": "/Users/user/project",
+  "hookEventName": "notification",
+  "hook_event_name": "Notification",
+  "message": "Grok is waiting for you",
+  "notificationType": "idle_prompt",
+  "notification_type": "idle_prompt",
+  "session_id": "11111111-2222-4333-8444-555555555555"
+}

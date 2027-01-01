@@ -25,11 +25,14 @@ enum AgentHookPalette {
 /// Code with the same payload shape, so one command serves both, but the two differ in what they
 /// report: Codex sends no background_tasks, fires no Stop when a detached sub-agent finishes after
 /// the turn that started it, has an Interrupt hook for Esc where Claude Code has none, and does
-/// not draw the tab's progress ring for itself. The hook configuration says which one it is,
-/// because session-boundary events carry nothing that could tell them apart.
+/// not draw the tab's progress ring for itself. Grok is a third path (see decideGrok): it sends
+/// `backgroundTasks`, names a sub-agent with `agent_type` or `subagentType`, and reports a
+/// cancelled turn as StopCancelled. The hook configuration says which program it is, because
+/// session-boundary events carry nothing that could tell them apart.
 enum AgentKind: String, ExpressibleByArgument, Equatable {
     case claude
     case codex
+    case grok
 }
 
 /// What one hook event says about the session. Every field is optional: an event may change only
@@ -245,7 +248,11 @@ extension AgentHookRunner {
     ///     SubagentStop decrements, then writes the display only if it has to change, with the
     ///     same follow-up.
     /// Throws only when the backend does (a hook killed on its timeout, in tests).
+    /// Grok never reaches the switch below.
     func decide(json: [String: Any]) throws -> AgentStatusUpdate? {
+        if agent == .grok {
+            return try decideGrok(json: json)
+        }
         var update = AgentStatusUpdate()
         let isCodex = agent == .codex
         let lastMessage = AgentHookDetail.lastMessageDetail(json)
@@ -633,6 +640,188 @@ extension AgentHookRunner {
             // See AgentStatusUpdate.expiresOnProgressEnd: the ring the hook asks for
             // on Codex's behalf would trip the expiration itself.
             update.expiresOnProgressEnd = false
+        }
+        return update
+    }
+
+    /// Grok. Event names and fields follow the hooks reference shipped with Grok
+    /// (`10-hooks.md`). Payloads carry Claude's `hook_event_name` (PascalCase, which is what
+    /// `readAgentHookEvent` requires) and Grok's own `hookEventName`.
+    ///
+    /// How this path differs from Claude Code and Codex CLI:
+    ///   • A sub-agent event sets `agent_type` or `subagentType`. A top-level `grok --agent`
+    ///     does not, so those fields, not `agent_id`, are the gate. A sub-agent's tool calls
+    ///     and its Stop must not reopen or close the parent turn. SubagentStop always carries
+    ///     the type, so it is handled before that gate.
+    ///   • Waiting is a Notification whose type is `permission_prompt` (a tool prompt, a plan
+    ///     approval, or a diff review), matched on the type. The condensed `message` is the
+    ///     detail. The turn flag is left alone.
+    ///   • Stop with `reason` `channel_closed` or `shutdown` is the session ending, alongside
+    ///     SessionEnd, and must not flash done. A missing reason or `end_turn` is a real end.
+    ///     `stop_hook_active` is true for a continuation and for the final fire, so a passive
+    ///     hook cannot tell them apart and reports done; the continuation's next tool event
+    ///     puts working back.
+    ///   • StopCancelled replaces Stop when the turn does not finish (Ctrl+C, a declined
+    ///     permission, a turn limit). Esc does not cancel a Grok turn. The report is dispatched
+    ///     off the command loop and can arrive after the next UserPromptSubmit. There is no
+    ///     prompt id on the status, so that late idle can cover the new turn until the next
+    ///     tool event or the idle_prompt backstop. Nothing is written to disk to close the race.
+    ///   • Background work is the `backgroundTasks` array on the payload. `sessionCrons` are
+    ///     schedules, not running tasks, and are not counted. SubagentStart does not increment.
+    ///     SubagentStop decrements only while the stored turn is closed, and does not trust the
+    ///     payload's own task list as the parent's remaining count.
+    ///   • No status expires on progress end, and no `--progress` is sent. Grok is not known to
+    ///     draw the OSC 9;4 ring the expiration watches, and arming it would drop a permission
+    ///     prompt if the ring stopped while the prompt was up.
+    ///   • SessionStart does not fire for compaction or for a sub-agent's own session. A
+    ///     SessionEnd that names a sub-agent must not idle the parent tab.
+    private func decideGrok(json: [String: Any]) throws -> AgentStatusUpdate? {
+        var update = AgentStatusUpdate()
+
+        func isSubagent() -> Bool {
+            func present(_ key: String) -> Bool {
+                guard let value = json[key] as? String else {
+                    return false
+                }
+                return !value.isEmpty
+            }
+            return present("agent_type") || present("subagentType")
+        }
+
+        /// Report background while work remains, and how the turn ended otherwise. Closes the turn.
+        /// A count taken from the payload is stored; a count only read back is not rewritten.
+        func endTurn(running: Int, ending: AgentStatusUpdate.TurnEnding, detail: String) {
+            if running > 0 {
+                update.showBackground(detail: AgentHookDetail.backgroundDetail(count: running))
+            } else {
+                update.showEnded(ending, detail: detail)
+            }
+            update.turnOpen = false
+        }
+
+        /// The payload's task count, stored on the update, or nil when the list is absent.
+        func countedTasks() -> Int? {
+            guard let counted = AgentHookDetail.backgroundTaskCount(json) else {
+                return nil
+            }
+            update.backgroundTasks = counted
+            return counted
+        }
+
+        func failureDetail() -> String {
+            let message = AgentHookDetail.lastMessageDetail(json)
+            if !message.isEmpty {
+                return message
+            }
+            let raw = (json["error_details"] as? String) ?? (json["errorDetails"] as? String) ?? ""
+            return AgentHookDetail.condense(raw)
+        }
+
+        switch eventName {
+        case "UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure":
+            guard !isSubagent() else {
+                return nil
+            }
+            update.showWorking(detail: "")
+            update.turnOpen = true
+        case "PermissionDenied":
+            // The turn goes on. The next tool event stays working. A denial that ends the turn
+            // arrives as StopCancelled.
+            return nil
+        case "Notification":
+            let notificationType = (json["notification_type"] as? String) ?? (json["notificationType"] as? String)
+            if notificationType == "permission_prompt" {
+                // Shown for a sub-agent too: the prompt is in this tab. The turn flag stays as it was.
+                let message = (json["message"] as? String).map { AgentHookDetail.condense($0) }
+                update.showWaiting(detail: message)
+            } else if notificationType == "idle_prompt" {
+                guard !isSubagent() else {
+                    return nil
+                }
+                // Same backstop as Claude's idle nudge, without an expiration. A nudge whose
+                // payload has no task list reads the count Stop stored.
+                let current = try storedStatus()
+                let running = AgentHookDetail.backgroundTaskCount(json) ?? current?.backgroundTasks ?? 0
+                if running == 0, let shown = current?.status, ["done", "error", "idle"].contains(shown) {
+                    return nil
+                }
+                endTurn(running: running, ending: .done, detail: AgentHookDetail.lastMessageDetail(json))
+                if current?.turnOpen == false {
+                    update.requiredTurnOpen = false
+                }
+            } else {
+                // task_complete, auth, and the rest are not a turn boundary.
+                return nil
+            }
+        case "Stop":
+            guard !isSubagent() else {
+                return nil
+            }
+            let reason = json["reason"] as? String
+            if reason == "channel_closed" || reason == "shutdown" {
+                return nil
+            }
+            // Absent list: nothing to store, same as a Claude Code Stop from before the field
+            // existed. An empty list stores zero.
+            endTurn(running: countedTasks() ?? 0, ending: .done, detail: AgentHookDetail.lastMessageDetail(json))
+        case "StopFailure":
+            guard !isSubagent() else {
+                return nil
+            }
+            // A missing list must not zero a count the payload never mentioned.
+            let running: Int
+            if let counted = countedTasks() {
+                running = counted
+            } else {
+                running = try storedBackgroundTaskCount()
+            }
+            endTurn(running: running, ending: .error, detail: failureDetail())
+        case "StopCancelled":
+            guard !isSubagent() else {
+                return nil
+            }
+            // Keep a count the payload did not mention. Zero only when it sent a list.
+            let running: Int
+            if let counted = countedTasks() {
+                running = counted
+            } else {
+                running = try storedBackgroundTaskCount()
+            }
+            endTurn(running: running, ending: .idle, detail: "")
+        case "SubagentStart":
+            // The parent's Stop carries the count. Incrementing here would double it.
+            return nil
+        case "SubagentStop":
+            // Fires inside the sub-agent, so the sub-agent gate above does not apply. While the
+            // parent turn is open, Stop or the next tool event will say what the tab shows.
+            guard let current = try storedStatus(), current.turnOpen == false else {
+                return nil
+            }
+            // The payload's backgroundTasks describe the sub-agent, not the parent. The parent's
+            // count lives in iTerm2. A failed read changes nothing.
+            guard let after = try changeBackgroundTaskCount(by: -1) else {
+                return nil
+            }
+            if after.backgroundTasks > 0 {
+                update.showBackground(detail: AgentHookDetail.backgroundDetail(count: after.backgroundTasks))
+                update.requiredTurnOpen = false
+            } else if let shown = after.status, !["done", "error", "idle"].contains(shown) {
+                update.showDone(detail: AgentHookDetail.lastMessageDetail(json))
+                update.onlyWhenFinished = true
+            } else {
+                // The delta already landed. A utility sub-agent at a finished prompt must not
+                // replace the parent's last message.
+                return nil
+            }
+        case "SessionStart", "SessionEnd":
+            guard !isSubagent() else {
+                return nil
+            }
+            update.showIdle(detail: "")
+            update.backgroundTasks = 0
+            update.turnOpen = false
+        default:
+            return nil
         }
         return update
     }
