@@ -16,7 +16,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (instancetype)initWithPath:(nullable NSString *)path
                configuration:(NSDictionary<iTermStatusBarComponentConfigurationKey, id> *)configuration
-                       scope:(iTermVariableScope *)scope NS_DESIGNATED_INITIALIZER;
+                       scope:(nullable iTermVariableScope *)scope NS_DESIGNATED_INITIALIZER;
 
 - (instancetype)initWithConfiguration:(NSDictionary<iTermStatusBarComponentConfigurationKey, id> *)configuration
                                 scope:(nullable iTermVariableScope *)scope;
@@ -33,7 +33,7 @@ NS_ASSUME_NONNULL_BEGIN
                                 scope:(nullable iTermVariableScope *)scope NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithPath:(nullable NSString *)path
                configuration:(NSDictionary<iTermStatusBarComponentConfigurationKey, id> *)configuration
-                       scope:(iTermVariableScope *)scope NS_UNAVAILABLE;
+                       scope:(nullable iTermVariableScope *)scope NS_UNAVAILABLE;
 @end
 
 @interface iTermStatusBarUsernameComponent : iTermStatusBarVariableBaseComponent
@@ -42,7 +42,7 @@ NS_ASSUME_NONNULL_BEGIN
                                 scope:(nullable iTermVariableScope *)scope NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithPath:(nullable NSString *)path
                configuration:(NSDictionary<iTermStatusBarComponentConfigurationKey, id> *)configuration
-                       scope:(iTermVariableScope *)scope NS_UNAVAILABLE;
+                       scope:(nullable iTermVariableScope *)scope NS_UNAVAILABLE;
 
 @end
 
@@ -52,7 +52,7 @@ NS_ASSUME_NONNULL_BEGIN
                                 scope:(nullable iTermVariableScope *)scope NS_DESIGNATED_INITIALIZER;
 - (instancetype)initWithPath:(nullable NSString *)path
                configuration:(NSDictionary<iTermStatusBarComponentConfigurationKey, id> *)configuration
-                       scope:(iTermVariableScope *)scope NS_UNAVAILABLE;
+                       scope:(nullable iTermVariableScope *)scope NS_UNAVAILABLE;
 
 @end
 

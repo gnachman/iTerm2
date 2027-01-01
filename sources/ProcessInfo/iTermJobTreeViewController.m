@@ -293,7 +293,7 @@ static int gSignalsToList[] = {
 }
 
 - (instancetype)initWithProcessID:(pid_t)pid
-              processInfoProvider:(id<ProcessInfoProvider>)processInfoProvider {
+              processInfoProvider:(nullable id<ProcessInfoProvider>)processInfoProvider {
     self = [super initWithNibName:@"iTermJobTreeViewController" bundle:[NSBundle bundleForClass:[iTermJobTreeViewController class]]];
     if (self) {
         _pid = pid;

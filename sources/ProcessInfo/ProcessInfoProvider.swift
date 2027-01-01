@@ -29,7 +29,13 @@ protocol ProcessCollectionProvider {
     func commit()
 }
 
+// @preconcurrency lets Swift classes that are not isolated to the main actor
+// call these methods without a compile error. A Swift subclass of an
+// Objective-C class, such as the job status bar component, is not main-actor
+// isolated even though every call it makes here happens on the main thread.
+// In Swift 5 mode this changes nothing at run time.
 @objc
+@preconcurrency
 @MainActor
 protocol ProcessInfoProvider {
     @objc(processInfoForPid:)

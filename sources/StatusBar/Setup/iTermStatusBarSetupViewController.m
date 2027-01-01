@@ -17,7 +17,6 @@
 #import "iTermStatusBarComposerComponent.h"
 #import "iTermStatusBarGitComponent.h"
 #import "iTermStatusBarGraphicComponent.h"
-#import "iTermStatusBarJobComponent.h"
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarMemoryUtilizationComponent.h"
 #import "iTermStatusBarNetworkUtilizationComponent.h"

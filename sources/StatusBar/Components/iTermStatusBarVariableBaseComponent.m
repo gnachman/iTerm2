@@ -34,7 +34,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 - (instancetype)initWithPath:(nullable NSString *)path
                configuration:(NSDictionary *)configuration
-                       scope:(iTermVariableScope *)scope {
+                       scope:(nullable iTermVariableScope *)scope {
     NSMutableDictionary *mergedConfiguration = [configuration ?: @{} mutableCopy];
 
     if (path) {
@@ -85,6 +85,11 @@ NS_ASSUME_NONNULL_BEGIN
 }
 
 - (nullable NSString *)fullString {
+    if (!_path) {
+        // A subclass made without a path, such as the job component, names no
+        // variable, and the scope would find none for a nil name.
+        return nil;
+    }
     return [self.scope valueForVariableName:_path];
 }
 

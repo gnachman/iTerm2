@@ -45,7 +45,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic) BOOL useVisualEffectView;
 
 - (instancetype)initWithProcessID:(pid_t)pid
-              processInfoProvider:(id<ProcessInfoProvider>)processInfoProvider NS_DESIGNATED_INITIALIZER;
+              processInfoProvider:(nullable id<ProcessInfoProvider>)processInfoProvider NS_DESIGNATED_INITIALIZER;
 
 - (instancetype)initWithCoder:(NSCoder *)coder NS_UNAVAILABLE;
 - (instancetype)initWithNibName:(nullable NSNibName)nibNameOrNil bundle:(nullable NSBundle *)nibBundleOrNil NS_UNAVAILABLE;
