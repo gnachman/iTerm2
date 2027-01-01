@@ -1,0 +1,66 @@
+# FindContext (full path)
+
+Files: sources/SearchingFiltering/FindContext.h (102 lines) and FindContext.m (110 lines), compiled without ARC in iTerm2Shared; read 2027-01-01 at 45c8a3295. One NSObject subclass holding the state of one search through a LineBuffer: LineBuffer's `-prepareToSearchFor:startingAt:options:mode:withContext:` fills it, each `-findSubstring:stopAt:` searches one LineBlock and moves it on, and the caller reads the status and the results. The header also declares `FindOptions` (NS_OPTIONS, 1/2/4/8/16), `FindContextStatus` (NS_ENUM, Searching 0, Matched 1, NotFound 2) and the protocol `iTermFindContextReading`; all three stay in the header (or a header of their own) when the class is ported. Evidence: LANE/tmp/findctx-test/ (qualify.txt, census.txt, the mutation record).
+
+## Qualify and census
+- `qualify_unit.py --db-base fa843208ec1f` (the database was behind by 38 commits, 212 files, and refused for the unit since the range holds fix commits; no refresh was allowed, so the output is read as stale): `Path: light (not trivial: T1, T2, T4, T6, T7, T8); requires: 9`; MANUAL 2, 3d, 3e, 3f, 4g, 5c, 6. The path is full anyway: every instance is used on a background serial queue after a first synchronous use on the caller's thread (Concurrency below), which 5c does not allow on the light path.
+- 2 (users), read: LineBuffer.h/.m (ARC), SearchEngine.swift, AsyncFilter.swift, FoldSearchEngine.swift, iTermFindOnPageHelper.h (`@property copiedContext`, auto-synthesized, always nil and never read: dead), iTermGlobalSearchEngineCursor.h (`@class` only), ModernTests LineBufferTests.swift and AsyncFilterTests.swift (use it through LineBuffer). LineBlock.h/.mm, iTermCoreSearch.h, iTermFindDriver.h/.m and iTermGlobalSearchWindowController.m import the header for `FindOptions` and the mode only. The bridging header imports it (line 225).
+- 3d, 3e, 3f: no reflective, KVC or KVO site names the class or its keys; the hits listed are the same selector names on other classes (`mode`, `status`, `offset`, `copy`...). A search of sources/ for the property names as string literals finds none. 4g: no ivar is read from outside (the ivars are private to the .m or auto-synthesized).
+- Census (`entry_points.py class FindContext`, INCOMPLETE for the same staleness): 45 methods. Selector-wide counts for SDK names (`copy`, `init`, `mode`, `status`, `reset`...) are not about this class. Class-specific: `copyFromFindContext:` objc 1 swift 2; `briefDescription` swift 2 (SearchEngine's logging); `removeResults` 0; `forceMainScreen`, `setForceMainScreen:`, `initialStart`, `setInitialStart:` 0 (SearchEngine has its own properties of those names); `maxTime`/`setMaxTime:` only inside the unit. No selref, byname, kvc, registry, ib or scripting use of any selector. `iTermFindContextReading` has no user besides FindContext's own declaration.
+- Runtime snapshot: not taken in this step; the port takes it before and after.
+
+## API and property semantics (manual retain-release)
+| Member | Storage | Semantics | Default |
+|---|---|---|---|
+| absBlockNum, dir, offset, stopAt, matchLength (int) | `absBlockNum_` etc. (explicit ivars, @synthesize) | assign | 0 |
+| options (FindOptions), status (FindContextStatus) | `options_`, `status_` | assign | 0, Searching |
+| mode (iTermFindMode) | `_mode`, auto-synthesized | assign | 0 (smart case) |
+| substring (NSString, nullable) | `substring_` | copy; custom `-setSubstring:` autoreleases the old value, then stores `[substring copy]`; synthesized nonatomic getter returns the ivar unretained | nil |
+| results (NSMutableArray<ResultRange *>, nullable) | `results_` | strong (retain), synthesized: the array is shared, never copied | nil |
+| multiLineSearchState (LineBlockMultiLineSearchState, nullable) | `multiLineSearchState_` | strong (retain), shared | nil |
+| hasWrapped (BOOL), maxTime (NSTimeInterval) | `hasWrapped_`, `maxTime_` | assign | NO, 0.1 (`kDefaultMaxTime`) |
+| progress (double), includesPartialLastLine, forceMainScreen (BOOL), initialStart (VT100GridAbsCoord), lastAbsPositionsSearched (NSRange) | auto-synthesized `_progress` etc. | assign | 0, NO, NO, {0,0}, {0,0} (lastAbsPositionsSearched set explicitly in -init) |
+| briefDescription (readonly) | none | computed string | |
+
+Methods: `-init` (maxTime 0.1, searched {0,0}); `-dealloc` (releases results_, substring_, multiLineSearchState_, nothing else); `-briefDescription` and `-description` (one format each, pinned by tests; the first prints `results.count`, the second the array); `-copyFromFindContext:` (copies 14 properties through their setters: absBlockNum, substring, options, mode, dir, offset, stopAt, status, matchLength, results (the same array), hasWrapped, maxTime, lastAbsPositionsSearched, multiLineSearchState (the same object); it does NOT copy progress, includesPartialLastLine, initialStart or forceMainScreen); `-reset` (substring, results and multiLineSearchState to nil; nothing else); `-removeResults` (`removeAllObjects` on the shared array, a no-op when nil); `-copyWithZone:` (a new context, `copyFromFindContext:self`, zone ignored, returns +1); `-copy` (redeclared to return `FindContext *`, calls `copyWithZone:nil`, +1).
+
+## Ownership (REQUIRES 9)
+- Retains and releases, all plain: dealloc releases the three object ivars (lines 52 to 54); `-setSubstring:` autoreleases the old string (96) and owns `[substring copy]` (97); results and multiLineSearchState are retained by synthesized setters and released by them and by dealloc; `-copyWithZone:` returns the +1 of `alloc` (101), and `-copy` passes on that +1 (107). No Core Foundation object, no unretained object ivar, no early release. The port is the move to ARC.
+- Kept alive past a call: the old substring survives its replacement until the autorelease pool drains. Only a manual retain-release caller holding the getter's unretained result could see this; every caller is ARC or Swift (LineBuffer.m, SearchEngine.swift, AsyncFilter.swift, FoldSearchEngine.swift), so ARC's immediate release is not a reachable difference. Lifetime tests: testDeallocReleasesResultsSubstringAndMultiLineState and testReplacingTheSubstringReleasesThePreviousOne.
+- `copyFromFindContext:` has the copy family's name but returns void, so no family semantics apply; its Swift name is `copy(from:)` and the port keeps `@objc(copyFromFindContext:)`.
+- Graph: SearchOperation (`private var context`), FilteringUpdater (`private var context`) and locals in SearchOperation, AsyncFilter and FoldSearchEngine hold contexts strongly. A context holds its substring, its results array and its multi-line state. A copy (copyWithZone: or copyFromFindContext:) shares the results array and the state object with its source, so `removeResults` or `results?.removeAllObjects()` on one empties both (pinned by testRemoveResultsEmptiesTheSameArrayInPlace). No delegate, back-pointer, block, observer or timer.
+
+## Concurrency (table)
+| Member | Thread |
+|---|---|
+| Every member, SearchOperation's context | `init` and the first `search()` on the caller of `iTermSearchEngine.beginSearch` (the main thread), then `search()` and every later use on the `com.iterm2.search` serial queue (`queue.mockableAsync`, SearchEngine.swift 703, 1054, 1062); `copy(from:)`, `reset()`, `hasWrapped`, `results`, `progress` on that queue (801, 802, 878, 955, 963, 967) |
+| Every member, FoldSearchEngine's context | a local made and used inside one block on the `com.iterm2.fold-search` serial queue (FoldSearchEngine.swift 14, 115) |
+| Every member, FilteringUpdater's context (AsyncFilter.swift) | the main thread: AsyncFilter is driven by a `Timer.scheduledTimer` created by PTYSession on the main run loop; `copy()` at 166 |
+| `briefDescription` | SearchOperation's `debugDescription` (1521), read by `SELog` only when debug logging is on |
+- No lock, atomic, volatile or dispatch in the unit. Each instance is confined to one thread at a time: the hand-off from the main thread to the search queue goes through `DispatchQueue.async`, which orders the accesses.
+- One unsynchronized read exists today: `beginSearch` calls `operation?.cancel()` for the previous operation on the caller's thread (SearchEngine.swift 1023) while that operation may be searching on the queue, and `cancel()` logs through `SELog`, whose message reads `context.briefDescription`. Only with debug logging on; it reads `substring_` and `results_` while the queue may replace them. Pre-existing, reported to the orchestrator, not the unit's to fix. The port must not add an assertion that breaks this logging path.
+- Affinity assertion for the port: none is possible per class (three different queues); a per-instance check would need state the Objective-C does not have.
+
+## Hot path (hot-paths.md): recommendation, not hot
+- LineBuffer `-findSubstring:stopAt:` sends about 30 accessor messages to the context per LineBlock searched (a block holds thousands of characters), plus about three (`dir`, `matchLength`) per result found. This runs on the search queue or in a fold search, never in a screen refresh; FilteringUpdater's main-thread searches run from AsyncFilter's timer, not the refresh. Per block, the cost is dominated by `-[LineBlock findSubstring:...]`, which stays in Objective-C++. The port turns synthesized accessors into Swift `@objc` stored-property thunks, about a nanosecond each, so tens of nanoseconds per block. Not per character, cell, token or visible line. If the orchestrator wants a number, the port's commit can time `findSubstring` over a large buffer before and after.
+
+## Messaging nil and conversions
+- `-removeResults` with results nil does nothing; `briefDescription` prints `results.count=0` when nil; `description` prints `(null)` for nil substring and results. `copyFromFindContext:nil` (nonnull, no caller passes nil) would zero every copied property, including maxTime.
+- No arithmetic; `@(...)` boxing only. Strict-set warnings: none by reading (no conversion, comparison or enum assignment in the .m). Arithmetic table: empty.
+- Nullability: the header is annotated (NS_ASSUME_NONNULL with the nullable members marked); dependencies iTermFindDriver.h, LineBufferHelpers.h, VT100GridTypes.h need nothing for this unit.
+
+## Checks that found nothing
+- No xib, storyboard, sdef, plist, archive, NSCoding, user defaults, file, +load, +initialize, associated object, swizzling, C++, subclass or category (qualify 3a to 4f, 7, 8).
+- Unsafe constructs: `NSZone *` in `-copyWithZone:` only (the port's `copy(with zone: NSZone?)` is the system's NSCopying signature). None other.
+- Lightweight generics: `NSMutableArray<ResultRange *>` is a Foundation generic, not the app's; nothing to mark.
+
+## Plan
+1. This `test` commit. 2. `arc`: its own commit moving the .m to ARC (traps.md, "A non-ARC file cannot take a Swift replacement in its own target"). 3. `port`: sources/SearchingFiltering/FindContext.swift, `@objc(FindContext) class FindContext: NSObject, iTermFindContextReading, NSCopying`; FindOptions, FindContextStatus and iTermFindContextReading stay in FindContext.h, which keeps only them (the Objective-C importers above need them); `copy()` returning FindContext kept as a `@nonobjc func copy() -> FindContext` overload beside NSObject's (an `@objc(copy)` redeclaration does not compile); callers that assign to a typed variable (AsyncFilter.swift:166, the tests) resolve to it unchanged.
+
+## Tests (ModernTests/FindContextTests.swift, 16; record tmp/findctx-test/mutation-run-1/record.txt, `Mutation run: PASS`)
+Each passed against the Objective-C (the switch-off run) and failed under its own mutation, in one build:
+- testANewContextHasItsDefaultValues (init: maxTime 0.2); testScalarPropertiesReadBackWhatWasSetIncludingBoundaryValues (setOffset stores offset+1); testSubstringIsCopiedSoLaterChangesToTheOriginalDoNotShow (setSubstring_retain); testResultsAndMultiLineStateAreKeptByReferenceNotCopied (setResults stores a mutableCopy); testConformsToFindContextReadingAndReadsThroughIt (setProgress stores progress+1).
+- testCopyFromFindContextCopiesEachCopiedProperty (copyFrom_scalar), testCopyFromFindContextSharesTheResultsArray (copyFrom_results), testCopyFromFindContextLeavesFourPropertiesAlone (copyFrom_extra copies progress); testCopyReturnsADistinctContextWithTheCopiedValues (copy returns self), testCopyWithZoneThroughNSCopyingReturnsACopiedContext (copyWithZone skips copyFrom).
+- testResetClearsSubstringResultsAndMultiLineStateOnly (reset keeps results), testRemoveResultsEmptiesTheSameArrayInPlace (removeResults removes only the last); testBriefDescriptionListsTheSearchStateAndTheResultCount (count+1; it also pins the FindOptions and FindContextStatus raw values, declarations the port leaves in a header, which no run-time mutation can break); testDescriptionPrintsTheResultsArrayItself (prints nil for the array).
+- testDeallocReleasesResultsSubstringAndMultiLineState (dealloc releases nothing), testReplacingTheSubstringReleasesThePreviousOne (setSubstring_leak skips the autorelease).
+- setOffset, setProgress and setResults were scratch setters added only for the mutation build, since those accessors are synthesized; the .m is byte-identical to HEAD afterwards.
