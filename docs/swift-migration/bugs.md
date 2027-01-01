@@ -3123,3 +3123,7 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Meanwhile:** authors use a new `--out` directory for each run.
 - **Suggested fix:** refuse an existing `--out` directory, or clear its `results/` first, and treat an xcodebuild exit of 64 as an error.
 - **Found:** 2027-01-01, by the author of the iTermGenericStatusBarContainer port.
+
+## The thread run failed on a thread leak that Apple's DebugSymbolsDT framework created, noted 2027-01-01
+
+Fixed 2027-01-01 (“Let the thread run pass a thread leak that system code created”): `sanitizer_summary.py` attributed a thread that DebugSymbolsDT created in `WaitForSpotlightQueryToReachState` to the test on its stack (`CharsetPerformanceTests.testPerf_ascii`), which failed the closing checks' thread runs `thread-20270101-083702` (night clone) and `thread-20270101-095152` (lane-12) with `Verdict: FAIL: 2 report(s) outside the baseline, 0 unmatchable; 3 accepted.`; such leaks are now listed and counted without failing (thread-baseline.md section 3, “Thread leaks created by system code”).

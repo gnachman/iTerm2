@@ -10,7 +10,9 @@ ModernTests suite runs, with a verdict for each and how the gate treats it.
 **What "baseline" means for a port.** The races below are known and judged.
 When the thread sanitizer runs (once per session, among the closing checks
 of [lifecycle.md §5](lifecycle.md)), a report that is not in this ledger
-fails them. It is a new race,
+fails them, except a thread leak that system code created, which is
+listed and counted but does not fail (section 3, “Thread leaks created by
+system code”). It is a new race,
 and it is the port's until shown otherwise: the author either fixes it or
 shows from the source that it exists unchanged in the Objective-C, in which
 case it is added here with its verdict, in its own commit. A report that is
@@ -385,14 +387,86 @@ heap block. A race on state a block reads, such as the
 is not an access to a block literal and does not match; nor does a block
 with the same capture layout copied anywhere else.
 
+**Thread leaks created by system code.** A thread leak report's first
+stack is where the leaked thread was created. The summary tool reads it
+from the top, passes over the sanitizer runtime's `pthread_create`
+interceptor and the frames in the thread APIs and runtimes that app code
+calls to start a thread (Foundation and CoreFoundation for `NSThread` and
+`Thread`, libobjc, libdispatch, `libsystem_pthread`, the Swift runtime
+and Swift Foundation), and looks at
+the first frame past them. When that frame is outside the app's images and
+outside the frameworks the app carries in `Contents/Frameworks`
+(`iTermSwiftPackages`, the owner's local Swift packages, and Sparkle,
+NMSSH, CoreParse, Highlightr and SwiftyMarkdown, listed in the tool as
+`BUNDLED_FRAMEWORK_MODULES` from the project's copy files phases into
+Frameworks, which a test compares with the project file), the thread was
+made by system code for its own purposes; only that code, which holds the
+thread, can join it, and no change to the app or a port can make it go
+away. Such a report
+does not fail the run. It is not dropped: the comparison lists it under
+“Thread leaks created by system code (these do not fail)” with the frame
+that created the thread, and the verdict line counts it (`; N thread leak
+report(s) created by system code`). When that frame is in the app's images
+or a bundled framework (the app, a test or Sparkle calling `pthread_create`,
+`NSThread` or `Thread.detachNewThread`), when it has no module or the tool
+cannot read its module (a libc++ frame today, whose `+` in
+`libc++.1.dylib` the frame parser does not accept), or when the
+stack ends before such a frame, the leak is judged like any other report
+and fails unless a baseline entry accepts it. A leak made inside Foundation
+or another of the thread-API modules called directly by the app still
+fails, because the first frame past them is the app's: the rule errs
+toward failing there. A leak made by any other system framework passes
+even when the app called it directly (for example an AppKit call that
+starts a helper thread), because only the code holding the thread can join
+it, and that is the framework; the thread APIs that hand a thread to their
+caller are exactly the modules passed over. The rule is
+for thread leaks only; data races and every other kind are compared with
+the baseline exactly as before. A baseline entry would not do this job: its
+key for the report below is the test method alone (`thread leak`,
+`@objc CharsetPerformanceTests.testPerf_ascii()`, `-`, `-`), which would
+also accept a thread the test itself leaked, and would miss the same
+system thread created under another test. A suppression would hide the
+report from the summary altogether, and its patterns name frames, not
+whose frame created the thread.
+
+First seen on 2027-01-01, in two closing checks' thread runs on two
+different trees: `thread-20270101-083702` in the night clone's
+`tmp/sanitizers/runs/` (report file `tsan.12414`) and
+`thread-20270101-095152` in lane-12's (`tsan.74126`). Each had 2 reports
+of one thread leak in one process, otherwise identical:
+
+```
+WARNING: ThreadSanitizer: thread leak (pid=12414)
+  Thread T56 (tid=21270590, finished) created by main thread at:
+    #0 pthread_create <null> (libclang_rt.tsan_osx_dynamic.dylib:arm64e+0x33bac)
+    #1 WaitForSpotlightQueryToReachState(SpotlightQueryState, int) <null> (DebugSymbolsDT:arm64e+0xa1f8)
+    #2 @objc CharsetPerformanceTests.testPerf_ascii() /<compiler-generated> (ModernTests:arm64+0xc19598)
+    #3 __invoking___ <null> (CoreFoundation:arm64e+0x605a0)
+    #4 start <null> (dyld:arm64e+0x31f8c)
+```
+
+The thread was created by Apple's private DebugSymbolsDT framework, in a
+function that waits for a Spotlight query (apparently a search for debug
+symbols); the test method's entry is the only project frame, and the
+frames between it and DebugSymbolsDT are missing from the stack. Both runs
+failed on it alone (`Verdict: FAIL: 2 report(s) outside the baseline, 0
+unmatchable; 3 accepted.`), with no test failure. The earlier thread runs,
+including the one of the morning of 2026-12-31, had no thread leak report.
+The test's file had not changed since 2026-12-16; what changed was not
+established. Replayed over the saved reports with the rule above, both
+runs give `Verdict: PASS: 0 report(s) outside the baseline, 0 unmatchable;
+3 accepted; 2 thread leak report(s) created by system code.`
+
 **The comparison.** `sanitizer_tests.sh thread` runs it at the end of every
 run. Its output lists the groups outside the baseline and the groups that
-cannot be compared (both fail the run), the groups each entry accepted, and
-the entries no report matched, then a verdict line. An entry no report
+cannot be compared (both fail the run), the groups each entry accepted, the
+thread leaks created by system code (which do not fail, above), and the
+entries no report matched, then a verdict line. An entry no report
 matched is informational: after a full-suite run it means the race no longer
 occurs, and the entry is removed from the TSV and from section 2; after a
 targeted run it means nothing. The run's exit status is 0 only if the tests
-passed and every report is in the baseline. With `--collect` the comparison
+passed and every report is in the baseline or is a thread leak that system
+code created. With `--collect` the comparison
 is printed and reports never fail the run. First used on 2026-11-20 in
 lane-8: `sanitizer_tests.sh thread ModernTests/FlagAcrossWritesTests` ran 27
 tests with no report and exited 0 (`Verdict: PASS`); the same mode with

@@ -39,6 +39,15 @@ The fixtures in fixtures/sanitizer_thread:
   mutex and thread creation stacks and a global location, a data race whose
   previous stack failed to restore and whose location is a stack, and a
   final report cut off before its SUMMARY line.
+- tsan.system-thread-leak: the first thread leak report of the closing
+  checks' thread run of 2027-01-01
+  (tmp/sanitizers/runs/thread-20270101-083702/reports/tsan.12414 in the
+  night clone, lines 127 to 137), unchanged: a thread that Apple's
+  DebugSymbolsDT framework created in WaitForSpotlightQueryToReachState and
+  never joined, with @objc CharsetPerformanceTests.testPerf_ascii() the only
+  application frame on the creating stack (thread-baseline.md section 3,
+  "Thread leaks created by system code"). The tests below derive the
+  app-created and data race variants from it by replacing lines.
 
 Every expected value was worked out by hand from the fixture text.
 """
@@ -46,6 +55,7 @@ Every expected value was worked out by hand from the fixture text.
 import io
 import json
 import os
+import re
 import stat
 import sys
 import tempfile
@@ -334,6 +344,210 @@ class KindsTests(unittest.TestCase):
     def test_report_left_open_at_end_of_file_is_counted(self):
         r = run_json(fixture("tsan.kinds"))
         self.assertIn("-[Foo trunc]", [g["access"] for g in r["thread"]["groups"]])
+
+
+# A file of a copy files phase as the project file lists it:
+# "ID /* Name.framework in <phase name> */,".
+EMBEDDED_FRAMEWORK = re.compile(r"/\* (\S+)\.framework in [^*]+ \*/")
+
+
+class SystemThreadLeakTests(unittest.TestCase):
+    """A thread leak whose thread was created by system code (the first frame
+    above pthread_create and the thread APIs is outside the app's images) is
+    listed and counted, and does not fail; one the app or a test created
+    still does, and data races are judged as before
+    (thread-baseline.md section 3, "Thread leaks created by system code")."""
+
+    SPOTLIGHT = ("    #1 WaitForSpotlightQueryToReachState(SpotlightQueryState, int) <null>"
+                 " (DebugSymbolsDT:arm64e+0xa1f8)\n")
+    TEST_FRAME = "@objc CharsetPerformanceTests.testPerf_ascii()"
+
+    def source(self):
+        with open(fixture("tsan.system-thread-leak")) as f:
+            return f.read()
+
+    def write(self, text):
+        f = tempfile.NamedTemporaryFile("w", suffix=".tsan", delete=False)
+        f.write(text)
+        f.close()
+        self.addCleanup(os.unlink, f.name)
+        return f.name
+
+    def variant(self, creating_frames):
+        """The fixture with frame #1 of the creating stack replaced by the
+        given frame lines (numbered #1 onward by the caller); the frame
+        numbers below them are not renumbered, which the parser ignores."""
+        text = self.source()
+        self.assertIn(self.SPOTLIGHT, text)
+        return self.write(text.replace(self.SPOTLIGHT, creating_frames, 1))
+
+    def test_spotlight_leak_is_system_and_passes(self):
+        r = run_json("--baseline", CHECKED_IN_BASELINE, fixture("tsan.system-thread-leak"))
+        b = r["baseline"]
+        self.assertEqual(b["verdict"], "PASS")
+        self.assertEqual(b["new"], [])
+        self.assertEqual(b["unmatchable"], [])
+        self.assertEqual(b["accepted"], [])
+        # Still listed and counted, with the frame that created the thread.
+        self.assertEqual([(g["reports"], g["kind"], g["access"], g["system"]) for g in b["system"]], [
+            (1, "thread leak", self.TEST_FRAME,
+             "WaitForSpotlightQueryToReachState(SpotlightQueryState, int) (DebugSymbolsDT)")])
+        self.assertEqual(b["line"], "PASS: 0 report(s) outside the baseline, 0 unmatchable; 0 accepted;"
+                                    " 1 thread leak report(s) created by system code.")
+        groups = r["thread"]["groups"]
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(groups[0]["tests"], ["CharsetPerformanceTests.testPerf_ascii"])
+
+    def test_spotlight_leak_text_output(self):
+        status, out, _ = run("--root", ROOT, "--baseline", CHECKED_IN_BASELINE, fixture("tsan.system-thread-leak"))
+        self.assertEqual(status, 0)
+        self.assertIn("Thread leaks created by system code (these do not fail): 1 group(s)", out)
+        self.assertIn("created by system code: WaitForSpotlightQueryToReachState(SpotlightQueryState, int)"
+                      " (DebugSymbolsDT)", out)
+        self.assertIn("The thread was created by code outside the app's images and the frameworks it carries,\n"
+                      "    not by the app, a test or a bundled framework\n", out)
+        self.assertIn("Verdict: PASS: 0 report(s) outside the baseline, 0 unmatchable; 0 accepted;"
+                      " 1 thread leak report(s) created by system code.", out)
+
+    def test_test_created_leak_still_fails(self):
+        # The same report with the test's own frame directly above
+        # pthread_create, as a test that calls pthread_create makes it.
+        path = self.variant("    #1 " + self.TEST_FRAME + " /<compiler-generated> (ModernTests:arm64+0xc19598)\n")
+        r = run_json("--baseline", CHECKED_IN_BASELINE, path, expect=1)
+        b = r["baseline"]
+        self.assertEqual(b["verdict"], "FAIL")
+        self.assertEqual(b.get("system", []), [])
+        self.assertEqual(keys(b["new"]), [(1, "thread leak", self.TEST_FRAME, "-", "-")])
+
+    def test_app_created_leak_still_fails(self):
+        path = self.variant("    #1 -[iTermFoo startWorker] iTermFoo.m:12 (iTerm2.debug.dylib:arm64+0x100)\n")
+        r = run_json("--baseline", CHECKED_IN_BASELINE, path, expect=1)
+        self.assertEqual(r["baseline"].get("system", []), [])
+        self.assertEqual([g["access"] for g in r["baseline"]["new"]], ["-[iTermFoo startWorker]"])
+
+    def test_leak_through_nsthread_is_the_callers(self):
+        # Thread.detachNewThread and NSThread reach pthread_create through
+        # Foundation: the thread belongs to the first frame past the thread
+        # API, here the test's.
+        path = self.variant(
+            "    #1 -[NSThread startAndReturnError:] <null> (Foundation:arm64e+0x10)\n"
+            "    #2 +[NSThread detachNewThreadWithBlock:] <null> (Foundation:arm64e+0x20)\n")
+        r = run_json("--baseline", CHECKED_IN_BASELINE, path, expect=1)
+        self.assertEqual(r["baseline"].get("system", []), [])
+        self.assertEqual([g["access"] for g in r["baseline"]["new"]], [self.TEST_FRAME])
+
+    def test_leak_through_nsthread_from_a_framework_is_system(self):
+        # A framework that makes its own thread with NSThread is system code.
+        path = self.variant(
+            "    #1 -[NSThread startAndReturnError:] <null> (Foundation:arm64e+0x10)\n"
+            "    #2 +[NSURLConnection(Loader) _resourceLoadLoop:] <null> (CFNetwork:arm64e+0x30)\n")
+        r = run_json("--baseline", CHECKED_IN_BASELINE, path)
+        self.assertEqual([g["system"] for g in r["baseline"]["system"]],
+                         ["+[NSURLConnection(Loader) _resourceLoadLoop:] (CFNetwork)"])
+
+    def test_bundled_framework_leak_still_fails(self):
+        # A framework copied into iTerm2.app is the app's code: a thread it
+        # creates is the app's to join, directly or through NSThread.
+        for frames in [
+            "    #1 CompanionTransport.Listener.start() <null> (iTermSwiftPackages:arm64+0x100)\n",
+            "    #1 -[NSThread startAndReturnError:] <null> (Foundation:arm64e+0x10)\n"
+            "    #2 -[SUUpdater checkInBackground] <null> (Sparkle:arm64+0x200)\n",
+            "    #1 ssh_thread_start <null> (NMSSH:arm64+0x300)\n",
+        ]:
+            r = run_json("--baseline", CHECKED_IN_BASELINE, self.variant(frames), expect=1)
+            self.assertEqual(r["baseline"].get("system", []), [], frames)
+            self.assertEqual([g["access"] for g in r["baseline"]["new"]], [self.TEST_FRAME], frames)
+
+    def test_frame_with_no_module_still_fails(self):
+        # Nothing is known of a frame with no module, so the leak is judged
+        # as any report even when a system frame follows.
+        path = self.variant(
+            "    #1 0x000104a3c1f0 (<unknown module>)\n"
+            "    #2 +[NSURLConnection(Loader) _resourceLoadLoop:] <null> (CFNetwork:arm64e+0x30)\n")
+        r = run_json("--baseline", CHECKED_IN_BASELINE, path, expect=1)
+        self.assertEqual(r["baseline"].get("system", []), [])
+        self.assertEqual([g["access"] for g in r["baseline"]["new"]], [self.TEST_FRAME])
+
+    def test_unsymbolized_app_frame_still_fails(self):
+        path = self.variant("    #1 <null> <null> (iTerm2.debug.dylib:arm64+0x1325a10)\n")
+        r = run_json("--baseline", CHECKED_IN_BASELINE, path, expect=1)
+        self.assertEqual(r["baseline"].get("system", []), [])
+        self.assertEqual(len(r["baseline"]["unmatchable"]), 1)
+
+    def test_embedded_framework_pattern_reads_any_phase_name(self):
+        # Xcode names a copy files phase "CopyFiles" or, when it was made as
+        # an embed phase, "Embed Frameworks"; both must be read.
+        for item, name in [
+            ("A6E180E723D2E2B2003C4EB1 /* CoreParse.framework in CopyFiles */,", "CoreParse"),
+            ("A6E180E723D2E2B2003C4EB2 /* Sparkle.framework in Embed Frameworks */,", "Sparkle"),
+        ]:
+            m = EMBEDDED_FRAMEWORK.search(item)
+            self.assertIsNotNone(m, item)
+            self.assertEqual(m.group(1), name)
+
+    def test_every_embedded_framework_is_the_apps(self):
+        # Every framework the project copies into an app's Frameworks
+        # folder (a copy files phase with dstSubfolderSpec 10) must be in
+        # APP_MODULES or BUNDLED_FRAMEWORK_MODULES, or a thread it leaks
+        # would pass as system code.
+        known = sanitizer_summary.APP_MODULES | getattr(sanitizer_summary, "BUNDLED_FRAMEWORK_MODULES", frozenset())
+        embedded = set()
+        phase = None
+        with open(os.path.join(REPO, "iTerm2.xcodeproj", "project.pbxproj"), encoding="utf-8") as f:
+            for line in f:
+                text = line.strip()
+                if text.endswith("= {"):
+                    phase = []
+                elif phase is not None and text == "};":
+                    if "isa = PBXCopyFilesBuildPhase;" in phase and "dstSubfolderSpec = 10;" in phase:
+                        for item in phase:
+                            m = EMBEDDED_FRAMEWORK.search(item)
+                            if m:
+                                embedded.add(m.group(1))
+                    phase = None
+                elif phase is not None:
+                    phase.append(text)
+        self.assertIn("Sparkle", embedded)
+        self.assertEqual(sorted(embedded - known), [])
+
+    def test_creating_stack_with_only_thread_api_frames_still_fails(self):
+        text = ("WARNING: ThreadSanitizer: thread leak (pid=5)\n"
+                "  Thread T1 (tid=1, finished) created by main thread at:\n"
+                "    #0 pthread_create <null> (libclang_rt.tsan_osx_dynamic.dylib:arm64e+0x1)\n"
+                "    #1 -[NSThread startAndReturnError:] <null> (Foundation:arm64e+0x10)\n"
+                "\n"
+                "SUMMARY: ThreadSanitizer: thread leak (Foundation:arm64e+0x10) in -[NSThread startAndReturnError:]\n")
+        r = run_json("--baseline", CHECKED_IN_BASELINE, self.write(text), expect=1)
+        self.assertEqual(r["baseline"].get("system", []), [])
+        self.assertEqual(len(r["baseline"]["new"]), 1)
+
+    def test_app_and_system_leaks_from_one_test_are_separate_groups(self):
+        # Both have the key of the same test; only the test's own leak fails.
+        app = self.variant("    #1 " + self.TEST_FRAME + " /<compiler-generated> (ModernTests:arm64+0xc19598)\n")
+        r = run_json("--baseline", CHECKED_IN_BASELINE, app, fixture("tsan.system-thread-leak"), expect=1)
+        b = r["baseline"]
+        self.assertEqual([(g["reports"], g["access"]) for g in b["new"]], [(1, self.TEST_FRAME)])
+        self.assertEqual([(g["reports"], g["access"]) for g in b["system"]], [(1, self.TEST_FRAME)])
+        self.assertEqual(b["line"], "FAIL: 1 report(s) outside the baseline, 0 unmatchable; 0 accepted;"
+                                    " 1 thread leak report(s) created by system code.")
+
+    def test_data_race_from_system_code_is_judged_as_before(self):
+        # The same stacks as a data race: the rule is for thread leaks only.
+        text = self.source().replace("thread leak", "data race").replace(
+            "  Thread T56 (tid=21270590, finished) created by main thread at:\n"
+            "    #0 pthread_create <null> (libclang_rt.tsan_osx_dynamic.dylib:arm64e+0x33bac)\n",
+            "  Write of size 8 at 0x0001 by main thread:\n")
+        self.assertIn("Write of size 8", text)
+        r = run_json("--baseline", CHECKED_IN_BASELINE, self.write(text), expect=1)
+        b = r["baseline"]
+        self.assertEqual(b.get("system", []), [])
+        self.assertEqual(keys(b["new"]), [(1, "data race", self.TEST_FRAME, "-", "-")])
+        self.assertEqual(b["line"], "FAIL: 1 report(s) outside the baseline, 0 unmatchable; 0 accepted.")
+
+    def test_kinds_fixture_thread_leak_still_fails(self):
+        r = run_json("--baseline", BASELINE, fixture("tsan.kinds"), expect=1)
+        self.assertIn(("thread leak", "-[Foo start]"), [(g["kind"], g["access"]) for g in r["baseline"]["new"]])
+        self.assertEqual(r["baseline"].get("system", []), [])
 
 
 class ConsoleReportEndTests(unittest.TestCase):

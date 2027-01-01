@@ -119,6 +119,16 @@ Thread baseline: /x/thread-baseline.tsv (2 entries)
 Verdict: FAIL: 2 report(s) outside the baseline, 0 unmatchable; 0 accepted.
 '''
 
+# The verdict of the thread run of 2027-01-01 replayed with thread leaks
+# created by system code counted apart (thread-baseline.md section 3).
+THREAD_SYSTEM_LEAK_SUMMARY = '''Tests executed: 100 (passed 100, failed 0, skipped 0, started with no result 0) in /x/test.log
+  Thread leaks created by system code (these do not fail): 1 group(s)
+         2 report(s) in 1 process(es)  thread leak
+            access:   @objc CharsetPerformanceTests.testPerf_ascii()
+            created by system code: WaitForSpotlightQueryToReachState(SpotlightQueryState, int) (DebugSymbolsDT)
+Verdict: PASS: 0 report(s) outside the baseline, 0 unmatchable; 3 accepted; 2 thread leak report(s) created by system code.
+'''
+
 PASS_SUMMARY = '''Tests executed: 100 (passed 100, failed 0, skipped 0, started with no result 0) in /x/test.log
 Verdict: PASS: 0 report(s) outside the baseline, 0 unmatchable; 3 accepted.
 '''
@@ -362,6 +372,16 @@ class FailureTests(RunnerTestCase):
         reports = '\n'.join(data['checks'][0]['reports'])
         self.assertIn('access:   -[iTermFoo bar]', reports)
         self.assertIn('tests:    FooTests.testBar', reports)
+
+    def test_thread_leaks_created_by_system_code_are_counted_not_failed(self):
+        self.stub_file('summary', 'thread', THREAD_SYSTEM_LEAK_SUMMARY)
+        self.run_runner('--only', 'thread')
+        (rec,) = self.records('thread')
+        self.assertEqual(rec['verdict'], 'pass')
+        self.assertEqual(rec['counts']['outside_baseline'], 0)
+        self.assertEqual(rec['counts']['system_thread_leaks'], 2)
+        _, data = self.result()
+        self.assertEqual(data['checks'][0]['reports'], [])
 
     def test_x86_64_warnings_fail_the_build(self):
         self.stub_file('output', 'x86_64', '/r/sources/A.m:3:4: warning: implicit conversion [-Wshorten-64-to-32]\n'

@@ -147,7 +147,9 @@
 #                  docs/swift-migration/thread-baseline.tsv (the ledger is
 #                  thread-baseline.md), and the run fails if any report is
 #                  not in it or cannot be compared (a frame the comparison
-#                  needs has no name). The comparison first names unnamed
+#                  needs has no name), except a thread leak that system code
+#                  created, which is listed and counted but does not fail
+#                  (thread-baseline.md section 3). The comparison first names unnamed
 #                  frames with atos on this mode's build, the binaries that
 #                  just ran (sanitizer_summary.py --symbolize). With
 #                  --collect the comparison is printed and nothing fails on
@@ -476,7 +478,8 @@
 # that neither the suppressions nor the nullability baseline accepts, or a
 # report file that does not parse (a host killed while writing it), and 2 for a usage error or a refused checkout path. So a
 # thread run exits 0 only if the tests passed and every report is in the
-# baseline. The combined mode (after 124 and 75): 0 when the tests passed
+# baseline or is a thread leak that system code created (thread-baseline.md
+# section 3). The combined mode (after 124 and 75): 0 when the tests passed
 # and the nullability verdict passed (with --collect, whatever it says);
 # xcodebuild's status (65 for failed tests) when only the tests failed; 1
 # when only the nullability verdict failed, or no test ran, or the summary

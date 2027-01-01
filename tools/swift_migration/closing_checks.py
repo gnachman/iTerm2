@@ -333,6 +333,11 @@ def read_summary(run_dir):
                     m = re.search(r'(\d+) unmatchable', line)
                     outside += int(m.group(1)) if m else 0
                     counts['outside_baseline'] = counts.get('outside_baseline', 0) + outside
+                    # Thread leaks that system code created do not fail the
+                    # thread run, but the ledger keeps their number.
+                    m = re.search(r'(\d+) thread leak report\(s\) created by system code', line)
+                    if m:
+                        counts['system_thread_leaks'] = int(m.group(1))
                 if capturing and line.startswith(REPORT_ENDS):
                     capturing = False
                 if any(h.match(line) for h in REPORT_HEADERS):

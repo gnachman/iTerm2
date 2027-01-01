@@ -220,6 +220,34 @@ comparison prints the groups outside the baseline and the unmatchable ones
 should be removed; after a targeted run it means nothing), and a verdict
 line, "Verdict: PASS: ..." or "Verdict: FAIL: ...".
 
+Thread leaks created by system code. A thread leak report's first stack is
+where the leaked thread was created. Read from the top, the sanitizer
+runtime's pthread_create interceptor and the frames in the thread APIs and
+runtimes that app code calls to start a thread (THREAD_API_MODULES:
+Foundation and CoreFoundation for NSThread and Thread, libobjc,
+libdispatch, libsystem_pthread, the Swift runtime and Swift Foundation) are
+passed over. If the first frame past them is in a
+module that is neither one of the app's images nor a framework the app
+carries in Contents/Frameworks (BUNDLED_FRAMEWORK_MODULES: iTermSwiftPackages,
+Sparkle, NMSSH, CoreParse, Highlightr, SwiftyMarkdown), the thread was
+created by system code (the first such report, on 2027-01-01, was a thread
+Apple's DebugSymbolsDT framework created in
+WaitForSpotlightQueryToReachState), and only that code, which holds the
+thread, can join it. This holds even when the app called the framework
+directly (an AppKit call that starts a helper thread passes), while a leak
+made inside one of the thread-API modules called directly by the app still
+fails, because the first frame past them is the app's. Such a group is
+listed under "Thread leaks created by system code (these do not fail)" with
+the creating frame, counted in the verdict line ("; N thread leak report(s)
+created by system code", added only when N is not 0), and does not fail the
+comparison, though a baseline entry that matches it still accepts it first.
+A leak whose first frame past them is in the app's images or a bundled
+framework (a test, the app or Sparkle calling pthread_create, NSThread or
+Thread.detachNewThread), has no module, or whose stack ends before such a
+frame, is judged as every other report. The creator is part of a thread group, so a system-created leak and
+an app-created leak with the same key are two groups. No other kind of
+report is affected.
+
 Failing on reports. With --fail-on-reports every UBSan report fails and is
 listed with its kind, location, message, the pids of the report files it is
 in (from a file name "ubsan.<pid>") and the tests it came from: a test named
@@ -748,6 +776,29 @@ APP_MODULES = frozenset((
     # In scope, shipped prebuilt in Contents/Frameworks.
     "BetterFontPicker", "ColorPicker", "SearchableComboListView",
 ))
+# Modules a thread leak's creating stack passes through on its way from
+# whoever asked for the thread to pthread_create: the sanitizer runtime's
+# interceptor, and the thread APIs and language runtimes that app code calls
+# to start a thread (NSThread and Thread in Foundation,
+# performSelectorInBackground: through libobjc). The first frame
+# past them is the thread's creator ("Thread leaks created by system code"
+# in the module docstring).
+THREAD_LEAK = "thread leak"
+THREAD_API_MODULES = frozenset((
+    "Foundation", "CoreFoundation", "libswiftFoundation.dylib", "FoundationEssentials",
+    "libsystem_pthread.dylib", "libdispatch.dylib", "libobjc.A.dylib", "libswiftCore.dylib",
+))
+# The frameworks iTerm2.app carries in Contents/Frameworks that are not in
+# APP_MODULES: the owner's local Swift packages (iTermSwiftPackages) and the
+# third-party frameworks the app ships. They are not the migration's scope,
+# so they are not application frames for a report's key, but a thread one of
+# them leaks is the app's, not system code. The list comes from the
+# project's copy files phases into Frameworks (iTerm2.xcodeproj,
+# dstSubfolderSpec 10); test_sanitizer_thread_baseline.py fails when the
+# project embeds a framework that is in neither set.
+BUNDLED_FRAMEWORK_MODULES = frozenset((
+    "iTermSwiftPackages", "Sparkle", "NMSSH", "CoreParse", "Highlightr", "SwiftyMarkdown",
+))
 BLOCK_INVOKE_SUFFIX = re.compile(r"(_block_invoke(?:_\d+)?)\.\d+$")
 BLOCK_HELPER = re.compile(r"^__(?:copy|destroy)_helper_block_")
 HELPER_CONTEXT = 2
@@ -925,6 +976,30 @@ def report_key(report):
     return (report.kind, access, previous, report.location or ANY_LOCATION), "; ".join(reasons) or None
 
 
+def system_creator(report):
+    """For a thread leak whose thread system code created, "function (module)"
+    of the frame that created it; otherwise None. The creating stack is read
+    from the top: the sanitizer runtime's frames and the THREAD_API_MODULES
+    frames are passed over, and the first frame past them decides. A frame in
+    one of the app's images or the frameworks it carries (APP_MODULES and
+    BUNDLED_FRAMEWORK_MODULES), a frame with no module, or a stack that ends
+    before such a frame leaves the leak the app's, judged as any report. A
+    frame in any other module makes it system code's, even when the app
+    called that module directly, because only the code that holds the
+    thread can join it."""
+    if report.kind != THREAD_LEAK:
+        return None
+    for f in report.first_stack():
+        if f.module is None:
+            return None
+        if f.module.startswith("libclang_rt.") or f.module in THREAD_API_MODULES:
+            continue
+        if f.module in APP_MODULES or f.module in BUNDLED_FRAMEWORK_MODULES:
+            return None
+        return "%s (%s)" % (f.function or f.address(), f.module)
+    return None
+
+
 class BaselineError(Exception):
     pass
 
@@ -1074,41 +1149,53 @@ def thread_groups(parser, entries):
     """Groups of the reports by key: a list of dicts, sorted by key. For each
     key the larger of the two counts (report files, console logs) is taken,
     so a report found in both is counted once, as for the other reports."""
+    # A thread leak that system code created and one the app created can
+    # have the same key (both name the test on the stack), so the creator
+    # is part of the grouping.
     counts = {False: Counter(), True: Counter()}
     info = {}
     for console, reports in parser.reports.items():
         for r in reports:
             key, why = report_key(r)
-            counts[console][key] += 1
-            g = info.setdefault(key, {"pids": set(), "tests": set(), "unmatchable": why})
+            group = (key, system_creator(r) or "")
+            counts[console][group] += 1
+            g = info.setdefault(group, {"pids": set(), "tests": set(), "unmatchable": why})
             if r.pid:
                 g["pids"].add(r.pid)
             g["tests"] |= r.tests
     total = counts[False] | counts[True]
     groups = []
-    for key in sorted(total):
+    for group in sorted(total):
+        key, system = group
         kind, access, previous, location = key
-        g = info[key]
+        g = info[group]
         entry = None if (g["unmatchable"] or entries is None) else baseline_entry(key, entries)
         groups.append({"kind": kind, "access": access, "previous": previous, "location": location,
-                       "reports": total[key], "processes": len(g["pids"]),
-                       "tests": sorted(g["tests"]), "unmatchable": g["unmatchable"], "entry": entry})
+                       "reports": total[group], "processes": len(g["pids"]),
+                       "tests": sorted(g["tests"]), "unmatchable": g["unmatchable"], "entry": entry,
+                       "system": system or None})
     return groups
 
 
 def compare_baseline(groups, entries, path, collect):
     accepted = [g for g in groups if g["entry"]]
-    unmatchable = [g for g in groups if g["unmatchable"]]
-    new = [g for g in groups if not g["entry"] and not g["unmatchable"]]
+    # A thread leak system code created fails nothing whatever the frames
+    # of its key, so it is never unmatchable.
+    system = [g for g in groups if not g["entry"] and g["system"]]
+    unmatchable = [g for g in groups if not g["entry"] and not g["system"] and g["unmatchable"]]
+    new = [g for g in groups if not g["entry"] and not g["system"] and not g["unmatchable"]]
     seen = {g["entry"] for g in accepted}
     not_seen = [{"entry": e["entry"], "ledger": e["ledger"]} for e in entries if e["entry"] not in seen]
     n_new = sum(g["reports"] for g in new)
     n_unmatchable = sum(g["reports"] for g in unmatchable)
+    n_system = sum(g["reports"] for g in system)
     verdict = "FAIL" if (new or unmatchable) else "PASS"
+    system_text = "; %d thread leak report(s) created by system code" % n_system if n_system else ""
     return {"file": path, "entries": len(entries), "collect": collect, "verdict": verdict,
-            "new": new, "unmatchable": unmatchable, "accepted": accepted, "not_seen": not_seen,
-            "line": "%s: %d report(s) outside the baseline, %d unmatchable; %d accepted." % (
-                verdict, n_new, n_unmatchable, sum(g["reports"] for g in accepted))}
+            "new": new, "unmatchable": unmatchable, "accepted": accepted, "system": system,
+            "not_seen": not_seen,
+            "line": "%s: %d report(s) outside the baseline, %d unmatchable; %d accepted%s." % (
+                verdict, n_new, n_unmatchable, sum(g["reports"] for g in accepted), system_text)}
 
 
 def print_group(g, out, indent="  "):
@@ -1119,7 +1206,9 @@ def print_group(g, out, indent="  "):
     out.write("%slocation: %s\n" % (pad, g["location"]))
     if g["tests"]:
         out.write("%stests:    %s\n" % (pad, ", ".join(g["tests"])))
-    if g["unmatchable"]:
+    if g["system"]:
+        out.write("%screated by system code: %s\n" % (pad, g["system"]))
+    if g["unmatchable"] and not g["system"]:
         out.write("%scannot be matched: %s\n" % (pad, g["unmatchable"]))
     if g["entry"]:
         out.write("%sbaseline: entry %s\n" % (pad, g["entry"]))
@@ -1161,6 +1250,13 @@ def print_thread(r, out):
     out.write("  Accepted by the baseline: %d group(s)\n" % len(b["accepted"]))
     for g in b["accepted"]:
         out.write("    entry %s: %d report(s) in %d process(es)\n" % (g["entry"], g["reports"], g["processes"]))
+    out.write("  Thread leaks created by system code (these do not fail): %d group(s)\n" % len(b["system"]))
+    for g in b["system"]:
+        print_group(g, out, "    ")
+    if b["system"]:
+        out.write("    The thread was created by code outside the app's images and the frameworks it carries,\n"
+                  "    not by the app, a test or a bundled framework\n"
+                  "    (thread-baseline.md section 3, \"Thread leaks created by system code\").\n")
     out.write("  Baseline entries not seen in this run: %d\n" % len(b["not_seen"]))
     for e in b["not_seen"]:
         out.write("    %s (%s)\n" % (e["entry"], e["ledger"]))

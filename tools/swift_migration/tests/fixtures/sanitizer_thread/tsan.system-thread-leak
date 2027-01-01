@@ -1,0 +1,11 @@
+==================
+WARNING: ThreadSanitizer: thread leak (pid=12414)
+  Thread T56 (tid=21270590, finished) created by main thread at:
+    #0 pthread_create <null> (libclang_rt.tsan_osx_dynamic.dylib:arm64e+0x33bac)
+    #1 WaitForSpotlightQueryToReachState(SpotlightQueryState, int) <null> (DebugSymbolsDT:arm64e+0xa1f8)
+    #2 @objc CharsetPerformanceTests.testPerf_ascii() /<compiler-generated> (ModernTests:arm64+0xc19598)
+    #3 __invoking___ <null> (CoreFoundation:arm64e+0x605a0)
+    #4 start <null> (dyld:arm64e+0x31f8c)
+
+SUMMARY: ThreadSanitizer: thread leak (DebugSymbolsDT:arm64e+0xa1f8) in WaitForSpotlightQueryToReachState(SpotlightQueryState, int)+0x170
+==================
