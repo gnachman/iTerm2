@@ -18342,16 +18342,24 @@ typedef NS_ENUM(NSUInteger, iTermBroadcastCommand) {
 // Create a new tab that joins `groupID` (from the tab group context menu),
 // placed right after the group's last member so it extends the block.
 - (void)newTabInGroup:(id)sender {
-    NSString *groupID = [sender representedObject];
-    NSArray<PTYTab *> *members = [self tabsInGroup:groupID];
-    if (members.count == 0) {
-        return;
+    [self tryNewTabInGroup:[sender representedObject]];
+}
+
+- (BOOL)tryNewTabInCurrentGroup {
+    return [self tryNewTabInGroup:self.currentTab.tabGroupID];
+}
+
+- (BOOL)tryNewTabInGroup:(NSString *)groupID {
+    if (!groupID.length) {
+        return NO;
     }
-    const NSInteger lastIndex = [self indexOfTab:members.lastObject];
+    PTYTab *last = [self tabsInGroup:groupID].lastObject;
+    const NSInteger lastIndex = last ? [self indexOfTab:last] : NSNotFound;
     if (lastIndex == NSNotFound) {
-        return;
+        return NO;
     }
     [self newTabAtIndex:lastIndex + 1 joiningGroup:groupID];
+    return YES;
 }
 
 // Create a new tab at `index` and, once it exists, add it to `groupID`. The

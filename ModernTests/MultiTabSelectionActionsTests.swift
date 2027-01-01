@@ -432,6 +432,36 @@ final class MultiTabSelectionActionsTests: XCTestCase, iTermWarningHandler {
         XCTAssertTrue(try tabs().elementsEqual([all[0], all[2], all[3]], by: ===))
     }
 
+    // MARK: - New tabs inside a group
+
+    func testNewTabCanAppendInsideTheActiveGroup() throws {
+        let saved = iTermPreferences.bool(forKey: kPreferenceKeyNewTabsOpenAtEndOfTabBar)
+        iTermPreferences.setBool(true, forKey: kPreferenceKeyNewTabsOpenAtEndOfTabBar)
+        defer { iTermPreferences.setBool(saved, forKey: kPreferenceKeyNewTabsOpenAtEndOfTabBar) }
+        let original = try tabs()
+        try click(original[0])
+        try group([original[0], original[1]], id: "App")
+        try group([original[2], original[3]], id: "Docs")
+        let window = try terminal()
+        XCTAssertTrue(window.currentTab() === original[0])
+        let delegate = try XCTUnwrap(NSApp.delegate)
+        let action = NSSelectorFromString("newSession:")
+        try withAdvancedSetting("NewTabsOpenAtEndOfCurrentGroup", true) {
+            for n in 1...2 {
+                XCTAssertTrue(NSApp.sendAction(action, to: delegate, from: nil))
+                let deadline = Date().addingTimeInterval(5)
+                while window.tabs(inGroup: "App").count < 2 + n && Date() < deadline {
+                    RunLoop.current.run(until: Date().addingTimeInterval(0.01))
+                }
+                let updated = try tabs()
+                XCTAssertEqual(updated.map { $0.tabGroupID ?? "-" },
+                               Array(repeating: "App", count: 2 + n) + ["Docs", "Docs"])
+                XCTAssertTrue(updated.last === original.last)
+                XCTAssertTrue(window.currentTab() === updated.dropLast(2).last)
+            }
+        }
+    }
+
     // MARK: - Duplicate
 
     func testCopiesGoAfterTheLastSelectedTabInOrder() throws {

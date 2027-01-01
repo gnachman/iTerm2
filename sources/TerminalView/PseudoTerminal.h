@@ -207,6 +207,10 @@ deferringExpansion:(BOOL)deferExpansion;
 // selection out of the group over expanding it.
 - (void)settleTabGroupsAfterDeferredExpansion;
 
+// Open a tab after the last member of the active group. Returns NO if
+// there is no group to join, so the caller can use normal tab placement.
+- (BOOL)tryNewTabInCurrentGroup;
+
 // The group a plain "new tab" at `index` (nil for the default position) should
 // inherit: the current tab's group, but only when the new tab will land
 // immediately after it. Returns nil when there is nothing to inherit.

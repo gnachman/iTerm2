@@ -3169,6 +3169,13 @@ static iTermKeyEventReplayer *gReplayer;
 }
 
 - (IBAction)newSession:(id)sender {
+    // Only change the standard New Tab command. Explicit insertion points
+    // and the alternate menu command should keep their original meaning.
+    if ([iTermAdvancedSettingsModel newTabsOpenAtEndOfCurrentGroup] &&
+        [iTermPreferences boolForKey:kPreferenceKeyNewTabsOpenAtEndOfTabBar] &&
+        [[[iTermController sharedInstance] currentTerminal] tryNewTabInCurrentGroup]) {
+        return;
+    }
     [self newTabAtIndex:nil];
 }
 
