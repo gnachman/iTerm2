@@ -2925,6 +2925,8 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Possible fix:** a nullability unit for the four sites (make the parameters nullable where nil is legitimate, or
   stop the nil earlier).
 - **Found:** 2026-12-20, by the author of the status bar Cancel fix, one queued run at a time.
+- **Update 2026-12-31:** the first of the four is gone: the Swift port of `iTermStatusBarActionComponent` treats a
+  missing action dictionary as no action and no longer calls `-[iTermAction initWithDictionary:]` with nil.
 
 ## A closed settings pane still asserts in `-preferenceDidChangeFromOtherPanel:`, noted 2026-12-28
 
@@ -3105,3 +3107,18 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
   wrapper is freed, so a wrapper is normally freed with no subviews.
 - **Reproduce:** make and free several wrappers in the test host, each after `addSubview:`.
 - **Found:** 2027-01-01, by the author of the TextViewWrapper port; not reported in the app.
+
+## The snapshot comparison fails a subclass's -init when its superclass moves to Swift in the same port, noted 2026-12-31
+
+- **What:** `compare_runtime_snapshots.sh` fails `changed instance-method -init` on a class whose `-init` was also implemented by NSObject before and by its own superclass after, when that superclass moved from Objective-C to Swift in the same port. Swift lists `-init` on every class it defines, so the superclass now implements it, and only the `also-implemented-by` field changes (`-NSObject` to `-<superclass>`); the encoding and the class's own `-init` are unchanged. The rule for initializers of a Swift class (a check each) does not cover this field.
+- **Reproduce:** ports that move a base class and its subclass to Swift together: c698b3bf0 (iTermSocketAddress, iTermSocketUnixDomainAddress) and the iTermPromptOnCloseReason port (iTermPromptOnCloseCompoundReason, which implements `-init` itself in both languages: the Objective-C overrode it, and Swift emits the inherited initializer). Run compare_runtime_snapshots.sh on that port's before and after snapshots.
+- **Meanwhile:** the reviewer checks the line by hand: the superclass's `-init` is the one Swift inherits from NSObject, so the chain has the same meaning.
+- **Suggested fix:** classify a changed `also-implemented-by` of an initializer as a check when the class it now names is itself a class of the comparison that moved to Swift.
+- **Found:** 2026-12-31, by the author of the iTermPromptOnCloseReason port.
+
+## mutation_run.py reports an earlier run's results when its --out directory already exists, noted 2027-01-01
+
+- **What:** run again with an existing `--out` directory, `mutation_run.py` let xcodebuild refuse to overwrite the old `baseline.xcresult` (exit 64) and then read the earlier bundle's results as the new run's.
+- **Meanwhile:** authors use a new `--out` directory for each run.
+- **Suggested fix:** refuse an existing `--out` directory, or clear its `results/` first, and treat an xcodebuild exit of 64 as an error.
+- **Found:** 2027-01-01, by the author of the iTermGenericStatusBarContainer port.

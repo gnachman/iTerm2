@@ -14,4 +14,4 @@
 
 **Found:** 2026-12-30, by the reviewer of the fix for `1-crash-a-script-that-sets-a-profiles-tags-to-a-non-list-crashes-the-app`.
 
-**Checked against the tree:** 2026-12-30, by reading `profile.py`, `iTermProfilePreferences.m`, `ProfilesGeneralPreferencesViewController.m` and `PTYSession.m`.
+**Checked against the tree:** 2027-01-01 at 78a8589b7 (after tonight’s ports that touched `PTYSession.m` and `ProfilesGeneralPreferencesViewController.m`), by reading `iTermProfilePreferences.m` line 307, `ProfilesGeneralPreferencesViewController.m` line 1493 and `PTYSession.m` line 26371; unchanged.
