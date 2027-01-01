@@ -1776,7 +1776,7 @@
 		A62A78952F987E11007CAA0B /* iTermScriptImporter.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A787A2F987E11007CAA0B /* iTermScriptImporter.m */; };
 		1A599BE551C97169F38BB0B0 /* iTermSignatureVerifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF5B6F40737B8FCB3A4B4AD7 /* iTermSignatureVerifier.swift */; };
 		F6BEB77E19784FCA3A11ABD5 /* iTermRegisteredFunctionsTableViewDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C112AB4BC4ED276AFF49E1 /* iTermRegisteredFunctionsTableViewDelegate.swift */; };
-		A62A78982F987E11007CAA0B /* iTermScriptChooser.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78742F987E11007CAA0B /* iTermScriptChooser.m */; };
+		01BFE515426759508C80A29B /* iTermScriptChooser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20F888602C71EFDB15C4B94F /* iTermScriptChooser.swift */; };
 		FFB187D0698ADBDC99525828 /* iTermPythonArgumentParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 821EB229166A70C73AA8C034 /* iTermPythonArgumentParser.swift */; };
 		A62A789A2F987E11007CAA0B /* iTermPythonRuntimeDownloader.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A786E2F987E11007CAA0B /* iTermPythonRuntimeDownloader.m */; };
 		A62A789B2F987E11007CAA0B /* iTermScriptHistory.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A78782F987E11007CAA0B /* iTermScriptHistory.m */; };
@@ -1784,7 +1784,6 @@
 		A62A789D2F987E11007CAA0B /* iTermScriptInspector.m in Sources */ = {isa = PBXBuildFile; fileRef = A62A787C2F987E11007CAA0B /* iTermScriptInspector.m */; };
 		19E33EDFF5687D557C8B3C1A /* iTermSocketUnixDomainAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = A01CD0FFCCC09A8858D68CD0 /* iTermSocketUnixDomainAddress.swift */; };
 		A62A789F2F987E11007CAA0B /* iTermPythonRuntimeDownloader.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A786D2F987E11007CAA0B /* iTermPythonRuntimeDownloader.h */; };
-		A62A78A02F987E11007CAA0B /* iTermScriptChooser.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A78732F987E11007CAA0B /* iTermScriptChooser.h */; };
 		A62A78A12F987E11007CAA0B /* iTermSessionPicker.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A787D2F987E11007CAA0B /* iTermSessionPicker.h */; };
 		A62A78A22F987E11007CAA0B /* iTermScriptImporter.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A78792F987E11007CAA0B /* iTermScriptImporter.h */; };
 		A62A78A42F987E11007CAA0B /* iTermOptionalComponentDownloadWindowController.h in Headers */ = {isa = PBXBuildFile; fileRef = A62A78692F987E11007CAA0B /* iTermOptionalComponentDownloadWindowController.h */; };
@@ -6781,8 +6780,7 @@
 		A7C112AB4BC4ED276AFF49E1 /* iTermRegisteredFunctionsTableViewDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermRegisteredFunctionsTableViewDelegate.swift; sourceTree = "<group>"; };
 		A62A78712F987E11007CAA0B /* iTermScriptArchive.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermScriptArchive.h; sourceTree = "<group>"; };
 		A62A78722F987E11007CAA0B /* iTermScriptArchive.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermScriptArchive.m; sourceTree = "<group>"; };
-		A62A78732F987E11007CAA0B /* iTermScriptChooser.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermScriptChooser.h; sourceTree = "<group>"; };
-		A62A78742F987E11007CAA0B /* iTermScriptChooser.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermScriptChooser.m; sourceTree = "<group>"; };
+		20F888602C71EFDB15C4B94F /* iTermScriptChooser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iTermScriptChooser.swift; sourceTree = "<group>"; };
 		A62A78752F987E11007CAA0B /* iTermScriptExporter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermScriptExporter.h; sourceTree = "<group>"; };
 		A62A78762F987E11007CAA0B /* iTermScriptExporter.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = iTermScriptExporter.m; sourceTree = "<group>"; };
 		A62A78772F987E11007CAA0B /* iTermScriptHistory.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = iTermScriptHistory.h; sourceTree = "<group>"; };
@@ -11210,8 +11208,7 @@
 				A7C112AB4BC4ED276AFF49E1 /* iTermRegisteredFunctionsTableViewDelegate.swift */,
 				A62A78712F987E11007CAA0B /* iTermScriptArchive.h */,
 				A62A78722F987E11007CAA0B /* iTermScriptArchive.m */,
-				A62A78732F987E11007CAA0B /* iTermScriptChooser.h */,
-				A62A78742F987E11007CAA0B /* iTermScriptChooser.m */,
+				20F888602C71EFDB15C4B94F /* iTermScriptChooser.swift */,
 				A62A78532F987DB1007CAA0B /* iTermScriptConsole.h */,
 				A62A78542F987DB1007CAA0B /* iTermScriptConsole.m */,
 				D0A1DC3A86F9449F878AF096 /* iTermScriptConsole.xib */,
@@ -16345,7 +16342,6 @@
 				A6180D7821A883860073F219 /* iTermBroadcastPasswordHelper.h in Headers */,
 				A67875DA21D80363005AB938 /* iTermKeyboardHandler.h in Headers */,
 				A62A789F2F987E11007CAA0B /* iTermPythonRuntimeDownloader.h in Headers */,
-				A62A78A02F987E11007CAA0B /* iTermScriptChooser.h in Headers */,
 				A62A78A12F987E11007CAA0B /* iTermSessionPicker.h in Headers */,
 				A62A78A22F987E11007CAA0B /* iTermScriptImporter.h in Headers */,
 				A62A7B3C2F988B78007CAA0B /* iTermStatusBarKnobCheckboxViewController.h in Headers */,
@@ -20096,7 +20092,7 @@
 				A62A78952F987E11007CAA0B /* iTermScriptImporter.m in Sources */,
 				1A599BE551C97169F38BB0B0 /* iTermSignatureVerifier.swift in Sources */,
 				F6BEB77E19784FCA3A11ABD5 /* iTermRegisteredFunctionsTableViewDelegate.swift in Sources */,
-				A62A78982F987E11007CAA0B /* iTermScriptChooser.m in Sources */,
+				01BFE515426759508C80A29B /* iTermScriptChooser.swift in Sources */,
 				FFB187D0698ADBDC99525828 /* iTermPythonArgumentParser.swift in Sources */,
 				A62A789A2F987E11007CAA0B /* iTermPythonRuntimeDownloader.m in Sources */,
 				A62A789B2F987E11007CAA0B /* iTermScriptHistory.m in Sources */,

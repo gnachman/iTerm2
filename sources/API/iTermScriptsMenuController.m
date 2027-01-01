@@ -14,7 +14,6 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermCommandRunner.h"
 #import "iTermPythonRuntimeDownloader.h"
-#import "iTermScriptChooser.h"
 #import "iTermScriptExporter.h"
 #import "iTermScriptHistory.h"
 #import "iTermScriptImporter.h"
