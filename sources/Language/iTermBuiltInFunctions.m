@@ -8,7 +8,6 @@
 #import "iTermBuiltInFunctions.h"
 
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermReflection.h"
 #import "iTermVariableReference.h"
 #import "NSArray+iTerm.h"
 #import "NSDictionary+iTerm.h"

@@ -764,3 +764,19 @@ Each entry says:
   rectangle can have a negative width or height.
 - **Found in:** TextViewWrapper, the characterization tests and their mutation to
   `CGRectEqualToRect` (2027-01-01).
+
+### A property named like an NSObject category member must override it, with its type
+
+- **Pattern:** an Objective-C class declares a property whose name an `NSObject` category in the SDK
+  already declares, such as `@property (nonatomic, readonly) NSString *className;` (Foundation's
+  `NSScriptClassDescription.h` declares a nonnull `-className` on every `NSObject`), and the getter
+  can return nil (`iTermReflectionMethodArgument` leaves it nil for arguments that are not objects).
+  Objective-C overrides the category's method silently.
+- **Naive port:** `@objc let className: String?`, or the same getter under another Swift name with
+  `@objc(className)`. Neither compiles: Swift calls the first an override with the wrong type and the
+  second a selector conflict with the superclass.
+- **Write instead:** `override var className: String` over private storage, returning a value for
+  the nil case (the empty string, which `NSClassFromString` treats as it treats nil), and declare the
+  difference for Objective-C callers in the commit message, after checking what they read. Swift
+  callers saw the empty string before the port too, since a nil in a nonnull `NSString` bridges to it.
+- **Found in:** iTermReflection, the port (2027-01-01), with compiled probes of both naive forms.

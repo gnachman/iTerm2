@@ -10,9 +10,17 @@
 
 #import <XCTest/XCTest.h>
 
-#import "iTermReflection.h"
+// iTermReflectionMethodArgument is implemented in Swift. ModernTests cannot import
+// iTerm2SharedARC-Swift.h, so declare what these tests use. The values match
+// iTermReflectionMethodArgumentType.
+typedef NS_ENUM(NSUInteger, iTermReflectionMethodArgumentType) {
+    iTermReflectionMethodArgumentTypeObject = 0,
+};
 
-@interface iTermReflectionMethodArgument (Testing)
+@interface iTermReflectionMethodArgument : NSObject
+@property (nonatomic, readonly) NSString *argumentName;
+@property (nonatomic, readonly) iTermReflectionMethodArgumentType type;
+@property (nonatomic, readonly) NSString *className;
 + (iTermReflectionMethodArgument *)argumentForTypeString:(NSString *)typeString
                                             argumentName:(NSString *)argumentName;
 @end
