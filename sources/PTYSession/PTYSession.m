@@ -141,7 +141,6 @@
 #import "iTermRateLimitedUpdate.h"
 #import "iTermRecentDirectoryMO.h"
 #import "iTermRestorableSession.h"
-#import "iTermRule.h"
 #import "iTermSavePanel.h"
 #import "iTermScriptConsole.h"
 #import "iTermScriptFunctionCall.h"

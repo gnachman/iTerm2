@@ -9,7 +9,6 @@
 #import "iTermAutomaticProfileSwitcher.h"
 #import "DebugLogging.h"
 #import "ITAddressBookMgr.h"
-#import "iTermRule.h"
 #import "iTermScriptHistory.h"
 #import "iTermUserDefaults.h"
 #import "NSDictionary+iTerm.h"
