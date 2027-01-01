@@ -1,0 +1,11 @@
+{
+  "conversationId": "11111111-2222-4333-8444-555555555555",
+  "cwd": "/Users/user/project",
+  "hookEventName": "PostToolUse",
+  "stepIdx": 7,
+  "toolCall": {
+    "args": {"Path": "/Users/user/project/README.md"},
+    "id": "toolu_03",
+    "name": "read_file"
+  }
+}

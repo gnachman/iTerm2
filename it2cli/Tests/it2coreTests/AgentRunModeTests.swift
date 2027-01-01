@@ -29,6 +29,17 @@ final class AgentRunModeTests: XCTestCase {
         XCTAssertEqual(AgentRunMode.classify(agent: .codex, arguments: ["resume", "abc"]), .undetermined)
     }
 
+    func testAgyPrintModeIsHeadless() {
+        XCTAssertEqual(AgentRunMode.classify(agent: .agy, arguments: ["-p", "hi"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .agy, arguments: ["--print", "hi"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .agy, arguments: ["--prompt=hi"]), .headless)
+        XCTAssertEqual(AgentRunMode.classify(agent: .agy, arguments: []), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .agy, arguments: ["-i", "hi"]), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .agy, arguments: ["--prompt-interactive", "hi"]), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .agy, arguments: ["-r", "abc"]), .undetermined)
+        XCTAssertEqual(AgentRunMode.classify(agent: .agy, arguments: ["--", "-p"]), .undetermined)
+    }
+
     // The hook command runs through /bin/sh, so the agent may be the hook's grandparent.
     func testWalksPastTheShellToTheAgent() {
         let table: [pid_t: AgentRunMode.ProcessFacts] = [

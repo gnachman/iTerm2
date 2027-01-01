@@ -1305,7 +1305,7 @@ struct SetStatusOptions: ParsableArguments {
     @Option(name: .long, help: "Detail text to leave behind when the status expires. Empty clears it.")
     var thenDetail: String?
 
-    @Option(name: .long, help: ArgumentHelp("Which agent's hook is writing this status (claude or codex). Set by handle-agent-hook.", visibility: .hidden))
+    @Option(name: .long, help: ArgumentHelp("Which agent's hook is writing this status (claude, codex or agy). Set by handle-agent-hook.", visibility: .hidden))
     var agent: String?
 
     @Flag(name: .long, help: ArgumentHelp("Say that the session’s agent just ran a tool that may have changed files, so a workgroup showing its git state refreshes. Set by handle-agent-hook.", visibility: .hidden))
@@ -1517,7 +1517,7 @@ extension Session {
         @Flag(name: .long, help: "With --ended: the user quit the agent on purpose, so there is nothing to offer to resume.")
         var quit = false
 
-        @Option(name: .long, help: "Which agent runs the conversation: claude or codex. Needed for the offer to resume.")
+        @Option(name: .long, help: "Which agent runs the conversation: claude, codex or agy. Needed for the offer to resume.")
         var agent: AgentKind?
 
         @Option(name: .long, help: "The directory the agent is running in.")

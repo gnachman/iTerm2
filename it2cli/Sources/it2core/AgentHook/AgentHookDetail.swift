@@ -117,20 +117,28 @@ enum AgentHookDetail {
     /// the change while the agent works.
     ///
     /// Claude Code's file tools and shells count, and so do MCP tools, which may do anything.
-    /// Codex calls its file edit apply_patch and its shell Bash. Anything else, such as Read,
-    /// Grep, TodoWrite or Task (whose sub-agent's own tool calls run these hooks too), is left
-    /// out: a refresh walks the whole tree, and those tools are frequent. A change one of them
-    /// makes anyway is picked up by the workgroup's slower poll.
+    /// Codex calls its file edit apply_patch and its shell Bash. Antigravity CLI (`agy`) puts the
+    /// tool name inside `toolCall.name` (`edit_file`, `write_file`, `run_command`,
+    /// `replace_file_content`, `multi_replace_file_content`, `write_to_file`, `call_mcp_tool`, and
+    /// `mcp_*`). Anything else, such as Read, Grep, TodoWrite or Task (whose sub-agent's own tool
+    /// calls run these hooks too), is left out: a refresh walks the whole tree, and those tools
+    /// are frequent. A change one of them makes anyway is picked up by the workgroup's slower poll.
     static func toolMayHaveChangedFiles(eventName: String, json: [String: Any]) -> Bool {
-        guard eventName == "PostToolUse",
-              let toolName = json["tool_name"] as? String else {
+        guard eventName == "PostToolUse" else {
+            return false
+        }
+        let toolName = (json["tool_name"] as? String)
+            ?? ((json["toolCall"] as? [String: Any])?["name"] as? String)
+        guard let toolName else {
             return false
         }
         switch toolName {
-        case "Edit", "Write", "MultiEdit", "NotebookEdit", "Bash", "apply_patch":
+        case "Edit", "Write", "MultiEdit", "NotebookEdit", "Bash", "apply_patch",
+             "edit_file", "write_file", "run_command", "replace_file_content",
+             "multi_replace_file_content", "write_to_file", "call_mcp_tool":
             return true
         default:
-            return toolName.hasPrefix("mcp__")
+            return toolName.hasPrefix("mcp__") || toolName.hasPrefix("mcp_")
         }
     }
 
