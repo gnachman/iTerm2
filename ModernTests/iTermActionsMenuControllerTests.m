@@ -32,9 +32,16 @@
 
 #import "iTermActionsModel.h"
 #import "iTermPreferences.h"
-#import "iTermStatusBarActionComponent.h"
 #import "iTermStatusBarComponent.h"
+#import "iTermStatusBarTextComponent.h"
 #import "iTermUserDefaults.h"
+
+// iTermStatusBarActionComponent is a Swift class
+// (sources/StatusBar/Components/iTermStatusBarActionComponent.swift).
+// ModernTests cannot import iTerm2SharedARC-Swift.h, so declare the class;
+// everything these tests send to it is declared by its superclass.
+@interface iTermStatusBarActionComponent : iTermStatusBarTextComponent
+@end
 
 @interface iTermActionsMenuControllerTests : XCTestCase
 @end

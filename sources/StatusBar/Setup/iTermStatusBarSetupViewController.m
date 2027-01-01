@@ -10,7 +10,6 @@
 #import "iTermAPIHelper.h"
 #import "iTermFontPanel.h"
 #import "iTerm2SharedARC-Swift.h"
-#import "iTermStatusBarActionComponent.h"
 #import "iTermStatusBarBatteryComponent.h"
 #import "iTermStatusBarComponent.h"
 #import "iTermStatusBarCPUUtilizationComponent.h"
