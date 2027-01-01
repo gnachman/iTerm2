@@ -174,13 +174,22 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
 
     id controller = self.window.windowController;
     NSTabViewItem *replacement = nil;
-    const BOOL askedForReplacement = (self.selectedTabViewItem == tabViewItemToRemove &&
+    const BOOL removingSelected = (self.selectedTabViewItem == tabViewItemToRemove);
+    const BOOL askedForReplacement = (removingSelected &&
                                       [controller conformsToProtocol:@protocol(iTermTabViewReplacementProviding)]);
     if (askedForReplacement) {
         // A tab bar search may hide the neighbor.
         replacement = [controller tabView:self
              replacementForRemovedTabViewItem:tabViewItemToRemove
                                 towardTheLeft:[iTermAdvancedSettingsModel moveLeftAfterClosingTab]];
+    }
+    if (removingSelected && [iTermAdvancedSettingsModel selectMostRecentTabAfterClosingTab]) {
+        // The controller is still asked above, since it prepares for the selection change.
+        NSTabViewItem *mostRecent = [self mostRecentlyUsedTabViewItemExcluding:@[ tabViewItemToRemove ]];
+        if (mostRecent) {
+            DLog(@"Removing selected tab %@; selecting the most recently used one, %@", tabViewItemToRemove, mostRecent);
+            replacement = mostRecent;
+        }
     }
     if (replacement) {
         [self selectTabViewItem:replacement];
@@ -331,6 +340,20 @@ const NSUInteger kAllModifiers = (NSEventModifierFlagControl |
         }
     }
     return result;
+}
+
+- (NSTabViewItem *)mostRecentlyUsedTabViewItemExcluding:(NSArray<NSTabViewItem *> *)excluded {
+    // Nil means no tab is hidden.
+    NSSet<NSTabViewItem *> *shown = [self tabViewItemsToCycleAmong];
+    for (NSTabViewItem *item in _tabViewItemsInMRUOrder) {
+        if ([excluded containsObject:item]) {
+            continue;
+        }
+        if (!shown || [shown containsObject:item]) {
+            return item;
+        }
+    }
+    return nil;
 }
 
 - (void)cycleForwards:(BOOL)forwards {

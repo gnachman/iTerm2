@@ -173378,6 +173378,270 @@
         }
       }
     },
+    "AdvancedSetting.selectMostRecentTabAfterClosingTab" : {
+      "comment" : "Advanced setting: selectMostRecentTabAfterClosingTab",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vols seleccionar la pestanya utilitzada més recentment en tancar una pestanya?\nSi està desactivat, se seleccionarà una pestanya del costat de la que es tanca."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrat po zavření panelu naposledy použitý panel?\nPokud je vypnuto, vybere se panel vedle zavíraného panelu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vælg den senest brugte fane, når en fane lukkes?\nHvis det er slået fra, vælges en fane ved siden af den fane, der lukkes."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Schließen eines Tabs den zuletzt verwendeten Tab auswählen?\nWenn deaktiviert, wird ein Tab neben dem geschlossenen Tab ausgewählt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Επιλογή της πιο πρόσφατα χρησιμοποιημένης καρτέλας κατά το κλείσιμο μιας καρτέλας;\nΑν είναι απενεργοποιημένο, θα επιλέγεται μια καρτέλα δίπλα στην καρτέλα που κλείνει."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Select the most recently used tab when closing a tab?\nIf disabled, a tab next to the closing tab will be selected."
+          }
+        },
+        "en-AU" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the most recently used tab when closing a tab?\nIf disabled, a tab next to the closing tab will be selected."
+          }
+        },
+        "en-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the most recently used tab when closing a tab?\nIf disabled, a tab next to the closing tab will be selected."
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the most recently used tab when closing a tab?\nIf disabled, a tab next to the closing tab will be selected."
+          }
+        },
+        "en-IN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the most recently used tab when closing a tab?\nIf disabled, a tab next to the closing tab will be selected."
+          }
+        },
+        "en-PH" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the most recently used tab when closing a tab?\nIf disabled, a tab next to the closing tab will be selected."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Seleccionar la pestaña usada más recientemente al cerrar una pestaña?\nSi está desactivado, se seleccionará una pestaña contigua a la que se cierra."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Seleccionar la pestaña usada más recientemente al cerrar una pestaña?\nSi está desactivado, se seleccionará una pestaña contigua a la que se cierra."
+          }
+        },
+        "es-US" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Seleccionar la pestaña usada más recientemente al cerrar una pestaña?\nSi está desactivado, se seleccionará una pestaña contigua a la que se cierra."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valitaanko viimeksi käytetty välilehti, kun välilehti suljetaan?\nJos ei käytössä, suljettavan välilehden viereinen välilehti valitaan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner l’onglet utilisé le plus récemment à la fermeture d’un onglet ?\nSi désactivé, un onglet voisin de l’onglet fermé sera sélectionné."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionner l’onglet utilisé le plus récemment à la fermeture d’un onglet?\nSi désactivé, un onglet voisin de l’onglet fermé sera sélectionné."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "टैब बंद करते समय सबसे हाल में उपयोग किया गया टैब चुनें?\nअक्षम होने पर, बंद होने वाले टैब के बगल का टैब चुना जाएगा।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odabrati posljednju korištenu karticu pri zatvaranju kartice?\nAko je onemogućeno, bit će odabrana kartica pokraj kartice koja se zatvara."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lap bezárásakor a legutóbb használt lap legyen kijelölve?\nHa le van tiltva, a bezárt lap melletti lap lesz kijelölve."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih tab yang terakhir digunakan saat menutup tab?\nJika dinonaktifkan, tab di sebelah tab yang ditutup akan dipilih."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selezionare il pannello usato più di recente quando si chiude un pannello?\nSe disattivato, verrà selezionato un pannello accanto a quello che si chiude."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タブを閉じるとき、最後に使用したタブを選択するか？\n無効にすると、閉じたタブの隣にあるタブが選択されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "탭을 닫을 때 가장 최근에 사용한 탭을 선택합니까?\n비활성화하면 닫는 탭의 옆 탭이 선택됩니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilih tab yang terbaru digunakan apabila menutup tab?\nJika dinyahdayakan, tab di sebelah tab yang ditutup akan dipilih."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Velg den sist brukte fanen når en fane lukkes?\nHvis dette er deaktivert, velges en fane ved siden av den lukkede fanen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het laatst gebruikte tabblad selecteren bij het sluiten van een tabblad?\nAls dit is uitgeschakeld, wordt een tabblad naast het gesloten tabblad geselecteerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Czy po zamknięciu karty wybierać ostatnio używaną kartę?\nJeśli wyłączone, zostanie wybrana karta sąsiadująca z zamykaną."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecionar a aba usada mais recentemente ao fechar uma aba?\nSe desativado, uma aba ao lado da aba que está sendo fechada será selecionada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selecionar o separador usado mais recentemente ao fechar um separador?\nSe desativado, um separador ao lado do separador que está a ser fechado será selecionado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se selectează fila utilizată cel mai recent la închiderea unei file?\nDacă este dezactivat, va fi selectată o filă de lângă cea care se închide."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбирать последнюю использованную вкладку при закрытии вкладки?\nЕсли отключено, будет выбрана вкладка рядом с закрываемой."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vybrať po zatvorení tabu naposledy použitý tab?\nAk je vypnuté, vyberie sa tab vedľa zatváraného tabu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ali naj se ob zaprtju zavihka izbere nazadnje uporabljeni zavihek?\nČe je izklopljeno, bo izbran zavihek poleg zaprtega."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Välj den senast använda fliken när en flik stängs?\nOm det är avstängt väljs en flik bredvid den som stängs."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เลือกแถบที่ใช้ล่าสุดเมื่อปิดแถบหรือไม่\nหากปิดใช้ จะเลือกแถบที่อยู่ถัดจากแถบที่ปิด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sekme kapatılırken en son kullanılan sekme seçilsin mi?\nKapalıysa kapatılan sekmenin yanındaki sekme seçilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вибирати останню використану вкладку після закриття вкладки?\nЯкщо вимкнено, буде вибрано вкладку поруч із закритою."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chọn tab được dùng gần đây nhất khi đóng một tab?\nNếu tắt, tab bên cạnh tab đang đóng sẽ được chọn."
+          }
+        },
+        "yue-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭标签页时选择最近使用的标签页？\n如果停用，则会选择被关闭标签页旁边的标签页。"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉分頁時選擇最近使用的分頁？\n如果停用，則會選擇被關閉分頁旁邊的分頁。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在关闭标签页时，是否选择最近使用的标签页？\n如果禁用此功能，则会选择关闭标签页旁边的标签页。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉標籤頁時選取最近使用的標籤頁？\n如果停用，則會選取被關閉標籤頁旁邊的標籤頁。"
+          }
+        }
+      }
+    },
     "AdvancedSetting.selectsTabsOnMouseDown" : {
       "comment" : "Advanced setting: selectsTabsOnMouseDown",
       "extractionState" : "extracted_with_value",

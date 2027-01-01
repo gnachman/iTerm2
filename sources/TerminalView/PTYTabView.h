@@ -67,6 +67,10 @@
 - (void)selectNextTabWrapping;
 - (void)selectPreviousTabWrapping;
 
+// The most recently used tab that is not in `excluded` and that a tab bar search does not hide, or
+// nil if there is none.
+- (NSTabViewItem *)mostRecentlyUsedTabViewItemExcluding:(NSArray<NSTabViewItem *> *)excluded NS_SWIFT_NAME(mostRecentlyUsedTabViewItem(excluding:));
+
 // Handle cycle forwards/cycle backwards actions, often bound to ctrl-tab and ctrl-shift-tab.
 - (void)cycleKeyDownWithModifiers:(NSUInteger)modifierFlags forwards:(BOOL)forwards;
 // Whether Ctrl-Tab (or the like) is held, stepping through tabs.

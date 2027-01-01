@@ -419,12 +419,19 @@ extension PseudoTerminal {
     /// group, and selecting a tab expands its group and clears its new-output
     /// mark. The nearest tab that stays is shown, picked as the tab view would
     /// pick one (in the order the bar shows), preferring one that no collapsed
-    /// group hides.
+    /// group hides. With the setting to select the most recently used tab
+    /// when closing one, that tab is shown instead.
     private func showRemainingTab(insteadOf moving: [PTYTab]) {
         let allTabs = tabs() ?? []
         guard let active = currentTab(),
               let activeIndex = allTabs.firstIndex(where: { $0 === active }),
               moving.contains(where: { $0 === active }) else {
+            return
+        }
+        if iTermAdvancedSettingsModel.selectMostRecentTabAfterClosingTab(),
+           let item = contentView.tabView.mostRecentlyUsedTabViewItem(excluding: moving.compactMap { $0.tabViewItem }) {
+            DLog("Show the most recently used tab, \(item), before moving the active tab \(active) away")
+            contentView.tabView.selectTabViewItem(item)
             return
         }
         let stays = allTabs.map { tab in !moving.contains { $0 === tab } }
