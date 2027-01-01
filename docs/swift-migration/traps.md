@@ -751,3 +751,16 @@ Each entry says:
 **Write instead:** `(text as NSString).components(separatedBy: separator)`, with a comment naming the joiner case, and a test with `"a \u{200D}b"` from a Swift caller.
 
 **Found in:** iTermProfileSearchToken and iTermStatusBarLayout(tmux) (2026-12-31).
+
+### `NSEqualRects` is not `CGRect ==`
+
+- **Pattern:** `if (!NSEqualRects(child.frame, rect)) { child.frame = rect; }`, as in
+  `-[TextViewWrapper resizeSubviewsWithOldSize:]`.
+- **Naive port:** `if child.frame != rect`. Swift's `==` on `CGRect` is `CGRectEqualToRect`,
+  which compares standardized rectangles: `(0, 2, 10, -2)` equals `(0, 0, 10, 2)`, where
+  `NSEqualRects` compares each field and says they differ. A view frame with a negative height
+  (a container shorter than a margin subtracted from it) is then not replaced.
+- **Write instead:** keep `NSEqualRects(a, b)`, with a comment saying why, unless neither
+  rectangle can have a negative width or height.
+- **Found in:** TextViewWrapper, the characterization tests and their mutation to
+  `CGRectEqualToRect` (2027-01-01).

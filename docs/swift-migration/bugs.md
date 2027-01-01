@@ -3088,3 +3088,20 @@ Fixed on 2026-12-09 (same unit): test code. A paused executor with no permits st
 - **Suggested fix:** annotate the return `_Nullable` in its own commit and check its callers; the iTermHighlightLineTrigger port compiles unchanged either way.
 - **Found:** 2026-12-31, by the author of the iTermHighlightLineTrigger port; not yet fixed.
 
+
+## Freeing a TextViewWrapper outside a window crashed the test host later, noted 2027-01-01
+
+- **What:** an unconfirmed suspicion. In the first run of `TextViewWrapperTests` against the
+  Objective-C, each test host crashed after three to seven wrappers had been made and freed, in
+  `-[NSConcreteMapTable rehashAround:]` under `-[NSView _setDrawDelegate:]`, reached from
+  `-[NSView dealloc]` of a later wrapper or from `-[NSView setAlphaValue:]` in its
+  `-addSubview:`: AppKit's table of views with a changed alpha held a freed object. One possible
+  cause: `-willRemoveSubview:` sets the wrapper's alpha, and NSView's dealloc removes subviews,
+  so a wrapper freed with subviews sets its alpha while it is being freed. A comment in
+  `PTYTextView.swift` (`addPortholeView`) says adding portholes to the wrapper “somehow causes
+  TVW to be overreleased”. A standalone program with the same alpha calls did not crash.
+- **Meanwhile:** the tests keep every view they make until the host exits.
+- **In the app:** -[PTYSession terminate] removes the text view from the wrapper before the
+  wrapper is freed, so a wrapper is normally freed with no subviews.
+- **Reproduce:** make and free several wrappers in the test host, each after `addSubview:`.
+- **Found:** 2027-01-01, by the author of the TextViewWrapper port; not reported in the app.

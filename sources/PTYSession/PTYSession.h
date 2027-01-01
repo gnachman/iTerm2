@@ -19,7 +19,6 @@
 #import "PTYTextView.h"
 #import "PTYTextView+ARC.h"
 #import "ProfileModel.h"
-#import "TextViewWrapper.h"
 #import "TmuxController.h"
 #import "TmuxGateway.h"
 #import "VT100Screen.h"
