@@ -213,6 +213,77 @@ class StructureTests(unittest.TestCase):
         self.assertEqual(inv.method_selector('+ (instancetype)shared NS_SWIFT_NAME(shared())'), 'shared')
         self.assertEqual(inv.method_selector('- (void)run:(void (^)(BOOL x))block'), 'run:')
 
+    def test_methods_with_semicolon_before_body(self):
+        src = (
+            '@interface Box : NSObject\n'
+            '+ (BOOL)supportsSecureCoding;\n'
+            '@end\n'
+            '@implementation Box\n'
+            'static int sFlag = 1;\n'
+            '+ (BOOL)supportsSecureCoding; {\n'
+            '    return YES;\n'
+            '}\n'
+            '- (void)setName:(NSString *)name value:(int)value;\n'
+            '/* comment */\n'
+            '#pragma mark body\n'
+            '{\n'
+            '}\n'
+            '- bare; {\n'
+            '}\n'
+            '@end\n'
+            '@implementation Box (Extra)\n'
+            '- (void)extra; {\n'
+            '}\n'
+            '@end\n'
+        )
+        of = inv.ObjCFile('Box.m', src)
+        got = [(m['class'], m['category'], m['sign'], m['selector'], m['line']) for m in of.methods]
+        self.assertEqual(got, [
+            ('Box', None, '+', 'supportsSecureCoding', 6),
+            ('Box', None, '-', 'setName:value:', 9),
+            ('Box', None, '-', 'bare', 14),
+            ('Box', 'Extra', '-', 'extra', 18),
+        ])
+        self.assertEqual([s['name'] for s in of.statics], ['sFlag'])
+        self.assertEqual(of.globals, [])
+        self.assertEqual(of.warnings, [])
+        self.assertEqual(of.crude_method_count, 3)
+        for m in of.methods:
+            self.assertEqual(src[m['body_start']], '{')
+            self.assertEqual(src[m['body_end']], '}')
+
+    def test_semicolon_before_body_edge_cases(self):
+        macro_src = (
+            '@implementation Box\n'
+            'ITERM_WEAKLY_REFERENCEABLE\n'
+            '+ (BOOL)supportsSecureCoding; {\n'
+            '    return YES;\n'
+            '}\n'
+            '@end\n'
+        )
+        of_macro = inv.ObjCFile('MacroBox.m', macro_src)
+        self.assertEqual([(m['sign'], m['selector'], m['line']) for m in of_macro.methods],
+                         [('+', 'supportsSecureCoding', 3)])
+        self.assertTrue(any('text before a method was taken to be a macro' in w for w in of_macro.warnings),
+                        of_macro.warnings)
+        edge_src = (
+            '@implementation Box\n'
+            'static int sKeep;\n'
+            '{\n'
+            '}\n'
+            '+ (void)doubleSemi;; {\n'
+            '}\n'
+            '- (void)proto;\n'
+            '- (void)real {\n'
+            '}\n'
+            '@end\n'
+        )
+        of_edge = inv.ObjCFile('EdgeBox.m', edge_src)
+        self.assertEqual([m['selector'] for m in of_edge.methods], ['real'])
+        self.assertEqual([s['name'] for s in of_edge.statics], ['sKeep'])
+        self.assertEqual(of_edge.crude_method_count, 1)
+        self.assertEqual(of_edge.warnings, [])
+
 
 
 class HazardTests(unittest.TestCase):
@@ -903,6 +974,21 @@ class ParserSafetyTests(unittest.TestCase):
         of._self_check()
         self.assertTrue(any('method definitions' in w for w in of.warnings), of.warnings)
         self.assertTrue(any('static' in w for w in of.warnings), of.warnings)
+
+    def test_crude_count_includes_semicolon_before_body(self):
+        of = inv.ObjCFile('x.m', '@implementation A\n+ (BOOL)supportsSecureCoding; {\n    return YES;\n}\n@end\n')
+        self.assertEqual(of.crude_method_count, 1)
+        self.assertEqual(len(of.methods), 1)
+        self.assertEqual(of.warnings, [])
+        of.methods = []
+        of.warnings = []
+        of._self_check()
+        self.assertTrue(any('method definitions' in w for w in of.warnings), of.warnings)
+        for sep in ('\f', '\v'):
+            of_ws = inv.ObjCFile('ws.m', '@implementation A\n- (void)f;%s{}\n@end\n' % sep)
+            self.assertEqual([m['selector'] for m in of_ws.methods], ['f'])
+            self.assertEqual(of_ws.crude_method_count, 1)
+            self.assertEqual(of_ws.warnings, [])
 
     def test_new_hazards(self):
         src = ('[a sortUsingSelector:@selector(x)];\n'

@@ -2255,6 +2255,19 @@ class ObjCFile(object):
                 header_start = i
                 continue
             elif c == ';':
+                # Objective-C allows an optional ';' between a method declarator
+                # and its '{' body in an @implementation; skip it so '{' parses
+                # the method instead of recording a stray declaration.
+                if container is not None and container['kind'] == 'implementation':
+                    j = i + 1
+                    while j < n and code[j].isspace():
+                        j += 1
+                    if j < n and code[j] == '{':
+                        cand = code[header_start:i]
+                        ch = cand.strip()
+                        if ch.startswith('-') or ch.startswith('+') or _METHOD_LINE.search(cand):
+                            i += 1
+                            continue
                 skip, _ = strip_leading_bare_macros(code[header_start:i])
                 header_start += skip
                 decl = code[header_start:i]
@@ -2307,7 +2320,8 @@ class ObjCFile(object):
         """Counts method definitions by a cruder rule and warns if the parse found fewer.
 
         The crude rule: a line in an @implementation, outside any braces, that
-        begins with - or + and a parenthesis, and reaches a { before a ;.
+        begins with - or + and a parenthesis, and reaches a { before a ; (or
+        with only an optional ; immediately before the {).
         """
         crude = 0
         depth = 0
@@ -2332,7 +2346,7 @@ class ObjCFile(object):
             elif in_impl and depth == 0:
                 brace = code.find('{', m.end())
                 semi = code.find(';', m.end())
-                if brace >= 0 and (semi < 0 or brace < semi):
+                if brace >= 0 and (semi < 0 or brace < semi or not code[semi + 1:brace].strip()):
                     crude += 1
         self.crude_method_count = crude
         parsed_static_lines = set(l for st in self.statics for l in st['lines'])
