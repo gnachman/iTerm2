@@ -49,9 +49,10 @@ NSString *const PTYSessionSlownessEventExecute = @"execute";
 }
 
 - (void)setExpect:(iTermExpect *)expect {
-    const BOOL mayNeedReset = !_triggers.count && !_expect.maybeHasExpectations;
     _expect = expect;
-    if (!mayNeedReset && _expect.maybeHasExpectations) {
+    if (_expect.maybeHasExpectations) {
+        // The line number isn't kept up to date while there are no triggers or expectations, so
+        // it could be left over from an earlier expectation.
         DLog(@"setExpect: Reset triggerLineNumber");
         _triggerLineNumber = -1;
         [self resetRateLimit];
