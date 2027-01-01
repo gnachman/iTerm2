@@ -365,6 +365,11 @@ extension BidiCopyLogicalRangeTests {
     }
 
 
+    private func useLTRBase() {
+        iTermUserDefaults.userDefaults().set(false, forKey: "DetectParagraphDirection")
+        iTermAdvancedSettingsModel.loadAdvancedSettingsFromUserDefaults()
+    }
+
     // QA finding F-321. In the LTR paragraph «L4 שלום עולם טוב end4» (drawn
     // «L4 טוב עולם שלום end4») a drag from the left edge to just past ם, the
     // leftmost glyph of the rightmost Hebrew word, selects «L4 » plus the
@@ -372,6 +377,7 @@ extension BidiCopyLogicalRangeTests {
     // the first ends with the space after «L4», which is inside the selection
     // and must not be trimmed.
     func testPartialDragAcrossLTRToRTLBoundaryKeepsBoundarySpace() {
+        useLTRBase()
         let content = "L4 שלום עולם טוב end4"
         // Logical 6 is ם, the last letter of שלום.
         let copied = copyVisualDragOnScreen(content, width: 40,
@@ -383,6 +389,7 @@ extension BidiCopyLogicalRangeTests {
     // The same sweep dragged right-to-left (anchor past ם, pointer at the left
     // edge) copies the same text.
     func testReversePartialDragAcrossLTRToRTLBoundaryKeepsBoundarySpace() {
+        useLTRBase()
         let content = "L4 שלום עולם טוב end4"
         let copied = copyVisualDragOnScreen(content, width: 40,
                                             fromVisual: { $0.visualForLogical(6) + 1 },
@@ -393,6 +400,7 @@ extension BidiCopyLogicalRangeTests {
     // Trailing whitespace at the true end of the selection is still trimmed:
     // sweeping «L4 » alone (no RTL piece follows) copies «L4».
     func testTrailingSpaceAtEndOfSelectionIsStillTrimmed() {
+        useLTRBase()
         let content = "L4 שלום עולם טוב end4"
         let copied = copyVisualDragOnScreen(content, width: 40,
                                             fromVisual: { _ in 0 },
@@ -403,6 +411,7 @@ extension BidiCopyLogicalRangeTests {
     // A sweep that ends on the space before «end4» copies the whole Hebrew run;
     // that space ends the last piece on the line, so it is trimmed.
     func testSweepEndingOnSpaceAfterRTLRunTrimsIt() {
+        useLTRBase()
         let content = "L4 שלום עולם טוב end4"
         let copied = copyVisualDragOnScreen(content, width: 40,
                                             fromVisual: { _ in 0 },
@@ -414,6 +423,7 @@ extension BidiCopyLogicalRangeTests {
     // whitespace before each hard newline; only the whitespace inside the
     // last row's selection is kept.
     func testMultilineDragEndingOnSplitRowStillTrimsEarlierLines() {
+        useLTRBase()
         let copied = copyVisualDragOnScreen(lines: ["hello   ", "L4 שלום עולם טוב end4"],
                                             width: 40,
                                             from: 0, { _ in 0 },
@@ -423,6 +433,7 @@ extension BidiCopyLogicalRangeTests {
 
     // The same with no trimming option keeps everything that was selected.
     func testMultilineDragWithoutTrimKeepsWhitespace() {
+        useLTRBase()
         let copied = copyVisualDragOnScreen(lines: ["hello   ", "L4 שלום עולם טוב end4"],
                                             width: 40,
                                             options: [],

@@ -293,9 +293,9 @@ fileprivate func makeLookupTable(_ string: NSString,
     return (intermediate.lut, intermediate.rtlIndexes, intermediate.mirroredIndexes, paragraphIsRTL)
 }
 
-// A line lays out right-to-left when its first strong directional character is
-// right-to-left, per the Unicode bidirectional algorithm (rules P2/P3). Walk
-// scalars, not UTF-16 units: surrogate halves never form a scalar, so a UTF-16
+// A strong RTL character wins if it comes first. Otherwise RTL words must
+// outnumber LTR words, with no shell or path syntax before the first RTL word.
+// Walk scalars, not UTF-16 units: surrogate halves never form a scalar, so a UTF-16
 // walk would ignore supplementary-plane strong-RTL scripts (Adlam, Hanifi
 // Rohingya) and misdetect lines written in them.
 fileprivate func detectedParagraphIsRTL(_ s: NSString) -> Bool {
@@ -303,15 +303,32 @@ fileprivate func detectedParagraphIsRTL(_ s: NSString) -> Bool {
           let rtl = NSCharacterSet.strongRTLCodePoints() else {
         return false
     }
-    for scalar in (s as String).unicodeScalars {
-        if rtl.contains(scalar) {
-            return true
+    let scalars = (s as String).unicodeScalars
+    func isStrong(_ scalar: Unicode.Scalar) -> Bool {
+        rtl.contains(scalar) || ltr.contains(scalar)
+    }
+    guard let first = scalars.first(where: isStrong) else { return false }
+    if rtl.contains(first) { return true }
+
+    // A plain LTR prefix allows an RTL token majority to set the direction.
+    let syntax = CharacterSet(charactersIn: #"/\:=@$<>{}[]~"#)
+    var balance = 0
+    var sawRTL = false
+    for token in scalars.lazy.split(whereSeparator: { $0.properties.isWhitespace }) {
+        if let strong = token.first(where: isStrong) {
+            let isRTL = rtl.contains(strong)
+            sawRTL = sawRTL || isRTL
+            balance += isRTL ? 1 : -1
         }
-        if ltr.contains(scalar) {
-            return false
+        if !sawRTL {
+            let raw = String(scalars[token.startIndex..<token.endIndex])
+            if raw == "$" || raw == "%" || raw == "#" { return false }
+            if raw.first == "-", let next = raw.dropFirst().first, next.isLetter || next == "-" { return false }
+            let word = raw.trimmingCharacters(in: .punctuationCharacters)
+            if word.rangeOfCharacter(from: syntax) != nil { return false }
         }
     }
-    return false
+    return balance > 0
 }
 
 extension IndexSet {
