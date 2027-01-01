@@ -8,7 +8,6 @@
 
 #import "TransferrableFileMenuItemViewController.h"
 #import "FileTransferManager.h"
-#import "TransferrableFileMenuItemView.h"
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermWarning.h"
