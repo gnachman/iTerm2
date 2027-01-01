@@ -57,6 +57,15 @@ echo '{"iTermVersion":"3.5.0","minProtocolVersion":0,"maxProtocolVersion":0}' | 
 echo '{"masterPassword":"your-password"}' | ./iterm2-keepassxc-adapter login
 ```
 
+## YubiKey and Key File
+
+A database whose key includes a YubiKey challenge-response or a key file needs one or both of these settings. iTerm2 shows them under Settings… in the password manager's menu and passes them in `header.settings`:
+
+- `yubiKey` - slot and optional serial, passed to `keepassxc-cli --yubikey` (for example `2` or `2:7370001`)
+- `keyFile` - path of the key file, passed to `keepassxc-cli --key-file`
+
+When either is set, the master password may be left empty, for a database that has none.
+
 ## Supported Commands
 
 1. **handshake** - Protocol version negotiation
@@ -91,6 +100,8 @@ Run individual tests:
 ./test_set_password.sh
 ./test_add_account.sh
 ./test_delete_account.sh
+./test_key_file.sh
+./test_cli_warnings.sh
 ./test_integration.sh
 ```
 
