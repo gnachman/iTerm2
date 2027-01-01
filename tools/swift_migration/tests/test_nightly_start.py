@@ -1239,28 +1239,8 @@ class NightlyStartTest(NightlyBase):
              'start nothing new, stop or abandon background jobs that have not finished, commit what '
              "passed, write the night's report, release lanes, then stop.")
 
-    @staticmethod
-    def stop_at_well_ahead_of_the_real_clock():
-        """An HH:MM for NIGHTLY_STOP_AT whose next occurrence on the real
-        clock is at least two hours away. The supervisor runs on the real
-        clock, so with the default 09:00 its clean stop (the hard limit
-        less 45 minutes) is already past from 08:15 to 09:00 every day and
-        no nudge is planned. Each candidate is after the 09:00 that
-        NIGHTLY_NOW plus eight hours gives, so the prompt's times do not
-        change, and the candidates are more than two hours apart, so one
-        of them is always far enough ahead."""
-        now = datetime.datetime.now()
-        for text in ('12:00', '18:00', '23:00'):
-            hour, minute = map(int, text.split(':'))
-            at = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
-            if at <= now:
-                at += datetime.timedelta(days=1)
-            if at - now >= datetime.timedelta(hours=2):
-                return text
-        raise AssertionError('no stop time is two hours ahead')
-
     def test_prompt_says_how_to_wait_and_names_the_nudge(self):
-        proc = self.run_script(NIGHTLY_STOP_AT=self.stop_at_well_ahead_of_the_real_clock())
+        proc = self.run_script()
         self.assertEqual(proc.returncode, 0, proc.stdout)
         prompt = self.session_args()[-1]
         self.assertIn('Never wait on a background job without a bound.', prompt)
@@ -1289,6 +1269,26 @@ class NightlyStartTest(NightlyBase):
         self.assertIn('--clean-stop-margin 2700', command)
         # The supervisor says when it will type it.
         self.assertIn('the nudge is typed into the session once, at the clean stop', proc.stdout)
+
+    def test_live_supervisor_uses_nightly_now_for_stop_at(self):
+        # Use UTC (fixed offset, no DST transitions) so NIGHTLY_STOP_AT five
+        # minutes ahead of the real clock is always ~300 seconds away (inside
+        # the ~6.5 minute stop sequence if measured against wall time, with
+        # headroom so startup does not cross the target minute), while
+        # NIGHTLY_NOW stays at least three hours earlier in the valid
+        # 00:00..04:59 start window. Without --now on the live deadline_run.py
+        # invocation, the supervisor omits --now from command.txt and stops
+        # immediately (exit 5).
+        real_now = datetime.datetime.now(datetime.timezone.utc)
+        soon = real_now + datetime.timedelta(minutes=5)
+        stop_at = soon.strftime('%H:%M')
+        fake_now = '2026-11-19T04:00' if 1 <= soon.hour <= 3 else '2026-11-19T01:00'
+        proc = self.run_script(now=fake_now, NIGHTLY_STOP_AT=stop_at, TZ='UTC')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn('the nudge is typed into the session once, at the clean stop', proc.stdout)
+        with open(os.path.join(self.night_dir_of(proc), 'command.txt')) as fh:
+            command = fh.read()
+        self.assertIn('--now %s' % fake_now, command)
 
     def test_the_session_is_nudged_once_at_the_clean_stop(self):
         # A 150 second limit: the stop sequence (1 + 5 + 60 + 10 + 20 = 96

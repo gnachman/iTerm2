@@ -1600,11 +1600,11 @@ log "agents: $AGENTS_DIR/migration-author.md and migration-reviewer.md parse and
 
 # 10. The session.
 DEADLINE_ARGS=(--seconds "$MAX_SECONDS" --until "$STOP_AT")
+if [ -n "${NIGHTLY_NOW:-}" ]; then
+  DEADLINE_ARGS+=(--now "$NIGHTLY_NOW")
+fi
 SHOW_ARGS=("${DEADLINE_ARGS[@]}" --interrupt-wait "$INTERRUPT_WAIT" --grace "$GRACE_SECONDS"
            --clean-stop-margin "$CLEAN_STOP_MARGIN")
-if [ -n "${NIGHTLY_NOW:-}" ]; then
-  SHOW_ARGS+=(--now "$NIGHTLY_NOW")
-fi
 if ! TIMES=$("$PYTHON" -B "$SCRIPT_DIR/deadline_run.py" --show-deadline "${SHOW_ARGS[@]}" 2>&1); then
   log "setup failed: cannot compute the deadline: $TIMES"
   exit 7
