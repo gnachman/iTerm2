@@ -78,7 +78,6 @@
 #import "iTermGlobalScopeController.h"
 #import "iTermGlobalSearchWindowController.h"
 #import "iTermHotKeyController.h"
-#import "iTermHotKeyProfileBindingController.h"
 #import "iTermLSOF.h"
 #import "iTermLaunchExperienceController.h"
 #import "iTermLaunchServices.h"
@@ -1765,7 +1764,7 @@ void TurnOnDebugLoggingAutomatically(void) {
     // Ensure hotkeys are registered.
     [iTermAppHotKeyProvider sharedInstance];
     (void)[iTermOpenQuicklyHotKeyProvider sharedInstance];
-    [iTermHotKeyProfileBindingController sharedInstance];
+    (void)[iTermHotKeyProfileBindingController sharedInstance];
 
     if ([[iTermModifierRemapper sharedInstance] isAnyModifierRemapped]) {
         // Use a brief delay so windows have a chance to open before the dialog is shown.

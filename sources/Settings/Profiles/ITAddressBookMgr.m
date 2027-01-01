@@ -40,7 +40,6 @@
 #import "iTermExpressionEvaluator.h"
 #import "iTermHotKeyController.h"
 #import "iTermHotKeyMigrationHelper.h"
-#import "iTermHotKeyProfileBindingController.h"
 #import "iTermKeyMappings.h"
 #import "iTermMigrationHelper.h"
 #import "iTermPreferences.h"
