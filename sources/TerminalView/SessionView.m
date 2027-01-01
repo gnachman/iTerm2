@@ -19,7 +19,6 @@
 #import "iTermStatusBarContainerView.h"
 #import "iTermStatusBarLayout.h"
 #import "iTermStatusBarViewController.h"
-#import "iTermTheme.h"
 #import "NSAppearance+iTerm.h"
 #import "NSArray+iTerm.h"
 #import "NSColor+iTerm.h"

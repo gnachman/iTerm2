@@ -13,7 +13,6 @@
 #import "iTermPreferences.h"
 #import "iTermProfilePreferences.h"
 #import "iTermStatusBarSetupViewController.h"
-#import "iTermTheme.h"
 #import "iTermUserDefaultsObserver.h"
 #import "iTermVariableHistory.h"
 #import "iTermVariables.h"

@@ -313,7 +313,6 @@
 #import "ProfilesColorsPreferencesViewController.h"
 #import "ProfilesWindowPreferencesViewController.h"
 #import "iTermStatusBarSetupViewController.h"
-#import "iTermTheme.h"
 #import "iTermHotKeyController.h"
 #import "iTermHotkeyPreferencesWindowController.h"
 #import "FutureMethods.h"

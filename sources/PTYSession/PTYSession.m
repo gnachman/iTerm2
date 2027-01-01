@@ -167,7 +167,6 @@
 #import "iTermSystemVersion.h"
 #import "iTermTermkeyKeyMapper.h"
 #import "iTermTextExtractor.h"
-#import "iTermTheme.h"
 #import "iTermThroughputEstimator.h"
 #import "iTermTmuxControlModeKeyName.h"
 #import "iTermTmuxOptionMonitor.h"

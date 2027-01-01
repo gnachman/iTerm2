@@ -112,7 +112,6 @@
 #import "iTermSquash.h"
 #import "iTermSystemVersion.h"
 #import "iTermTabBarControlView.h"
-#import "iTermTheme.h"
 #import "iTermToolSnippets.h"
 #import "iTermToolbeltView.h"
 #import "iTermUserDefaults.h"
