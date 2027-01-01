@@ -1126,6 +1126,108 @@ class VerifyInventoryTest(unittest.TestCase):
         self.assertEqual(verify_inventory.unescape('a%20b%25c'), 'a b%c')
         self.assertEqual(verify_inventory.unescape('plain'), 'plain')
 
+    def test_normalized_attributes_drops_nullability_and_keeps_known(self):
+        self.assertEqual(
+            verify_inventory.normalized_attributes([' null_resettable ', 'nonatomic', 'copy', 'readonly']),
+            ('copy', 'nonatomic', 'readonly'))
+        self.assertEqual(
+            verify_inventory.normalized_attributes(
+                ['nullable', 'nonnull', 'null_unspecified', 'null_resettable',
+                 'atomic', 'readwrite', 'strong', 'getter = isReady', 'setter = setReady:', 'UNKNOWN_MACRO']),
+            ('atomic', 'getter=isReady', 'readwrite', 'setter=setReady:', 'strong'))
+        known = ('assign', 'atomic', 'class', 'copy', 'direct', 'nonatomic', 'readonly', 'readwrite', 'retain',
+                 'strong', 'unsafe_unretained', 'weak')
+        self.assertEqual(verify_inventory.normalized_attributes(list(known)), known)
+
+    def test_null_resettable_property_is_ignored_like_other_nullability(self):
+        d = base.make_temp('codedb-null-resettable-')
+        root = os.path.join(d, 'repo')
+        os.makedirs(os.path.join(root, 'sources'))
+        with open(os.path.join(root, 'sources', 'resettable.h'), 'w') as f:
+            f.write(
+                '#define COPY_ATTR copy\n'
+                '@interface Root\n@end\n'
+                '@interface Resettable : Root\n'
+                '@property (null_resettable, nonatomic, copy, readonly) Root *stringValue;\n'
+                '@property (null_resettable, nonatomic, copy) Root *editableValue;\n'
+                '@property (null_resettable, nonatomic, copy, readonly, getter=currentString) Root *customGetter;\n'
+                '@property (nullable, nonatomic, copy, readonly) Root *optionalValue;\n'
+                '@property (nonnull, nonatomic, copy, readonly) Root *requiredValue;\n'
+                '@property (null_unspecified, nonatomic, copy, readonly) Root *unspecifiedValue;\n'
+                '@end\n'
+                '@interface ResettableMismatch : Root\n'
+                '@property (null_resettable, nonatomic, COPY_ATTR, readonly) Root *mismatchedValue;\n'
+                '@end\n'
+            )
+        with open(os.path.join(root, 'sources', 'resettable.m'), 'w') as f:
+            f.write(
+                '#import "resettable.h"\n'
+                '@implementation Resettable\n'
+                '- (Root *)stringValue { return 0; }\n'
+                '- (Root *)editableValue { return 0; }\n'
+                '- (void)setEditableValue:(Root *)v {}\n'
+                '- (Root *)currentString { return 0; }\n'
+                '- (Root *)optionalValue { return 0; }\n'
+                '- (Root *)requiredValue { return 0; }\n'
+                '- (Root *)unspecifiedValue { return 0; }\n'
+                '@end\n'
+                '@implementation ResettableMismatch\n'
+                '- (Root *)mismatchedValue { return 0; }\n'
+                '@end\n'
+            )
+        paths = base.make_paths(root)
+        state.write_cdb(root, paths.cdb, (('sources/resettable.m', ARC),))
+        update_status = codedb.update(paths, log=lambda m: None)
+        self.assertEqual(update_status, 0)
+        git_env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
+        git_env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', HOME=d, XDG_CONFIG_HOME=d)
+        subprocess.run(['git', 'init', '-q', root], check=True, env=git_env)
+        subprocess.run(
+            ['git', '-C', root, 'add', '--', 'sources/resettable.h', 'sources/resettable.m'],
+            check=True, env=git_env)
+
+        self.assertEqual(
+            rows(paths.db, "SELECT name, attributes FROM objc_property WHERE class_name = 'Resettable' ORDER BY name"),
+            [
+                ('customGetter', 'nonatomic,readonly,copy,getter=currentString'),
+                ('editableValue', 'nonatomic,copy'),
+                ('optionalValue', 'nonatomic,readonly,copy'),
+                ('requiredValue', 'nonatomic,readonly,copy'),
+                ('stringValue', 'nonatomic,readonly,copy'),
+                ('unspecifiedValue', 'nonatomic,readonly,copy'),
+            ])
+
+        status, lines = self.ask('Resettable', paths=paths)
+        self.assertEqual(status, 0, '\n'.join(lines))
+        self.assertIn(
+            'Inventory against the database: 1 classes compared, 2 files parsed '
+            "(the inventory's parser warned 0 times)",
+            lines)
+        self.assertIn('  unexplained: 0', lines)
+
+        # Real non-nullability attribute differences on a null_resettable property stay unexplained.
+        status, lines = self.ask('ResettableMismatch', paths=paths)
+        self.assertEqual(status, 1, '\n'.join(lines))
+        self.assertIn(
+            '  property differs: mismatchedValue of ResettableMismatch in sources/resettable.h:13: '
+            'attributes inventory (nonatomic,readonly), database (copy,nonatomic,readonly)',
+            lines)
+
+        # Symmetry: if a database row carries null_resettable (both on a null_resettable
+        # property and on a property without it in source), verifyinventory ignores it on both sides.
+        con = sqlite3.connect(paths.db)
+        try:
+            cur = con.execute(
+                "UPDATE objc_property SET attributes = attributes || ',null_resettable' "
+                "WHERE class_name = 'Resettable' AND name IN ('stringValue', 'optionalValue')")
+            self.assertEqual(cur.rowcount, 2)
+            con.commit()
+        finally:
+            con.close()
+        status, lines = self.ask('Resettable', paths=paths)
+        self.assertEqual(status, 0, '\n'.join(lines))
+        self.assertIn('  unexplained: 0', lines)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -109,7 +109,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 import inventory  # noqa: E402
 
 KNOWN_ATTRIBUTES = frozenset(('class', 'direct', 'atomic', 'nonatomic', 'readonly', 'readwrite', 'assign', 'retain',
-                              'copy', 'strong', 'weak', 'unsafe_unretained', 'null_resettable'))
+                              'copy', 'strong', 'weak', 'unsafe_unretained'))
 NOT_PARSED, NOT_COMPILED, MACRO = 'not parsed', 'not compiled', 'made by a macro'
 MACRO_CLASS = 'class named by a macro'
 # Not a rule: a line skipped in some inclusions of its file within one unit
