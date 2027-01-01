@@ -683,17 +683,65 @@ final class iTermStatusBarFunctionCallComponentTests: XCTestCase, iTermObject {
         XCTAssertEqual(report.origin, "")
     }
 
-    // With no invocation configured, pushing the button reports a syntax
-    // error.
-    func testWithoutAnInvocationPushingReportsAnError() throws {
+    // With no invocation configured, pushing the button calls nothing and
+    // reports that no function call is configured, rather than the error
+    // the parser gives for an empty invocation. The report has an empty
+    // invocation, so the warning shows the error's own message as its text.
+    func testWithoutAnInvocationPushingReportsThatNoneIsConfigured() throws {
         let delegate = FunctionCallComponentTestDelegate()
         let component = component(knobs: [labelKey: "Go"])
         component.delegate = delegate
         try push(component)
+        XCTAssertEqual(delegate.reports.count, 1)
         let report = try XCTUnwrap(delegate.reports.first)
         XCTAssertEqual(report.invocation, "")
         XCTAssertEqual(report.origin, "Go")
         XCTAssertTrue(report.component === component)
+        XCTAssertEqual(report.error.domain, iTermStatusBarFunctionCallComponent.errorDomain)
+        XCTAssertEqual(report.error.code, iTermStatusBarFunctionCallComponent.ErrorCode.noInvocation.rawValue)
+    }
+
+    // An invocation of only spaces, tabs and newlines names no function, so
+    // it is reported the same way as a missing one, with an empty
+    // invocation.
+    func testAnInvocationOfOnlyWhitespaceReportsThatNoneIsConfigured() throws {
+        let delegate = FunctionCallComponentTestDelegate()
+        let component = component(knobs: [labelKey: "Go", invocationKey: " \t\n "])
+        component.delegate = delegate
+        try push(component)
+        XCTAssertEqual(delegate.reports.count, 1)
+        let report = try XCTUnwrap(delegate.reports.first)
+        XCTAssertEqual(report.invocation, "")
+        XCTAssertEqual(report.origin, "Go")
+        XCTAssertEqual(report.error.domain, iTermStatusBarFunctionCallComponent.errorDomain)
+        XCTAssertEqual(report.error.code, iTermStatusBarFunctionCallComponent.ErrorCode.noInvocation.rawValue)
+    }
+
+    // A failed call with an empty invocation is shown with the error's
+    // message alone as the warning's text, because a text that quotes the
+    // invocation would quote nothing. The heading still names the origin.
+    func testReportingAnErrorForAnEmptyInvocationShowsTheMessageAlone() throws {
+        final class AlertRecorder: NSObject, iTermWarningHandler {
+            var alerts = [NSAlert]()
+            func warningWouldShow(_ alert: NSAlert, identifier: String?) -> NSApplication.ModalResponse {
+                alerts.append(alert)
+                return .alertFirstButtonReturn
+            }
+        }
+        let recorder = AlertRecorder()
+        let savedHandler = iTermWarning.warningHandler()
+        iTermWarning.setWarningHandler(recorder)
+        defer {
+            iTermWarning.setWarningHandler(savedHandler)
+        }
+        let error = NSError(domain: "FunctionCallComponentTests",
+                            code: 9,
+                            userInfo: [NSLocalizedDescriptionKey: "The message"])
+        iTermAPIHelper.reportFunctionCallError(error, forInvocation: "", origin: "Go", window: nil)
+        XCTAssertEqual(recorder.alerts.count, 1)
+        let alert = try XCTUnwrap(recorder.alerts.first)
+        XCTAssertEqual(alert.informativeText, "The message")
+        XCTAssertTrue(alert.messageText.contains("Go"), alert.messageText)
     }
 
     // The call gives up after the timeout knob's number of seconds and

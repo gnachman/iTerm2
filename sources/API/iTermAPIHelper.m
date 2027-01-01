@@ -589,7 +589,8 @@ static BOOL iTermAPIHelperLastApplescriptAuthRequiredSetting;
 }
 
 + (void)reportFunctionCallError:(NSError *)error forInvocation:(NSString *)invocation origin:(NSString *)origin window:(NSWindow *)window {
-    NSString *message = [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"APIHelper.FunctionCallErrorMessage", nil, [NSBundle mainBundle], @"Error running “%1$@”:\n%2$@", @"Error message; first %@ is the invocation, second %@ is the error description"),
+    // With no invocation to quote, the error's own description is the whole message.
+    NSString *message = invocation.length == 0 ? error.localizedDescription : [NSString stringWithFormat:NSLocalizedStringWithDefaultValue(@"APIHelper.FunctionCallErrorMessage", nil, [NSBundle mainBundle], @"Error running “%1$@”:\n%2$@", @"Error message; first %@ is the invocation, second %@ is the error description"),
                          invocation, error.localizedDescription];
     NSString *traceback = error.localizedFailureReason;
     NSArray *actions = @[ iTermLocalizedOK() ];

@@ -20,6 +20,16 @@ class iTermStatusBarFunctionCallComponent: iTermStatusBarBaseComponent {
     private static let labelKey = "label"
     private static let timeoutKey = "timeout"
 
+    // The domain of the errors the component reports itself, as opposed to
+    // the errors of the function it calls.
+    static let errorDomain = "com.iterm2.status-bar-function-call"
+
+    // The codes of the errors in `errorDomain`.
+    enum ErrorCode: Int {
+        // The button has no function call to make.
+        case noInvocation = 1
+    }
+
     // The button shown in the status bar, made the first time the view is
     // asked for.
     private var button: NSButton?
@@ -231,10 +241,16 @@ class iTermStatusBarFunctionCallComponent: iTermStatusBarBaseComponent {
     // failed call is reported to the delegate, with the
     // label as its origin. The completion holds the component strongly, so a
     // failure is reported even when nothing else keeps the component alive
-    // by the time the call finishes.
+    // by the time the call finishes. When no function call is configured
+    // (the knob is missing or holds only whitespace), nothing is called and
+    // the delegate is told so, with an empty invocation.
     @objc(buttonPushed:)
     func buttonPushed(_ sender: Any?) {
-        let invocation = knobValues?[Self.invocationKey] as? String
+        guard let invocation = knobValues?[Self.invocationKey] as? String,
+              !invocation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            reportMissingInvocation()
+            return
+        }
         let timeout: TimeInterval
         switch knobValues?[Self.timeoutKey] {
         case let number as NSNumber:
@@ -254,8 +270,23 @@ class iTermStatusBarFunctionCallComponent: iTermStatusBarBaseComponent {
             }
             self.delegate?.statusBarComponent(self,
                                               reportScriptingError: error,
-                                              forInvocation: invocation ?? "",
+                                              forInvocation: invocation,
                                               origin: self.label ?? "")
         }
+    }
+
+    // Tells the delegate that the button has no function call to make, with
+    // the label as the origin.
+    private func reportMissingInvocation() {
+        let message = String(localized: "StatusBarFunctionCall.NoInvocation",
+                             defaultValue: "No function call is configured for this button.",
+                             comment: "Error shown when a “Call Script Function” status bar button is clicked and its “Function call” setting is empty")
+        let error = NSError(domain: Self.errorDomain,
+                            code: ErrorCode.noInvocation.rawValue,
+                            userInfo: [NSLocalizedDescriptionKey: message])
+        delegate?.statusBarComponent(self,
+                                     reportScriptingError: error,
+                                     forInvocation: "",
+                                     origin: label ?? "")
     }
 }

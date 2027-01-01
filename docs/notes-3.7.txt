@@ -409,3 +409,8 @@ Bug Fixes:
   twice, for example when three tabs of one
   profile were running vim, make and vim.
   Fixed.
+- Clicking a “Call Script Function” status bar
+  button whose “Function call” setting was empty
+  showed a confusing syntax error instead of
+  saying that no function call was configured.
+  Fixed.
