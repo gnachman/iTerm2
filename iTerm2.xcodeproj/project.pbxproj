@@ -561,8 +561,6 @@
 		1D825604146B258A007CAE78 /* EventMonitorView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D825602146B258A007CAE78 /* EventMonitorView.h */; };
 		1D85D1ED1306687700A3E998 /* RegexKitLite.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D85D1D81306687700A3E998 /* RegexKitLite.h */; };
 		1D8B8A141806038F00C2DC25 /* VT100Grid.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8B8A121806038F00C2DC25 /* VT100Grid.h */; };
-		1D8BBA5A1B30E9AF0005A852 /* iTermTipCardActionButton.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8BBA581B30E9AF0005A852 /* iTermTipCardActionButton.h */; };
-		1D8BBA5B1B30E9AF0005A852 /* iTermTipCardActionButton.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8BBA581B30E9AF0005A852 /* iTermTipCardActionButton.h */; };
 		1D8C6BF5126592DF00E2744E /* EncodingsWithLowerCase.plist in Resources */ = {isa = PBXBuildFile; fileRef = 1D8C6BF4126592DF00E2744E /* EncodingsWithLowerCase.plist */; };
 		1D8F396B13EB7A2C0025B80B /* BroadcastInput.png in Resources */ = {isa = PBXBuildFile; fileRef = 1D8F396A13EB7A2C0025B80B /* BroadcastInput.png */; };
 		1D93D33512695442007F741B /* DVR.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D93D33312695442007F741B /* DVR.h */; };
@@ -3541,7 +3539,7 @@
 		B17007C4B81D2D49E3F14485 /* CaptureTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 980540943554FE8FCB154142 /* CaptureTrigger.swift */; };
 		BEB261BD81FD1D2919578A67 /* MarkTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = E28959654342C38C05610DFA /* MarkTrigger.swift */; };
 		3011750EE0AA187E6C380C03 /* StopTrigger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CAAD61E1383A433F66475C7 /* StopTrigger.swift */; };
-		A6C763B91B45C52B00E3C992 /* iTermTipCardActionButton.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D8BBA591B30E9AF0005A852 /* iTermTipCardActionButton.m */; };
+		282C6043F9456A42BC53D0CF /* iTermTipCardActionButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52BC359C08B013EE687A605B /* iTermTipCardActionButton.swift */; };
 		A6C763BA1B45C52B00E3C992 /* iTermTipCardViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1DA76A1D1B308AD000CB272A /* iTermTipCardViewController.m */; };
 		A6C763BB1B45C52B00E3C992 /* iTermTipController.m in Sources */ = {isa = PBXBuildFile; fileRef = A65B72A11B3134FB00F947A7 /* iTermTipController.m */; };
 		A6C763BC1B45C52B00E3C992 /* iTermTipData.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D374DEA1B349FC8007BE76A /* iTermTipData.m */; };
@@ -5548,8 +5546,7 @@
 		1D8B8A121806038F00C2DC25 /* VT100Grid.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = VT100Grid.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D8B8A131806038F00C2DC25 /* VT100Grid.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = VT100Grid.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D8B8B423791410F363E9D3A /* CompanionAlertBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CompanionAlertBridge.swift; sourceTree = "<group>"; };
-		1D8BBA581B30E9AF0005A852 /* iTermTipCardActionButton.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermTipCardActionButton.h; sourceTree = "<group>"; };
-		1D8BBA591B30E9AF0005A852 /* iTermTipCardActionButton.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermTipCardActionButton.m; sourceTree = "<group>"; };
+		52BC359C08B013EE687A605B /* iTermTipCardActionButton.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = iTermTipCardActionButton.swift; sourceTree = "<group>"; };
 		8EABAF58AC37AF9A541F9D7C /* iTermTip.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = iTermTip.swift; sourceTree = "<group>"; };
 		1D8C6BF4126592DF00E2744E /* EncodingsWithLowerCase.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = EncodingsWithLowerCase.plist; sourceTree = "<group>"; };
 		8EBA2C5CE1181F8F8CE551EE /* iTermSizeRememberingView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = iTermSizeRememberingView.swift; sourceTree = "<group>"; };
@@ -12460,8 +12457,7 @@
 				9E5478ACCC8D41D69D1E0CDA /* iTermTipWindowController.xib */,
 				A602AAE92B16A8B600E6C965 /* DraggableNSBox.swift */,
 				8EABAF58AC37AF9A541F9D7C /* iTermTip.swift */,
-				1D8BBA581B30E9AF0005A852 /* iTermTipCardActionButton.h */,
-				1D8BBA591B30E9AF0005A852 /* iTermTipCardActionButton.m */,
+				52BC359C08B013EE687A605B /* iTermTipCardActionButton.swift */,
 				1DA76A1C1B308AD000CB272A /* iTermTipCardViewController.h */,
 				1DA76A1D1B308AD000CB272A /* iTermTipCardViewController.m */,
 				A65B72A01B3134FB00F947A7 /* iTermTipController.h */,
@@ -15966,7 +15962,6 @@
 				1D6ED91D19AEA20D005A7799 /* ContextMenuActionPrefsController.h in Headers */,
 				A67F57D11B0930CA00B4F135 /* iTermFileDescriptorServer.h in Headers */,
 				1D6ED91F19AEA20D005A7799 /* LineBlock.h in Headers */,
-				1D8BBA5B1B30E9AF0005A852 /* iTermTipCardActionButton.h in Headers */,
 				1D6ED92019AEA20D005A7799 /* TmuxGateway.h in Headers */,
 				1D6ED92119AEA20D005A7799 /* TmuxController.h in Headers */,
 				1D6ED92219AEA20D005A7799 /* iTermInstantReplayWindowController.h in Headers */,
@@ -16097,7 +16092,6 @@
 				1D5FDD5F1208E8F000C46BA3 /* PSMTabBarControl.h in Headers */,
 				A68A30F7186D150B007F550F /* SCPFile.h in Headers */,
 				A68A30C1186D0DC1007F550F /* iTermFindCursorView.h in Headers */,
-				1D8BBA5A1B30E9AF0005A852 /* iTermTipCardActionButton.h in Headers */,
 				1D5FDD601208E8F000C46BA3 /* PSMTabStyle.h in Headers */,
 				1D5FDD621208E8F000C46BA3 /* PSMTabDragAssistant.h in Headers */,
 				53E282CE22EA9D98007CBA30 /* iTermClientServerProtocol.h in Headers */,
@@ -19174,7 +19168,7 @@
 				A6EB08872F785985009F5D5D /* FoldSearchEngine.swift in Sources */,
 				A6CC49902C08EFC1003484B2 /* CommandURLBuilder.swift in Sources */,
 				00B6D06B9843C19AC903F41D /* iTermTip.swift in Sources */,
-				A6C763B91B45C52B00E3C992 /* iTermTipCardActionButton.m in Sources */,
+				282C6043F9456A42BC53D0CF /* iTermTipCardActionButton.swift in Sources */,
 				A6C763BA1B45C52B00E3C992 /* iTermTipCardViewController.m in Sources */,
 				A6C763BB1B45C52B00E3C992 /* iTermTipController.m in Sources */,
 				A6C763BC1B45C52B00E3C992 /* iTermTipData.m in Sources */,

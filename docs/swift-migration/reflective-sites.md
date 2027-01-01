@@ -160,9 +160,9 @@ argument; lines drift.
 | Responds-to checks and forwarding | 11 | 16 | 0 | 5 | 0 | 0 | 32 |
 | Target-action (menu items and controls) | 11 | 16 | 0 | 0 | 13 | 0 | 40 |
 | Class from a string or made at run time | 5 | 0 | 0 | 5 | 0 | 0 | 10 |
-| Key-value coding, observing, bindings and sort keys | 8 | 0 | 0 | 5 | 0 | 0 | 13 |
+| Key-value coding, observing, bindings and sort keys | 6 | 0 | 0 | 5 | 0 | 0 | 11 |
 | Runtime method and property functions | 23 | 10 | 0 | 0 | 0 | 0 | 33 |
-| **Total** | **80** | **55** | **1** | **17** | **13** | **0** | **166** |
+| **Total** | **78** | **55** | **1** | **17** | **13** | **0** | **164** |
 
 Callers of generic helpers (section 4, not database rows): 12 sites; CLOSED 12, GENERIC 0.
 
@@ -212,7 +212,7 @@ A selector is written as the runtime spells it; `Class.key` is a key-value codin
 | `browserSetToolbarHiddenWithCompletion:hidden:` | selector |  |  | Language/iTermBuiltInFunctions.m in -[iTermBuiltInMethod callWithArguments:connectionKey:cancellation:completion:], Language/iTermReflection.m in -[iTermReflection reflectedArguments] |
 | `buriedPanesDidOpen:` | selector |  |  | tmux/TmuxWindowOpener.m in -[TmuxWindowOpener finishErroneously], tmux/TmuxWindowOpener.m in -[TmuxWindowOpener requestDidComplete], tmux/TmuxWindowOpener.m in -[TmuxWindowOpener requestDidComplete] |
 | `bury:` | selector |  |  | ContextMenu/iTermTextViewContextMenuHelper.m in -[iTermTextViewContextMenuHelper menuAtCoord:] |
-| `buttonPressed:` | selector |  |  | TIps/iTermTipCardActionButton.m in -[iTermTipCardActionButton accessibilityPerformPress], TIps/iTermTipCardActionButton.m in -[iTermTipCardActionButton mouseUp:] |
+| `buttonPressed:` | selector |  |  | TIps/iTermTipCardActionButton.swift in iTermTipCardActionButton.accessibilityPerformPress(), TIps/iTermTipCardActionButton.swift in iTermTipCardActionButton.mouseUp(with:) |
 | `cancelFindExistingFileRequest:reply:` | selector |  | XPC wire format (selector sent by name) | SlowOperationXPC/iTermSlowOperationGateway.m in -[iTermSlowOperationGateway connect] |
 | `cancelNewAccount:` | selector |  |  | PasswordManager/iTermPasswordManagerWindowController.m in iTermPWMakePushButton |
 | `CaptureTrigger` | class | `CaptureTrigger` | persisted by name | Settings/TriggerController.m in -[TriggerController indexOfAction:], Triggers/Trigger.m in -[Trigger dictionaryValue], Triggers/Trigger.m in +[Trigger triggerFromUntrustedDict:] |
@@ -1287,15 +1287,6 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
   Names: none.
 
-#### `sources/TIps/iTermTipCardActionButton.m`
-
-- `sources/TIps/iTermTipCardActionButton.m:277` in `-[iTermTipCardActionButton mouseDragged:]`: `setValue:forKey:` on `kCATransactionDisableActions`
-- `sources/TIps/iTermTipCardActionButton.m:296` in `-[iTermTipCardActionButton mouseDown:]`: `setValue:forKey:` on `kCATransactionDisableActions`
-
-  **CLOSED.** `+[CATransaction setValue:forKey:]` with the SDK constant `kCATransactionDisableActions`. No app method is reached.
-
-  Names: none.
-
 #### `sources/VT100Screen/VT100ScreenConfiguration.m`
 
 - `sources/VT100Screen/VT100ScreenConfiguration.m:357` in `-[VT100MutableScreenConfiguration init]`: `addObserver:forKeyPath:options:context:` on `name`
@@ -1436,15 +1427,15 @@ Sites that are not database rows: they pass a computed selector to an app helper
 
   Names: `configureComponent:`.
 
-- `sources/TIps/iTermTipCardActionButton.m:127` in `-[iTermTipCardActionButton accessibilityPerformPress]`: `it_performNonObjectReturningSelector:withObject: [self.action]`
+- `sources/TIps/iTermTipCardActionButton.swift:184` in `iTermTipCardActionButton.accessibilityPerformPress()`: `it_performNonObjectReturningSelector:withObject: [action]`
 
   **CLOSED.** The only assignment of an action is iTermTipCardViewController.m in -[iTermTipCardViewController addActionWithTitle:shortcut:icon:block:], `@selector(buttonPressed:)`; iTermTipWindowController.m in -[iTermTipWindowController animateOut] and -[iTermTipWindowController rollInTip:fromRight:] set it to nil.
 
   Names: `buttonPressed:`.
 
-- `sources/TIps/iTermTipCardActionButton.m:328` in `-[iTermTipCardActionButton mouseUp:]`: `it_performNonObjectReturningSelector:withObject: [self.action]`
+- `sources/TIps/iTermTipCardActionButton.swift:380` in `iTermTipCardActionButton.mouseUp(with:)`: `it_performNonObjectReturningSelector:withObject: [action]`
 
-  **CLOSED.** Same as the entry of -[iTermTipCardActionButton accessibilityPerformPress]: `buttonPressed:`.
+  **CLOSED.** Same as the entry of iTermTipCardActionButton.accessibilityPerformPress(): `buttonPressed:`.
 
   Names: `buttonPressed:`.
 

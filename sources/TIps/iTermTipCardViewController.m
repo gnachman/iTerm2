@@ -12,7 +12,6 @@
 
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermFlippedView.h"
-#import "iTermTipCardActionButton.h"
 #import "NSColor+iTerm.h"
 #import "NSMutableAttributedString+iTerm.h"
 #import "SolidColorView.h"
