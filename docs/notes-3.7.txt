@@ -396,3 +396,7 @@ Bug Fixes:
   value after Window > Window Style changed a
   window without resizing it, as when going
   from Normal to No Title Bar. Fixed.
+- A snippet was missing from Edit > Snippets and
+  the status bar’s “Send Snippet…” menu when its
+  tag was the folder of an earlier snippet’s tag,
+  such as “work” after “work/db”. Fixed.

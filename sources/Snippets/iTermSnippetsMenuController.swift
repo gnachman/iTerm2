@@ -35,16 +35,15 @@ class iTermSnippetsMenuController: NSObject, NSMenuItemValidation {
     private var tags: [String]?
 
     // One node of the tree of tags that reload() builds before making
-    // submenus. A node made for a tag that names snippets directly has a
-    // list of snippets. A node made only as the folder of a longer tag (“a”
-    // for “a/b”) has none, and a snippet whose tag is found later to name
-    // such a node is left out of the menu.
+    // submenus. Every node has a list of snippets, so a node first made as
+    // the folder of a longer tag (“a” for “a/b”) starts with an empty list
+    // and still takes a later snippet whose tag is its name.
     private final class TagNode {
         let tag: String
-        var snippets: [iTermSnippet]?
+        var snippets: [iTermSnippet]
         var children = [TagNode]()
 
-        init(tag: String, snippets: [iTermSnippet]?) {
+        init(tag: String, snippets: [iTermSnippet]) {
             self.tag = tag
             self.snippets = snippets
         }
@@ -123,7 +122,7 @@ class iTermSnippetsMenuController: NSObject, NSMenuItemValidation {
                       keyEquivalent: "")
         menu?.addItem(.separator())
 
-        let root = TagNode(tag: "", snippets: nil)
+        let root = TagNode(tag: "", snippets: [])
         let filter = iTermController.sharedInstance()?.currentSnippetsFilter()
         tags = filter
         for snippet in iTermSnippetsModel.sharedInstance().snippets where snippet.hasTags(filter ?? []) {
@@ -154,7 +153,7 @@ class iTermSnippetsMenuController: NSObject, NSMenuItemValidation {
             if !node.children.isEmpty {
                 addTree(node.children, to: submenu)
             }
-            let snippets = (node.snippets ?? []).sorted { $0.compareTitle($1) == .orderedAscending }
+            let snippets = node.snippets.sorted { $0.compareTitle($1) == .orderedAscending }
             if !node.children.isEmpty && !snippets.isEmpty {
                 submenu.addItem(.separator())
             }
@@ -184,7 +183,7 @@ class iTermSnippetsMenuController: NSObject, NSMenuItemValidation {
     }
 
     private static func folderNode(named name: String) -> TagNode {
-        return TagNode(tag: name, snippets: nil)
+        return TagNode(tag: name, snippets: [])
     }
 
     private static func tagNode(named name: String, snippet: iTermSnippet) -> TagNode {
@@ -200,7 +199,7 @@ class iTermSnippetsMenuController: NSObject, NSMenuItemValidation {
         let existing = parent.children.first { ($0.tag as NSString).isEqual(to: name) }
         if components.count == 1 {
             if let existing {
-                existing.snippets?.append(snippet)
+                existing.snippets.append(snippet)
             } else {
                 parent.children.append(Self.tagNode(named: name, snippet: snippet))
             }

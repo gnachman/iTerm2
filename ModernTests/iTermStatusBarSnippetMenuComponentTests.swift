@@ -274,6 +274,40 @@ final class iTermStatusBarSnippetMenuComponentTests: XCTestCase {
         }
     }
 
+    // The menu a click opens holds a snippet whose tag names a folder made
+    // by an earlier snippet's longer tag, in that folder's submenu after a
+    // separator. The snippets model is changed through its instance variable
+    // `_snippets`, which writes nothing to disk, and the original list is put
+    // back afterwards.
+    func testTheMenuHoldsASnippetTaggedLikeAnEarlierFolder() throws {
+        let model = iTermSnippetsModel.sharedInstance()
+        let saved = model.snippets as NSArray
+        defer {
+            model.setValue(NSMutableArray(array: saved as [AnyObject]), forKey: "_snippets")
+            iTermSnippetsDidChangeNotification.fullReplacement().post()
+        }
+        let snippets = [("Nested", "f/g"), ("Alone", "f")].map { title, tag in
+            iTermSnippet(title: title,
+                         value: "value of \(title)",
+                         guid: UUID().uuidString,
+                         tags: [tag],
+                         escaping: .none,
+                         version: iTermSnippet.currentVersion())
+        }
+        model.setValue(NSMutableArray(array: snippets), forKey: "_snippets")
+        iTermSnippetsDidChangeNotification.fullReplacement().post()
+
+        let component = makeComponent()
+        let (view, _) = viewWithSuperview()
+        try recordingPopUps { recorder in
+            component.statusBarComponentDidClick(with: view)
+            let call = try XCTUnwrap(recorder.calls.first)
+            let folder = try XCTUnwrap(call.menu.items.first { $0.title == "f" }?.submenu)
+            XCTAssertEqual(folder.items.map { $0.isSeparatorItem ? "-" : $0.title }, ["g", "-", "Alone"])
+            XCTAssertTrue(folder.items.last?.representedObject as? iTermSnippet === snippets[1])
+        }
+    }
+
     // MARK: - Editing snippets
 
     // The “Edit Snippets…” item sends -editSnippets: to the component, which

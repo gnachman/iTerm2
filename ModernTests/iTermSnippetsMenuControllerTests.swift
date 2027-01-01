@@ -252,12 +252,39 @@ final class iTermSnippetsMenuControllerTests: XCTestCase {
         XCTAssertEqual(outline(menu), hintAndSeparator() + ["-", "f [g [Nested], -, Alone]"])
     }
 
-    // A tag first seen as a folder (“f/g”) and later alone (“f”) has no list
-    // of snippets, so the later snippet is in no submenu at all.
-    func testATagSeenAsAFolderBeforeAloneDropsTheLaterSnippet() throws {
+    // A tag that is first seen as a folder and later alone (“f/g”, then
+    // “f”) holds both, laid out as when the order is the other way round:
+    // the nested submenu, a separator, then the snippet.
+    func testATagSeenAsAFolderBeforeAloneHoldsBoth() throws {
         let menu = try filledMenu([snippet("Nested", tags: ["f/g"]),
                                    snippet("Alone", tags: ["f"])])
-        XCTAssertEqual(outline(menu), hintAndSeparator() + ["-", "f [g [Nested]]"])
+        XCTAssertEqual(outline(menu), hintAndSeparator() + ["-", "f [g [Nested], -, Alone]"])
+    }
+
+    // Several snippets tagged like an earlier folder are all in its submenu,
+    // after the separator and ordered by title.
+    func testSnippetsTaggedLikeAnEarlierFolderAreOrderedByTitle() throws {
+        let menu = try filledMenu([snippet("Nested", tags: ["f/g"]),
+                                   snippet("Zed", tags: ["f"]),
+                                   snippet("Alpha", tags: ["f"])])
+        XCTAssertEqual(outline(menu), hintAndSeparator() + ["-", "f [g [Nested], -, Alpha, Zed]"])
+    }
+
+    // A folder below the top level (“a/b” for “a/b/c”) also takes a later
+    // snippet tagged with its whole path.
+    func testANestedTagSeenAsAFolderBeforeAloneHoldsBoth() throws {
+        let menu = try filledMenu([snippet("Deep", tags: ["a/b/c"]),
+                                   snippet("Shallow", tags: ["a/b"])])
+        XCTAssertEqual(outline(menu), hintAndSeparator() + ["-", "a [b [c [Deep], -, Shallow]]"])
+    }
+
+    // The Edit > Snippets menu, filled through the nib's outlet, shows the
+    // snippet tagged like an earlier folder too.
+    func testTheEditMenuShowsASnippetTaggedLikeAnEarlierFolder() throws {
+        setModel([snippet("Nested", tags: ["f/g"]),
+                  snippet("Alone", tags: ["f"])])
+        let (_, submenu) = try makeNibController()
+        XCTAssertEqual(outline(submenu), hintAndSeparator() + ["-", "f [g [Nested], -, Alone]"])
     }
 
     // Tags are matched unit by unit, as NSString's -isEqual: does, so a
