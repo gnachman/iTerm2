@@ -8,7 +8,6 @@
 #import "iTermAnnouncementViewController.h"
 #import "iTermDropDownFindViewController.h"
 #import "iTermFindDriver.h"
-#import "iTermGenericStatusBarContainer.h"
 #import "iTermImageView.h"
 #import "iTermIntervalTreeObserver.h"
 #import "iTermMetalClipView.h"

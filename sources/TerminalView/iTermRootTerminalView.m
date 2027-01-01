@@ -29,7 +29,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermApplication.h"
 #import "iTermDragHandleView.h"
-#import "iTermGenericStatusBarContainer.h"
 #import "iTermImageView.h"
 #import "iTermPreferences.h"
 #import "iTermStatusBarViewController.h"
