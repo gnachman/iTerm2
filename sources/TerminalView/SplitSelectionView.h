@@ -2,8 +2,9 @@
 //  SplitSelectionView.h
 //  iTerm2
 //
-//  Draws an view over each session and allows the user to select a split in it
-//  for moving panes. Only exists briefly while in move pane mode.
+//  The halves and modes of SplitSelectionView, the view drawn over each session
+//  while the user selects a pane or a split in it, and the protocol of its
+//  delegate. The view itself is in SplitSelectionView.swift.
 //
 //  Created by George Nachman on 8/26/11.
 //
@@ -42,23 +43,4 @@ typedef NS_ENUM(NSInteger, SplitSelectionViewMode) {
 // dest will be null when canceling.
 - (void)didSelectDestinationSession:(PTYSession *)session
                                half:(SplitSessionHalf)half;
-@end
-
-@interface SplitSelectionView : NSView
-@property (nonatomic, readonly) SplitSelectionViewMode mode;
-
-// frame is the frame fo the parent view.
-// session is the session we overlay.
-// the delegate gets called when a selection is made.
-- (instancetype)initWithMode:(SplitSelectionViewMode)mode
-                   withFrame:(NSRect)frame
-                     session:(PTYSession *)session
-                    delegate:(id<SplitSelectionViewDelegate>)delegate;
-
-// Update the selected half for a drag at the given point
-- (void)updateAtPoint:(NSPoint)point;
-
-// Which half is currently selected.
-- (SplitSessionHalf)half;
-
 @end

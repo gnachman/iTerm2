@@ -3307,7 +3307,7 @@
 		A6AE59072E85E71100762C1D /* iTermOpenStyle.h in Headers */ = {isa = PBXBuildFile; fileRef = A6AE59062E85E70E00762C1D /* iTermOpenStyle.h */; };
 		A6AE59092E865A7500762C1D /* ChatToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6AE59082E865A7500762C1D /* ChatToolbar.swift */; };
 		A6AE592E2E87676E00762C1D /* SessionView+Nullability.h in Headers */ = {isa = PBXBuildFile; fileRef = A6AE592D2E87676900762C1D /* SessionView+Nullability.h */; };
-		A6AE592F2E8853BE00762C1D /* SplitSelectionView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D29732A14082A52004C5DBE /* SplitSelectionView.m */; };
+		A2A4B5FF56364A5A41C0F337 /* SplitSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B9297F5465C3409BDD2ED8 /* SplitSelectionView.swift */; };
 		A6AF79C62E06586A008D77BA /* BrowserBookmarks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6AF79C52E06586A008D77BA /* BrowserBookmarks.swift */; };
 		A6AF79CA2E06593C008D77BA /* BrowserBookmarkTags.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6AF79C92E06593C008D77BA /* BrowserBookmarkTags.swift */; };
 		A6AF79CC2E065AA5008D77BA /* bookmarks-page.html in Resources */ = {isa = PBXBuildFile; fileRef = A6AF79CB2E065AA5008D77BA /* bookmarks-page.html */; };
@@ -5437,7 +5437,7 @@
 		1D29732514082676004C5DBE /* MovePaneController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = MovePaneController.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D29732614082676004C5DBE /* MovePaneController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = MovePaneController.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D29732914082A52004C5DBE /* SplitSelectionView.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = SplitSelectionView.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D29732A14082A52004C5DBE /* SplitSelectionView.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = SplitSelectionView.m; sourceTree = "<group>"; tabWidth = 4; };
+		58B9297F5465C3409BDD2ED8 /* SplitSelectionView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SplitSelectionView.swift; sourceTree = "<group>"; };
 		1D2C65471AE9A2C900142CF5 /* iTermTemporaryDoubleBufferedGridController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = iTermTemporaryDoubleBufferedGridController.h; sourceTree = "<group>"; };
 		1D2C65481AE9A2C900142CF5 /* iTermTemporaryDoubleBufferedGridController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = iTermTemporaryDoubleBufferedGridController.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D2E802C129DA45A00F3D71E /* PTYTab.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = PTYTab.h; sourceTree = "<group>"; tabWidth = 4; };
@@ -13726,7 +13726,7 @@
 				1D2E813012A18F7500F3D71E /* SessionView.m */,
 				A6AE592D2E87676900762C1D /* SessionView+Nullability.h */,
 				1D29732914082A52004C5DBE /* SplitSelectionView.h */,
-				1D29732A14082A52004C5DBE /* SplitSelectionView.m */,
+				58B9297F5465C3409BDD2ED8 /* SplitSelectionView.swift */,
 				A6E2D0F22AC38E6F005C6677 /* TerminalButton.swift */,
 				A63D05C627BDCF0000B4E028 /* TerminalContentSnapshot.swift */,
 				A6A3CE162E3844C400710B09 /* TerminalWindowSizeHelper.swift */,
@@ -19299,7 +19299,7 @@
 				A6069F262DF3ABE100EE6CC7 /* CompletionsOpenAI.swift in Sources */,
 				A63B921F2F047AB600591B9E /* iTermSettingsColorWell.swift in Sources */,
 				A6A4B2A2240B67A400184EAC /* PTYMouseHandler.m in Sources */,
-				A6AE592F2E8853BE00762C1D /* SplitSelectionView.m in Sources */,
+				A2A4B5FF56364A5A41C0F337 /* SplitSelectionView.swift in Sources */,
 				A615829E2E5E78DD0094B718 /* TabularFormatter.swift in Sources */,
 				A6891DCA2818605500751F40 /* MarkdownPortholeRenderer.swift in Sources */,
 				A6F6990A2728C45800C4A3A6 /* Mux.swift in Sources */,
