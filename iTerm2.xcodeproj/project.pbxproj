@@ -412,7 +412,6 @@
 		1D6ED91719AEA20D005A7799 /* PreferenceInfo.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E7138218F263BC008D94DD /* PreferenceInfo.h */; };
 		1D6ED91819AEA20D005A7799 /* NSObject+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30EC186D150A007F550F /* NSObject+iTerm.h */; };
 		1D6ED91919AEA20D005A7799 /* PointerController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8255FE146881EC007CAE78 /* PointerController.h */; };
-		1D6ED91A19AEA20D005A7799 /* EventMonitorView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D825602146B258A007CAE78 /* EventMonitorView.h */; };
 		1D6ED91B19AEA20D005A7799 /* HighlightTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D3BBD6914759D6C00FAB389 /* HighlightTrigger.h */; };
 		1D6ED91C19AEA20D005A7799 /* VT100Output.h in Headers */ = {isa = PBXBuildFile; fileRef = A6A13AAA18C3347200B241ED /* VT100Output.h */; };
 		1D6ED91D19AEA20D005A7799 /* ContextMenuActionPrefsController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D21EE39147711300066E04A /* ContextMenuActionPrefsController.h */; };
@@ -557,7 +556,6 @@
 		1D8255F9146869D8007CAE78 /* DefaultPointerActions.plist in Resources */ = {isa = PBXBuildFile; fileRef = 1D8255F8146869D8007CAE78 /* DefaultPointerActions.plist */; };
 		1D8255FC14687EE8007CAE78 /* PointerPrefsController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8255FA14687EE8007CAE78 /* PointerPrefsController.h */; };
 		1D825600146881EC007CAE78 /* PointerController.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8255FE146881EC007CAE78 /* PointerController.h */; };
-		1D825604146B258A007CAE78 /* EventMonitorView.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D825602146B258A007CAE78 /* EventMonitorView.h */; };
 		1D85D1ED1306687700A3E998 /* RegexKitLite.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D85D1D81306687700A3E998 /* RegexKitLite.h */; };
 		1D8B8A141806038F00C2DC25 /* VT100Grid.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D8B8A121806038F00C2DC25 /* VT100Grid.h */; };
 		1D8C6BF5126592DF00E2744E /* EncodingsWithLowerCase.plist in Resources */ = {isa = PBXBuildFile; fileRef = 1D8C6BF4126592DF00E2744E /* EncodingsWithLowerCase.plist */; };
@@ -3121,7 +3119,7 @@
 		A6A4866120B6763900493302 /* ArrangementPreviewView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D2560A913EE60E4006B35CD /* ArrangementPreviewView.m */; };
 		A6A4866220B6765E00493302 /* BulkCopyProfilePreferencesWindowController.m in Sources */ = {isa = PBXBuildFile; fileRef = A6E7139A18F7B199008D94DD /* BulkCopyProfilePreferencesWindowController.m */; };
 		A6A4866320B6768A00493302 /* ContextMenuActionPrefsController.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D21EE3A147711300066E04A /* ContextMenuActionPrefsController.m */; };
-		A6A4866420B676CA00493302 /* EventMonitorView.m in Sources */ = {isa = PBXBuildFile; fileRef = 1D825603146B258A007CAE78 /* EventMonitorView.m */; };
+		D2CE864FE1214BCFFDCD6514 /* EventMonitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A199DF80D39D5BF965013461 /* EventMonitorView.swift */; };
 		A6A4866620B676EB00493302 /* GeneralPreferencesViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A6E7137918F1D70D008D94DD /* GeneralPreferencesViewController.m */; };
 		A6A4866720B6780C00493302 /* iTermAdvancedSettingsModel.m in Sources */ = {isa = PBXBuildFile; fileRef = A697100A18D94CDA007E901D /* iTermAdvancedSettingsModel.m */; };
 		A6A4866820B6785400493302 /* iTermAdvancedSettingsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A697100518D82E79007E901D /* iTermAdvancedSettingsViewController.m */; };
@@ -5530,8 +5528,7 @@
 		1D8255FB14687EE8007CAE78 /* PointerPrefsController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = PointerPrefsController.m; sourceTree = "<group>"; tabWidth = 4; };
 		1D8255FE146881EC007CAE78 /* PointerController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = PointerController.h; sourceTree = "<group>"; tabWidth = 4; };
 		1D8255FF146881EC007CAE78 /* PointerController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = PointerController.m; sourceTree = "<group>"; tabWidth = 4; };
-		1D825602146B258A007CAE78 /* EventMonitorView.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = EventMonitorView.h; sourceTree = "<group>"; tabWidth = 4; };
-		1D825603146B258A007CAE78 /* EventMonitorView.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = EventMonitorView.m; sourceTree = "<group>"; tabWidth = 4; };
+		A199DF80D39D5BF965013461 /* EventMonitorView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EventMonitorView.swift; sourceTree = "<group>"; };
 		1D85D1D81306687700A3E998 /* RegexKitLite.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = RegexKitLite.h; sourceTree = "<group>"; };
 		1D85D1DA1306687700A3E998 /* RegexKitLite.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = RegexKitLite.m; sourceTree = "<group>"; };
 		E28959654342C38C05610DFA /* MarkTrigger.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MarkTrigger.swift; sourceTree = "<group>"; };
@@ -13257,8 +13254,7 @@
 				A640487429C147A10063C34A /* CRUD.swift */,
 				A678FE7727F109BD00BEF8FA /* DismissableLinkViewController.swift */,
 				A6A73D6427CCA408002E4CCA /* DonateViewController.swift */,
-				1D825602146B258A007CAE78 /* EventMonitorView.h */,
-				1D825603146B258A007CAE78 /* EventMonitorView.m */,
+				A199DF80D39D5BF965013461 /* EventMonitorView.swift */,
 				A61F9DD22D0E04A40003FC13 /* ExpandingTextField.swift */,
 				A63B924C2F05CC2100591B9E /* ExpressionBindableView.swift */,
 				A63B92472F05C75200591B9E /* ExpressionBindingIconView.swift */,
@@ -15935,7 +15931,6 @@
 				A69C93402121140100531438 /* iTermStatusBarLargeComposerViewController.h in Headers */,
 				1D6ED91919AEA20D005A7799 /* PointerController.h in Headers */,
 				A635F1EA2507621A008C3038 /* iTermSnippetsEditingViewController.h in Headers */,
-				1D6ED91A19AEA20D005A7799 /* EventMonitorView.h in Headers */,
 				1D6ED91B19AEA20D005A7799 /* HighlightTrigger.h in Headers */,
 				1D6ED91C19AEA20D005A7799 /* VT100Output.h in Headers */,
 				1D6ED91D19AEA20D005A7799 /* ContextMenuActionPrefsController.h in Headers */,
@@ -16227,7 +16222,6 @@
 				A68A30F6186D150B007F550F /* NSObject+iTerm.h in Headers */,
 				1D825600146881EC007CAE78 /* PointerController.h in Headers */,
 				1D2C65491AE9A2C900142CF5 /* iTermTemporaryDoubleBufferedGridController.h in Headers */,
-				1D825604146B258A007CAE78 /* EventMonitorView.h in Headers */,
 				1D3BBD6B14759D6C00FAB389 /* HighlightTrigger.h in Headers */,
 				A6A13AAC18C3347200B241ED /* VT100Output.h in Headers */,
 				1D21EE3B147711300066E04A /* ContextMenuActionPrefsController.h in Headers */,
@@ -19934,7 +19928,7 @@
 				A664334E2DE938AD0099F722 /* ResponsesAPIRequest.swift in Sources */,
 				A6069F002DF0224800EE6CC7 /* SSHFilePanelSidebar.swift in Sources */,
 				A621F0FE26F27EA4001DD3A6 /* LineBlock.mm in Sources */,
-				A6A4866420B676CA00493302 /* EventMonitorView.m in Sources */,
+				D2CE864FE1214BCFFDCD6514 /* EventMonitorView.swift in Sources */,
 				A634479F2A1D381C00805478 /* TransferrableFileMenuItemViewController.m in Sources */,
 				535EA51220D82A9C00FC81E0 /* PTYSplitView.m in Sources */,
 				A6069EF82DF0142400EE6CC7 /* SSHFilePanel.swift in Sources */,

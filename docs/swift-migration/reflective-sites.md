@@ -793,7 +793,7 @@ Grouped by mechanism, then by file. Each bullet is one database row (file and cu
 
 - `sources/MousePointer/ThreeFingerTapGestureRecognizer.m:78` in `-[ThreeFingerTapGestureRecognizer touchesEndedWithEvent:]`: `performSelector:withObject:` on `selector_`
 
-  **CLOSED.** `selector_` from `initWithTarget:selector:`; callers pass `@selector(threeFingerTap:)` (EventMonitorView.m in -[EventMonitorView awakeFromNib], PTYTextView.m in -[PTYTextView initWithFrame:]) and, from Swift, `#selector(threeFingerTap(_:))` (iTermBrowserWebView.swift in iTermBrowserWebView.init(frame:configuration:pointerController:), `ThreeFingerTapGestureRecognizer(target:selector:)`).
+  **CLOSED.** `selector_` from `initWithTarget:selector:`; callers pass `@selector(threeFingerTap:)` (PTYTextView.m in -[PTYTextView initWithFrame:]) and, from Swift, `#selector(threeFingerTap(_:))` (iTermBrowserWebView.swift in iTermBrowserWebView.init(frame:configuration:pointerController:) and EventMonitorView.swift in EventMonitorView.awakeFromNib(), `ThreeFingerTapGestureRecognizer(target:selector:)`).
 
   Names: `threeFingerTap:`.
 
