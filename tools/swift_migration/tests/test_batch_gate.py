@@ -934,5 +934,140 @@ class BatchGateTest(unittest.TestCase):
         p = self.tool('cleanup', expect=3)
         self.assertIn('Baz', p.stderr)
 
+    def test_passed_accepts_lane_number_name_and_lanes_dir(self):
+        self.collect('Foo', self.make_unit('Foo', bridge=('remove', BRIDGE_LINES[4])))
+        self.collect('Baz', self.make_unit('Baz', bridge=('remove', BRIDGE_LINES[14])))
+        # Assemble only Foo so self.root's index (Foo + Baz) does not match the assembly tree.
+        self.tool('assemble', 'Foo')
+        patch = os.path.join(self.root, 'tmp', 'batch', 'batch.patch')
+        asm_path = os.path.join(self.root, 'tmp', 'batch', 'assembly.json')
+
+        def clear_passed():
+            with open(asm_path) as f:
+                asm = json.load(f)
+            asm['passed'] = None
+            with open(asm_path, 'w') as f:
+                json.dump(asm, f)
+            return asm['trees'][-1]
+
+        # Default lanes directory beside the checkout (<repo>.lanes/lane-7).
+        default_lanes = os.path.realpath(self.root) + '.lanes'
+        lane7 = os.path.join(default_lanes, 'lane-7')
+        os.makedirs(default_lanes, exist_ok=True)
+        git(self.root, 'worktree', 'add', '-q', '--detach', lane7, 'HEAD')
+        git(lane7, 'apply', '--index', patch)
+
+        # Even if directories named "7" and "07" exist in cwd, --lane 7 / 07 / lane-7 / lane-07
+        # resolve <repo>.lanes/lane-7; resolving by number also works outside self.root with --root.
+        os.makedirs(os.path.join(self.root, '7'), exist_ok=True)
+        os.makedirs(os.path.join(self.root, '07'), exist_ok=True)
+        for args in (
+            ['passed', '--lane', '7'],
+            ['passed', '--lane', '07'],
+            ['passed', '--lane', 'lane-7'],
+            ['passed', '--lane', 'lane-07'],
+        ):
+            expected_tree = clear_passed()
+            self.tool(*args)
+            with open(asm_path) as f:
+                self.assertEqual(json.load(f)['passed'], expected_tree, args)
+        expected_tree = clear_passed()
+        run(self.tmp, sys.executable, TOOL, '--root', self.root, '--swap-tool', SWAP, 'passed', '--lane', '7')
+        with open(asm_path) as f:
+            self.assertEqual(json.load(f)['passed'], expected_tree)
+
+        # Custom --lanes-dir resolves lane numbers and lane-N names under that directory,
+        # while still allowing an explicit directory path (including a relative ./0 path).
+        custom_lanes = os.path.join(self.tmp, 'custom-lanes')
+        lane3 = os.path.join(custom_lanes, 'lane-3')
+        os.makedirs(custom_lanes, exist_ok=True)
+        git(self.root, 'worktree', 'add', '-q', '--detach', lane3, 'HEAD')
+        git(lane3, 'apply', '--index', patch)
+        rel_zero_gate = os.path.join(self.tmp, '0')
+        git(self.root, 'worktree', 'add', '-q', '--detach', rel_zero_gate, 'HEAD')
+        git(rel_zero_gate, 'apply', '--index', patch)
+        trailing_space_gate = os.path.join(self.tmp, 'gate ')
+        git(self.root, 'worktree', 'add', '-q', '--detach', trailing_space_gate, 'HEAD')
+        git(trailing_space_gate, 'apply', '--index', patch)
+        explicit_cases = [
+            ['passed', '--lane', '3', '--lanes-dir', custom_lanes],
+            ['passed', '--lane', 'lane-3', '--lanes-dir', custom_lanes],
+            ['passed', '--lane', self.gate(), '--lanes-dir', custom_lanes],
+            ['passed', '--lane', trailing_space_gate],
+        ]
+        alt_case_lane = os.path.join(default_lanes, 'LANE-7')
+        if os.path.isdir(alt_case_lane) and os.path.samefile(lane7, alt_case_lane):
+            explicit_cases.append(['passed', '--lane', alt_case_lane])
+        for args in explicit_cases:
+            expected_tree = clear_passed()
+            self.tool(*args)
+            with open(asm_path) as f:
+                self.assertEqual(json.load(f)['passed'], expected_tree, args)
+        expected_tree = clear_passed()
+        run(self.tmp, sys.executable, TOOL, '--root', self.root, '--swap-tool', SWAP, 'passed', '--lane', './0')
+        with open(asm_path) as f:
+            self.assertEqual(json.load(f)['passed'], expected_tree)
+
+        # Assembly recorded as passed can now land cleanly while Baz stays staged.
+        self.tool('land', *self.messages('Foo'))
+        self.assertEqual(self.state_of('Foo'), 'landed')
+        self.assertEqual(self.state_of('Baz'), 'staged')
+
+    def test_passed_refuses_missing_or_invalid_lane_without_traceback(self):
+        self.collect('Foo', self.make_unit('Foo', bridge=('remove', BRIDGE_LINES[4])))
+        self.tool('assemble', 'Foo')
+        default_lanes = os.path.realpath(self.root) + '.lanes'
+        # Directories named "8", "0", and "lane-0" in cwd must not bypass lane-number rules.
+        for shadow in ('8', '0', 'lane-0'):
+            os.makedirs(os.path.join(self.root, shadow), exist_ok=True)
+        regular_file = os.path.join(self.tmp, 'not-a-dir')
+        self.write(regular_file, 'x\n')
+        custom_lanes = os.path.realpath(os.path.join(self.tmp, 'empty-lanes'))
+        os.makedirs(custom_lanes, exist_ok=True)
+        non_git_dir = os.path.join(self.tmp, 'not-a-repo')
+        os.makedirs(non_git_dir, exist_ok=True)
+        # An empty lane-3 inside a staged gate checkout's ignored tmp/lanes must not walk up to the gate.
+        gate = self.gate()
+        nested_lanes = os.path.join(gate, 'tmp', 'lanes')
+        nested_empty_lane = os.path.join(nested_lanes, 'lane-3')
+        os.makedirs(nested_empty_lane, exist_ok=True)
+
+        cases = [
+            (['passed', '--lane', '99'], 'no lane directory ' + os.path.join(default_lanes, 'lane-99')),
+            (['passed', '--lane', '8'], 'no lane directory ' + os.path.join(default_lanes, 'lane-8')),
+            (['passed', '--lane', 'lane-99'], 'no lane directory ' + os.path.join(default_lanes, 'lane-99')),
+            (['passed', '--lane', '9' * 5000], 'no lane directory '),
+            (['passed', '--lane', '3', '--lanes-dir', custom_lanes],
+             'no lane directory ' + os.path.join(custom_lanes, 'lane-3')),
+            (['passed', '--lane', os.path.join(self.tmp, 'missing-gate')],
+             'no lane directory ' + os.path.abspath(os.path.join(self.tmp, 'missing-gate'))),
+            (['passed', '--lane', regular_file], 'no lane directory ' + os.path.abspath(regular_file)),
+            (['passed', '--lane', '0'], 'invalid lane 0'),
+            (['passed', '--lane', 'lane-0'], 'invalid lane lane-0'),
+            (['passed', '--lane', ''], '--lane must not be empty'),
+            (['passed', '--lane', '7', '--lanes-dir', ''], '--lanes-dir must not be empty'),
+            (['passed', '--lane', non_git_dir], 'is not a git working tree:'),
+            (['passed', '--lane', '3', '--lanes-dir', nested_lanes], 'is not a git working tree root'),
+            (['passed', '--lane', os.path.join(gate, 'Things')], 'is not a git working tree root'),
+        ]
+        if os.geteuid() != 0:
+            unreadable = os.path.join(self.tmp, 'no-access')
+            os.makedirs(unreadable, exist_ok=True)
+            os.chmod(unreadable, 0)
+            self.addCleanup(os.chmod, unreadable, 0o755)
+            cases.append((['passed', '--lane', unreadable], 'cannot access lane directory'))
+
+        for args, expected in cases:
+            p = self.tool(*args, expect=2)
+            self.assertNotIn('Traceback', p.stderr, args)
+            self.assertNotIn('ValueError', p.stderr, args)
+            self.assertNotIn('FileNotFoundError', p.stderr, args)
+            self.assertNotIn('NotADirectoryError', p.stderr, args)
+            self.assertNotIn('PermissionError', p.stderr, args)
+            self.assertIn(expected, p.stderr, args)
+
+        with open(os.path.join(self.root, 'tmp', 'batch', 'assembly.json')) as f:
+            self.assertIsNone(json.load(f)['passed'])
+
 if __name__ == '__main__':
     unittest.main()
