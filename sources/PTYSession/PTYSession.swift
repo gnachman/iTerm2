@@ -54,6 +54,9 @@ class PTYSessionSwiftState: NSObject {
     let cloneStateRegistry = CloneStateRegistry()
     // What the job's session server was last asked to keep for Clone Session.
     var savedCloneState = ""
+    // OSC 7577 (Program Resume Protocol): this session's token and the program it can resume
+    // after a restart. See ProgramResume.swift.
+    let programResumeState = ProgramResumeState()
 
     // The iTermWorkgroupInstance owns the peer port (held
     // strongly by it and by the workgroup controller's dict).
