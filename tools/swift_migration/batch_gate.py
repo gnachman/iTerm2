@@ -674,6 +674,8 @@ def check_swap(repo, patch, swaps):
 def cmd_save(repo, a):
     if a.path not in PATHS:
         raise Fail('--path must be one of %s' % ', '.join(PATHS), EXIT_USAGE)
+    if repo.unmerged():
+        raise Fail('your index has unmerged entries; nothing recorded', EXIT_REFUSED)
     rec = make_record(repo, a.unit, a.path, a.patch, a.swap, a.project_hunks, a.leave_out)
     reconcile(repo)
     try:
