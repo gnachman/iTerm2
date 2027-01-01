@@ -7,6 +7,9 @@
 
 #import <Foundation/Foundation.h>
 
+// The class iTermBroadcastInputHelper is written in Swift. This header declares what
+// Objective-C shares with it: the notification it posts, its modes and its delegate protocol.
+
 NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const iTermBroadcastDomainsDidChangeNotification;
@@ -30,39 +33,15 @@ typedef NS_ENUM(NSInteger, BroadcastMode) {
                                 includeExited:(BOOL)includeExited;
 - (NSArray<NSString *> *)broadcastInputHelperSessionsInAllTabs:(iTermBroadcastInputHelper *)helper
                                                  includeExited:(BOOL)includeExited;
-- (NSString *)broadcastInputHelperCurrentSession:(iTermBroadcastInputHelper *)helper;
+// nil when the window has no current session.
+- (nullable NSString *)broadcastInputHelperCurrentSession:(iTermBroadcastInputHelper *)helper;
 - (void)broadcastInputHelperDidUpdate:(iTermBroadcastInputHelper *)helper;
 - (BOOL)broadcastInputHelperCurrentTabIsBroadcasting:(iTermBroadcastInputHelper *)helper;
 - (BOOL)broadcastInputHelperAnyTabIsBroadcasting:(iTermBroadcastInputHelper *)helper;
 - (void)broadcastInputHelperSetNoTabBroadcasting:(iTermBroadcastInputHelper *)helper;
 - (void)broadcastInputHelper:(iTermBroadcastInputHelper *)helper setCurrentTabBroadcasting:(BOOL)broadcasting;
-- (NSWindow *)broadcastInputHelperWindowForWarnings:(iTermBroadcastInputHelper *)helper;
+- (nullable NSWindow *)broadcastInputHelperWindowForWarnings:(iTermBroadcastInputHelper *)helper;
 - (BOOL)broadcastInputHelper:(iTermBroadcastInputHelper *)helper tabWithSessionIsBroadcasting:(NSString *)sessionID;
-
-@end
-
-@interface iTermBroadcastInputHelper : NSObject
-
-@property (nonatomic, weak) id<iTermBroadcastInputHelperDelegate> delegate;
-
-// GUID of broadcast sources. If nonnil, typing into other sessions won't broadcast.
-// If nil, typing into any session broadcasts to others in its domain. This is a set because you
-// could have multiple domains.
-@property (nullable, nonatomic, copy) NSSet<NSString *> *sources;
-
-// How input should be broadcast (or not).
-@property (nonatomic) BroadcastMode broadcastMode;
-@property (nonatomic, copy) NSSet<NSSet<NSString *> *> *broadcastDomains;
-
-- (void)toggleSession:(NSString *)sessionID;
-
-// If sender is nil then assume it can broadcast. Otherwise this will return NO if sessionID has
-// a broadcast source that isn't sender.
-- (BOOL)shouldBroadcastToSessionWithID:(NSString *)sessionID
-                   fromSessionWithGUID:(NSString * _Nullable)sender;
-
-- (NSSet<NSString *> *)currentDomain;
-- (nullable NSSet<NSString *> *)domainContainingSession:(NSString *)session;
 
 @end
 
