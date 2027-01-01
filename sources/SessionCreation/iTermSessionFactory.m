@@ -12,7 +12,6 @@
 #import "iTerm2SharedARC-Swift.h"
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermController.h"
-#import "iTermInitialDirectory.h"
 #import "iTermProfilePreferences.h"
 #import "iTermScriptFunctionCall.h"
 #import "iTermVariableScope.h"

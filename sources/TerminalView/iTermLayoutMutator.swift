@@ -244,8 +244,8 @@ final class iTermLayoutMutator: NSObject, LayoutMutator {
 
         reference.asyncLastLocalWorkingDirectory { referencePWD in
             let oldPWD = referencePWD ?? ""
-            if let initialDirectory = iTermInitialDirectory(fromProfile: profile,
-                                                            objectType: .paneObject) {
+            if let initialDirectory = iTermInitialDirectory.initialDirectory(fromProfile: profile,
+                                                                             objectType: .paneObject) {
                 initialDirectory.evaluate(withOldPWD: oldPWD,
                                           scope: newSession.genericScope,
                                           substitutions: nil) { [initialDirectory] pwd in

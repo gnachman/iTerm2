@@ -17,8 +17,19 @@
 #import "TmuxController.h"
 #import "TmuxControllerRegistry.h"
 #import "TmuxGatewayTestFakes.h"
-#import "iTermInitialDirectory.h"
 #import "iTermVariableScope.h"
+
+// Declared here instead of importing a header, because this target cannot import the app's
+// generated Swift header, which declares iTermInitialDirectory.
+typedef NS_ENUM(NSUInteger, iTermInitialDirectoryMode) {
+    iTermInitialDirectoryModeHome,
+    iTermInitialDirectoryModeRecycle,
+    iTermInitialDirectoryModeCustom
+};
+
+@interface iTermInitialDirectory : NSObject
+@property (nonatomic) iTermInitialDirectoryMode mode;
+@end
 
 // Writes are normally enabled once tmux reports the session.
 @interface TmuxGateway (TmuxDetachedSetCurrentWindowTests)

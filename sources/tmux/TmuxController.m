@@ -11,8 +11,6 @@
 #import "iTermAdvancedSettingsModel.h"
 #import "iTermApplicationDelegate.h"
 #import "iTermController.h"
-#import "iTermInitialDirectory.h"
-#import "iTermInitialDirectory+Tmux.h"
 #import "iTermKeyMappings.h"
 #import "iTermKeystroke.h"
 #import "iTermLSOF.h"

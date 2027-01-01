@@ -9,7 +9,6 @@
 #import <XCTest/XCTest.h>
 
 #import "iTermExpressionParser.h"
-#import "iTermInitialDirectory+Tmux.h"
 #import "iTermTmuxOptionMonitor.h"
 #import "iTermVariableScope.h"
 #import "iTermVariableScope+Tab.h"
@@ -21,6 +20,22 @@
 #import "TmuxController.h"
 #import "TmuxControllerRegistry.h"
 #import "TmuxGatewayTestFakes.h"
+
+// Declared here instead of importing a header, because this target cannot import the app's
+// generated Swift header, which declares iTermInitialDirectory.
+typedef NS_ENUM(NSUInteger, iTermInitialDirectoryMode) {
+    iTermInitialDirectoryModeHome,
+    iTermInitialDirectoryModeRecycle,
+    iTermInitialDirectoryModeCustom
+};
+
+@interface iTermInitialDirectory : NSObject
+@property (nonatomic) iTermInitialDirectoryMode mode;
+@property (nonatomic, copy) NSString *customDirectoryFormat;
+- (void)tmuxNewWindowCommandRecyclingSupported:(BOOL)recyclingSupported
+                                         scope:(iTermVariableScope *)scope
+                                    completion:(void (^)(NSString *))completion;
+@end
 
 @interface TmuxQuotingTestsTab : PTYTab
 @property (nonatomic, strong) TmuxController *fakeController;

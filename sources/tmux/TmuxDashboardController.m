@@ -11,7 +11,6 @@
 #import "DebugLogging.h"
 #import "iTerm2SharedARC-Swift.h"
 #import "ITAddressBookMgr.h"
-#import "iTermInitialDirectory.h"
 #import "iTermNotificationCenter.h"
 #import "iTermPreferences.h"
 #import "iTermUserDefaults.h"
