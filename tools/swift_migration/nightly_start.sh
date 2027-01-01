@@ -163,8 +163,10 @@
 #      `lane_clone.py status` and runs `lane_clone.py release --stale`,
 #      which frees every lane whose holder (normally an earlier night's
 #      Claude Code process) is dead, saving the lane's uncollected work as
-#      patches under <clone>.lanes/saved/ and naming each in the log; a
-#      failure is logged loudly and does not stop the night;
+#      patches under <clone>.lanes/saved/ and naming each in the log, then
+#      `lane_clone.py prune`, which clears the scratch in tmp/ of every free
+#      lane released more than four hours ago and logs what it freed; a
+#      failure of either is logged loudly and does not stop the night;
 #   9. checks the agent definitions in the clone's .claude/agents/ (tracked
 #      in git; an interactive session finds them there by itself, so no
 #      --agents flag is passed): they must parse and pin Opus;
@@ -199,7 +201,10 @@
 #      tracked file is changed or staged (a unit or batch left behind), or
 #      when the deadline has passed; each case is logged with how to run them
 #      later. The runner's exit status and one line per check from its
-#      result file (<clone>/tmp/closing-checks/latest-result.txt) are logged.
+#      result file (<clone>/tmp/closing-checks/latest-result.txt) are logged;
+#      exit 28, the runner refusing to start on a disk below its free-space
+#      floor (closing_checks.py's header, "Disk space"), is logged as NOT
+#      RUN with the runner's last lines.
 #      Whatever they find, the exit status stays the session's (below): a
 #      failed check is read from the result and the ledger by the next
 #      session, and nothing about it stops the next night. To stop them,
@@ -1584,6 +1589,17 @@ if [ "$CHECK_RC" = 0 ]; then
         log "LANES: lane_clone.py release --stale exited $LANES_RC; a lane it could not release stays held, and the orchestrator sees it with status"
       fi
     fi
+    # Free lanes released more than SWIFT_MIGRATION_LANE_SCRATCH_HOURS ago
+    # lose their earlier holders' scratch, so that a lane no session
+    # acquires again does not keep it for ever.
+    if [ "$DRY_RUN" = 1 ]; then
+      log "lanes: a real run would run lane_clone.py prune here, clearing the tmp/ scratch of each free lane released more than SWIFT_MIGRATION_LANE_SCRATCH_HOURS (default 4) hours ago"
+    else
+      LANES_OUT=$(lane_tool prune 2>&1)
+      LANES_RC=$?
+      while IFS= read -r line; do [ -z "$line" ] || log "lanes: prune: $line"; done <<< "$LANES_OUT"
+      [ "$LANES_RC" = 0 ] || log "LANES: lane_clone.py prune exited $LANES_RC; the lanes' scratch was not cleared"
+    fi
   fi
 fi
 stop_if_signalled "while releasing stale lanes"
@@ -1950,6 +1966,7 @@ run_closing_checks() {
     3) log "closing checks: OWED: a check did not run or ended in error (see the result); the next run covers it" ;;
     2) log "closing checks: REFUSED or a usage error (exit 2); see $CLOSING_LOG" ;;
     75) log "closing checks: not run: another closing_checks.py run holds the clone" ;;
+    28) log "closing checks: NOT RUN: the disk is below the free-space floor (SWIFT_MIGRATION_MIN_FREE_GB); free space, then $later" ;;
     124) log "closing checks: STOPPED at the outer bound, 15 minutes past their deadline, by deadline_run.py" ;;
     *)
       if [ "$GOT_SIGNAL" = 1 ]; then
@@ -1958,7 +1975,7 @@ run_closing_checks() {
         log "closing checks: ended with exit status $rc; see $CLOSING_LOG"
       fi ;;
   esac
-  if [ "$rc" = 2 ] || [ "$rc" = 75 ]; then
+  if [ "$rc" = 2 ] || [ "$rc" = 75 ] || [ "$rc" = 28 ]; then
     tail -n 5 "$CLOSING_LOG" 2>/dev/null | grep -v 'API_KEY' | while IFS= read -r line; do
       log "closing checks: $line"
     done

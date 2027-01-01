@@ -217,6 +217,9 @@ class RunnerTestCase(unittest.TestCase):
         self.write('docs/swift-migration/claims.md', 'claims\n')
         self.docs = self.commit('Record the night')
         self.plan('refresh_status', 4)
+        # The free-space floor is off unless a test sets it, so that no test
+        # depends on how full the machine's disk is.
+        self.floor = '0'
 
     def write(self, path, text):
         full = os.path.join(self.root, path)
@@ -247,7 +250,8 @@ class RunnerTestCase(unittest.TestCase):
     def env(self, grace='2'):
         return dict(os.environ, SWIFT_MIGRATION_CLOSING_COMMANDS=self.commands, STUB_DIR=self.stubs,
                     SWIFT_MIGRATION_BUILD_QUEUE_LOCK=os.path.join(self.tmp, 'queue', 'build-queue.lock'),
-                    SWIFT_MIGRATION_BUILD_QUEUE_GRACE=grace, SWIFT_MIGRATION_CLOSING_POLL='0.2', **GIT_ENV)
+                    SWIFT_MIGRATION_BUILD_QUEUE_GRACE=grace, SWIFT_MIGRATION_CLOSING_POLL='0.2',
+                    SWIFT_MIGRATION_MIN_FREE_GB=self.floor, **GIT_ENV)
 
     def argv(self, *args):
         return [sys.executable, '-B', RUNNER, '--root', self.root, '--ledger', self.ledger] + list(args)
@@ -825,6 +829,50 @@ class SignalWindowTests(RunnerTestCase):
             for s, handler in saved.items():
                 signal.signal(s, handler)
         self.assertEqual(stopped, ['J1'])
+
+
+class DiskSpaceTests(RunnerTestCase):
+    """Old run folders are pruned before a run, and the runner does not
+    start below the free-space floor (decisions.md, 2027-01-01)."""
+
+    def test_refuses_to_start_below_the_floor(self):
+        self.floor = '1000000000'
+        status, out = self.run_runner()
+        self.assertEqual(status, 28, out)
+        self.assertIn('below the floor', out)
+        for name in CHECK_NAMES:
+            self.assertEqual(self.calls(name), [], name)
+        self.assertEqual(self.records(), [])
+        summary, data = self.result()
+        self.assertEqual(data['overall'], 'not started (low disk space)')
+        self.assertEqual(data['exit'], 28)
+        self.assertIn('below the floor', summary)
+
+    def test_old_run_folders_are_pruned_before_the_run(self):
+        base = os.path.join(self.root, 'tmp', 'closing-checks')
+        old = ['2026122%d-230000' % i for i in range(1, 6)]
+        for stamp in old:
+            os.makedirs(os.path.join(base, stamp))
+        runs = os.path.join(self.root, 'tmp', 'sanitizers', 'runs')
+        old_runs = ['combined-2026122%d-230000' % i for i in range(1, 6)]
+        for name in old_runs:
+            os.makedirs(os.path.join(runs, name))
+        with open(os.path.join(base, 'latest-result.txt'), 'w') as f:
+            f.write('earlier\n')
+        status, out = self.run_runner('--only', 'x86_64')
+        self.assertEqual(status, 0, out)
+        left = sorted(os.listdir(base))
+        new = [n for n in left if n not in old + ['latest-result.txt', 'runner.lock', 'Build-x86_64']]
+        self.assertEqual(len(new), 1, left)
+        self.assertEqual(sorted(set(left) - set(new) - {'runner.lock', 'Build-x86_64'}),
+                         sorted(old[2:] + ['latest-result.txt']))
+        self.assertEqual(sorted(os.listdir(runs)), old_runs[2:])
+
+    def test_a_check_that_found_the_disk_short_is_an_error_not_a_failure(self):
+        self.plan('combined', 28)
+        self.run_runner('--only', 'combined')
+        (rec,) = self.records('combined')
+        self.assertEqual(rec['verdict'], 'error')
 
 
 if __name__ == '__main__':

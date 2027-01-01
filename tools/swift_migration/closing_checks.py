@@ -145,11 +145,22 @@ would run and what would be skipped, runs nothing but refresh.sh --status,
 and writes nothing; on a checkout a real run would refuse it says so and
 plans anyway.
 
+Disk space. Before it starts, the runner prunes old run folders (the
+newest three earlier DIR/tmp/closing-checks/<time> folders are kept, and
+the sanitizer run folders as sanitizer_tests.sh prunes them; a folder
+whose run may still be going is kept; scratch_prune.py's header), then refuses to start when the volume holding DIR has less free
+space than SWIFT_MIGRATION_MIN_FREE_GB (gigabytes, default 50; 0 turns
+the check off): it writes the result with overall "not started (low disk
+space)", runs nothing and exits 28. A check whose command exits 28 (a
+suite that found the disk short itself) is recorded as error, never as a
+failure of the code.
+
 Exit status: 0 every selected check passed or was skipped as passed; 1 a
 check failed, stalled twice, or ended in error; 3 a check did not run (the
 deadline, no lint range, a refresh that did not pass); 2 usage error or a
-refused checkout; 75 another run holds this checkout; 128 plus the signal
-when interrupted.
+refused checkout; 28 not started, the disk being below the free-space
+floor; 75 another run holds this checkout; 128 plus the signal when
+interrupted.
 
 Testing. SWIFT_MIGRATION_CLOSING_COMMANDS names a JSON file that replaces
 the command table (keys as in default_commands below, plus
@@ -177,6 +188,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import closing_ledger as cl  # noqa: E402
+import scratch_prune  # noqa: E402
 
 BUILD_QUEUE = os.path.join(HERE, 'build_queue.py')
 COMMANDS_ENV = 'SWIFT_MIGRATION_CLOSING_COMMANDS'
@@ -190,6 +202,7 @@ OBJC_EXTENSIONS = ('.m', '.mm', '.c', '.cc', '.cpp')
 TEST_DIRECTORIES = ('ModernTests/', 'PerformanceTests/')
 SECRET_MARKERS = ('ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'API_KEY=')
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_NOT_RUN, EXIT_BUSY = 0, 1, 2, 3, 75
+EXIT_LOW_SPACE = scratch_prune.EXIT_LOW_SPACE
 MAX_REPORT_LINES = 60
 
 
@@ -702,7 +715,7 @@ class Runner:
                 if counts.get('tests_failed'):
                     reports += failing_tests(run_dir)
             verdict = 'pass' if status == 0 else 'stalled' if status == 124 else \
-                'error' if status in (2, 75) else 'fail'
+                'error' if status in (2, 75, EXIT_LOW_SPACE) else 'fail'
             if verdict != 'pass' and not reports:
                 reports = tail_lines(log, 15)
         elif check == 'x86_64':
@@ -1180,6 +1193,25 @@ def main(argv):
     except BlockingIOError:
         print('error: another closing_checks.py run holds %s' % lock_dir, file=sys.stderr)
         return EXIT_BUSY
+
+    # Old run folders go before this run makes its own, and the free space
+    # is judged after that (the header, "Disk space").
+    scratch_prune.report_pruned(os.path.join(runner.root, scratch_prune.CLOSING_CHECKS),
+                                scratch_prune.prune_closing_checks(runner.root))
+    scratch_prune.report_pruned(os.path.join(runner.root, scratch_prune.SANITIZER_RUNS),
+                                scratch_prune.prune_sanitizer_runs(runner.root))
+    try:
+        low = scratch_prune.low_space_message(runner.root)
+    except (ValueError, OSError) as e:
+        print('error: %s' % e, file=sys.stderr)
+        lock.close()
+        return EXIT_USAGE
+    if low:
+        print('error: refusing to start: %s' % low, file=sys.stderr)
+        runner.not_run.append({'check': 'closing checks', 'reason': 'not started: %s' % low})
+        runner.write_result('not started (low disk space)', EXIT_LOW_SPACE)
+        lock.close()
+        return EXIT_LOW_SPACE
 
     install_signal_handlers(runner)
     try:

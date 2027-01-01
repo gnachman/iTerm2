@@ -69,13 +69,19 @@ Commands:
   create [N...] [--count C]  make lanes (default: every lane not yet made)
   acquire [--purpose TEXT] [--full-suite] [--holder-pid PID]
           [--apply-staged PATHSPEC...] [--apply-patch FILE]
-                             claim a free lane, reset it to the repository's
-                             HEAD (keeping ignored build products), optionally
+                             claim a free lane, clear its scratch (below),
+                             reset it to the repository's HEAD (keeping
+                             ignored build products), optionally
                              apply the repository's staged changes for
                              PATHSPEC or a patch file, and print its path
   release N | --stale        free lane N (or every lane whose holder is dead),
                              saving uncollected work under saved/ as
                              described above and cleaning the lane
+  prune [--all]              clear the scratch in tmp/ of every free lane
+                             released at least the age limit ago (below),
+                             or with --all of every free lane, and print how
+                             much it freed; held and stale lanes are not
+                             touched
   status [--json]            every lane: state, holder, age, commit, clean,
                              dirty, or dirty (submodule <path>). Inspects
                              lanes without taking their index lock
@@ -90,6 +96,39 @@ Commands:
                              saving uncollected work first; prints the lane's
                              Xcode DerivedData folder, which is left for
                              removal by hand
+
+Scratch. A lane's tmp/ fills with the work of its holders: mutation
+records, sanitizer run folders with their result bundles, scratch copies,
+review folders (5 to 55 GB a lane after a few weeks, until the disk filled
+on 2026-12-31). release records when the lane was released (in
+state/lane-N.json; a lane whose state has no such time, written by an
+earlier version of this tool, or does not parse, or whose time is in the
+future, counts as released now, so its scratch is kept until its next
+release stamps it). acquire clears the lane's tmp/ before it hands the lane
+out, but only when the lane was released at least
+SWIFT_MIGRATION_LANE_SCRATCH_HOURS ago (default 4; 0 clears at every
+acquire; a value that is not a finite number of 0 or more is a usage
+error, exit 2), and among free lanes it hands out the one released
+longest ago (lanes not yet made, and ties, by number; the full-suite lane
+is still only for --full-suite). So a released lane's records (mutation
+records, test logs, a light-path dossier) stay readable for four hours,
+long enough for the reviewer of the unit that was just collected from it;
+a review that will take longer keeps the author's lane held, or collects
+the records first. Clearing keeps only what the next holder's tools rely
+on (LANE_TMP_KEEP below: the code database capture tmp/codedb, the
+nullability build tmp/sanitizers/nullability/Build, and
+tmp/swift_ast_lints/bin); the thread and combined builds a lane may hold
+are cleared, and are built cold if that lane ever needs them again. The
+full-suite lane's whole-suite run folders are scratch like any other
+lane's: the verdict a later session reads is in the closing checks'
+ledger. prune does the same for every free lane at once, with the same
+age limit (it lists the lanes it skipped as too recent), or with --all for
+every free lane whatever its age, for when space is short; it holds each
+lane's lock while it works. nightly_start.sh runs prune after release
+--stale, so a lane no session acquires again is cleared too. Neither ever
+follows a symbolic link, descends into another volume mounted inside the
+lane, touches a held or stale lane, saved/, or anything outside
+<lanes>/lane-N/tmp (scratch_prune.py's header).
 
 collect and release warn when the shared stash list grew, or a branch was
 created, moved or deleted, while the lane was held. A lane shares refs with
@@ -145,7 +184,8 @@ Guards are against accidents (two agents in one lane, a lane built from
 stale code, lost work, a clobbered project file), not against an agent that
 sets out to defeat them.
 
-Exit status: 0 success; 1 error; 2 usage; 3 no free lane; 4 refused (a held
+Exit status: 0 success; 1 error; 2 usage (including a bad
+SWIFT_MIGRATION_LANE_SCRATCH_HOURS); 3 no free lane; 4 refused (a held
 lane, or a collect that would not apply cleanly or touches what it must not).
 
 Every git command runs with hooks, fsmonitor, submodule recursion and rerere
@@ -156,6 +196,7 @@ and similar variables.
 import argparse
 import datetime
 import json
+import math
 import os
 import plistlib
 import shutil
@@ -163,6 +204,8 @@ import subprocess
 import sys
 import tempfile
 import time
+
+import scratch_prune
 
 DEFAULT_COUNT = 3
 CONF_NAME = 'lanes.json'
@@ -188,6 +231,18 @@ WRAPPERS = {'sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'env', 'time', 'timeout'
             'expect', 'make', 'xargs', 'nohup', 'nice', 'caffeinate', 'perl', 'ruby', 'tclsh',
             'login'}
 PROJECT_SUFFIX = '.xcodeproj/project.pbxproj'
+# What a lane's tmp/ keeps when it is cleared (at acquire, and by prune),
+# relative to tmp/: the code database capture that gate_lints.py's
+# type-aware lint reads, the nullability build that every holder's
+# `run_tests.expect -nullability`, mutation_run.py and gate_lints.py use
+# (about 4 GB, and a cold build of it takes many minutes), and the
+# type-aware lint's reader binary, which it otherwise rebuilds.
+LANE_TMP_KEEP = ('codedb', 'sanitizers/nullability/Build', 'swift_ast_lints/bin')
+# How long a released lane's scratch is kept, so that the records of the
+# unit just collected from it stay readable for its review.
+SCRATCH_HOURS_ENV = 'SWIFT_MIGRATION_LANE_SCRATCH_HOURS'
+DEFAULT_SCRATCH_HOURS = 4.0
+EXIT_USAGE = 2
 
 
 class Fail(Exception):
@@ -449,6 +504,50 @@ class Lanes(object):
         self.remove_former_submodules(n)
         sync_submodules(path, self.common, sha)
         write_json_atomically(self.state_path(n), {'base': sha})
+
+    def release_info(self, n):
+        """(when, description): when lane n counts as released, in seconds
+        since the epoch, and a few words saying so. A lane with no state
+        file counts as released long ago (0). A state file with no release
+        time (written by an earlier version of this tool, whose last write
+        may have been the acquire, hours before the release) or one that
+        does not parse counts as released now, so its scratch is kept until
+        the next release stamps it; so does a release time in the future
+        (the clock went back)."""
+        now = time.time()
+        if not os.path.exists(self.state_path(n)):
+            return 0.0, 'with no state recorded'
+        released = self.state(n).get('released')
+        if not isinstance(released, (int, float)) or isinstance(released, bool):
+            return now, 'with no release time recorded'
+        if released > now:
+            return now, 'with a release time in the future'
+        return float(released), '%s ago' % format_age(now - released)
+
+    def released_at(self, n):
+        return self.release_info(n)[0]
+
+    def scratch_is_old(self, n, hours):
+        return time.time() - self.released_at(n) >= hours * 3600
+
+    def clear_scratch(self, n):
+        """Removes what lane n's tmp/ holds from earlier holders, except
+        LANE_TMP_KEEP; returns the bytes given back. Never follows a
+        symbolic link, and never touches anything outside the lane's tmp/."""
+        lane = os.path.realpath(self.path(n))
+        tmp = os.path.join(lane, 'tmp')
+        errors = []
+        if os.path.islink(tmp) or (os.path.exists(tmp) and
+                                   os.path.realpath(tmp) != tmp):
+            say('lane %d: %s is a symbolic link or leads outside the lane; its scratch was left '
+                'alone' % (n, tmp))
+            return 0
+        freed = scratch_prune.clear_except(tmp, LANE_TMP_KEEP, errors)
+        for error in errors[:10]:
+            say('lane %d: could not clear scratch: %s' % (n, error))
+        if len(errors) > 10:
+            say('lane %d: ... and %d more' % (n, len(errors) - 10))
+        return freed
 
     # Shared refs. A lane shares refs/stash and refs/heads with the
     # repository, so a stash or a branch made in it lands there.
@@ -864,7 +963,28 @@ def cmd_create(lanes, args):
     return 0
 
 
+def scratch_hours():
+    """SWIFT_MIGRATION_LANE_SCRATCH_HOURS as a number; raises Fail (usage)
+    when it is not a finite number of 0 or more."""
+    text = os.environ.get(SCRATCH_HOURS_ENV, '').strip()
+    if not text:
+        return DEFAULT_SCRATCH_HOURS
+    try:
+        hours = float(text)
+    except ValueError:
+        hours = float('nan')
+    if not math.isfinite(hours) or hours < 0:
+        raise Fail('%s must be a finite number of hours, 0 or more, not %r' % (SCRATCH_HOURS_ENV, text),
+                   EXIT_USAGE)
+    return hours
+
+
+def format_hours(hours):
+    return ('%g' % hours)
+
+
 def cmd_acquire(lanes, args):
+    hours = scratch_hours()
     patch_file = None
     if args.apply_patch:
         try:
@@ -878,7 +998,10 @@ def cmd_acquire(lanes, args):
         candidates = [lanes.reserved or 1]
     else:
         candidates = [n for n in range(1, lanes.count + 1) if n != lanes.reserved]
-    candidates.sort(key=lambda n: (not lanes.exists(n), n))
+    # Among lanes already made, the one released longest ago first, so
+    # that a lane just released (whose records a review may still read)
+    # is the last to be reused.
+    candidates.sort(key=lambda n: (not lanes.exists(n), lanes.released_at(n) if lanes.exists(n) else 0, n))
     pid = args.holder_pid or default_holder_pid()
     info = process_info(pid)
     holder = {'pid': pid, 'pid_start': info[1] if info else None,
@@ -913,6 +1036,16 @@ def cmd_acquire(lanes, args):
                            'remove its changes by hand, then acquire again' % (e, chosen))
             lanes.report_saved(chosen, saved)
             may_reset = True
+            # Before the reset, so that the reset would restore anything
+            # tracked under tmp/ (nothing is today: tmp/ is ignored).
+            if lanes.scratch_is_old(chosen, hours):
+                freed = lanes.clear_scratch(chosen)
+                if freed:
+                    say('lane %d: cleared earlier holders\' scratch from tmp/, about %s'
+                        % (chosen, scratch_prune.format_bytes(freed)))
+            else:
+                say('lane %d: released %s, under %s hours; its tmp/ scratch is kept'
+                    % (chosen, lanes.release_info(chosen)[1], format_hours(hours)))
             lanes.reset(chosen, sha)
         lanes.write_state(chosen, refs=lanes.ref_snapshot())
         path = lanes.path(chosen)
@@ -943,6 +1076,7 @@ def release_one(lanes, n):
         lanes.report_saved(n, lanes.save_work(n, 'release'))
         if lanes.is_dirty(n):
             lanes.reset(n, lanes.base(n))
+        lanes.write_state(n, released=time.time())
     lanes.unlock(n)
     say('released lane %d' % n)
 
@@ -962,6 +1096,35 @@ def cmd_release(lanes, args):
     if lanes.holder(n) is None:
         say('lane %d was not held' % n)
     release_one(lanes, n)
+    return 0
+
+
+def cmd_prune(lanes, args):
+    """Clears the scratch of every free lane released at least the age
+    limit ago (every free lane with --all), as acquire does, holding each
+    lane's lock meanwhile; held and stale lanes are skipped."""
+    hours = scratch_hours()
+    total = 0
+    holder = {'pid': os.getpid(), 'purpose': 'prune', 'acquired': time.time()}
+    for n in range(1, lanes.count + 1):
+        if not lanes.exists(n):
+            continue
+        if not lanes.try_lock(n, holder):
+            h = lanes.holder(n) or {}
+            state = 'stale' if h and holder_is_dead(h) else 'held'
+            print('lane-%d: %s (pid %s), not pruned' % (n, state, h.get('pid')))
+            continue
+        try:
+            if not args.all and not lanes.scratch_is_old(n, hours):
+                print('lane-%d: released %s, under %s hours, not pruned (--all prunes it)'
+                      % (n, lanes.release_info(n)[1], format_hours(hours)))
+                continue
+            freed = lanes.clear_scratch(n)
+        finally:
+            lanes.unlock(n)
+        total += freed
+        print('lane-%d: freed about %s' % (n, scratch_prune.format_bytes(freed)))
+    print('freed about %s in all' % scratch_prune.format_bytes(total))
     return 0
 
 
@@ -1119,6 +1282,11 @@ def main(argv=None):
     p.add_argument('lane', nargs='?')
     p.add_argument('--stale', action='store_true', help='free every lane whose holder is dead')
     p.set_defaults(func=cmd_release)
+
+    p = sub.add_parser('prune', help='clear the scratch in tmp/ of every free lane released at least '
+                       'SWIFT_MIGRATION_LANE_SCRATCH_HOURS ago')
+    p.add_argument('--all', action='store_true', help='clear every free lane, however recently released')
+    p.set_defaults(func=cmd_prune)
 
     p = sub.add_parser('status', help='list lanes')
     p.add_argument('--json', action='store_true')

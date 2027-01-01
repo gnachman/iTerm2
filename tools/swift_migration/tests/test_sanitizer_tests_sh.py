@@ -63,6 +63,7 @@ COPIED = (
     "build_queue.py",
     "build_queue_take.sh",
     "built_tree.py",
+    "scratch_prune.py",
 )
 
 INTEGER_GROUP = "signed-integer-overflow,implicit-conversion,float-cast-overflow,integer-divide-by-zero,shift,bounds"
@@ -209,6 +210,9 @@ class ScriptTestCase(unittest.TestCase):
         self.queue_lock = os.path.join(self.tmp, "lanes", "build-queue.lock")
         env["SWIFT_MIGRATION_BUILD_QUEUE_LOCK"] = self.queue_lock
         env.pop("SWIFT_MIGRATION_BUILD_QUEUE_HELD", None)
+        # The free-space floor is off unless a test sets it, so that no test
+        # depends on how full the machine's disk is.
+        env["SWIFT_MIGRATION_MIN_FREE_GB"] = "0"
         return env
 
     @staticmethod
@@ -1120,6 +1124,37 @@ class RuntimeCheckTests(ScriptTestCase):
         status, out, _ = self.run_script("plain", "--build-only")
         self.assertEqual(status, 1, out)
         self.assertIn("links a sanitizer runtime: libclang_rt.ubsan_osx_dynamic.dylib", out)
+
+
+class ScratchTests(ScriptTestCase):
+    """Old run folders are pruned when a run starts, and a whole suite does
+    not start below the free-space floor (decisions.md, 2027-01-01)."""
+
+    def test_a_run_keeps_the_newest_three_earlier_runs_of_each_mode(self):
+        runs = os.path.join(self.root, "tmp", "sanitizers", "runs")
+        old = ["nullability-2026122%d-010000" % i for i in range(1, 6)]
+        other = ["thread-2026120%d-010000" % i for i in range(1, 6)]
+        for name in old + other:
+            os.makedirs(os.path.join(runs, name, "reports"))
+        status, out, _ = self.run_script("nullability", "ModernTests/ProbeTests")
+        self.assertEqual(status, 0, out)
+        left = sorted(os.listdir(runs))
+        new = [n for n in left if n not in old + other]
+        self.assertEqual(len(new), 1, left)
+        self.assertTrue(new[0].startswith("nullability-"), new)
+        self.assertEqual(left, sorted(old[2:] + other[2:] + new))
+
+    def test_a_whole_suite_below_the_floor_does_not_start(self):
+        status, out, calls = self.run_script("nullability", extra_env={"SWIFT_MIGRATION_MIN_FREE_GB": "1000000000"})
+        self.assertEqual(status, 28, out)
+        self.assertIn("below the floor", out)
+        self.assertEqual(calls, [])
+
+    def test_a_targeted_run_below_the_floor_still_runs(self):
+        status, out, calls = self.run_script("nullability", "ModernTests/ProbeTests",
+                                             extra_env={"SWIFT_MIGRATION_MIN_FREE_GB": "1000000000"})
+        self.assertEqual(status, 0, out)
+        self.assertTrue(calls)
 
 
 if __name__ == "__main__":

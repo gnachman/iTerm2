@@ -2784,6 +2784,15 @@ class ClosingChecksTest(NightlyBase):
         self.assertIn(os.path.join(self.repo, 'tmp', 'closing-checks', 'latest-result.txt'), proc.stdout)
         self.assertFalse(os.path.exists(self.lock_dir()))
 
+    def test_a_disk_below_the_floor_is_logged_as_not_run(self):
+        proc = self.run_night(STUB_CLOSING_EXIT='28')
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertEqual(len(self.calls()), 1)
+        self.assertIn('closing checks: NOT RUN: the disk is below the free-space floor', proc.stdout)
+        # The runner's own last lines, which say how much is free, are logged.
+        self.assertIn('closing checks: closing_checks stub: called with', proc.stdout)
+        self.assertFalse(os.path.exists(self.lock_dir()))
+
     def test_a_signal_stops_the_checks_and_the_lock_is_released(self):
         script = subprocess.Popen(['/bin/bash', SCRIPT], env=self.env(
             NIGHTLY_CLOSING_TOOL=self.closing_tool, STUB_CLOSING_HANG='1'), cwd=self.tmp,
@@ -2960,6 +2969,35 @@ class LanesTest(NightlyBase):
         self.assertNotIn('released lane', proc.stdout)
         self.assertTrue(os.path.isdir(os.path.join(self.lanes, 'locks', 'lane-1')))
         self.assertTrue(os.path.exists(os.path.join(lane, 'work.txt')))
+
+    def test_lanes_released_long_ago_are_pruned_before_the_session(self):
+        self.lane_tool('create', '--count', '3')
+        old = self.lane_tool('acquire', '--holder-pid', str(os.getpid())).stdout.strip()
+        recent = self.lane_tool('acquire', '--holder-pid', str(os.getpid())).stdout.strip()
+        self.lane_tool('release', '1')
+        self.lane_tool('release', '2')
+        state = os.path.join(self.lanes, 'state', 'lane-1.json')
+        with open(state) as fh:
+            data = json.load(fh)
+        data['released'] = time.time() - 5 * 3600
+        with open(state, 'w') as fh:
+            json.dump(data, fh)
+        for lane in (old, recent):
+            os.makedirs(os.path.join(lane, 'tmp'), exist_ok=True)
+            with open(os.path.join(lane, 'tmp', 'record.txt'), 'w') as fh:
+                fh.write('a record\n')
+        proc = self.run_script(['--dry-run'])
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn('a real run would run lane_clone.py prune', proc.stdout)
+        self.assertTrue(os.path.exists(os.path.join(old, 'tmp', 'record.txt')))
+        proc = self.run_script()
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn('lanes: prune: lane-1: freed about', proc.stdout)
+        self.assertIn('lanes: prune: lane-2: released', proc.stdout)
+        self.assertFalse(os.path.exists(os.path.join(old, 'tmp', 'record.txt')))
+        self.assertTrue(os.path.exists(os.path.join(recent, 'tmp', 'record.txt')))
+        log = proc.stdout
+        self.assertLess(log.index('lanes: prune:'), log.index('starting the session'))
 
     def test_no_lanes_made_yet_is_said_quietly(self):
         proc = self.run_script()

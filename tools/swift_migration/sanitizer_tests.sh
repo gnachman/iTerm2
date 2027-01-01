@@ -362,9 +362,20 @@
 #                                               one key=value per line.
 #   The summary reads reports/ and also test.log, where a report lands only
 #   if a runtime could not write its file; a report in both is counted once.
-#   Run directories accumulate, one per run; nothing deletes them. Clean up
-#   with `rm -rf tmp/sanitizers/runs` (the builds in tmp/sanitizers/<mode>
-#   are kept, so the next run is still incremental).
+#   Before each run makes its directory, older run directories are pruned
+#   (scratch_prune.py runs): the newest three of each mode are kept, and
+#   the rest are deleted, except one with no summary.txt (the file a run
+#   starts writing once its tests have finished) whose time is less than
+#   24 hours old, which may still be running (decisions.md,
+#   2027-01-01, after scratch filled the disk). The builds in
+#   tmp/sanitizers/<mode> are kept, so the next run is still incremental.
+#
+# Free space. A whole-suite run (no TEST names, or only the target, and
+# not --build-only) refuses to start, with status 28 and a message saying
+# how much is free, when the volume holding the checkout has less free
+# space than SWIFT_MIGRATION_MIN_FREE_GB (gigabytes, default 50; 0 turns
+# the check off), measured after the pruning above. A targeted run is not
+# checked.
 #
 # Not collected: helper processes that the test host starts through launchd
 # (XPC services such as pidinfo) do not inherit the test runner's
@@ -470,7 +481,8 @@
 # build_queue.py wait instead (orchestration.md section 3).
 #
 # Exit status: 124 when the stall watchdog stopped the run; 75 when
-# --no-wait found the whole-suite lock held; otherwise xcodebuild's, except 1 when xcodebuild succeeded but the run
+# --no-wait found the whole-suite lock held; 28 when a whole suite found
+# less free space than the floor (above) and did not start; otherwise xcodebuild's, except 1 when xcodebuild succeeded but the run
 # executed no tests (a misspelled TEST runs nothing and would look clean;
 # skipped tests count as executed), the summary could not be made, (thread
 # mode without --collect) a report is outside the baseline or cannot be
@@ -630,6 +642,22 @@ if [ -n "$WORKERS" ] && [ "$PARALLEL" = NO ]; then
 fi
 
 san_check_root_path || exit 2
+
+# Before a new run folder is made, the old ones are pruned: the newest
+# three of each mode are kept, and so is any run that may still be going
+# (scratch_prune.py's header). Pruning never stops the run.
+python3 -B "$SAN_HERE/scratch_prune.py" runs --root "$SAN_ROOT" || true
+# A whole suite writes gigabytes of result bundles, and a full disk stops
+# every job on the machine: below the free-space floor it does not start.
+if [ "$WHOLE_SUITE" = YES ] && [ "$DO_TEST" = YES ]; then
+    python3 -B "$SAN_HERE/scratch_prune.py" check-free --root "$SAN_ROOT"
+    FREE_STATUS=$?
+    if [ "$FREE_STATUS" = 28 ]; then
+        exit 28
+    elif [ "$FREE_STATUS" != 0 ]; then
+        echo "warning: the free-space check could not be made (status $FREE_STATUS); going on" >&2
+    fi
+fi
 
 BUILD_DIR="$SAN_ROOT/tmp/sanitizers/$MODE"
 RUN_DIR="$SAN_ROOT/tmp/sanitizers/runs/$MODE-$(date +%Y%m%d-%H%M%S)"

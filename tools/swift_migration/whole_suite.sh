@@ -72,7 +72,10 @@
 # prints it either way); 1 when the tests passed but the nullability
 # verdict failed, no test ran, or the summary could not be made; 124 when
 # the stall watchdog stopped the run; 75 when --no-wait found the lock
-# held; 2 for a usage error. Test
+# held; 28 when the volume holding the checkout had less free space than
+# SWIFT_MIGRATION_MIN_FREE_GB (default 50) after old run folders were
+# pruned, so the suite did not start (sanitizer_tests.sh's header, "Free
+# space"); 2 for a usage error. Test
 # names are refused (status 2): for a targeted run, use
 # `tools/run_tests.expect -nullability <tests>`.
 

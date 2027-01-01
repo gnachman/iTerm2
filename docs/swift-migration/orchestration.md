@@ -769,6 +769,27 @@ the manual.
 - Lanes live beside your checkout, in `<checkout>.lanes/`. The nightly
   clone's are in `<clone>.lanes/`, which the session is allowed to edit
   ([workflow.md §4](workflow.md)).
+- *Scratch and disk space* (decisions.md, 2027-01-01, after migration
+  scratch filled the disk). A released lane's records (mutation records,
+  test logs, a light-path dossier) stay for four hours
+  (`SWIFT_MIGRATION_LANE_SCRATCH_HOURS`), then go at the next `acquire`
+  of that lane or the next `lane_clone.py prune`, which keep the code
+  database capture, the nullability build and the lint's reader binary.
+  `acquire` hands out the free lane released longest ago, so a lane just
+  released is the last to be reused. A review that will take longer than
+  four hours keeps the author's lane held, or collects the records first.
+  `nightly_start.sh` runs `prune` after `release --stale`; when space is
+  short, `prune --all` clears every free lane whatever its age. Each
+  sanitizer run and each closing checks run deletes the older run folders
+  of its kind, keeping the newest three and any that may still be
+  running. A whole suite (`whole_suite.sh`, `sanitizer_tests.sh` with no
+  test names) and `closing_checks.py` refuse to start, with exit status
+  28, when the volume has less free space than
+  `SWIFT_MIGRATION_MIN_FREE_GB` (default 50): free space (`prune --all`
+  first) and run it again. `prune --all` holds each free lane's lock
+  while it clears it, so run it when no `acquire` is expected (an
+  `acquire` during it may make a new lane, or a full-suite `acquire` may
+  find its lane locked).
 
 **Checking on running agents** (the owner, 2026-12-11: “You should
 always check on running agents once an hour to make sure they are making

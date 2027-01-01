@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -795,6 +796,215 @@ class SubmodulesComeAndGoTests(LaneBase):
         self.assertIn('not reset', proc.stderr)
         self.assertTrue(os.path.isdir(os.path.join(lane, 'nested', '.git')))
 
+
+class ScratchTests(LaneBase):
+    """A lane's tmp/ is cleared of earlier holders' scratch when the lane is
+    handed out again at least four hours after its release, and by prune
+    for every free lane released that long ago, or every free lane with
+    --all (decisions.md, 2027-01-01: the owner's disk filled with lanes'
+    scratch)."""
+
+    KEPT = ['codedb/cdb-fragments/a.json', 'sanitizers/nullability/Build/product.o',
+            'swift_ast_lints/bin/swift_ast_facts']
+
+    def fill_scratch(self, lane):
+        tmp = os.path.join(lane, 'tmp')
+        for relative in self.KEPT + ['mutation-runs/20261231-010101/record.txt',
+                                     'sanitizers/runs/nullability-20261231-010101/test.log',
+                                     'sanitizers/combined/Build/product.o',
+                                     'swift_ast_lints/report.json', 'port-message.txt']:
+            write(os.path.join(tmp, relative), 'scratch\n')
+        return tmp
+
+    def files_under(self, top):
+        return sorted(os.path.relpath(os.path.join(d, f), top) for d, _, fs in os.walk(top) for f in fs)
+
+    def state_file(self, number):
+        return os.path.join(self.lanes, 'state', 'lane-%d.json' % number)
+
+    def set_released(self, number, hours_ago):
+        """Records lane number as released hours_ago hours ago."""
+        path = self.state_file(number)
+        state = json.loads(read(path))
+        state['released'] = time.time() - hours_ago * 3600
+        write(path, json.dumps(state))
+
+    def test_release_records_when_the_lane_was_released(self):
+        self.acquire()
+        before = time.time()
+        self.run_tool('release', '1')
+        released = json.loads(read(self.state_file(1)))['released']
+        self.assertGreaterEqual(released, before - 1)
+        self.assertLessEqual(released, time.time() + 1)
+        self.run_tool('acquire', '--holder-pid', str(self.dead_pid()))
+        before = time.time()
+        self.run_tool('release', '--stale')
+        self.assertGreaterEqual(json.loads(read(self.state_file(1)))['released'], before - 1)
+
+    def test_acquire_keeps_a_recently_released_lanes_scratch(self):
+        lane = self.acquire()
+        tmp = self.fill_scratch(lane)
+        self.run_tool('release', '1')
+        self.set_released(1, 3.9)
+        proc = self.run_tool('acquire', '--holder-pid', str(os.getpid()))
+        self.assertEqual(proc.stdout.strip(), lane)
+        self.assertIn('port-message.txt', os.listdir(tmp))
+        self.assertIn('its tmp/ scratch is kept', proc.stderr)
+
+    def test_acquire_clears_an_old_release_but_keeps_what_tools_need(self):
+        lane = self.acquire()
+        tmp = self.fill_scratch(lane)
+        write(os.path.join(lane, 'Build', 'product.o'), 'object\n')
+        self.run_tool('release', '1')
+        self.set_released(1, 4.1)
+        proc = self.run_tool('acquire', '--holder-pid', str(os.getpid()))
+        self.assertEqual(proc.stdout.strip(), lane)
+        self.assertEqual(self.files_under(tmp), self.KEPT)
+        self.assertEqual(read(os.path.join(lane, 'Build', 'product.o')), 'object\n')
+        self.assertIn('cleared earlier holders\' scratch', proc.stderr)
+
+    def test_the_age_limit_is_a_setting_and_zero_always_clears(self):
+        lane = self.acquire()
+        tmp = self.fill_scratch(lane)
+        self.run_tool('release', '1')
+        self.run_tool('acquire', '--holder-pid', str(os.getpid()),
+                      env={'SWIFT_MIGRATION_LANE_SCRATCH_HOURS': '0'})
+        self.assertEqual(self.files_under(tmp), self.KEPT)
+
+    def test_a_bad_age_limit_is_a_usage_error(self):
+        self.run_tool('create', '1')
+        for value in ('soon', 'inf', 'nan', '-1'):
+            for command in ('acquire', 'prune'):
+                proc = self.run_tool(command, expect=2, env={'SWIFT_MIGRATION_LANE_SCRATCH_HOURS': value})
+                self.assertIn('SWIFT_MIGRATION_LANE_SCRATCH_HOURS', proc.stderr)
+        self.assertEqual(self.lane_entry(1)['state'], 'free')
+
+    def test_state_without_a_release_time_or_unreadable_counts_as_released_now(self):
+        lane = self.acquire()
+        tmp = self.fill_scratch(lane)
+        self.run_tool('release', '1')
+        # State written by the earlier tool, whose last write was the
+        # acquire hours ago: the lane counts as released now.
+        state = json.loads(read(self.state_file(1)))
+        del state['released']
+        write(self.state_file(1), json.dumps(state))
+        old = time.time() - 6 * 3600
+        os.utime(self.state_file(1), (old, old))
+        proc = self.run_tool('acquire', '--holder-pid', str(os.getpid()))
+        self.assertIn('port-message.txt', os.listdir(tmp))
+        self.assertIn('with no release time recorded', proc.stderr)
+        # The next release stamps it.
+        self.run_tool('release', '1')
+        self.assertIn('released', json.loads(read(self.state_file(1))))
+        # A state file that does not parse is kept the same way.
+        write(self.state_file(1), '{not json')
+        self.acquire()
+        self.assertIn('port-message.txt', os.listdir(tmp))
+
+    def test_a_release_time_in_the_future_counts_as_released_now(self):
+        lane = self.acquire()
+        tmp = self.fill_scratch(lane)
+        self.run_tool('release', '1')
+        self.set_released(1, -24)
+        proc = self.run_tool('prune')
+        self.assertIn('lane-1: released with a release time in the future', proc.stdout)
+        proc = self.run_tool('acquire', '--holder-pid', str(os.getpid()))
+        self.assertIn('port-message.txt', os.listdir(tmp))
+        self.assertIn('with a release time in the future', proc.stderr)
+
+    def test_held_six_hours_released_now_is_kept(self):
+        # The age counts from the release, not from the acquire: a lane held
+        # for six hours, whose state was last written when it was acquired,
+        # keeps its scratch when it is handed out again just after release.
+        lane = self.acquire()
+        tmp = self.fill_scratch(lane)
+        old = time.time() - 6 * 3600
+        os.utime(self.state_file(1), (old, old))
+        holder = json.loads(read(self.holder_file(1)))
+        holder['acquired'] = old
+        write(self.holder_file(1), json.dumps(holder))
+        self.run_tool('release', '1')
+        self.assertEqual(self.acquire(), lane)
+        self.assertIn('port-message.txt', os.listdir(tmp))
+
+    def test_acquire_prefers_the_lane_released_longest_ago(self):
+        self.run_tool('create', '--count', '4')
+        self.run_tool('create')
+        self.set_released(1, 1)
+        self.set_released(2, 10)
+        self.set_released(3, 5)
+        self.assertEqual(self.acquire(), os.path.join(self.lanes, 'lane-2'))
+        self.assertEqual(self.acquire(), os.path.join(self.lanes, 'lane-3'))
+        self.assertEqual(self.acquire(), os.path.join(self.lanes, 'lane-1'))
+        # The full-suite lane is still only for --full-suite.
+        self.acquire(expect=3)
+        self.assertEqual(self.acquire('--full-suite'), os.path.join(self.lanes, 'lane-4'))
+
+    def test_a_lane_not_yet_made_comes_after_every_made_one(self):
+        self.run_tool('create', '2')
+        self.set_released(2, 0)
+        self.assertEqual(self.acquire(), os.path.join(self.lanes, 'lane-2'))
+        self.assertEqual(self.acquire(), os.path.join(self.lanes, 'lane-1'))
+
+    def test_prune_skips_recent_releases_unless_all(self):
+        old = self.acquire()
+        recent = self.acquire()
+        self.run_tool('release', '1')
+        self.run_tool('release', '2')
+        self.set_released(1, 5)
+        old_tmp, recent_tmp = self.fill_scratch(old), self.fill_scratch(recent)
+        proc = self.run_tool('prune')
+        self.assertEqual(self.files_under(old_tmp), self.KEPT)
+        self.assertIn('port-message.txt', os.listdir(recent_tmp))
+        self.assertIn('lane-2: released', proc.stdout)
+        self.assertIn('not pruned (--all prunes it)', proc.stdout)
+        proc = self.run_tool('prune', '--all')
+        self.assertEqual(self.files_under(recent_tmp), self.KEPT)
+        self.assertIn('lane-2: freed about', proc.stdout)
+
+    def test_prune_clears_free_lanes_and_never_a_held_one(self):
+        held = self.acquire()
+        free = self.acquire()
+        self.run_tool('release', '2')
+        held_tmp, free_tmp = self.fill_scratch(held), self.fill_scratch(free)
+        held_before = self.files_under(held_tmp)
+        saved_before = self.saved_files()
+        proc = self.run_tool('prune', '--all')
+        self.assertEqual(self.files_under(held_tmp), held_before)
+        self.assertEqual(self.files_under(free_tmp), self.KEPT)
+        self.assertIn('lane-1: held', proc.stdout)
+        self.assertIn('lane-2: freed about', proc.stdout)
+        self.assertIn('in all', proc.stdout.splitlines()[-1])
+        self.assertEqual(self.saved_files(), saved_before)
+        # prune held lane 2 only while it worked.
+        self.assertEqual(self.lane_entry(2)['state'], 'free')
+        self.assertEqual(self.lane_entry(1)['state'], 'held')
+
+    def test_prune_skips_a_stale_lane(self):
+        lane = self.run_tool('acquire', '--holder-pid', str(self.dead_pid())).stdout.strip()
+        tmp = self.fill_scratch(lane)
+        before = self.files_under(tmp)
+        proc = self.run_tool('prune', '--all')
+        self.assertIn('lane-1: stale', proc.stdout)
+        self.assertEqual(self.files_under(tmp), before)
+
+    def test_prune_does_not_follow_links_out_of_the_lane(self):
+        lane = self.acquire()
+        self.run_tool('release', '1')
+        outside = os.path.join(self.tmp, 'outside')
+        write(os.path.join(outside, 'precious.txt'), 'keep\n')
+        tmp = self.fill_scratch(lane)
+        os.symlink(outside, os.path.join(tmp, 'link'))
+        os.symlink(outside, os.path.join(tmp, 'sanitizers', 'runs', 'link'))
+        self.run_tool('prune', '--all')
+        self.assertEqual(os.listdir(outside), ['precious.txt'])
+        self.assertFalse(os.path.lexists(os.path.join(tmp, 'link')))
+        # A lane whose tmp/ is itself a link is left alone.
+        shutil.rmtree(tmp)
+        os.symlink(outside, tmp)
+        proc = self.run_tool('prune', '--all')
+        self.assertEqual(os.listdir(outside), ['precious.txt'])
+        self.assertIn('left alone', proc.stderr)
 
 if __name__ == '__main__':
     unittest.main()
