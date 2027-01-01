@@ -419,3 +419,10 @@ Bug Fixes:
   their tabs, windows or split panes in a
   scrambled order instead of the order in which
   the list shows them. Fixed.
+- In the Profiles window, Shift-double-clicking a
+  profile while several were selected opened each
+  selected profile once per selected profile (nine
+  windows for three profiles), and without Shift
+  the new tabs opened in a random order. Each
+  selected profile now opens once, in list order.
+  Fixed.

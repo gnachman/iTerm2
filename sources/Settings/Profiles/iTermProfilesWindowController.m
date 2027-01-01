@@ -454,19 +454,11 @@ typedef enum {
 }
 
 - (void)profileTableRowSelected:(id)profileTable {
-    NSSet *guids = [tableView_ selectedGuids];
-    for (NSString *guid in guids) {
-        PseudoTerminal* terminal = [[iTermController sharedInstance] currentTerminal];
-        Profile *profile = [[ProfileModel sharedInstance] bookmarkWithGuid:guid];
-        if ([[iTermApplication sharedApplication] it_modifierFlags] & NSEventModifierFlagShift) {
-            [self _openBookmarkInTab:NO firstInWindow:NO inPane:NO_PANE];
-        } else {
-            [iTermSessionLauncher launchBookmark:profile
-                                      inTerminal:terminal
-                              respectTabbingMode:NO
-                                      completion:nil];
-        }
-    }
+    // Open each selected profile once, from the top of the list down: in a
+    // new window of its own when Shift is held, otherwise in a new tab of
+    // the current window, as the New Window and New Tab buttons do.
+    const BOOL inNewWindows = ([[iTermApplication sharedApplication] it_modifierFlags] & NSEventModifierFlagShift) != 0;
+    [self _openBookmarkInTab:!inNewWindows firstInWindow:NO inPane:NO_PANE];
     if ([closeAfterOpeningBookmark_ state] == NSControlStateValueOn) {
         [[self window] close];
     }
