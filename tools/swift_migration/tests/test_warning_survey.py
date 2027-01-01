@@ -511,5 +511,160 @@ class SelectUnitsTests(unittest.TestCase):
         self.assertEqual(ws.select_units(self.UNITS, files=['Foo.m']), [])
 
 
+class RootOptionTests(unittest.TestCase):
+    """Running the tool against a repository outside its own checkout with --root."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.other = os.path.join(self.tmp, 'other-repo')
+        self.out = os.path.join(self.tmp, 'out')
+        os.makedirs(os.path.join(self.other, 'sources', 'Infrastructure'))
+        subprocess.run(['git', '-C', self.other, 'init', '-q'], check=True)
+
+    def run_main(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = ws.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def write_repo_file(self, rel, text):
+        full = os.path.join(self.other, rel)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, 'w', encoding='utf-8') as f:
+            f.write(text)
+        return full
+
+    def git_add(self, *rels):
+        subprocess.run(['git', '-C', self.other, 'add', '--'] + list(rels), check=True)
+
+    @needs_clang
+    def test_root_runs_survey_summary_and_file_for_another_checkout(self):
+        self.write_repo_file(
+            'sources/Infrastructure/' + ws.STRICT_HEADER_NAME,
+            '#pragma clang diagnostic error "-Wshorten-64-to-32"\n',
+        )
+        units = os.path.join(FIXTURES, 'units')
+        for name in ('shared.h', 'a.c', 'b.c'):
+            shutil.copyfile(os.path.join(units, name), os.path.join(self.other, 'sources', name))
+        self.write_repo_file('sources/Uncaptured.c', 'int uncaptured(void) { return 0; }\n')
+        self.git_add('sources/shared.h', 'sources/a.c', 'sources/b.c', 'sources/Uncaptured.c')
+
+        frags = os.path.join(self.other, 'tmp', 'codedb', 'cdb-fragments')
+        os.makedirs(frags)
+        for name in ('a.c', 'b.c'):
+            src = os.path.join(self.other, 'sources', name)
+            with open(os.path.join(frags, name + '.json'), 'w', encoding='utf-8') as f:
+                f.write(json.dumps({
+                    'directory': os.path.join(self.other, 'sources'),
+                    'file': src,
+                    'output': '/b/Variant-NoSanitizers/iTerm2SharedARC.build/Objects-normal/arm64/%s.o' % name,
+                    'arguments': ['clang', '-xc', src, '-o', '/nonexistent/%s.o' % name,
+                                  '--target=arm64-apple-macos13.0', '-Wall', '-Werror', '-c'],
+                }) + ',\n')
+
+        # Without --root, fragments for another checkout are skipped as outside the repository.
+        code, out, err = self.run_main(['--out', self.out, 'run', '--mode', 'strict', '--jobs', '1',
+                                        '--fragments', frags])
+        self.assertEqual(code, 2, out + err)
+        self.assertIn('no units to check', err)
+
+        # With --root, the default --fragments resolves under --root, strict flags come from --root's
+        # header, and diagnostics relativize against --root.
+        code, out, err = self.run_main(['--root', self.other, '--out', self.out,
+                                        'run', '--arch', 'arm64', '--mode', 'strict', '--jobs', '1'])
+        self.assertEqual(code, 0, out + err)
+        strict_dir = os.path.join(self.out, 'arm64', 'strict')
+        with open(os.path.join(strict_dir, 'run.json'), encoding='utf-8') as f:
+            run_meta = json.load(f)
+        self.assertEqual(run_meta['strict_flags'], ['-Wshorten-64-to-32'])
+        records, diags = ws.read_results(strict_dir)
+        self.assertEqual(sorted(r['file'] for r in records), ['sources/a.c', 'sources/b.c'])
+        keys = sorted((k[0], k[1], k[3], v[2]) for k, v in diags.items())
+        self.assertEqual(keys, [('sources/a.c', 2, '-Wshorten-64-to-32', 1),
+                                ('sources/shared.h', 1, '-Wshorten-64-to-32', 2)])
+
+        # summary uses --root for not_surveyed and covered_files.
+        code, out, err = self.run_main(['--root', self.other, '--out', self.out,
+                                        'summary', '--arch', 'arm64', '--mode', 'strict', '--json'])
+        self.assertEqual(code, 0, err)
+        summary = json.loads(out)
+        self.assertEqual(summary['by_category'], {'in scope': 2})
+        not_captured = summary['not_surveyed']['groups'].get(
+            'no captured command (added since the capture, or not compiled)', [])
+        self.assertEqual(not_captured, ['sources/Uncaptured.c'])
+
+        # file resolves both repository-relative and absolute paths under --root.
+        for target in ('sources/a.c', os.path.join(self.other, 'sources', 'a.c')):
+            code, out, err = self.run_main(['--root', self.other, '--out', self.out,
+                                            'file', target, '--json'])
+            self.assertEqual(code, 0, err)
+            report = json.loads(out)
+            self.assertEqual(report['file'], 'sources/a.c')
+            self.assertEqual([e['flag'] for e in report['strict']], ['-Wshorten-64-to-32'])
+
+    def test_root_flags_adopters_shim_check_and_file_metadata(self):
+        # Missing --root fails closed (exit 2) instead of silently reporting 0 hits.
+        missing = os.path.join(self.tmp, 'missing-checkout')
+        for cmd in ('adopters', 'shim-check'):
+            code, out, err = self.run_main(['--root', missing, cmd])
+            self.assertEqual(code, 2, out + err)
+            self.assertIn('warning_survey:', err)
+
+        # Valid empty git checkout with no matches succeeds (git grep exit 1).
+        code, out, err = self.run_main(['--root', self.other, 'adopters'])
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('0 files import ' + ws.STRICT_HEADER_NAME, out)
+        code, out, err = self.run_main(['--root', self.other, 'shim-check'])
+        self.assertEqual(code, 0, out + err)
+        self.assertIn('Swift files with #if arch(...): 0', out)
+
+        self.write_repo_file(
+            'sources/Infrastructure/' + ws.STRICT_HEADER_NAME,
+            '#pragma clang diagnostic error "-Wshadow"\n',
+        )
+        self.write_repo_file(
+            'sources/Sample.m',
+            '#import "iTermStrictWarnings.h"\n'
+            '#import "Late.h"\n'
+            '@implementation SampleClass\n'
+            '- (void)f {}\n'
+            '@end\n',
+        )
+        self.git_add('sources/Infrastructure/' + ws.STRICT_HEADER_NAME, 'sources/Sample.m')
+
+        code, out, err = self.run_main(['--root', self.other, 'flags'])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(out.splitlines(), ['-Wshadow'])
+
+        code, out, err = self.run_main(['--root', self.other, 'adopters'])
+        self.assertEqual(code, 1, out + err)
+        self.assertIn('sources/Sample.m: line 2 imports Late.h after iTermStrictWarnings.h', out)
+
+        swift_header = 'Build/Intermediates.noindex/Variant-NoSanitizers/iTerm2SharedARC-Swift.h'
+        self.write_repo_file(swift_header, ws.ARM64_GUARD + '\n#endif\n')
+        code, out, err = self.run_main(['--root', self.other, 'shim-check'])
+        self.assertEqual(code, 0, err)
+        self.assertIn('replace with a widened copy: 1', out)
+        self.assertIn('  ' + swift_header, out)
+
+        # Staging a Swift file with #if arch(...) under sources/ triggers exit 1 in --root.
+        self.write_repo_file('sources/Probe.swift', '#if arch(arm64)\nlet x = 1\n#endif\n')
+        self.git_add('sources/Probe.swift')
+        code, out, err = self.run_main(['--root', self.other, 'shim-check'])
+        self.assertEqual(code, 1, out + err)
+        self.assertIn('Swift files with #if arch(...): 1', out)
+        self.assertIn('  sources/Probe.swift:1:#if arch(arm64)', out)
+
+        write_unit(os.path.join(self.out, 'arm64', 'strict'), 'u', 'iTerm2SharedARC', 'sources/Sample.m',
+                   [['sources/Sample.m', 4, 1, '-Wshadow', 'warning', 'shadowed']])
+        code, out, err = self.run_main(['--root', self.other, '--out', self.out,
+                                        'file', 'sources/Sample.m', '--json'])
+        self.assertEqual(code, 0, err)
+        report = json.loads(out)
+        self.assertEqual(report['strict'][0]['class'], 'SampleClass')
+        self.assertIn('imports Late.h after iTermStrictWarnings.h', report['adoption'])
+
+
 if __name__ == '__main__':
     unittest.main()

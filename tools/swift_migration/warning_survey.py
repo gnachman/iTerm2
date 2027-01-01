@@ -73,9 +73,9 @@ itself (an @implementation line up to the next @end); without a database the
 file is scanned alone.
 
 Usage:
+    warning_survey.py [--root DIR] [--out DIR] <command> ...
     warning_survey.py run [--arch arm64|x86_64] [--mode baseline|strict|everything]
                           [--jobs N] [--only SUBSTRING] [--file PATH ...] [--fragments DIR]
-                          [--out DIR]
     warning_survey.py summary [--arch A] [--mode M] [--top N] [--json]
     warning_survey.py compare [--mode M] [--examples N] [--json]
     warning_survey.py file PATH [--json]
@@ -487,7 +487,7 @@ def kill_group(pid):
         pass
 
 
-def run_unit(unit, cmd, out_dir, timeout=UNIT_TIMEOUT):
+def run_unit(unit, cmd, out_dir, timeout=UNIT_TIMEOUT, root=ROOT):
     """Run one unit's check with its stderr streamed to a file, parse it, and write the unit record."""
     raw_dir = os.path.join(out_dir, 'raw')
     units_dir = os.path.join(out_dir, 'units')
@@ -507,7 +507,7 @@ def run_unit(unit, cmd, out_dir, timeout=UNIT_TIMEOUT):
         kill_group(proc.pid)   # nothing of the unit outlives it
     elapsed = time.time() - start
     with open(raw, encoding='utf-8', errors='replace') as f:
-        parsed = parse_lines(f, unit['directory'])
+        parsed = parse_lines(f, unit['directory'], root=root)
     record = {'unit': unit['id'], 'target': unit['target'], 'file': unit['file'],
               'exit': proc.returncode, 'timed_out': bool(timed_out), 'seconds': round(elapsed, 3),
               'max_rss_mb': round(usage.ru_maxrss / (1024 * 1024), 1), 'errors': parsed.errors,
@@ -540,7 +540,9 @@ def select_units(units, only=None, files=None):
 def cmd_run(args):
     if args.jobs < 1 or args.jobs > MAX_JOBS:
         raise SurveyError('--jobs must be between 1 and %d' % MAX_JOBS)
-    units, pch_map, skipped = load_units(args.fragments)
+    root = args.root
+    header = os.path.join(root, 'sources', 'Infrastructure', STRICT_HEADER_NAME)
+    units, pch_map, skipped = load_units(args.fragments, root=root)
     units = select_units(units, only=args.only, files=args.files)
     if not units:
         raise SurveyError('no units to check')
@@ -555,9 +557,10 @@ def cmd_run(args):
     overlay = None
     shimmed = []
     if args.arch != 'arm64':
-        shimmed = generated_swift_headers()
+        shimmed = generated_swift_headers(root=root)
         overlay = write_overlay(arch_dir, shimmed)
-    cmds = [(u, survey_command(u, args.mode, args.arch, pch_map, module_cache, overlay)) for u in units]
+    cmds = [(u, survey_command(u, args.mode, args.arch, pch_map, module_cache, overlay, header=header))
+            for u in units]
     print('warning survey: %d units, arch %s, mode %s, %d jobs -> %s'
           % (len(units), args.arch, args.mode, args.jobs, out_dir), flush=True)
     start = time.time()
@@ -566,7 +569,7 @@ def cmd_run(args):
     records = []
 
     def one(item):
-        rec = run_unit(item[0], item[1], out_dir)
+        rec = run_unit(item[0], item[1], out_dir, root=root)
         with lock:
             done[0] += 1
             records.append(rec)
@@ -589,7 +592,7 @@ def cmd_run(args):
            'fragments': args.fragments, 'only': args.only, 'files': args.files, 'shimmed_swift_headers': shimmed,
            'compiler': subprocess.run(['xcrun', 'clang', '--version'], capture_output=True,
                                       text=True).stdout.splitlines()[0],
-           'strict_flags': strict_flags() if args.mode == 'strict' else None,
+           'strict_flags': strict_flags(header) if args.mode == 'strict' else None,
            'finished': time.strftime('%Y-%m-%dT%H:%M:%S')}
     with open(os.path.join(out_dir, 'run.json'), 'w', encoding='utf-8') as f:
         json.dump(run, f, indent=1)
@@ -722,15 +725,17 @@ def results_dir(out, arch, mode):
     return os.path.join(out, arch, mode)
 
 
-def covered_files(fragments, records):
+def covered_files(fragments, records, root=ROOT):
     """The files the capture covers (all of its units, not only those of a partial run)."""
     try:
-        return {u['file'] for u in load_units(fragments)[0]}
+        return {u['file'] for u in load_units(fragments, root=root)[0]}
     except (SurveyError, OSError, ValueError):
         return {r['file'] for r in records}
 
 
-def summarize(out, arch, mode, db_path, top, fragments=DEFAULT_FRAGMENTS):
+def summarize(out, arch, mode, db_path, top, fragments=None, root=ROOT):
+    if fragments is None:
+        fragments = os.path.join(root, 'tmp', 'codedb', 'cdb-fragments')
     d = results_dir(out, arch, mode)
     records, diags = read_results(d)
     run = {}
@@ -738,7 +743,7 @@ def summarize(out, arch, mode, db_path, top, fragments=DEFAULT_FRAGMENTS):
         with open(os.path.join(d, 'run.json'), encoding='utf-8') as f:
             run = json.load(f)
     scope = Scope(records)
-    classes = Classes(db_path)
+    classes = Classes(db_path, root=root)
     per_flag = defaultdict(Counter)
     per_file = defaultdict(Counter)
     per_class = defaultdict(Counter)
@@ -776,7 +781,7 @@ def summarize(out, arch, mode, db_path, top, fragments=DEFAULT_FRAGMENTS):
         'top_classes': [{'class': k, 'count': sum(c.values()), 'flags': dict(c.most_common(5))}
                         for k, c in sorted(per_class.items(), key=lambda kv: (-sum(kv[1].values()), kv[0]))[:top]],
         'class_source': classes.source,
-        'not_surveyed': not_surveyed(covered_files(fragments, records)),
+        'not_surveyed': not_surveyed(covered_files(fragments, records, root=root), root=root),
     }
 
 
@@ -857,7 +862,7 @@ def print_summary(s):
 
 
 def cmd_summary(args):
-    s = summarize(args.out, args.arch, args.mode, args.db, args.top, args.fragments)
+    s = summarize(args.out, args.arch, args.mode, args.db, args.top, args.fragments, root=args.root)
     if args.json:
         json.dump(s, sys.stdout, indent=1)
         print()
@@ -913,9 +918,9 @@ def cmd_compare(args):
     return 0
 
 
-def file_report(out, path, db_path):
+def file_report(out, path, db_path, root=ROOT):
     """What must be fixed in PATH before it can import iTermStrictWarnings.h."""
-    rel = relpath(os.path.join(ROOT, path) if not os.path.isabs(path) else path)
+    rel = relpath(os.path.join(root, path) if not os.path.isabs(path) else path, root=root)
     report = {'file': rel, 'strict': [], 'baseline': [], 'missing_runs': [], 'failed': [], 'units': 0}
     merged = OrderedDict()
     for arch in ARCHES:
@@ -948,16 +953,17 @@ def file_report(out, path, db_path):
                             e['arches'].append(arch)
     for (mode, ln, col, flag), e in sorted(merged.items(), key=lambda kv: (kv[0][1], kv[0][2], kv[0][3])):
         report[mode].append(e)
-    classes = Classes(db_path)
+    classes = Classes(db_path, root=root)
     for e in report['strict']:
         e['class'] = classes.class_of(rel, e['line'])
     report['flag_counts'] = dict(Counter(e['flag'] for e in report['strict']).most_common())
-    report['adoption'] = adoption_problem(os.path.join(ROOT, rel)) if os.path.exists(os.path.join(ROOT, rel)) else None
+    full = os.path.join(root, rel)
+    report['adoption'] = adoption_problem(full) if os.path.exists(full) else None
     return report
 
 
 def cmd_file(args):
-    r = file_report(args.out, args.path, args.db)
+    r = file_report(args.out, args.path, args.db, root=args.root)
     if args.json:
         json.dump(r, sys.stdout, indent=1)
         print()
@@ -1013,22 +1019,33 @@ def adoption_problem(path):
     return None
 
 
-def cmd_adopters(args):
+def _git_grep(root, *grep_args):
     try:
-        out = subprocess.run(['git', '-C', ROOT, 'grep', '-l', '-I', STRICT_HEADER_NAME, '--'] +
-                             ['*' + e for e in C_FAMILY + ('.h',)], capture_output=True, text=True).stdout
+        p = subprocess.run(['git', '-C', root, 'grep', *grep_args],
+                           capture_output=True, text=True)
     except OSError as e:
         raise SurveyError('git grep failed: %s' % e)
+    if p.returncode not in (0, 1):
+        detail = p.stderr.strip() or ('exit status %d' % p.returncode)
+        raise SurveyError('git grep failed in %s: %s' % (root, detail))
+    return p.stdout
+
+
+def cmd_adopters(args):
+    root = args.root
+    out = _git_grep(root, '-l', '-I', STRICT_HEADER_NAME, '--',
+                    *['*' + e for e in C_FAMILY + ('.h',)])
     files = []
     bad = 0
     for p in out.split():
         if os.path.basename(p) == STRICT_HEADER_NAME or p.startswith('tools/swift_migration/'):
             continue
-        with open(os.path.join(ROOT, p), encoding='utf-8', errors='replace') as f:
+        full = os.path.join(root, p)
+        with open(full, encoding='utf-8', errors='replace') as f:
             if not any(IMPORT_RE.match(l) and os.path.basename(IMPORT_RE.match(l).group(2)) == STRICT_HEADER_NAME
                        for l in f):
                 continue
-        problem = adoption_problem(os.path.join(ROOT, p))
+        problem = adoption_problem(full)
         files.append(p)
         if problem:
             bad += 1
@@ -1040,13 +1057,13 @@ def cmd_adopters(args):
 def cmd_shim_check(args):
     """Recheck the premise of the x86_64 overlay: no Swift file of a target whose generated header the
     Objective-C imports uses #if arch(...)."""
-    out = subprocess.run(['git', '-C', ROOT, 'grep', '-n', '-E', r'#if.*[^A-Za-z0-9_]arch\(', '--', '*.swift'],
-                         capture_output=True, text=True).stdout
+    root = args.root
+    out = _git_grep(root, '-n', '-E', r'#if.*[^A-Za-z0-9_]arch\(', '--', '*.swift')
     hits = [l for l in out.splitlines() if l]
-    shimmed = generated_swift_headers()
+    shimmed = generated_swift_headers(root=root)
     print('generated Swift headers that the x86_64 runs replace with a widened copy: %d' % len(shimmed))
     for p in shimmed:
-        print('  %s' % relpath(p))
+        print('  %s' % relpath(p, root=root))
     print('Swift files with #if arch(...): %d' % len(hits))
     for h in hits:
         print('  %s' % h)
@@ -1063,7 +1080,8 @@ def cmd_flags(args):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--out', default=DEFAULT_OUT, help='survey directory (default tmp/warning-survey)')
+    ap.add_argument('--root', default=ROOT, help="repository root (default: this tool's)")
+    ap.add_argument('--out', default=None, help='survey directory (default tmp/warning-survey)')
     sub = ap.add_subparsers(dest='command', required=True)
     r = sub.add_parser('run')
     r.add_argument('--arch', choices=ARCHES, default='arm64')
@@ -1072,27 +1090,36 @@ def main(argv=None):
     r.add_argument('--only', help='only units whose file path contains this text (a partial run)')
     r.add_argument('--file', action='append', dest='files',
                    help='only the unit of this repository-relative path, exactly (repeatable; a partial run)')
-    r.add_argument('--fragments', default=DEFAULT_FRAGMENTS)
+    r.add_argument('--fragments', default=None)
     s = sub.add_parser('summary')
     s.add_argument('--arch', choices=ARCHES, default='arm64')
     s.add_argument('--mode', choices=MODES, default='strict')
     s.add_argument('--top', type=int, default=30)
-    s.add_argument('--db', default=DEFAULT_DB)
+    s.add_argument('--db', default=None)
     s.add_argument('--json', action='store_true')
-    s.add_argument('--fragments', default=DEFAULT_FRAGMENTS)
+    s.add_argument('--fragments', default=None)
     c = sub.add_parser('compare')
     c.add_argument('--mode', choices=MODES, default='strict')
     c.add_argument('--examples', type=int, default=3)
     c.add_argument('--json', action='store_true')
     f = sub.add_parser('file')
     f.add_argument('path')
-    f.add_argument('--db', default=DEFAULT_DB)
+    f.add_argument('--db', default=None)
     f.add_argument('--json', action='store_true')
     sub.add_parser('adopters')
     sub.add_parser('shim-check')
     fl = sub.add_parser('flags')
-    fl.add_argument('--header', default=STRICT_HEADER)
+    fl.add_argument('--header', default=None)
     args = ap.parse_args(argv)
+    args.root = os.path.abspath(args.root)
+    if args.out is None:
+        args.out = os.path.join(args.root, 'tmp', 'warning-survey')
+    if hasattr(args, 'fragments') and args.fragments is None:
+        args.fragments = os.path.join(args.root, 'tmp', 'codedb', 'cdb-fragments')
+    if hasattr(args, 'db') and args.db is None:
+        args.db = os.path.join(args.root, 'tmp', 'warning-survey', 'codedb.sqlite')
+    if hasattr(args, 'header') and args.header is None:
+        args.header = os.path.join(args.root, 'sources', 'Infrastructure', STRICT_HEADER_NAME)
     handlers = {'run': cmd_run, 'summary': cmd_summary, 'compare': cmd_compare, 'file': cmd_file,
                 'adopters': cmd_adopters, 'shim-check': cmd_shim_check, 'flags': cmd_flags}
     try:
