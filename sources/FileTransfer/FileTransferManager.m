@@ -13,7 +13,6 @@
 #import "iTermApplicationDelegate.h"
 #import "iTermPasswordManagerWindowController.h"
 #import "NSArray+iTerm.h"
-#import "TransferrableFileMenuItemViewController.h"
 
 // Finished downloads will be automatically removed from the downloads menu after this number of
 // seconds.

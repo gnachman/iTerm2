@@ -398,7 +398,6 @@
 		1D6ED90119AEA20D005A7799 /* iTermLaunchServices.h in Headers */ = {isa = PBXBuildFile; fileRef = A6E713B818FCCDD1008D94DD /* iTermLaunchServices.h */; };
 		1D6ED90419AEA20D005A7799 /* VT100WorkingDirectory.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30F3186D150A007F550F /* VT100WorkingDirectory.h */; };
 		1D6ED90619AEA20D005A7799 /* AlertTrigger.h in Headers */ = {isa = PBXBuildFile; fileRef = 1D9DCC14142D7FC10016228A /* AlertTrigger.h */; };
-		1D6ED90719AEA20D005A7799 /* TransferrableFileMenuItemViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30F1186D150A007F550F /* TransferrableFileMenuItemViewController.h */; };
 		1D6ED90A19AEA20D005A7799 /* iTermRestorableSession.h in Headers */ = {isa = PBXBuildFile; fileRef = A6C537C11939507100A08C18 /* iTermRestorableSession.h */; };
 		1D6ED90B19AEA20D005A7799 /* NSColor+Scripting.h in Headers */ = {isa = PBXBuildFile; fileRef = A6C7DE5B19A469D6001E5C75 /* NSColor+Scripting.h */; };
 		1D6ED90C19AEA20D005A7799 /* TransferrableFile.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30EF186D150A007F550F /* TransferrableFile.h */; };
@@ -2144,7 +2143,7 @@
 		A632FDFF2DA87BC2003256D4 /* PathSniffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A632FDFE2DA87BBB003256D4 /* PathSniffer.swift */; };
 		A6339DD71D232CEE000BAD78 /* StatusItem.png in Resources */ = {isa = PBXBuildFile; fileRef = A6339DD51D232CEE000BAD78 /* StatusItem.png */; };
 		A6339DD81D232CEE000BAD78 /* StatusItem@2x.png in Resources */ = {isa = PBXBuildFile; fileRef = A6339DD61D232CEE000BAD78 /* StatusItem@2x.png */; };
-		A634479F2A1D381C00805478 /* TransferrableFileMenuItemViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A68A30D9186D1429007F550F /* TransferrableFileMenuItemViewController.m */; };
+		0B11B6EA920C2AE48AA9CD5E /* TransferrableFileMenuItemViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D35D7574305DE214FB5C25E /* TransferrableFileMenuItemViewController.swift */; };
 		5AA34D7AD394C40EDA811DDC /* iTermFocusablePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C1A4D93418020DB6EAB8956 /* iTermFocusablePanel.swift */; };
 		F2628AE1F88A4686B6818252 /* iTermStatusBarAutoRainbowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD45811C11FE8198C826AF0E /* iTermStatusBarAutoRainbowController.swift */; };
 		5B91A7CE6A99574EF4E9D0E5 /* SettingsSearchResultsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CABC03F3BA6DC62BEDF8F587 /* SettingsSearchResultsViewController.swift */; };
@@ -2880,7 +2879,6 @@
 		A68A30F6186D150B007F550F /* NSObject+iTerm.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30EC186D150A007F550F /* NSObject+iTerm.h */; };
 		A68A30F7186D150B007F550F /* SCPFile.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30ED186D150A007F550F /* SCPFile.h */; };
 		A68A30F9186D150B007F550F /* TransferrableFile.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30EF186D150A007F550F /* TransferrableFile.h */; };
-		A68A30FB186D150B007F550F /* TransferrableFileMenuItemViewController.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30F1186D150A007F550F /* TransferrableFileMenuItemViewController.h */; };
 		A68A30FC186D150B007F550F /* VT100RemoteHost.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30F2186D150A007F550F /* VT100RemoteHost.h */; };
 		A68A30FD186D150B007F550F /* VT100WorkingDirectory.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A30F3186D150A007F550F /* VT100WorkingDirectory.h */; };
 		A68A310F186E2EDA007F550F /* PopupEntry.h in Headers */ = {isa = PBXBuildFile; fileRef = A68A310D186E2EDA007F550F /* PopupEntry.h */; };
@@ -7610,7 +7608,7 @@
 		38C6F83014E4062490BB2714 /* SCPPath.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SCPPath.swift; sourceTree = "<group>"; };
 		A68A30D7186D1429007F550F /* TransferrableFile.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TransferrableFile.m; sourceTree = "<group>"; tabWidth = 4; };
 		55F618E73304C6C173074B38 /* TransferrableFileMenuItemView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TransferrableFileMenuItemView.swift; sourceTree = "<group>"; };
-		A68A30D9186D1429007F550F /* TransferrableFileMenuItemViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = TransferrableFileMenuItemViewController.m; sourceTree = "<group>"; tabWidth = 4; };
+		1D35D7574305DE214FB5C25E /* TransferrableFileMenuItemViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TransferrableFileMenuItemViewController.swift; sourceTree = "<group>"; };
 		A68A30DA186D1429007F550F /* VT100RemoteHost.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = VT100RemoteHost.m; sourceTree = "<group>"; tabWidth = 4; };
 		A68A30DB186D1429007F550F /* VT100WorkingDirectory.m */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.objc; path = VT100WorkingDirectory.m; sourceTree = "<group>"; tabWidth = 4; };
 		A68A30EA186D150A007F550F /* FileTransferManager.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = FileTransferManager.h; sourceTree = "<group>"; tabWidth = 4; };
@@ -7618,7 +7616,6 @@
 		A68A30EC186D150A007F550F /* NSObject+iTerm.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = "NSObject+iTerm.h"; sourceTree = "<group>"; tabWidth = 4; };
 		A68A30ED186D150A007F550F /* SCPFile.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = SCPFile.h; sourceTree = "<group>"; tabWidth = 4; };
 		A68A30EF186D150A007F550F /* TransferrableFile.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = TransferrableFile.h; sourceTree = "<group>"; tabWidth = 4; };
-		A68A30F1186D150A007F550F /* TransferrableFileMenuItemViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = TransferrableFileMenuItemViewController.h; sourceTree = "<group>"; tabWidth = 4; };
 		A68A30F2186D150A007F550F /* VT100RemoteHost.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = VT100RemoteHost.h; sourceTree = "<group>"; tabWidth = 4; };
 		A68A30F3186D150A007F550F /* VT100WorkingDirectory.h */ = {isa = PBXFileReference; fileEncoding = 4; indentWidth = 4; lastKnownFileType = sourcecode.c.h; path = VT100WorkingDirectory.h; sourceTree = "<group>"; tabWidth = 4; };
 		D3818509FBDC8E18D0E36202 /* TemporaryNumberAllocator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TemporaryNumberAllocator.swift; sourceTree = "<group>"; };
@@ -11402,8 +11399,7 @@
 				A68A30EF186D150A007F550F /* TransferrableFile.h */,
 				A68A30D7186D1429007F550F /* TransferrableFile.m */,
 				55F618E73304C6C173074B38 /* TransferrableFileMenuItemView.swift */,
-				A68A30F1186D150A007F550F /* TransferrableFileMenuItemViewController.h */,
-				A68A30D9186D1429007F550F /* TransferrableFileMenuItemViewController.m */,
+				1D35D7574305DE214FB5C25E /* TransferrableFileMenuItemViewController.swift */,
 				A68A30F2186D150A007F550F /* VT100RemoteHost.h */,
 				A68A30DA186D1429007F550F /* VT100RemoteHost.m */,
 				A68A30F3186D150A007F550F /* VT100WorkingDirectory.h */,
@@ -15906,7 +15902,6 @@
 				1D6ED90419AEA20D005A7799 /* VT100WorkingDirectory.h in Headers */,
 				A60BD9141B3913F6007D7F11 /* iTermTextViewAccessibilityHelper.h in Headers */,
 				1D6ED90619AEA20D005A7799 /* AlertTrigger.h in Headers */,
-				1D6ED90719AEA20D005A7799 /* TransferrableFileMenuItemViewController.h in Headers */,
 				1D6ED90A19AEA20D005A7799 /* iTermRestorableSession.h in Headers */,
 				A663013019D0864C004AF81C /* SCEventListenerProtocol.h in Headers */,
 				A6F6AFA22F99324000F9F8F3 /* AppleScriptTest.h in Headers */,
@@ -16197,7 +16192,6 @@
 				A6E713BA18FCCDD1008D94DD /* iTermLaunchServices.h in Headers */,
 				A68A30FD186D150B007F550F /* VT100WorkingDirectory.h in Headers */,
 				1D9DCC16142D7FC10016228A /* AlertTrigger.h in Headers */,
-				A68A30FB186D150B007F550F /* TransferrableFileMenuItemViewController.h in Headers */,
 				A60D85A81A3A8105003AEE22 /* NSPasteboard+iTerm.h in Headers */,
 				A6C537C31939507100A08C18 /* iTermRestorableSession.h in Headers */,
 				A663012F19D0864C004AF81C /* SCEventListenerProtocol.h in Headers */,
@@ -19923,7 +19917,7 @@
 				A6069F002DF0224800EE6CC7 /* SSHFilePanelSidebar.swift in Sources */,
 				A621F0FE26F27EA4001DD3A6 /* LineBlock.mm in Sources */,
 				D2CE864FE1214BCFFDCD6514 /* EventMonitorView.swift in Sources */,
-				A634479F2A1D381C00805478 /* TransferrableFileMenuItemViewController.m in Sources */,
+				0B11B6EA920C2AE48AA9CD5E /* TransferrableFileMenuItemViewController.swift in Sources */,
 				535EA51220D82A9C00FC81E0 /* PTYSplitView.m in Sources */,
 				A6069EF82DF0142400EE6CC7 /* SSHFilePanel.swift in Sources */,
 				A6BC9B1F214A2AE900F50C09 /* iTermVariableReference.m in Sources */,
