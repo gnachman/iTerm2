@@ -366,7 +366,17 @@ ITERM_WEAKLY_REFERENCEABLE
     DLog(@"Invalidate cached occlusion: %@ %p", NSStringFromSelector(_cmd), self);
     [[iTermWindowOcclusionChangeMonitor sharedInstance] invalidateCachedOcclusion];
     self.it_becomingKey = YES;
-    [super makeKeyAndOrderFront:sender];
+    if ([self.ptyDelegate ptyWindowShouldOrderInBehind:self]) {
+        // Session restoration put this window on a desktop other than the current one. In an
+        // active app, ordering it front would switch to that desktop.
+        DLog(@"Make %@ key without ordering it front", self);
+        if (!self.isVisible) {
+            [self orderBack:sender];
+        }
+        [self makeKeyWindow];
+    } else {
+        [super makeKeyAndOrderFront:sender];
+    }
     [self.ptyDelegate ptyWindowDidMakeKeyAndOrderFront:self];
     self.it_becomingKey = NO;
 }

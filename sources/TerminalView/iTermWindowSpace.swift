@@ -203,6 +203,22 @@ class iTermWindowSpace: NSObject {
         }?.localizedName
     }
 
+    /// Whether the window is on one Space that isn't the one currently shown on its display,
+    /// whatever that is (a full screen app's Space too). False when that can't be told, or when
+    /// the window is on no Space or on several.
+    static func isOnAnotherSpace(_ window: NSWindow) -> Bool {
+        return isOnAnotherSpace(spaceIDs: spaceIDs(of: window),
+                                currentSpaceID: currentSpace(forDisplayOf: window).spaceID)
+    }
+
+    /// The decision behind isOnAnotherSpace(_:), given what the window server says.
+    static func isOnAnotherSpace(spaceIDs: [UInt64]?, currentSpaceID: UInt64?) -> Bool {
+        guard let spaceIDs, spaceIDs.count == 1, let currentSpaceID else {
+            return false
+        }
+        return spaceIDs[0] != currentSpaceID
+    }
+
     /// Whether the window server has put the window on at least one Space. Right
     /// after state restoration AppKit may not have yet, and then the window has
     /// none. Nil if the private functions are missing.
@@ -218,10 +234,22 @@ class iTermWindowSpace: NSObject {
         /// An ordinary desktop, with its ID.
         case desktop(UInt64)
         /// Something a window must not be moved into, such as a full screen
-        /// app's Space, or a display that can't be matched up.
-        case notADesktop
+        /// app's Space (with its ID), or a display that can't be matched up (nil).
+        case notADesktop(UInt64?)
         /// The private functions are missing or returned something unexpected.
         case unavailable
+
+        /// The ID of the Space, whatever its type. Nil if it can't be told.
+        var spaceID: UInt64? {
+            switch self {
+            case .desktop(let spaceID):
+                return spaceID
+            case .notADesktop(let spaceID):
+                return spaceID
+            case .unavailable:
+                return nil
+            }
+        }
     }
 
     /// The Space currently shown on the display holding the window's frame.
@@ -247,17 +275,16 @@ class iTermWindowSpace: NSObject {
             }
             return identifier.caseInsensitiveCompare(screenIdentifier) == .orderedSame
         }
-        guard let display,
-              let current = display["Current Space"] as? [String: Any],
+        guard let current = display?["Current Space"] as? [String: Any],
               let spaceID = (current["ManagedSpaceID"] as? NSNumber)?.uint64Value else {
             DLog("No current Space found for the display of window \(window)")
-            return .notADesktop
+            return .notADesktop(nil)
         }
         // A display showing a full screen app has that app's Space as its current one. Never put
         // a window there; full screen Spaces are left to macOS.
         guard (current["type"] as? NSNumber)?.intValue == desktopType else {
             DLog("Current Space \(spaceID) for the display of window \(window) is not an ordinary desktop")
-            return .notADesktop
+            return .notADesktop(spaceID)
         }
         return .desktop(spaceID)
     }
@@ -286,7 +313,7 @@ class iTermWindowSpace: NSObject {
         switch currentSpace(forDisplayOf: window) {
         case .desktop(let id):
             spaceID = id
-        case .notADesktop:
+        case .notADesktop(_):
             return .refused
         case .unavailable:
             return .unavailable
@@ -338,11 +365,20 @@ class iTermWindowSpace: NSObject {
             DLog("Window \(window) is on \(ids.count) Spaces; not saving one")
             return nil
         }
-        guard let desktop = desktops()?.first(where: { $0.spaceID == id }) else {
+        guard let desktop = desktopsThisTurn()?.first(where: { $0.spaceID == id }) else {
             DLog("Space \(id) of window \(window) is not an ordinary desktop")
             return nil
         }
         return arrangementValue(for: desktop)
+    }
+
+    private static let desktopsCache = MainQueueTurnCache<[Desktop]?>()
+
+    /// desktops(), asked of the window server at most once per turn of the main queue. Saving
+    /// restorable state records the Space of every window in one turn, so this makes it one
+    /// CGSCopyManagedDisplaySpaces call per save rather than one per window.
+    private static func desktopsThisTurn() -> [Desktop]? {
+        return desktopsCache.value { desktops() }
     }
 
     /// Moves the window to the Space described by a value from
@@ -392,12 +428,54 @@ extension PseudoTerminal {
     /// since it appears on whatever Space the hotkey is pressed on.
     @objc(addSpaceToArrangement:)
     func addSpace(toArrangement arrangement: NSMutableDictionary) {
-        guard !isHotKeyWindow(),
-              let window,
-              let value = iTermWindowSpace.arrangementValue(for: window) else {
+        guard let value = spaceArrangementValue else {
             return
         }
         arrangement[iTermWindowSpace.arrangementKey] = value
+    }
+
+    /// Records the window’s Space in its restorable state, under the same key as
+    /// in an arrangement. AppKit puts the windows it restores back on their
+    /// Spaces, but it has nothing to restore when macOS has lost its saved state
+    /// for iTerm2 (for example after switching to a copy of iTerm2 signed by
+    /// someone else), and then iTerm2 restores the window from this state alone.
+    /// SessionRestorationSpaces decides what to save: nothing with the
+    /// restoreSpacesWithoutSystemState advanced setting off (so the window server
+    /// isn’t asked on every save), and the saved Space for a window that is still
+    /// to be moved there.
+    @objc(addSpaceToRestorableState:)
+    func addSpace(toRestorableState encoder: iTermEncoderAdapter) {
+        guard let window,
+              let value = SessionRestorationSpaces.shared.spaceToSave(for: window,
+                                                                      current: { spaceArrangementValue }) else {
+            return
+        }
+        encoder.setObject(value, forKey: iTermWindowSpace.arrangementKey)
+    }
+
+    /// The window’s arrangement as its restorable state when state isn’t stored in SQLite (the
+    /// storeStateInSqlite advanced setting is off). The arrangement holds the Space the window is
+    /// on now; this replaces it with what addSpace(toRestorableState:) would save, or removes it.
+    @objc(arrangementForRestorableState:)
+    func arrangement(forRestorableState arrangement: NSDictionary?) -> NSDictionary? {
+        guard let arrangement else {
+            return nil
+        }
+        let result = NSMutableDictionary(dictionary: arrangement)
+        result.removeObject(forKey: iTermWindowSpace.arrangementKey)
+        let current = arrangement[iTermWindowSpace.arrangementKey] as? [String: Any]
+        if let window,
+           let value = SessionRestorationSpaces.shared.spaceToSave(for: window, current: { current }) {
+            result[iTermWindowSpace.arrangementKey] = value
+        }
+        return result
+    }
+
+    private var spaceArrangementValue: [String: Any]? {
+        guard !isHotKeyWindow(), let window else {
+            return nil
+        }
+        return iTermWindowSpace.arrangementValue(for: window)
     }
 
     /// Puts the window back on the Space it was saved from.
@@ -419,5 +497,21 @@ extension PseudoTerminal {
             return
         }
         WindowSpaceRestorer.shared.enqueue(window, value: value)
+    }
+
+    /// Call before restoring the window’s tabs from an arrangement. On a launch where AppKit
+    /// restores no windows, session restoration puts them back on their Spaces itself (see
+    /// SessionRestorationSpaces). Adding the first tab orders the window in, so it is moved now,
+    /// before that. Whether it joins all Spaces is not known yet: that comes from its first
+    /// tab’s profile, and SessionRestorationSpaces checks it again later.
+    @objc(willRestoreTabsFromArrangement:)
+    func willRestoreTabs(fromArrangement arrangement: [AnyHashable: Any]) {
+        guard isPerformingSessionRestoration,
+              let value = arrangement[iTermWindowSpace.arrangementKey] as? [String: Any],
+              !isHotKeyWindow(),
+              let window else {
+            return
+        }
+        SessionRestorationSpaces.shared.window(window, willBeRestoredToSpace: value)
     }
 }

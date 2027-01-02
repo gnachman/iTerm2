@@ -19,11 +19,6 @@ final class SpacesRestorationNotice: NSObject {
     // Whether the conditions known before restoration allow the notice. Cleared once restored
     // windows have been handed over, so it is decided at most once per launch.
     private static var eligible = false
-    // Whether loginwindow relaunched iTerm2 to reopen its windows after a restart or logout. Nil
-    // until applicationDidFinishLaunching, when the launch's open-application event can be read.
-    private static var relaunchedByLoginWindow: Bool?
-    // Restored windows handed over before relaunchedByLoginWindow was known.
-    private static var pendingWindows: [WeakBox<NSWindow>]?
 
     // Call from applicationWillFinishLaunching, before window restoration begins. forcedByUpdate is
     // true when windows return to their Spaces for a one-time reason (such as an update restart)
@@ -48,45 +43,6 @@ final class SpacesRestorationNotice: NSObject {
         DLog("forcedByUpdate=\(forcedByUpdate) opensArrangementOrNothing=\(opensArrangementOrNothing) eligible=\(eligible)")
     }
 
-    // Call from applicationDidFinishLaunching. AppKit posts WillFinishLaunching before it
-    // dispatches the launch's open-application event, and DidFinishLaunching from that event's
-    // handler, so this is where the event can be read.
-    @objc
-    static func applicationDidFinishLaunching() {
-        let value = wasRelaunchedByLoginWindow()
-        relaunchedByLoginWindow = value
-        DLog("relaunchedByLoginWindow=\(value)")
-        if let pending = pendingWindows {
-            pendingWindows = nil
-            considerShowingNotice(for: pending.compactMap(\.value))
-        }
-    }
-
-    // When macOS relaunches apps after a restart or logout (“Reopen windows when logging back
-    // in”), AppKit already puts windows back on their Spaces, so the new default changes nothing.
-    // loginwindow marks that relaunch with 'rsto' = 'yes ' in the open-application event (seen on
-    // macOS 27). An ordinary login item launch is marked differently (keyAEPropData =
-    // keyAELaunchedAsLogInItem, with no 'rsto'), and AppKit did not restore Spaces for it before,
-    // so it stays eligible, as does a launch by the user.
-    private static func wasRelaunchedByLoginWindow() -> Bool {
-        let event = NSAppleEventManager.shared().currentAppleEvent
-        DLog("Launch Apple event: \(String(describing: event))")
-        guard let event,
-              event.eventClass == AEEventClass(kCoreEventClass),
-              event.eventID == AEEventID(kAEOpenApplication) else {
-            return false
-        }
-        // A parameter of type typeType whose value is 'yes '.
-        guard let value = event.paramDescriptor(forKeyword: fourCharCode("rsto")) else {
-            return false
-        }
-        return value.typeCodeValue == fourCharCode("yes ")
-    }
-
-    private static func fourCharCode(_ string: String) -> FourCharCode {
-        return string.utf8.reduce(0) { ($0 << 8) | FourCharCode($1) }
-    }
-
     // Call once restoration has finished. Shows the notice at most once ever, and only if a
     // window actually landed on a Space other than the current one.
     @objc(windowsDidFinishRestoring:)
@@ -95,12 +51,14 @@ final class SpacesRestorationNotice: NSObject {
             return
         }
         eligible = false
-        guard relaunchedByLoginWindow != nil else {
+        let facts = LaunchRestorationFacts.shared
+        if !facts.isKnown {
             DLog("Restoration finished before applicationDidFinishLaunching; deciding later")
-            pendingWindows = windows.map { WeakBox($0) }
-            return
         }
-        considerShowingNotice(for: windows)
+        let weakWindows = windows.map { WeakBox($0) }
+        facts.whenKnown {
+            considerShowingNotice(for: weakWindows.compactMap(\.value))
+        }
     }
 
     // How long to wait for the window server to put restored windows on their Spaces. It normally
@@ -111,7 +69,7 @@ final class SpacesRestorationNotice: NSObject {
     private static let fallbackTimeout: TimeInterval = 2
 
     private static func considerShowingNotice(for windows: [NSWindow]) {
-        if relaunchedByLoginWindow == true {
+        if LaunchRestorationFacts.shared.relaunchedByLoginWindow == true {
             DLog("Relaunched by loginwindow, which restores Spaces anyway; no notice")
             return
         }
@@ -122,14 +80,17 @@ final class SpacesRestorationNotice: NSObject {
         }
         // When restoration reports that it's done, AppKit may not have put the windows on their
         // Spaces yet. Until it does, the window server reports no Space for a window and
-        // isOnActiveSpace is true, so wait until every candidate has a Space.
+        // isOnActiveSpace is true, so wait until every candidate has a Space. A window that
+        // iTerm2 puts on its Space itself (see SessionRestorationSpaces) counts like one AppKit
+        // placed, so also wait until none is still waiting to be moved.
         let weakCandidates = candidates.map { WeakBox($0) }
         let weakRestored = windows.map { WeakBox($0) }
         WindowConditionWaiter.wait(timeout: placementTimeout,
                                    condition: {
             weakCandidates.compactMap(\.value).allSatisfy {
                 // Nil means the private functions are missing; then there's nothing to wait for.
-                iTermWindowSpace.isOnAnySpace($0) != false
+                iTermWindowSpace.isOnAnySpace($0) != false &&
+                    !SessionRestorationSpaces.shared.isWaitingToMove($0)
             }
         }, completion: { placed in
             if !placed {
@@ -173,6 +134,8 @@ final class SpacesRestorationNotice: NSObject {
     private static func revert(offSpaceWindows: [WeakBox<NSWindow>]) {
         DLog("User turned off restoring windows to same Spaces")
         iTermPreferences.setBool(false, forKey: kPreferenceKeyRestoreWindowsToSameSpaces)
+        // A minimized window would otherwise go back to its Space when it is deminiaturized.
+        SessionRestorationSpaces.shared.cancelMoves()
         for window in offSpaceWindows.compactMap(\.value) where couldBeOffSpace(window) && !window.isOnActiveSpace {
             switch iTermWindowSpace.moveToCurrentSpace(window) {
             case .moved:
