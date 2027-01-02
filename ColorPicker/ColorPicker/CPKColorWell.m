@@ -38,7 +38,7 @@ static BOOL CPKColorHasValidColorSpace(NSColor *color) {
 /** User can adjust alpha value. */
 @property(nonatomic, assign) BOOL alphaAllowed;
 
-/** Use can choose to have no color. */
+/** User can choose to have no color. */
 @property(nonatomic, assign) BOOL noColorAllowed;
 
 /** Color well is disabled? */
@@ -410,7 +410,7 @@ static NSColorSpace *gDefaultColorSpace;
     gDefaultColorSpace = defaultColorSpace;
 }
 
-// This is the path taken when created programatically.
+// This is the path taken when created programmatically.
 - (instancetype)initWithFrame:(NSRect)frameRect colorSpace:(NSColorSpace *)colorSpace {
     self = [super initWithFrame:frameRect];
     if (self) {

@@ -11,7 +11,7 @@ extern NSString *const kCPKFavoriteUTI;
 /** The favorite color's name. May be nil. */
 @property(nonatomic) NSString *name;
 
-/** THe color. */
+/** The color. */
 @property(nonatomic) NSColor *color;
 
 /** A unique identifier. */

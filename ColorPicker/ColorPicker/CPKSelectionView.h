@@ -11,7 +11,7 @@
  */
 @interface CPKSelectionView : NSView
 
-/** Assign to this to programatically change the color. Will invoke the callback block. */
+/** Assign to this to programmatically change the color. Will invoke the callback block. */
 @property(nonatomic) CPKColor *selectedColor;
 @property(nonatomic) NSColorSpace *colorSpace;
 
