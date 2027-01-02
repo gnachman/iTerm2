@@ -514,15 +514,8 @@ typedef struct {
                                                     callback:callback];
 }
 
-- (void)sendSignal:(int)signo toServer:(BOOL)toServer state:(iTermMultiServerJobManagerState *)state {
+- (void)sendSignal:(int)signo toChildWithState:(iTermMultiServerJobManagerState *)state {
     // Maybe this could be async. Needs testing.
-    if (toServer) {
-        // Don't read the server's pid here: its exit could free it before the signal is sent.
-        // The connection checks it and signals on the queue that reaps the server.
-        DLog(@"Sending signal %@ to server", @(signo));
-        [state.conn sendSignalToServer:signo];
-        return;
-    }
     if (state.child.pid <= 0) {
         return;
     }
@@ -543,16 +536,20 @@ typedef struct {
                state:(iTermMultiServerJobManagerState *)state {
     switch (mode) {
         case iTermJobManagerKillingModeRegular:
-            [self sendSignal:SIGHUP toServer:NO state:state];
+            [self sendSignal:SIGHUP toChildWithState:state];
             break;
 
         case iTermJobManagerKillingModeForce:
-            [self sendSignal:SIGKILL toServer:NO state:state];
+            [self sendSignal:SIGKILL toChildWithState:state];
             break;
 
         case iTermJobManagerKillingModeForceUnrestorable:
-            [self sendSignal:SIGKILL toServer:YES state:state];
-            [self sendSignal:SIGHUP toServer:NO state:state];
+            // Leave the server alone. Other sessions' jobs are in it too, and they may have to
+            // outlive this process. The preemptive wait below tells the server to forget this
+            // child, so the next launch doesn't adopt it as an orphan. It is sent asynchronously,
+            // like for every session that closes because iTerm2 quits: if this process exits
+            // before it is sent, the next launch does adopt the child.
+            [self sendSignal:SIGHUP toChildWithState:state];
             break;
 
         case iTermJobManagerKillingModeProcessGroup:
