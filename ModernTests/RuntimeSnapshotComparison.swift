@@ -1312,6 +1312,10 @@ enum RuntimeSnapshotComparison {
 //   opaque struct), or with the const
 //   qualifier r on one side (CFString)         classified; any other pointee
 //                                              change fails
+//   -countByEnumeratingWithState:objects:count:
+//   with Q -> q at return and count:           classified: Swift's Foundation
+//                                              overlay imports NSFastEnumeration's
+//                                              NSUInteger return and count as Int
 //   any other method added, removed, or with
 //   another encoding, override or image        failure
 //   property attribute string (raw=) and
@@ -1583,10 +1587,18 @@ extension RuntimeSnapshotComparison {
         let b = fields(of: before[0])
         let a = fields(of: after[0])
         let rest = { (f: [String: String]) in f.filter { $0.key != "types" } }
-        if rest(b) == rest(a), let bt = b["types"], let at = a["types"], encodingsDifferOnlyInPointees(bt, at) {
-            classify("changed \(what) types from \(bt) to \(at)",
-                     "the encodings differ only where Swift writes ^v for a pointer to an incomplete struct (NSZone *, an OpaquePointer), or adds the const qualifier r (CFString); the pointers have the same size and pointee, and are passed identically")
-            return
+        if rest(b) == rest(a), let bt = b["types"], let at = a["types"] {
+            if encodingsDifferOnlyInPointees(bt, at) {
+                classify("changed \(what) types from \(bt) to \(at)",
+                         "the encodings differ only where Swift writes ^v for a pointer to an incomplete struct (NSZone *, an OpaquePointer), or adds the const qualifier r (CFString); the pointers have the same size and pointee, and are passed identically")
+                return
+            }
+            if name == "-countByEnumeratingWithState:objects:count:",
+               isFastEnumerationEncoding(before: bt, after: at) {
+                classify("changed \(what) types from \(bt) to \(at)",
+                         "Swift's Foundation overlay imports NSFastEnumeration's NSUInteger return value and count: parameter as Int, so swiftc encodes Q as q there; the 64-bit value and register are identical, and both Objective-C for-in and Swift NSFastEnumerationIterator read the same bits")
+                return
+            }
         }
         fail("changed \(what)\n      before: \(before[0])\n      after:  \(after[0])")
     }
@@ -1748,6 +1760,27 @@ extension RuntimeSnapshotComparison {
         }
         for (x, y) in zip(l, r) where x != y {
             guard x.offset == y.offset, pointerTypesAreEquivalent(x.type, y.type) else {
+                return false
+            }
+        }
+        return true
+    }
+
+    // Whether a -countByEnumeratingWithState:objects:count: encoding changed
+    // only from unsigned Q to signed q at the return value (component 0) and
+    // third explicit argument count: (component 5), with identical offsets and
+    // all other components identical. Swift's Foundation overlay imports those
+    // two NSUInteger positions of NSFastEnumeration as Int.
+    static func isFastEnumerationEncoding(before lhs: String, after rhs: String) -> Bool {
+        guard let l = encodingComponents(lhs), let r = encodingComponents(rhs),
+              l.count == 6, r.count == 6 else {
+            return false
+        }
+        for i in 1...4 where l[i] != r[i] {
+            return false
+        }
+        for i in [0, 5] {
+            guard l[i].offset == r[i].offset, l[i].type == "Q", r[i].type == "q" else {
                 return false
             }
         }
