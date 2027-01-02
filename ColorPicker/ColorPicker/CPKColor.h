@@ -18,7 +18,7 @@ NS_ASSUME_NONNULL_BEGIN
 // which leads to the UI getting confused when you momentarily change the
 // selected color to black or white.
 // CPKColor allows you to initialize it with a hue and saturation and later
-// query for it and get the samet hing back, even for black and white.
+// query for it and get the same thing back, even for black and white.
 @interface CPKColor : NSObject
 
 @property (nonatomic, readonly) CGFloat hueComponent;
