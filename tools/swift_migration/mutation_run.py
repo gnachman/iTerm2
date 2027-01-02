@@ -60,6 +60,7 @@ variable.
   --no-build        Use the existing build instead of building.
   --out DIR         Where the record and the logs go (default
                     tmp/mutation-runs/<time> in this checkout). Never staged.
+                    Refused if it already exists and is not an empty directory.
   --stall-seconds N The stall watchdog of each test run (suite_guard.py
                     run): no test progress for N seconds stops the run
                     (default 150, above XCTest's per-test allowance of 60).
@@ -306,7 +307,24 @@ def parse_args(argv):
     args.expectations = read_expectations(args.expect, names) if args.expect else None
     args.out = os.path.abspath(args.out or os.path.join(
         ROOT, 'tmp', 'mutation-runs', time.strftime('%Y%m%d-%H%M%S')))
+    check_out_dir(args.out)
     return args
+
+
+def check_out_dir(path):
+    """Refuses an existing non-empty --out directory (or non-directory path)
+    so a rerun cannot collide with an earlier run's .xcresult bundles, append
+    to its logs, or count its nullability reports."""
+    if not os.path.lexists(path):
+        return
+    if not os.path.isdir(path):
+        raise UsageError('--out %s already exists and is not a directory' % path)
+    try:
+        entries = os.listdir(path)
+    except OSError as e:
+        raise UsageError('cannot read --out %s: %s' % (path, e.strerror or e))
+    if entries:
+        raise UsageError('--out %s already exists and is not empty; pass a new or empty directory' % path)
 
 
 def read_expectations(path, mutations):
@@ -755,7 +773,12 @@ def main(argv):
         return EXIT_USAGE
     hold_build_queue(argv)
     Stop.install()
-    os.makedirs(args.out, exist_ok=True)
+    try:
+        os.makedirs(args.out, exist_ok=True)
+    except OSError as e:
+        print('mutation_run.py: error: cannot create --out %s: %s' % (args.out, e.strerror or e),
+              file=sys.stderr)
+        return EXIT_USAGE
     record = Record(args.out)
     record.add('Mutation run record')
     record.add('Checkout: %s' % ROOT)

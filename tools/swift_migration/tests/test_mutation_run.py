@@ -82,6 +82,13 @@ with open(os.path.join(stub, 'calls.jsonl'), 'a') as f:
     }) + '\n')
 with open(os.environ['STUB_SPEC']) as f:
     run = json.load(f)[key]
+if '-resultBundlePath' in sys.argv:
+    bundle = sys.argv[sys.argv.index('-resultBundlePath') + 1]
+    if os.path.exists(bundle):
+        print('xcodebuild: error: Existing file at -resultBundlePath %s' % bundle, flush=True)
+        sys.exit(64)
+    if run.get('status', 0) != 64:
+        os.makedirs(bundle)
 for line in run.get('lines', []):
     print(line, flush=True)
 if run.get('touch'):
@@ -410,6 +417,7 @@ class MutationRunTests(unittest.TestCase):
         self.assertEqual(result.returncode, 3, result.stdout)
         self.assertIn('no build', self.record())
         self.assertEqual(self.calls(), [])
+        shutil.rmtree(self.out)
         first = self.run_tool()
         self.assertEqual(first.returncode, 0, first.stdout)
         os.remove(os.path.join(self.stub_dir, 'build-calls'))
@@ -566,6 +574,131 @@ class MutationRunTests(unittest.TestCase):
                 alive = False
         self.assertFalse(alive, 'the hung xcodebuild outlived the stopped job')
         self.assertNotIn('m2', [c['key'] for c in self.calls()])
+
+    # Reusing a non-empty --out directory used to let xcodebuild exit 64 on the
+    # existing baseline.xcresult while suite_guard.py appended to the stale
+    # baseline.log, making the new run blame an earlier run's failed test.
+    def test_reusing_a_non_empty_out_directory_after_failure_is_refused(self):
+        self.spec({
+            'baseline': run_of({A: None, B: 'stale baseline failure'}),
+            'm1': run_of({A: 'x', B: None}),
+            'm2': run_of({A: None, B: 'y'}),
+        })
+        first = self.run_tool()
+        self.assertEqual(first.returncode, 3, first.stdout)
+        first_record = self.record()
+        with open(os.path.join(self.out, 'baseline.log'), 'rb') as f:
+            first_log = f.read()
+        first_calls = len(self.calls())
+        first_builds = len(self.build_calls())
+
+        self.spec({
+            'baseline': run_of({A: None, B: None}),
+            'm1': run_of({A: 'x', B: None}),
+            'm2': run_of({A: None, B: 'y'}),
+        })
+        second = self.run_tool()
+        self.assertEqual(second.returncode, 2, second.stdout)
+        self.assertIn('--out', second.stdout)
+        self.assertIn('not empty', second.stdout)
+        self.assertEqual(len(self.calls()), first_calls)
+        self.assertEqual(len(self.build_calls()), first_builds)
+        self.assertEqual(self.record(), first_record)
+        with open(os.path.join(self.out, 'baseline.log'), 'rb') as f:
+            self.assertEqual(f.read(), first_log)
+
+    def test_reusing_a_non_empty_out_directory_after_pass_is_refused(self):
+        self.spec({
+            'baseline': run_of({A: None}),
+            'm1': run_of({A: 'x'}),
+            'm2': run_of({A: 'y'}),
+        })
+        first = self.run_tool()
+        self.assertEqual(first.returncode, 0, first.stdout)
+        first_record = self.record()
+        first_calls = len(self.calls())
+        first_builds = len(self.build_calls())
+
+        second = self.run_tool()
+        self.assertEqual(second.returncode, 2, second.stdout)
+        self.assertIn('--out', second.stdout)
+        self.assertIn('not empty', second.stdout)
+        self.assertEqual(len(self.calls()), first_calls)
+        self.assertEqual(len(self.build_calls()), first_builds)
+        self.assertEqual(self.record(), first_record)
+
+    def test_an_existing_empty_out_directory_is_accepted(self):
+        os.makedirs(self.out)
+        self.spec({
+            'baseline': run_of({A: None}),
+            'm1': run_of({A: 'x'}),
+            'm2': run_of({A: 'y'}),
+        })
+        result = self.run_tool()
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.last_line(self.record()), 'Mutation run: PASS (no --expect pairing)')
+
+    def test_non_directory_and_broken_symlink_out_paths_are_refused(self):
+        self.spec({'baseline': run_of({A: None}), 'm1': run_of({A: 'x'}), 'm2': run_of({A: 'y'})})
+        with open(self.out, 'w') as f:
+            f.write('keep me\n')
+        file_result = self.run_tool()
+        self.assertEqual(file_result.returncode, 2, file_result.stdout)
+        self.assertIn('--out', file_result.stdout)
+        self.assertIn('not a directory', file_result.stdout)
+        with open(self.out) as f:
+            self.assertEqual(f.read(), 'keep me\n')
+
+        os.remove(self.out)
+        os.symlink(os.path.join(self.tmp, 'missing-target'), self.out)
+        link_result = self.run_tool()
+        self.assertEqual(link_result.returncode, 2, link_result.stdout)
+        self.assertIn('--out', link_result.stdout)
+        self.assertIn('not a directory', link_result.stdout)
+        self.assertTrue(os.path.islink(self.out))
+
+        os.remove(self.out)
+        parent_file = os.path.join(self.tmp, 'not-a-dir')
+        with open(parent_file, 'w') as f:
+            f.write('file\n')
+        saved_out = self.out
+        try:
+            self.out = os.path.join(parent_file, 'child')
+            nested_result = self.run_tool()
+        finally:
+            self.out = saved_out
+        self.assertEqual(nested_result.returncode, 2, nested_result.stdout)
+        self.assertIn('--out', nested_result.stdout)
+        self.assertIn('cannot create', nested_result.stdout)
+        self.assertEqual(self.calls(), [])
+        self.assertEqual(self.build_calls(), [])
+
+    def test_xcodebuild_status_64_fails_baseline_and_mutation_without_blaming_a_test(self):
+        self.spec({
+            'baseline': {'lines': ['xcodebuild: error: Existing file at -resultBundlePath'], 'status': 64},
+            'm1': run_of({A: 'x'}),
+            'm2': run_of({A: 'y'}),
+        })
+        base_res = self.run_tool()
+        self.assertEqual(base_res.returncode, 3, base_res.stdout)
+        record = self.record()
+        self.assertIn('xcodebuild exited with status 64', record)
+        self.assertNotIn('failed with the switch off', record)
+        self.assertEqual([c['key'] for c in self.calls()], ['baseline'])
+
+        shutil.rmtree(self.out)
+        os.remove(os.path.join(self.stub_dir, 'calls.jsonl'))
+        self.spec({
+            'baseline': run_of({A: None}),
+            'm1': {'lines': ['xcodebuild: error: Existing file at -resultBundlePath'], 'status': 64},
+            'm2': run_of({A: 'y'}),
+        })
+        mut_res = self.run_tool('--no-build')
+        self.assertEqual(mut_res.returncode, 4, mut_res.stdout)
+        record = self.record()
+        self.assertIn('xcodebuild exited with status 64', record)
+        self.assertIn('Invalid runs (their failures are not counted): m1', record)
+        self.assertEqual(self.last_line(record), 'Mutation run: FAIL (crash or invalid run)')
 
 
 if __name__ == '__main__':
