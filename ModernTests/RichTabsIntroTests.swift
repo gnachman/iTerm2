@@ -551,7 +551,10 @@ final class RichTabsIntroTests: XCTestCase {
         let name = "iTermOnboardingWindowController"
         let controllerClass = try XCTUnwrap(NSClassFromString(name) as? NSWindowController.Type)
         let controller = controllerClass.init(windowNibName: name)
-        _ = controller.window
+        let window = try XCTUnwrap(controller.window)
+        defer { window.orderOut(nil) }
+        XCTAssertFalse(window.isVisible, "Loading the nib should not show the panel until explicitly presented")
+        XCTAssertFalse(window.isKeyWindow)
         let pages = try XCTUnwrap((controller.value(forKey: "_pageController") as? NSPageController)?.arrangedObjects)
         let dots = try XCTUnwrap(controller.value(forKey: "_pageIndicators") as? [NSView])
         XCTAssertEqual(pages.count, 6)
