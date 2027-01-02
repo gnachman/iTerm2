@@ -112,6 +112,116 @@ class FaithfulPortTest(unittest.TestCase):
         self.assertNotIn('-categoryMethod', self.report)
 
 
+class FastEnumerationTest(unittest.TestCase):
+    """Swift imports NSFastEnumeration's NSUInteger return and count: parameter
+    as Int, encoding Q as q on -countByEnumeratingWithState:objects:count:."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+
+    def write(self, name, text):
+        path = os.path.join(self.tmp.name, name)
+        with open(path, 'w') as f:
+            f.write(text)
+        return path
+
+    def pair(self, before_line, after_line, before_lang='objc', after_lang='swift'):
+        with open(os.path.join(PAIRS, 'faithful', 'before.txt')) as f:
+            before_text = f.read()
+        with open(os.path.join(PAIRS, 'faithful', 'after.txt')) as f:
+            after_text = f.read()
+        anchor = '  instance-method -charValue types=c16@0:8\n'
+        self.assertIn(anchor, before_text)
+        self.assertIn(anchor, after_text)
+        if before_lang != 'objc':
+            before_text = before_text.replace('  language objc\n', '  language %s\n' % before_lang, 1)
+        if after_lang != 'swift':
+            after_text = after_text.replace('  language swift\n', '  language %s\n' % after_lang, 1)
+        before = self.write('before.txt', before_text.replace(anchor, anchor + '  ' + before_line + '\n', 1))
+        after = self.write('after.txt', after_text.replace(anchor, anchor + '  ' + after_line + '\n', 1))
+        return before, after
+
+    def test_nsfastenumeration_q_for_Q_is_classified(self):
+        objc_enc = 'Q40@0:8^{?=Q^@^Q[5Q]}16^@24Q32'
+        swift_enc = 'q40@0:8^{?=Q^@^Q[5Q]}16^@24q32'
+        before, after = self.pair(
+            'instance-method -countByEnumeratingWithState:objects:count: types=%s' % objc_enc,
+            'instance-method -countByEnumeratingWithState:objects:count: types=%s' % swift_enc,
+        )
+        status, report, error = compare(None, before=before, after=after)
+        self.assertEqual(status, 0, report + error)
+        self.assertNotIn('DIFFERENCES:', report)
+        expected = section(report, 'Expected differences of a move to Swift')
+        self.assertIn(
+            CLASS + 'changed instance-method -countByEnumeratingWithState:objects:count: types from %s to %s'
+            % (objc_enc, swift_enc),
+            expected,
+        )
+
+    def test_nsfastenumeration_rejects_other_selectors_directions_and_fields(self):
+        objc_enc = 'Q40@0:8^{?=Q^@^Q[5Q]}16^@24Q32'
+        swift_enc = 'q40@0:8^{?=Q^@^Q[5Q]}16^@24q32'
+        cases = [
+            # Other selector with the exact same Q -> q change must fail.
+            ('instance-method -otherWithState:objects:count: types=%s' % objc_enc,
+             'instance-method -otherWithState:objects:count: types=%s' % swift_enc,
+             'objc', 'swift'),
+            # Class method of the same selector name must fail.
+            ('class-method +countByEnumeratingWithState:objects:count: types=%s' % objc_enc,
+             'class-method +countByEnumeratingWithState:objects:count: types=%s' % swift_enc,
+             'objc', 'swift'),
+            # Reverse direction q -> Q must fail.
+            ('instance-method -countByEnumeratingWithState:objects:count: types=%s' % swift_enc,
+             'instance-method -countByEnumeratingWithState:objects:count: types=%s' % objc_enc,
+             'objc', 'swift'),
+            # Partial Q -> q (only return changed while count: stayed Q) must fail.
+            ('instance-method -countByEnumeratingWithState:objects:count: types=%s' % objc_enc,
+             'instance-method -countByEnumeratingWithState:objects:count: types=q40@0:8^{?=Q^@^Q[5Q]}16^@24Q32',
+             'objc', 'swift'),
+            # Non-Q unchanged at position 5 must fail.
+            ('instance-method -countByEnumeratingWithState:objects:count: types=Q40@0:8^{?=Q^@^Q[5Q]}16^@24i32',
+             'instance-method -countByEnumeratingWithState:objects:count: types=q40@0:8^{?=Q^@^Q[5Q]}16^@24i32',
+             'objc', 'swift'),
+            # Different type (i instead of q) must fail.
+            ('instance-method -countByEnumeratingWithState:objects:count: types=%s' % objc_enc,
+             'instance-method -countByEnumeratingWithState:objects:count: types=i40@0:8^{?=Q^@^Q[5Q]}16^@24q32',
+             'objc', 'swift'),
+            # Changed frame offset must fail.
+            ('instance-method -countByEnumeratingWithState:objects:count: types=%s' % objc_enc,
+             'instance-method -countByEnumeratingWithState:objects:count: types=q40@0:8^{?=Q^@^Q[5Q]}16^@24q36',
+             'objc', 'swift'),
+            # Changed state or objects parameter encoding must fail.
+            ('instance-method -countByEnumeratingWithState:objects:count: types=%s' % objc_enc,
+             'instance-method -countByEnumeratingWithState:objects:count: types=q40@0:8^v16^@24q32',
+             'objc', 'swift'),
+            ('instance-method -countByEnumeratingWithState:objects:count: types=%s' % objc_enc,
+             'instance-method -countByEnumeratingWithState:objects:count: types=q40@0:8^{?=Q^@^Q[5Q]}16^v24q32',
+             'objc', 'swift'),
+            # Changed metadata (image= or also-implemented-by=) must fail.
+            ('instance-method -countByEnumeratingWithState:objects:count: types=%s' % objc_enc,
+             'instance-method -countByEnumeratingWithState:objects:count: types=%s image=Other' % swift_enc,
+             'objc', 'swift'),
+            # Same-language Objective-C class must still fail.
+            ('instance-method -countByEnumeratingWithState:objects:count: types=%s' % objc_enc,
+             'instance-method -countByEnumeratingWithState:objects:count: types=%s' % swift_enc,
+             'objc', 'objc'),
+        ]
+        for b_line, a_line, b_lang, a_lang in cases:
+            with self.subTest(before=b_line, after=a_line, langs=(b_lang, a_lang)):
+                if b_lang == a_lang:
+                    with open(os.path.join(PAIRS, 'faithful', 'before.txt')) as f:
+                        base_text = f.read()
+                    anchor = '  instance-method -charValue types=c16@0:8\n'
+                    before = self.write('same-before.txt', base_text.replace(anchor, anchor + '  ' + b_line + '\n', 1))
+                    after = self.write('same-after.txt', base_text.replace(anchor, anchor + '  ' + a_line + '\n', 1))
+                else:
+                    before, after = self.pair(b_line, a_line, b_lang, a_lang)
+                status, report, error = compare(None, before=before, after=after)
+                self.assertEqual(status, 1, report + error)
+                self.assertIn('DIFFERENCES:', report)
+
+
 class AtomicPortTest(unittest.TestCase):
     """The port of a class with atomic properties, each stored in a
     MutableAtomicObject with an @objc computed property over its value
